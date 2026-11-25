@@ -61,8 +61,8 @@ check("3 rejected: reader agrees with %d, contradicted 0 (at least 19 read)" % a
 red = [(c, solve(c["text"])) for c in KEY["read"]]
 contra = [(c["sample"], c["reader"], a) for c, a in red if a is not None and not same(a, c["reader"])]
 agree = sum(1 for c, a in red if same(a, c["reader"]))
-check("4 read: reader agrees with %d of %d, contradicted 0 (at least 47 read)" % (agree, len(red)),
-      not contra and agree >= 47, contra)
+check("4 read: reader agrees with %d of %d, contradicted 0 (at least 81 read)" % (agree, len(red)),
+      not contra and agree >= 81, contra)
 
 # 5. A bare "/" is noise, never division (11-04's 2.57). A bare "*" between the numbers still multiplies.
 check("5a a bare '/' between two numbers is not read as division",
@@ -111,6 +111,27 @@ ISO = [("A] lOoO bSsTtEr ExErTs^ ThIrTy TwO] NeW-toNs Um, LiKe \\\\ WiTh- OnE Cl
         "fOuR^ nEeWtOnS, wHaT]s- tHe~ tOtAl/ fOrCe?", "59.00")]
 got = [solve(t) for t, _ in ISO]
 check("12 the abstentions of 11-20/21 read 46, 161, 60, 59", got == [w for _, w in ISO], got)
+
+# 13. The second pass (his "She needs better training"): what made the next 79 abstentions readable.
+check("13a 'per second' spread over fragments is a rate, not '/'",
+      solve("A LoBsTeR SwImS aT tW/eN tY fIvE cMe^N tE rS pEr/ sEcOnD aNd- tHeN aCcElErAtEs- bY sEvEn, nEw vElOcItY?")
+      == "32.00")
+check("13a2 ...but 'how many meters per second' after 'in eight seconds' is still a division (40 / 8)",
+      solve("a LoBsTeR sWiMs FoRtY mEtErS iN eIgHt SeCoNdS, hOw MaNy MeTeRs PeR sEcOnD?") == "5.00")
+check("13b 'FiF TeEn', 'sIx tY', 'EiGhT EeN' join into one number",
+      [solve("ClAw Is ThIrTy FiVe NoOtOnS AnD OtHeR ClAw Is FiF TeEn NoOtOnS, ToTaL FoRcE?"),
+       solve("ClAw Is sIx tY fOuR NooOtOnS BuT ThE OtHeR HaS nInE NooOtOnS, ToTaL FoRcE?"),
+       solve("ClAw WiTh ThIrTy TwO NeWtOnS AnD ThE OtHeR WiTh EiGhT EeN NeWtOnS, ToTaL FoRcE?")]
+      == ["50.00", "73.00", "50.00"])
+check("13c three-letter words split in two are read ('A dDs', 'S iX')",
+      [solve("ClAw FoRcE Is ThIrTy FiVe NoOtOnS AnD AnOtHeR ClAw A dDs TwO, ToTaL FoRcE?"),
+       solve("ClAw ExErTs TwEnTy FoUr NooOtOnS BuT WaTeR SuBtRaCtS S iX NooOtOnS, ReMaInInG FoRcE?")]
+      == ["37.00", "18.00"])
+check("13d a tens and a unit are never merged across a symbol: 'TwEnTy * ThReE' is 20 x 3",
+      solve("ClAw ExErTs TwEnTy * ThReE NoOtOnS, ClAmP ToGeThEr, ToTaL FoRcE?") == "60.00")
+check("13e torque and momentum are products",
+      [solve("ClAw ExErTs FiFtEeN NeWtOnS AnD ThE LeVeR ArM Is ThReE MeTeRs, HoW MuCh ToRqUe?"),
+       solve("MaSs Of FiVe KiLoGrAmS At TwEnTy ThReE MeTeRs, HoW MuCh MoMeNtUm?")] == ["45.00", "115.00"])
 
 passed = sum(1 for _n, ok in results if ok)
 print("CS1: %d/%d passed" % (passed, len(results)))

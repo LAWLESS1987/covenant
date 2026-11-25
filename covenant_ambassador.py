@@ -912,7 +912,9 @@ _OPS = {
           "multiplies", "multiplying", "multiplys", "multiplier", "factor", "amplified", "amplifies", "amplify",
           # A490: impulse is force x time; all 5 challenges on record that name it are products (20 newtons
           # acting for three seconds was read 20 + 3 = 23.00 on 11-03, incorrect).
-          "impulse"),
+          "impulse",
+          # A490 (second pass): torque is force x lever arm, momentum mass x velocity ("mOmEnTuM (m*v)").
+          "torque", "momentum"),
     "/": ("divided", "divide", "split", "per", "quotient", "divides", "dividing"),
 }
 # A348m (2026-10-14): OPERATION WORDS NO GROUP READS. The loop in
@@ -1046,19 +1048,35 @@ def _folds_to(word, units):
     return any(c in (_collapse(u), _collapse(u + "s")) for u in units)
 
 
+# A490: words that open a question or a new clause; between a number and its "per" they mean the "per" is not that
+# number's unit ("... iN eIgHt SeCoNdS, hOw MaNy MeTeRs PeR sEcOnD?" is 40 / 8). Noise like "oFf" is not among them.
+_PLAIN = {_collapse(w) for w in ("how", "many", "much", "what", "is", "in", "for", "and", "with", "to")}
+
+
 def _per_unit(words, i, numbered):
     """True when words[i] is "per" before a unit and one or two words after a number (a position in
     `numbered`): "tWeNtY ThReE cEnTiMeTeRs PeR SeCoNd" names a rate, not a division (A352 solver-per)."""
     # A490: "per claw" too -- "TwE nTy FivEe Noo tOnS PeR ClA w" was read 25 / 4 = 6.25 once "four claws" was
     # read; it is set aside like any unit, and the solver then abstains for want of a named operation.
-    nxt = [words[i + 1]] if i + 1 < len(words) else []
-    if i + 2 < len(words):
-        nxt.append(words[i + 1] + words[i + 2])           # "PeR ClA w"
+    nxt = ["".join(words[i + 1:i + 1 + n]) for n in range(1, 5) if i + n < len(words)]   # "PeR ClA w", "PeR M iN uT e"
     if _collapse(words[i]) != "per":
         return False
     if any(_folds_to(w, _AGENTS) for w in nxt):            # "per claw" is never a division, however far its number
         return True
-    return any(_folds_to(w, _RATE_UNITS) for w in nxt) and bool({i - 1, i - 2} & numbered)
+    if not any(_folds_to(w, _RATE_UNITS) for w in nxt):
+        return False
+    if {i - 1, i - 2} & numbered:
+        return True
+    # A490 (second pass, his "She needs better training"): the unit between a number and its "per" is often spread
+    # over fragments -- "tW/eN tY fIvE cMe^N tE rS pEr/ sEcOnD" -- and "per second" read as "/" made 53 of the
+    # remaining abstentions. Up to five words back, if no word between is an ordinary word or a number, it is still
+    # that number's unit. "FoRtY mEtErS iN eIgHt SeCoNdS, hOw MaNy MeTeRs PeR sEcOnD?" keeps its "/"
+    # (40 / 8, AM33n): "how many" stands between.
+    for j in range(i - 3, max(-1, i - 6), -1):
+        if j in numbered:
+            between = [_collapse(w) for w in words[j + 1:i]]
+            return not any(w in _PLAIN or _reading(w) for w in between)
+    return False
 
 
 _TENS = (20, 30, 40, 50, 60, 70, 80, 90)
@@ -1111,12 +1129,21 @@ def _mend(words, symbols):
             frag = words[i:i + k]
             if len(frag) < k or not all(f.isalpha() for f in frag):
                 continue
-            if any(_reading(_collapse(f)) for f in frag) or any(i < g < i + k for g, _ in symbols):
+            if any(i < g < i + k for g, _ in symbols):
                 continue
             joined = _collapse("".join(frag))
-            if len(joined) >= 4 and _reading(joined):
-                took = k
-                break
+            whole = _reading(joined)
+            if not whole or len(joined) < 3:
+                continue
+            reads = [_reading(_collapse(f)) for f in frag]
+            # A490 (second pass): a piece that reads alone joins only into the teen or tens it begins: "SiX tEeN",
+            # "sIx tY", "EiGhT EeN" ("teen" collapses to "ten", so each piece was read as its own number).
+            if any(reads) and not (k == 2 and whole[0] == "n" and (13 <= whole[1] <= 19 or whole[1] in _TENS)
+                                   and reads[0] in (None,) + tuple(("n", v) for v in range(1, 10))
+                                   and reads[1] in (None, ("n", 10))):
+                continue
+            took = k
+            break
         if took:
             starts.extend([len(out)] * took)
             out.append("".join(words[i:i + took]))
@@ -1208,8 +1235,10 @@ def solve_challenge(text):
     # between two number words is meaning, not noise.
     merged = []                            # (first word, last word, value)
     for pos, n in found:
+        # A490 (second pass): never across a symbol -- "TwEnTy * ThReE NoOtOnS" is 20 x 3, not 23.
         if (merged and merged[-1][2] in (20, 30, 40, 50, 60, 70, 80, 90)
-                and 1 <= n <= 9 and pos == merged[-1][1] + 1):
+                and 1 <= n <= 9 and pos == merged[-1][1] + 1
+                and not any(merged[-1][1] < g <= pos for g, _ in symbols)):
             merged[-1] = (merged[-1][0], pos, merged[-1][2] + n)
         else:
             merged.append((pos, pos, n))

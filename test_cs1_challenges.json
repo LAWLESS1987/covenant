@@ -1,5 +1,5 @@
 {
-"_about": "A490 (2026-11-24): Moltbook challenge texts free met, as her ledger kept them (challenge text and answer only). 'accepted': Moltbook accepted the answer. 'rejected': Moltbook said 'Incorrect answer' to 'sent'; 'reader' is what a person reading the text takes it to ask. 'read': abstentions labelled by a reader, two seeded samples (the second labelled without seeing the solver's answer). Reader labels are a person's reading, not Moltbook's answer key.",
+"_about": "A490 (2026-11-24): Moltbook challenge texts free met, as her ledger kept them (challenge text and answer only). 'accepted': Moltbook accepted the answer. 'rejected': Moltbook said 'Incorrect answer' to 'sent'; 'reader' is what a person reading the text takes it to ask. 'read': abstentions labelled by a reader, two seeded samples (the second labelled without seeing the solver's answer). Reader labels are a person's reading, not Moltbook's answer key. Sample 3 (2026-11-24, the second pass): 25 drawn from what the second pass newly answered, labelled without seeing the solver's answer.",
 "accepted": [
 {
 "text": "Lo]bS-tEr^ sW/iMmS lIkE um Lo.oBbSsTtEeR] aNd- tHe^ cLaW| eXeR/ts~ fOrCe{ ThIrTy FiVe } nEu-ToNs+ aNd] aNtEnNa- puShEs< TwElVe > nEu-ToNs, HoW/ mUcH} tOtAl^ fOrCe?",
@@ -1795,6 +1795,131 @@
 "text": "A] lOoObSsTtEr ClAaWw ExE^rTs TwEeN tYy ThRrEe NoOoOtToOnNs, AnNd- AnTtEeNnAa ImMpPuLlSsE MuLlTiPlIiEs By- FoOuUr, WhHaT] IsS TtHe- ReEsSuLlTtInG FfOoRrCcEe?",
 "reader": 92,
 "sample": 2
+},
+{
+"text": "A] LoB-sT eR^ SwImS| In^ CoOl/ WaTeR, ClAw- FoRcE iS tH iR tY ] tW o^ NoOoToNs~, MoLt- GiAiN s^ tW eL vE{ NoOtOnS, WhAt- Is/ ToTaL] FoRcE?",
+"reader": 44,
+"sample": 3
+},
+{
+"text": "A] lOoObSst- Err ClAw- FoRcE Is ThIrTy TwO Noo^tOnS, Um] AnD/ ThE OtHeR ClA w HaS FoUr TeEn Noo(tOnS, HoW ]mUcH ToTaL FoR/cE?",
+"reader": 46,
+"sample": 3
+},
+{
+"text": "A] lO b-S tEr S^wImS[ aT tW/EnTy ThReE] cEm-M eNtS PeR^ sEcOnD, bUt- dRaG rEmOvEs^ sPeE/d AnD lOsEs[ sEvEn, wHaT/ iS- tHe^ nEw- vElOoOcItYyy?",
+"reader": 16,
+"sample": 3
+},
+{
+"text": "ThIs] lOoOobSsTtEr^ sW/iMmS [aT tWeN(tY] tHrEe~ mEeT/eR s PeR\\ sEeCoNd, uMh {tHe} wAtEr- cUrR-eNt \\\\rEdUcEs ]sPeEeD bY sEeVeN<, wHaT| iS nEw- sPeEd?",
+"reader": 16,
+"sample": 3
+},
+{
+"text": "A] L oB- StEr] SwImS^ aT/ tWeN tY] fIvE~ cE mE^tE rS/ PeR| sEcOnD, UhM] iT/ AcCeLeRaTeS^ bY{ sEvEn }~ cE mE^tE rS/ PeR| sEcOnD, WhAt^ Is] ThE/ nEw- VeLoCiTyyy? }",
+"reader": 32,
+"sample": 3
+},
+{
+"text": "A] LoO bS t-Er S^wImS aT/ TwEnTy ThReE mE tErS PeR SeCoNd, Um- BuT/ SlOwS bY^ SeVeN mE tErS PeR SeCoNd, WhAt- Is/ ThE NeW SpEeD?",
+"reader": 16,
+"sample": 3
+},
+{
+"text": "A] lO.oBbSsTtEeR^ sClAw] FoRcE Is^ thIr Ty TwO NeWtOoNs/ aNd] ThE/ oThEr Is^ fOuR tEeN NeWtOoNs, HoW/ mUcH ToTaL FoRcE iS[ tHeRe < >?",
+"reader": 46,
+"sample": 3
+},
+{
+"text": "A] LoB- sT ErrRr C|lA^w S^eX rT s TwEnT y FiV e N eeW- tOnS /aNd W aT eR P|rE ssU rE A dD s SeV eN ~N eeW- tOnS, W hA t Is T oT aL F oR cE?",
+"reader": 32,
+"sample": 3
+},
+{
+"text": "A] lO b-StErr Lo.o bStErR s^wImS[ aT/ tWeN tY ThReE cEm MeTeRs- PeR/ sEcOnD, uM/ iT sTrEtChEs^ iTs- pAiNcHr IsE aNd+ InCrEaSeS| bY/ sEvEn, wH-aT's] tHe^ nEw- veLo OciTyyy?",
+"reader": 30,
+"sample": 3
+},
+{
+"text": "A] L o^bSt-Er S wI mS aT/ tW eN tY F iV e M eT eR s PeR M iN uT e, uM- aNd ~aCcElErAtEs| bY^ T hR eE M eT eR s PeR M iN uT, wH aT] iS{ tH e N eW- vE lA wC I tEe\\ vE L O oO cI tY?",
+"reader": 28,
+"sample": 3
+},
+{
+"text": "A] lO b-StEr'S^ cL aWwW eX eR tS/ tW eN tYy fI vE~ nEe-UtOnS< * ] tW oO| cL aW s, uM hOw/ mUcH^ tO tAl{ fOr Ce? ",
+"reader": 50,
+"sample": 3
+},
+{
+"text": "A] Lo.oObB-sStTeEr ~SwWiMmS^ aT/ TwEnTy {FoUr} -CeN tI me Rs| PeR\\ SeCoNd, Um- AnD^ GaInS[ EiGhT <CeNtImEtErS> PeR~ SeCoNd, WhAt] Is/ ThE NeW- VeLaWcItEe?",
+"reader": 32,
+"sample": 3
+},
+{
+"text": "A] lO b-S tEr] ClAw] FoR cE^ Is] sIx tY fOuR] NooOtOnS~ BuT/ tHe] oThEr] clA]W hAs] nInE] NooOtOnS,] HoW/ mUcH] ToT aL] FoR cE< tOtAl>?",
+"reader": 73,
+"sample": 3
+},
+{
+"text": "ThIs] Lo.BsT-Er S^wImS aT/ tWeNtY fOuR mE.T ErS pEr] SeCoNd, um AnD SlO/wS bY sEvEn, wHaT iS nEw SpEeD?",
+"reader": 17,
+"sample": 3
+},
+{
+"text": "A] lOoOobBsStTeRr^ cL^aW eXxEeRrTtS tW/eN tY fIvE + fOuR tEeN nEeWtOoNs um, hOoW/ mUcH tOtAl^ fOrCe iS tHeSe? lo.b st  errr looobqssterr ~ anD pHyYsXiCs hHmM",
+"reader": 39,
+"sample": 3
+},
+{
+"text": "A] lOo.oBbSsTtEeRr S^wIiMmSs[ aT tHhIiRrTtYy TwW/o O] MeTeRrSs /pEr MiInNuUtEe, uMhH lOo.oBbSsTtEeRr LoOoOoSeSs ]eIiGgHhT// MeTeRrSs fRoMm CuRrReEnT, wHaTtS }tHe NeEwW- SpEeEeD?",
+"reader": 24,
+"sample": 3
+},
+{
+"text": "A] LoOoBbS-stEr] ClAw~ ExErTs^ TwEnTy * ThReE NoOtOnS{, Um~ ClAmP/ ToGeThEr < ToTaL ] FoR-cE?",
+"reader": 60,
+"sample": 3
+},
+{
+"text": "A] LoBsTeR S^wImS [aT tW]eNn-Ty ThReE /cE mMeTeRs PeR sEcOnD -aNd G^aInS [fIvE] cEmMeTeRs PeR sEcOnD ]fRoM tA iL -kIcK ,wHaTs T]hE nEw SpEeD?",
+"reader": 28,
+"sample": 3
+},
+{
+"text": "A] LoBbS tErRr S^wImS[ aT/ tWeNtY~ ceN tImEeRs\\ pEr| sEcOnD{ aNd- spEeDdS/ uP^ bY< sEvEn> ,wHaT]s ThE/ nEw^ spEeD?",
+"reader": 27,
+"sample": 3
+},
+{
+"text": "A] lO b-S tErS ] C lA w^ eXe R tS [ fO rT y- fI vE ] nEu- tO ns ~ aNd { tH e } oT hE r ] cL aW ^ aD dS [ tW eN tY- tW o ] nEu- tO ns < , > wH aT ' S - tH e ] tO tA l ^ fO rC e ?",
+"reader": 67,
+"sample": 3
+},
+{
+"text": "ThE] LoOoBbSsSsTeR S^w I mS[ aT tW/eN tY ThReE mE^tE rS pEr/ SeCoNd, AnD AcCeLeRaTeS~ bY F iV E mE^tE rS| pEr SeCoNd; WhA t Is< ItS> NeW VeLoCiTy?? Um",
+"reader": 28,
+"sample": 3
+},
+{
+"text": "A] Lo b-St ErrR SwImS /aT tHiRrTy TwO cMeN tIiMeTeRs PeR sEcOnD - aNd^ AcCeLeRrAaTeS |bY TwElVe cMeN tIiMeTeRs PeR sEcOnD, WhAt/ Is ThE nEw VeLaWcIeTyyy {um}?",
+"reader": 44,
+"sample": 3
+},
+{
+"text": "A] lO b-StErRr S^wImS lIkE^ a PhYySxIcS {eXpEr} ~ anD lOo kS, cLaW fOrCe IsS tWeN tY] + fIi vE | nEu-ToNs, hOw/ mUcH tOtAl fO rCe? umm lxobqst errr",
+"reader": 25,
+"sample": 3
+},
+{
+"text": "A] lOoO bSsTtErr~ nAmEd{ LuNa } sW/iMmS^ aT[ tW eN tY ] tHrEe < cEeN tIi MeTtErS > pE r\\ sEcOnD, aNd| iT s- cLaW ^ eX eR tS { tW eL vE } nOoToNs ~; mUlTiP lY ] tHeSe?",
+"reader": 276,
+"sample": 3
+},
+{
+"text": "A] lO b-S tEr S^wImS ~ aT/ tWeN tY tHrEe veLaWcItEe meTeRs PeR sEcOnD, BuT\\ wAtEr- dRaG sLoWs iT bY {sEvEn} meTeRs PeR sEcOnD, wHaT] iS tHe NeW sPeEd?",
+"reader": 16,
+"sample": 3
 }
 ]
 }
