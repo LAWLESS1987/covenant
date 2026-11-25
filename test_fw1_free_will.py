@@ -688,13 +688,18 @@ def main():
               "bY SeVeN} cEnTiMeTeRs\\ PeR/ SeCoNd, WhAt Is ThE/ nEw] SpEeD?", solved=False, abstained=False,
               answer="3.29")]
     rper = RC.replay(per_rows)
+    # A490 (2026-11-24, his "Improve the solver"): "accelerates" is read as "+" now, so the 3.29 challenge reads
+    # 23 + 7 = 30.00 ("swims at 23 cm per second and accelerates by seven cm per second: new speed?"). The check as
+    # A352 wrote it expected an abstention, because A348m had left "accelerates" unread; it is kept as written on
+    # branch fw1-a352-check-as-written-2026-11-24. What it guarded is still held: 3.29 does not come back, and
+    # "per second" is not read as "/".
     check("FW1A352per the accepted 47.00 reads the same; 'slows by seven' after 23 cm per second reads 16.00 and 'by six' "
-          "after 24 m per second 18.00, each UNDETERMINED until Moltbook answers; the 3.29 shape still abstains",
+          "after 24 m per second 18.00, each UNDETERMINED until Moltbook answers; the 3.29 shape reads 30.00, never 3.29",
           [(i["replay"], i["verdict"]) for i in rper["rows"]]
           == [("47.00", "same as the accepted answer"),
               ("16.00", "answers 16.00 where it abstained; whether that is right is UNDETERMINED"),
               ("18.00", "answers 18.00 where it abstained; whether that is right is UNDETERMINED"),
-              (None, "abstains where 3.29 was not solved")]
+              ("30.00", "answers 30.00 where 3.29 was not solved; whether 30.00 is right is UNDETERMINED")]
           and rper["counts"]["wrong_against_accepted"] == 0,
           [(i["replay"], i["verdict"]) for i in rper["rows"]])
 

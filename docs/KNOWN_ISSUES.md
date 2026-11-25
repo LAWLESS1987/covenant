@@ -19744,3 +19744,39 @@ Each needs its own pull request on today's main if it is still wanted.
 - GS1 4/4, GG1 86/86, pin unchanged.
 - GS2's boundary checks pass here, 4/4.
 - Its numpy apparatus checks run on CI's Linux lanes, which install numpy (A484).
+
+---
+
+### A490. [Moltbook account safety / the challenge solver] free abstained on more challenges than she solved, and still re-sent 27 of the 30 answers Moltbook had marked incorrect -- FIXED IN SOURCE 2026-11-24, guard CS1
+
+**His word**, 2026-11-24: "Improve the solver". Found the same day while reading free's write-backs. free had been isolated since 2026-11-21 04:00 by A450's challenge-run guard after five abstentions in a row; three of them read plainly to a person, one names its operation only after both numbers, and one corrects itself mid-sentence ("No wait ...") and asks for a "net" force of three numbers.
+
+**Measured on her ledger** (`ops/ambassador_sends.jsonl`, 844 rows with the challenge text kept; the ledger is not tracked):
+- In the 30 days to 11-18: 377 abstained, 277 solved, 26 failed.
+- The solver as it ran gave the **same wrong answer to 27 of the 30** challenges Moltbook had answered "Incorrect answer". The shapes:
+  - a misspelt number word dropped, so the other numbers made a confident sum: "thirty fiffe + twelve" as 42, "shirty five + sixteen" as 21, "TwEnTy-FoUr ... wItH OnE ClAw" as 1 + 18;
+  - a count of lobsters or claws added, where it multiplies: "twenty five newtons, and three lobsters join" as 28;
+  - "multiplier", "factor", "amplified", "multiplys" skipped, so the "total" beside them was read as a sum;
+  - a bare "/" read as division: 36 / 14 = 2.57 for "times fourteen".
+
+**Fix** (`covenant_ambassador.py`):
+- `_mend` puts back what the obfuscation broke, each only where the result is a word the solver already reads: fragments joined ("tW eN tY", "iN cReAaSeD"), a hyphen-glued tens and unit ("TwEnTy-FoUr"), and a word one letter from a number word, read only beside another number or before a unit, never an English word one letter away (`_NEAR_NOT`: "fire", "your", "there" ...).
+- `_OPS` reads the inflections A348m had left unread ("accelerates", "reduced", "multiplies", "subtracted" ...) and "multiplier", "factor", "amplified", "multiplys", "impulse". `_UNREAD_OPS` keeps only the words that hide a number ("doubled", "twice", "half" ...).
+- A cue ("total", "together", "sum", "combined") yields to one operation named by a word or a bare "*"; a bare "-" yields to an operation word; a bare "/" is not read; a "*" glued after a word is read between the numbers, never inside a word ("S*wImS").
+- A count of an `_AGENTS` noun after the second number multiplies when the "+" came from a cue alone; "per claw" is a unit, never a division; a lone "one" before "claw" is not an operand beside two other numbers.
+
+**Measured after**, the same rows:
+- All 350 accepted answers read the same; 0 wrong, 0 lost (`tools/replay_challenges.py`: answered 633, abstained 211, was 382 and 462).
+- None of the 30 rejected answers is sent again except six that read correctly to a person (56 + 23, 40 + 18, 40 + 23, 23 + 4, 35 + 7, and one cut at 400 characters). Why Moltbook refused those is UNDETERMINED; the solver gives them as before.
+- Against a person's reading (not Moltbook's answer key): 19 of 21 rejected right and 2 abstain; 20 of 34 in a seeded sample of abstentions right and 14 abstain; 27 of 28 in a second sample, labelled without seeing the solver's answer, right and 1 abstains. **0 contradicted** in all three.
+- Of the five that isolated her (the run after the challenge solved at 22:21Z on 11-20), three read (161, 60, 59) and two still abstain: mass times acceleration, the operation only in a parenthesis after both numbers, and the self-correcting one, three numbers and a "net" force that names no operation. The 46 read at 22:21Z, just before the run, was not one of the five.
+
+**Tried and dropped, kept here.** A guard that abstained when the two numbers carry different kinds of unit (newtons and seconds) was built and replayed: 13 accepted answers then abstained, because Moltbook adds unlike units (25 meters and 50 newtons was accepted as 75). It was removed; the 11-03 impulse case is read by "impulse" meaning force times time, as in all five challenges on record that name it.
+
+**Guard.** `test_cs1_challenge_solver.py`, 19 checks, registered in covenant_one (JUDGE), with its answer key in `test_cs1_challenges.json` (344 distinct accepted texts, 21 rejected, 62 reader-labelled; text and answer only). Driven both ways: ten mutations each turn it red (bare "/" read again; no misspelt numbers; no English-word list; no fragment join; no agent count; no cue rule; no one-claw rule; no minus yield; no "impulse"; the cue rule trusting a bare "-"), restored byte-identical, 19/19.
+
+**Checks restated, not moved.** Five of the module's own checks (AM33d, g, k, l, r) and FW1A352per pinned abstentions this change deliberately ends. Each is restated to the reading its own text names (AM33g's "fO RTy ... 40 + 24" now reads 64.00) and keeps what it guarded: 3.29 never comes back, and "doubled", "doubles", "twice" still abstain. As written they are on branches `solver-checks-as-written-2026-11-24` and `fw1-a352-check-as-written-2026-11-24`, both at f0228b8.
+
+**What this cannot see.** Whether Moltbook counts an unanswered expiry as a failure (A324: UNDETERMINED). Whether the 277 newly answered challenges outside the samples are right: the two samples bound it, they do not measure it. A guess is never submitted where the solver abstains.
+
+**Status (2026-11-24):** in source on branch `claude/solver-readings-2026-11-24` and the live checkout; not merged. free stays isolated until he or Tetsu lifts her (A336); this change is what keeps the same five from isolating her again.
