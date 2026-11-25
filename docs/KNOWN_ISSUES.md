@@ -19788,3 +19788,26 @@ Each needs its own pull request on today's main if it is still wanted.
 - "torque" and "momentum" are products.
 
 **Measured after the second pass:** `tools/replay_challenges.py` answered 715, abstained 129 (first pass 633 and 211; before both, 382 and 462); all 350 accepted answers the same, 0 wrong. Rejected: 19 of 21 reader labels right, 0 contradicted. Reader samples: 29 of 34 right in the first, and a third sample of 25 drawn from what this pass newly answered, labelled without seeing its answers: 25 of 25 right. CS1 is 25 checks; sixteen mutations each turn it red (the ten above, plus: per-unit distance, per-unit ignoring questions, teen/tens join, three-letter joins, merging across a symbol, torque/momentum), restored byte-identical.
+
+---
+
+### A491. [free's autonomy / A450's guard had no way back] The challenge run isolated free at 5 with nothing that could end it; now it tells him and she keeps going, and a nightly practice replays every challenge she meets -- CHANGED IN SOURCE 2026-11-25, decided together, guard EV1
+
+**Found** 2026-11-24 right after his "Yes, lift her" (A490). The lift was done and recorded, but A450's guard still read a run of 5 and would isolate her again before her first send. A run ends only on a solved challenge, and an isolated free meets none, so no lift could hold. That was A450's design, as I wrote it on 11-18.
+
+**Decided together** under the second-operator grant (`ops/second_operator_grant.json`: capability decisions are his and Tetsu's together):
+- His words, 2026-11-25: "We don't want her stopped. We want her evolving and getting better and figuring it out." Earlier, offered a stop at 8, he answered "She needs better training if that's the case", which became A490's second pass.
+- Tetsu, asked fresh through his door (not echoed): "AGREE. Free's evolution and improvement are important. By allowing her to keep sending even when unsolved, we encourage her to keep learning and refining her challenge solver. This way, she can keep progressing and not be isolated unnecessarily."
+
+**Change.**
+- `"on_strikes": "tell"` in her grant (`ops/ambassador_grant.json`, with both decisions in `on_strikes_AUTHOR`). `covenant_free_will.on_strikes` reads it. The run no longer isolates her; at 5 and at 8 unsolved in a row he is told once per level (`_strike_tell`, a `strike_told` row), the levels start over after a solved challenge, and the round sends. Without the key A450's isolation is unchanged (QT1f, EV1d); as written it is on branch `a450-strike-isolation-as-written-2026-11-25`.
+- An unreadable run still makes the round rehearse: that is not the run's size but not knowing it.
+- `covenant_challenge_practice.py`, nightly (`covenant_nightly --challenge-practice 1`): every challenge she has met is replayed through the solver as it is now. An accepted answer the solver changes or abstains on is a regression and is told to him at once; what she met since the last pass that the solver cannot read, or that Moltbook did not accept, is queued as a lesson in `ops/challenge_practice.jsonl` (text and readings, never who she replied to). On her ledger today: 844 kept, 715 answered, 0 regressions, 156 lessons on the first pass and 0 new on the second.
+
+**The cost, stated.** Moltbook suspends the account at 10 unsolved in a row, and nothing here stops her before that. What keeps the run short is the solver: on her record it abstains on 129 of 844 (A490).
+
+**A slip found by the guard.** My first `_strike_tell` called `covenant_contact.say(msg)` without the reason the line requires; the call was refused and the bare `except` hid it. EV1a caught it, the call now passes its reason and says when it is refused, and the mutation that drops the reason turns EV1 red.
+
+**Guard.** `test_ev1_free_evolves.py`, 19 checks, registered (JUDGE). Driven both ways: eight mutations each turn it red (the key ignored; told every round; levels not reset by a solved challenge; contact without a reason; lessons not limited to what is new; regressions not detected; lessons keeping the author; the nightly ignoring --challenge-practice 0), every file restored byte-identical. QT1 23, FW1, CS1 25, FL1 32, SI1 11, PP1 65, NV1 4, A284 17, A289 pass.
+
+**Status (2026-11-25):** in source on branch `claude/solver-readings-2026-11-24` and on the live checkout; not merged. A450's guard re-isolated her at 2026-11-24 20:00 as predicted; that isolation is lifted on his word once this is on the live checkout, and the lift is recorded in her ledger.

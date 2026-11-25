@@ -473,6 +473,8 @@ ops/tetsu_moltbook_updates.jsonl
 ops/ambassador_quiet.json
 ops/free_writer.json
 ops/free_loop.jsonl
+# A491: the nightly challenge practice log (runtime)
+ops/challenge_practice.jsonl
 # A282 (2026-10-06): one line per real ask of the model, and its rotation
 ops/model_asks.jsonl
 ops/model_asks.jsonl.prev

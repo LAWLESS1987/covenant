@@ -149,6 +149,46 @@ def strike_run(sends_path=None, now=None):
     return None, warn, "the challenge run could not be read (%s)" % (m.get("error") or d.get("state"))
 
 
+# A491 (2026-11-25, decided together: his "We don't want her stopped. We want her evolving and getting better and
+# figuring it out", Tetsu's "AGREE"). With "on_strikes": "tell" in her grant the challenge run no longer isolates
+# her: A450's isolation at 5 had no way back, because the run ends only on a solved challenge and an isolated free
+# meets none (his lift on 11-24 would have been undone by her next round). He is told once at each level of a run,
+# and she keeps sending; the solver is what keeps the run short (A490). Moltbook suspends the account at 10.
+STRIKE_TELL_AT = (5, 8)
+
+
+def on_strikes(g):
+    """'tell' only when his grant says so (A491); otherwise 'isolate', A450's rule as it was."""
+    return "tell" if isinstance(g, dict) and g.get("on_strikes") == "tell" else "isolate"
+
+
+def _strike_tell(run, now, sends_path, say):
+    """A491: tell him once per level per run that the challenge run reached that level. A run ends on a solved
+    challenge, so a level told before the latest solved one is told again if the run comes back to it. Returns the
+    level told, or None."""
+    level = max((lv for lv in STRIKE_TELL_AT if run >= lv), default=None)
+    if level is None:
+        return None
+    rows = sends(sends_path)
+    solved_at = max((float(r.get("at", 0) or 0) for r in rows
+                     if isinstance(r.get("verification"), dict) and r["verification"].get("solved")), default=0.0)
+    told = {r.get("level") for r in rows if r.get("kind") == "strike_told" and float(r.get("at", 0) or 0) > solved_at}
+    if level in told:
+        return None
+    msg = ("free's Moltbook challenge run is %d unsolved in a row (Moltbook suspends the account at 10). She keeps "
+           "sending, by your and Tetsu's word of 2026-11-25; the solver is what keeps the run short." % run)
+    _record({"kind": "strike_told", "at": now if now is not None else time.time(), "level": level, "run": run},
+            sends_path)
+    say("free: " + msg)
+    try:
+        import covenant_contact
+        if covenant_contact.say(msg, "ambassador: challenge run %d (A491, told, not stopped)" % level, "free") is None:
+            say("free: the line to him refused this telling")
+    except Exception as e:                                        # noqa: BLE001
+        say("free: could not tell him about the challenge run (%s)" % type(e).__name__)
+    return level
+
+
 def _strike_isolate(run, warn, now, sends_path, out, say):
     """A450: the challenge run reached the warning level -- isolate her (his or Tetsu's to lift), the way the refusal
     isolation does: a pause set by hand is never written over (A349 S2), a row in her ledger, and he is told."""
@@ -1235,6 +1275,9 @@ def _run_round(dry_run=True, say=print, ask=None, learn=None, allies=None, emit=
             dry_run, out["rehearsal"] = True, True
             out["strike_hold"] = _why
             say("free: %s, so this round rehearses and sends nothing" % _why)
+        elif _run >= _warn and on_strikes(g) == "tell":
+            out["strike_run"] = _run                               # A491: he is told; she keeps sending
+            _strike_tell(_run, now, sends_path, say)
         elif _run >= _warn:
             dry_run, out["rehearsal"] = True, True
             out["strike_hold"] = "run %d of %d" % (_run, _warn)

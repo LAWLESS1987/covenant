@@ -603,6 +603,10 @@ SUITES = [
     # -- all 344 accepted answers kept, no rejected answer sent again, no reader label contradicted. 25 checks
     # (second pass, his "She needs better training"); sixteen mutations each turn it red.
     ("test_cs1_challenge_solver.py",      60,  "JUDGE"),
+    # EV1 (2026-11-25, A491, decided together: his "We don't want her stopped...", Tetsu "AGREE"): with "on_strikes":
+    # "tell" the challenge run tells him at 5 and 8 and she keeps sending; the nightly practice replays every challenge
+    # she has met, tells a regression and queues lessons. 19 checks; eight mutations each turn it red.
+    ("test_ev1_free_evolves.py",         120,  "JUDGE"),
     # FT1 (2026-11-18, A451, his "Yes, fix titles"): her own-post title is never the format instruction written
     # back -- 5 posts went live titled "a title under 80 characters:". 12 checks; four mutations each turn it red.
     ("test_ft1_free_post_title.py",       60,  "JUDGE"),
