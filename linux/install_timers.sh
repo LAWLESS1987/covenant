@@ -10,7 +10,8 @@
 #    linux/install_timers.sh enable guard,distill    enable named timers
 #    linux/install_timers.sh disable trader          stop and disable named timers
 #    linux/install_timers.sh status                  what is installed and when it runs next
-#    linux/install_timers.sh remove                  disable all, move the unit files aside
+#    linux/install_timers.sh remove                  disable the eight, move their unit files aside
+#                                                    (other units, covenant-* or not, are left alone)
 #
 #  NAMES   guard  refine-check  ambassador  distill  trader
 #          hf-mirror  site-autodeploy  adopt
@@ -39,8 +40,13 @@
 #    loginctl enable-linger "$USER"
 #  This script does not turn that on for you.
 #
+#  guard is the laptop's: it watches nodes A, B and C and revives the
+#  watchdog that runs them. It is enabled only where those three nodes live
+#  (A502); on a tower "all" skips it and naming it is refused.
+#
 #  For the tests: COVENANT_UNIT_DIR overrides the unit folder, and
-#  COVENANT_SYSTEMCTL replaces the systemctl command, COVENANT_LOGINCTL the loginctl one.
+#  COVENANT_SYSTEMCTL replaces the systemctl command, COVENANT_LOGINCTL the loginctl one,
+#  and COVENANT_ABC_HOME is where guard looks for nodes A, B and C (default: this checkout).
 # ============================================================================
 set -u
 
@@ -121,9 +127,36 @@ EOF
     echo "wrote $(echo $ALL | wc -w) services and timers to $UNIT_DIR (none enabled by this step)"
 }
 
+# A502 (2026-11-28, the first real tower): guard watches the laptop's three nodes (covenant_watchdog_guard.py's
+# NODE_PORTS, 5000 5020 5060) and revives covenant_watchdog.py, which runs A, B and C by name. On tower F it exited 1
+# every two minutes ("NODES DOWN [5020, 5060]") and, had a watchdog log ever appeared there, would have revived the
+# laptop's watchdog. It belongs only where those nodes live: each one's database and key, non-empty -- the same test
+# covenant_watchdog.relaunch_missing makes before it relaunches anything (A244).
+ABC_HOME="${COVENANT_ABC_HOME:-$HERE}"
+abc_here() {
+    local x
+    for x in A B C; do
+        [ -s "$ABC_HOME/node${x}_prod.db" ] && [ -s "$ABC_HOME/node${x}_prod.db.key" ] || return 1
+    done
+}
+
+# enable_names NAMES ASKED: ASKED is the list as typed. "all" skips guard off the laptop and says so; a list that
+# names guard there is refused whole (rc 2), so nothing is half-enabled.
 enable_names() {
-    local n
-    for n in $1; do "$SYSTEMCTL" --user enable --now "covenant-$n.timer" && echo "enabled covenant-$n.timer"; done
+    local n names="$1" asked="${2:-}"
+    case " $names " in
+        *" guard "*)
+            if ! abc_here; then
+                if [ "$asked" = "all" ]; then
+                    echo "guard skipped: nodes A, B and C do not live in $ABC_HOME (guard is the laptop's; A502)" >&2
+                    names="$(echo " $names " | sed 's/ guard / /; s/^ *//; s/ *$//')"
+                else
+                    echo "guard refused: nodes A, B and C do not live in $ABC_HOME, and guard watches only them (A502). Nothing enabled." >&2
+                    return 2
+                fi
+            fi ;;
+    esac
+    for n in $names; do "$SYSTEMCTL" --user enable --now "covenant-$n.timer" && echo "enabled covenant-$n.timer"; done
     linger_check
 }
 
@@ -148,7 +181,7 @@ case "${1:-}" in
         "$SYSTEMCTL" --user daemon-reload
         if [ "${2:-}" = "--enable" ]; then
             names="$(names_from "${3:-}")" || exit 2
-            enable_names "$names"
+            enable_names "$names" "${3:-}" || exit 2
         else
             echo "Nothing is enabled. To enable:  linux/install_timers.sh enable guard,refine-check   (or: all)"
             linger_check
@@ -156,7 +189,7 @@ case "${1:-}" in
         ;;
     enable)
         names="$(names_from "${2:-}")" || exit 2
-        enable_names "$names"
+        enable_names "$names" "${2:-}" || exit 2
         ;;
     disable)
         names="$(names_from "${2:-}")" || exit 2
@@ -170,12 +203,16 @@ case "${1:-}" in
         for n in $ALL; do "$SYSTEMCTL" --user disable --now "covenant-$n.timer" >/dev/null 2>&1; done
         aside="$HERE/logs/retired-units/$(date '+%Y%m%d-%H%M%S')"
         moved=0
-        for f in "$UNIT_DIR"/covenant-*.service "$UNIT_DIR"/covenant-*.timer; do
-            [ -e "$f" ] || continue
-            mkdir -p "$aside" && mv "$f" "$aside/" && moved=$((moved+1))
+        # A502: only the units this script writes. A covenant-* glob also took any other unit of that name
+        # (tower F's own node service was one), so the eight are named.
+        for n in $ALL; do
+            for f in "$UNIT_DIR/covenant-$n.service" "$UNIT_DIR/covenant-$n.timer"; do
+                [ -e "$f" ] || continue
+                mkdir -p "$aside" && mv "$f" "$aside/" && moved=$((moved+1))
+            done
         done
         "$SYSTEMCTL" --user daemon-reload
-        if [ "$moved" -gt 0 ]; then echo "disabled all; moved $moved unit files to $aside"; else echo "nothing installed"; fi
+        if [ "$moved" -gt 0 ]; then echo "disabled the eight; moved $moved unit files to $aside"; else echo "nothing installed"; fi
         ;;
     *)
         awk 'NR > 2 && /^# ====/ { exit } NR > 2' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
