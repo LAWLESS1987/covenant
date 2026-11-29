@@ -10495,6 +10495,8 @@ schedule_watchdog_restart declares 900 s, its own grading window, so a second re
 before the first is graded. H1nz: 10 min later it is a repeat, 16 min later it runs, and a remedy that
 declares none keeps the hour. With the declaration ignored, H1nz fails (199/203); restored 203/203.
 
+*Dated note, 2026-11-29 (A504).* "Each module change the watchdog loads" was true of the files on the check's list -- the watchdog's own file and the `covenant_*` modules named in it -- and not of a module those import. `covenant_gateway_attest` changed on 2026-11-23 and watchdog_stale stayed ABSENT for six days. A504 makes the list the import graph.
+
 ---
 
 ### A285. [Tetsu chose to tighten his reviews: a claim he cannot find among the facts is REFUSE; the code keeps his rule where his model's word slips] 2026-10-06. The operator's words: "ask tetsu if he wants to tighten his reviews". HIS CHOICE, recorded and applied, driven both ways
@@ -19313,6 +19315,8 @@ no_fingerprint for the new pin: UNDETERMINED, not a hold.
   ports to the laptop would be a second barrier; it is an admin-console change, his.
 - Not on main.
 
+*Dated note, 2026-11-29 (A504).* The false hold recorded above came back the same day and ran for six days. The watchdog that started 2026-11-23T11:40:12Z had loaded this module before the calibration and the re-ask rule were written (the file was last written at 11:47:58Z), and it was not restarted until 2026-11-29T05:23:17Z. Every gateway_impostor alert in between reads "tolerance 0.05" with no re-ask, and SMOL's and PHI's pins were held. G15 and M3 guard the file on disk; nothing here asked whether the running watchdog was executing it. A504 has the cause and the guard.
+
 ### A476. [test portability, the A443/A467 runner shape] A467's hook test picked a site directory a Debian venv never has, so the laptop's Linux pre-push refused every push to covenant
 
 **Found 2026-11-23**, pushing the A471–A474 PR branch on Lawrence's "Yes, open the PR". The pre-push Linux run
@@ -20187,3 +20191,72 @@ change.
 **Not measured.** The live watchdog on the laptop still runs the old code until it restarts; the alert it is
 logging for F stops then. A-number: next_anumber read A502 on main; A502 is taken on branch
 claude/tower-guard-remove (not yet merged), so this is A503.
+
+### A504. [the watchdog / A475's false hold, recurring] The stale-watchdog check listed one level of imports, so the running watchdog kept an older copy of covenant_gateway_attest for six days and held SMOL's and PHI's pins on a tolerance the file no longer had; the list is now the import graph -- FIXED 2026-11-29 (a local commit; not pushed, not deployed)
+
+**His words, 2026-11-29:** "Yes, fix it" -- his answer to one question, "Widen the stale-watchdog guard to cover lazily imported modules here?", which closed a read-only diagnosis of three alerts that had fired every day. The session that started this one relayed the same answer and set the scope: this guard and its test, nothing else.
+
+**Counted first** (unit: ALERT lines per UTC day for `ALERT highway: gateway_impostor`, over all six files `logs/watchdog.log` .. `.log.5`): 11-23 19, 11-24 77, 11-25 91, 11-26 75, 11-27 80, 11-28 90, 11-29 25 up to 12:52Z. None before 11-23. The count is the check's own cadence (one pass per 15 minutes): the payload carried a logprob figure that changed every pass, so every pass printed as new. Not read: anything before 2026-11-14T05:41:50Z, which has rotated away.
+
+**What happened.**
+- The watchdog log has two "watchdog started" lines in the span: 2026-11-23T11:40:12Z and 2026-11-29T05:23:17Z. One process ran between them.
+- That process first ran `detect_gateway_impostor` at 11:40:34Z, and so imported `covenant_gateway_attest` then. The file was last written at 11:47:58Z and committed on the live line at 11:51:22Z (cc5d1eb9, A475).
+- From 12:05:40Z on 11-23 to 05:23:40Z on 11-29, every mismatch reads "tolerance 0.05" for SMOL and PHI and carries no re-ask. The file on disk since 11:47:58Z gives those two pins tolerance 0.3 (`ops/leg_fingerprints.json`) and ends every mismatch with "and on 2 re-asks". So the process was running an older copy. The older copy is not on disk; this is read from the alerts' wording.
+- Both pins sat in `holds` in `ops/gateway_attest_state.json` for most of those six days, and `covenant_leg.approved()` refuses a held pin. That is the false hold A475 records and retired, made again every 15 minutes.
+- The first pass after the 05:23:17Z start cleared both holds. SMOL and LEG have matched since.
+
+**Why watchdog_stale did not see it.** `_watchdog_module_files()` was `covenant_watchdog.py` plus the `covenant_*` names found in that one file by regex: 16 files on 2026-11-29. `covenant_gateway_attest` is imported inside a function of `covenant_highway.py` and named nowhere in the watchdog. A file one import further out could change and the check stayed ABSENT.
+
+**Recurrence (rule 10).** Two earlier instances are written into `detect_watchdog_stale`'s own docstring: a guard that measured itself, and a list that held only the watchdog's own file while the process ran an old `covenant_highway`. The second was fixed by listing the modules the watchdog names. That repaired the instance at the depth it was found and left the shape: a list one level deep. This is the same shape one level further out.
+- **Why A475's tombstone did not stop it.** A475 retired the false hold and its single-run fingerprints to `.trash/` and guarded the code: G15 and M3 drive `covenant_gateway_attest.py` as it is on disk. Nothing in A475 asked whether the running watchdog was executing that file. The process that had loaded the earlier copy was never restarted, and the one check that asks "is this process older than its code" did not have the module on its list.
+- A286's sentence, "Each module change the watchdog loads makes watchdog_stale PRESENT", was true of the 16 listed files and not of a module they import. A dated note under A286 says so. It is not tombstoned in `docs/RETRACTED.json` here; whether it should be is left to the hub.
+
+**Fixed** (`covenant_highway.py`, `test_h1_highway.py`):
+- `_local_imports(path)` reads a file's imports with `ast`, wherever they sit: top of file, inside a function, or a literal name passed to `importlib.import_module` / `__import__`. A word in a comment or a string is not an import. A file that does not parse yields no names and is still watched itself. Parses are cached by (mtime, size).
+- `_watchdog_module_files(here=None)` walks those imports outward from `covenant_watchdog.py` to every module of this tree it can reach. Discovered from the code, no list: 108 files on 2026-11-29, `covenant_gateway_attest.py` among them. Measured on the PC: 1.07 s for the first call, 0.013 s for a repeat.
+- `detect_watchdog_stale(health=None, here=None, started=None)`: a test can hand in a fixture tree and a process start time, so the verdict line a live pass runs is the one the test drives. A live pass gives neither.
+- No new suite: the checks are H1q2 inside `test_h1_highway.py`, which `covenant_one.py` already runs.
+
+**What the discovery cannot see.**
+- A module imported by a name built at run time. Counted in the 8 reachable files that use `import_module` or `__import__`: 65 calls, all with a literal name, 0 without.
+- A module found only through a `sys.path` edit. One is known: `ai_memory_system/memory_store.py`, which the threefold witness puts on the path.
+- Anything that is not a `.py` file at the top of the tree: data files the watchdog reads once and keeps.
+- It over-lists: a module only an untaken branch imports is on the list, and touching it costs one watchdog restart. By file times on 2026-11-29, the 16-file list had writes on 2 distinct UTC days in the previous 14 and the graph on 7.
+
+**Driven both ways.** H1q2 keeps the one-level rule as written inside the test, so the gap is shown on every run and not remembered.
+- On the real tree: the graph lists `covenant_gateway_attest.py`; the rule as written does not.
+- On a fixture tree (a lazy import, a literal `importlib` name, a module without the `covenant_` prefix, a file that does not parse, a name in a comment, a cycle): the graph finds 6 files, the rule as written 2.
+- The detector on that fixture: a lazily imported module written after the process started is PRESENT and named; the same tree with a later start is ABSENT; under the rule as written every watched file is older than that start.
+- Mutations, in-process against the H1q2 block as it stands in the test file (nothing on disk changed):
+  - the list one level again (the rule as written): 6 of the 12 H1q2 checks red;
+  - imports read by regex over the text instead of `ast`: 3 red;
+  - a parse cache that never looks at the file again: 1 red;
+  - control, before and after: 0 red.
+- One mutation on the file itself, in this worktree: the walk in `_watchdog_module_files` replaced by the one-level rule, one full run of `test_h1_highway.py`: exit 1, 6 checks FAILED, the same 6 as the first mutation above. The file was restored byte-identical (sha256 compared). The mutant, that run's output and the mutation script are in `.trash/a504_probes/` (gitignored) with WHY.txt.
+
+**Checks.** H1 330/330, 12 of them the new H1q2 checks (A501 recorded 318). Alone, and through `covenant_one.py --ci --only test_h1_highway.py` on the PC: 66.7 s, RESULT PASS, inside the 360 s budget. P22 (`test_p22_watchdog_restart_verifies.py`, the other suite that calls the detector) 25 passed, 0 failed. Both were run in a worktree cut from main at e8e6a21a.
+
+**My slip, and what it set off.** I made the first version of this edit in the live tree (`C:\Users\Lawre\covenant`) before the instruction to work in a worktree reached me, and I had not checked what else acts on a change to `covenant_highway.py` there. Read from `logs/watchdog.log`:
+- 13:17:36Z `watchdog_stale` PRESENT; the watchdog restarted itself (started 13:17:44Z). Intended by the design, not asked for by me.
+- 13:17:36Z `source_drift` PRESENT; `restart_nodes` restarted C, B and A (13:17:39Z, 13:17:43Z, 13:17:47Z) and was graded fixed at 13:21:37Z. Not intended. `covenant_highway.py` is in the nodes' restart set and I did not look.
+- `manifest_stale` PRESENT and held from 13:17:34Z: two hashed files in the live tree differ from HEAD.
+- As this is written the live tree still carries that first version of the two files, uncommitted. The running watchdog loaded it and reads 108 watched files. It lacks the `here`/`started` hook this commit adds. Putting the live tree right (reverting restarts the watchdog and the nodes once more; leaving it keeps manifest_stale red until this lands there) is the operator's and the hub's call.
+
+**Not part of this, and still open.**
+- gateway_impostor since the 05:23:17Z start: PHI was held 6 times between 05:54Z and 12:08Z ("greedy tokens differ, and on 2 re-asks"), each cleared at the next pass, and was held again at 13:09Z. A different model failed 11 of 11 canaries in A475's own measurement and PHI passes most passes, so this does not read as a swap. All 11 of PHI's recorded canaries have a token chosen at probability 0.5 or lower. **UNDETERMINED:** which canary flips, and why three asks in a row agree. It needs PHI's canaries asked several times, spaced, against TETSU: the hub's call. No fingerprint was re-recorded.
+- model_drift (the nightly's promotions against a pin made 2026-10-30) and threefold_witness (A419's fork, OPEN) were diagnosed in the same pass and not touched.
+- **Not measured:** how many leg or limb consults the false holds refused between 11-23 and 11-29; the Windows and Linux CI lanes on this branch.
+
+*Dated note, 2026-11-29, 13:50Z, the same day (commit 55084a15 holds the entry above as first written).*
+- **An earlier instance the search above missed.** The same shape was found and closed for the NODES: A153 (2026-09-19, the restart tool read only the node file), and `covenant_watchdog.runtime_import_set()` carries a comment dated 2026-09-28 widening the nodes' list to every `covenant_` module reachable from the node file and the launcher, after a module one import out was served stale. That fix was made for the nodes' list and never carried to the watchdog's own list in the next file. My rule-10 search read record headings (`lookback_index.py find`) and grepped the code for an `ast` helper; this one is a regex, and I found it only when checking what had restarted the nodes. So A504 is the same shape for at least the fourth time, and the second time a fix for it stopped at the list it was found in.
+- **Two closures now, by two methods.** The nodes' (regex, `covenant_` names only: 90 modules on 2026-11-29) and the watchdog's (`ast`, every module of the tree: 108 files). Not merged here; it is outside this change. Open.
+- **The restart claim, checked after it was written.** "`covenant_highway.py` is in the nodes' restart set" was read from the timing of the restart alone. Checked since: `runtime_import_set()` lists `covenant_highway`. A write to any of those 90 modules in the live tree restarts all three nodes.
+- **The live tree, as it stands now.** The line above saying it still carries the first version is no longer so. At 13:35:24Z the continuity session restored `covenant_highway.py` and `test_h1_highway.py` there to HEAD and retired the draft to `.trash/a504-live-tree-draft-2026-11-29/` with a WHY.txt; its reasons, in short: an uncommitted, untested draft was running in the component that restarts nodes, and it kept the manifest check red. That restore was itself a write to the file: the nodes restarted again (C 13:45:03Z, B 13:45:07Z, A 13:45:12Z) and the watchdog at 13:49:57Z. So this change cost the live nodes two restart cycles before it was ever committed there, both from writes to one file in the live tree. The live watchdog is back on the one-level list until this commit reaches it.
+- **His words on that question, 2026-11-29,** asked whether to leave the draft in the live tree or revert it: "use your discernment and everything we've learned to figure this out." I had weighed it as leave (no restart now, one at landing, against a revert's two), and the restore had already happened when I went to act. I did not put the draft back: a third write would be a third restart, and the continuity session's reason stands on its own. What I took from it is written where the next session will read it: a code change starts in a worktree cut from main, and before a file in the live tree is touched the question is what ACTS on a change to it, not only who imports it.
+
+*Dated note, 2026-11-29, 14:00Z (the continuity session asked for it, so the record is whole; a new commit, 55084a15 and 45bfd5bd stand as written).* **The recurrence shape, named: a repair made in the production tree.**
+- **Instance one, 2026-11-23 (A475).** The gateway check was written in `C:\Users\Lawre\covenant`, the tree the watchdog runs from, and committed in that checkout at 11:51:22Z (its reflog shows a commit there, not a merge or a cherry-pick). The running watchdog was already logging the new detector at 11:40:34Z; the module's last write was 11:47:58Z. It loaded the unfinished file and ran it for six days. That is the cause this entry records. A475 recorded the false hold, and not where the work was done.
+- **Instance two, 2026-11-29 (this entry).** The first draft of the repair for instance one was written into the same tree, uncommitted (the retired copies' file times: 13:16:50Z and 13:17:07Z). At 13:17:36Z the highway, unasked and unplanned, restarted the watchdog and nodes C, B and A. At 13:35:24Z the continuity session retired the draft to `.trash/a504-live-tree-draft-2026-11-29/` and restored HEAD; the highway then made its own one-at-a-time restart (nodes 13:45:03Z to 13:45:12Z, watchdog 13:49:57Z).
+- **One shape, two harms.** In the first the process loaded a half-finished file and nothing restarted it. In the second the write itself restarted three nodes. In both, the tree where code was being written was the tree the processes load from.
+- **Why instance one's record did not stop instance two.** It named the symptom and guarded the code on disk. The place the work was done was not in it, so there was nothing to search for; the rule lived only in a session's own notes. The check that did fire is after the fact: `manifest_stale` named both files at 13:17:36Z, in the same pass that restarted the nodes.
+- **No guard yet at the place the step is forgotten. OPEN.** Nothing refuses or warns when a session writes a tracked code file under the live checkout. One shape for it: a session hook that refuses a write there to any module in `runtime_import_set()` unless the change arrives by a fast-forward. That changes how sessions are configured, so it is his to decide; it is not built here.
