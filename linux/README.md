@@ -68,6 +68,49 @@ linux/covenant_tower.sh stop       # deletes nothing
   - adding a tower's address to them is a separate step, on each machine's own
     word.
 
+### Adding the next tower: what tower F measured (2026-11-28/29)
+
+Tower F (Debian 13) was the first. These steps are what worked there, and what
+did not, in the order it happened. Placeholders stand for tailnet addresses,
+which never go in this repository.
+
+1. **Pick the next free letter.** F is taken. A, B, C and D are refused.
+2. **Tailscale.**
+   - *With an admin (sudo) account:* install Tailscale as a system service and
+     join the tailnet. The tower then has its own tailnet address, and
+     `covenant_tower.sh` listens on it by default. Not yet run on a real tower.
+   - *Without admin rights (tower F):* user-level Tailscale gives the tower no
+     tailnet address to listen on. F listens on `127.0.0.1`
+     (`COVENANT_TOWER_BIND=127.0.0.1`) and a relay on the tower carries peer
+     traffic both ways. That relay lives outside this repository and is not
+     written up here yet.
+   - *Ports under the relay:* F's relay listens on loopback at each peer's own
+     peer port (5001, 5021, 5061, 5081), so F's node moved to API 5100, peer
+     5101 and bridge 5111 (`COVENANT_TOWER_PORT=5100`). The first try, on 5001,
+     collided with the relay for node A.
+3. **The code.** F runs a downloaded archive of main, not a git clone, because
+   git needed admin rights. A clone is needed to take updates: install git when
+   an admin can.
+4. **Start it:** `ops/tower.env` (letter, bind, peers, port), then
+   `linux/covenant_tower.sh`. F caught up 177 blocks from node D. While
+   catching up it logs `SYNC WAIVED HOLD` on a few blocks: A98's waiver for a
+   hold that alleged nothing, expected.
+5. **Dial it back.** A tower only dials out until the others list it.
+   - Main PC: one line `<tower>:<peer port>` in node D's private
+     `security/state/tower_peers.txt`, then restart D through its own launcher.
+     D's watcher reads the same file each pass.
+   - Laptop: append `<tower>:<peer port>` to the gitignored
+     `ops/local_peers.txt`, then `python rolling_restart.py --only A`. B and C
+     reach towers through A.
+6. **Timers:** `linux/install_timers.sh install`, then
+   `linux/install_timers.sh enable refine-check`. It ran green on F in 37 s.
+   `guard` is the laptop's and is refused here (A502).
+7. **Not in this repository yet:** start at boot and a watchdog for the tower's
+   own node. F has both, made by hand: a user service that runs
+   `covenant_tower.sh start` with lingering on, and a 1-minute check of the
+   node's `/health` that restarts it after three misses, at most once every 10
+   minutes. Give such units names that do not start with `covenant-`.
+
 **Tests:**
 
 ```sh

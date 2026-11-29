@@ -20057,6 +20057,9 @@ was imagined running the laptop's A, B and C. A restatement now sits beside it i
   half-enabled. `disable guard` always works. `COVENANT_ABC_HOME` points the check elsewhere, for the tests.
 - `remove` moves the sixteen files it writes, by name, and leaves every other unit in place.
 - The guard script and the Windows task are unchanged: on the laptop, guard is right.
+- linux/README.md gains "Adding the next tower: what tower F measured" (2026-11-29, his "we're gonna be adding
+  more nodes tomorrow"): the steps that worked on F, the rootless-Tailscale port move, the dial-back on D and A, and
+  what is still outside the repository (F's relay, boot service and watchdog).
 
 **Measured** (WSL Ubuntu, `bash linux/test_install_timers_sh.sh`): 42 passed, 0 failed (36 before; six new: tower
 `enable guard` refused, a list naming guard refused whole, `all` enables the other seven and says guard was skipped,
