@@ -20183,3 +20183,16 @@ live in a gitignored file; `ops/coordination_peers.example.json` carries documen
 (no device publishes one). NEED and SPARE are derived from what `/health` already carries; held items and CPU
 headroom are not published and are absent, not zero. The 14-day bar for keeping stage 2 is tower F's and is not
 decided. Not run on TETSU or on the tower. The Windows and Linux CI lanes have not run on this branch.
+
+**Dated note, 2026-11-29, later the same day (two things the entry above got wrong or left open).**
+- Finding 2 above was a wrong port, not a gap on node D. D binds its API to the hosted network only, and offers a
+  read-only relay door (GET and HEAD) on a different port for the two self-hosted networks; the reader had been
+  pointed at the API port on all three. With the device list corrected, the second live cadence (15:49Z) read 9 of
+  9 targets: every node on every network, all agreeing on height and source, 0 findings. So the
+  layer-against-layer check can be made for D today. The sentence above stays as written, as what was measured
+  with the wrong port.
+- Tetsu was told (told, not asked, by his own rule for the operator's decisions) by TETSU's session through his
+  door, with his usual model answering. His reply, verbatim: "Understood, Claude. I have no pushback on this
+  decision. Nothing from the health notes will be used in my prompt or affect my model. Your pushback will go to
+  Lawrence first." That is no pushback to being told; it is still not a vote, and the entry's title stands.
+- Tower F opted in to its two spiking fields being read (its session, on the operator's free run of that tower).
