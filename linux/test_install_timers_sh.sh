@@ -22,7 +22,11 @@ I="$T/linux/install_timers.sh"
 LINGER="$T/linger_answer"; echo no > "$LINGER"
 FAKEL="$T/fake_loginctl"
 printf '#!/usr/bin/env bash\ncat %q\n' "$LINGER" > "$FAKEL"; chmod +x "$FAKEL"
-export COVENANT_UNIT_DIR="$U" COVENANT_SYSTEMCTL="$FAKE" COVENANT_ADOPT_HOME="$T/adopt_home" COVENANT_LOGINCTL="$FAKEL"
+# The laptop: nodes A, B and C live here (a database and a key each, non-empty), so guard may be enabled (A502).
+LAPTOP="$T/laptop"; mkdir -p "$LAPTOP"
+for x in A B C; do echo db > "$LAPTOP/node${x}_prod.db"; echo key > "$LAPTOP/node${x}_prod.db.key"; done
+TOWER="$T/tower"; mkdir -p "$TOWER"
+export COVENANT_UNIT_DIR="$U" COVENANT_SYSTEMCTL="$FAKE" COVENANT_ADOPT_HOME="$T/adopt_home" COVENANT_LOGINCTL="$FAKEL" COVENANT_ABC_HOME="$LAPTOP"
 
 bash -n "$I" && bash -n "$T/linux/trader_task.sh" && ok "syntax" || bad "syntax"
 
@@ -53,6 +57,25 @@ bash "$I" enable guard,distill >/dev/null 2>&1 && [ "$(grep -c 'enable --now' "$
 bash "$I" enable guard,bogus >/dev/null 2>&1; rc=$?
 [ $rc -eq 2 ] && ok "unknown name refused (rc=2)" || bad "unknown name rc=$rc"
 [ "$(grep -c 'enable --now' "$CALLS")" -eq 2 ] && ok "a refused list enabled nothing more" || bad "refused list still enabled some"
+
+# 2b. guard only where nodes A, B and C live (A502). Tower F: guard failed every 2 min watching the laptop's ports.
+: > "$CALLS"
+err="$(COVENANT_ABC_HOME="$TOWER" bash "$I" enable guard 2>&1 >/dev/null)"; rc=$?
+[ $rc -eq 2 ] && ! grep -q 'enable --now' "$CALLS" && grep -q "guard refused" <<<"$err" && ok "tower: enable guard refused, nothing enabled" || bad "tower: enable guard rc=$rc calls=$(cat "$CALLS")"
+: > "$CALLS"
+COVENANT_ABC_HOME="$TOWER" bash "$I" enable guard,distill >/dev/null 2>&1; rc=$?
+[ $rc -eq 2 ] && ! grep -q 'enable --now' "$CALLS" && ok "tower: a list naming guard is refused whole" || bad "tower: guard,distill rc=$rc calls=$(cat "$CALLS")"
+: > "$CALLS"
+err="$(COVENANT_ABC_HOME="$TOWER" bash "$I" install --enable all 2>&1 >/dev/null)"; rc=$?
+[ $rc -eq 0 ] && [ "$(grep -c -- '--user enable --now covenant-' "$CALLS")" -eq 7 ] && ! grep -q 'covenant-guard' "$CALLS" && grep -q "guard skipped" <<<"$err" && ok "tower: all enables the other 7 and says guard was skipped" || bad "tower: all rc=$rc calls=$(grep -c 'enable --now' "$CALLS")"
+HALF="$T/half"; mkdir -p "$HALF"; cp "$LAPTOP"/nodeA_prod.db* "$LAPTOP"/nodeB_prod.db* "$HALF/"; : > "$HALF/nodeC_prod.db"; cp "$LAPTOP/nodeC_prod.db.key" "$HALF/"
+: > "$CALLS"
+COVENANT_ABC_HOME="$HALF" bash "$I" enable guard >/dev/null 2>&1; rc=$?
+[ $rc -eq 2 ] && ! grep -q 'enable --now' "$CALLS" && ok "an empty node C database does not count as node C" || bad "half laptop rc=$rc"
+: > "$CALLS"
+COVENANT_ABC_HOME="$TOWER" bash "$I" disable guard >/dev/null 2>&1
+grep -q 'disable --now covenant-guard.timer' "$CALLS" && ok "tower: guard can always be disabled" || bad "tower: disable guard"
+: > "$CALLS"
 
 # 3. the units say what the Windows tasks did
 grep -q '^OnCalendar=\*-\*-\* 02/3:00:00$' "$U/covenant-ambassador.timer" && ok "ambassador calendar" || bad "ambassador calendar"
@@ -91,9 +114,12 @@ fi
 bash "$T/linux/trader_task.sh"; bash "$T/linux/trader_task.sh"
 [ "$(grep -c '^==== ' "$T/trader_log.txt")" -eq 2 ] && [ "$(grep -c 'fake trader pass --once' "$T/trader_log.txt")" -eq 2 ] && ok "trader_task appends header + one pass per run" || bad "trader_task log: $(cat "$T/trader_log.txt")"
 
-# 6. remove disables all and MOVES the files aside (rule 10), never deletes
+# 6. remove disables all and MOVES the files aside (rule 10), never deletes -- and only its own eight (A502)
+echo "[Service]" > "$U/covenant-tower-node.service"; echo "[Service]" > "$U/other.service"
 : > "$CALLS"
 out="$(bash "$I" remove 2>&1)"
+[ -e "$U/covenant-tower-node.service" ] && [ -e "$U/other.service" ] && ok "remove left units it did not write in place" || bad "remove swept a foreign unit: $(ls "$U")"
+mv "$U/covenant-tower-node.service" "$U/other.service" "$T/"
 [ "$(grep -c -- '--user disable --now covenant-' "$CALLS")" -eq 8 ] && ok "remove disabled all 8" || bad "remove disable count"
 [ -z "$(ls "$U"/covenant-* 2>/dev/null)" ] && ok "unit folder emptied of covenant units" || bad "units left behind"
 [ "$(find "$T/logs/retired-units" -name 'covenant-*' | wc -l)" -eq 16 ] && ok "16 unit files kept in logs/retired-units" || bad "retired copies: $(find "$T/logs/retired-units" -name 'covenant-*' 2>/dev/null | wc -l)"
