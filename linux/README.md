@@ -144,6 +144,15 @@ timers, on the Windows tasks' own schedules:
 | `site-autodeploy` | one machine in all (2 said none) | 3 of 5 |
 | `adopt` | none | 3 of 5 |
 
+**Restated for `guard` (A502, 2026-11-28).** The row above is the quorum's
+answer as given; it came before the towers had a launcher of their own (A500).
+`guard` watches the laptop's nodes A, B and C (ports 5000, 5020, 5060) and
+revives the watchdog that runs them by name. On tower F it reported nodes down
+and failed every two minutes, so it was disabled there. `install_timers.sh` now
+enables `guard` only where nodes A, B and C live (their databases and keys in
+this checkout): on a tower `all` skips it and naming it is refused. A tower's
+own node is watched by its own watchdog, which is not in this repository yet.
+
 "One" counts the laptop: it runs `hf-mirror` and `site-autodeploy` today, so
 while it does, the towers enable neither. `install`, `enable` and `status`
 warn when lingering is off, because without it every timer stops at logout and
@@ -169,12 +178,17 @@ Set the tower's time zone to the office's first (`sudo timedatectl set-timezone
 America/Chicago`): the schedules are local time.
 
 **Stop / remove timers:** `linux/install_timers.sh disable NAME` stops one.
-`linux/install_timers.sh remove` disables all eight and moves the unit files to
-`logs/retired-units/`, never deleting them. `loginctl disable-linger "$USER"`
+`linux/install_timers.sh remove` disables all eight and moves their unit files
+to `logs/retired-units/`, never deleting them. It touches only those sixteen
+files: any other unit, even one named `covenant-*`, is left alone (A502; until
+then it took every `covenant-*` unit in the folder). `loginctl disable-linger "$USER"`
 undoes lingering.
 
-A timer has not yet run one of the real scripts on Debian; only fakes, under
-WSL. The first tower decides it.
+Until 2026-11-28 this section said no timer had run a real script on Debian,
+only fakes under WSL, and that the first tower would decide it. Tower F
+(Debian 13) decided it: `refine-check` ran for real in 37 s and its timer has
+fired green on schedule; `guard` did not belong there (above). The other six
+are installed on F but not enabled, so they are still unmeasured on Debian.
 
 ## Re-running the tests
 
@@ -200,5 +214,6 @@ bash linux/mutate_install_timers_sh.sh "$PWD"
 The test replaces `systemctl` with a logger, so nothing is installed or
 enabled. It uses `systemd-analyze` to check the units and the calendars when it
 is installed. The breaks: a plain install that enables everything, the
-Ambassador schedule shifted to 00:00, and a remove that deletes instead of
-moving aside.
+Ambassador schedule shifted to 00:00, a remove that deletes instead of
+moving aside, `guard` allowed on any machine, `all` refusing instead of
+skipping `guard`, and a remove that sweeps every `covenant-*` unit again.
