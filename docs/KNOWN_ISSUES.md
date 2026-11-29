@@ -19992,6 +19992,27 @@ Disjoint halves give the second student something to do -- it resolves 13 of the
 
 **Checks.** `test_a497_hdc_witness.py`, registered JUDGE, runs on constructed data only (the exam is measured once, never in the suite): 8/8. Driven the other way, three breaks each CAUGHT: binding without the permutation, the clear threshold moved to the median, an empty text encoded as all +1.
 
+
+### A498. [linux / interoperability and the spiking network] A fresh Linux node joins the Windows-built chain (174 blocks, same tip hash), the gate scores the chain identically on both platforms, and the spiking network needs no cross-machine link -- MEASURED 2026-11-26
+
+**Renumbered 2026-11-27 (the hub, on the operator's "Let the hub do it").** This entry was written as A494 on `claude/linux-interop` (4c6f7e3). Main's A494 is the judge auditor (#123), which landed first, so this one is A498. A495-A497 are #125's, and A499 is the laptop's challenge solver. Its heading as first written:
+
+> A494. [linux / interoperability and the spiking network] A fresh Linux node joins the Windows-built chain (174 blocks, same tip hash), the gate scores the chain identically on both platforms, and the spiking network needs no cross-machine link -- MEASURED 2026-11-26
+
+The text below it is unchanged; only the number moved.
+
+**His words, 2026-11-26:** "Ensure interoperability communication and snn connections."
+
+**Counted first.** Tracked .py files that name the spiking network: 46 (unit: files). Its modules are `covenant_octopus.py`, `covenant_snn_backend.py`, `covenant_grid_snn.py`, `covenant_tetsu_collective.py`, `covenant_neural_bridge.py`, `covenant_grid_guard.py`: no Windows-only call and no network call in any of them. What crosses machines is the node network (`run_node.py` / `covenant_unified_v8.py`, listening on 0.0.0.0 with a per-platform exclusive bind, A19), the remote limb (`covenant_leg.py`, HTTP; its one Windows call is the memory probe, guarded) and the spore roads (`covenant_spore.py`: tailnet, LAN, relay).
+
+**Measured.**
+- The full Linux sweep of the merged code (b7b5c329, 685 s, RESULT PASS) ran every spiking and node-to-node suite green: octopus 34/34, SNN backends 10/10, GPU lease 13/13, grid guard 86/86, spore 32/32, gossip scale 23/23, peer version 14/14, anomaly eviction 71/71, listener bind 20/20, peer caller gate 20/20, mesh split 49/49, topology 26/26, chain serialisation 15/15, remote leg pin 21/21, leg policy 15/15. A124 is not in a sweep (it needs a node database).
+- A124 on a SQLite-backup copy of the operator's node A (175 judged payloads), with main's committed model (44d550e2): 3/3 on Windows (Python 3.12) and 3/3 on Linux (WSL Ubuntu, Python 3.14.4), margin 0.2680 on both. Every payload's score and verdict written out on each: identical once Windows' CRLF line endings are removed.
+- Chain sync, inside WSL: A serves that copy (its 2 stored peer registrations emptied, so it can reach nobody), B starts empty with the operator's Windows-made genesis.json and lists only A. B reached 174 blocks with A's tip hash 0000741582bd... in about 12 s. Blocks 166-173 were accepted under the catch-up waiver (held, nothing alleged), as designed. Kept as `linux/test_chain_join.sh`; driven the other way, a genesis with its timestamp changed is refused ("canonical genesis hash does not match its contents") and the script exits 1.
+- Two findings on the way, neither about Linux: a bare `covenant_unified_v8.py` with no judge settings defaults to the Claude judge, which fails closed without an API key, so it refused to sync at block 2; and it does not know the `deferring` provider (`run_node.py` registers it). Production starts through `run_node.py` with the right settings in both launchers, and `linux/README.md` now says to.
+- numpy: WSL's python3 has none, and `requirements.txt` does not list it (CI installs `numpy>=2,<3`, A484). The backend imports it lazily and falls back to pure Python, so nothing breaks; it is slower above 256 neurons (3.3 us vs 21.7 us measured, A483). `linux/README.md`'s first run now installs it with CI's pin.
+
+**Not measured.** A Windows node and a Linux node over a real network: this session's safety check refused a listener on all of the Windows PC's interfaces, and the core has no loopback-only option, so that waits for the first tower on the LAN or tailnet. Nothing has run on Debian 13 or Python 3.13.
 ### A500. [linux / the Debian towers] A tower gets its own launcher: one node, its own identity, one address -- the towers' first-run steps would have cloned node A's founder key onto every tower -- FIXED 2026-11-27
 
 **Why.** On 2026-11-27 the operator said two of the four towers were ready to hook up, and answered "Yes, build it".
@@ -20099,6 +20120,77 @@ laptop line (#124's renumbered A494, and its challenge solver), so the hub assig
 H1 is 318/318: 314 old checks unchanged and 4 new. Through `covenant_one.py --ci --only test_h1_highway.py` on the PC it took 69.9 s, RESULT PASS; before the change it took 93.8 s (A493). The CI budget stays 360 s.
 
 **Not measured here:** the Windows and Linux CI lanes on this branch. They run when it is pushed.
+### A502. [linux / the first tower's findings] guard is the laptop's and failed every 2 minutes on tower F; install_timers.sh remove swept every covenant-* unit, not only its own eight -- FIXED 2026-11-28
+
+**His words, 2026-11-28:** "Fix the guard and remove defects", after the Debian tower session reported both from
+tower F, the first real tower, and he had earlier delegated the call on guard there ("use your discernment").
+
+**What tower F found.**
+1. `guard` (A492's port of CovenantGuard) runs `covenant_watchdog_guard.py`, which checks the laptop's ports
+   5000, 5020 and 5060 and revives `covenant_watchdog.py`, the watchdog that runs nodes A, B and C by name. On a
+   tower it found no watchdog log (report-only), reported `NODES DOWN [5020, 5060]` and exited 1, so the unit failed
+   every two minutes. Latent: had a watchdog log ever appeared in a tower checkout, guard would have revived the
+   laptop's watchdog there (whose relaunch refuses a node whose database and key are absent, A244). The tower
+   session disabled guard on F.
+2. `install_timers.sh remove` moved aside every `covenant-*.service` and `covenant-*.timer` in the unit folder. Any
+   other unit with that prefix went with them; the tower session had named F's own node service that way and
+   renamed it to stay clear.
+
+**The quorum's row, restated.** linux/README.md's table gives `guard` on all three towers, 5 of 5 seats (A492,
+2026-11-26). That answer is kept as given; it came before the towers had their own launcher (A500), when a tower
+was imagined running the laptop's A, B and C. A restatement now sits beside it in the README.
+
+**Fixed.**
+- `enable_names` enables `guard` only where nodes A, B and C live: each one's `node?_prod.db` and `.db.key`,
+  non-empty, in the checkout -- the test `covenant_watchdog.relaunch_missing` makes before it relaunches anything.
+  Elsewhere `all` skips guard and says so; a list that names guard is refused whole (exit 2), so nothing is
+  half-enabled. `disable guard` always works. `COVENANT_ABC_HOME` points the check elsewhere, for the tests.
+- `remove` moves the sixteen files it writes, by name, and leaves every other unit in place.
+- The guard script and the Windows task are unchanged: on the laptop, guard is right.
+- linux/README.md gains "Adding the next tower: what tower F measured" (2026-11-29, his "we're gonna be adding
+  more nodes tomorrow"): the steps that worked on F, the rootless-Tailscale port move, the dial-back on D and A, and
+  what is still outside the repository (F's relay, boot service and watchdog).
+
+**Measured** (WSL Ubuntu, `bash linux/test_install_timers_sh.sh`): 42 passed, 0 failed (36 before; six new: tower
+`enable guard` refused, a list naming guard refused whole, `all` enables the other seven and says guard was skipped,
+an empty node C database does not count as node C, guard can always be disabled, remove leaves units it did not
+write). `bash linux/mutate_install_timers_sh.sh`: six breaks, six CAUGHT -- the three of A492, plus guard allowed
+everywhere, `all` refusing instead of skipping, and remove sweeping every `covenant-*` unit again.
+
+**My slip, a recurrence.** The three new mutations first read MISSED although each turned checks red: the harness
+looked for the PASS label, and the FAIL labels differ. The same mistake was made, and fixed, when A492's harness was
+written. Nothing stopped it the second time because the harness takes the label as free text; it now names the
+FAIL label for each break.
+
+**Not measured.**
+- On tower F itself: the fixed installer has not been run there; F runs a tarball of main from before this change.
+- The tower's own watchdog (the tower session's, outside this repository) is not brought in here.
+### A503. [the watchdog / A22 and the towers] A peer added to the private peer file drew "UNEXPECTED PEER" every round until the watchdog itself restarted -- FIXED 2026-11-29
+
+**His words, 2026-11-29:** "We gotta work out the bugs because we're gonna be adding more nodes tomorrow. So get
+everything running smoothly."
+
+**What happened.** Tower F was added to node A's peers in the gitignored ops/local_peers.txt and node A was restarted
+alone (rolling_restart.py --only A), on his "Yes, add it to A". Node A then held F, as intended. The running
+watchdog logged, every round from 03:56:02Z: `node A: UNEXPECTED PEER peer_<F> ... not in this node's configured peer
+set [...]`. NODES appends the file's line to node A's "peers" when the module loads, and A22 compared against that
+string, so the watchdog expected the peers of the moment IT started, not of the node's last start. Each tower added
+the next day would have drawn the same alert, permanently, until someone restarted the watchdog; an alert that is
+always on trains its reader to skim (M34).
+
+**Fixed.** `expected_peers(n)` replaces the start-time tail of a LOCAL_PEER_NODES entry with the file as it reads
+now; every other node's peers are used as they stand. A peer taken out of the file stops being expected the same
+way. The comparison still REPORTS only (A22's boundary). Removing a peer from the file without restarting node A now
+shows as an unexpected peer, which is true: the node holds a peer the configuration no longer names.
+
+**Measured.** test_a503_watchdog_peer_file.py 7/7, no file or process touched. Driven both ways: the start-time
+reading put back turns four checks red (3/7); listing B as a file-reading node turns two red, the drift check
+against NODES' source among them (5/7). test_3node_config.py 14/14 and test_a22_topology_vigilance.py 26/26 with the
+change.
+
+**Not measured.** The live watchdog on the laptop still runs the old code until it restarts; the alert it is
+logging for F stops then. A-number: next_anumber read A502 on main; A502 is taken on branch
+claude/tower-guard-remove (not yet merged), so this is A503.
 
 ### A504. [the watchdog / A475's false hold, recurring] The stale-watchdog check listed one level of imports, so the running watchdog kept an older copy of covenant_gateway_attest for six days and held SMOL's and PHI's pins on a tolerance the file no longer had; the list is now the import graph -- FIXED 2026-11-29 (a local commit; not pushed, not deployed)
 
