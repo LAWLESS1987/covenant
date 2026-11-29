@@ -126,6 +126,13 @@ def _local_peers(path=LOCAL_PEERS):
     return "," + s if s and re.fullmatch(r"[\w.\-]+:\d+(,[\w.\-]+:\d+)*", s) else ""
 
 
+# A503 (2026-11-29): what the private file held when this process started. A22 compares a node's live peers with
+# expected_peers(), which re-reads the file each round: a tower added there (and its node restarted) is expected
+# from that round on, instead of an UNEXPECTED PEER alert every round until the watchdog itself restarts -- which is
+# what tower F drew on 2026-11-29, the night before more towers joined.
+_LOCAL_AT_START = _local_peers()
+LOCAL_PEER_NODES = ("A",)       # the NODES entries below that append _local_peers(); test_a503 pins the two agree
+
 NODES = [
     {"id": "A", "port": 5000, "db": "nodeA_prod.db", "key": "nodeA_prod.db.key",
      "peers": "127.0.0.1:5021" + _local_peers()},
@@ -486,6 +493,19 @@ def mycelium(port, timeout=8):
             return json.loads(r.read().decode()), None
     except (urllib.error.URLError, OSError, ValueError, TimeoutError) as e:
         return None, f"{type(e).__name__}: {e}"
+
+
+def expected_peers(n, local=None):
+    """A503: the set of "host:port" a node is configured to peer with, as of NOW. A node in LOCAL_PEER_NODES had the
+    private file's line appended to its "peers" when this module loaded; that start-time tail is replaced with the
+    file as it reads now (`local` is for the tests: the fresh tail, "" or ",h:p,..."). Every other node's "peers"
+    string is used as it stands."""
+    s = str(n.get("peers", ""))
+    if n.get("id") in LOCAL_PEER_NODES:
+        if _LOCAL_AT_START and s.endswith(_LOCAL_AT_START):
+            s = s[:-len(_LOCAL_AT_START)]
+        s += _local_peers() if local is None else local
+    return {p.strip() for p in s.split(",") if p.strip()}
 
 
 def topology_report(node_id, topo, prev, expected):
@@ -1988,8 +2008,7 @@ def one_pass(strict=False):
             log("INFO", f"node {n['id']} /mycelium unavailable ({terr}) -- "
                         f"skipped, not an alert")
         else:
-            expected = {p.strip() for p in str(n.get("peers", "")).split(",")
-                        if p.strip()}
+            expected = expected_peers(n)
             t_alerts, t_infos, t_state = topology_report(
                 n["id"], topo, _topo_prev.get(n["id"], {}), expected)
             _topo_prev[n["id"]] = t_state
