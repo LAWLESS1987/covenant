@@ -231,6 +231,12 @@ SUITES = [
     # A497 (2026-11-27, quorum Z1 lead E): the hyperdimensional witness's MECHANISM, on constructed data only -- the
     # exam is measured once against the bar sealed in ops/HDC_WITNESS_PREREG_2026-11-27.md, never here.
     ("test_a497_hdc_witness.py", 120, "JUDGE"),
+    # A506 (2026-11-29): a tower's local model as a second meaning-reading seat -- the ask is the sealed one (the
+    # older runner's prompt and items, fixed temperature, token limit and seeds, loopback only, no switch for any
+    # of it), only the reply's content decides, and each of the three bars sealed in
+    # ops/SEAT_CANDIDATES_PREREG_2026-11-29.md is driven both ways on constructed answers. Hermetic: a stub
+    # server and one loopback socket; no model is asked here, and the candidates' exam is never run here.
+    ("test_a506_seat_candidates.py", 120, "JUDGE"),
     # A125 (2026-09-15): the trunk judges history, the branch judges new
     # work. Pins that the trunk is a REAL judge (never a back door), that
     # admission is untouched, and that a missing or untrained trunk
