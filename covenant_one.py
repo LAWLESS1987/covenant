@@ -375,6 +375,11 @@ SUITES = [
     # nodes A-D) on every platform; TW2 runs linux/test_covenant_tower_sh.sh
     # (fake nodes) where bash and /proc exist.
     ("test_a500_tower_launcher.py", 660, "IDENTITY"),
+    # A503 (2026-11-29, the night before more towers): A22 compared node A's live
+    # peers with the private peer file as it read when the watchdog STARTED, so a
+    # tower added since drew "UNEXPECTED PEER" every round. expected_peers re-reads
+    # it each round; driven both ways, no file or process touched.
+    ("test_a503_watchdog_peer_file.py", 60, "IDENTITY"),
     # P23 (2026-09-16): the three second-operator security findings -- A31
     # (/propose_code RCE), A21 (implicit credential grab), A44 (key ACL).
     # Added because a back-door audit pointed out that all three fixes existed

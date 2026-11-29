@@ -20030,3 +20030,29 @@ laptop line (#124's renumbered A494, and its challenge solver), so the hub assig
 H1 is 318/318: 314 old checks unchanged and 4 new. Through `covenant_one.py --ci --only test_h1_highway.py` on the PC it took 69.9 s, RESULT PASS; before the change it took 93.8 s (A493). The CI budget stays 360 s.
 
 **Not measured here:** the Windows and Linux CI lanes on this branch. They run when it is pushed.
+### A503. [the watchdog / A22 and the towers] A peer added to the private peer file drew "UNEXPECTED PEER" every round until the watchdog itself restarted -- FIXED 2026-11-29
+
+**His words, 2026-11-29:** "We gotta work out the bugs because we're gonna be adding more nodes tomorrow. So get
+everything running smoothly."
+
+**What happened.** Tower F was added to node A's peers in the gitignored ops/local_peers.txt and node A was restarted
+alone (rolling_restart.py --only A), on his "Yes, add it to A". Node A then held F, as intended. The running
+watchdog logged, every round from 03:56:02Z: `node A: UNEXPECTED PEER peer_<F> ... not in this node's configured peer
+set [...]`. NODES appends the file's line to node A's "peers" when the module loads, and A22 compared against that
+string, so the watchdog expected the peers of the moment IT started, not of the node's last start. Each tower added
+the next day would have drawn the same alert, permanently, until someone restarted the watchdog; an alert that is
+always on trains its reader to skim (M34).
+
+**Fixed.** `expected_peers(n)` replaces the start-time tail of a LOCAL_PEER_NODES entry with the file as it reads
+now; every other node's peers are used as they stand. A peer taken out of the file stops being expected the same
+way. The comparison still REPORTS only (A22's boundary). Removing a peer from the file without restarting node A now
+shows as an unexpected peer, which is true: the node holds a peer the configuration no longer names.
+
+**Measured.** test_a503_watchdog_peer_file.py 7/7, no file or process touched. Driven both ways: the start-time
+reading put back turns four checks red (3/7); listing B as a file-reading node turns two red, the drift check
+against NODES' source among them (5/7). test_3node_config.py 14/14 and test_a22_topology_vigilance.py 26/26 with the
+change.
+
+**Not measured.** The live watchdog on the laptop still runs the old code until it restarts; the alert it is
+logging for F stops then. A-number: next_anumber read A502 on main; A502 is taken on branch
+claude/tower-guard-remove (not yet merged), so this is A503.
