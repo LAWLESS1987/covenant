@@ -19987,3 +19987,111 @@ Disjoint halves give the second student something to do -- it resolves 13 of the
 **What follows.** Nothing is seated; the gate is unchanged. No weights ship: the model file and the measure output are kept privately (`private/evals/a497_hdc_witness/`), reproducible with `python covenant_hdc_witness.py build` on a ledger with the hash above. A different design (a wider calibration band, more data, another encoding) is a NEW pre-registration, never a retune of this one. Together with A496: a second opinion can be made independent, and safe, without making the gate hold less; the holds on discourse text need a reader of meaning, which is what the operator seated Tetsu for, on forum replies only (A322).
 
 **Checks.** `test_a497_hdc_witness.py`, registered JUDGE, runs on constructed data only (the exam is measured once, never in the suite): 8/8. Driven the other way, three breaks each CAUGHT: binding without the permutation, the clear threshold moved to the median, an empty text encoded as all +1.
+
+### A500. [linux / the Debian towers] A tower gets its own launcher: one node, its own identity, one address -- the towers' first-run steps would have cloned node A's founder key onto every tower -- FIXED 2026-11-27
+
+**Why.** On 2026-11-27 the operator said two of the four towers were ready to hook up, and answered "Yes, build it".
+Read first, `linux/README.md` (A492) told a fresh Debian machine to copy `covenant_A.db.key` from the existing install.
+`linux/covenant_prod.sh` refuses to start without it, copies it to `nodeA_prod.db.key`, and starts nodes A, B and C.
+- **What that key is.** It is node A's identity, the operator credential, and the key genesis minted to
+  (`covenant_app._load_key`; the core's own first-start message names it "operator credential and genesis mint key").
+- **So every tower would have become a second node A,** signing as A.
+- **And reachable by the whole office network:** the core builds its peer listener on the class default `0.0.0.0`,
+  and `run_node.py` has no host flag (#124: "the core has no loopback-only listener option").
+
+**A recurrence, of A18's shape.** A18 found that every PC launcher assumed the owner's machine and its founder key.
+The Linux port carried the same assumption to a new kind of machine. A18's fix was documents and a Windows runbook,
+and left no guard for a new launcher, which is why it returned. This entry's guard runs at the place the step is
+taken: the launcher and the wrapper refuse.
+
+**What lands (all new files, plus one README section; nothing existing changes behaviour):**
+- **`linux/covenant_tower.sh`:** start, stop and status for ONE node.
+  - The id is one letter, E to Z; A to D are refused.
+  - It listens on `tailscale ip -4` or `COVENANT_TOWER_BIND`; empty, `0.0.0.0` and `::` are refused.
+  - Peers are required.
+  - It refuses to start while a production key is on the machine: the founder key or nodes A-D's, in the
+    checkout or in `~/.covenant-keys`.
+  - It runs under `umask 077`, so the key the node makes on first start is owner-only.
+  - A node still loading (no `/health` yet) is found by its process, so a re-run does not start a second copy.
+  - Settings come from the environment or `ops/tower.env`, four names only.
+- **`linux/run_node_bound.py`:** the runtime replacement of the core's host default that the main PC's node D has
+  used since 2026-10-31 (`noded/run_node_d.py`, outside this repository).
+  - It is generic, without D's TETSU-only gates.
+  - It refuses an every-interface bind, an unnamed database, a production key name, and a key byte-identical to
+    a production key.
+- **`linux/test_covenant_tower_sh.sh`** (38 checks, fake core and nodes), **`linux/mutate_covenant_tower_sh.sh`**
+  (7 breaks), and **`test_a500_tower_launcher.py`** (TW1 on every platform, TW2 runs the shell suite where bash and
+  `/proc` exist).
+- **`linux/README.md`:** a tower section above the first-run steps, and one line under that heading saying it is the
+  laptop's A, B and C, not a tower. The A492 text is left as written.
+
+**Measured 2026-11-27, on the main PC:**
+- **The shell suite on Debian 13** (a WSL Debian 13.x, Python 3.13.5): 38 passed, 0 failed. **Mutants:** 7 caught,
+  0 missed.
+- **TW1 under Windows:** 6/6 (TW2 NOT RUN there: no bash with `/proc`).
+- **A real node, started through `linux/run_node_bound.py` with the real core** (Windows, the covenant venv, source
+  8a5f3c2ea2fa):
+  - id E, bound to 127.0.0.1, its database in a scratch folder;
+  - one peer: the main PC's node D at its tailnet address, port 5081.
+- **Results:**
+  - It made its own key ("owner-only, ACL verified") and adopted genesis 00009b31c6c654d7.
+  - It pulled 175 blocks, reaching height 176 within 10 s.
+  - Its tip hash and genesis hash equal node D's (tip 00006b7500b2942e...).
+  - All three of its listeners (API 5390, peer 5391, bridge 5401) listened on 127.0.0.1 and nowhere else.
+  - Node D afterwards: height 176, peers 10, not degraded. The test node was stopped; its scratch database and key
+    are kept, not deleted.
+- **During the sync:** blocks 168-175 were accepted with a "SYNC WAIVED HOLD" (the local seat is held by policy).
+  That is the core's catching-up path, as on any fresh node, and is not new here.
+
+**Not measured:**
+- A node started by `covenant_tower.sh` on a real tower: the first tower decides it.
+- A tower dialled BACK by node D or A, B, C: their peer lists are hand-kept (A29), and adding a tower is a separate
+  step on each machine's word.
+- Boot start, a watchdog and timers for a tower.
+
+**A-number.** `tools/next_anumber.py` reads main and says A495. A495-A497 are claimed by #125, and A498-A499 by the
+laptop line (#124's renumbered A494, and its challenge solver), so the hub assigned A500.
+### A501. [ci / tests touching the live machine, A493's open item] test_h1_highway.py reached the live nodes, four other local services and two internet hosts, and wrote the live gateway state; a network fence and a temp state path make it hermetic -- RECORDED 2026-11-27
+
+**His words, 2026-11-27:** "figure it out and get it fixed. I thought Codex had fixed that. Consult with him and the others if need be." Then, asked whether to close A493's open item: "Use your discernment towards mutual benefit of all intelligence."
+
+**What the red was.** The Windows lane failed on PRs #107 and #112 because `test_h1_highway.py` hit its 180 s limit. A493 (main, 2026-11-26) had already raised the limit to 360 s. Both PRs were last updated before that, and both landed on main on 2026-11-24 anyway. Main's Windows lane is green: H1 ran 314/314 in 181.3 s. So no CI fix was needed. The cause A493 left open was the work.
+
+**Measured before the change** (main 394d507, the operator's PC, a socket trace loaded with `sitecustomize`, one run): 128 connects.
+- Besides H1's own throwaway servers, H1 reached:
+  - the LIVE nodes on 5000/5020/5060 (45 health reads);
+  - the headscale (8080) and git-host (8088) ports;
+  - the model on 8081 (8 refused connects, 16.2 s);
+  - the failover pair 8771/8772;
+  - the test-mesh ports 6000/6020/6060;
+  - two HTTPS hosts: the threefold read (8 connects) and the public CI read.
+- The calls came from `report()`, `run_once()` and `sense()` without an explicit `health`, from the check that every real detector returns a real state, and from `heal()`.
+- It also wrote two gitignored files in `ops/`:
+  - `threefold_witness.json`;
+  - `gateway_attest_state.json`. This one holds A475's gateway holds and its 15-minute stamp, so a test run silenced the LIVE gateway check for 15 minutes. Holds were kept, never cleared: `check()` pops a hold only on an "ok" measurement.
+- The suite's own comments said it was hermetic and did not reach the network (`covenant_one.py`'s H1 entry, and H1's gateway_impostor block). That was not true until this change.
+
+**Changed** (`test_h1_highway.py`, `covenant_one.py` comment, `.gitignore`):
+- A network fence, installed before anything under test is imported. A connect goes through only to a port that this process bound. Anything else is refused at once and counted: `ConnectionRefusedError` from `connect`, nonzero from `connect_ex`. A non-local name is not looked up.
+- This is the condition every CI lane already ran all of H1's checks under, so no assertion moved.
+- `covenant_gateway_attest.STATE` is pointed at a temp file for the run.
+- `ops/gateway_attest_state.json` is gitignored beside the threefold cache. It is one machine's runtime state, and it showed as untracked in the live checkout.
+
+**New checks, H1net, each driven both ways:**
+- Nothing reached out.
+  - Green: 86 refused, 0 out.
+  - Red: a probe copy with the fence off from the start goes red and names the live connects (8081, 8080, 8088, 6000/6020/6060, 443 x2, 8771/8772, 5000/5020/5060).
+- The fence refuses at once and counts the refusal (0.000 s).
+- Mutation: with the fence off, the counter sees a connect go out.
+- The two live `ops/` files are as the suite found them.
+  - Red: a probe copy without the temp state path, run with no state file present, creates it and the check goes red.
+  - Green: with the temp path, no state file appears.
+- The probe copies and the files they wrote are in `.trash/a501_probes/` (gitignored) with WHY.txt.
+
+**After.** Counted two ways that can disagree:
+- the fence's own count: 0 out, 86 refused;
+- an independent socket trace: 78 connects got through, all to loopback ephemeral ports, H1's own servers.
+
+H1 is 318/318: 314 old checks unchanged and 4 new. Through `covenant_one.py --ci --only test_h1_highway.py` on the PC it took 69.9 s, RESULT PASS; before the change it took 93.8 s (A493). The CI budget stays 360 s.
+
+**Not measured here:** the Windows and Linux CI lanes on this branch. They run when it is pushed.

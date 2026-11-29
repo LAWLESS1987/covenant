@@ -375,6 +375,12 @@ SUITES = [
     # PowerShell (a twin never stopped). /proc parsing is driven on every
     # platform with a fake tree; the live cases run where /proc exists.
     ("test_a492_linux_paths.py", 60, "IDENTITY"),
+    # A500 (2026-11-27, the Debian towers): a tower runs ONE node under its OWN
+    # identity on ONE address. TW1 drives run_node_bound's refusals (every-
+    # interface bind, production key names, keys copied from the founder key or
+    # nodes A-D) on every platform; TW2 runs linux/test_covenant_tower_sh.sh
+    # (fake nodes) where bash and /proc exist.
+    ("test_a500_tower_launcher.py", 660, "IDENTITY"),
     # P23 (2026-09-16): the three second-operator security findings -- A31
     # (/propose_code RCE), A21 (implicit credential grab), A44 (key ACL).
     # Added because a back-door audit pointed out that all three fixes existed
@@ -768,6 +774,9 @@ SUITES = [
     # ~2.04 s on Windows (measured), ~61 of them: H1 took 205 s with those ports refused here, and CI killed it at
     # 180 s on main (f0228b8f) and on PR #121 alike, 0 checks failed. Not the check moved: the kill time, with the
     # cause named. That H1 reads the machine's live services at all is the open part (A493).
+    # A501 (2026-11-27): closed. A network fence in H1 refuses, at once and counted, every connect but its own
+    # throwaway servers' (H1net, driven both ways), so the "no node and no network" above holds from A501 on; it
+    # did not before. Through this runner on the operator's PC: 69.9 s, 318/318. The budget stays 360 s.
     ("test_h1_highway.py", 360, "DAILY + GUARDS"),
     # SF1 (2026-11-02, A405): the highway's sync-fabric detectors and remedies, each driven both ways. The
     # unison feed's staleness, a sync task that fails or stops firing (re-run, AUTO_REVERSIBLE), a task gone
