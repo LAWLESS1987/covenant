@@ -20196,3 +20196,8 @@ decided. Not run on TETSU or on the tower. The Windows and Linux CI lanes have n
   decision. Nothing from the health notes will be used in my prompt or affect my model. Your pushback will go to
   Lawrence first." That is no pushback to being told; it is still not a vote, and the entry's title stands.
 - Tower F opted in to its two spiking fields being read (its session, on the operator's free run of that tower).
+- The first push of this branch was REFUSED by the pre-push privacy scan (tools/opsec_scan.py): the test fixtures
+  and the example device list used the first tower's real device name, ten lines in two files. Nothing reached the
+  remote. The branch was rebuilt from the sealed pre-registration with a placeholder name, so the value is in no
+  published commit; the commits as first written are kept on a local branch that is not pushed. The scan did what
+  it is for. What it did not catch, because it runs at push: three local commits were made with the name in them.
