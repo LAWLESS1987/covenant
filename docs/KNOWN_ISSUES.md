@@ -20116,3 +20116,48 @@ laptop line (#124's renumbered A494, and its challenge solver), so the hub assig
 H1 is 318/318: 314 old checks unchanged and 4 new. Through `covenant_one.py --ci --only test_h1_highway.py` on the PC it took 69.9 s, RESULT PASS; before the change it took 93.8 s (A493). The CI budget stays 360 s.
 
 **Not measured here:** the Windows and Linux CI lanes on this branch. They run when it is pushed.
+### A502. [linux / the first tower's findings] guard is the laptop's and failed every 2 minutes on tower F; install_timers.sh remove swept every covenant-* unit, not only its own eight -- FIXED 2026-11-28
+
+**His words, 2026-11-28:** "Fix the guard and remove defects", after the Debian tower session reported both from
+tower F, the first real tower, and he had earlier delegated the call on guard there ("use your discernment").
+
+**What tower F found.**
+1. `guard` (A492's port of CovenantGuard) runs `covenant_watchdog_guard.py`, which checks the laptop's ports
+   5000, 5020 and 5060 and revives `covenant_watchdog.py`, the watchdog that runs nodes A, B and C by name. On a
+   tower it found no watchdog log (report-only), reported `NODES DOWN [5020, 5060]` and exited 1, so the unit failed
+   every two minutes. Latent: had a watchdog log ever appeared in a tower checkout, guard would have revived the
+   laptop's watchdog there (whose relaunch refuses a node whose database and key are absent, A244). The tower
+   session disabled guard on F.
+2. `install_timers.sh remove` moved aside every `covenant-*.service` and `covenant-*.timer` in the unit folder. Any
+   other unit with that prefix went with them; the tower session had named F's own node service that way and
+   renamed it to stay clear.
+
+**The quorum's row, restated.** linux/README.md's table gives `guard` on all three towers, 5 of 5 seats (A492,
+2026-11-26). That answer is kept as given; it came before the towers had their own launcher (A500), when a tower
+was imagined running the laptop's A, B and C. A restatement now sits beside it in the README.
+
+**Fixed.**
+- `enable_names` enables `guard` only where nodes A, B and C live: each one's `node?_prod.db` and `.db.key`,
+  non-empty, in the checkout -- the test `covenant_watchdog.relaunch_missing` makes before it relaunches anything.
+  Elsewhere `all` skips guard and says so; a list that names guard is refused whole (exit 2), so nothing is
+  half-enabled. `disable guard` always works. `COVENANT_ABC_HOME` points the check elsewhere, for the tests.
+- `remove` moves the sixteen files it writes, by name, and leaves every other unit in place.
+- The guard script and the Windows task are unchanged: on the laptop, guard is right.
+- linux/README.md gains "Adding the next tower: what tower F measured" (2026-11-29, his "we're gonna be adding
+  more nodes tomorrow"): the steps that worked on F, the rootless-Tailscale port move, the dial-back on D and A, and
+  what is still outside the repository (F's relay, boot service and watchdog).
+
+**Measured** (WSL Ubuntu, `bash linux/test_install_timers_sh.sh`): 42 passed, 0 failed (36 before; six new: tower
+`enable guard` refused, a list naming guard refused whole, `all` enables the other seven and says guard was skipped,
+an empty node C database does not count as node C, guard can always be disabled, remove leaves units it did not
+write). `bash linux/mutate_install_timers_sh.sh`: six breaks, six CAUGHT -- the three of A492, plus guard allowed
+everywhere, `all` refusing instead of skipping, and remove sweeping every `covenant-*` unit again.
+
+**My slip, a recurrence.** The three new mutations first read MISSED although each turned checks red: the harness
+looked for the PASS label, and the FAIL labels differ. The same mistake was made, and fixed, when A492's harness was
+written. Nothing stopped it the second time because the harness takes the label as free text; it now names the
+FAIL label for each break.
+
+**Not measured.**
+- On tower F itself: the fixed installer has not been run there; F runs a tarball of main from before this change.
+- The tower's own watchdog (the tower session's, outside this repository) is not brought in here.

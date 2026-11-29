@@ -68,6 +68,49 @@ linux/covenant_tower.sh stop       # deletes nothing
   - adding a tower's address to them is a separate step, on each machine's own
     word.
 
+### Adding the next tower: what tower F measured (2026-11-28/29)
+
+Tower F (Debian 13) was the first. These steps are what worked there, and what
+did not, in the order it happened. Placeholders stand for tailnet addresses,
+which never go in this repository.
+
+1. **Pick the next free letter.** F is taken. A, B, C and D are refused.
+2. **Tailscale.**
+   - *With an admin (sudo) account:* install Tailscale as a system service and
+     join the tailnet. The tower then has its own tailnet address, and
+     `covenant_tower.sh` listens on it by default. Not yet run on a real tower.
+   - *Without admin rights (tower F):* user-level Tailscale gives the tower no
+     tailnet address to listen on. F listens on `127.0.0.1`
+     (`COVENANT_TOWER_BIND=127.0.0.1`) and a relay on the tower carries peer
+     traffic both ways. That relay lives outside this repository and is not
+     written up here yet.
+   - *Ports under the relay:* F's relay listens on loopback at each peer's own
+     peer port (5001, 5021, 5061, 5081), so F's node moved to API 5100, peer
+     5101 and bridge 5111 (`COVENANT_TOWER_PORT=5100`). The first try, on 5001,
+     collided with the relay for node A.
+3. **The code.** F runs a downloaded archive of main, not a git clone, because
+   git needed admin rights. A clone is needed to take updates: install git when
+   an admin can.
+4. **Start it:** `ops/tower.env` (letter, bind, peers, port), then
+   `linux/covenant_tower.sh`. F caught up 177 blocks from node D. While
+   catching up it logs `SYNC WAIVED HOLD` on a few blocks: A98's waiver for a
+   hold that alleged nothing, expected.
+5. **Dial it back.** A tower only dials out until the others list it.
+   - Main PC: one line `<tower>:<peer port>` in node D's private
+     `security/state/tower_peers.txt`, then restart D through its own launcher.
+     D's watcher reads the same file each pass.
+   - Laptop: append `<tower>:<peer port>` to the gitignored
+     `ops/local_peers.txt`, then `python rolling_restart.py --only A`. B and C
+     reach towers through A.
+6. **Timers:** `linux/install_timers.sh install`, then
+   `linux/install_timers.sh enable refine-check`. It ran green on F in 37 s.
+   `guard` is the laptop's and is refused here (A502).
+7. **Not in this repository yet:** start at boot and a watchdog for the tower's
+   own node. F has both, made by hand: a user service that runs
+   `covenant_tower.sh start` with lingering on, and a 1-minute check of the
+   node's `/health` that restarts it after three misses, at most once every 10
+   minutes. Give such units names that do not start with `covenant-`.
+
 **Tests:**
 
 ```sh
@@ -172,6 +215,15 @@ timers, on the Windows tasks' own schedules:
 | `site-autodeploy` | one machine in all (2 said none) | 3 of 5 |
 | `adopt` | none | 3 of 5 |
 
+**Restated for `guard` (A502, 2026-11-28).** The row above is the quorum's
+answer as given; it came before the towers had a launcher of their own (A500).
+`guard` watches the laptop's nodes A, B and C (ports 5000, 5020, 5060) and
+revives the watchdog that runs them by name. On tower F it reported nodes down
+and failed every two minutes, so it was disabled there. `install_timers.sh` now
+enables `guard` only where nodes A, B and C live (their databases and keys in
+this checkout): on a tower `all` skips it and naming it is refused. A tower's
+own node is watched by its own watchdog, which is not in this repository yet.
+
 "One" counts the laptop: it runs `hf-mirror` and `site-autodeploy` today, so
 while it does, the towers enable neither. `install`, `enable` and `status`
 warn when lingering is off, because without it every timer stops at logout and
@@ -197,12 +249,17 @@ Set the tower's time zone to the office's first (`sudo timedatectl set-timezone
 America/Chicago`): the schedules are local time.
 
 **Stop / remove timers:** `linux/install_timers.sh disable NAME` stops one.
-`linux/install_timers.sh remove` disables all eight and moves the unit files to
-`logs/retired-units/`, never deleting them. `loginctl disable-linger "$USER"`
+`linux/install_timers.sh remove` disables all eight and moves their unit files
+to `logs/retired-units/`, never deleting them. It touches only those sixteen
+files: any other unit, even one named `covenant-*`, is left alone (A502; until
+then it took every `covenant-*` unit in the folder). `loginctl disable-linger "$USER"`
 undoes lingering.
 
-A timer has not yet run one of the real scripts on Debian; only fakes, under
-WSL. The first tower decides it.
+Until 2026-11-28 this section said no timer had run a real script on Debian,
+only fakes under WSL, and that the first tower would decide it. Tower F
+(Debian 13) decided it: `refine-check` ran for real in 37 s and its timer has
+fired green on schedule; `guard` did not belong there (above). The other six
+are installed on F but not enabled, so they are still unmeasured on Debian.
 
 ## Re-running the tests
 
@@ -228,5 +285,6 @@ bash linux/mutate_install_timers_sh.sh "$PWD"
 The test replaces `systemctl` with a logger, so nothing is installed or
 enabled. It uses `systemd-analyze` to check the units and the calendars when it
 is installed. The breaks: a plain install that enables everything, the
-Ambassador schedule shifted to 00:00, and a remove that deletes instead of
-moving aside.
+Ambassador schedule shifted to 00:00, a remove that deletes instead of
+moving aside, `guard` allowed on any machine, `all` refusing instead of
+skipping `guard`, and a remove that sweeps every `covenant-*` unit again.
