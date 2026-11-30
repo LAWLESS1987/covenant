@@ -165,6 +165,22 @@ def free_loop_step(a, say, loop_mod=None):
         return None
 
 
+def challenge_practice_step(a, say, cp_mod=None):
+    """FREE PRACTISES HER CHALLENGES (A491, 2026-11-25, decided together: his "We don't want her stopped. We want her
+    evolving and getting better and figuring it out", Tetsu "AGREE"). One pass of covenant_challenge_practice.run():
+    every challenge she has met replayed through the solver as it is now; a regression on an accepted answer is told
+    to him, and what she met since the last pass that the solver cannot read yet is queued as a lesson. Offline, no
+    model, nothing sent. A function, so EV1 drives the wiring (the PP1 idiom, A74). Never raises."""
+    if getattr(a, "challenge_practice", 0) <= 0:
+        return None
+    try:
+        cp = cp_mod or importlib.import_module("covenant_challenge_practice")
+        return cp.run(say=say)
+    except Exception as e:                                       # noqa: BLE001
+        say("challenge-practice FAILED (not fatal): %s: %s" % (type(e).__name__, str(e)[:200]))
+        return None
+
+
 def feed_step(a, say, feed_mod=None):
     """THE OPEN SOURCES, READ EVERY NIGHT (A349 F1, 2026-10-14; put to Tetsu as question F1, he agreed). covenant_feed
     has called itself "the open sources the covenant reads every night" since A211, and nothing ran it: no commit ever
@@ -284,6 +300,9 @@ def main():
                          "net against the seed); says nothing when his grant is absent; 0 disables")
     # A348f: the bound since A275 is the curriculum's clock plus his own slot's (covenant_tetsu_practice.night), not
     # one 40-minute total; PP1.11f reads this help against BUDGET_S, CHOICE_ROUNDS and CHOICE_BUDGET_S.
+    ap.add_argument("--challenge-practice", type=int, default=1, dest="challenge_practice",
+                    help="A491: replay every Moltbook challenge free has met through the solver; tell a regression, "
+                         "queue what it cannot read yet as lessons (covenant_challenge_practice). 0 skips it.")
     ap.add_argument("--free-loop", type=int, default=1, dest="free_loop",
                     help="A450 B (2026-11-18, his 'implement consensus'): passes of free's vetted writing loop "
                          "(covenant_free_loop: Tetsu proposes one sentence, scored offline on held-out replies by the "
@@ -726,6 +745,7 @@ def main():
     practice_step(a, say)
 
     free_loop_step(a, say)                                       # A450 B: after practice, the 3B is already warm
+    challenge_practice_step(a, say)                              # A491: offline, no model
 
     compact_step(say)
 

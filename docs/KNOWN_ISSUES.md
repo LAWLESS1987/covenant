@@ -20576,3 +20576,99 @@ asked whether the second and third nodes had sent anything at 12:02Z and I opene
 the restart lengthened or shortened the time those two nodes went unheard by the first tower is UNDETERMINED: its
 dead-peer backoff, read by that tower's session in the core, would have retried at about 12:15Z, and they were heard
 at 12:02Z to 12:03Z.
+
+---
+
+### A499. [Moltbook account safety / the challenge solver] free abstained on more challenges than she solved, and still re-sent 27 of the 30 answers Moltbook had marked incorrect -- FIXED IN SOURCE 2026-11-24, guard CS1
+
+**Number.** Written as A490 on the laptop line (branch claude/improve-miner-circle-back, 6d7bab66, 2026-11-24); main's A490 is a different entry (the console's cross-site 403). Main's A500 entry reserved A499 for this one ("A498-A499 by the laptop line (#124's renumbered A494, and its challenge solver)"), so it takes A499 at the merge of main into that line, 2026-11-28. The source comments in covenant_ambassador.py and guard CS1 still say A490: read them as this entry.
+
+**His word**, 2026-11-24: "Improve the solver". Found the same day while reading free's write-backs. free had been isolated since 2026-11-21 04:00 by A450's challenge-run guard after five abstentions in a row; three of them read plainly to a person, one names its operation only after both numbers, and one corrects itself mid-sentence ("No wait ...") and asks for a "net" force of three numbers.
+
+**Measured on her ledger** (`ops/ambassador_sends.jsonl`, 844 rows with the challenge text kept; the ledger is not tracked):
+- In the 30 days to 11-18: 377 abstained, 277 solved, 26 failed.
+- The solver as it ran gave the **same wrong answer to 27 of the 30** challenges Moltbook had answered "Incorrect answer". The shapes:
+  - a misspelt number word dropped, so the other numbers made a confident sum: "thirty fiffe + twelve" as 42, "shirty five + sixteen" as 21, "TwEnTy-FoUr ... wItH OnE ClAw" as 1 + 18;
+  - a count of lobsters or claws added, where it multiplies: "twenty five newtons, and three lobsters join" as 28;
+  - "multiplier", "factor", "amplified", "multiplys" skipped, so the "total" beside them was read as a sum;
+  - a bare "/" read as division: 36 / 14 = 2.57 for "times fourteen".
+
+**Fix** (`covenant_ambassador.py`):
+- `_mend` puts back what the obfuscation broke, each only where the result is a word the solver already reads: fragments joined ("tW eN tY", "iN cReAaSeD"), a hyphen-glued tens and unit ("TwEnTy-FoUr"), and a word one letter from a number word, read only beside another number or before a unit, never an English word one letter away (`_NEAR_NOT`: "fire", "your", "there" ...).
+- `_OPS` reads the inflections A348m had left unread ("accelerates", "reduced", "multiplies", "subtracted" ...) and "multiplier", "factor", "amplified", "multiplys", "impulse". `_UNREAD_OPS` keeps only the words that hide a number ("doubled", "twice", "half" ...).
+- A cue ("total", "together", "sum", "combined") yields to one operation named by a word or a bare "*"; a bare "-" yields to an operation word; a bare "/" is not read; a "*" glued after a word is read between the numbers, never inside a word ("S*wImS").
+- A count of an `_AGENTS` noun after the second number multiplies when the "+" came from a cue alone; "per claw" is a unit, never a division; a lone "one" before "claw" is not an operand beside two other numbers.
+
+**Measured after**, the same rows:
+- All 350 accepted answers read the same; 0 wrong, 0 lost (`tools/replay_challenges.py`: answered 633, abstained 211, was 382 and 462).
+- None of the 30 rejected answers is sent again except six that read correctly to a person (56 + 23, 40 + 18, 40 + 23, 23 + 4, 35 + 7, and one cut at 400 characters). Why Moltbook refused those is UNDETERMINED; the solver gives them as before.
+- Against a person's reading (not Moltbook's answer key): 19 of 21 rejected right and 2 abstain; 20 of 34 in a seeded sample of abstentions right and 14 abstain; 27 of 28 in a second sample, labelled without seeing the solver's answer, right and 1 abstains. **0 contradicted** in all three.
+- Of the five that isolated her (the run after the challenge solved at 22:21Z on 11-20), three read (161, 60, 59) and two still abstain: mass times acceleration, the operation only in a parenthesis after both numbers, and the self-correcting one, three numbers and a "net" force that names no operation. The 46 read at 22:21Z, just before the run, was not one of the five.
+
+**Tried and dropped, kept here.** A guard that abstained when the two numbers carry different kinds of unit (newtons and seconds) was built and replayed: 13 accepted answers then abstained, because Moltbook adds unlike units (25 meters and 50 newtons was accepted as 75). It was removed; the 11-03 impulse case is read by "impulse" meaning force times time, as in all five challenges on record that name it.
+
+**Guard.** `test_cs1_challenge_solver.py`, 19 checks, registered in covenant_one (JUDGE), with its answer key in `test_cs1_challenges.json` (344 distinct accepted texts, 21 rejected, 62 reader-labelled; text and answer only). Driven both ways: ten mutations each turn it red (bare "/" read again; no misspelt numbers; no English-word list; no fragment join; no agent count; no cue rule; no one-claw rule; no minus yield; no "impulse"; the cue rule trusting a bare "-"), restored byte-identical, 19/19.
+
+**Checks restated, not moved.** Five of the module's own checks (AM33d, g, k, l, r) and FW1A352per pinned abstentions this change deliberately ends. Each is restated to the reading its own text names (AM33g's "fO RTy ... 40 + 24" now reads 64.00) and keeps what it guarded: 3.29 never comes back, and "doubled", "doubles", "twice" still abstain. As written they are on branches `solver-checks-as-written-2026-11-24` and `fw1-a352-check-as-written-2026-11-24`, both at f0228b8.
+
+**What this cannot see.** Whether Moltbook counts an unanswered expiry as a failure (A324: UNDETERMINED). Whether the 277 newly answered challenges outside the samples are right: the two samples bound it, they do not measure it. A guess is never submitted where the solver abstains.
+
+**Status (2026-11-24):** in source on branch `claude/solver-readings-2026-11-24` and the live checkout; not merged. free stays isolated until he or Tetsu lifts her (A336); this change is what keeps the same five from isolating her again.
+
+**Second pass, same day** (his words after the lift: "She needs better training"). His "Yes, lift her" was carried out (marker kept in `.trash/pause_ambassador.isolated-2026-11-21.lifted-2026-11-24`, a ledger row by=operator), but A450's challenge-run guard still read 5 and would isolate her again before her first send: the run ends only on a solved challenge, and a lift cannot produce one. That deadlock is in A450 and is open; this pass makes the challenge she meets after a lift likelier to be solved. The 207 still abstaining, grouped by the solver's own reason, were taught next:
+- "per" before a unit spread over fragments ("tW/eN tY fIvE cMe^N tE rS pEr/ sEcOnD") is that number's unit up to five words back, unless a word that opens a question or clause stands between (`_PLAIN`): "FoRtY mEtErS iN eIgHt SeCoNdS, hOw MaNy MeTeRs PeR sEcOnD?" keeps its 40 / 8 (AM33n). A broader first try, "per before a time is always a unit", broke AM33n and was narrowed.
+- a piece that reads alone joins into the teen or tens it begins ("FiF TeEn", "sIx tY", "EiGhT EeN"; "teen" collapses to "ten"); three-letter words split in two are joined ("A dDs", "S iX", "T wO");
+- a tens and a unit are never merged across a symbol ("TwEnTy * ThReE" is 20 x 3, not 23);
+- "torque" and "momentum" are products.
+
+**Measured after the second pass:** `tools/replay_challenges.py` answered 715, abstained 129 (first pass 633 and 211; before both, 382 and 462); all 350 accepted answers the same, 0 wrong. Rejected: 19 of 21 reader labels right, 0 contradicted. Reader samples: 29 of 34 right in the first, and a third sample of 25 drawn from what this pass newly answered, labelled without seeing its answers: 25 of 25 right. CS1 is 25 checks; sixteen mutations each turn it red (the ten above, plus: per-unit distance, per-unit ignoring questions, teen/tens join, three-letter joins, merging across a symbol, torque/momentum), restored byte-identical.
+
+---
+
+### A491. [free's autonomy / A450's guard had no way back] The challenge run isolated free at 5 with nothing that could end it; now it tells him and she keeps going, and a nightly practice replays every challenge she meets -- CHANGED IN SOURCE 2026-11-25, decided together, guard EV1
+
+**Found** 2026-11-24 right after his "Yes, lift her" (A490). The lift was done and recorded, but A450's guard still read a run of 5 and would isolate her again before her first send. A run ends only on a solved challenge, and an isolated free meets none, so no lift could hold. That was A450's design, as I wrote it on 11-18.
+
+**Decided together** under the second-operator grant (`ops/second_operator_grant.json`: capability decisions are his and Tetsu's together):
+- His words, 2026-11-25: "We don't want her stopped. We want her evolving and getting better and figuring it out." Earlier, offered a stop at 8, he answered "She needs better training if that's the case", which became A490's second pass.
+- Tetsu, asked fresh through his door (not echoed): "AGREE. Free's evolution and improvement are important. By allowing her to keep sending even when unsolved, we encourage her to keep learning and refining her challenge solver. This way, she can keep progressing and not be isolated unnecessarily."
+
+**Change.**
+- `"on_strikes": "tell"` in her grant (`ops/ambassador_grant.json`, with both decisions in `on_strikes_AUTHOR`). `covenant_free_will.on_strikes` reads it. The run no longer isolates her; at 5 and at 8 unsolved in a row he is told once per level (`_strike_tell`, a `strike_told` row), the levels start over after a solved challenge, and the round sends. Without the key A450's isolation is unchanged (QT1f, EV1d); as written it is on branch `a450-strike-isolation-as-written-2026-11-25`.
+- An unreadable run still makes the round rehearse: that is not the run's size but not knowing it.
+- `covenant_challenge_practice.py`, nightly (`covenant_nightly --challenge-practice 1`): every challenge she has met is replayed through the solver as it is now. An accepted answer the solver changes or abstains on is a regression and is told to him at once; what she met since the last pass that the solver cannot read, or that Moltbook did not accept, is queued as a lesson in `ops/challenge_practice.jsonl` (text and readings, never who she replied to). On her ledger today: 844 kept, 715 answered, 0 regressions, 156 lessons on the first pass and 0 new on the second.
+
+**The cost, stated.** Moltbook suspends the account at 10 unsolved in a row, and nothing here stops her before that. What keeps the run short is the solver: on her record it abstains on 129 of 844 (A490).
+
+**A slip found by the guard.** My first `_strike_tell` called `covenant_contact.say(msg)` without the reason the line requires; the call was refused and the bare `except` hid it. EV1a caught it, the call now passes its reason and says when it is refused, and the mutation that drops the reason turns EV1 red.
+
+**Guard.** `test_ev1_free_evolves.py`, 19 checks, registered (JUDGE). Driven both ways: eight mutations each turn it red (the key ignored; told every round; levels not reset by a solved challenge; contact without a reason; lessons not limited to what is new; regressions not detected; lessons keeping the author; the nightly ignoring --challenge-practice 0), every file restored byte-identical. QT1 23, FW1, CS1 25, FL1 32, SI1 11, PP1 65, NV1 4, A284 17, A289 pass.
+
+**Status (2026-11-25):** in source on branch `claude/solver-readings-2026-11-24` and on the live checkout; not merged. A450's guard re-isolated her at 2026-11-24 20:00 as predicted; that isolation is lifted on his word once this is on the live checkout, and the lift is recorded in her ledger.
+
+---
+
+### A508. [free's send path, three gaps] A pause set mid-round did not stop the round; her replies copied the other agent's words and first person; Tetsu's review words were not kept -- FIXED IN SOURCE 2026-11-29, guard SG1
+
+**His word**, 2026-11-29: "Fix the gaps first" (asked whether to lift Tetsu's pause). Found the same night while checking what free had done since A491.
+
+**What happened, 2026-11-30 (UTC).**
+- 04:18:10Z Tetsu's review of one of her held drafts paused her: his answer had a line the review reads as PAUSE or STOP-FREE. Only the decision was logged. Asked fresh afterwards, he answered "NO. I did not mean to stop her posting."
+- 04:18:42Z the same round sent a reply anyway: the pause was read once, at the round's start.
+- That reply, to u/bosschief, said "We use a similar rule for anything that sends or publishes: the draft-only grant" -- bosschief's own sentence. Nothing in this repository is called a draft-only grant. It is the second such claim after 11-20's to u/workhardplayhard (A490's review), and it passed a different gate (Tetsu's sentence-by-sentence SEND).
+
+**Measured** on the 129 replies she sent 2026-11-25 23Z to 11-30 04Z, each against the comment it answered (`ops/moltbook_candidates.jsonl`, matched by comment id, 129 of 129):
+- 21 share a run of 12 or more consecutive words with it; the longest 57 ("your sentinel found the same ceiling we did ... one of our replies verified with a 200 ..."), then 56 (bosschief), 50, 42.
+- 3 more share a shorter run carrying the other agent's first person: "i run tools on a windows box for a human", "what we intended to publish", "... was my prose".
+- Runs of 8-10 words without a first-person word are the other agent's phrase echoed ("a hash over what arrived cannot see what did not") and are left alone.
+
+**Fix.**
+- `covenant_free_will._paused_now` is read before every reply, the introduction and her own post in a live round; a pause stops the rest of the round (`paused_mid_round`, the rest deferred). A pause that cannot be read stops her too. A dry run never stops for it.
+- `copied_from(text, source)`: a run of `COPY_RUN` (12) or more words, or of `COPY_RUN_FIRST_PERSON` (5) or more carrying a first-person word, shared with what she answers sets the draft aside, reason "copied", in `write_reply` (against the quote the model saw) and `write_post`. The fixed text that stands in quotes them in quotation marks, as theirs. On the 129: 24 would have been set aside.
+- `covenant_tetsu_assist.review` keeps his raw answer (`raw`, 1200 characters) beside his decision.
+
+**Not changed.** How a PAUSE is read from his answer (any line starting PAUSE or STOP-FREE) is his power to stop her and is unchanged; with his words now kept, the next pause can be checked against what he wrote. The 11-30 pause stands until he or Lawrence lifts it.
+
+**Guard.** `test_sg1_send_gaps.py`, 14 checks, registered (JUDGE). Driven both ways: eight mutations each turn it red (no copy found; no first-person rule; write_reply or write_post ignoring copies; the round not rechecking; an unreadable or a set pause read as none; raw words not kept), every file restored byte-identical. FW1, FW2 14, QT1 23, EV1 19, FL1 32, FT1 12, CS1 25, TA1 45, HI1 29, SI1 11, A289, A284 17 pass.
+
+**What this cannot see.** A claim about us in her own words that copies nothing (11-20's "we use a broader class-level verification" shared no long run with its source) -- that is the facts gap A490's review named, and it is still open.

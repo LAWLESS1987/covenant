@@ -894,11 +894,28 @@ _CUES = ("together", "total", "combined", "sum")
 # reading is ambiguous and the solver abstains rather than picking one.
 _OPS = {
     "+": ("plus", "add", "adds", "gains", "gain", "speeds", "faster",
-          "increases", "increase", "rises", "more") + _CUES,
+          "increases", "increase", "rises", "more",
+          # A490 (2026-11-24): inflections A348m kept unread, each meaning what its stem means. "accelerates by
+          # seven" beside a rate is read since A352 sets "per <unit>" aside; the 3.29 of 10-14 was "per" read as "/".
+          "accelerate", "accelerates", "accelerated", "accelerating", "added", "adding", "gained", "gaining",
+          "increased", "increasing", "rise", "rose", "risen", "rising", "speeding", "boost", "boosts", "boosted")
+         + _CUES,
     "-": ("minus", "slows", "slow", "loses", "lose", "drops", "drop",
-          "decreases", "decrease", "slower", "reduces", "less"),
-    "*": ("times", "multiplied", "multiply", "product"),
-    "/": ("divided", "divide", "split", "per", "quotient"),
+          "decreases", "decrease", "slower", "reduces", "less",
+          "decelerate", "decelerates", "decelerated", "decelerating", "slowed", "slowing", "lost", "losing",
+          "dropped", "dropping", "decreased", "decreasing", "reduce", "reduced", "reducing",
+          "subtract", "subtracts", "subtracted", "subtracting"),
+    "*": ("times", "multiplied", "multiply", "product",
+          # A490: "multiplys" (11-04, sent 46.00 for 32 x 14), "multiplier" (11-19), "factor" (11-03) and
+          # "amplified" (11-01) were each skipped, the "total" beside them was read as "+", and each came back
+          # incorrect.
+          "multiplies", "multiplying", "multiplys", "multiplier", "factor", "amplified", "amplifies", "amplify",
+          # A490: impulse is force x time; all 5 challenges on record that name it are products (20 newtons
+          # acting for three seconds was read 20 + 3 = 23.00 on 11-03, incorrect).
+          "impulse",
+          # A490 (second pass): torque is force x lever arm, momentum mass x velocity ("mOmEnTuM (m*v)").
+          "torque", "momentum"),
+    "/": ("divided", "divide", "split", "per", "quotient", "divides", "dividing"),
 }
 # A348m (2026-10-14): OPERATION WORDS NO GROUP READS. The loop in
 # solve_challenge skipped a word it could not read, so a cue alone made the
@@ -911,18 +928,25 @@ _OPS = {
 # The list is what was met plus forms of the groups' own words that the groups
 # do not list; an operation word in neither is still not seen.
 _UNREAD_OPS = (
+    # A490 (2026-11-24): what is left here hides a number ("doubles" is "times two"), so a reading that skips it
+    # is short an operand. The inflections that were here moved into _OPS beside their stems.
     "double", "doubles", "doubled", "doubling", "twice", "triple", "triples",
     "tripled", "tripling", "thrice", "quadruple", "quadruples", "quadrupled",
-    "half", "halve", "halves", "halved", "halving",
-    "accelerate", "accelerates", "accelerated", "accelerating",
-    "decelerate", "decelerates", "decelerated", "decelerating",
-    "added", "adding", "gained", "gaining", "increased", "increasing",
-    "rise", "rose", "risen", "rising", "speeding",
-    "slowed", "slowing", "lost", "losing", "dropped", "dropping",
-    "decreased", "decreasing", "reduce", "reduced", "reducing",
-    "subtract", "subtracts", "subtracted", "subtracting",
-    "multiplies", "multiplying", "divides", "dividing", "splits", "splitting",
+    "half", "halve", "halves", "halved", "halving", "splits", "splitting",
 )
+# A490: a number of these after a count multiplies ("twenty five newtons, and three lobsters join: total?" is 75,
+# not 28 -- five such answers came back incorrect, 10-21 to 11-01). None of the 350 accepted answers has one.
+_AGENTS = ("claw", "claws", "lobster", "lobsters", "fighter", "fighters", "crab", "crabs", "member", "members",
+           "pincer", "pincers")
+# A490: what follows a measured number. A misspelt number word is read only before one of these or beside a number.
+_UNIT_STEMS = ("newton", "neuton", "nooton", "noton", "nuton", "neewton", "meter", "metre", "centimet", "kilo",
+               "gram", "second", "minute", "joule", "watt")
+# A490: English words one letter from a number word. Never read as a misspelt number.
+_NEAR_NOT = ("your", "hour", "pour", "tour", "sour", "fours", "fire", "file", "fine", "dive", "hive", "live", "give",
+             "line", "mine", "wine", "none", "nice", "pine", "dine", "even", "seen", "sever", "sight", "weight",
+             "height", "fight", "light", "night", "right", "tight", "might", "forth", "fort", "fifth", "thirsty",
+             "hero", "zeros", "twelfth", "tenth", "sixth", "seventh", "eighth", "ninth", "there", "where", "threw",
+             "three", "tree", "free", "thee", "here", "fifty", "forty", "sixty")
 # A352 solver-per (2026-10-14): "per" before a unit, a word or two after a number, is that number's unit, never "/"
 # (elsewhere still "/"). A333 named the hazard and left it; read as "/" it made the rejected 3.29 and held five.
 _RATE_TIME = ("second", "sec", "minute", "min", "hour", "hr", "day")
@@ -939,8 +963,11 @@ _RATE_UNITS = _RATE_TIME + ("meter", "metre", "centimeter", "centimetre", "cm", 
 # A SYMBOL COUNTS ONLY AS A TOKEN OF ITS OWN, AND ONLY BETWEEN THE NUMBERS.
 # The obfuscation scatters the same characters inside words: in that very
 # challenge "AnO-tHeR" carries a "-" between 32 and 17, and "HoW/" a "/".
-_SYMBOLS = {"+": "+", "-": "-", "*": "*", "/": "/",
+_SYMBOLS = {"+": "+", "-": "-", "*": "*",
             "×": "*", "÷": "/"}
+# A490 (2026-11-24): a bare "/" is no longer read. The obfuscation scatters "/" through every challenge; on
+# 11-04 "tHiRtY sIx] NeWoTOnS / xTiMeS {fOuRtEeN}" was answered 36 / 14 = 2.57 and came back incorrect (it says
+# times). None of the 350 answers Moltbook accepted was a division, and 4 rest on a bare "*", which stays.
 
 
 def _collapse(word):
@@ -962,7 +989,16 @@ def _tokens(text):
     for tok in (text or "").split():
         w = re.sub(r"[^A-Za-z0-9]", "", tok).lower()
         if w:
+            # A490: a "*" glued to a word is kept as a symbol at the side it sits on. solve_challenge reads a symbol
+            # only strictly between the two numbers, where a glued "*" meant multiply in both failures on record
+            # ("NeW^tO]nS* SeV]eN FiG]hT]eRs", "tWo* <fOuRrTeEn>"); the glued "*"s in accepted challenges sit
+            # outside that span ("S*wImS" before both numbers, "fOrCe*tiMe" after).
+            # A "*" inside the letters ("S*wImS") is noise and is not kept.
+            if re.match(r"^[^A-Za-z0-9]*\*", tok):
+                symbols.append((len(words), "*"))
             words.append(w)
+            if "*" in tok and re.search(r"\*[^A-Za-z0-9]*$", tok):
+                symbols.append((len(words), "*"))
         elif tok in _SYMBOLS:
             symbols.append((len(words), _SYMBOLS[tok]))
     return words, symbols
@@ -1012,11 +1048,148 @@ def _folds_to(word, units):
     return any(c in (_collapse(u), _collapse(u + "s")) for u in units)
 
 
+# A490: words that open a question or a new clause; between a number and its "per" they mean the "per" is not that
+# number's unit ("... iN eIgHt SeCoNdS, hOw MaNy MeTeRs PeR sEcOnD?" is 40 / 8). Noise like "oFf" is not among them.
+_PLAIN = {_collapse(w) for w in ("how", "many", "much", "what", "is", "in", "for", "and", "with", "to")}
+
+
 def _per_unit(words, i, numbered):
     """True when words[i] is "per" before a unit and one or two words after a number (a position in
     `numbered`): "tWeNtY ThReE cEnTiMeTeRs PeR SeCoNd" names a rate, not a division (A352 solver-per)."""
-    return (_collapse(words[i]) == "per" and i + 1 < len(words) and _folds_to(words[i + 1], _RATE_UNITS)
-            and bool({i - 1, i - 2} & numbered))
+    # A490: "per claw" too -- "TwE nTy FivEe Noo tOnS PeR ClA w" was read 25 / 4 = 6.25 once "four claws" was
+    # read; it is set aside like any unit, and the solver then abstains for want of a named operation.
+    nxt = ["".join(words[i + 1:i + 1 + n]) for n in range(1, 5) if i + n < len(words)]   # "PeR ClA w", "PeR M iN uT e"
+    if _collapse(words[i]) != "per":
+        return False
+    if any(_folds_to(w, _AGENTS) for w in nxt):            # "per claw" is never a division, however far its number
+        return True
+    if not any(_folds_to(w, _RATE_UNITS) for w in nxt):
+        return False
+    if {i - 1, i - 2} & numbered:
+        return True
+    # A490 (second pass, his "She needs better training"): the unit between a number and its "per" is often spread
+    # over fragments -- "tW/eN tY fIvE cMe^N tE rS pEr/ sEcOnD" -- and "per second" read as "/" made 53 of the
+    # remaining abstentions. Up to five words back, if no word between is an ordinary word or a number, it is still
+    # that number's unit. "FoRtY mEtErS iN eIgHt SeCoNdS, hOw MaNy MeTeRs PeR sEcOnD?" keeps its "/"
+    # (40 / 8, AM33n): "how many" stands between.
+    for j in range(i - 3, max(-1, i - 6), -1):
+        if j in numbered:
+            between = [_collapse(w) for w in words[j + 1:i]]
+            return not any(w in _PLAIN or _reading(w) for w in between)
+    return False
+
+
+_TENS = (20, 30, 40, 50, 60, 70, 80, 90)
+_NUM_WORD = {v: w for w, v in _WORD_NUM.items()}
+
+
+def _edit1(a, b):
+    """True when a and b differ by exactly one substitution, insertion or deletion (A490)."""
+    if a == b or abs(len(a) - len(b)) > 1:
+        return False
+    if len(a) == len(b):
+        return sum(x != y for x, y in zip(a, b)) == 1
+    if len(a) > len(b):
+        a, b = b, a
+    i = 0
+    while i < len(a) and a[i] == b[i]:
+        i += 1
+    return a[i:] == b[i + 1:]
+
+
+def _near_number(c):
+    """The value a misspelt number word stands for, or None (A490). `c` is collapsed. One edit from exactly one
+    number word of four or more letters, and not an English word one edit from one ("your", "there", "fire")."""
+    if len(c) < 4 or not c.isalpha() or c in {_collapse(w) for w in _NEAR_NOT}:
+        return None
+    hits = {v for w, v in _WORD_NUM.items() if len(_collapse(w)) >= 4 and _edit1(c, _collapse(w))}
+    return hits.pop() if len(hits) == 1 else None
+
+
+def _mend(words, symbols):
+    """(words, symbols) with what the obfuscation broke put back (A490, 2026-11-24). Three repairs, each only where
+    the result is a word the solver already reads:
+
+      * 2 or 3 adjacent fragments, none read alone and no symbol between them, whose letters joined spell a number
+        or operation word of 4+ letters: "tW eN tY" -> twenty, "F iV e" -> five, "iN cReAaSeD" -> increased.
+        Before this, _split_word found them and the solver abstained.
+      * a tens word and a unit glued by the hyphen _tokens strips: "TwEnTy-FoUr" -> twenty four. Read as one
+        unknown word, it was dropped, and "with OnE ClAw" made 1 + 18 = 19.00 (10-27, incorrect).
+      * a word one letter from a number word ("fIfE", "FoIvE", "sHiRrTy", "tHrIrTy", "sEiGhTeEn"), read as that
+        number only beside another number or before a unit. Dropped, it let the remaining numbers make a confident
+        wrong sum: 30 + 12 = 42.00 for "thirty fiffe + twelve" (10-22), 5 + 16 = 21.00 for "shirty five + sixteen"
+        (10-28), five such answers in all came back incorrect.
+
+    symbols are moved with the words they sat between."""
+    out, starts = [], []
+    i = 0
+    while i < len(words):
+        took = 0
+        for k in (3, 2):
+            frag = words[i:i + k]
+            if len(frag) < k or not all(f.isalpha() for f in frag):
+                continue
+            if any(i < g < i + k for g, _ in symbols):
+                continue
+            joined = _collapse("".join(frag))
+            whole = _reading(joined)
+            if not whole or len(joined) < 3:
+                continue
+            reads = [_reading(_collapse(f)) for f in frag]
+            # A490 (second pass): a piece that reads alone joins only into the teen or tens it begins: "SiX tEeN",
+            # "sIx tY", "EiGhT EeN" ("teen" collapses to "ten", so each piece was read as its own number).
+            if any(reads) and not (k == 2 and whole[0] == "n" and (13 <= whole[1] <= 19 or whole[1] in _TENS)
+                                   and reads[0] in (None,) + tuple(("n", v) for v in range(1, 10))
+                                   and reads[1] in (None, ("n", 10))):
+                continue
+            took = k
+            break
+        if took:
+            starts.extend([len(out)] * took)
+            out.append("".join(words[i:i + took]))
+            i += took
+            continue
+        w, c = words[i], _collapse(words[i])
+        starts.append(len(out))
+        glued = None
+        if w.isalpha() and not _reading(c):
+            for tens in _TENS:
+                head = _collapse(_NUM_WORD[tens])
+                tail = c[len(head):]
+                r = _reading(tail) if c.startswith(head) and tail else None
+                if r and r[0] == "n" and 1 <= r[1] <= 9:
+                    glued = [_NUM_WORD[tens], _NUM_WORD[r[1]]]
+        out.extend(glued or [w])
+        i += 1
+    starts.append(len(out))
+    symbols = [(starts[g], op) for g, op in symbols]
+    for j, w in enumerate(out):
+        c = _collapse(w)
+        if w.isdigit() or _reading(c):
+            continue
+        v = _near_number(c)
+        if v is None:
+            continue
+        nxt = _collapse(out[j + 1]) if j + 1 < len(out) else ""
+        before = _reading(_collapse(out[j - 1])) if j else None
+        after = _reading(nxt)
+        if ((after and after[0] == "n") or (before and before[0] == "n" and before[1] in _TENS and 1 <= v <= 9)
+                or any(nxt.startswith(_collapse(u)) for u in _UNIT_STEMS)):
+            out[j] = _NUM_WORD[v]
+    return out, symbols
+
+
+def _agent_count(words, j):
+    """True when the words from position j on spell a plural of an _AGENTS noun, joined over up to four fragments
+    ("Lo O bS sTeRz" -> lobsters): the number before it counts lobsters or claws, so it multiplies (A490)."""
+    plural = {_collapse(a) for a in _AGENTS if a.endswith("s")}
+    for n in range(1, 5):
+        c = _collapse("".join(words[j:j + n]))
+        if c.endswith("z"):
+            c = c[:-1] + "s"
+        if c in plural:
+            return True
+    return False
 
 
 def solve_challenge(text):
@@ -1025,7 +1198,7 @@ def solve_challenge(text):
     Returning None is a real answer and the caller must respect it: an expired
     challenge and a wrong one cost the same one-in-ten, so abstaining is
     strictly cheaper than a guess that is only probably right."""
-    words, symbols = _tokens(text)
+    words, symbols = _mend(*_tokens(text))  # A490: split, glued and misspelt number and operation words put back
     found, ops = [], []                    # found holds (position, value)
     cue = False
     unread = []                            # A348m: _UNREAD_OPS met, as listed
@@ -1062,17 +1235,45 @@ def solve_challenge(text):
     # between two number words is meaning, not noise.
     merged = []                            # (first word, last word, value)
     for pos, n in found:
+        # A490 (second pass): never across a symbol -- "TwEnTy * ThReE NoOtOnS" is 20 x 3, not 23.
         if (merged and merged[-1][2] in (20, 30, 40, 50, 60, 70, 80, 90)
-                and 1 <= n <= 9 and pos == merged[-1][1] + 1):
+                and 1 <= n <= 9 and pos == merged[-1][1] + 1
+                and not any(merged[-1][1] < g <= pos for g, _ in symbols)):
             merged[-1] = (merged[-1][0], pos, merged[-1][2] + n)
         else:
             merged.append((pos, pos, n))
+    # A490: "with OnE ClAw" / "OnE ClAw" names a claw, not a number. With two other numbers beside it, the lone
+    # "one" is dropped (10-27 read 1 + 18 = 19.00 and 10-30 read 2 + 1 = 3.00; both came back incorrect).
+    if len(merged) == 3:
+        ones = [m for m in merged if m[2] == 1 and m[0] == m[1] and _collapse(words[m[0]]) == _collapse("one")
+                and m[1] + 1 < len(words) and _collapse(words[m[1] + 1]) in {_collapse(a) for a in _AGENTS}]
+        if len(ones) == 1:
+            merged.remove(ones[0])
     nums = [v for _, _, v in merged]
+    between = []
     if len(nums) == 2:
         # A333: a symbol token after the first number's last word and before
         # the second number's first word. One anywhere else is not read.
-        ops += [s for gap, s in symbols if merged[0][1] < gap <= merged[1][0]]
+        between = [s for gap, s in symbols if merged[0][1] < gap <= merged[1][0]]
+        # A490: a bare "-" yields to an operation word ("FoRty TwO NoOtOnS - aNd ThE rIvAl C lAw AdDs EiGhTeeN",
+        # one of the five that isolated free on 11-21). None of the 350 accepted answers rests on a bare "-".
+        if word_ops and "-" in between and "-" not in word_ops:
+            between = [s for s in between if s != "-"]
+        ops += between
     kinds = sorted(set(ops))
+    # A490: "total" / "together" / "sum" / "combined" ask for the result; they name an operation only when nothing
+    # else does. Beside one other operation read from a word or a symbol, that one is the challenge's ("32 * 7,
+    # what is the total force?" is 224). A348m's rule is untouched: an UNREAD operation word still abstains below.
+    # Only a word or a bare "*" outranks the cue: a bare "-" is often noise ("FoRtY] NeUwToNs - AnD AnOtHeR ...
+    # ToTaL" is 65, not 15), and none of the 350 accepted answers rests on a bare "-"; 4 rest on a bare "*".
+    stated = set(word_ops) | {s for s in between if s == "*"}
+    if len(kinds) == 2 and "+" in kinds and cue and "+" not in stated and len(stated) == 1:
+        kinds = sorted(stated)
+    # A490: a count of lobsters or claws ("and ThReE LoBsTeRs join, total?") multiplies. Only when the "+" came
+    # from a cue alone: a word that says add ("aDdS eIgHtEeN") still adds.
+    if (len(nums) == 2 and kinds == ["+"] and cue and "+" not in stated
+            and _agent_count(words, merged[1][1] + 1)):
+        kinds = ["*"]
     if len(nums) != 2:
         return None, ("found %d number(s), need exactly 2 -- abstaining rather "
                       "than spending an attempt: %s" % (len(nums), nums))
@@ -1748,8 +1949,13 @@ def _selftest_body(say, ok, check, _real_audit, _real_audit_size):
     d1, dw1 = solve_challenge("a lobster swims at thirty two meters and slows by seventeen, "
                               "how many meters together?")
     d2, dw2 = solve_challenge("a crab has thirty - and gains twelve")
-    check("AM33d two operation families still abstain: a cue beside 'slows', and a '-' between the numbers "
-          "beside 'gains'", d1 is None and d2 is None, (d1, dw1, d2, dw2))
+    # A490 (2026-11-24, his "Improve the solver"): this check as A333/A348m/A352 wrote it pinned an abstention; it is
+    # kept as written on branch solver-checks-as-written-2026-11-24. The new reading is the one its own text names.
+    # A cue is the question, not an operation, beside a named one: four answers sent as the cue's sum beside
+    # "multiplier", "factor", "amplified" and "multiplys" each came back "Incorrect answer". None of the 350 accepted
+    # answers rests on a bare "-".
+    check("AM33d a cue beside 'slows' reads the slowing (32 - 17), and a bare '-' beside 'gains' yields to the word "
+          "(30 + 12)", (d1, d2) == ("15.00", "42.00"), (d1, dw1, d2, dw2))
     t1, tw1 = solve_challenge("ThIrTy + tWeLvE + fIvE")
     t2, tw2 = solve_challenge("thirty meters and twelve meters and five meters, how many in total?")
     check("AM33e three numbers still abstain, with symbols or with a cue", t1 is None and t2 is None,
@@ -1762,9 +1968,11 @@ def _selftest_body(say, ok, check, _real_audit, _real_audit_size):
     g1, gw1 = solve_challenge("fO RTy] NoOoToOnS/ WiTh~ OnEe ClAw, AnD OtHeR{ HaS- TwEnTy< FoUr>, "
                               "ToTaL} FoRcE?")
     g2, gw2 = solve_challenge("a lobster swims at thirty meters and sl ows by five, total?")
-    check("AM33g a word split by a space abstains: 'fO RTy' lost with 'OnEe ClAw' kept read 25.00 for 40 + 24, "
-          "and a split 'sl ows' left 'total' to read 35.00 for 30 - 5", g1 is None and g2 is None,
-          (g1, gw1, g2, gw2))
+    # A490 (2026-11-24, his "Improve the solver"): this check as A333/A348m/A352 wrote it pinned an abstention; it is
+    # kept as written on branch solver-checks-as-written-2026-11-24. The new reading is the one its own text names.
+    check("AM33g a word split by a space is joined and read: 'fO RTy' is forty and 'OnEe ClAw' a claw, so 40 + 24; "
+          "'sl ows' is slows, so 30 - 5; neither is the 25.00 or 35.00 a lost fragment made",
+          (g1, g2) == ("64.00", "25.00"), (g1, gw1, g2, gw2))
     cue = {c: solve_challenge("ThIrTy MeTeRs AnD SeVeNtEeN MeTeRs, %s?" % c)[0]
            for c in ("ToGeThEr", "tOtAl", "CoMbInEd", "ThE sUm", "HoW mAnY iN aLl")}
     check("AM33h each aggregation cue alone reads '+'", set(cue.values()) == {"47.00"}, cue)
@@ -1788,13 +1996,19 @@ def _selftest_body(say, ok, check, _real_audit, _real_audit_size):
                               "tWwOo ~, wHaT } iS ] tOtTaLl FfOoRrCcEe ?")
     k3, kw3 = solve_challenge("A] LoBsTeR sWeMs At tWeNtY ThReE cEnTiMeTeRs PeR SeCoNd AnD AcCeLeRaTeS bY SeVeN "
                               "cEnTiMeTeRs PeR SeCoNd, wHaT iS tHe NeW sPeEd?")
-    check("AM33k the shapes answered 17.00, 37.00 and 3.29 abstain: 'doubled', 'doubles' and 'accelerates' are "
-          "operations no group reads, and the reason names each", (k1, k2, k3) == (None, None, None)
-          and "'doubled'" in kw1 and "'doubles'" in kw2 and "'accelerates'" in kw3, (k1, kw1, k2, kw2, k3, kw3))
+    # A490 (2026-11-24, his "Improve the solver"): this check as A333/A348m/A352 wrote it pinned an abstention; it is
+    # kept as written on branch solver-checks-as-written-2026-11-24. The new reading is the one its own text names.
+    check("AM33k the shapes answered 17.00 and 37.00 abstain naming 'doubled' and 'doubles' (each hides a 'times two'); "
+          "the one answered 3.29 reads 'accelerates by seven' as 23 + 7 = 30.00, never 3.29",
+          (k1, k2, k3) == (None, None, "30.00") and "'doubled'" in kw1 and "'doubles'" in kw2, (k1, kw1, k2, kw2, k3, kw3))
     fm = {w: solve_challenge("ThIrTy MeTeRs, iT %s FiVe, ToTaL?" % w)
           for w in ("SlOwEd", "LoSt", "AdDeD", "MuLtIpLiEs", "DiViDeS", "TwIcE")}
-    check("AM33l ...and so do forms of the groups' own words the groups do not list, beside a cue that read them "
-          "as '+' (30 slowed by 5, 'total', read 35.00)", all(a is None for a, _ in fm.values()),
+    # A490 (2026-11-24, his "Improve the solver"): this check as A333/A348m/A352 wrote it pinned an abstention; it is
+    # kept as written on branch solver-checks-as-written-2026-11-24. The new reading is the one its own text names.
+    check("AM33l forms of the groups' own words read as their stems beside a cue (30 slowed by 5 is 25.00, never the "
+          "cue's 35.00), and 'twice', which hides a number, still abstains",
+          {w: a for w, (a, _) in fm.items()} == {"SlOwEd": "25.00", "LoSt": "25.00", "AdDeD": "35.00",
+                                                 "MuLtIpLiEs": "150.00", "DiViDeS": "6.00", "TwIcE": None},
           {w: a for w, (a, _) in fm.items()})
     # A352 solver-per (2026-10-14): the five kept challenges, verbatim, that abstained only because "per" before a unit
     # read as "/" beside "slows"/"reduces"/"loses" -- each left a reply Tetsu had cleared hidden (three by his
@@ -1845,9 +2059,11 @@ def _selftest_body(say, ok, check, _real_audit, _real_audit_size):
         r2, rw2 = solve_challenge(t329)
     finally:
         g["_UNREAD_OPS"] = real_unread
-    check("AM33r the text answered 3.29 abstains naming 'accelerates', and still abstains with that word unlisted: "
-          "its two 'per second' are units, so no '/' is left to read 23 / 7", r1 is None and "'accelerates'" in rw1
-          and r2 is None and "found 0 operation(s)" in rw2, (r1, rw1, r2, rw2))
+    # A490 (2026-11-24, his "Improve the solver"): this check as A333/A348m/A352 wrote it pinned an abstention; it is
+    # kept as written on branch solver-checks-as-written-2026-11-24. The new reading is the one its own text names.
+    check("AM33r the text answered 3.29 reads 23 + 7 = 30.00: its two 'per second' are units, so no '/' is left to "
+          "read 23 / 7, and listing or unlisting a word does not bring 3.29 back",
+          r1 == "30.00" and r2 == "30.00" and "'per second'" in rw1, (r1, rw1, r2, rw2))
     ps1, psw1 = solve_challenge("tHiRtY nEwToNs PeR mEtEr, AnD iT gAiNs FiVe")
     ps2, psw2 = solve_challenge("FoRtY kIlOmEtErS pEr HoUr, Um, It SlOwS bY nInE")
     check("AM33s a length or an hour after 'per' is a unit too: 30 newtons per meter gains 5 (35.00), 40 km per hour "
