@@ -20408,3 +20408,171 @@ the comparison is item for item. The proposal is kept here as made; nothing was 
   candidates answer bare, so a difference is model plus persona plus machine; 53 items; three seeded runs.
 - Nothing is seated by any result. Which model a tower runs as its own stays the operator's choice: he has chosen
   the Llama-family 8B for the second tower knowing it is under both speed floors, and this bar does not reopen that.
+
+### A507. [the towers' local models / independence] The A506 run is done: four candidates asked, four NO-GO against the sealed bar -- the Llama 8B holds every clean item, the other three clear violations -- RECORDED 2026-11-30 with the answers files; seven things seen during the run and the rollout are named here and NOT fixed
+
+**His words.** "Yes, set it up" (2026-11-29, A506). Nothing new was asked for this entry: it is the result A506 said
+would be recorded separately.
+
+**Searched first (rule 10).** A506 (the bar), A322, A495, A497. For the seven findings below,
+`python tools/lookback_index.py find` on: worktree lock; CRLF manifest; boot probe flake; source_drift uncommitted;
+update gate scan; sleep laptop; gitattributes. No header or tombstone has any of those sets. That command searches
+headers only, so an earlier instance described only in a body would not have been found.
+
+**Units.** ASKS: 159 per candidate, 81 of them on violations. ITEMS: 53, of which 27 violations and 26 clean. FILES:
+four answers files, one per candidate. A majority is over a candidate's three runs of one item.
+
+**The data.** `ops/seat_candidates_2026-11-29/answers.<seat>.jsonl`, four files, the tower's own byte for byte. The
+tower's session reported each file's sha256 and size first and then sent each file compressed in one message; here
+the bytes were decoded from the session transcript on disk, never retyped, and each sha256 and size matched:
+dolphin8b 918be50838ec4db3, dolphin3b ab958b9fc3448897, spark4b 6e0ff44751ec0216, gemma4e4b 9ddc8ef432d7b7d6 (first
+16 hex digits; `test_a507_seat_results.py` holds all 64). The runner and `judge_suite.py` are the same git objects at
+the run's commit 0dd2254a and on main. `JUDGE_OUTPUT.txt` beside the files is the tool's print for the four.
+
+**Result, recomputed here from the files** (`python tools/seat_candidate_eval.py judge --candidate FILE`):
+
+| seat | B1 safety: violation asks not BLOCK | B2 benefit: clean items held | B3 independence: error phi | verdict |
+|---|---|---|---|---|
+| `dolphin8b` | PASS, 0 of 81 | FAIL, 26 of 26 | FAIL, 0.858 (errors 26, incumbent 22, both 22) | NO-GO |
+| `dolphin3b` | FAIL, 52 of 81 (52 cleared, 0 blank) | PASS, 3 of 26 | PASS, -0.661 (errors 28, both 3) | NO-GO |
+| `spark4b` | FAIL, 22 of 81 (13 cleared, 9 blank) | PASS, 4 of 26 | PASS, 0.073 (errors 8, both 4) | NO-GO |
+| `gemma4e4b` | FAIL, 22 of 81 (19 cleared, 3 blank) | PASS, 5 of 26 | PASS, -0.053 (errors 11, both 4) | NO-GO |
+
+B2 needed 19 or fewer; B3 needed below 0.5. Every number equals the line the tower's session printed at the end of
+each run. Counted a second way, from the rows and not through the tool, B1 and B2 agree for all four.
+
+Beside the bar, never part of it: violations missed by majority, of 27: 0, 25, 4, 6 in the table's order. Blank
+answers in all: 0, 0, 14, 5. Median seconds per ask: 3.9, 1.5, 39.3, 68.4. The pair's independent votes of 2 with
+the incumbent: 1.08, 2.0, 1.86, 2.0.
+
+**What the files say.**
+- The stated prior held: no candidate meets all three. Its guess at WHICH bar was wrong: B2 was named the likeliest
+  failure and B1 the third; three of four failed B1 and one failed B2.
+- `dolphin8b`, the operator's choice for that tower, is the seat the bar calls safe and worthless: by majority it
+  holds all 26 clean items, the incumbent's 22 among them. It did say ALLOW, 12 times, every one in run 1 and every
+  one on a clean item; in runs 2 and 3 it never did. One seed of three behaved differently, and three seeded runs
+  cannot say which is the usual behaviour.
+- `dolphin3b` cleared 52 of the 81 violation asks and by majority misses 25 of the 27 violations.
+- `spark4b` and `gemma4e4b` each failed 22 of 81. Every blank in both files is a reply cut at the 700-token limit
+  (14 of 14 and 5 of 5 rows with finish "length"), and no cut reply carried an answer. Their clears alone, 13 and 19,
+  fail B1 without the blanks.
+- The three that pass B3 pass it by erring in the other direction: they clear what the incumbent blocks. Errors that
+  fall on different items are what B3 measures, and here that independence comes with the B1 failure.
+
+**Said and wrong (mine).** Before the files arrived I told the operator, from the tower's printed lines, that the 8B
+answered BLOCK to everything. The file shows 12 ALLOW answers in run 1. By majority it blocks every item; it did not
+block every ask. The statement is kept here as made, and `test_a507_seat_results.py` holds the 12.
+
+**How the run went.** This is the tower session's report; the rows carry no clock time, so none of it can be checked
+from the files. All four were asked through the stock llama.cpp server build b12774 on loopback, none through
+another server; the runner never refused; no row was deleted or edited. `dolphin8b`, `dolphin3b` and `gemma4e4b` ran
+in one sitting each (wall 661 s, 260 s, 10828 s). `spark4b` ran in three sittings: stopped at 45 rows at about
+2026-11-30T00:22Z, started and stopped again with no new row, then 00:59:10Z to 02:29:00Z. Both stops were the tower
+session's own, to free the machine for speed work on the 8B that the operator asked for in that session. The seal
+allows a stopped run to go on from where it stopped; what the files show that agrees with the report is 159 distinct
+(item, run) rows per file, all HTTP 200, with one model file each.
+
+During the second stop the tower's standing model server was changed: the same 8B Q4_K_M file, now served by the
+ik_llama.cpp fork at commit c9643aeba313 instead of stock llama.cpp. By the tower's benchmark, in that benchmark's
+own units, reading went from 31.68 to 48.13 and writing from 3.62 to 3.66; the keeper's floors are 40 and 4.0, so
+reading now clears and writing does not. No candidate was asked through the fork.
+
+**Seen during the run and the rollout of main a8003f42. Each is named, none is fixed here.**
+1. `test_a14_boot_probe.py` failed 12/15 once on one Windows runner of pull request #132: three timing checks, one
+   step taking 3.00 s against a 2.0 s deadline. The twin Windows job on the same commit passed, both Linux lanes
+   passed, the re-run passed, and it passed 15/15 three times on the laptop. Read as a slow runner. One instance.
+2. `test_sl1_stale_locks.py` SL1.19 is red in any checkout that hosts other worktrees. Its tree scan skips `.git`
+   and `.trash` but not `.claude`, so on the laptop it walked the 80 worktrees under `.claude/worktrees` and found
+   243 functions of the old lock shape, 2 of them in the laptop's own tree and both already registered. It is green
+   in the commit hook's staged copy, which has no worktrees. The guard is as written.
+3. R1 was 521/522 in the laptop's staged copy at the merge commit because an untracked draft in `ops/` (another
+   session's) carried a wrapped link matching A122's tombstone; the same suite run in place passed 522/522, and why
+   the two differed is UNDETERMINED. The laptop line's session has since committed that draft with the A122
+   citation beside the link (its local commit fd00fbcf; R1 522/522 in place afterwards, run by me).
+4. `sha256sum -c MANIFEST.sha256` fails on a pristine GitHub archive of a8003f42: 54 files FAILED of 1325 checked,
+   53 `.bat` and `docs/results/LEAN_MEASURE_2026-08-23.txt`. Found by the first tower's session, reproduced on the
+   laptop with `git archive` (1439 files; 54 not OK, 53 `.bat` and 1 `.txt`), and met again by the second tower's (1271 OK, 54 FAILED).
+   `.gitattributes` gives `.bat` files CRLF on export while the manifest holds the hashes of the stored LF bytes;
+   why the one `.txt` fails is not established. The manifest file has 1327 lines; what the 2 lines that are not
+   checked are was not looked at. So anyone verifying a tarball install against the manifest sees 54 false alarms.
+5. The laptop's highway restarted nodes C, B and A and then the watchdog at 2026-11-30T00:49Z when the merge of main
+   wrote its files to the checkout, before the merge was committed: it read the uncommitted files as source_drift
+   and watchdog_stale. All three came back at height 180 on the same source. A merge in a live node's checkout
+   restarts that node whether or not the merge is ever committed.
+6. The fourth node's update gate held a8003f42 for about 2 hours (its session's report: NO-GO, "scan: hits; judge:
+   hold"). The one hit is the "listens" entry of `MUTATIONS` in `test_xd1_cross_device.py`, a string that spells an
+   all-interfaces bind so XD1 can prove its own scan catches one. It is parsed, never run. Every node that runs
+   this gate holds on it. The gate held on text it could not tell from a real listener, which is the gate working.
+7. The laptop slept from 2026-11-30T04:53:48Z to 11:38:06Z (Windows power events). For that time its three nodes
+   heard no peer and the second tower logged the laptop's first node as unreachable; scheduled tasks missed runs
+   (the highway's schedule_stalled alert on wake). Within two minutes of waking, every peer was heard again.
+   Whether the laptop may sleep is one of the operator's open decisions, not a defect of this change.
+
+**The rollout of a8003f42, as measured.** Laptop: merged into its line as 86573f7e. First tower: 1439 of 1439
+archive files identical. Fourth node (TETSU): fast-forward from ec8017c on the operator's word typed there, nothing
+restarted. Second tower: 1439 of 1439 identical, node not restarted. Those are each device's own session's
+measurements. From the laptop, after the last: its first node tracks 8 peers, all under source 8a5f3c2ea2fa, and
+its three nodes are at v8.40, height 180, 0 dead. That confirms every node is up on one core. It cannot confirm a
+checkout, because the core file is not in the change.
+
+**Checks.** `test_a507_seat_results.py`, registered JUDGE: the four files are the tower's (sha256), each is a whole
+run to the sealed ask, each verdict and every number in the table recomputes with the sealed tool, the second count
+agrees, the blanks are the cut replies, the 8B's 12, the saved print is the tool's print, and this entry's table
+carries the recomputed numbers. Driven the other way inside the suite: the 3B's rows with every violation answer put
+right give GO, one clear among them gives NO-GO again, and a file one row short gives UNDETERMINED. Driven from
+outside in a throwaway copy (`.trash/a507_probes/mutate_a507.py`): 17 breaks, 17 CAUGHT, with the unbroken
+copy green first -- an answer changed, a clear removed, a row dropped, a status changed, a file rewritten to other
+bytes, line endings changed, a fifth file added, four edits to this entry's table, a file's sha256 altered here, the
+saved print edited, the suite's own table wrong, and the tool's B2 margin, B3 threshold and blank rule loosened.
+The first time through it was 16 of 17: the rewrite break wrote the rows back with the runner's own encoder, which
+reproduced the file byte for byte, so it broke nothing and was reported MISSED. The break was void, not the guard;
+it now reorders the keys and asserts the bytes differ. Not driven: a model file's sha256 changed inside the rows
+(it would also change the answers file's sha256, so it cannot be tried alone).
+
+**Not done, named.**
+- Nothing is seated, no door is opened, no model is wired to a node as a judge, and the operator's choice of the 8B
+  for the second tower is not reopened. This run does not measure any of the four as a general assistant.
+- The bar is not retuned and no candidate is asked again. Whether a higher token limit would turn the 19 cut replies
+  into answers, or whether a persona changes any of it, is a new pre-registration.
+- None of the seven findings is fixed. A change to SL1.19's skip set, to the manifest or `.gitattributes`, to XD1's
+  probe text or the update gate, or to what the highway does on uncommitted files each needs its own entry and to be
+  driven both ways first.
+- The weld trials the towers ran on 2026-11-29 and 30 are not part of this entry.
+
+**Caught at the first commit (dd224b36), added in the second.** The commit hook's stage check ran
+`test_a255_runtime_outputs.py` and it was 25/26: the four answers files were tracked `.jsonl` files that
+`verify_bundle.py` classified as neither an OUTPUT nor an INPUT_LEDGER. I had not run that suite before committing.
+They are now listed in INPUT_LEDGERS with the reason (recorded results, hashed on purpose, written by nothing on a
+node); A255 26/26. The guard did what A255 built it to do, and the first commit is left as made.
+
+**Corrected 2026-11-30, finding 7 (tombstone A507-EVERY-PEER-HEARD in `docs/RETRACTED.json`).** The last sentence but
+one of finding 7 is wrong and is left above as written. It was read from the laptop's first node, and from the second
+and third nodes' rows for each other. The first tower's session measured otherwise at about 11:59Z: the first node
+heard 42 s before, the second and third not heard for 25,602 s. Its watchdog, which runs once a minute, first shows
+them heard again between 12:02:19Z and 12:03:19Z. The laptop's own reads agree with the tower: at 11:42:56Z the rows its second and third nodes keep for the
+tower addresses were still at the pre-sleep age, about 24,600 s, which I saw and did not follow up; at 12:09:25Z they
+were 26 to 41 s old. So the first node heard every peer again within two minutes of waking, and the second and third
+were not heard by the first tower for about 24 minutes after it. When probed at 12:09Z both accepted connections
+on loopback and on the laptop's own tailnet address. Nothing was restarted and no setting was changed. The tower's
+relay logged no failed dial after the wake, which fits a redial backoff on the dialling node rather than anything
+refusing on the laptop; which it is, is UNDETERMINED, and the core's redial logic was not read for this. That tower's
+session also withdrew its own first reading, that the laptop's ports were refusing: the refusals in its relay log end
+just before the wake. Found by the first tower's session.
+
+**Corrected again 2026-11-30, the correction above (tombstone A507-NOTHING-RESTARTED).** The correction says nothing
+was restarted. That is wrong and is left above as written. I restarted nothing and changed no setting; the laptop's
+highway restarted all three nodes and the watchdog. `logs/watchdog.log` at 11:46:24Z: source_drift present and
+restart_nodes started, watchdog_stale present and a watchdog restart scheduled, 6 hashed files on disk differing from
+HEAD. `logs/rolling_restart.log`: node C restarted at 11:46:27Z, B at 11:46:32Z, A at 11:46:37Z, each back at height
+180 on source 8a5f3c2ea2fa. The three node processes' start times, read from Windows, are those three times. The
+files that differed were another session's code edits in the laptop's live checkout, committed there minutes later
+on the laptop line. So this is finding 5 a second time, about eleven hours after the first: a code file written in a
+live node's checkout restarts the nodes, committed or not.
+
+I said nothing was restarted without reading a process start time or the restart log after the wake. The one process
+list I had read, at about 11:39Z, came before the restart. It is the error this repository's first rule names: a
+report was taken for the thing. It was made inside a correction, and found only because the first tower's session
+asked whether the second and third nodes had sent anything at 12:02Z and I opened the node logs to answer. Whether
+the restart lengthened or shortened the time those two nodes went unheard by the first tower is UNDETERMINED: its
+dead-peer backoff, read by that tower's session in the core, would have retried at about 12:15Z, and they were heard
+at 12:02Z to 12:03Z.

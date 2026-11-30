@@ -2970,6 +2970,59 @@
    ],
    "note_on_allow": "The core's comment at the _win_job_run limits (and its pending copy) still carries the A274 wording. Changing the core moves its deploy pin, which is the operator's act, so the core is allowed by name here until that change is made; the record and this entry carry the truth. .trash/a479-r1-probe/ holds the probe that drove .C red on 2026-11-23, retired there, not deleted.",
    "note_on_branch": "The record as written stays on branch a274-process-enforced-claim-as-written-2026-11-23 (at a200592)."
+  },
+  {
+   "id": "A507-EVERY-PEER-HEARD",
+   "date": "2026-11-30",
+   "by": "Claude (an AI), the laptop session, in A507's finding 7; refuted the same day by the first tower's session's measurement",
+   "claim": "A507's finding 7 said that within two minutes of the laptop waking from its sleep of 2026-11-30, every peer was heard again.",
+   "verbatim": [
+    "Within two minutes of waking, every peer was heard again."
+   ],
+   "patterns": [
+    "Within two minutes of waking, every peer was heard again"
+   ],
+   "refuted_by": "The first tower's session, measured on that tower at about 11:59Z: the laptop's first node heard 42 s before, its second and third nodes not heard for 25,602 s; its watchdog, which runs once a minute, first shows them heard again between 12:02:19Z and 12:03:19Z. And the laptop's own reads: at 11:42:56Z the rows its second and third nodes keep for the tower addresses were still at the pre-sleep age (about 24,600 s); at 12:09:25Z they were 26 to 41 s old.",
+   "truth": "The sentence was read from the laptop's first node only, and from the second and third nodes' rows for each other. The first node heard every peer again by 11:39:54Z, within two minutes of the wake at 11:38:06Z. The second and third nodes were not heard by the first tower, and did not hear the towers' addresses, until between 12:02:19Z and 12:03:19Z by that tower's watchdog: about 24 minutes after waking. They accepted connections on loopback and on the laptop's own tailnet address when probed at 12:09Z, and nothing was restarted. The tower's relay logged no failed dial after the wake, which fits a redial backoff on the dialling node rather than anything refusing on the laptop; which it is, is UNDETERMINED, and the core's redial logic was not read for this.",
+   "records": [
+    "docs/KNOWN_ISSUES.md"
+   ],
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/KNOWN_ISSUES.md",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md",
+    ".trash/a507-r1-probe/"
+   ],
+   "note_on_allow": ".trash/a507-r1-probe/ holds the probe that drove this tombstone red on 2026-11-30, retired there, not deleted.",
+   "note_on_branch": "The record as written stays on branch a507-every-peer-heard-claim-as-written-2026-11-30 (at 7c141a23).",
+   "note_2026-11-30_on_truth": "The clause 'and nothing was restarted' in the truth above is wrong and is left as written: the laptop's highway restarted all three nodes and the watchdog at 11:46Z. See A507-NOTHING-RESTARTED."
+  },
+  {
+   "id": "A507-NOTHING-RESTARTED",
+   "date": "2026-11-30",
+   "by": "Claude (an AI), the laptop session, inside the correction to A507's finding 7 (commit aa77aefe); refuted an hour later by the laptop's own logs, read by the same session",
+   "claim": "The correction to A507's finding 7, and the truth line of tombstone A507-EVERY-PEER-HEARD, said that after the laptop woke on 2026-11-30 nothing was restarted.",
+   "verbatim": [
+    "Nothing was restarted and no setting was changed."
+   ],
+   "patterns": [
+    "Nothing was restarted and no setting was changed"
+   ],
+   "refuted_by": "The laptop's own record, opened 2026-11-30 after the claim was pushed: logs/watchdog.log at 11:46:24Z (source_drift present and restart_nodes started; watchdog_stale present and a watchdog restart scheduled; 6 hashed files on disk differ from HEAD), logs/rolling_restart.log (node C restarted 11:46:27Z, B 11:46:32Z, A 11:46:37Z, each back at height 180 on source 8a5f3c2ea2fa), and the three node processes' start times read from Windows (11:46:27Z, 11:46:32Z, 11:46:37Z).",
+   "truth": "The session that wrote the claim restarted nothing and changed no setting. The laptop's highway did restart all three nodes and the watchdog, between 11:46:27Z and 11:46:37Z, eight minutes after the wake, because code files in the laptop's live checkout differed from HEAD: another session was editing there and committed them minutes later on the laptop line. This is A507's finding 5 a second time, about eleven hours after the first. The claim was made without reading a process start time or the restart log after the wake; the one process list read, at about 11:39Z, came before the restart. Whether the restart lengthened or shortened the time the second and third nodes went unheard by the first tower is UNDETERMINED.",
+   "records": [
+    "docs/KNOWN_ISSUES.md"
+   ],
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/KNOWN_ISSUES.md",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md",
+    ".trash/a507-r1-probe/"
+   ],
+   "note_on_allow": ".trash/a507-r1-probe/ holds the probe that drove this tombstone red on 2026-11-30, retired there, not deleted.",
+   "note_on_branch": "The record as written stays on branch a507-nothing-restarted-claim-as-written-2026-11-30 (at aa77aefe)."
   }
  ]
 }
