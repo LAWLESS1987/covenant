@@ -20544,3 +20544,17 @@ it now reorders the keys and asserts the bytes differ. Not driven: a model file'
 `verify_bundle.py` classified as neither an OUTPUT nor an INPUT_LEDGER. I had not run that suite before committing.
 They are now listed in INPUT_LEDGERS with the reason (recorded results, hashed on purpose, written by nothing on a
 node); A255 26/26. The guard did what A255 built it to do, and the first commit is left as made.
+
+**Corrected 2026-11-30, finding 7 (tombstone A507-EVERY-PEER-HEARD in `docs/RETRACTED.json`).** The last sentence but
+one of finding 7 is wrong and is left above as written. It was read from the laptop's first node, and from the second
+and third nodes' rows for each other. The first tower's session measured otherwise at about 11:59Z: the first node
+heard 42 s before, the second and third not heard for 25,602 s. Its watchdog, which runs once a minute, first shows
+them heard again between 12:02:19Z and 12:03:19Z. The laptop's own reads agree with the tower: at 11:42:56Z the rows its second and third nodes keep for the
+tower addresses were still at the pre-sleep age, about 24,600 s, which I saw and did not follow up; at 12:09:25Z they
+were 26 to 41 s old. So the first node heard every peer again within two minutes of waking, and the second and third
+were not heard by the first tower for about 24 minutes after it. When probed at 12:09Z both accepted connections
+on loopback and on the laptop's own tailnet address. Nothing was restarted and no setting was changed. The tower's
+relay logged no failed dial after the wake, which fits a redial backoff on the dialling node rather than anything
+refusing on the laptop; which it is, is UNDETERMINED, and the core's redial logic was not read for this. That tower's
+session also withdrew its own first reading, that the laptop's ports were refusing: the refusals in its relay log end
+just before the wake. Found by the first tower's session.
