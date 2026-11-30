@@ -607,6 +607,10 @@ SUITES = [
     # "tell" the challenge run tells him at 5 and 8 and she keeps sending; the nightly practice replays every challenge
     # she has met, tells a regression and queues lessons. 19 checks; eight mutations each turn it red.
     ("test_ev1_free_evolves.py",         120,  "JUDGE"),
+    # SG1 (2026-11-29, A508, his "Fix the gaps first"): a pause set during a round stops the rest of it; a draft that
+    # copies the other agent's words (12+ words, or 5+ with their first person) is set aside; Tetsu's own review
+    # words are kept. 14 checks; eight mutations each turn it red.
+    ("test_sg1_send_gaps.py",            120,  "JUDGE"),
     # FT1 (2026-11-18, A451, his "Yes, fix titles"): her own-post title is never the format instruction written
     # back -- 5 posts went live titled "a title under 80 characters:". 12 checks; four mutations each turn it red.
     ("test_ft1_free_post_title.py",       60,  "JUDGE"),

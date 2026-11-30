@@ -320,8 +320,12 @@ def review(text, verdict, crypto=None, dry_run=True, ask=None, grant_path=None, 
         _pause(why)
     if teach and decision in ("SEND", "REFUSE", "PAUSE"):
         _teach(text, decision)
+    # A508 (2026-11-29): his own words are kept beside his decision. On 11-30 04:18Z a review paused free and only
+    # the decision was logged; asked fresh afterwards he said "NO. I did not mean to stop her posting", and nothing
+    # on record could show which line of his answer had been read as PAUSE.
     _log({"t": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "decision": decision, "why": why,
-          "students": str(verdict)[:300], "chars": len(text or ""), "text": str(text)[:600]}, log_path)
+          "students": str(verdict)[:300], "chars": len(text or ""), "text": str(text)[:600],
+          "raw": str(raw or "")[:1200]}, log_path)
     return {"decision": decision, "why": why}
 
 

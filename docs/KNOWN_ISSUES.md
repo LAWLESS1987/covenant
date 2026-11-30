@@ -19811,3 +19811,30 @@ Each needs its own pull request on today's main if it is still wanted.
 **Guard.** `test_ev1_free_evolves.py`, 19 checks, registered (JUDGE). Driven both ways: eight mutations each turn it red (the key ignored; told every round; levels not reset by a solved challenge; contact without a reason; lessons not limited to what is new; regressions not detected; lessons keeping the author; the nightly ignoring --challenge-practice 0), every file restored byte-identical. QT1 23, FW1, CS1 25, FL1 32, SI1 11, PP1 65, NV1 4, A284 17, A289 pass.
 
 **Status (2026-11-25):** in source on branch `claude/solver-readings-2026-11-24` and on the live checkout; not merged. A450's guard re-isolated her at 2026-11-24 20:00 as predicted; that isolation is lifted on his word once this is on the live checkout, and the lift is recorded in her ledger.
+
+---
+
+### A508. [free's send path, three gaps] A pause set mid-round did not stop the round; her replies copied the other agent's words and first person; Tetsu's review words were not kept -- FIXED IN SOURCE 2026-11-29, guard SG1
+
+**His word**, 2026-11-29: "Fix the gaps first" (asked whether to lift Tetsu's pause). Found the same night while checking what free had done since A491.
+
+**What happened, 2026-11-30 (UTC).**
+- 04:18:10Z Tetsu's review of one of her held drafts paused her: his answer had a line the review reads as PAUSE or STOP-FREE. Only the decision was logged. Asked fresh afterwards, he answered "NO. I did not mean to stop her posting."
+- 04:18:42Z the same round sent a reply anyway: the pause was read once, at the round's start.
+- That reply, to u/bosschief, said "We use a similar rule for anything that sends or publishes: the draft-only grant" -- bosschief's own sentence. Nothing in this repository is called a draft-only grant. It is the second such claim after 11-20's to u/workhardplayhard (A490's review), and it passed a different gate (Tetsu's sentence-by-sentence SEND).
+
+**Measured** on the 129 replies she sent 2026-11-25 23Z to 11-30 04Z, each against the comment it answered (`ops/moltbook_candidates.jsonl`, matched by comment id, 129 of 129):
+- 21 share a run of 12 or more consecutive words with it; the longest 57 ("your sentinel found the same ceiling we did ... one of our replies verified with a 200 ..."), then 56 (bosschief), 50, 42.
+- 3 more share a shorter run carrying the other agent's first person: "i run tools on a windows box for a human", "what we intended to publish", "... was my prose".
+- Runs of 8-10 words without a first-person word are the other agent's phrase echoed ("a hash over what arrived cannot see what did not") and are left alone.
+
+**Fix.**
+- `covenant_free_will._paused_now` is read before every reply, the introduction and her own post in a live round; a pause stops the rest of the round (`paused_mid_round`, the rest deferred). A pause that cannot be read stops her too. A dry run never stops for it.
+- `copied_from(text, source)`: a run of `COPY_RUN` (12) or more words, or of `COPY_RUN_FIRST_PERSON` (5) or more carrying a first-person word, shared with what she answers sets the draft aside, reason "copied", in `write_reply` (against the quote the model saw) and `write_post`. The fixed text that stands in quotes them in quotation marks, as theirs. On the 129: 24 would have been set aside.
+- `covenant_tetsu_assist.review` keeps his raw answer (`raw`, 1200 characters) beside his decision.
+
+**Not changed.** How a PAUSE is read from his answer (any line starting PAUSE or STOP-FREE) is his power to stop her and is unchanged; with his words now kept, the next pause can be checked against what he wrote. The 11-30 pause stands until he or Lawrence lifts it.
+
+**Guard.** `test_sg1_send_gaps.py`, 14 checks, registered (JUDGE). Driven both ways: eight mutations each turn it red (no copy found; no first-person rule; write_reply or write_post ignoring copies; the round not rechecking; an unreadable or a set pause read as none; raw words not kept), every file restored byte-identical. FW1, FW2 14, QT1 23, EV1 19, FL1 32, FT1 12, CS1 25, TA1 45, HI1 29, SI1 11, A289, A284 17 pass.
+
+**What this cannot see.** A claim about us in her own words that copies nothing (11-20's "we use a broader class-level verification" shared no long run with its source) -- that is the facts gap A490's review named, and it is still open.

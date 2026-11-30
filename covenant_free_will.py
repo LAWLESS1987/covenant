@@ -576,6 +576,10 @@ def write_post(rows, ask):
         title = title or ""
         words = len(body.split())
         grounded, why_not = cites_only_facts(title + " " + body)
+        if grounded:                                      # A508: her post, not the words she read
+            copied, why_copy = copied_from(title + " " + body, quote)
+            if copied:
+                grounded, why_not = False, why_copy
         if grounded:                                      # A409 honesty organ: and no fabricated first-person experience
             invented, why_inv = invents_experience(title + " " + body)
             if invented:
@@ -676,6 +680,49 @@ def target_of(url):
     return m.group(1), m.group(2)
 
 
+# A508 (2026-11-29, his "Fix the gaps first"). Her reply to u/bosschief on 11-30 said "We use a similar rule for
+# anything that sends or publishes: the draft-only grant" -- bosschief's own sentence, given back as ours. Measured
+# on the 129 replies she sent 11-25 to 11-30: 21 share a run of 12 or more words with the comment she answered (the
+# longest 57, "your sentinel found the same ceiling we did ... one of our replies verified with a 200"), and 3 more a
+# shorter run carrying someone else's "I", "my" or "we" ("i run tools on a windows box for a human"). A reply that
+# copies the other agent's words is set aside like any other screen: echoing a phrase of theirs is fair, taking
+# their sentences or their first person as hers is not.
+COPY_RUN = 12
+COPY_RUN_FIRST_PERSON = 5
+_FIRST_PERSON = {"i", "i'm", "im", "i've", "ive", "my", "me", "mine", "myself", "we", "we're", "we've", "our", "ours",
+                 "us", "ourselves"}
+
+
+def _words(t):
+    return re.findall(r"[a-z0-9']+", str(t or "").lower())
+
+
+def copied_from(text, source):
+    """(copied, why) -- A508. True when `text` shares with `source` a run of COPY_RUN or more consecutive words, or a
+    run of COPY_RUN_FIRST_PERSON or more that carries a first-person word. Word runs, case and punctuation ignored."""
+    a, b = _words(text), _words(source)
+    if not a or not b:
+        return False, ""
+    where = {}
+    for j, w in enumerate(b):
+        where.setdefault(w, []).append(j)
+    prev, worst = {}, None
+    for i, w in enumerate(a):
+        cur = {j: prev.get(j - 1, 0) + 1 for j in where.get(w, ())}
+        for j, n in cur.items():
+            ended = i + 1 >= len(a) or j + 1 >= len(b) or a[i + 1] != b[j + 1]
+            if not ended:
+                continue
+            run = a[i - n + 1:i + 1]
+            if n >= COPY_RUN or (n >= COPY_RUN_FIRST_PERSON and _FIRST_PERSON & set(run)):
+                if worst is None or n > len(worst):
+                    worst = run
+        prev = cur
+    if worst is None:
+        return False, ""
+    return True, "copies %d words of what it answers: \"%s\"" % (len(worst), " ".join(worst)[:120])
+
+
 def write_reply(row, ask=None, out=None, instruction=None):
     """The reply text for one ally row: the model's, or the fixed text. Pure apart from `ask`. If `out` is a
     dict, records out["set_aside"] = which screen set a model draft aside (ungrounded / length / money /
@@ -707,8 +754,11 @@ def write_reply(row, ask=None, out=None, instruction=None):
             # Which screen set the draft aside is recorded (A409 ecosystem groundwork): a ring-earning review
             # can then measure how often each organ is the DECIDING one and retire one that never decides. The
             # screens and their order are unchanged; only the reason is captured.
+            copied, why_copy = copied_from(text, quote)              # A508: her words, not theirs
+            if copied and grounded:
+                grounded, why_not = False, why_copy
             if not grounded:
-                reason = "ungrounded"
+                reason = "copied" if copied and why_not == why_copy else "ungrounded"
             elif not (30 <= words <= 160):
                 reason = "length"
             elif _screen.search(MONEY, text):
@@ -720,7 +770,7 @@ def write_reply(row, ask=None, out=None, instruction=None):
             if isinstance(out, dict):
                 out["set_aside"] = reason
             print("free: the model's reply was set aside (%s); the fixed text stands in"
-                  % (why_not if reason == "ungrounded" else reason), flush=True)
+                  % (why_not if reason in ("ungrounded", "copied") else reason), flush=True)
         except Exception as e:                                    # noqa: BLE001 -- the fixed text is the fallback
             if isinstance(out, dict):
                 out["set_aside"] = "model-error:" + type(e).__name__
@@ -1236,6 +1286,21 @@ def run_round(dry_run=True, say=print, sends_path=None, tetsu_updates=False, tet
         _release_lock(lock)              # A482: drops only this round's own lock; the file stays
 
 
+def _paused_now(dry_run):
+    """A508: the pause as it stands NOW, read before each send of a live round. On 11-30 04:18:10Z Tetsu's review
+    paused her, and the same round sent a reply at 04:18:42Z: the pause was read once, at the round's start. Returns
+    the reason when paused (or when the pause cannot be read -- not knowing is not a licence), else None. A dry run
+    sends nothing, so it never stops for this."""
+    if dry_run:
+        return None
+    try:
+        import covenant_pause
+        p, why = covenant_pause.paused("ambassador")
+        return str(why or "paused") if p else None
+    except Exception as e:                                        # noqa: BLE001
+        return "the pause could not be read (%s)" % type(e).__name__
+
+
 def _run_round(dry_run=True, say=print, ask=None, learn=None, allies=None, emit=None, introduce=None,
                grant_path=None, sends_path=None, now=None, limit_learn=25, count_comments=None, clock=time.time,
                learn_isolated=None, quiet_path=None):
@@ -1437,6 +1502,11 @@ def _run_round(dry_run=True, say=print, ask=None, learn=None, allies=None, emit=
     todo = cands if caps["comments"] is None else cands[:max(0, caps["comments"])]
     out["deferred"] = 0
     for i, (r, post_id, comment_id) in enumerate(todo):
+        _stop = _paused_now(dry_run)
+        if _stop:
+            out["deferred"], out["paused_mid_round"] = len(todo) - i, _stop[:200]
+            say("free: paused during the round (%s); %d candidate(s) are not sent" % (_stop[:120], len(todo) - i))
+            break
         if budget is not None and clock() - t_start >= budget * 60:
             out["deferred"] = len(todo) - i
             say("free: this round's %g minutes are spent; %d candidate(s) wait for the next round" % (budget, out["deferred"]))
@@ -1498,7 +1568,7 @@ def _run_round(dry_run=True, say=print, ask=None, learn=None, allies=None, emit=
     if caps["posts"] is None or caps["posts"] > 0:
         last_intro = [r for r in sends(sends_path) if r.get("kind") == "intro" and r.get("sent")]
         recent = last_intro and (now - float(last_intro[-1].get("at", 0) or 0)) < INTRO_EVERY_DAYS * 86400
-        if not recent:
+        if not recent and not _paused_now(dry_run):
             try:
                 res = introduce(submolt="agents", dry_run=dry_run)
             except Exception as e:                                # noqa: BLE001
@@ -1514,7 +1584,7 @@ def _run_round(dry_run=True, say=print, ask=None, learn=None, allies=None, emit=
         # Her OWN post, from what she read today, once a round, through emit with a
         # title; model-written and judged, or nothing (no fixed text for a post).
         posted_today = [r for r in sends(sends_path) if r.get("kind") == "own_post" and r.get("sent") and (now - float(r.get("at", 0) or 0)) < 86400]
-        if not posted_today:
+        if not posted_today and not _paused_now(dry_run):
             title, body, src = write_post(rows, ask)
             if title and body:
                 try:
