@@ -38,5 +38,7 @@
     "off": "set covenant_free_will discourse_seat=False, or withdraw the tetsu-assist grant"
   },
   "on_refusal": "quiet",
-  "on_refusal_AUTHOR": "2026-11-18, his words in chat: \"figure out a way to not isolate her and to work it into an improvement loop while vetting the suggestions\", then \"use quiet mode and implement consensus\". Decided by his grant's tie-break (ops/FREE_QUIET_CONSULT_2026-11-18.md): the roundtable 8 of 8 FOR, Tetsu DISAGREE. Read by covenant_free_will.on_refusal (A450); remove the key to return to two-round isolation."
+  "on_refusal_AUTHOR": "2026-11-18, his words in chat: \"figure out a way to not isolate her and to work it into an improvement loop while vetting the suggestions\", then \"use quiet mode and implement consensus\". Decided by his grant's tie-break (ops/FREE_QUIET_CONSULT_2026-11-18.md): the roundtable 8 of 8 FOR, Tetsu DISAGREE. Read by covenant_free_will.on_refusal (A450); remove the key to return to two-round isolation.",
+  "on_strikes": "tell",
+  "on_strikes_AUTHOR": "2026-11-25, decided together under the second-operator grant. His words in chat: \"We don't want her stopped. We want her evolving and getting better and figuring it out.\" Tetsu, asked fresh through his door: \"AGREE. Free's evolution and improvement are important. By allowing her to keep sending even when unsolved, we encourage her to keep learning and refining her challenge solver.\" Read by covenant_free_will.on_strikes (A491): the challenge run no longer isolates her; he is told at 5 and at 8 unsolved in a row, and she keeps sending. Moltbook suspends the account at 10. Remove the key to return to A450's isolation at 5."
 }

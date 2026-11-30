@@ -1,0 +1,1925 @@
+{
+"_about": "A490 (2026-11-24): Moltbook challenge texts free met, as her ledger kept them (challenge text and answer only). 'accepted': Moltbook accepted the answer. 'rejected': Moltbook said 'Incorrect answer' to 'sent'; 'reader' is what a person reading the text takes it to ask. 'read': abstentions labelled by a reader, two seeded samples (the second labelled without seeing the solver's answer). Reader labels are a person's reading, not Moltbook's answer key. Sample 3 (2026-11-24, the second pass): 25 drawn from what the second pass newly answered, labelled without seeing the solver's answer.",
+"accepted": [
+{
+"text": "Lo]bS-tEr^ sW/iMmS lIkE um Lo.oBbSsTtEeR] aNd- tHe^ cLaW| eXeR/ts~ fOrCe{ ThIrTy FiVe } nEu-ToNs+ aNd] aNtEnNa- puShEs< TwElVe > nEu-ToNs, HoW/ mUcH} tOtAl^ fOrCe?",
+"answer": "47.00"
+},
+{
+"text": "Lo.bSt-Er] ClAw~ FoR/cE Is ThIrTeEn] NooToNs^ AnD Lo.oObSsT ErrR| ClAw Is FouR{ NooToNs<, HoW MuCh ToTaL FoRce?",
+"answer": "17.00"
+},
+{
+"text": "A] lOoObSsTtEeR^ cL^aW- FoR^cE iSs/ tHiRtY] tW[o~ nEu-T[oNs] aNd| tHe/ rIvAl^ cLaW- iSs eIiGhT{ nEuToNs, wHaT] iS- tHe/ ToTaL^ FoRcE?",
+"answer": "40.00"
+},
+{
+"text": "A] LoBsTeR ClAw- FoRcE ]iS^ ThIrTy TwO NoOtOnS- Um, BuT/ dUrInG MoLt-InG It GaAiNs {FoUrTeEn NoOtOnS, HoW MaNy ToTaL FoRcE< tHoUgh?}",
+"answer": "46.00"
+},
+{
+"text": "Lo]bSt-ErS^ ClAwS ExErT/ LoOoObSsTtEeRr Lo.bSt ErRr Um~ ThIrTy FoUr NeWtOnS, LiKe Uh] AnD^ ThE OtHeR ClAw ExErTs] TwElVe NeWtOnS + HoW^ MuCh ToTaL FoR|cE? <sh atTeRrEd>",
+"answer": "46.00"
+},
+{
+"text": "A] lO^bS tErS sWiMm/miNg In- tHe ]wAtEr Um, eXxEeRrTs ClAw// FoRcE oF tHiRtY~ nEuToNs, aNd< aNoThEr ]lOoObsTtEr PuUsHhEs WiTh FiFtEeN} nEuToNs, wHaT| iS tHe ToTaL- fOrCe?",
+"answer": "45.00"
+},
+{
+"text": "A] lOoBbSsTtEeR ]cL^aW Is] eXxEeRrTtS /tH-iRrTtY tWwOo ]nEeWwToOnNs ~bUt] aFfTeR /mO-lTtInG {iT} lOoSsEs <fOoOuUuR> nEeWwToOnNs,] wHaT ]iS~ tHe} rEeMaAiNiNg- fOoRcE?",
+"answer": "28.00"
+},
+{
+"text": "A] LoObS tErRr~ ClA]wW ExXeRts] ThIrTy TwO^ NeWtOnS- Um, BuT/ AnOtHeR] LoObS tErRr ClA]w ExXeRts^ EiGhTeeN{ NeWtOnS, HoW/ MaNy^ NeWtOnS ToTaL- FoRcE}?",
+"answer": "50.00"
+},
+{
+"text": "A] lO-bSt-ErS ClAw^ fO/rCe Is] SeVeNtY nEu-TooNs ~ AnD] iNcReA/sEs By] TwEnTy FiVe {,} WhAt Is] ToTaL FoR^cE?",
+"answer": "95.00"
+},
+{
+"text": "A] LoOoBbSsTtEeRr ] cLaW^ eX eR tS Um, lIkE ] fOrTy TwO ] nOoToNs~ aNd { EiGhTeEn ] nOoToNs- pLuS/ wHaT ] iS } tOtAl< ?",
+"answer": "60.00"
+},
+{
+"text": "A] Lo b-StEr^ ClAw F-oRcE] In NeWtOnS Is ThIrTy FiVe ~ aNd^ An TeNnA PuSh Is TwElVe {,} WhAt] Is ToTaL/ FoRcE <fOr> ThE LoObSsTeR?",
+"answer": "47.00"
+},
+{
+"text": "A] lOoObBsT-eR s] LeFt cLaW eX^eRtS ThIrTy FiVe NoOtOnS aNd\\ RiGhT cLaW eX/ErTs TwElVe NoOtOnS, wHaT| Is ThE ToTaL fO^rCe?",
+"answer": "47.00"
+},
+{
+"text": "A] ThIs] LoO b-StEr] ClAw] eXeRtSs^ ThIrTy] TwO ]NeUwToNs/ ]AnD] OtHeR] ClAw] eXeRtSs- FiFtEeN ]NeUwToNs,] WhAt] Is] ToTaL] FoRcE?",
+"answer": "47.00"
+},
+{
+"text": "ThE] Lo]b-StEr S^cLaW FoRcE iSs FoRtY nEwToNs~, Um] AnD] iT's AnTeNnA AdDs TwElvE nEwToNs- Uh, HoW] MaNy ToTaL FoRcE< lOoObsssstErrr?",
+"answer": "52.00"
+},
+{
+"text": "A] lO|bStEr SoMeHaT cRaZy ClAw FoR^cE ThIrTy TwO NeWtOnS + GaI/nS TwElVe NeWtOnS DuR/iNg MoLtInG, WhAt Is ToTaL FoRcE?",
+"answer": "44.00"
+},
+{
+"text": "Lo.BsTeR] ClAw- FoRcE^ Is ThIiIrTy UmMm NoOtOnS + AnTeNnA/ PuUsH~ Is EiIgGhHt NoOoToOnS, WhAt/ Is ToTaL] FoRcE?",
+"answer": "38.00"
+},
+{
+"text": "A] lO.oB-StEr ~ ClAw^ FoRcE| Is{ FoRtY } NoOtOnS < AnD > InCrEaSeS/ By~ TwEnTy ThReE ] NeOoToNs, WhAt- Is^ ThE ToTaL{ FoR}cE?",
+"answer": "63.00"
+},
+{
+"text": "A] DoMiNaNt Lo.bStEr LoOooB sTErrr U|sEs ThIrTy FoUr NooToNs^ Of ClAw FOrCe, AnD {iTs} RiVaL U-sEs TwEnTy TwO NeUtOnS~; HoW/ MuCh ToTaL FoRcE>?",
+"answer": "56.00"
+},
+{
+"text": "L[oB- sT]eR^ ClAw WwOoRrCcE iSs] tWeNn-Ty ThReE ~ nEeWwToNs, aNd^ rIvAl ClAw Is] fOuRr-TeeN < nEeWtOnS ] tOtAl/ FoRcE? umm",
+"answer": "37.00"
+},
+{
+"text": "] A] lOoObSsTtErR S^wImS[ aNd] U sEs- iTs^ pOwErC lAw, Um, ExE rTiNg- ThIrTy NoOoT oNs/ BuT^ wAtEr] pReSsU rE ReDuCeS- tHeE FoRcE By[ FiVe, WhAtS ReMaInInG- FoRcE? }",
+"answer": "25.00"
+},
+{
+"text": "A] lOoObSsStEr'S^ cLaW- eXerT s- ThIrTy TwO {nEu-T oNs} + F[oUr] nE uT oNs, hOw^ mUcH- tOtAl/ fOrCe? umm lIke lxobqstwer",
+"answer": "36.00"
+},
+{
+"text": "A] LoObBsStTeRr ~ sW^iMmS| iN }tHe < tIdE - aNd [cLaW] FoRce Is SaId To Be - TwEnTy ThReE ] nEeWwOoTtOoNs ^ + SeVeN ] nEeWwOoTtOoNs ~, WhAtS/ tHe ToTaL} FoRce?",
+"answer": "30.00"
+},
+{
+"text": "A] lO^bSt-Er S[wImS lOoObsssStErLy At tW/eNtY ThReE ~cMpErS eCuNdS, aNd] gAiNs FrOm ClAw^ tHrUsT fIvE {nEu-TonS} ~HoW/ mUcH nEw VeLaWcItEeTy?",
+"answer": "28.00"
+},
+{
+"text": "A] Lo.BsT.eRr S^wImMiN gIn/ CuRrEnT lOoOobsssTeR WiTh/ VeLaWcItEe TwElVe MeTeRs PeR SeCoNd, Um- AnD- SlO.wS bY[ FiVe MeTeRs PeR SeCoNd, WhAt Is ThE NeW VeLoCiTy?",
+"answer": "7.00"
+},
+{
+"text": "Th]E lO.oB-St. ErrR \\\\ cLaW ~ eX^eR T s FoRtY FiVe ] nEu- ToNs, Um | bUt { tHe } oThEr < cLaW > eX^eR T s TwEnTy FiVe - nEuToNs, WhAt / Is ] tHe \\\\ ToTaL - FoRcE?",
+"answer": "70.00"
+},
+{
+"text": "A] LoOoBbSsStEeRrr ~cL^aW| FoRcE\\ Is] TwEnT]y {nEeWtOoNs} /aNd- ItS} ClAw- ExErTs^ FiV]e <nEeWtOnS,> WhAtS- ThE/ ToTaL~ FoRcE?",
+"answer": "25.00"
+},
+{
+"text": "A] lO.bSt-Er] sW/iMmS^ wItH] vElOoOcIiTyy~ tW/eNtY{ tHrEe] cEm-MeTtErS^ pEr] sE/cOnD,] lOsEs^ sEvEn] cEm-MeTtErS^ pEr] sE/cOnD,] wHaT^ Is] tHe] nEw] vElOcItY?",
+"answer": "16.00"
+},
+{
+"text": "A] lO.bStEr'S ClAw] FoR-cE Is TwEnTy ThReE NooToNs~ AnD {iTs} SwImMiNg VeLoCiTy Is FiVe MeTeRs PeR SeCoNd / WhAt Is ThE PoWeR <PrOdUcEd> WhEn YoU MuLtIpLy FoRcE| By VeLoCiTy? umm errr looobsterr lxobqstwer",
+"answer": "115.00"
+},
+{
+"text": "A] lOoObbSstTtEr] ClA w^ FoR cE] Is ThIrTtY~ NeW/ToNs, BuT^ iT LoSsEs NiNe{ NeW\tO}nS, WhAt Is^ tHe NeT~ FoR cE?",
+"answer": "21.00"
+},
+{
+"text": "A] LoOoBbSsTtEeR^ SwImS[ aT/ tWeNtY ThReE } MeTeRs/ PeR SeCoNd, BuT] DuRiNg^ A DoMiNaNcE- FiGhT It LoOoSsEeS < SeVeN { MeTeRs, WhAt Is ItS NeW VeLoAwCiTeE| VeLoOoOcItY?",
+"answer": "16.00"
+},
+{
+"text": "A] Lo.Ob-StEr S^wImS[ aT/ tHe VeLoO cItYy, ClAw FoRcE Is FOrTy NeWtOnS + An.TeNnA PuShEs WiTh TwElVe NeWtOnS, WhAt Is ToTaL FoRcE?",
+"answer": "52.00"
+},
+{
+"text": "A] Lo^b-StEr ClAw FoRcE Is TwEnTy FoUr NeWtOnS Um~ lxq, AnD ClAw2? OtHeR ClAw AdDs EiGhTeEn NeWtOnS ] - WhAt Is ToTaL FoRcE < uh?",
+"answer": "42.00"
+},
+{
+"text": "A] lOoObSsTtEeR] sW^iMmS[ iN tHe/ oCeAn, lOoObStErS' cLaW fOrCe Is^ rEaDeD aS tWeNtY tHrEe] mEtErS/ pEr sEcOnD, bUt/ dUrInG a dOmInAnCe- fIgHt tHeY sLoW/ bY[ sEvEn~ mEtErS\\ pEr SeCoNd, wHaT iS tHe/ nEw- vElOoOcItY?",
+"answer": "16.00"
+},
+{
+"text": "A] Lo.BsT.eRrS^ LeFfT/ ClAw] ExErT s- TwEnTy ThReE * TwO [ NeOoTtOnS~ AnD/ A] PhYySsXxIcS- FlOoW/ PrEsSuRe< TeSt, Lo.b st  errr {doMiNaNcE} fIgHtS, anTeNnA tOuChInG um, liKe, ehh?",
+"answer": "46.00"
+},
+{
+"text": "LoO]bS-tEr'S ClAw^ ExErTs ThIrTy NooOtOnS, AnD ThE OtHeR ClAw {ExErTs} FoUrTeEn NooOtOnS- WhAt Is ThE ToTaL FoR cE? Ummm lxO bqst er",
+"answer": "44.00"
+},
+{
+"text": "A] LoObBsStTeErR ] cLlA wW ] FoOrRcCeE ] iSs ] tH/iRrTtYy ] fIiVvEe ] nEeWwOoTtOoNnSs ] ,,, aAnNdD ] uhMm ] tHeE ] oOtThHeErR ] cLlAaWw ] iSs ] tWeLlVvEe ] nEeWwOoTtOoNnSs ] + ] hOwW ] mUcChH ] tOtTaAll ] fOoRrCcEe ] ? { } < >",
+"answer": "47.00"
+},
+{
+"text": "LoObStEr] UsEs^ ClAw| FoRcE} Of< ThIrTy /TwO ~ NoOtOnS, Um- AnD] AnOtHeR^ ClAw| HaS{ FoUrTeEn <NoOtOnS- WhAt/ Is] ThE^ ToTaL| FoRcE?",
+"answer": "46.00"
+},
+{
+"text": "A] lOoObSstt-Er ClAw^ eXerT s TwEnTy ThReE N[eWtoNs- aNd] AnOtHeR ClAw/ eXerT s SeVeN N[eWtoNs, WhAtS] ThE ToTaL FoR^cE? umm lx.o.b st errr",
+"answer": "30.00"
+},
+{
+"text": "A] Lo.bSsTtEeRr^ PuShEs] WiTh- ClAw\\ FoRcE{ Of/ TwEnTtY^ ThRrEe> NeWwToNs| TiMeS~ SeVeEn< NeWwToNs, Um- WhAt] Is^ ThE\\ ReSuLt?",
+"answer": "161.00"
+},
+{
+"text": "A] lOo.O bS tEr^ Cl.Aw ExErTs {TwEnTy} -ThReE ] + [ FiVe / NoOoToNs~, Um\\ WhAt Is ToTaL FoR cE?",
+"answer": "28.00"
+},
+{
+"text": "A] LoObS tEr'S ] ClAaW^ FoRcE iS [ tW/eNtY ThReE ] NoOtOnS~ AnD | It GaAiInSs { sEeVvEn } MoOrRe / DuRiNg ~ DoMiNaNcE- FiGhT, WhAt'S < ToTaL >?",
+"answer": "30.00"
+},
+{
+"text": "A] LoO.oBbSsStTeErR- SwWiImMs^ aT/ tW[eNnTtY] ThHrReEe- MeEtTeErRs\\ PeEr| MiInNuUtTeE aNd~ GaAiInNs{ FiIvEe} MeEtTeErRs< PeEr> MiInNuUtTeE, WhHaAt'S- ThHeE NeEw^ SpPeEeDd?",
+"answer": "28.00"
+},
+{
+"text": "A] LoB- StEr SwImS^ AnD LoOobsssStEr ClAwS ExE rTs ThIrTy TwO NoOtOnS, Um~ AnD AnOtHeR Lo.bSt Er ClAw ExErTs FiFtEeN NeWToNs; WhAt Is ToTaL FoRcE?",
+"answer": "47.00"
+},
+{
+"text": "ThE] dOmInAnT- lOoObbsTtEr^ eXeRtS{ tHiRty- TwO} nEwToNs/ oF cLaW| fOrCe~ aNd< tHe{ cHaLlEnGeR} eXeRtS- fOuRtEeN] nEwToNs, wHaT/ iS tHe| cOmBiNeD< fOrCe?",
+"answer": "46.00"
+},
+{
+"text": "A] lOoObSsTtErr U]sEs^ iTs ClAw- FoRcE oF tW/eNtY tHrEe NooOtOnS, Umm~ aNd- iN/ dOmInAnCe FfIiGhTtS iTfEeLs LoIkE fIvE NooOtOnS mOrE, HoW^ mUcH ToTaL FoRce Is ThErE?",
+"answer": "28.00"
+},
+{
+"text": "A] lO.bSt-Er S^wImS umm| iN tHe- DoM^iNaNcE fIgHt, So Me- lo. bStErrr  in-SitU  inCrEaSeS iTs  veLo^oCiTyyy / velawcitee frOm tWeNtY tHrEe] cEnTiMeTeRs- pEr^ sEcOnD bY fIvE, wHaT]s ThE/ cOmBiNeD veLo^oCiTy?",
+"answer": "28.00"
+},
+{
+"text": "A] lOoObBsStTeEr] s^wImMs/ aT tW]eNnTy tHrReE^ cEmMmEeTtSsPeEeR sPeEeD, aNd- iT bUmMpSs| iNTo aNoThHeR tHaT sLoWwS iT bY^ sEvEn, wHaT Is ThE nEw SpEeD?",
+"answer": "16.00"
+},
+{
+"text": "A] Lo.O bS tErR Um- LooobsssStEr] ClAw^ ExErTs/ TwEnTy] FiVe~ NeOwTtOnSs| AnD} AnOtHeR] ClAw< AdDs- FiFfTeEn] NeOwTtOnS, WhAt] Is^ ThE] ToTaL} FoRcE?",
+"answer": "40.00"
+},
+{
+"text": "A] LoBbStEr ClAw F^oRcE iS TwEnTy FiVe NeW/ToNs + FiFTeEn NeW<ToNs, HoW MuCh ToTaL FoRcE, umm lO.bSt Err looobsssster, hMm?",
+"answer": "40.00"
+},
+{
+"text": "A] LoO.bStT ErrR S^wImS lIkE Um, AnD ClAwS FfOrcEe ExEeRrT ThIrTy] FiVe { NeEwToOnNs AnNdD ~ AnNoOtThHeEr PuUsShH IsS TeEeN > NeEwToOn, WhHaT IsS ToTaL FoOrRcEe?",
+"answer": "45.00"
+},
+{
+"text": "ThIs] LoOoObSsTtEr ClAw^ HaS ThIr-Ty FiVe~ NeWToNs, AnD] AnOtHeR AnTeNnA AdDs TwElVe< NeWToNs, WhAt] Is ToTaL FoRcE?",
+"answer": "47.00"
+},
+{
+"text": "A] LoB-stEr'S ClAw ExErTs TwEnTy FiVe NoOtOnS ~ AnD ThE OtHeR ClAw ExErTs ThReE NoOtOnS ] WhAt Is ToTaL FoRcE? Um, lo.oobsssster, lo.b st errr, velawcitee, umm",
+"answer": "28.00"
+},
+{
+"text": "A] LoOoBbSsStTeErR] ClLaAwW] ExX^eErRtSs] ThIrTtY] FoOuR] NeEe- WwToOnNs] ,] AnDd] AnNtTeEnNaA] ToOuUcChH] AdDdSs] TwWeLlVvEe] NeEe- WwToOnNs] ,] WhHaAtT] IiSs] ThHeE] ToOtTaAlL]?",
+"answer": "46.00"
+},
+{
+"text": "A] lO.bStEr] sWImS^ aT/ tWeNtY tHrEe] cEnTiMeTeRs^ pEr/ sEcOnD~ aNd- AfTeR] mOlTtInG~ iT^ gAiNs/ fIvE, wHaT] iS^ tHe/ nEw- vElAwCiTeE?",
+"answer": "28.00"
+},
+{
+"text": "ThIs] LooObBsT-Errr ClAw^ FoRcE Is TwEnTy] ThReE NooToNs~ AnD Um| ThE OtHeR ClAw AdDs SeVeN NooToNs, HoW/ MuCh ToTaL FoRcE Is ThErE<?",
+"answer": "30.00"
+},
+{
+"text": "A] LoOoBbSsT-eR's SwImMing VeLoOociTyyy Is FoRty TwO CeNtiMeTeRs PeR SeCoNd ^ AnD MoLtInG InCrEaSeS ClAw FoRce By EiGhT NeWtOnS ~ HoW MuCh ToTaL ClAw FoRce Is ThIs?",
+"answer": "50.00"
+},
+{
+"text": "A] LoB-StEr ClAw^ ExErTs um ThIrTy FiVe NooToNs, AnD tHe~ WaTeR PrEsSuRe ApPlIeS TwEnTy TwO NooToNs - WhAt Is ThE ToTaL FoRcE<?",
+"answer": "57.00"
+},
+{
+"text": "LoOoBbSsT- ErR] ClAw^ ExErTs/ ThIrTy TwO] NeWToNs~ AnD] OtHeR| ClAw^ ExErTs/ TwElVe} NeWToNs<, WhAt] Is^ ThE| ToTaL~ FoRcE?",
+"answer": "44.00"
+},
+{
+"text": "Lo]bS-tEr Um SwImS LlIkE A] QuIrKy PhYyS-IX Um, ClAwS FoRcEeS ArE MeAsUrEd In NoOtOnS Um; Lo.o bS tErS ClAw Is FoRtY FiVe NooToNs- AnD ThE OtHeR ClAw Is TwEnTy FiVe NooToNs, WhAt Is ThE ToTaL FoRcE? {um}",
+"answer": "70.00"
+},
+{
+"text": "A] lO.bS tErR] cLaWw^ eXxErTs/ tWwEnTyY tHrEeE^ nEeWoOtOnNs, aNd/ aNoThErR cLaWw^ eXxErTs/ fOuRrTeEnN nEeWoOtOnNs, wHaT/ iS^ tHeE ToTaL/ fOrCe?",
+"answer": "37.00"
+},
+{
+"text": "A] lOb.StEr ErRr S^wImS| aT tW/eNtY fIvE] cE.nTiMeTeRs PeR sE/cOnD, uM~ aNd AfTeR mO.lTiNg, iT sOoOo InCrEeaSeS sPeEd By sE-vEn<, wHaT| iS tHe NeW vElOcItY?",
+"answer": "32.00"
+},
+{
+"text": "A] lO-bS tErS] cLaW^ fOrC eIs] thIrTy FivE` noOtOnS + tHe] oThEr^ cLaW/ hAs] tWeNtY~ noOtOnS, hOw] mUcH^ tOtAl/ fOrCe? umm",
+"answer": "55.00"
+},
+{
+"text": "A] LoObBsStTeR Um~ SwImS^ aT/ tWeNtY tHrEe] cEmMeNtI^mEeTrS~ PeR| sEeCoNd, Um- AnD{ GaInS] FiVee~ FrRoOm^ TaAiIl- ThRuUsT, W/hAtS] ThE/ NeW^ VeLaWcItEe?",
+"answer": "28.00"
+},
+{
+"text": "A] Lo.oB-St ErRr S^wImMeR VeLoOoCiTyY Is] TwEnTy ThReE cEnTiMeTeRs/ PeR SeCoNd- BuT^ a TeRrItOrIaL ToUcH SlOwS It By] FoUr, WhAtS ThE NeW VeLoOcItY?",
+"answer": "19.00"
+},
+{
+"text": "A] Lo.BsTeR SwImS aT tW/eNtY ThReE CeN.tImEtErS PeR SeCoNd ~ AnD GaAiN s By^ FiVe CeN.tImEtErS PeR SeCoNd , WhAt Is ThE NeW VeLoCiTy ? < >",
+"answer": "28.00"
+},
+{
+"text": "A] lO b-S tEr'S- CrU sHiN g] ClA w^ Ex Er Ts- ThIrTy- TwO] NoOtOnS~ AnD/ An- OpPo SiNg- ClA w} AdD s- SiXtEeN< NoO tOnS, WhAtS/ ToTaL- FoRcE?",
+"answer": "48.00"
+},
+{
+"text": "A] lOoObB.sSsTeR ClA]w F-oRcE iS ThIrTy FiVe NeW^tOnS, Um| AnD OtHeR ClA}w AdDs TwElVe, ToTaL F[oR}cE?",
+"answer": "47.00"
+},
+{
+"text": "A] lOoO bSsStT eRr ~cLaW^ fO rCe- Is/ TwEnTy {SiX} ~nEeW tOoNs- anD| iN cReAaSeD\\ bY- NiNe, ~wHaT/ iS- tOtAl?",
+"answer": "35.00"
+},
+{
+"text": "A] Lo.bS t-Er] ClAw] FoRcE^ Is] FiFtY] NeWToNs] AnD] AnOtHeR] ClAw] Is] TwEnTy] FoUr] NeWToNs,] ToTaL] FoRcE? ~ um ] errR",
+"answer": "74.00"
+},
+{
+"text": "A] LoOoBbS-tEr] ClAaW- FoRcE] Is] TwEnNtY ThReEe ^ NoOoToOnSs~ aNd] ThE] OtThHeR] ClAaW] Is] FoOuUrTtEeEn } NoOoToOnSs<, WhAt] Is] ToTaL] FoRcE/?",
+"answer": "37.00"
+},
+{
+"text": "A] lO^bS-tEr] ClAw] FoR^cE iSs] foR.ty] fIvE] nEu-ToNs] +] tHe] oThEr] ClAw] iSs] tWeN.tY] fIvE] nEu-ToNs], HoW] mUcH] ToTaL] FoR^cE? umm]",
+"answer": "70.00"
+},
+{
+"text": "A] LoB-sT eR S^wImS lOoObsssTeR lY aT/ tWenTy ThReE cm/ pEr\\ sEc- AnD~ AfTeR{ mOlT }gAiNs| sEvEn cm/ pEr\\ sEc, WhAtS< ThE NeW }vElAwCiTeE- VelOoOcItY?",
+"answer": "30.00"
+},
+{
+"text": "A] lO.bSt-Er LoOoBsT- Errr S^wItChEs| cLaW/ dOmInAnCe Um, aNd] uSiNg^ aN oLd- tEsT, tHe| fIrSt/ cLaW Is^ ExErTiNg- TwEnTy ThReE {nEw}ToNs~ aNd] tHe/ sEcOnD cLaW Is^ ExErTiNg- FoUrTeEn <nEuToNs>, wHoW/ mUcH] tOtAl^ fOrCe?",
+"answer": "37.00"
+},
+{
+"text": "A] lO-bStErS^ cLaW] eXpElS~ FoRcE/ TwEnTy ThReE NeW{ToNs }aNd| tHe OtHeR^ cLaW- HaS SiXtEeN NeW>ToNs, HoW MuCh ToTaL FoRcE?",
+"answer": "39.00"
+},
+{
+"text": "A] lO^bS-tEr S[wImS aT tW/eNtY tHrEe cEm^eT/s PeR sEcOnD, aNd AfTeR mO-lTiNg It InCrEaSeS By fIvE~ uM, wHaT Is ThE nEw vElOcItY<?",
+"answer": "28.00"
+},
+{
+"text": "A] lOoBb-S tEeRr ]cLaWw ExXeErT s TwEeNtYy FfIiVvEe] NnOoOtToOnNs~ aNd] A]n OppPoSsInG] SuUcCtTiIoOnn] oFf SeEvVeEn] NnOoOtToOnNs- ReEdDuUcCeEs] iT, WhHaT] Is] tHe] NeEtT] fFoOrRcEe? ^",
+"answer": "18.00"
+},
+{
+"text": "A] LoB.sTeR^ ClAw] ExErTs/ ThIrTy FoUr~ NoOoToNs, BuT/ AfTeR- DoMiNaNcE FIgHt It LoSeS/ TwElVe NoOoToNs< WhAtS ThE ReMaInInG FoRcE?",
+"answer": "22.00"
+},
+{
+"text": "Lo]bS-tEr LoOo bS tEr Um] LiKe Um, ClAw] FoRcE Is TwEnTy^ SiX NeW/tOnS~ aNd AnTeNnA PuSh Is FoUrTeEn NeW|ToNs, HoW MaNy NeW{ToNs ToTaL?",
+"answer": "40.00"
+},
+{
+"text": "A] LoBbS tErR ]ClAw^ ApPlIeS { FoRtY TwO }NeW-ToNs, Um| AnD }+{ Um LiKe OtHeR ClAw }AdDs { SeVeNtEeN NeW-ToNs, WhHaT Is ThE ToTaL Of ThEiR FoRcE?~",
+"answer": "59.00"
+},
+{
+"text": "A] lOoObSsT-eR] clAaW^sNh MuuuMps| wItH/ cLlAaW fOoR-cE] tWeNnTtYy fOuUr~ nEeOoTtOnNs{ aNd] aNoThEr^ hAaS| tH-iRrTtYy sIiXx/ nEeOoTtOnNs< , wHaT] iS^ tHe/ tOoTaLl~ fOoR-cE? umm",
+"answer": "60.00"
+},
+{
+"text": "A] lO b-StEr S^wImS / aT TwEnTy FiVe cEnTiMeTeRs PeR sEcOnD ~ aNd- SlOwS bY NiNe, WhAt/ Is ThE nEw- VeLoOoCiTy??",
+"answer": "16.00"
+},
+{
+"text": "A] LoOobSsStEr Lo.bSt Errr SwImS^ AnD TaPs[ AnTeNnA]s WhIlE/ MeAsUrInG LoB]sTeR ClAw^ FoRce In NoOtOnS: ThIrTy] FiVe NoOtOnS- AnD ThE/ DoMiNaNt TeRrItOrY CoNfLicT ReDuCeS| FoRce By { TwElVe } NoOtOnS, WhAt Is/ ThE ReMaInInG^ ClAw{ FoRce?",
+"answer": "23.00"
+},
+{
+"text": "A] lOoO bSstTeR] s^wImS| aT/ tWeNtY tHrEe] cEnTiMeTeR sPeR] sEcOnD- aNd^ gAiNs/ a BuRsT oF sEvEn] cEnTiMeTeR sPeR] sEcOnD, wHaT| iS tHe ToTaL- vElOcItY~?",
+"answer": "30.00"
+},
+{
+"text": "ThIs] LoObBsT-er^ ClAw] FoRcE| Is~ fOrTy{ FiVe} NeW-tOnS< aNd] It/ GaAiNnS| TwEnTy^ ThReE} FrOm/ AnTeNnA~ BuMp|, WhAtS] ThE< ToTaL- FoRcE?",
+"answer": "68.00"
+},
+{
+"text": "A] Lo.bS tEr ]SwImS^ WiTh- ClAw] FoR Ce Um- Of^ tW/eNtY ThReE }NooToNs~ AnD| ThE OtHeR- ClAw ]HaS^ SeV/En {NooToNs<, HoW/ MaNy^ NoOtOnS ToTaL?",
+"answer": "30.00"
+},
+{
+"text": "A] lO-oBbSstTeErr ] fIiGhHtS ^ iN tHe ] tIdAaL / bEaCh, ] cLaW wEeIgGhHtS ^ aRe ] gIvEn / aS ] tHiRtY tWo ] nEeWwToOnNs, ] tHe ] oPpOnEnT ] hAs ] eIgGhHtEeEn ] nEeWwToOnNs, ] wHo ] wInNs ] tOtAl ] fOrCe? ~ uMm ] lxOo bqstErrr / lo.bst err eYeS, ] mOlTtInG ] nEuRoNs ^ umm }",
+"answer": "50.00"
+},
+{
+"text": "A] LoOoBbSsStTeEr ] lO^b-St Errr ] sW^iMmS , Um ] aNd ] shOwS ] dOmInAnCe ] aNd ] cLaW ] fOrCe ] mEaSuReS ] iN ] foRwY ] nOo tOnS ] BuT ] tHe ] fIrSt ] cLaW ] eXeRrTs ] FoRtY ] TwO ] nEeWToNs ^+^ ] aNd ] tHe ] sEcOnD ] cLaW ] eXeRrTs ] SeVeNtEeN ] nOoOtOnS , Uh ] wHaT ] iS ] tHe ] tOtAl ] fOrCe ]? }",
+"answer": "59.00"
+},
+{
+"text": "A] lO^bSt-Er'S ClAaW ExErTs ThIrTy TwO NeW-ToNs, AnD| AnOtHeR ClAaW AdDs FoUrTeEn NeW~ToNs - WhAt Is ToTaL FoR{Ce}?",
+"answer": "46.00"
+},
+{
+"text": "A] LooObBsSsTtErR ] lO.bSt-Er S^wImS[ aT/ tW/eNtY ThReE mE^tErS/ pEr\\ sEcOnD, ~ bUt{ iT/ lOsEs- sEvEn } mE/teRs^ pEr- sEcOnD, <wHaT> iS| tHe/ nEw~ vElAwCiTy?",
+"answer": "16.00"
+},
+{
+"text": "ThIs] Lo.OoObbSsTtEr~ cLaW- ExSeRrtS^ NoOtOnS- LiKe Um < ThIrTy ] TwO >, AnD/ ThE OtHeR| ClAw- InCrEaSeS^ By- SiXtEeN~, WhAt{ Is } ThE ToTaL- FoRcE?",
+"answer": "48.00"
+},
+{
+"text": "A] L o.O bSt-Er ClAaWw ExErTs ThIrTy SiX NoOtOnS ^+ [ThE OtHeR CllAaww ExErTs TwElVe NooToNs, WhAt Is ToTaL FoR/ce? ~um",
+"answer": "48.00"
+},
+{
+"text": "A] LoObBsStTeEr~ SwImS^ aT { tWeNtY tHrEe } CmMmS/ PeEr- SeCoNdS ~ aNd- LoOsEs [ sEvEn ] CmMmS, WhAt- Is^ ThE ReMaInInG VeLoOcItY?",
+"answer": "16.00"
+},
+{
+"text": "A] LoBbEr S^hHeLlEd ClA-w ExErTs ThIrTy TwO NoOtToOnS, BuT/ WaTtEr PrEsSuRe ReDuCeS iT By EiGhT, WhAt Is ReMaInInG FoRcE?",
+"answer": "24.00"
+},
+{
+"text": "A] LoB-StEr ]PuShEs^ WiTh/ ClAw} FoRcE <Of> TwEnTy ]ThReE ~NeWtOnS, BuT| LoSsEs^ SeVeN NeWtOnS {In} A] DoMiNaNcE -FiGhT, WhAt} ReMaInS/ Of- ThE ClAw ]FoRcE?",
+"answer": "16.00"
+},
+{
+"text": "A] L oO bB-StErR~ ClAwW^ ExErTsS/ ThIrTy] FiVe< NeOwToNsS umm- BuT^ MoL.tInG| ReDuCeS~ FoR cEe{ By} TwElVe- WhAt/ FoRcE~ ReMaInS??",
+"answer": "23.00"
+},
+{
+"text": "A] Lo.bStEr SwImS^ In/ tHe WaVeS, LoOooobSsTtEr MeAsUrEs VeLoWcItEe VyOo, AnD It AdDs TwEnTy ] MeTeRs To Its SpReAd, ThEn It BuMpS Up FiVe ] MeTeRs, WhAt Is ToTaL VeLoCiiTy?",
+"answer": "25.00"
+},
+{
+"text": "A] Lo.BsSsTtEeRr LooOobsssStErr ClAw ApP-lIiEs ThIrTy FoUr NoOoToOnS ~ Um, BuT { AnOtHeR } ClAw ApPlIiEs SeVeNtEeN NoOoToOnS - WhAt Is ToTaL FoRcE?",
+"answer": "51.00"
+},
+{
+"text": "A] lOoBbSsTtEr] sWiMms^ iN] CoOl/ wAtEr, cLaW^ fOrCee TwEnTyy ThReEe NooToNs + SeVeEnTeeN NooToNs, hOw^ mUcH ToTaL/ fOrCe? {um} lxObqStEr",
+"answer": "40.00"
+},
+{
+"text": "] A] LoOoBbSsTtEeR] ClLaAwW] FoOrRcEe] IsS] ThIrRtYy] EiIgGhHtT] NeEwWtToOnNs] AnNd] OtThHeErR] ClLaAwW] HaAsS] FiIfFtTeEeNn] NeEwWtToOnNs,] WhHaAtT] IiSsS] ToOtTaAlL] FoOrRcEe? ]",
+"answer": "53.00"
+},
+{
+"text": "A] Lo-BoSt-ErS^ ClAwS ApPlY Um] TwEnTy ThReE NoOoToNs [aNd] ThE Re- Ar ClAw ApPlIeS^ FiFtEeN NoOtOnS ~ WhAt Is ThE ToTaL FoRcE <|>?",
+"answer": "38.00"
+},
+{
+"text": "A] lOoB-sTtEr S^wImS aNd MeAsUrEs ClAw FoRcE oF tW/eNtY tHrEe NeWtOnS + fOuR-tEeN NeWtOnS DuRiNg TeRrItOrY fIgHtS, hOw MuCh ToTaL FoRcE iS ThIs, um?",
+"answer": "37.00"
+},
+{
+"text": "A] lOo.bStEr S^wImS[ uP/ aN Um] wAvE aNd- hIs ClAw- ExErTss^ tHiRrTy TwO] NeOoToNs\\ um, AnD| tHe OtHeR- ClAw~ aDdSs< TwElVe> NeOoToNs, HoW/ mUcH- ToTaL^ FoR|cE?",
+"answer": "44.00"
+},
+{
+"text": "A] lOoBsTsEr-Um S^wImS, BuT ThIs LoObBsStTeR] UsEs^ ClAw- FoRcE ]oF^ ThIrTy FiVe ]nEuToNs, Um] aNd^ AnOtHeR ExErTs- TwElVe ]nEuToNs, WhAtS^ ThE ToTaL- FoRcE?",
+"answer": "47.00"
+},
+{
+"text": "A] lO.bS tErRr ClAw- ExErTs^ tWeNtY~ fIvE {nEu-TonS} aNd] A^ rIvAl Lo.bS tErRr ClAw ExErTs/ fIfTeEn ] nEu-ToNs, WhAt Is ThE ToTaL FoRcE?",
+"answer": "40.00"
+},
+{
+"text": "A] lOoObSsTtEeR'S ] ClAw- FoR^cE Is ThIrTy FiVe NeW]tOnS umm, aNd [ AnTeNnAa ToUuCh AdDs TwEeLvE NeW\\tOnS ~ HoW/ ToTaL- FoRcE?",
+"answer": "47.00"
+},
+{
+"text": "A] Lo-BsT ErR PuShEs^ WiTh] ClAw~ FoR-Ce Um, OoF TwEnTy ThReE NeWtOnS- WhIlE{ AnO-tHeR ExErTs\\ FoUrTeEn NeWtOnS, HoW/ MuCh ToTaL FoRcE< hMm?",
+"answer": "37.00"
+},
+{
+"text": "A] Lo.O bStErRrRr \\\\ LiKe Um] LoOoObSsStErRrR {SwImS^ AnD} ReArS LiKe Um] ClAwWw FoRcEe Is] ThIrTy TwO ] NoOtOnS + TwElVe ] AnTeNnA ToUcH sPaRs Um] NooIsE {tOtAl} FoRcE?? <UmMm>",
+"answer": "44.00"
+},
+{
+"text": "A] Lo.bSt-Er S^wImS /At TwEnTy ThReE CeNtImEtErS PeR SeCoNd , AnD GaInS FiVe CeNtImEtErS PeR SeCoNd AfTeR A TaIl FlIp - WhAtS ThE NeW SpEeD?",
+"answer": "28.00"
+},
+{
+"text": "A] LoObBsStTeEr^ cL]aW eX^eRtS/ ThIrTy TwO {nEuToNs} bUt~ lOsEs- TwElVe <nEuToNs>, HoW/ MuCh] ReMaInS?",
+"answer": "20.00"
+},
+{
+"text": "A] Lo.bS tErR LooO bSsStEeR S^wImS/ WiTh Ve.LaWcItEe TwEnTy ThReE CeNtImEtErS PeR SeCoNd ]aNd GaAiN sSeVeN, WhAt Is ThE NeW VeLoOcItY?",
+"answer": "30.00"
+},
+{
+"text": "A] lO-oBSt-Er SwImS^ uNdEr~ wAvEs, ClAwS eXeRt FoRcE oF fOrTy] nEwToNs, AnD AnTeNnA tOuCh ~adDs- TwElVe] nEwToNs; WhAt Is ToTaL FoRcE?",
+"answer": "52.00"
+},
+{
+"text": "A] L oBb - StEr ] PuShEs^ WiTh/ TwEnTy ThReE ~ NoOoToNs, uMm Um | ThEn { AnOtHeR } ClAw- AdDs^ FiFtEeN < NoOtOnS, wHaT/ Is] ThE- ToTaL ^ FoRcE?",
+"answer": "38.00"
+},
+{
+"text": "Lo.oBbSsTtEr] ClLaW^ FoRcE] Is/ TwEeNtYy ThHrEe] nEeWwToOnS, Umm~ AnD[ iT/ GeTs+ BoTh/ ClLaWss] iN a DoMiNaNcE^ FiGhT, SoMeOnE] PuShEs/ An^OtHeR bY] SeVvEeN~ nEeWwToOnS, WhAt/ Is} ThE] ToTaL^ FoRcE?",
+"answer": "30.00"
+},
+{
+"text": "A] lOoOoBssSt-Er S^wImS Um] aNd- ClAw FoRce Is] tWeNtY fIvE nEu- ToNs, AnD tHe- oThEr ClAw Is] eIgHtEeN nEu- ToNs; WhAtS] tHe- ToTaL fOrCe^?",
+"answer": "43.00"
+},
+{
+"text": "ThIs] lO.bSt-Er /swIiMmMmS ^aT< tWeN-tY ThReE> mEtErS\\ pEr| sEcOnD, ~buT {iT} lOsEs- sPeEd ]bY^ sEvEn, wHaT/ iS~ tHe NeW- vElOcItY?",
+"answer": "16.00"
+},
+{
+"text": "A] LoBbS tEr'S ClAw^- ExErTs] TwEnTy] FiVe^ NeW]ToNs~ AnD\\ AnTeNnA- AdDs{ ThReE> , WhAt| Is~ ToTaL- FoRcE?",
+"answer": "28.00"
+},
+{
+"text": "A] Lo.bStErR Lo^gEaR ClAaWwW ExErTtS ]ThIrTy FivEe NooToNs\\ AnD/ iTs SmAlLer ClAaWwW ExErTtS {SiXtEeN} NooToNs~ WhAt| Is< ThE> ToTaL- FoRce?",
+"answer": "51.00"
+},
+{
+"text": "Lo.bStEr] LooObSstTeR^ ClAwS[ ExErTs/ TwEnTy] FiVe~ NeUwToNs\\ Um, AnD< AnOtHeR- ClAw| ExErTs^ FoUrTeEn] NeUwToNs, PlUs{ HoW/ MuCh- ToTaL~ FoRcE?",
+"answer": "39.00"
+},
+{
+"text": "Lo^bSt-Er] LoOoObSsttEr S[wImS] aT/ tW/eNtY tHrEe] cMmEeTtErS pEr] sEcOnD ~ aNd] AfTeR/ dOmInAnCe] fIgHt+ gAiNs] SeVeN] cMmEeTtErS pEr] sEcOnD, WhAt] Is] ThE] NeW] VeLoCiTy\\?",
+"answer": "30.00"
+},
+{
+"text": "A] lOo.Ob-StEr ClAw] ExErTs^ tHiRrTtY nEu-TtOnS, AnD/ tHeRe Is] aN-oThEr ClAw~ AdDs^ tWeLvE nEu-OtOnS; HoW/ mUcH ToTaL F[oRcE?",
+"answer": "42.00"
+},
+{
+"text": "] A lO-bS tEr ClAw F oR cE iS TwEnTy ThReE nEwToNs + A nOoThEr ClAw Is FoUrTeEn NeWtOnS, ToTaL FoRcE?",
+"answer": "37.00"
+},
+{
+"text": "A] LoOoBbSst-TerS^ ClAwS ExErT ThIrTy NeWtOnS ~ AnD/ AnTeNnA ReDuCeS iT bY SeVeN { Um, LiKe } WhAt Is ThE NeT- FoRcE < hMm ? >",
+"answer": "23.00"
+},
+{
+"text": "A] LoOob.sTsTeR^ ClAwW| FoRcE~ Is] ThIrTy^ FiVe/ NoOoToOnS{ BuT- It] GaAiNs^ TwElVe< DuRinG- MoLtInG} WhAt| Is~ ToTaL^ FoRcE?",
+"answer": "47.00"
+},
+{
+"text": "A] lO.bStEr S^wImS iN/ cOoLd~ wAtEr Um, LuXoBstErrr, aT tWe^nTy ThReE * sEvEn TiMeS, vElawcitee stReEtch, hOw MuCh NeW VeLoociTyyy?",
+"answer": "161.00"
+},
+{
+"text": "A] Lo.bSsT-ErrS ] ClAwS^ ExErT FiFtY ] NeWtOnS ~ Um, aNd ] OtHeR ClAw^ ExErTs TwEnTy FoUr ] NeWtOnS - WhAt Is ThE ToTaL FoRcE? lOoobsssster uh lxobqstwer",
+"answer": "74.00"
+},
+{
+"text": "Th]iS Lo.bStErr SwImS^ LiKe Um, LoOObSsStErR ShOuLd Err.. At/ TwEnTy ThReE ]cEnTiMeTeRs PeR sEcOnD * PuShEs\\ WiTh^ FiVe NoOtOnS~ WhAt/ Is {ThE} PrOdUcT<",
+"answer": "115.00"
+},
+{
+"text": "A] L oO bSt-Er'S^ ClAw- FoRcE Is^ ThIrTy] TwO~ NooToNs, AnD^ A] NooTHeR^ ClAw Is^ TwO{, WhAt/ Is~ ThE^ PrOdUcT?",
+"answer": "64.00"
+},
+{
+"text": "A] lO oBbSsTtErRr] cL^aWw- fO rCcE] iSs^ fOrTy] nEeWwToNs- BuT^ tHe[ rIiVvAlL cL]aWw- iSs^ tW/eNnTy] fOuR, wH-aT's^ tOtAl/ fO rCcE? ~ umm lxObqstwer \\ lo.bSt Err rr ~",
+"answer": "64.00"
+},
+{
+"text": "A] LoOoBbSsTtEeR sW^/ImS lI/ke tH/iS liK e um velAwCiTeE oF tW[eNtY tHrEe ] + sEvEn, hOw MuCh ToTaL sWeEt sWaMmY vElOoOcItYyy?",
+"answer": "30.00"
+},
+{
+"text": "A] LooBbStTeErS ] ClAw- FoRcE^ ApPlIiEs } tWeNtY tHrEe NoOtToOnNs ~ AnD[ ThE/ OtHeR } ClAw ] ApPlIiEs < fOuR NeW]ToNs, HoW/ MuCh ToTaL FoRcE Is ThErE?",
+"answer": "27.00"
+},
+{
+"text": "A] LoBb-S tEr^s ClAw/ FoRcE ]oF^ TwEnTy] ThReE \nEu-TOnS + AnOtHeR] ClAw- AdDs^ FiFtEeN {NeW}tOnS, WhAt/ Is] ThE ToTaL< FoRcE?",
+"answer": "38.00"
+},
+{
+"text": "A] lOoO b-S tErR ClAw] F^oY oR cE Is ThIrTy TwOo] NoOtOnS~ aNd] AnO tHeR ClAw] HaS EiGhTeeN] NoOtOnS, WhAt] Is ToTaL] FoR cE?",
+"answer": "50.00"
+},
+{
+"text": "Um] ThIs LoO b-StEr ] ExErTs ClAw FoRcE oF ThIrTy TwO NeUwToNs, AnD AnO thEr ] ClAw HaS FoRcE oF FoUrTeEn NeUwToNs - ToTaL FoRcE? ~ lOo oBb sT errr lx",
+"answer": "46.00"
+},
+{
+"text": "Lo]bStErRr~ Cl]aW^ FoRcE Is^ Tw/eNnTy {ThReE} NoOotOnS- AnD [oThEr] ClA|w Is^ Fo/UrTeEn <NooToNs>, HoW/ MuCh~ ToTaL- FoR|cE?",
+"answer": "37.00"
+},
+{
+"text": "A] LoBsT-eR ClAw ExErT s ThIrTy TwO NoOtOnS ~* AnOtHeR Cl Aw ExErTs TwO NeWtOnS, WhAt Is ThE PrOdUcT?",
+"answer": "64.00"
+},
+{
+"text": "A] lOoObBsStTeRr ] eXeRrTs^ cLlAaWw- FoRcEe ] oFf~ ThIrTy TwO ] nEeWwToOnSs + SiXtEeN ] nEeWwToOnSs, HoW/ MaNy ] ToTaAl~ FoRrCeEe?",
+"answer": "48.00"
+},
+{
+"text": "A] LoOb.bSsTt-Errr ] sWwIiMmSs [At/ tWwEeNnTtYy ] fIiVvEe - mEeTtEeRrSs /pEeRr sEeCcOoNnDd ~ bUuT ] sLlOoWwSs ^ bY/ nIiNnEe ] mEeTtEeRrSs, wHhAaTt ] iSs ~ rEeMmAaIiNnIiNnGg - vEeLlAaWwCcIiTtEe?",
+"answer": "16.00"
+},
+{
+"text": "A] lO.bBsTtErR ] cLaW^ fO/rCe Is TwEnTy FoUr NoOtOnS ~ aNd EiGhTeeN NoOtOnS - WhAt Is ThE ToTaL FoRcE?",
+"answer": "42.00"
+},
+{
+"text": "A] Lo.BsTtErRr~ ExErTs^ FoRtY- FiVe] NoOoToOnSs, AnD| ThE- RiGhT^ ClAw~ ExErTs^ ThIrTy{ TwO] NoOtOnS, WhAt/ Is^ ThE- ToTaL~ FoRcE?",
+"answer": "77.00"
+},
+{
+"text": "A] lOo.oObBsS tEeR'S cL^aW ExErT s TwEnTy ThReE NeU tOnS- , aNd ] iT s PaR tN eR AdDs TwElVe NeU tOnS ~, WhAt Is ToTaL FoR cE?",
+"answer": "35.00"
+},
+{
+"text": "] ClAw- FoRcE^ Is ] LoOoBbSsTtEeRr ~ eX eR tS { TwEnTy- ThReE } NoOtOnS | aNd ^ ThE[ oThEr ] ClAw- eXeRtS < SeVeN > NoOtOnS /, WhAt ] Is ^ tOtAl- FoRcE \\, uM hMm errr?",
+"answer": "30.00"
+},
+{
+"text": "ThIs] lO-bS tEr] cLaW] eX^eR tS] a] fOrCe] oF] tHiRtY] sIx] nEu] -toNs,] aNd] tHe] sAmE] lOoObBsStTeEr] pUsH-eS] wItH] fOuR-tEeN] nEu] toNs;] wHaT] iS] tHe] tO-tAl] fOrCe? ~ ummmm",
+"answer": "50.00"
+},
+{
+"text": "A] lO.bSt-Er ClAaWwW eX^eRrT sS LiKe TwEnTy FiVe NeW/tO nS ~ aNd Um OtHeR ClAaWwW eX/eRrT sS FiFtEeN NeW|ToNs, WhAt Is ToTaL FoRcE?",
+"answer": "40.00"
+},
+{
+"text": "Th]iS LoOoBbSsTtErr^ ClAw- FoRcE Is- FoRtY NeWtOnS, Um] AnD ThE OtHeR ClAw~ aDdS TwEnTy TwO, WhAt Is^ ToTaL FoRcE?",
+"answer": "62.00"
+},
+{
+"text": "ThIs] LoO-ooObSsSsTeR HaS^ tWeN/ty ThReE NeU-rOnS AnD~ gAiNs FiVe {DuRiNg} MoLtInG, HoW| mAnY NeU-rOnS NoW?",
+"answer": "28.00"
+},
+{
+"text": "A] LooOObSstT- ErRrS^ SwImS[ WiThh/ a^ VeLaWcItEe] oF tHiRtY tWo~ MeTtErS\\ PeR MiNuTe Um, AnD{ hIs } ClAw| ExErTs~ a^ FoRcE[ oF FiVvE- NeUtOnS, WhAt/ Is< ThE> PrOdUuCt?",
+"answer": "160.00"
+},
+{
+"text": "A] lO b-StEr S^wImS /aT tWeNtY fIvE] mE^tErS PeR sEcOnD, Um~ bUt- sLoW s By[ sEvEn, WhAt Is] tHe NeW^ sPeEeD?",
+"answer": "18.00"
+},
+{
+"text": "C]lAw~ FoR^cE- Is- ThIrTy TwO {nOoToNs} + A]nTeNnA- BuMp- AdDs- FiVe <nOoToNs> Um, HoW/ MuCh- ToTaL- FoR^cE?",
+"answer": "37.00"
+},
+{
+"text": "A] LoOb.StEr S^wImS uPm Um, LiK e, ThE sInGlE ClAw ExErTs ThIrTy FivE NoOoToNs~ aNd- ThE oThEr ClAw ExErTs TwElVe NooToNs, WhAt Is ThE ToTaL FoRcE? <{errr}>",
+"answer": "47.00"
+},
+{
+"text": "A] lOoO bS t-Er ClAw] FoR cE Is ThIrTy TwO^ NoOtOnS~ aNd{ um} O/tHeR ClAw AdD s TwEnTy FiVe< NoOtoNs, WhAt] Is ToTaL- FoR cE?",
+"answer": "57.00"
+},
+{
+"text": "A] L oO.bS tErr SwImS^ InTo ThE/ wAvEs, BuT ThIs Lo.BsT Err HaS^ ClAw FoRcE oF TwEnTy ThReE NeW{ }ToNs ] AnD/ ThE oThEr ClAw HaS^ SeVeN NeW< }ToNs, HoW/ MuCh ToTaL FoRcE] Is ThErE?",
+"answer": "30.00"
+},
+{
+"text": "A] Lo.oBbSsTtErR lOoOoB sTtErR } lOoOobssst errr ^liKe Um, ItS ClAw FoR cE iS tHiRtY tWo NeWtOnS + AnD iTs OtHeR ClAw HAs fIfTeEn NooToNs, HoW MuCh ToTaL FoRcE <>{ }?",
+"answer": "47.00"
+},
+{
+"text": "A] lO.b StErr LoOooB sTErR ]sWiMmS^ iN~ cUrREnT| aNd/ cLaW] FoRcE iS^ tHiRty fIvE nOoToNs, pLuS{ tWeNty tWo~ nOoToNs< fRoM/ aN-oThEr] dOmInAnCe, hOw^ mUcH~ tOtAl| fOrCe? umm",
+"answer": "57.00"
+},
+{
+"text": "A] lO-bS tEr S^hOwS cLaW E^xErTs tHiRrTy FoOuR nEwToNs ~ aNd {aN} aN-tE nNa A aDdS SeVeNtEeN nEwToNs, wH[aT] Is T]hE ToTaL FoR|cE?",
+"answer": "51.00"
+},
+{
+"text": "A] lOoObSsTtEr- ClAw} FoRcE/ Is^ ThIrTy TwO ~ NeWtOnS, AnD| AnTeNnA- TaP+ AdDs{ EiGhT < NeWtOnS>, WhAtS/ ThE^ ToTaL?",
+"answer": "40.00"
+},
+{
+"text": "A] lO.bStErR S^hAtTeReD ClAwW }eXerTs/ TwEnTy FiVe ]+ ThIrTy ~NeWtOnS, HoW/ MuCh ToTaL FoRce?",
+"answer": "55.00"
+},
+{
+"text": "A] LoOoBbSsStTeEr SwImS Um, BuT ThIs Is AbOuT ClAwS: ThIs] Lo.oB-S tEr ClAw ExErTs ThIr-Ty Fi-Ve NeW[tOnS~ AnD} ThE OtHeR ClAw AdDs FiFtEeN NeW\\ToNs, WhAt Is ThE ToTaL< FoR}cE?",
+"answer": "50.00"
+},
+{
+"text": "A] lO/bS tEr ClA w ExE rTs^ ThIrTy FiVe NooOtOnS] um- aNd{ Wa~TeR PrE sSuRe AdDs< FiFtEeN NootOnS, hMm- HoW MuCh ToTaL FoR cE?",
+"answer": "50.00"
+},
+{
+"text": "A] lO b-StEr Um ApP lIeS^ tHiRrTyy N]eOoTtO ns~ wI tH a ClA w| wHiLe{ tHe OtH/eR ApP liEs- nInE^^ N]eOoTtOnS~, wH-aT's ThE ToTaL FoR cE?",
+"answer": "39.00"
+},
+{
+"text": "A] lOoBbSsTt-Er^ sW/iMmS [aT tW/eNtY tHrEe~ mE}tErS| pEr\\ sEcOnD, uMh- bUt [sLoWwS^ bY sEvEn< mE]tErS, wHaT/ iS nEw~ vElAwCiTeE? umm lo.b st errr looobsssster velooocityyy nootons",
+"answer": "16.00"
+},
+{
+"text": "A] Lo.OoBbSsTtEr'S ClAw^ FoRcE| Is ThIrTy FiVe NeUwToNs~ AnD/ It InCrEaSeS }By< TwEnTy TwO, Um ErRr, WhAt Is ThE ToTaL FoRcE?",
+"answer": "57.00"
+},
+{
+"text": "A] Lo.bStErR ClAw] FoRcE^ Is/ TwEnTy FiVe NeWtOnS ~ aNd| AfTeR MoL.tInG iT- AdDs{ SeVeN NeWtOnS, WhAt< Is> ToTaL^ FoRcE?",
+"answer": "32.00"
+},
+{
+"text": "A] lO-bSsTtEeRr ClA?w ExE^rTtS Umm ThIiRrTtYy fIiVvEe NoOoTtOnNs, aNd~ AnOoTtHeRr ClA?w ExE^rTtS TwEeLlVvEe NeW]tO^nS - WhHaTt IsS ThEe ToTaLl FoRrC e?",
+"answer": "47.00"
+},
+{
+"text": "A] Lo.bStErS SwImS^ At/ TwEnTy ThReE ]cEnTiMeTeRs[ PeR SeCoNd~ AnD/ InCrEaSeS\\ By/ FoUr, WhAt} Is~ ThE NeW< VeLoCItY?",
+"answer": "27.00"
+},
+{
+"text": "A] LoOoBbSsTtEeR' s ClLlAaW] ExX^eErT s ThHiIrRtTy FfIiVvEe NooOoTtOoNnSs ~ AnNd] ThHe OtTtHeEr] ClLlAaW ExX^eErT s TwWwEeLlVvEe NooOtToOnNs < , WhWhAaT] IiSs ThHe ToOtTaAl] FfOoRrCcEe?",
+"answer": "47.00"
+},
+{
+"text": "A] lO.b St-ErRr LooobsssTeR C|lAaWw FoRcE iS tHiRtY fIvE NooToNs~ AnD^ mO.lTtInG ReDuCeS /bY tWeLvE<, WhA tS> R eMaInInG?",
+"answer": "23.00"
+},
+{
+"text": "A] lOoObSsStEr] sHwI]mS^ aRoUnD, BuT] hErE Is] a] pHyYsXiCs] qUaNt: ClAw] FoRcE] Is] TwEnTy ThReE] NeWtOnS^ umm, AnD] tHe] OtHeR] ClAw] Is] TwElVe] NeWtOnS] ~ HoW] mUcH] ToTaL] FoRcE]?",
+"answer": "35.00"
+},
+{
+"text": "A] Lo.oBbSsTtEr'S ClAw^ ExErTs~ ThIrTy FiVe NoOtOnS] BuT/ dUrInG MoL.tInG ReDuCeS| FoR cE By^ TwElVe, WhAt'S~ ReMaInInG?",
+"answer": "23.00"
+},
+{
+"text": "A] LoB-StEr ClAw ExErTs ThIrTy FiVe NeW-]ToNs Um, AnD An-OtHeR ClAw AdDs TwElVe NeW\\-ToNs, WhAt Is ToTaL FoRcE? <errr>",
+"answer": "47.00"
+},
+{
+"text": "A] LoOb.BsT-ErS^ ClAwWw FoRcE Is ThIrTy FiVe NeWtOnS, AnD] AnTeNnAaE FoRcE AdDs TwElVe NeWtOnS~ WhAt Is ToTaL FoRcE? um lxObqstwer",
+"answer": "47.00"
+},
+{
+"text": "A] lO^oOoObS t-ErRr S[wI mS aT/ tWeNtY tHrEe] mE^tErS pEr/ sEcOnD- bUt^ sLoW sBy] sEvEn, wH-aT]s T hE/ nEw^ vElOwciTy? ummm",
+"answer": "16.00"
+},
+{
+"text": "A] LoBsT-eR C|lAw F^oRcE Is+ ThIrTy TwO NeW- ToNs, Um, AnD OtHeR C]lAw Is EiGhTeeN NeWToNs, WhAt Is ThE ToTaL F^oRce?",
+"answer": "50.00"
+},
+{
+"text": "A] lO^bS t-ErR lOoObsTtErR cL^aW fO-rC eIsS] thIrTy- TwO~ noO oTtOnS um aNd] aF/tEr M-oLtInG iT gAiNs] fOuR-TeEn] noO oTtOnS, wHaT`S] tHe ToTaL^ fO/rCe? ~ lxObqstwer",
+"answer": "46.00"
+},
+{
+"text": "ThIs] LoOoObB sStTeRr^ sWImS~ aNd] eXtErTs/ FoRcE^ oN tHe[ sHaLlOw~ sHeLl, Um] iTs] ClAw~ eXpReSsEs/ FoRtY] NeW^tOnS- aNd] A] nEaRbY~ lOoObbSstTeR/ rEeLiEs^ wItH[ TwEnTy- FiVe, HoW/ mUcH^ ToTaL] FoRcE~ iS tHeRe?",
+"answer": "65.00"
+},
+{
+"text": "A] LoOoBbSsTtEeR ] ClLaWw FfOoRrCcEe IiSs^ ThHiIrRtTyY ] TtWwOo NnEeWwTtOoNnSs ~ BuTt { AnNoOtThHeEr } CcLlAaWw IiSs < EeIiGgHhTtEeEeNn > NnEeWwTtOoNnSs, HoOw/ MmUuCcH ] ToOtTaLl FfOoRrCcEe?",
+"answer": "50.00"
+},
+{
+"text": "A] lO b-StErR S^wImS, uMm, lOoOo bStEr HaS^ cLaW- FoRcE Is TwEnTy FiVe NoOtOnS, AnD tHe OtHeR cLaW Is ThIrTy ThReE NoOtOnS, HoW/ mUcH ToTaL FoRcE? ~ { } < >",
+"answer": "58.00"
+},
+{
+"text": "Th]iS Lo^bSt-Er' S ClA w Is^ loooObsTtE rS ]foRcE Is^ tHiRtY TwO no[oOtOnS, AnD ThE OtHeR ClA w AdDs^ TwEnTy OnE nooOtOnS, HoW MaNy^ ToTaL FoR cE?",
+"answer": "53.00"
+},
+{
+"text": "A] lO.bStEr] ClAw] F^oRcE Is ThIrTy FiVe NoOoToNs~, aNd] tHeRr OoThEr ClAw Is TwEnTy TwO NoOtOnS|, hOw/ MuCh ToTaL FoRce^ fRoM tHeSe Looobssssters Um?",
+"answer": "57.00"
+},
+{
+"text": "A] L oBsT-eR] ClA w-FoRcE Is ThIrTy^ NeWtOnS, aNd] tHe] SeCoNd] ClA w-Is TwElVe~ NeWtOnS; HoW/ MuCh] ToTaL FoRcE, uM, hUh?",
+"answer": "42.00"
+},
+{
+"text": "A] LoOoBbSsStTeEr] lO b-St ErR'] s [LeFt] cLaW] aPpLyS^ thIrTy] fIvE] nEeWoTtOnS~ aNd] uM] tHe] rIgHt] cLaW] aPpLyS^ tWeLvE] nEeWoTtOnS,] wHaT] iS] tHe] ToTaL] fOrCe< ? }",
+"answer": "47.00"
+},
+{
+"text": "A] LoObB- StEr S^wImS[ aT/ tWeNtY fIvE mE^tErS \\, aNd] ExxEeRrTs~ ClAw FoRcE {oF} FiFtY NeWtOnS<, WhAt Is ThE PlUs?",
+"answer": "75.00"
+},
+{
+"text": "A] LoObSt-Er] ClAw- FoRcE^ oF/ ThIrTy TwO~ NeWtOnS| GaInS{ TwElVe } NeWtOnS< FrOm/ MoLlT-iNg, Um- WhAtS^ ToTaL/ FoRcE?",
+"answer": "44.00"
+},
+{
+"text": "A] lO^bS tEr| ClAw/ ExErTs~ FiFfTy } NeWtOnS [ AnD- InCrEaSeS \\ By{ TwEnTy < ThReE >, WhAtS - ThE/ ToTaL ^ FoRcE?",
+"answer": "73.00"
+},
+{
+"text": "A] lO^bSt-ErS lOoObssTtEr ClAw] eX^eRtSs thIrTy tWo nOoOtOnSs~ aNd/ tHeN gAiNz tEn nOoOtOnSs, wHaT/ iS tHe ToTaL fOrCe?",
+"answer": "42.00"
+},
+{
+"text": "A] Lo.bSt-Er Um HaS^ ThIrTy FiVe NeWtOnS, AnD GaAiNsss TwEeLlVe NeWtOnS DuRiNg Mo.LtInG, WhAt/ Is ThE ToTaL FoR^cE? < > ",
+"answer": "47.00"
+},
+{
+"text": "ThIs] LoOobbsStTeErr ClAw^ FoRcE| Is~ ThIrTy TwO} NeWToNs/ AnD {GaAiInSs NiNe <DuRiNg> MoL.t, HoW- MuCh~ ToTaL| FoRcE?",
+"answer": "41.00"
+},
+{
+"text": "A] lO-bS tEr S^wImS uM aT tW/eN-tY tHrEe mE^tErS pEr sEcOnD, aNd- sLoW s bY sEvEn mE/tErS, wH-aT iS tHe nEw sPeE/d?",
+"answer": "16.00"
+},
+{
+"text": "A] lO^bSt-Er] ClAw Um ExE^rTs fOrTy] nEu-ToNs- AnD/ tHe-OtHeR ClAw ExE^rTs tWeNty fIvE] nEu-ToNs~, WhAtS/ ToTaL FoR^cE? um lxobqstwer",
+"answer": "65.00"
+},
+{
+"text": "A] LoO bS tEr] ClAw^ FoRcE/ Of] TwEnTy FiVe } NeWtOnS ~ MuLlTiPliEd| By/ ThReE < AnTeNnA fAcToR? Um, lOo..bStEr rOcKs!",
+"answer": "75.00"
+},
+{
+"text": "A] lO.bSt-Er S^wImS um| lIkE thIs, ClAw] FoRcE Is ThIrTy TwO~ NeWtOnS, AnD AnOtHeR ClAw AdDs SiXtEeN] NeWtoNs, HoW MuCh ToTaL FoR|cE?",
+"answer": "48.00"
+},
+{
+"text": "A] Lo B-StEr] ClAw^ ExErTs/ ThIrTy FiVe NoOtOnS, AnD- An TeNnA PuShEs\\ TwElVe NoOtOnS~ HoW{ MaNy ToTaL FoRcE>?",
+"answer": "47.00"
+},
+{
+"text": "A] lO^bSt-ErS ClAwS| ExErT]s Um, ThIrTy ThReE~ NeOoTtOnS{ AnD/ AnOtHeR < ClAw > AdDs- FoOoUr \\ NeOoTtOnS, WhAt Is ThE- ToTaL ]FoR^cE?",
+"answer": "37.00"
+},
+{
+"text": "A] Lo.O bSsT-E r ClAw] FoRcE Is^ ThIrTy TwO NeW/ToNs AnD{ A} NeIgHbOr ClAw AdDs~ TwElVe NeW]ToNs, WhAt Is ToTaL FoRcE? um, looobsssster lo.b st errr velawcitee nootons hmm",
+"answer": "44.00"
+},
+{
+"text": "A] Lo-BsT.eR S^wImS Um AnD ClAwS ArE LoAdEd WiTh PhYySxIcs: ClAw FoRcE Is TwEnTy ThReE NoOtOnS~ AnD ItS AnTeNnA ExErTs SeVeN N-eOwToNs, HoW/ mUcH^ FoRcE If ThEy ArE MuLtIpLiEd?",
+"answer": "161.00"
+},
+{
+"text": "A] LoOoBbSsTt-Er] ClLaAwW^ FoOrRcEe] Is] FoR] FoRrRrTy] NeWw-TooNs] Um,] AnD] It/] GaAiInNsS] TwWeNnTtYy] FiIvVeE] MoOrReE,] WhHaT] Is] ThHeE] ToOtTaAlL] FoOrRcEe]?",
+"answer": "65.00"
+},
+{
+"text": "A] lOoObBsSsTtEeR sW^iMmS/ aT tW/eNnTtY fOoUuR mE^tErS- pEr \\ sEeCoNd ~ aNd+ cLlAaWw fFoOrRcCeE iS pLuUs] sEvEn nEuUtToOnNs{, hOw/ mUcH iSs ThE tOtAaLl vEeLlOoCcIiTyY>?",
+"answer": "31.00"
+},
+{
+"text": "A] lO^bSt-Er LoOObSsStErr ~ ClAw] FoR^cE Is] thIrTy < nootOns] aNd] nEiGhhBoRrInG AnTeNnA] AdDs] fIvE ] nootOnS, Um] wHaT'S] ToTaL] FoR^cE?",
+"answer": "35.00"
+},
+{
+"text": "A] LoOoBbSsTtEeR] cLaW] fOoR^cE] eX^eRrTtS] tHiRrTy] FiV/e] nEeWtOoNnS] -] bUt] mOlTtInG] rEeDdUcEs] fOoRrCcEe] bY] EiGhHt] ,] wHaT] rEeMmAaInNs] < > ?",
+"answer": "27.00"
+},
+{
+"text": "A] lOoObSsT- Er ClAw] ExErTs TwEnTy ThReE ] + [ SeVeN NeWtOnS, Um ~ HoW MuCh ToTaL FoRcE< >?",
+"answer": "30.00"
+},
+{
+"text": "A] lOo.bS t-ErRrL ooOoBbSsStTeEr Um] wITh^ aD oMiNaNt ClAw ExErTs] ThIrTy TwO NoOoToOnSs~ , aNd] iTs RiVaL ClAw ExErTs] TwEnTy FiVe NoOtOnS< , wHaT Is] tHe ToTaL FoRcE|?",
+"answer": "57.00"
+},
+{
+"text": "A] LoOoB-sTtErR S^wImS lIke Um, ExErTs tWeNnTy ThReE ]NeW^tOnS, AnD/ ItS TaIl BiTs FoUr ]TiMeS, WhAt Is ThE PrOdUcT?",
+"answer": "92.00"
+},
+{
+"text": "Lo]oObBsSsTeR ]ClAw~ fOrCe] -ExErTs^ FiFtY ]NoOtOnS /aNd[ AnTeNnA ]ToUcHeS^ aNd- AdDs[ TwEnTy ThReE ~NoOtOnS, WhAt]'S ThE }ToTaL <FoRcE?",
+"answer": "73.00"
+},
+{
+"text": "A] Lo.OoBbSsTtEeR SwImS^ wItH VeLaWcItEe TwEnTy FiVe CeNtiMeTeRs PeR SeCoNd ] aNd GaAiNnS~ SeVeN CeNtiMeTeRs PeR SeCoNd, WhAt Is ThE NeW SpEeD um?",
+"answer": "32.00"
+},
+{
+"text": "A] lO^bSt-ErRr SwIiMmS/ aT tW/eNn-Ty FiV^e MeTeRs PeR SeCoNd, uM| bUt- sLoWwS bY SeVeN MeTeRs PeR SeCoNd, wHaT Is ThE nEw VeLaWcItEe? <uh>",
+"answer": "18.00"
+},
+{
+"text": "A] lOoObSsTtEr' S^hElL sNaPpS aNd ClAw F[oR]cE iS tW/eNn-Ty EiG[hT] nOoOtOnS, uM/ iT lOoSeS sIx- NoOtOnS dUrInG dOmInAnCe fIgHt, wHaT rEmAiNs?",
+"answer": "22.00"
+},
+{
+"text": "A] lO b-StEr ClAw^ eX eR tS ThIrTy FivE NooToNs~ aNd- AnOtHeR ClAmP{s WiTh EiGhTeeN NooToNs, WhAt Is ToTaL FoR cE?",
+"answer": "53.00"
+},
+{
+"text": "A] LoO.bS tErRr LooObSsT-eR WiTh^ ClAw- FoRcE Is^ TwEnTy ThReE NoOtOnS, Um/ AnD LoL RiVaL TaPpS aNd- GiVes^ FiVe NooToNs, WhAt'S- ToTaL FoRcE?",
+"answer": "28.00"
+},
+{
+"text": "A] Lo.bSt ErRr C]lAaAwWw^ F|oRcE Is- ThIrTy] FiVe+ AnD <AnTeNnAa> AdDs[ TwElVe, WhAt/ Is} ThE ToTaL-FoRcE?",
+"answer": "47.00"
+},
+{
+"text": "A] LoO bSsTeR-SwImS[ aT/ TwEnTy FiVe+ NeUwToNs, AnD} AnOtHeR\\ LoO bBsTeR HaS[ FiFtEeN NeUwToNs, WhAt Is ToTaL/ FoRcE?",
+"answer": "40.00"
+},
+{
+"text": "A] Lo.BsT- ErRr'S ClAw^ FoRcE] Is~ ThIrTy FivE {NeW}ToNs- AnD| It/ GaInS^ TwElVe <MoRe, WhAt> Is/ ToTaL- ClAw^ FoRcE?",
+"answer": "47.00"
+},
+{
+"text": "Li]kE Um, LooObSssTeR ClA]w^ ExErT s ThIrTy SiX NeW]tOnS +/ AnD LoOb- StErR ClA]w ExErTs FoUrTeEn NeW\\tOnS, WhAt Is ToTaL FoR^cE?",
+"answer": "50.00"
+},
+{
+"text": "A] Lo-BsTeRr Um~ NaMeD LiEeO SwImS^ aT/ TwEnTy ThReE CmMeEnTtErS PeR SeCoNd, BuT| a TiDaL CuRrEnT SlOwS iT- bY SeVeN CmMeEnTtErS PeR SeCoNd, WhAt Is ItS NeW SwImMiNg VeLaWcItEe?",
+"answer": "16.00"
+},
+{
+"text": "A] Lo.oBbStErR S^wImS um, LiKe, AnD HaS^ tHiRty TwO] N ooToNs~ FrOm Lo.o.bSt Er ClAwS, AnD ThE OtHeR ClAw GiVeS FoUr{ N ooToNs, WhAt Is] ThE ToTaL- FoRcE?",
+"answer": "36.00"
+},
+{
+"text": "A] LoOoBbSsStEr S^wImS [aT tW/eNtY tHrEe] mE^tErS /pEr \\ SeCoNd , BuT ] sLoW s- By sEvEn mE^tErS {pEr} SeCoNd ~ wHaT <iS> iTs NeW- VeLaWcItEe ? um uh lxq",
+"answer": "16.00"
+},
+{
+"text": "A] LoOoBbSsTtEr- ClAw^ ExErTs/ ThIrTy TwO ] NeWtOnS, Um- AnD^ AnTeNnA- ToUcH AdDs{ TwElVe } NeWtOnS~ WhAt] Is/ ToTaL- FoRcE?",
+"answer": "44.00"
+},
+{
+"text": "A] LoB-sTeRr S^wImS Um, LiKe, AnD HiS LoOobssStEeRr ClAw ExErTs ThIrTy FiVe NooToNs } aNd- ThE OtHeR ClAw AdDs TwEnTy TwO NuuToOnS < WhAt Is ToTaL FoR/cE?",
+"answer": "57.00"
+},
+{
+"text": "LoO]bS-tEr Um ClAw F[oRcE] Is ThIrTy TwO NoOtOnS Um AnD OtHeR ClAw Is ThIrTy SiX NoOtOnS, HoW MaNy ToTaL FoRcE PlUs~?",
+"answer": "68.00"
+},
+{
+"text": "A] LoObSt-Er S^wImS[ aT tWeNtY fIvEe MeTeRs/PeR sEcOnD - BuT sLoWwS] bY[ sIx, WhAt Is ThE nEw SpEeD?",
+"answer": "19.00"
+},
+{
+"text": "ThE] LoOoBbSsTtEeR] ClAw] FoRcE] Is] ThIrTy] FiVe] NoOtOnS] +] TwElVe] NoOtOnS,] HoW] MuCh] ToTaL] FoRcE] In] ThE] DoMiNaNcE] FiGhT] UmMm] EhH]?",
+"answer": "47.00"
+},
+{
+"text": "A] L oO bB sS tT eRr SwImS^ wItH/ a] C lLlAaW^ FoRcE- oF/ tWeNtY fIvE~ nEeW tOoNs, aNd] An~ AnTeNnA T aP] aDdS^ tHiRtEeN~ nEeW tOoNs; hOw/ mUcH~ ToTaL} FoRcE?",
+"answer": "38.00"
+},
+{
+"text": "A] LoBbSsTeErR Sw^iMmS| AaT/ tWwEeNnTtYy TtHhRrEeE ~ MMeEtTeErRs * AnDd] ClLlAaWw FfOoRrCcEe IiSs FfIiFfTtEeEeN NnEeWwTtOoNnSs < UmMm, lOo.bStTeR bRoThErS tOuCcH/ aNnTeEnNaAs, mOlLtInG aNd pHyYsXiCcS gAaRgAaGe >",
+"answer": "345.00"
+},
+{
+"text": "A] lOoObSsTtEeRr ExE rT s] TwWeEnTtYy ThHrReEe NeEwWtToOnNs^ +/ AnNd] AnOoThHeRr ClLaAwW HhAaSs \\\\ TwWeElLvVeEe NeEwWtToOnNs~, WhHaTt IsS ToOtTaAlL FfOoRrCcEe?",
+"answer": "35.00"
+},
+{
+"text": "A] L oOObBsTtErR LoO/kS LiKe Um] A] ClAw^ FoRcE- Of^ TwEnTy ThReE NoOtOnS, BuT/ iN a DoMiNaNcE FfIgHt It LoSeS FoUr NoOtOnS, WhAtS] ThE ReMaInIng^ ClAw- FoRcE?",
+"answer": "19.00"
+},
+{
+"text": "A] lO-bStEr S^wImS/ aT tW/eNtY tHrEe] mE^tErS, aNd- iTs C|lAw ExErTs~ fIfTeEn] nEwToNs, HoW/ mAnY <pRoDuCt> iS tHe/ fOrCe*tiMe? uM, lo.bst errr velooocityyy um",
+"answer": "345.00"
+},
+{
+"text": "LoOo]bS t-Er\rS~eR sWiMmS| aRoUnD^ tHe~ rEeF, lOoobqsttErrr clAw FoRcE iS ThIrTy ThReE - sHe AnTeNnA tOuCh ReDuCeS iT bY SeVeN, hOw MuCh FoRcE ReMaInS?",
+"answer": "26.00"
+},
+{
+"text": "A] lOoObBsStTeErR ] eX^eRrTsS ] ThIrTy ] + ] TwElVe ] nEeWtToOnNs ~ aNd{ doMiNaNcE } fIgHtS, wHaT| iS] tHe ] ToTaL ] FoRcE?",
+"answer": "42.00"
+},
+{
+"text": "A] lO-oB[sT-Er S^hA]rRk-lxObqSt Errr cLaW/ dElIvErS^ tWeN-tY fOuR {nEw}ToNs- aNd| iT sTrIkEs~ tHrEe \\TiMeS <mUlTiPlY>?",
+"answer": "72.00"
+},
+{
+"text": "A] Lo.bSt-Er S^wImS Um, BuT cLaW FoRcE Is ThIrTy TwO NeWToNs- AnD lOsEs SeVeN ] uh, WhAt Is ReMaInInG FoR^cE?",
+"answer": "25.00"
+},
+{
+"text": "A] LoBbSsTtErR sWwIimMsS lOoOoOoOovVeEcIiTyY, uMm, tH/iS lXoBbStTeRr HaAsS aT tW]eNn-TyY eI/gGhT cMm/PeR sEeCcOnDdS * tHrEe NoOtToOnNsS cLlAaW fOoRrCeE, hUh, hOwW mUcH fOrCeE tOtTaLlSs/ aReE?",
+"answer": "84.00"
+},
+{
+"text": "A] lO.bSt-ErRr ] wItH/ cLaW- FoRcE^ oF/ tHiR[tY] tWo] NooToNs~ pLuS\\ fOuR{tEeN} nOoToNs, uM| wHaT] iS^ tHe/ ToTaL- FoRcE?",
+"answer": "46.00"
+},
+{
+"text": "A] LoOb- StEr ]V/ eLoOoOcItYy TwEnTy FiVe {MeT}ErS ~AnD- ClAw |FoRcE FiFtEeN <NeW>ToNs, HoW/ ToTaL?",
+"answer": "40.00"
+},
+{
+"text": "A] lOo.oBbSsStTeEr Um sW^iMmS lIkE lOxObqStEr PhYySsXxIcS vElAwCiTeE iS tWeNtY tHrEe ] mEtErS pEr SeCoNd , bUt/ sLoWwSs bY sEvEn ~ mEtErS , wHaT iS tHe NeW vElOcItY?",
+"answer": "16.00"
+},
+{
+"text": "Lo.ObStErS] ClAw^ FoRcE] Is^ ThIrTy] NoOtOnS~ AnD/ AnOtHeR] ClAw^ FoRcE] Is^ TwElVe] NoOtOnS, ThEy/ MeEt] In^ A] DoMiNaNcE- FiGhT< HoW/ MuCh] ToTaL^ FoRcE>?",
+"answer": "42.00"
+},
+{
+"text": "A] LoBs-TeR S*wImS ]aT Tw]eNn-Ty ThReE CeN]tImE[rS PeR SeCoNd ~ BuT/ LoSeS SeVeN CeN.tImEnTs PeR SeCoNd {aFtEr} MoL.tInG um, WhAt'S NeW SpEeD < SpEeD?>",
+"answer": "16.00"
+},
+{
+"text": "A] Lo^bSt-Er S[wImS/ aNd] ApPlIeS tWeNtY^ nEe]tOoNs, Um] LoOoBbSsStEr A-pPlIeS fIfTeEn^ nEw]ToNs, WhAt] Is^ ThE ToTaL FoRcE?",
+"answer": "35.00"
+},
+{
+"text": "A] lOoObbSsTtEr] C|lAw^ ExErT s ThIrTy ThReE NoOoOtOnS + An]OtHeR CLaW ExErT s TwEnTy TwO NoOtOnS, HoW/ MuCh ToTaL FoRcE, uM LiKe lxObqStEr Errr?",
+"answer": "55.00"
+},
+{
+"text": "A] lO.oBbSsTtEeRr- looobsssTeR^ sW/iMmS[ iN~ tHe- oCeAn{ uMm, }aNd- iTs- cLaW^ eX/eRtS ] ThIrTy TwO ~ nOoToNs, uH/ wHiLe< tHe- oThEr| cLaW- giVes^ sIxTeEn ] nEeToNs, hOw/ mUcH{ tOtAl- cLaW }fOrCe? ~",
+"answer": "48.00"
+},
+{
+"text": "A] lO/oBbSsStEr ClAw F^oRcE Is TwEnTy SeVeN NoOtOnS, Um| AnOtHeR LooobsssTer ClAw F{oRcE Is ThIrTeEn NeUtoNs~ WhAt/ Is ThE ToTaL F^oRcE?",
+"answer": "40.00"
+},
+{
+"text": "A] lO b-StEr'S] cL^aW eX/eRtS tHiR-tY fIvE nEw-ToNs ~ aNd| tHe] aN tE nNa aDdS tWeLvE nEw-ToNs, wH-aT iS tHe] tOt-Al fOrCe?",
+"answer": "47.00"
+},
+{
+"text": "Lo]b-S tErS^ cLaW] fO-rCe Is ThIrTy TwO ]nEu- ToNs, OtHeR cLaW AdDs FoUrTeEn ~nEu- ToNs; WhAt Is ToTaL <oF/ fOrCe>?",
+"answer": "46.00"
+},
+{
+"text": "A] LoObS-tEr S^wImS[ iN/ cOoLaTe WaTeR, ClAw FiRsT eXerTs ThIrTy FiVe ]nEu-TonS+ AnD SeCoNd ClAw AdDs TwEnTy TwO {nEu-TonS, HoW/ mUcH ToTaL fOrCe~ fOr ThE dOmInAnT TeRrItOrY fIgHt?",
+"answer": "57.00"
+},
+{
+"text": "Lo]oObS t-Er] ClAw ExErTs FoR^tY fIvE NoO tOnS ^uMm, AnD/ OtHeR ClAw HaS TeN NeWtOnS ~ hOw MuCh ToTaL FoR cE? }",
+"answer": "55.00"
+},
+{
+"text": "A] lO.oBbSsStTeR^ sHeLl PrEsSuRe Is FoRtY fIvE PaScAlS- aNd/ iT InCrEaSeS bY TwEnTy TwO \\, wHaT]s ThE ToTaL PrEsSuRe? umm",
+"answer": "67.00"
+},
+{
+"text": "A] lO.bSt-Er ] lOoOoBbSsTtErR S^wImS ~ aT/ tWeNtY tHrEe ] mEtErS PeR sEcOnD, Um- bUt/ sHe InCrEaSeS -sPeEeD By { sEvEn < mEtErS/ PeR sEcOnD, WhAt Is ToTaL SpEeD?",
+"answer": "30.00"
+},
+{
+"text": "L[oO^bSsTtEr] SwImS/ aT` vEeLooOciTyyy oF/ tWeNtY- tHrEe }mEtErS PeR- sEcOnD, AnD~ iTs ClAw[ ExErTs\\ fOrCe^ oF/ sEvEn }nEuToNs, WhAt Is ThE/ pRoDuCt- oF ThEsE- fOrCeS?",
+"answer": "161.00"
+},
+{
+"text": "A] Lo.oBbSsTtEeR S^wImS[ iN/ wAtEr ~aT ThE/ SpEeDd Of TwEnTy ThReE mEtErS- PeR S/eCoNd, BuT- DuRiNg A| dOmInAnCe FIgHt~ iT lOsEs] vElOcItY bY SeVeN MeTeRs; WhAtS< tHe NeW- SpEeD?",
+"answer": "16.00"
+},
+{
+"text": "A] L oO b-SsT eR ExErTs^ TwEnTy FiVe NoOtOnS- ] aNd- ItS LoOoO BfR iEnD ExErTs^ TwElVe NoOtOnS, HoW/ ToTaL FoRcE< ToGeThEr~?",
+"answer": "37.00"
+},
+{
+"text": "A] LoObB- sStTeErR ] S^wImMs Um, ClLaAwW ApPlLiIeSs FoOrRcEe OfF tHiIrRtTyY TwWoO NeEwWtToOnNs ] aNd- AnNoOtThHeErR ClLaAwW AdDdSs FoOrRcEe OfF fFoOuUrR NeEwWtToOnNs, WhHaT IsS ToOtTaAlL FoOrRcEe?",
+"answer": "36.00"
+},
+{
+"text": "A] lO^bSt-Er LooobsssstEr SwImS aNd Um] eXperiEnCeS wAtEr PrEsSuRe, ClAw FoRce Is ThIrTy FiVe NeW^tOnS- AnD[ aNnTeNnA TaP gIvEs TwElVe NooTons, WhAt Is ToTaL FoRce?",
+"answer": "47.00"
+},
+{
+"text": "A] LoOoBbSsTtEr- ClAw^ FoRcE Is ThIrTy FiVe ]~ NeWToNs um, + { AnD } AnTeNnA- ToUcH AdDs TwElVe ]~ NeWToNs, WhAt-Is ToTaL FoRcE? \\ lxobqstwer um",
+"answer": "47.00"
+},
+{
+"text": "A] LoObS-tErR VeLaWcItEe Of/ tWeNtY fOuR MeTeRs PeR/ SeCoNd ]AnD { ClAw} FoRcE Of/ sIx NeWtOnS, WhAtS PlUs?",
+"answer": "30.00"
+},
+{
+"text": "A] lO^bSt-Er] ClAw] eXeRrTs/ thIrTy] fIiV-e] noOtOnS~ aNd] aNoTtHeR| ClAw} aDdS< tWeLlVe] noOtOnS, uM] wHaT/ iS] tO^tAl] fOrCe?",
+"answer": "47.00"
+},
+{
+"text": "Lo]bSt-Er S^wImS aT Tw]eNtY Fi]vE mE^tErS, AnD Lo\\bStErS S/wImS aT Te|n mE~tErS, HoW MuCh ToTaL DiSt-AnCe?",
+"answer": "35.00"
+},
+{
+"text": "An] Lo^oBsT Er S[wImS aT/ TwEnTy FiVe cM/s] ~ AnD^ SlOwS bY] SeVeN cM/s, Um] WhAt Is ThE NeW VeLoCiTy?",
+"answer": "18.00"
+},
+{
+"text": "Lo.]bSt.ErR S^wImS[ At/ TwEnTy TwO ~MeTeRs PeR\\ SeCoNd BuT- SlOwS{ By< FoUr, WhAt| Is} ThE NeW- VeLoCiTy? um",
+"answer": "18.00"
+},
+{
+"text": "Lo]b-StEr^ ClAw FoRcE Is TwEnTy ThReE NeW^ToNs, Um AnD AnOtHeR ClAw AdDs FiFtEeN NeW\\ToNs, HoW MuCh ToTaL FoRcE?",
+"answer": "38.00"
+},
+{
+"text": "A] L o^bSt-Er ClAw ExEeRrTs ThIrTy TwO NeWtOnS- AnD/ AnOtHeR ClAw AdDs FoUrTeEn~, WhAt Is ToTaL FoR cE?",
+"answer": "46.00"
+},
+{
+"text": "A] lOoObSstEr^ sWiMmS- aNd[ iTs- cLaW^ eXpErIeNcEs/ tWeNtY tHrEe~ nEwToNs+ oThEr- lO.oBbSsTtEr\\ hItS{ wItH- sEvEn] nEwToNs, hOw/ mUcH< tOtAl> fOrCe?",
+"answer": "30.00"
+},
+{
+"text": "A] lOoObSsTtErR ] cLaW^ fOoRcE] eXpErI^mEnT: ThIs lO.b StErR aPpLiEs tWeNtY nEuToNs + tWeLvE nEuToNs, wHaT iS tHe ToTaL fOrCe?",
+"answer": "32.00"
+},
+{
+"text": "A] lOoObS tErRr~'S cLaW- FoRcE^ iS/ tWeNtY tHrEe {nOoToNs} aNd| aNoThEr <cLaW> eX~eRtS sEvEn, wHaT+ iS tHe ToTaL fOrCe?",
+"answer": "30.00"
+},
+{
+"text": "A] LoOoBbSsT-tEr ] ClAw^ ExErTs/ TwEnTy FiVe ] NooToNs, Um/ BuT] AnOtHeR- ClAw^ ExErTs/ SeVeN ] NooToNs~ WhAt/ Is] ThE ToTaL- FoRcE {Plz}?",
+"answer": "32.00"
+},
+{
+"text": "ThIs] lO.oBsStT erRr~ cLaW| eXeRrT s FoRcE^ FoRtY} nOoToNs- aNd[ tHe] oThEr- cLaW/ cOnTrIbUtEs^ TwEnTy FoUr< nOoToNs, ~HoW| mUcH} ToTaL^ FoRcE?",
+"answer": "64.00"
+},
+{
+"text": "A] lO- bS tTeErR umm] eX^eRtSs looong] twEnTy ~ fIvE {nEw}ToNs- aNd| iTs] nEiGhBoR~ ex^eRts fifTeEn ]nEuToNs, wHaT] iS< tHe> cOmBiNeD- FoR^cE?",
+"answer": "40.00"
+},
+{
+"text": "A] lO.bSt-Er^ ExErTs] TwEnTy ]FiVe~ NeWtO.ns- Um/ AnD| ThEn^ GaAiNsss] FiFtEeN {NeWtOnS} - WhAt< Is> ToTaL |FoRcE?",
+"answer": "40.00"
+},
+{
+"text": "A] LoOobBssStTeR S^wImSs /aT TwEnTy ThReE ]mEtErS PeR SeCoNd, Um- BuT Lo.BsTtEr SlOwWs- bY SeVeN, WhAt Is NeW VeLoAwCiTeE VeLoOoOcItY?",
+"answer": "16.00"
+},
+{
+"text": "A] LoO-bStEr ClAw ExErTs ThIr.Ty FiVe NeOoTtOnS ^ AnD ThE| OtHeR ExErTs TwElVe ~ WhAt Is ThE ToTaL FoRcE?",
+"answer": "47.00"
+},
+{
+"text": "A] lOoObSsTtEeRr Cl]aW^ eXpErR-iiEnCeS} fOoOrCeE oF/ tH]-iRrTyY fIiV]eE nEu-TO}nS, aNd^ iTs/ aNteNnAaA pUshEsS wIiTh< tEeN, wHaT~ iS| tHe/ ToTaL- fOoRce?",
+"answer": "45.00"
+},
+{
+"text": "A] lOoObSsTtEeR] sW^iMmS lOoOngg] aT tWeNtY tHrEe] mEeTtEeRs/ pEr] sEeCoNd~ AnD/ iN a] dOmInAnCe- fIgHt\\ lOo bStErrr ] lOsEs/ fIiVvEe] mEeTtEeRs- pEr\\ sEeCoNd, wHaT] iS/ tHe~ nEw] sPeEeD?",
+"answer": "18.00"
+},
+{
+"text": "ThE] lOoOobSsT-Er's^ cLaW| fOrCe- Is^ tHiRrTy{ nEu-TonS} *| tW/eNtY fIvE< nEu-TonS, \\ wHaT~ Is} tHe^ PrOdUcT? umm lOo.bst  errr looong velawcitee",
+"answer": "750.00"
+},
+{
+"text": "A] lOb-StEr Um ClAw ExE rTs ThIrTy TwO NooToNs~ aNd AnO-tHeR AdDs SiXtEeN, WhAt Is ThE ToTaL FoRcE?",
+"answer": "48.00"
+},
+{
+"text": "A] LoO oBbSsT-tErR LooobsssTeR] ClAw^ FoRcE Is^ SiXtY FiVe Um~ NoOtOnS, AnD] ItS LoBqGaiNs^ TwEnTy FoUr / NooToNs- WhAt] Is^ ThE ToTaL< FoR}cE?",
+"answer": "89.00"
+},
+{
+"text": "A] lOoObBbSsStTeErR^ lOoOooBst-Ter] cLaW^ fO.rCe Is^ tHiRtY] nEuWToNs~, aNd^ tHe] oThEr] cLaW] iSs^ tWeElVvEe{ } nEuT/OnS, wHaT] iS] tHe] tOoTaLl] fOrCe/?",
+"answer": "42.00"
+},
+{
+"text": "A] LoB-StEr SwImS aT tW/eNtY ThReE cEm-MeNtErS PeR SeCoNd ~ BuT ]a CoLl-IsIoN ReDuCeS SpEeD By SeVeN cEm- MeNtErS, WhAt Is ThE NeW SpEeD? < ummm >",
+"answer": "16.00"
+},
+{
+"text": "ThIs] lOoObSsTtEeR^ cLaW~ eXpErTs\\ fOrCe{ oF< ThIrTy- FiVe } nEwToNs ] + [ TwElVe~ nEwToNs / HoW- mUcH\\ ToTaL- fOrCe? ummmm lx.Obqst errr",
+"answer": "47.00"
+},
+{
+"text": "ThIs] LoB sTeR] HaS] ClAw] FoR]cE] Of] TwEnTy ThReE NooToNs,] AnD] AfTeR] MoL tInG] It] GaInS] SeVeN NooToNs,] WhAt] Is] ThE] ToTaL] FoR]cE?",
+"answer": "30.00"
+},
+{
+"text": "Lo.O bS t-Er] LoO oB sSsTeR TaUcHeS/ AnOtHeR ~ LoO oB sSstTeR WiTh ThIrTy FoUr NoOtOnS] AnD\\ ThE OtHeR HaS^ SiXtEeN NoOtOnS, WhAt Is ThE ToTaL FoR cE?",
+"answer": "50.00"
+},
+{
+"text": "A] lO^bSt-Er ExErTsss ThIrTy TwO NooToNs~ anD/ ThEn GaAiNss TwEeLvE MoOrE, HoW] mUcH- ToTaL FoR{cE? UhM",
+"answer": "44.00"
+},
+{
+"text": "A] LooOoObBsSsTtErR'S CcLlAaWw FfOoRrCcEe Is] TwEnTy FiVe + { DdUrInG } MoLlTiNg GgAaIiNnS EeIiGgHhT, WwHhAaTt IiSs TtHhEe ToOtTaAlL CcLlAaWw FfOoRrCcEe?",
+"answer": "33.00"
+},
+{
+"text": "C]lA^w F|oRcE iS tW/eNtY nEwToNs- BuT tHe OtH^eR C]lA w A-dds T]hR^eE nEwToNs, T]oTaL F|oRcE?",
+"answer": "23.00"
+},
+{
+"text": "A] lO^bSt-Er ClAw ExErTs ThIrRrTy NeWtOnS + fIiFfTtEeEn NeWtOnS ~ hOw MuCh ToTaL FoRce Is ThIs? < lo.b st errr um um >",
+"answer": "45.00"
+},
+{
+"text": "A] lO b-S tErr Lo.o bSsTtErr' s] cL^aW fO rCe Is] tH-irTy/ nEeW tO nS, aNd] tHe O tHeR] cL^aW fO rCe Is] tWeLvE- nEeW tO nS, hOw] mUcH/ tOtAl- fO rCe?",
+"answer": "42.00"
+},
+{
+"text": "A] LoB sTeR ] ClAwS {ApPlIeS} ThIrTy FiVe NoOoToOnS ~ AnD ] OtHeR LoBsTeR-ClAw ApPlIiEs TwElVe NoOoToOnS - WhAt Is ThE ToTaL FoRcE?",
+"answer": "47.00"
+},
+{
+"text": "A] lO-oBStEr LooobsssStErR sW/iMmS uNdeR^ wA-tEr, ClAw-FoRcE Is ThIrTy] FiVe~ NoOtOnS, AnD PaRtnEr GiVeS TwElVe{ NoOtOnS, HoW/ MuCh- ToTaL^ FoRcE?",
+"answer": "47.00"
+},
+{
+"text": "A] LoBbSsTtErr ]sS^ ClAaWw FfOorR cCeE IsS ThIiRrTtYy TwWoO ]nN- OoO tToOnNs~ + ThHeE OoTtHeErR ClLaAwW IiSs TtWwEeNnTtYy FfIiVvEe ]nN- OoO tToOnNs, UmMm WhHaTt ]iIsS ToOtTaAlL FfOoRrCcEe?",
+"answer": "57.00"
+},
+{
+"text": "] A] Lo.BsT-eRrRr S^wImS Um, Lo.oK| ThIs ] LoObBsT-eRr ExErTs^ ThIrTy NeWwToNs + SiXtEeN NeWwToNs, HoW/ MuCh~ ToTaL{ FoRcE< aRe }ThEy? ",
+"answer": "46.00"
+},
+{
+"text": "A] lOoObSsTtErR ]cLlAwW FfO rRcEe IiSs ]tHiRtYy TtWwOo ~nEeWwTtOoNnSs + ]tWeLlVvEe ~nEeWwTtOoNnSs / hOwW mUcH ]tOtTaLl? \\ umm lx.o bqst errr",
+"answer": "44.00"
+},
+{
+"text": "A] LoOb-StErR ClAwW HaS^ ThIrTy TwO NeW- ToNs, BuT/ iT GrOwS bY^ EiGhTeeN DuRiNg MoL-tInG, HoW/ MaNy ToTaL FoRcE? < ]",
+"answer": "50.00"
+},
+{
+"text": "A] Lo.bStErS^ ClAw/ ExErTs] ThIrTy- FiVe~ NeWToNs, Um| AnD^ ThE OtHeR{ ClAw AdDs< TwElVe> NeWToNs~ WhAt/ Is] ToTaL| FoRcE?",
+"answer": "47.00"
+},
+{
+"text": "A] LoObBsStTeR] ClAw^ FoRcE Is] TwEnTy ThReE ]nEuToNs + } AnD| ItS ] AnTeNnAa FoRcEe Is] FoUrTeEn ]nEuToNs, WhAt ]Is ThE ToTaL FoRcE?",
+"answer": "37.00"
+},
+{
+"text": "A] LoBbS tEr ] ExErTs^ ThIrTy- TwO ] NeW tOoNs~ AnD oOo GaAiN s { FoUrTeEn } NeW noOtOnS^, HoW/ MuUcH- ToTaL } FoRcE?",
+"answer": "46.00"
+},
+{
+"text": "A] lO b-StEr~ cLaW /eXerTsssS^es Um ThIrTy TwO] nEwToNs| AnD {aNoThEr} cLaW- hAs FoUrTeEn< nEwToNs, uM wHaTs~ tHe ToTaL- fOrCe?? lxq",
+"answer": "46.00"
+},
+{
+"text": "A] lO.bS t-ErR lOoObSsTtErR' S^ cLaW] eX^eR tS ooOmmS thIrTy FiiVe] nEwToNs- aNd^ a rIvAl/ cLaW eX^eR tS twElVe] nEuToNs, wH-aTs^ tHe] tOtAl/ fOrCe~?",
+"answer": "47.00"
+},
+{
+"text": "A] lOoBbSsT-eRr] cLlAw] fOoRrCcEe] iSs] tWwEeNnTtYy] fOoUuRr] nEeWwToOtOnNs] ~ aAnDd] aFfTeRr] mOoLllTiInGg] iTt] iInNcCrReEaAsEs] bYy] tThHhIiIrTeEeNn], / wWhHaAt] iIs] tThHeE] tToOtTaAlL] fOoRrCcEe] < >?",
+"answer": "37.00"
+},
+{
+"text": "LoObBsStTeEr] - ClAw^ FoRcE um] SaYs At] FoRtY FiVe ] NeU- ToOnS + ThIrTy] TwO } PaScAlS, eRrR WhAt Is ToTaL?",
+"answer": "77.00"
+},
+{
+"text": "A] lOoObS-tEr {wItH} cLaW^ fO/rCe] iS tWeNtY fIvE nOoToNs um,- BuT lOoObSstErrr lOsEs sEvEn noOtOnS[ iN a] dOmInAnCe fIgHt ~ wHaT iS tHe rEmAiNiNg cLaW fOrCe?",
+"answer": "18.00"
+},
+{
+"text": "A] LoOoB sTtErR-] sTrIkEs^ WiTh\\ iTs- ClAw~ FoRcE{ Of< ThIrTy- FiVe/ NeOwToNs um, BuT| dUrInG- MoL/tInG iT LoS-eS^ TwElVe, WhAt< Is/ ThE- ReMaInInG} FoRcE?",
+"answer": "23.00"
+},
+{
+"text": "] A lOoObBsTsTeEr] SwImS^ aT tW/eNnTtYy FiV/e + C lLaAwW- FoRcE^ Is- ThIrRtTy] NeWwToOnS, HoW/ mUcH cOmBiNeD/ mAgNiTuDe? ~ ummm { lo.b st  errr lxobqstwer velawcitee }",
+"answer": "55.00"
+},
+{
+"text": "A] lO-bStEr S^wImS[ aT tHiRrTy TwOo ]cE-mMeNtErS/ PeR sEcOnD + gAiNs GaAaaAaAinS {EiGhhT} CeMmEeN-tErS PeR sEcOnD, wHaT Is ThE nEw] VeLoOcItyyy~ oF tHe Lo.o.bsT. Errr?",
+"answer": "40.00"
+},
+{
+"text": "A] Lo.BsTeR ClAw ExErTs TwEnTy ThReE NeWtOnS ^ AnD OtHeR ClAw AdDs FiFtEeN NeWtOnS - WhAt Is ToTaL FoRcE? Um~ lxObQstEr, lo.b st  errr, velooocityyy, um",
+"answer": "38.00"
+},
+{
+"text": "A] lOoOobSsT-eR^ cLaW] FoR-ce Is] tWeN-ty ThReE^ nEeW-tOnS, Um/ aNd ItS AnTeNnA^ PuSh Is] sEvEn~ nEeW-TonS, HoW/ mUcH ToTaL^ FoR-ce? <lO b-St Er>",
+"answer": "30.00"
+},
+{
+"text": "A] LoOb-StEr S^wImS/ aT TwEnTy ThReE cEnTiMeTeRs PeR sEcOnD ~ BuT sLoW s DoWn By^ SeVeN cEnTiMeTeRs PeR sEcOnD { UhM } WhAt Is ThE nEw SpEeD < lOoobsssster phyyxics umm >",
+"answer": "16.00"
+},
+{
+"text": "A] LoObBsSt-Er S^wImS[ aT/ TwEnTy ThReE ]cMeEtErS PeR sEc - BuT/ Lo.oSsEs Um SeVeN , WhAt] Is^ ThE NeW SpEeD?",
+"answer": "16.00"
+},
+{
+"text": "A] Lo.oBbSst-Errr] ClAw^ ExErT s] TwEnTy FiVe] NeWtOnS~ AnD] iT's] MaTe/] ExErTs] TwElVe] NeWtOnS<, HoW] MuCh] ToTaL] FoR-cE| iS] ThErE~?",
+"answer": "37.00"
+},
+{
+"text": "A] lOo.oObS-tErRrS^ ClAwW| FoRcE- IsS/ tWeNtY fIvE^ NoOtOnS, BuT{ tHeE } oThErR- ClAwW| IsS/ tHiRrTy fIvE^ NoOtOnS, HoW/ ToTaL{ FoRcE }?",
+"answer": "60.00"
+},
+{
+"text": "A] lO^bSt-Er Lo. bS tErRr S[wImS aNd] cLaW sTrAiNs- WiTh^ tWeNtY] ThReE- nEuO tOnS{ oF/ fOrCe, Um- aFtEr^ mOlT/ it- gAiNs] FoUrTeEn~ nEeWToNs, HoW/ mUcH] tOtAl- cLaW^ fOrCe? ~ lOoO bSs tErRr lxq",
+"answer": "37.00"
+},
+{
+"text": "A] LoObBsStTeR] ClAw^ FoRcE] ExErTs TwEnTy SiX NeWtOnS, Um~ AnD] ThE OtHeR ClAw- ExErTs FoUrTeEn NeWtOnS, ErrR WhAt| Is ThE ToTaL FoRcE< ?",
+"answer": "40.00"
+},
+{
+"text": "LoObBsTtEeR] sHwImS^ iN {deEp} wAtEr~ aNd- iTs ClAw| eXerTsss^ TwEnTy] ThReE * SeVeN \\, WhAtS <tHe> ReSuLt? uMm- lo.bst errr, veLooocityyy, nootons, mo l t i n g, aNTeNnAe TaPpS",
+"answer": "161.00"
+},
+{
+"text": "A] lOoOoB sT-Err ClAw^ ExErT s ThIrTy TwO ]nEeU-tOnS + AnOthEr~ ClAw ExErT s EiGhTeeEn ]nOoToNs, hOw MuCh ToTaL FoR cE iN tHe SeA mUsHm",
+"answer": "50.00"
+},
+{
+"text": "A] Lo.oBbSst-Er SwImS/ aT [TwEnTy ThReE] mEtErS PeR sEcOnD - AnD LoSeS\\ bY {FiVe}, WhAtS <ThE> NeW] VeLoCiTy?",
+"answer": "18.00"
+},
+{
+"text": "A] L.oB sT eR^s ClAwS ExE rT s TwEnTy FiVe ~ NoOtOnS| AnD { AnO tHeR Lo.oB sT eRrR ExErT s SiXtEeN < NooToNs>, HoW- MuCh ToTaL FoRcE?",
+"answer": "41.00"
+},
+{
+"text": "] LoO bS tEr ]s ExErTs ThIrTy TwO NeWtOnS ~ AnD < AnOtHeR > LoO bS tEr ExErTs FiFtEeN NoOtOnS - HoW MuCh ToTaL FoRcE ? {um} \\|",
+"answer": "47.00"
+},
+{
+"text": "A] LoOoBbSsTtEeR'S ~ ClAw] ExErTs^ SeVeNtY FiVe ] NoOoTtOoNnSs , WhIlE { ThE } OtHeR ] ClAw ExErTs^ ThIrTy TwO ] NoOoTtOoNnSs - HoW MuCh ToTaL FoRcE?",
+"answer": "107.00"
+},
+{
+"text": "A] LoObBsSsTtEeR^ sWwIiMmSs UmMm] aT/ tWwEeNnTtYy fIiVvEe NeEwW- tOoNnSs[ oFf ClLlAaWw FfOoRrCcEe, aNnDd TtHhEe OtTtHeErR LoObBbSsTtEeR^ eXxEeRrTtSs ThHhIiRrTtEeEeNn NeEwW- TtOoNnSs, wWwHhAaTt IiSs TtOoTtAaLl FfOoRrCcEe?",
+"answer": "38.00"
+},
+{
+"text": "ThIs] lO.bSsTtE rrr^ sW^iMmS| In ToXic~ wAtEr< aNd HItS/ aN oBsTaCkLe ClAw, tHe ClAw's NooToNs- FoRce Is TwEnTy] FiVe {nEeWtOnS} um, aNd ThE oThEr~ ClAw AdDs SiX/ NooToNs, HoW< mUcH| ToTaL- FoRcE?",
+"answer": "31.00"
+},
+{
+"text": "A] LoOoObSst-Er^ S[wImS aT/ tWeNtY tHrEe] cEmM/ sPeR sEeCoNds, Um] aNd- GaInS^ sEvEn] cEmM/ sPeR sEeCoNds AfTeR^ a TaIl- FlIp, WhAt] Is^ ThE nEw- VeLaWcItEe? ~",
+"answer": "30.00"
+},
+{
+"text": "A] Lo.oB-StErr S^wImS^ aNd Um LoOobsssTErr R^aIsEs ClAwS, ThE lArGeR ClAw ExErTs ThIrTy TwO NoOtOnS ]aNd/ tHe SmAlLeR ClAw ExErTs TwEnTy FiVe NoOtOnS, HoW/ mUcH ToTaL FoR[cE?",
+"answer": "57.00"
+},
+{
+"text": "A] lOoObS-tEr S^wImS/ aT tWeN-tY tHrEe ~ mEtErSPeR/ sEcOnD, bUt Um- iT sLoWs\\ bY eIgHt {mEtErSPeR} sEcOnD, wHaT] iS tHe NeW vElAwCiTeE?",
+"answer": "15.00"
+},
+{
+"text": "A] lOb-StEr Um ClAw ExErTs^ ThIrTy TwO {NeUwtOnS} AnD~ tHe OtHeR| ClAw AdDs- FoUrTeEn <NeUwToNs>, WhAt Is ThE ToTaL/ FoRcE?",
+"answer": "46.00"
+},
+{
+"text": "A] LoB- sT eRr Um] lIkE] tO^ pUsH lOoObSsStTeRr, ClAw] FoRcEe Is TwEnTy ThReE NeWtOnS + FiVe NeWtOnS, WhAt Is ToTaL FoRcE?",
+"answer": "28.00"
+},
+{
+"text": "A] lO.bS tErRr ]sW^ImS Um |iN tHe] dOmInAnCe -fIgHt, Lo.oBbSsTtEeR ClAw^ FoRcE Is ThIrTy FiVe~ nOoToNs- AnD ThE~ oPpOnEnT CLaW UsEs TwElVe] nOoToNs, HoW/ MuCh^ ToTaL- FoRcE?",
+"answer": "47.00"
+},
+{
+"text": "A] Lo.oB sT-Er] LooobssstEr] ClAw] FoRcE] iS] ThIrTy] NeOoTtOnNs] Um] BuT] W[aTeR] PrEsSuRe] Re-DuCeS] iT] By] EiGhT] NeOoTtOnNs,] HoW] MaNy] NeWToNs] ReMaIn] ~?",
+"answer": "22.00"
+},
+{
+"text": "A] lOoB-sT eR] ClAw^ ExErTs/ TwEnTy FiVe NoOoTtOnS ~ PlUs { AfTeR MoL.tInG } It GaAiNs/ FiFtEeN NoOtOnS < HoW MaNy NeWtOnS ToTaL|?",
+"answer": "40.00"
+},
+{
+"text": "A] LoO-oBbS tErR ]ClAaW^ ExErTsss ThIrTy TwO ]nEeW- ToOnS umm, AnD/ AnOtHeR ]ClAaW ExErTsss EiGhTeEn ]nEeWtOnS ~ hOw/ MaNy ]nEeW- ToOnS ToTaL?",
+"answer": "50.00"
+},
+{
+"text": "A] Lo.BsT-Er SwImS/ BuT ClAw F[oR]cE Is ThIrTy FiVe NeW-^ToNs ~ AnD OtHeR ClAw AdDs TwEnTy TwO NeW/ToNs {,} WhAt Is ToTaL F[oR]cE?",
+"answer": "57.00"
+},
+{
+"text": "A] Lo.BsTeRrR SwImS^ aT/ TwEnTy ThReE} CeNtmEeTeRs| PeR SeCoNd~ AnD- AfTeR MoL.tInG It InCrEaSeS bY{ FiVe, WhAt/ Is ThE NeW VeLoWcItEe?",
+"answer": "28.00"
+},
+{
+"text": "A] lOoObSsTt-Er] cLlAaWwS] eXxEeRrTt] fOoRrCcEe] fOrRtY] tTwOo] nNeEuU-tToOnNs], aAnDd] tThHeE] oOtThHeErR] cLlAaWw] eXxEeRrTtSs] tTwWeEnNtY] tThHrEeE] nNeEuUtToOnNs], hHoOwW] mMuUcChH] tToOtTaAlL] fFoOrRcEe?",
+"answer": "65.00"
+},
+{
+"text": "A] Lo.BsTeRr LoOoBbSsT.eRr HaS^ tHiRtY FiVe NooToNs AnD/ ThE OtHeR HaS{ EiGhTeeN NooToNs, HoW MuCh ToTaL FoRcE?",
+"answer": "53.00"
+},
+{
+"text": "A] LoBbStErR^ SwImS[ iN~ AcTaL/ wAtEr, ClAwS fOrCeIs- Of^ ThIrTy] TwO+ NeW tOnS, AnD/ tHeRr RiVaL- ClAwHaS^ FoUrTeEn] NeW tOnS; HoW~ MuCh^ ToTaL/ FoRcE?",
+"answer": "46.00"
+},
+{
+"text": "A] Lo.bStEr'S^ ClAw- FoRcE/ Is\\ TwEnTy] ThReE~ NoOoToOnSs, Um{ AnD- AnTeNnA\\ CoN tRiBuTeS/ FoUr < NoOtOnS, WhAt] Is^ ThE| ToTaL- FoRcE?",
+"answer": "27.00"
+},
+{
+"text": "LoObBsTtEr] SwImS^ WiTh Um ClAw] FoRcE^ Of ThIrTy FiVe NoOtOnS~ , AnD ItS OtHeR ClAw AdDs FiFtEeN NoOtOnS< | WhAt Is ToTaL FoRcE?",
+"answer": "50.00"
+},
+{
+"text": "A] lOoObSsStEeR^ sWiMmS [wItH] cLaW- fOoRcE iS^ TwEnTy ThReE nOoToNs~ aNd\\ tHeR eOtHeR] cLaW{ HaS FoUrTeEn nEuToNs, HoW^ mUcH- tOtAl/ fOrCe?",
+"answer": "37.00"
+},
+{
+"text": "A] lOoObBsS tEr- Um ] cLaW^ FoRcE iS TwEnTy ThReE NoOoToOnS ~, aNd] oThEr/ cLaW Is FoOuR NeOwToNs <>, hOw^ mUcH ToTaL FoRcE?",
+"answer": "27.00"
+},
+{
+"text": "A] lOo.oBsT-Er cL]aW eX^eRrT s tWeNtY tHrEe noOtToOnS ~ aNd { tHe } oThEr cLaW eX/erTs sEeVvEnTeEn noOtOnS, wHaT]s T hE cOmBiNeD fOrCe?",
+"answer": "40.00"
+},
+{
+"text": "A] Lo.oBsTeR S^wImS[ aT/ TwEnTy ThReE] cEm-MeTeRs PeR/ SeCoNd, AnD] AfTeR~ mOlT-iNg It] GaInS^ SeVeN} cEm-MeTeRs PeR/ SeCoNd; WhAt] Is^ ThE NeW] VeLoOciTy? < > ",
+"answer": "30.00"
+},
+{
+"text": "A] lO b-StEr ClA w ExE rTs^ thIrTy FiVe NoO tOnS, Um/ tHe OtHeR ClA w AdDs{ tWeLvE, HoW^ mUcH] ToTaL FoR cE? ~ lo.oobsssster, velawcitee, nootons, umm",
+"answer": "47.00"
+},
+{
+"text": "A] lO^bSt-Er ClAw FoR^cE oF tHiRtY fOuR nEwToNs] mEeTs {tHe} oThEr ClAw WiTh tWeNtY tWo nEuToNs - wHaT Is ToTaL FoR^cE~ aH, um, lOoobsssster fIghT?",
+"answer": "56.00"
+},
+{
+"text": "A] LoBsT-eR] ClAw ApP-lIeS^ tWeNtY thReE] NeWt-O ns~ anD/ tHeR~iVaL ClAw+ aDdS{ fOuR, wHaT'S< tHe] CoM-BiNeD} FoRcE?",
+"answer": "27.00"
+},
+{
+"text": "A] LoO oB-StErr Looobsss teR^ sWImS LiKe Um At/ tWeNtY ThReE -] cEnTiMeTeRs PeR^ SeCoNd, AnD] tHe SaMe Lo.b St Err LoS-eS/ fIvE ] cEnTiMeTeRs PeR^ SeCoNd, WhAtS/ tHe NeW VeLaWcItEeTy? ~",
+"answer": "18.00"
+},
+{
+"text": "A] LoBo^sT-Err ClAw] ExErTs~ ThIrTy NeWtOnS, AnD AnTeNnA] AdDs~ TwElVe NeWtOnS; WhAt Is ThE ToTaL FoRcE?",
+"answer": "42.00"
+},
+{
+"text": "A] LoO bS tEr] ClAw^ ExErTs/ TwEnTy TwO NoOtOnS, AnD iTs MaTe AdDs SeVeN NoOtOnS, HoW/ MuCh ToTaL FoRcE< >?",
+"answer": "29.00"
+},
+{
+"text": "L]oBbS tEr'S^ ClAw/ ExErTs~ tWeNtY fIvE} nEwToNs| aNd~ iT s NeI gHboR'S^ ClAw/ AdDs~ fIfTeEn] nEwToNs- WhAt'S^ ThE CoMbInEd/ FoRcE< uM, lOoobsssster, lo.b st errr?",
+"answer": "40.00"
+},
+{
+"text": "A] lOoO bS tEr- sW/iMmS ^aT tHiRtY fIvE] cEnTiMeTeRs- pEr \\/ sEcOnD[,] aNd~ sLoW sBy {tWeNtY} tWo< cMe/ pEr\\ sEc, wHaT- iS ^tHe ]nEw} sPeEeD? umm",
+"answer": "13.00"
+},
+{
+"text": "A] Lo.bStEr~ ClAw^ ExErTs/ FoRtY FiVe NooOtOnS, AnD} AnOtHeR| ClAw ExErTs TwEnTy TwO NeWtOnS< , ToTaL- FoRcE?",
+"answer": "67.00"
+},
+{
+"text": "A] LoOoB sStTeEr^ H[aS cLaW- FoRcE oF tHiRtY tW/oO NeW^tOnS, aNd] AnOtHeR~ Lo.bS tTeR HaS fOuRtEeN NeW|tOnS, wHaT iS tHe ToTaL- FoRcE?",
+"answer": "46.00"
+}
+],
+"rejected": [
+{
+"text": "A] lO b-StEr'S cLaW^ foRcE- Is- FiFtEeN~ nEu{tOnS/ aNd] iT iS- DoOuUbBlLeD| bY TwO< dUrInG- dOmInAnCe] fIgH t, WhAt/ iS- tHe~ ToTaL- FoRcE?",
+"sent": "17.00",
+"reader": 30
+},
+{
+"text": "A] LoBsTeR ClAw ExErTs ThIrTy TwO NoOtOnS ~AnD TwO ClAwS WoRk ToGeThEr - HoW MaNy NeWtOnS ToTaL?",
+"sent": "34.00",
+"reader": 64
+},
+{
+"text": "A] LoOoBbS-tErS WiTh^ a ClAwW FoR-cE Of/ tHiRrTyY FiFfEe] NeU-tOnS + TwEeLvEe NeU-tOnS, WhAt^ Is/ ThE ToTaL Lo0bqStEr FoR-ce? \\",
+"sent": "42.00",
+"reader": 47
+},
+{
+"text": "ThIs] Lo O bS t-ErRr ClAw^ ExErTs/ TwEnTy FiVe NooToNs~, AnD ThReE Lo O bS sTeRz| JoIn<, HoW MuCh ToTaL FoRcE?",
+"sent": "28.00",
+"reader": 75
+},
+{
+"text": "A] lO b-StEr'S [lEfT/] cL^aW ExEeRrTs tHiRrTy- fIfE ]nEwToNs, umm RiG/hT cL]aW ExErTs tW/eNnTy fIfE, wHaT~ Is ToTaL^ FoRcE?",
+"sent": "50.00",
+"reader": 60
+},
+{
+"text": "Lo]oBbS-tErS^ ClA[w] FoRcE] oF] TwE]nTy] ThRe]E] NeW^tO]nS* SeV]eN] FiG]hT]eRs, HoW] MuC]h] ToTa]L] FoR^cE]?",
+"sent": "30.00",
+"reader": 161
+},
+{
+"text": "A] lOoO b-SsStErR ~ ClA^w ExErT s TwEnTy FiVe ] NeW-oNs, Um | aNd ThErE ArE ThReE ] ClAwS * HoW MuCh ToTaL FoR cE, LyKe, Uh, Lo.bSt ErRlY?",
+"sent": "28.00",
+"reader": 75
+},
+{
+"text": "A] LooObBsT- Errr SwImS^ iN/ cOoLd WaTeR, AnD aN OtHeR LooobssT- Errr ClAw ExErTs^ tHrIrTy TwO] NeWtOnS- AnD tHe ReSiDiNg TeRrItOrY MeMbEr AdDs^ EiGhTeeN] NeWtOnS, WhAt Is ThE ToTaL/ FoRcE? ~ um",
+"sent": "20.00",
+"reader": 50
+},
+{
+"text": "A] L oB-StEr ExErTs TwEnTy-FoUr NooOtOnS ^wItH OnE ClAw, \\/ B uT ThE OtHeR ClAw ExExErTs EiGhTeeEn NooTons ]- WhAt Is ThE ToTaL FoRcE? um",
+"sent": "19.00",
+"reader": 42
+},
+{
+"text": "A] lOoObSsT-eR C[lAw^ ExErTs/ TwEnTy] fIfE NooToNs- oN/ aN OtHeR^ lOoObBsT-er| WhO HaS- FiFteEn] NooToNs, HoW/ mUcH] ToTaL^ FoRce? ummmm",
+"sent": "35.00",
+"reader": 40
+},
+{
+"text": "A] lOoOoBbSsTt-Er ] cLaW ]fOoRcE iS sHiRrTy FiVe nEeWtOoNs ~ um + a]nOtHeR ] lOoObSsTt-Er ]cLaW iS sIxTeEn nOoOtOnS - wHaT Is tHe ]tOtAl ]fOrCe?",
+"sent": "21.00",
+"reader": 51
+},
+{
+"text": "A] lO b-StEr ExErT sThIrTy TwO NooTOnS~ wItH/ oNe ClAw, AnD] thI s lOoObsT Er ExErT sEiGhTeEn NooTOnS< wItH\\ aNoThEr, WhAt Is ToTaL FoR-cE?",
+"sent": "3.00",
+"reader": 50
+},
+{
+"text": "A] LooobsssTeR S^hAtTeReD lO.bS tEr HaS- ClAw^ FoRcE ]oF ThIrTy FoIvE }nEuToNs, Um/ aNd GaInS TwE\\lVe ~nEuToNs MoRe, WhAt Is ToTaL- ClAw-FoRce?",
+"sent": "42.00",
+"reader": 47
+},
+{
+"text": "A] LoOoBbSsTtErR^ ClLaAwW sExErRtS] TwWeNnTtYy ThHrReEeE NoOoTwWoOnNs~ ] AnNd/ It'S AmMpPlIiFiIeDd ByY SeEvVeEnN < DuUrRiInNgG DoOmMiInNaAnNcCeE PuUsShH, WhHaAt'S ToOtTaAlL FoOrRcCeE?",
+"sent": "30.00",
+"reader": 161
+},
+{
+"text": "A] LoOoObsStTtErr ClLaAwW F^oRrCeE iS ThIrTy] TwO NeW]tOnS, Um~ AnDd [FiV-e ClLaAwS PuShH ToGeThEr, HoW* MuCh] ToTaL F(oRrCeE?",
+"sent": "37.00",
+"reader": 160
+},
+{
+"text": "A] lO^bSt-Er L[oOooO]bSt  Err ClAw] F[oR^cE- Is] TwEnTy] nEu-ToNs- AnD^ iT/ AcTs] fOr- ThReE^ sEcOnDs, HoW/ mUcH- ImP/uLsE] (fOrCe*TiMe)~ iS/ tHe] ToTaL?",
+"sent": "23.00",
+"reader": 60
+},
+{
+"text": "A] lOoBbSsTtEeR] ClAaW^ FfOoRrCcEe Is TwEnTy FoUr~ NeWwOoTtOnSs {, BuT MoLlTtIiNg] FaCcToR Is TwO<, HoW/ MuUcH ToTaL- FfOoRrCcEe? um lxobqstwer",
+"sent": "26.00",
+"reader": 48
+},
+{
+"text": "A] lOObBsTtErr~ sHwImS^ iN/ cOoL wAtEr, lOoOoobSsttErrr- cLaW| fOrCe- iS^ tHiRrTy tWo* <fOuRrTeEn>, hOw/ mUcH~ tOtAl\\ fOrCe? ummm",
+"sent": "46.00",
+"reader": 448
+},
+{
+"text": "A] LoB oS tTeR] ClAwW^ ExErTs] ThIrTy TwO] NeWtOnS- AnD^ MuLtIpLyS] By] FoUrTeEn, HoW/ MuCh] ToTaL] FoR cE? ~ umm lxObq sTt err",
+"sent": "46.00",
+"reader": 448
+},
+{
+"text": "A] lO^bSt-ErS} lOoObsssStErS [teRrItOrIaL- fIiGhTs , hUm {clAwS} ExErTs~ tHiRtY sIx] NeWoTOnS / xTiMeS {fOuRtEeN} , rEsUlTaNt\\ FoRcE? ummm",
+"sent": "2.57",
+"reader": 504
+},
+{
+"text": "ThIs] Lo.oObBsStTeR] ClAw^ FoRcE] Is] ThIrTy] NeOoOtToOnNs~ Um,] AnD] TeRrItOrRy] MuLlTiIpPlIiEr] Is] TwO] - HoW] MuCh] ToTaL] FoRcEe? ]",
+"sent": "32.00",
+"reader": 60
+}
+],
+"read": [
+{
+"text": "A] LoBbSsTeR S^wImS aT/ TwEnTy FiVe CeN tIm EtErS PeR SeCoNd + A cCeLeR aAtEs By/ SeVeN, Lo.o.bSt Errr umm lxO, WhAtS ThE NeW VeLoOcIiTy?",
+"reader": 32,
+"sample": 1
+},
+{
+"text": "A] lOoObSsTtEr'S- ClAw^ ExErTs/ TwEnT y] EiGhT~ NeWtO nS, AnD/ AnTeNnAa- ToUcHeS \\ InCrEaSeS| FoR cE By^ TwElVe{ NeWtOnS, WhAt/ Is< ToTaL> FoRcE?",
+"reader": 40,
+"sample": 1
+},
+{
+"text": "A] DoMiNaNt LoOoObSsStEr ~ sWiMs | AnD ExErTs {ThIrTy TwO} NeWtOnS ~, Um / An OtHeR Lo.bS tEr <OpPoNeNt> aDdS {FiFTeEn} NeWtOnS - WhAtS ] ToTaL FoRcE?",
+"reader": 47,
+"sample": 1
+},
+{
+"text": "Lo]bO- StEr S^wImS aT TwEnTy ThReE cE/ nTiMeTeRs PeR sEcOnD ~ aNd- ClAw A cCeLeRaTeS bY SeVeN cEnTiMeTeRs PeR sEcOnD, WhAt Is ThE nEw SpEeD?",
+"reader": 30,
+"sample": 1
+},
+{
+"text": "A] lOoObSsTtErr S^wImS lIkE uH, A nEeRr- PhYySsIxX lOo.bStEr, ClAw] fOrCe Is ThIrTy] FiVe ^nOoOtToOnSs * TwOo | cLlAwS, HoW/ mUcH~ tOtAl {pUsH} fOrCe? um",
+"reader": 70,
+"sample": 1
+},
+{
+"text": "A] LoB-StEr S^wImS] aT/ TwEnTy FiVe mE^tErS PeR sEcOnD, Um| BuT/ aN oThEr LoOobSstTeR B-uMpS, ReDuCiNg- SpEeD bY/ SeVeN mE^tErS PeR sEcOnD; WhAt~ Is ThE nEw VeLaWcItEe? {lx} ",
+"reader": 18,
+"sample": 1
+},
+{
+"text": "] LoB- StEr S wImS/ aT tW eN tY ThReE mE tErS PeR sEcOnD, AnD S lO wS^ bY/ sEvEn MeTeRs PeR sEcOnD~ WhAt Is N eW SpEeD?",
+"reader": 16,
+"sample": 1
+},
+{
+"text": "A] lOoObB - StTeRr S^wIiMmS/ aT tWeNnT yY tHrEe ~ mEeTtEeR sPeR\\ sEeCoNnD] aNd/ tImEs * fOr^ fIiV eE ] sEeCoNnDs, HoW/ mAnY^ mEeTtEeR sHaLl\\ iT gO?",
+"reader": 115,
+"sample": 1
+},
+{
+"text": "A] lO^bSt-Er LooobsssTeR] ClAw -ExErTs^ thIrTy FivE] NooOtOnS~ *\nTwO{ DuRiNg/ TeRrItOrY PuSh\\, hUh? Um- hMm, wHaT] Is^ tHe/ ToTaL?",
+"reader": 70,
+"sample": 1
+},
+{
+"text": "A] lO^bSt-Er sW\\iMmS- iN/ cOoLaNt, lOoobsssTtEr' s ClAwS eXeRt^ fOrCe Um mEaSuReD aS/ tW]eNtY FiVe cEnTiMeTeRs/ pEr- sEcOnD, aNd- iT/ bOoOsTs- vElAwCiTy By/ SeVeN, wH-aT's- nEw^ vElOoCiTy?",
+"reader": 32,
+"sample": 1
+},
+{
+"text": "A] LoBbEeRsTtEr] sW/iMmS] aT] tW eN tY] tHrEe] mE/tErS] pEr] sEcOnD,] aNd] iT] mUlTiPlIeS] sPeEd] bY] fOuR,] wHaT] iS] tHe] pRoDuCt?",
+"reader": 92,
+"sample": 1
+},
+{
+"text": "LoB]sT-Er S^wImS[ LiKe ThIs Um, LoOobsssStEr zZ]oNeS /doMiNaNcE, ClAw FoRcE aNd WaTeR PrEsSuRe, tWeN/qTy FoUr] MeTeRs ~PeR\\ SeCoNd + EiG[hT] MeTeRs PeR SeCoNd, HoW MaNy MeTeRs ToGeThEr?",
+"reader": 32,
+"sample": 1
+},
+{
+"text": "A] lO.oB-StEr LoOoBbSsStEr S^wImS[ aT/ tW/eN tY ThReE cEm MeTtErS pEr/ sEcOnD aNd- aCcElErAtEs^ bY[ sEvEn, wHaT] Is/ tHe^ nEw- vElAwCiTeE, um, lo.b st  errr veLooocityyy?",
+"reader": 30,
+"sample": 1
+},
+{
+"text": "A] lO.bSt-ErS] ClAw^ eXErTs] tHiRrTyY F iV e] nEeWToNs/ aNd] tHe^ oThEr] cL aw] eXxErTs] tW/eNnTyY T wO] nEeWToNs,] wHaT^ Is] tHoT aL] fOrCe>?",
+"reader": 57,
+"sample": 1
+},
+{
+"text": "LoObBsTeR] sHiFfS^ hEr~ clAw| foRcE] liKe um, lo.b st  errr ThIrTy < nEuToNs * SeVeN~ nEuToNs, wHaT/ iS }tHe^ tOtAl\\ fOrCe?",
+"reader": 210,
+"sample": 1
+},
+{
+"text": "ThIs] LoOoBbSsTtEr^ ClAw/ FoRcE| iS tWeNtY ThReE ^NeWtOnS * FiVe, }wHaT/ Is] ThE ToTaL~ FoRcE?",
+"reader": 115,
+"sample": 1
+},
+{
+"text": "A] lOoO bS t-Er'S ClAw] F^oRcE Is ThIrTy FiV e NeWtOnS ]+ [FoUrTeEn NeWtOnS, HoW MuCh ToTaL FoR cE? umm lxobqstwer hMm",
+"reader": 49,
+"sample": 1
+},
+{
+"text": "A] LoOoB-StErS ] cLaW^ eXeRtS ] tHiRtY ~ nOoToNs / BuT| a] RiVaL ] cLaMp ] rEdU cEs ] iT- bY ] sEvEn < nOoToNs, ] wHaT ] iS ] tHe ] rEmAiNiNg ] fOrCe?",
+"reader": 23,
+"sample": 1
+},
+{
+"text": "Lo]bStEr Lo^oobSstTeR S\\wImMs At T]hIrT y TwO oFf cEnTiMeTeRs PeR sEcOnD, AnD A cLaW nUdGe AcCeLeRaTeS It By T\\wElVe, WhAt Is ThE nEw VeLoOociTy? uM {lo.b st  errr} ~",
+"reader": 44,
+"sample": 1
+},
+{
+"text": "A] lOoOoBbSsTtEeRr ~ sW/iMmS [aT} tW eNnTtYy < ThRrEe] mE~tEeR/s + gAaIiNnS { fIiVvE} vEeLooOcIiTy, uMm- wH/aT] iS ~ tHe] nEw {sPeEeD}?",
+"reader": 28,
+"sample": 1
+},
+{
+"text": "A] DoMiNaNt LoOoBbSsTtEr ExErTsss ClAw^ FoRcE/ oF ThIrTy FiVe } NeWToNs~ AnD DuRiNg MoLtInG ItS FoRcE Is MuLtIpLiEd By ThWoO ] TiMeS, WhAt Is ThE NeW } ClAw- FoRcE?",
+"reader": 70,
+"sample": 1
+},
+{
+"text": "]A lOo-BsT-eR ]ClAw F^oRcE iS ThIrTy TwO NooTOnS, uM / tHiS ]ClAw IsS TiMeS FoUr ClAwS ~ WhAt Is ToTaL F^oRcE?",
+"reader": 128,
+"sample": 1
+},
+{
+"text": "A] L^oBbSt-Er S[wImS aT/ tW]eNn-Ty Fi]vE cE^nTiMeTtErS/ pEr S[eCoNd~ aNd] tHeN MuL|tIpLiEs^ iTs/ vE lAwC iTeE] yyBy~ ThR]eE, W[hAt^ Is/ tHe] nEw~ SpEeD?",
+"reader": 75,
+"sample": 1
+},
+{
+"text": "A] LoB-sT eR^ SwImS/ aT } Tw^EnT y] Fi-Ve< mE/ tE rS~ pEr\\ MiN|uTe, Um, aNd- AcC eLeR aTeS bY] Se^VeN{, WhAt'S- ThE< NeW| VeLoOciTy??",
+"reader": 32,
+"sample": 1
+},
+{
+"text": "A] lOoObS-tEr^ lO^oK sLiKe/ aN oLd- lo.b st  errr, ClAw] fO rCe^ iS ThIrTy TwO] nEu-TonS- DuRinG mOlT/ iT^ mUlTiPlIeS bY TwO, H oW] mUcH^ tOtAl/ fOrCe? ~ um | lxobqstwer",
+"reader": 64,
+"sample": 1
+},
+{
+"text": "A] lO^bS tEr'S ClA w- FoR cE Is TwE nTy FivEe Noo tOnS PeR ClA w| AnD WiTh FoU rr ClA wS WhAt Is ThE ToTaL FoR cE? umm ~ lxobqstwer",
+"reader": 100,
+"sample": 1
+},
+{
+"text": "A] Lo^b.StEr PuS hEs WiTh ThIrTy FiV e NeWtOnS~ aNd| ItS OpPoN enT HaS SiX tEeN NeWtOnS, HoW^ MuCh ToTaL ClAw FoR ce Is ThErE<? Um",
+"reader": 51,
+"sample": 1
+},
+{
+"text": "] LoB-S tEr ] vEloOoOciTyy ] oFf ] a ] lo .bSt Er ] sWiMmEr ] iS ] tW/eN tY ] ThReE ] mE^tErS ] pEr ] sEcOnD ] - ] sE.vEn ] mE]tErS ] pEr ] sEcOnD , ] wHaT ] iS ] tHe ] nEw ] vElO cItY ] uM? ",
+"reader": 16,
+"sample": 1
+},
+{
+"text": "A] L oBb-StEr] E^xErTs- ClAw/ FoRce] Of/ ThI rTy- TwO] NeW^tOnS, AnD] AnOtHeR- ClAw] HaS/ EiGhTeeN^ NeW tOns, WhAtS/ ThE] ToTaL- FoRcE? Um~",
+"reader": 50,
+"sample": 1
+},
+{
+"text": "Lo.oB]sTtErR S^wIiMmS\\ aT] tW/eNn-Ty F[iV]e mE^tErS pE r\\ SeCoNd ~ aNd{ iT }gAaInSs PlU/s ] fIvE < mE^tErS ]pEr SeCoNd, UmMm hOw/ mUcH vElAwCiTeEy (vElOoOcItY) ToTaLl?",
+"reader": 30,
+"sample": 1
+},
+{
+"text": "Lo]b-StEr SwImS| AnD ClAw ExE^rTs ThIrTy TwO NooToNs + OtHeR ClAw PuShEs FoU rTeEn NooToNs, WhAt Is ToTaL FoR^cE?",
+"reader": 46,
+"sample": 1
+},
+{
+"text": "A] lOoObSt-Er S^wImS| aT tW]eNnTy ThReEe cMe{mS} PeR sE/cOnD aNd- aCcEeLerAaTeS bY fIiVvEe, WhAt^ Is} ThE nEw< SpEeD?",
+"reader": 28,
+"sample": 1
+},
+{
+"text": "A] lOoB-S tErr S^wImS[ aT/ tW eN tY tHrEe mEe-T/eR s PeR sEeCoNd, bUt- slOoWwS bY^ sEvEn, wHaT] iIs ThE/ nEw- veLaWcItEe SpEeD? umm {lo.b st errr} lxobqstwer",
+"reader": 16,
+"sample": 1
+},
+{
+"text": "A] lO b-StErS cLaW^ FoR cE iSs^ tH iR tYy fIiV eeee nEe-woToNs, aNd~ aN oThEr] lO b-StErS aN tEnNa^ a TOuChh aDdS tWeL vEe, wHaT iS tHe ToTaL fOrCe?",
+"reader": 47,
+"sample": 1
+},
+{
+"text": "A] L0oObBsStTeErR S^wImS[ aT/ tW eNn-Ty F iV eEe mE^tErS\\ pEr| sEcOnD~ aNd{ sLoW s/ bY< sE vEn, }wHaT' s ThE/ nEw^ sPeEeD?",
+"reader": 18,
+"sample": 2
+},
+{
+"text": "A] lO-bS tEr'S^ cLaW] FoR/cE iS[ mEaSuReD~ iN^ nEu-ToNs, Um] iN a^ dOmInAnCe[ fIgHt: OnE] cLaW^ ExErTs[ ThIrTy] ThReE~ nEuToNs- aNd^ tHe[ RiVaL] cLaW^ ExErTs[ FoUrTeEn~ nEuToNs, WhAt] Is^ tHe[ ToTaL} FoRcE? <",
+"reader": 47,
+"sample": 2
+},
+{
+"text": "A] lOoBbSsTtEr'S] cL^aW ExErTs] twEnTy] tHrEe] nEeOoTtOoNs] anDd] puShEs] seVeN] tiMmEs,] wHaT's] tHe] tOtAl] ImPuLsE] (fOr)??",
+"reader": 161,
+"sample": 2
+},
+{
+"text": "ThIs] LoO bS tErR^ ClAw] FoRcE] Is] TwEnTy FoUr] NoOtOnS~, It] MoL tS] AfTeR] MoLtInG] MuLtIiipLlIeEs^ By] ThReE/, WhAt] Is] ThE] ToTaL] FoRcE]?",
+"reader": 72,
+"sample": 2
+},
+{
+"text": "ThIs] LoOoBbBsStTeErR ^SwImS LiKe Um, PhYySsIx Um MeEcHaNnY, ItS ClAwS ExErT FoRtY] NeUwToNs - AnD AnOtHeR ClAw ExErTs TwEnTy FiVe~ NeUwToNs, WhAt Is ThE ToTaL FoRcE?",
+"reader": 65,
+"sample": 2
+},
+{
+"text": "A] lO.bSt-Er S^wIiMmS[ aT tW/eN tY tHrEe mE]tErS pEr- mInUtE, aNd- tHeN sPeeDdS^ uP bY sEvEn, wH/aTs T]hE nEw- vElOoOcItY? umm",
+"reader": 30,
+"sample": 2
+},
+{
+"text": "A] LoObBsSsTeEr ]lO b-St Err~ sWiMmS^ aNd [PhYySsIxX] tEsT: LoO bSstErS cLaW fOorCe Is TwEnTy ThReE ]nEeWtOnS~ anD[ lEvErAgE muLtIpLiEs It By SeVeN {uMm,} wHaT^ iS ThE/ pRoDuCt?",
+"reader": 161,
+"sample": 2
+},
+{
+"text": "A] lOoOoB-sTtErRr'S^ cLaW/ fO-rCe~ iS[ tH/ir.Ty] fIvE^ nEeWtOnS, aNd- tHe{ oThEr} cLaW/ iS[ tW/ en.Ty] fOuR^ nEeWtOnS, wHaT]s- tHe~ tOtAl/ fOrCe?",
+"reader": 59,
+"sample": 2
+},
+{
+"text": "A] Lo.bSt-ErRr C|lAw ExErTs^ tWeNtY tHrEe NoOtOnS~ bUt{ AnOtHeR] C|lAw ExErTs/ tWo NeOoTons, MuLtIpLy< tO GeT ToTaL FoRcE?",
+"reader": 46,
+"sample": 2
+},
+{
+"text": "A] Lo.oB sT-ErrRr LooobsssStEr Um] ClAw^ FoRcE Is ThIrTy TwO NeW-TooNs * FoUr < In A DoMiNaNcE BoUt, WhAt Is ToTaL FoR-ce? ummmm",
+"reader": 128,
+"sample": 2
+},
+{
+"text": "A] Lo.bSt-ErS SwIiMmS | At tW[eNtY tHrEe] MeTeRs ^ AnD AcCeLeRaTeS ] By [ FoUr ] MeTeRs, HoW FaSt Is ThE Lo.ooobsssster NoW?",
+"reader": 27,
+"sample": 2
+},
+{
+"text": "A] lOoO bSsStTeR] wiTh^ a] ClAw] fOoR cE] oF/ tW eN tY] tHrEe] nOoOtOnS,] aFtEr^ a] dOmInAnCe] fIgH t] iT] gAaInS/ fIvE] nOoOtOnS,] wHaT] iS^ tHe] ToTaL] fOoR cE?",
+"reader": 28,
+"sample": 2
+},
+{
+"text": "A] lO^oObSsTt-ErR lrXo.b Stt errr sSwIiMmS aT tWiInNy veLaaWcIiTy, bUt ThIs OnE cLaW^ eXhHiBiIts fOrCee oF tHirTtY fIiV/e NeUwToNs~ anD tHe OtHeR cLaW hAs^ tWeNty NooToNs, wHaTIs tHe ToTaL fOrCee? {uh}",
+"reader": 55,
+"sample": 2
+},
+{
+"text": "A] LoOb-StEr^ ClAwW/ ExErTs ThIr Ty] FiVee~ NeUwToNs, Um AnD] ThE OtHeR ClAwW- ExErTs TwEnTy~ TwO, ToTaL+ FoRcE?",
+"reader": 57,
+"sample": 2
+},
+{
+"text": "A] L o.O^bSt-Er S^wImS lIke^ a T wE]nTy ThReE] cE^nTiMeTeRs/ pEr S eCoNd~ aNd/ iT aCcElErAtEs] bY^ sEvEn{ cE^nTiMeTeRs/ pEr\\ sEcOnD, wHaT iS} tHe^ nEw] vE/loOwCiTy?",
+"reader": 30,
+"sample": 2
+},
+{
+"text": "A] lO b-StErRr ExErTsS^ TwEnTy ] nOoToNs ~ wIiThH/ oNeE cLaW, uMm- aNd] tHeE Lo .bS tErR ExxErTs^ ThIrTy < nOoToNs, hOw] mUcH- ToTaL {F oRcE +}?",
+"reader": 50,
+"sample": 2
+},
+{
+"text": "A] LoBsTeR sHt-TerS iN] a DoMiNaNcE FiGhT, ClAwS ExErTiNg LoOoObSsSsTeR FoRcEs ThIrTy ThReEe * SeVeEn, WhAt Is ThE ToTaL/ FoRcE? {um}",
+"reader": 231,
+"sample": 2
+},
+{
+"text": "A] lO^bSt-Er S[wImS aT/ tW]eNnY- tHrEe] cEmMeNtS^ pEr/ sEeCoNd\\ aNd- aCcElErAtEs{ bY/ sEvEn~, wHaT} iS- tHe^ nEw/ sPeEeD?",
+"reader": 30,
+"sample": 2
+},
+{
+"text": "A] LoOoB-sTtErr ClAw] FoR^cE iSs ThIrTy] FiVe NoOtOnS- AnD A]n AnTeNnA T oU ch AdDs / TwElVe NoOtOnS, WhAt] Is ThE ToTaL FoR^cE?",
+"reader": 47,
+"sample": 2
+},
+{
+"text": "A] lOoOoB-S tErRr ~eXxErTs^ tH-iRrTy TwO] nEu^ToNs/ wItH- oNe \\\\ cL]aW, bUt- dUe To/ mOlTtInG+ iT lOsEs^ nInE{ nEu-ToNs, wHaT/]s ThE- rEmAiNiNg^ fOrCe?",
+"reader": 23,
+"sample": 2
+},
+{
+"text": "A] lO b-StEr ClAw^ fO rC e Is] ThIrTy NeWtOnS / aNd- tHe Re] sUpEr- DoMn CaM p] InCrEaSeS By TwElVe NeWtOnS~ HoW/ mUcH ToTaL FoRcE?",
+"reader": 42,
+"sample": 2
+},
+{
+"text": "A] lO^bSt-Er LoOobssTtEr ClAwFfOorRcEe Is FoR^tY tWo] NeWtOnS- Um BuT/ lOsEs SeV eNn, HoW/ mAnY ReMaIn< ?",
+"reader": 35,
+"sample": 2
+},
+{
+"text": "A] lO b-StEr' S ClAw] ExE rTs^ FoR tY NooT oNs~ DuR InG< a> DoMi NaNcE] PuSh- RePe AtEd/ tHr Ee| TiMeS, WhAt- Is^ ToTaL{ FoRcE?",
+"reader": 120,
+"sample": 2
+},
+{
+"text": "A] lOoB-sT~Er LoOoObS tEr} wItH^ cLaW F/OrCe- thIrTy tW]o nEu-TonSs / fIgHtS |aNoThEr wItH^ fOuR+tEeN nEu-TonS, wHaT s Is T/oTaL fOrCe~?",
+"reader": 46,
+"sample": 2
+},
+{
+"text": "A] lO^bSt-Er] cLaW] eX^eRtS] tW/eN tY] tHrEe] nEeWooTtOnSs, um] iT] iS] sTrEtChEeDd] bY] sEvEn] tImEs, wHaT] iS] tHe] tOtAl] fOrCe]? ~",
+"reader": 161,
+"sample": 2
+},
+{
+"text": "A] lO^bSt-Er S[wImS/ aT tW/eNn-Ty FoU r] MeTeR sPeR SeCoNd, Um- AnD SlO wS\\ bY SiX, hOw/ mA ny NeW VeLo\\ciTyyy? Lo.b st errr NeUrOnS um, fyftee um",
+"reader": 18,
+"sample": 2
+},
+{
+"text": "A] lO-bS tErR] ClA^w ExErTs/ tHiR tY TwO] NeW^tO nS~ MuL tIp LiEd| By {Fo}uR< , WhAt/ Is] ThE- ToTaL^ FoR cE?",
+"reader": 128,
+"sample": 2
+},
+{
+"text": "A] lOoObSsTtEr ClAaWw ExE^rTs TwEeN tYy ThRrEe NoOoOtToOnNs, AnNd- AnTtEeNnAa ImMpPuLlSsE MuLlTiPlIiEs By- FoOuUr, WhHaT] IsS TtHe- ReEsSuLlTtInG FfOoRrCcEe?",
+"reader": 92,
+"sample": 2
+},
+{
+"text": "A] LoB-sT eR^ SwImS| In^ CoOl/ WaTeR, ClAw- FoRcE iS tH iR tY ] tW o^ NoOoToNs~, MoLt- GiAiN s^ tW eL vE{ NoOtOnS, WhAt- Is/ ToTaL] FoRcE?",
+"reader": 44,
+"sample": 3
+},
+{
+"text": "A] lOoObSst- Err ClAw- FoRcE Is ThIrTy TwO Noo^tOnS, Um] AnD/ ThE OtHeR ClA w HaS FoUr TeEn Noo(tOnS, HoW ]mUcH ToTaL FoR/cE?",
+"reader": 46,
+"sample": 3
+},
+{
+"text": "A] lO b-S tEr S^wImS[ aT tW/EnTy ThReE] cEm-M eNtS PeR^ sEcOnD, bUt- dRaG rEmOvEs^ sPeE/d AnD lOsEs[ sEvEn, wHaT/ iS- tHe^ nEw- vElOoOcItYyy?",
+"reader": 16,
+"sample": 3
+},
+{
+"text": "ThIs] lOoOobSsTtEr^ sW/iMmS [aT tWeN(tY] tHrEe~ mEeT/eR s PeR\\ sEeCoNd, uMh {tHe} wAtEr- cUrR-eNt \\\\rEdUcEs ]sPeEeD bY sEeVeN<, wHaT| iS nEw- sPeEd?",
+"reader": 16,
+"sample": 3
+},
+{
+"text": "A] L oB- StEr] SwImS^ aT/ tWeN tY] fIvE~ cE mE^tE rS/ PeR| sEcOnD, UhM] iT/ AcCeLeRaTeS^ bY{ sEvEn }~ cE mE^tE rS/ PeR| sEcOnD, WhAt^ Is] ThE/ nEw- VeLoCiTyyy? }",
+"reader": 32,
+"sample": 3
+},
+{
+"text": "A] LoO bS t-Er S^wImS aT/ TwEnTy ThReE mE tErS PeR SeCoNd, Um- BuT/ SlOwS bY^ SeVeN mE tErS PeR SeCoNd, WhAt- Is/ ThE NeW SpEeD?",
+"reader": 16,
+"sample": 3
+},
+{
+"text": "A] lO.oBbSsTtEeR^ sClAw] FoRcE Is^ thIr Ty TwO NeWtOoNs/ aNd] ThE/ oThEr Is^ fOuR tEeN NeWtOoNs, HoW/ mUcH ToTaL FoRcE iS[ tHeRe < >?",
+"reader": 46,
+"sample": 3
+},
+{
+"text": "A] LoB- sT ErrRr C|lA^w S^eX rT s TwEnT y FiV e N eeW- tOnS /aNd W aT eR P|rE ssU rE A dD s SeV eN ~N eeW- tOnS, W hA t Is T oT aL F oR cE?",
+"reader": 32,
+"sample": 3
+},
+{
+"text": "A] lO b-StErr Lo.o bStErR s^wImS[ aT/ tWeN tY ThReE cEm MeTeRs- PeR/ sEcOnD, uM/ iT sTrEtChEs^ iTs- pAiNcHr IsE aNd+ InCrEaSeS| bY/ sEvEn, wH-aT's] tHe^ nEw- veLo OciTyyy?",
+"reader": 30,
+"sample": 3
+},
+{
+"text": "A] L o^bSt-Er S wI mS aT/ tW eN tY F iV e M eT eR s PeR M iN uT e, uM- aNd ~aCcElErAtEs| bY^ T hR eE M eT eR s PeR M iN uT, wH aT] iS{ tH e N eW- vE lA wC I tEe\\ vE L O oO cI tY?",
+"reader": 28,
+"sample": 3
+},
+{
+"text": "A] lO b-StEr'S^ cL aWwW eX eR tS/ tW eN tYy fI vE~ nEe-UtOnS< * ] tW oO| cL aW s, uM hOw/ mUcH^ tO tAl{ fOr Ce? ",
+"reader": 50,
+"sample": 3
+},
+{
+"text": "A] Lo.oObB-sStTeEr ~SwWiMmS^ aT/ TwEnTy {FoUr} -CeN tI me Rs| PeR\\ SeCoNd, Um- AnD^ GaInS[ EiGhT <CeNtImEtErS> PeR~ SeCoNd, WhAt] Is/ ThE NeW- VeLaWcItEe?",
+"reader": 32,
+"sample": 3
+},
+{
+"text": "A] lO b-S tEr] ClAw] FoR cE^ Is] sIx tY fOuR] NooOtOnS~ BuT/ tHe] oThEr] clA]W hAs] nInE] NooOtOnS,] HoW/ mUcH] ToT aL] FoR cE< tOtAl>?",
+"reader": 73,
+"sample": 3
+},
+{
+"text": "ThIs] Lo.BsT-Er S^wImS aT/ tWeNtY fOuR mE.T ErS pEr] SeCoNd, um AnD SlO/wS bY sEvEn, wHaT iS nEw SpEeD?",
+"reader": 17,
+"sample": 3
+},
+{
+"text": "A] lOoOobBsStTeRr^ cL^aW eXxEeRrTtS tW/eN tY fIvE + fOuR tEeN nEeWtOoNs um, hOoW/ mUcH tOtAl^ fOrCe iS tHeSe? lo.b st  errr looobqssterr ~ anD pHyYsXiCs hHmM",
+"reader": 39,
+"sample": 3
+},
+{
+"text": "A] lOo.oBbSsTtEeRr S^wIiMmSs[ aT tHhIiRrTtYy TwW/o O] MeTeRrSs /pEr MiInNuUtEe, uMhH lOo.oBbSsTtEeRr LoOoOoSeSs ]eIiGgHhT// MeTeRrSs fRoMm CuRrReEnT, wHaTtS }tHe NeEwW- SpEeEeD?",
+"reader": 24,
+"sample": 3
+},
+{
+"text": "A] LoOoBbS-stEr] ClAw~ ExErTs^ TwEnTy * ThReE NoOtOnS{, Um~ ClAmP/ ToGeThEr < ToTaL ] FoR-cE?",
+"reader": 60,
+"sample": 3
+},
+{
+"text": "A] LoBsTeR S^wImS [aT tW]eNn-Ty ThReE /cE mMeTeRs PeR sEcOnD -aNd G^aInS [fIvE] cEmMeTeRs PeR sEcOnD ]fRoM tA iL -kIcK ,wHaTs T]hE nEw SpEeD?",
+"reader": 28,
+"sample": 3
+},
+{
+"text": "A] LoBbS tErRr S^wImS[ aT/ tWeNtY~ ceN tImEeRs\\ pEr| sEcOnD{ aNd- spEeDdS/ uP^ bY< sEvEn> ,wHaT]s ThE/ nEw^ spEeD?",
+"reader": 27,
+"sample": 3
+},
+{
+"text": "A] lO b-S tErS ] C lA w^ eXe R tS [ fO rT y- fI vE ] nEu- tO ns ~ aNd { tH e } oT hE r ] cL aW ^ aD dS [ tW eN tY- tW o ] nEu- tO ns < , > wH aT ' S - tH e ] tO tA l ^ fO rC e ?",
+"reader": 67,
+"sample": 3
+},
+{
+"text": "ThE] LoOoBbSsSsTeR S^w I mS[ aT tW/eN tY ThReE mE^tE rS pEr/ SeCoNd, AnD AcCeLeRaTeS~ bY F iV E mE^tE rS| pEr SeCoNd; WhA t Is< ItS> NeW VeLoCiTy?? Um",
+"reader": 28,
+"sample": 3
+},
+{
+"text": "A] Lo b-St ErrR SwImS /aT tHiRrTy TwO cMeN tIiMeTeRs PeR sEcOnD - aNd^ AcCeLeRrAaTeS |bY TwElVe cMeN tIiMeTeRs PeR sEcOnD, WhAt/ Is ThE nEw VeLaWcIeTyyy {um}?",
+"reader": 44,
+"sample": 3
+},
+{
+"text": "A] lO b-StErRr S^wImS lIkE^ a PhYySxIcS {eXpEr} ~ anD lOo kS, cLaW fOrCe IsS tWeN tY] + fIi vE | nEu-ToNs, hOw/ mUcH tOtAl fO rCe? umm lxobqst errr",
+"reader": 25,
+"sample": 3
+},
+{
+"text": "A] lOoO bSsTtErr~ nAmEd{ LuNa } sW/iMmS^ aT[ tW eN tY ] tHrEe < cEeN tIi MeTtErS > pE r\\ sEcOnD, aNd| iT s- cLaW ^ eX eR tS { tW eL vE } nOoToNs ~; mUlTiP lY ] tHeSe?",
+"reader": 276,
+"sample": 3
+},
+{
+"text": "A] lO b-S tEr S^wImS ~ aT/ tWeN tY tHrEe veLaWcItEe meTeRs PeR sEcOnD, BuT\\ wAtEr- dRaG sLoWs iT bY {sEvEn} meTeRs PeR sEcOnD, wHaT] iS tHe NeW sPeEd?",
+"reader": 16,
+"sample": 3
+}
+]
+}
