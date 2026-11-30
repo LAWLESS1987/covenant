@@ -225,6 +225,23 @@ SUITES = [
     # drifted across a threshold, and nothing watched. No-op when no node
     # database is present -- see the NOT COVERED block at the end.
     ("test_a124_chain_syncable.py",     120,  "JUDGE"),
+    # A495 (2026-11-27, quorum Z1 lead A): how many INDEPENDENT votes a quorum carries -- copies of a seat are one
+    # vote, a veto-only seat's silence is not a clear, a tie blocks; and the correlated-quorum simulator.
+    ("test_a495_quorum_independence.py", 120, "JUDGE"),
+    # A497 (2026-11-27, quorum Z1 lead E): the hyperdimensional witness's MECHANISM, on constructed data only -- the
+    # exam is measured once against the bar sealed in ops/HDC_WITNESS_PREREG_2026-11-27.md, never here.
+    ("test_a497_hdc_witness.py", 120, "JUDGE"),
+    # A506 (2026-11-29): a tower's local model as a second meaning-reading seat -- the ask is the sealed one (the
+    # older runner's prompt and items, fixed temperature, token limit and seeds, loopback only, no switch for any
+    # of it), only the reply's content decides, and each of the three bars sealed in
+    # ops/SEAT_CANDIDATES_PREREG_2026-11-29.md is driven both ways on constructed answers. Hermetic: a stub
+    # server and one loopback socket; no model is asked here, and the candidates' exam is never run here.
+    ("test_a506_seat_candidates.py", 120, "JUDGE"),
+    # A507 (2026-11-30): the RESULT of that run, held to its data -- the four answers files in
+    # ops/seat_candidates_2026-11-29/ are the tower's own (sha256), each a whole run to the sealed ask, and the
+    # four NO-GO verdicts and every number in the record's table recompute from them with the sealed tool. Pins
+    # four recorded files, never a model's behaviour; no model is asked here.
+    ("test_a507_seat_results.py", 60, "JUDGE"),
     # A125 (2026-09-15): the trunk judges history, the branch judges new
     # work. Pins that the trunk is a REAL judge (never a back door), that
     # admission is untouched, and that a missing or untrained trunk
@@ -363,6 +380,23 @@ SUITES = [
     # tiebreak (lower pid stops the higher, one-sided) plus a per-round re-cull.
     # Drives both ways: each new case fails on the pre-A437 code.
     ("test_a437_twin_tiebreak.py", 60, "IDENTITY"),
+    # A492 (2026-11-25, the Debian towers): three Windows-only paths broke under
+    # Linux -- hidden_task's creationflags (ValueError, child never ran), the
+    # guard's tasklist (a live watchdog read as dead), and the twin check's
+    # PowerShell (a twin never stopped). /proc parsing is driven on every
+    # platform with a fake tree; the live cases run where /proc exists.
+    ("test_a492_linux_paths.py", 60, "IDENTITY"),
+    # A500 (2026-11-27, the Debian towers): a tower runs ONE node under its OWN
+    # identity on ONE address. TW1 drives run_node_bound's refusals (every-
+    # interface bind, production key names, keys copied from the founder key or
+    # nodes A-D) on every platform; TW2 runs linux/test_covenant_tower_sh.sh
+    # (fake nodes) where bash and /proc exist.
+    ("test_a500_tower_launcher.py", 660, "IDENTITY"),
+    # A503 (2026-11-29, the night before more towers): A22 compared node A's live
+    # peers with the private peer file as it read when the watchdog STARTED, so a
+    # tower added since drew "UNEXPECTED PEER" every round. expected_peers re-reads
+    # it each round; driven both ways, no file or process touched.
+    ("test_a503_watchdog_peer_file.py", 60, "IDENTITY"),
     # P23 (2026-09-16): the three second-operator security findings -- A31
     # (/propose_code RCE), A21 (implicit credential grab), A44 (key ACL).
     # Added because a back-door audit pointed out that all three fixes existed
@@ -457,6 +491,10 @@ SUITES = [
     # caught me rather than the other way round.
     ("test_f2_distill_loop.py",           90,  "JUDGE"),
     ("test_f3_gate_end_to_end.py",       300,  "JUDGE"),
+    # AU1 (2026-11-10): the reasoning-consuming AUDITOR scaffold -- emits
+    # reviewable label-trust artifacts, never a verdict, never in the gate,
+    # reasoning half inert by default. Pins all four hard lines both ways.
+    ("test_au1_auditor_scaffold.py",      60,  "JUDGE"),
     ("covenant_quiet.py",                 30,  "JUDGE"),
     ("test_dk1_desk.py",                  60,  "JUDGE"),
     ("test_f4_capability.py",            120,  "JUDGE"),
@@ -631,6 +669,10 @@ SUITES = [
     # uses, or incidents that happened to it (fabrication the blind label + the uncensored 27B both found).
     # invents_experience is driven both ways; a flagged model reply is set aside for the honest fallback.
     ("test_hg1_honesty_guard.py",         60,   "JUDGE"),
+    # A461 (2026-11-20, his words): HG1 split -- a checkable claim (event, tool, incident) still has to match the
+    # record or it is set aside; a first-person feeling report passes tagged SELF-REPORT, unverified, with an
+    # advisory J-lens reading that can never block or edit it. Driven both ways, twelve mutations.
+    ("test_a461_hg1_self_report.py",      60,   "JUDGE"),
     # GE1 (A409/H2, 2026-11-04): free's grant carries an optional expires_at, checked at action time and
     # fail-closed when past -- an immortal grant re-read every round proves it exists, not that consent
     # still holds. Absent expires_at = no window (backward compatible); the operator renews by re-signing.
@@ -755,7 +797,21 @@ SUITES = [
     # demands, the peer it will not obey, and the quarantine counter. Every one
     # mutation-tested. Hermetic: fixture conditions, temp ledgers, no node and
     # no network, so it measures the rules rather than the machine.
-    ("test_h1_highway.py", 180, "DAILY + GUARDS"),
+    # A493 (2026-11-26): 180 -> 360. H1's detectors probe the services this machine runs (nodes 5000/5020/5060,
+    # 8080, 8088, 8771/8772). Where none listens -- the public Windows CI runner -- each refused connect costs
+    # ~2.04 s on Windows (measured), ~61 of them: H1 took 205 s with those ports refused here, and CI killed it at
+    # 180 s on main (f0228b8f) and on PR #121 alike, 0 checks failed. Not the check moved: the kill time, with the
+    # cause named. That H1 reads the machine's live services at all is the open part (A493).
+    # A501 (2026-11-27): closed. A network fence in H1 refuses, at once and counted, every connect but its own
+    # throwaway servers' (H1net, driven both ways), so the "no node and no network" above holds from A501 on; it
+    # did not before. Through this runner on the operator's PC: 69.9 s, 318/318. The budget stays 360 s.
+    ("test_h1_highway.py", 360, "DAILY + GUARDS"),
+    # XD1 (2026-11-29, A505): the cross-device coordination layer, stages 1 and 2. A node's /health is cut down to
+    # typed, bounded values (240 hostile documents, none leaks), the six compare rules are each driven both ways,
+    # everything dark is one finding and not one per device, findings recomputed from the log equal the live ones,
+    # and a syntax-tree scan with nine mutations holds that the module cannot listen, act, import a model or write
+    # anywhere but its two files. Hermetic: every reading is injected, no network, a temporary folder.
+    ("test_xd1_cross_device.py", 60, "DAILY + GUARDS"),
     # SF1 (2026-11-02, A405): the highway's sync-fabric detectors and remedies, each driven both ways. The
     # unison feed's staleness, a sync task that fails or stops firing (re-run, AUTO_REVERSIBLE), a task gone
     # entirely (config, PROPOSE_ONLY), and HF/website vs github mirror lag -- github never auto-pushed. Hermetic:
@@ -826,6 +882,8 @@ SUITES = [
     # CAP1 (A480, 2026-11-23): a load that fails for memory makes room through the highway's trim remedy, then
     # retries; each ask's row carries the reused prompt tokens (cache_n), read/write ms, and whether it loaded cold.
     ("test_cap1_tetsu_capability.py", 120, "DAILY + GUARDS"),
+    # A480 follow-up: unknown cache measurements, warm baselines and zero reads.
+    ("test_a480_replay_evidence.py", 30, "DAILY + GUARDS"),
     # GP1 (A481, 2026-11-23): the offline probe harness for the gate and the execution guard -- six outcomes never
     # merged, floors, the run record, resume re-judged, speaking order; the guard's two findings pinned.
     ("test_gp1_gate_probes.py", 180, "DAILY + GUARDS"),
@@ -1509,7 +1567,11 @@ def _stage_ignore(d):
 # Each time the fix was one more name. test_a298_stage_covers_tree.py (in place, it needs git) now fails when
 # a TRACKED top-level folder is in neither list below -- a new folder is a decision, not a silent absence.
 STAGE_DIRS = ("realdata", "quant", "ops", "semantic", "pending-v8.38", "docs", "tools", "sentinel_witness",
-              "ai_memory_system", "eval")
+              "ai_memory_system", "eval",
+              # A492 (2026-11-26): the Linux launchers and their README. Staged, not excused: the doc suites that
+              # read linux/README.md in place (G1, G2, CA1 and others at commit time) must find it in the copy too.
+              # The prepush sweep refused the first push of this folder on A298 S1, as this test intends.
+              "linux")
 
 
 def _eval_ignore(src, names):

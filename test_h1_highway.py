@@ -42,12 +42,100 @@ import json
 import os
 import re
 import sys
+import socket as _fsock
 import tempfile
 import time
 
-import covenant_highway as H
+# ---- A501: the network fence (installed before anything under test is imported) ----
+# A493 measured that this suite reached whatever services the machine it runs on
+# happens to serve: on the operator's PC the LIVE nodes A/B/C (5000/5020/5060), the
+# headscale and git-host ports, the model on 8081, the failover pair 8771/8772, the
+# test-mesh ports, and two HTTPS reads (threefold, the public CI). On a CI runner the
+# same calls were refused, at ~2 s each on Windows, so H1's duration and inputs
+# depended on the machine. The fence makes every run look like CI, at once: a connect
+# goes through only to a socket THIS process bound (H1's own throwaway servers);
+# anything else is refused immediately and counted, and a non-local name is not
+# looked up. No check's assertion changes: CI already ran all of them with every
+# outward call refused (Ubuntu lanes green), and the fence only makes that the rule.
+_FENCE = {"on": True, "own": set(), "refused": [], "real_out": []}
+_LOCAL_HOSTS = {"127.0.0.1", "localhost", "::1", "0.0.0.0", "", "::"}
+_f_orig_bind = _fsock.socket.bind
+_f_orig_connect = _fsock.socket.connect
+_f_orig_connect_ex = _fsock.socket.connect_ex
+_f_orig_getaddrinfo = _fsock.getaddrinfo
+
+
+def _f_bind(self, addr):
+    out = _f_orig_bind(self, addr)
+    try:
+        _FENCE["own"].add(self.getsockname()[1])
+    except OSError:
+        pass
+    return out
+
+
+def _f_allowed(addr):
+    if not isinstance(addr, tuple) or len(addr) < 2:
+        return True                                   # AF_UNIX and the like: not the network
+    return str(addr[0]) in _LOCAL_HOSTS and addr[1] in _FENCE["own"]
+
+
+def _f_connect(self, addr):
+    if _f_allowed(addr):
+        return _f_orig_connect(self, addr)
+    if _FENCE["on"]:
+        _FENCE["refused"].append(addr[:2])
+        raise ConnectionRefusedError(111, "refused by H1's network fence (A501): %r" % (addr[:2],))
+    _FENCE["real_out"].append(addr[:2])
+    return _f_orig_connect(self, addr)
+
+
+def _f_connect_ex(self, addr):
+    if _f_allowed(addr):
+        return _f_orig_connect_ex(self, addr)
+    if _FENCE["on"]:
+        _FENCE["refused"].append(addr[:2])
+        return 111                                    # nonzero: "not listening", as on a CI runner
+    _FENCE["real_out"].append(addr[:2])
+    return _f_orig_connect_ex(self, addr)
+
+
+def _f_getaddrinfo(host, *a, **k):
+    h = host.decode() if isinstance(host, bytes) else host
+    if _FENCE["on"] and h is not None and str(h) not in _LOCAL_HOSTS:
+        _FENCE["refused"].append((str(h), a[0] if a else None))
+        raise _fsock.gaierror(_fsock.EAI_NONAME, "not looked up: H1's network fence (A501)")
+    return _f_orig_getaddrinfo(host, *a, **k)
+
+
+_fsock.socket.bind = _f_bind
+_fsock.socket.connect = _f_connect
+_fsock.socket.connect_ex = _f_connect_ex
+_fsock.getaddrinfo = _f_getaddrinfo
+
+import covenant_highway as H  # noqa: E402  (after the fence, on purpose)
+import covenant_gateway_attest as _GA  # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__)) or "."
+
+# A501: the real detectors that this suite sweeps write two gitignored files in ops/. One is the gateway's
+# holds and its 15-minute stamp (A475): a test run that wrote it stopped the LIVE gateway check from
+# measuring for 15 minutes. The other is the threefold witness's cache. Point the gateway's at a temp
+# file (H1 already does this for the threefold cache where it drives it), and check at the end that
+# neither live file changed.
+_GA.STATE = tempfile.mktemp(suffix="_gateway_attest_state.json")
+_LIVE_OPS_FILES = [os.path.join(HERE, "ops", "gateway_attest_state.json"), H.THREEFOLD_CACHE]
+
+
+def _f_stat(p):
+    try:
+        st = os.stat(p)
+        return (st.st_size, st.st_mtime_ns)
+    except OSError:
+        return None
+
+
+_LIVE_OPS_BEFORE = {p: _f_stat(p) for p in _LIVE_OPS_FILES}
 
 results = []
 
@@ -560,7 +648,82 @@ def main():
           "covenant_watchdog.py" in names and "covenant_highway.py" in names and len(names) > 2,
           str(names[:6]))
     check("H1q ...and reads them from the source, so a new import is covered the day it lands",
-          "covenant_daily_plan.py" in names, str(names))
+          "covenant_daily_plan.py" in names, str(names[:6]))
+
+    # ---- H1q2 (A504, 2026-11-29): the import GRAPH, not one level of it.
+    # The watchdog that started 2026-11-23T11:40:12Z ran an older copy of covenant_gateway_attest until the next
+    # start on 2026-11-29T05:23:17Z, and held SMOL's and PHI's pins on a tolerance the file on disk no longer had.
+    # The module is imported inside a function of covenant_highway and named nowhere in covenant_watchdog.py, and
+    # the list was the watchdog's file plus the covenant_* names in it. `as_written` is that rule, kept here so the
+    # gap it left is SHOWN on every run rather than remembered: it must miss what the graph finds.
+    def as_written(here):
+        src = os.path.join(here, "covenant_watchdog.py")
+        out = [src]
+        for name in sorted(set(re.findall(r"import\s+(covenant_[a-z0-9_]+)", open(src, encoding="utf-8").read()))):
+            f = os.path.join(here, name + ".py")
+            if os.path.exists(f):
+                out.append(f)
+        return out
+
+    old_names = [os.path.basename(f) for f in as_written(H.HERE)]
+    check("H1q2 a module the highway imports inside a function is watched (the gateway-attest case)",
+          "covenant_gateway_attest.py" in names, "%d files" % len(names))
+    check("H1q2 ...and the one-level rule as written did not watch it -- the gap, shown",
+          "covenant_gateway_attest.py" not in old_names and "covenant_highway.py" in old_names, str(len(old_names)))
+    check("H1q2 nothing the one-level rule watched is dropped, no file twice, the watchdog first",
+          set(old_names) <= set(names) and len(names) == len(set(names)) and names[0] == "covenant_watchdog.py",
+          str(sorted(set(old_names) - set(names))))
+    fx = tempfile.mkdtemp(prefix="h1q2_")
+    for fname, body in (
+            ("covenant_watchdog.py", "import covenant_fxa\n"),
+            ("covenant_fxa.py", "def f():\n    import covenant_fxb\n    from fx_plain import x\n    import covenant_fxe\n"),
+            ("covenant_fxb.py", "import importlib\nm = importlib.import_module('covenant_fxc')\n"
+                                "# import covenant_fxd\ns = 'import covenant_fxd'\n"),
+            ("covenant_fxc.py", "import json\nimport covenant_watchdog\nimport covenant_fxa\n"),
+            ("covenant_fxd.py", "x = 1\n"),
+            ("covenant_fxe.py", "def broken(:\n"),
+            ("fx_plain.py", "x = 1\n")):
+        with open(os.path.join(fx, fname), "w", encoding="utf-8") as fh:
+            fh.write(body)
+    got = sorted(os.path.basename(f) for f in H._watchdog_module_files(fx))
+    check("H1q2 fixture: a lazy import, a literal importlib name and a module without the covenant_ prefix are found",
+          got == ["covenant_fxa.py", "covenant_fxb.py", "covenant_fxc.py", "covenant_fxe.py", "covenant_watchdog.py",
+                  "fx_plain.py"], str(got))
+    check("H1q2 fixture: a name in a comment or a string is not an import; a cycle ends",
+          "covenant_fxd.py" not in got and got.count("covenant_watchdog.py") == 1, str(got))
+    check("H1q2 fixture: a file that does not parse is still watched itself",
+          "covenant_fxe.py" in got, str(got))
+    old_got = sorted(os.path.basename(f) for f in as_written(fx))
+    check("H1q2 fixture, the other way: the one-level rule sees only the direct import",
+          old_got == ["covenant_fxa.py", "covenant_watchdog.py"], str(old_got))
+    # What the list is FOR: the newest file decides "stale". A lazy import written after the others must be it.
+    _late = os.path.getmtime(os.path.join(fx, "covenant_watchdog.py")) + 1000
+    os.utime(os.path.join(fx, "covenant_fxb.py"), (_late, _late))
+    newest = lambda fs: max((os.path.getmtime(f), os.path.basename(f)) for f in fs)[1]     # noqa: E731
+    check("H1q2 fixture: a lazy import written later is the newest file under the graph, and is not under the old rule",
+          newest(H._watchdog_module_files(fx)) == "covenant_fxb.py" and newest(as_written(fx)) != "covenant_fxb.py",
+          "%s / %s" % (newest(H._watchdog_module_files(fx)), newest(as_written(fx))))
+    # THE DETECTOR ITSELF, both ways, on the fixture: a process start time is handed in, so no process is looked up
+    # and the verdict line is the one a live pass runs. covenant_fxb is the lazy import, written at _late.
+    st_red = H.detect_watchdog_stale(here=fx, started=_late - 500)
+    check("H1q2 detector: a lazily imported module written AFTER the process started -> PRESENT, and it is named",
+          st_red["state"] == H.PRESENT and st_red["measured"].get("newest_file") == "covenant_fxb.py"
+          and st_red["measured"].get("watched_files") == 6, json.dumps(st_red)[:160])
+    st_green = H.detect_watchdog_stale(here=fx, started=_late + 500)
+    check("H1q2 detector, the other way: the same tree, a process started after that write -> ABSENT",
+          st_green["state"] == H.ABSENT and st_green["measured"].get("stale_by_s") == -500.0,
+          json.dumps(st_green)[:160])
+    check("H1q2 ...and under the one-level rule every watched file is older than that first start: it was silent",
+          max(os.path.getmtime(f) for f in as_written(fx)) < _late - 500,
+          "%.1f s before the start" % (_late - 500 - max(os.path.getmtime(f) for f in as_written(fx))))
+    # The parse is cached by (mtime, size). A file that changes must be read again, or the cache is the stale copy.
+    with open(os.path.join(fx, "covenant_fxa.py"), "w", encoding="utf-8") as fh:
+        fh.write("x = 1\n")
+    os.utime(os.path.join(fx, "covenant_fxa.py"), (_late + 5, _late + 5))
+    got2 = sorted(os.path.basename(f) for f in H._watchdog_module_files(fx))
+    check("H1q2 fixture: when the import is removed from the file, the list follows (the cache is not the stale copy)",
+          got2 == ["covenant_fxa.py", "covenant_watchdog.py"], str(got2))
+
     st = H.detect_watchdog_stale()
     check("H1q it reports a state it can defend, and names the file it measured",
           st["state"] in (H.PRESENT, H.ABSENT, H.UNKNOWN)
@@ -2900,6 +3063,45 @@ def main():
     _tracked = os.path.exists(os.path.join(HERE, ".git")) and __import__("subprocess").run(
         ["git", "ls-files", "--error-unmatch", "ops/machine.json"], cwd=HERE, capture_output=True).returncode == 0
     check("H1mp ops/machine.json itself is not tracked: it is a fact about one machine", not _tracked)
+
+    # ---- H1net (A501): the suite reached nothing outside itself, and the counter can see it if it did ----
+    _out_during_suite = list(_FENCE["real_out"])
+    _refused_during_suite = len(_FENCE["refused"])
+    _changed = [os.path.relpath(p, HERE) for p in _LIVE_OPS_FILES if _f_stat(p) != _LIVE_OPS_BEFORE[p]]
+    check("H1net the live gateway holds file and the threefold cache are as the suite found them "
+          "(a test run no longer silences the gateway check for 15 minutes)", not _changed, str(_changed))
+    check("H1net every connect the suite made went to a socket this process bound; nothing reached the machine "
+          "or the internet", not _out_during_suite and _FENCE["on"],
+          "refused by the fence: %d; reached out: %r" % (_refused_during_suite, _out_during_suite))
+    _probe = _fsock.socket()
+    _probe.bind(("127.0.0.1", 0))
+    _free = _probe.getsockname()[1]
+    _probe.close()
+    _FENCE["own"].discard(_free)                     # a port nobody in this process is serving
+    _t0 = time.time()
+    _c = _fsock.socket()
+    try:
+        _c.settimeout(5)
+        _c.connect(("127.0.0.1", _free))
+        _refused = False
+    except ConnectionRefusedError:
+        _refused = True
+    finally:
+        _c.close()
+    check("H1net the fence refuses a connect outside the suite at once, and counts it",
+          _refused and time.time() - _t0 < 0.5 and _FENCE["refused"][-1] == ("127.0.0.1", _free),
+          "%.3fs" % (time.time() - _t0))
+    _FENCE["on"] = False                             # mutation: the fence off
+    _c = _fsock.socket()
+    try:
+        _c.settimeout(2)
+        _c.connect_ex(("127.0.0.1", _free))
+    finally:
+        _c.close()
+        _FENCE["on"] = True
+    check("H1net mutation: with the fence off, the same connect is SEEN going out (the guard can go red)",
+          _FENCE["real_out"] == [("127.0.0.1", _free)], str(_FENCE["real_out"]))
+    _FENCE["real_out"].clear()
 
     failed = [n for n, ok in results if not ok]
     print(f"\nH1: {len(results) - len(failed)}/{len(results)} passed")

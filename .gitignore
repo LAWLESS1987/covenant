@@ -295,6 +295,10 @@ ops/machine.json
 # Node A's off-box peers (the phone's tailnet address), read by covenant_watchdog.py
 # and covenant_prod.bat alike, so neither public file carries the address.
 ops/local_peers.txt
+# A505 (2026-11-29): covenant_coordination.py's private device list (addresses) and its append-only log of
+# what it read from the other devices. The example beside them, with documentation addresses, is committed.
+ops/coordination_peers.json
+ops/coordination_log.jsonl
 # The per-leg road lists for covenant_legpaths.py (2026-11-07): each leg's ordered
 # roads (hosted tailnet, our headscale, TETSU's own plane) are host:port addresses,
 # so the real file is gitignored and ops/leg_roads.example.json ships placeholders.
@@ -480,6 +484,8 @@ ops/model_asks.jsonl
 ops/model_asks.jsonl.prev
 # A294 (2026-10-07): the threefold witness's readings and its first-seen gaps
 ops/threefold_witness.json
+# A501 (2026-11-27): the gateway attestation's holds and 15-minute stamp (A475) -- runtime state of one machine
+ops/gateway_attest_state.json
 # A405 (2026-11-02): the highway's per-copy mirror-lag cycle counts (first-seen lag, cycles behind the unison target)
 ops/unison_lag_witness.json
 # A375 (2026-10-27): the spiking witness's negatives-accrual pipeline -- runtime state, accrues over months

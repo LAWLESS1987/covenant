@@ -1,0 +1,20 @@
+{
+  "_what": "Example only. Copy to ops/coordination_peers.json (gitignored) and put the real addresses there; never commit them. 192.0.2.x is the documentation range. 'self' is this machine. A device's two spiking fields are read only if it is listed in spiking_opted_in; otherwise they are recorded as WITHHELD. A path with 'socks' is read through that loopback SOCKS port (a userspace network member).",
+  "self": "laptop",
+  "spiking_opted_in": ["laptop"],
+  "devices": {
+    "laptop": {
+      "A": [{"path": "local", "host": "127.0.0.1", "port": 5000}],
+      "B": [{"path": "local", "host": "127.0.0.1", "port": 5020}]
+    },
+    "main-pc": {
+      "D": [
+        {"path": "hosted", "host": "192.0.2.10", "port": 5080},
+        {"path": "own-net", "host": "192.0.2.11", "port": 5080, "socks": "127.0.0.1:1057"}
+      ]
+    },
+    "tower-one": {
+      "F": [{"path": "hosted", "host": "192.0.2.20", "port": 5100}]
+    }
+  }
+}

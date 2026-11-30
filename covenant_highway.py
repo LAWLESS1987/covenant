@@ -850,27 +850,72 @@ def _watchdog_like():
     return "*%s*" % path
 
 
-def _watchdog_module_files():
-    """covenant_watchdog.py and every covenant_* module it imports.
+_wd_imports_cache = {}      # path -> (mtime, size, [names]): a file is parsed again only when it changes
+
+
+def _local_imports(path):
+    """The top-level name of every module PATH imports, wherever the import sits: at the top of the file, inside a
+    function (a lazy import), or by a literal name through importlib.import_module / __import__.
+
+    Read with ast, so the word in a comment or a string is not an import. A file that cannot be read or does not
+    parse yields [] -- the caller still watches the file itself. NOT SEEN: a name built at run time."""
+    import ast
+    try:
+        st = os.stat(path)
+    except OSError:
+        return []
+    hit = _wd_imports_cache.get(path)
+    if hit and hit[0] == st.st_mtime and hit[1] == st.st_size:
+        return hit[2]
+    names = set()
+    try:
+        tree = ast.parse(io.open(path, encoding="utf-8-sig").read())
+    except (OSError, ValueError, SyntaxError):
+        tree = None
+    for n in (ast.walk(tree) if tree is not None else ()):
+        if isinstance(n, ast.Import):
+            names.update(a.name.split(".")[0] for a in n.names)
+        elif isinstance(n, ast.ImportFrom) and n.module and not n.level:
+            names.add(n.module.split(".")[0])
+        elif isinstance(n, ast.Call) and n.args and isinstance(n.args[0], ast.Constant) \
+                and isinstance(n.args[0].value, str):
+            f = n.func
+            if (f.attr if isinstance(f, ast.Attribute) else getattr(f, "id", "")) in ("import_module", "__import__"):
+                names.add(n.args[0].value.split(".")[0])
+    out = sorted(names)
+    _wd_imports_cache[path] = (st.st_mtime, st.st_size, out)
+    return out
+
+
+def _watchdog_module_files(here=None):
+    """covenant_watchdog.py and every module of this tree it can load: its imports, their imports, and so on.
 
     Read from the source rather than hardcoded, so a new import is covered the
     day it is added and not the day someone remembers this list.
-    """
-    import re
-    src = os.path.join(HERE, "covenant_watchdog.py")
-    files = [src]
-    try:
-        text = io.open(src, encoding="utf-8").read()
-    except OSError:
-        return files
-    for name in sorted(set(re.findall(r"import\s+(covenant_[a-z0-9_]+)", text))):
-        f = os.path.join(HERE, name + ".py")
-        if os.path.exists(f):
-            files.append(f)
+
+    WIDENED 2026-11-29 (A504). Until then this was one level by regex: the watchdog's file and the covenant_* modules
+    named in it (16 files that day). A module imported by one of THOSE -- covenant_gateway_attest, imported inside
+    detect_gateway_impostor -- was never listed, so the watchdog ran an older copy of it for six days (see
+    detect_watchdog_stale, the third mistake). Now it is the import graph, walked from the watchdog through
+    _local_imports: 108 files that day. A module only some untaken branch imports is listed too; touching it costs
+    one restart, the harmless direction.
+
+    NOT COVERED: a module imported by a name built at run time, and one found only through a sys.path edit
+    (ai_memory_system/memory_store.py is the one known on 2026-11-29). `here` is for a test's fixture tree."""
+    here = here or HERE
+    src = os.path.join(here, "covenant_watchdog.py")
+    files, seen, todo = [src], {"covenant_watchdog"}, [src]
+    while todo:
+        for name in _local_imports(todo.pop()):
+            f = os.path.join(here, name + ".py")
+            if name not in seen and os.path.exists(f):
+                seen.add(name)
+                files.append(f)
+                todo.append(f)
     return files
 
 
-def detect_watchdog_stale(health=None):
+def detect_watchdog_stale(health=None, here=None, started=None):
     """The running watchdog is older than the code it runs.
 
     TWO MISTAKES ARE BURIED HERE, both mine, both caught by running the thing.
@@ -891,39 +936,56 @@ def detect_watchdog_stale(health=None):
     question is not "is the watchdog's own file newer" but "is ANY file this
     process runs newer than the process".
 
+    A THIRD, found 2026-11-29 (A504), is the second one again, one import further out. The answer to that question was
+    still a list of one level: the watchdog's file and the covenant_* modules it names. covenant_gateway_attest is
+    imported inside detect_gateway_impostor and named nowhere in the watchdog, so it was never on the list. The
+    watchdog that started 2026-11-23T11:40:12Z loaded it at its first pass; the file was last written at
+    11:47:58Z and committed (A475); the next watchdog start was 2026-11-29T05:23:17Z, when a merge touched the
+    watchdog's own file. In between, every gateway_impostor alert carried a fixed 0.05 tolerance and no re-ask,
+    which the file on disk had not said since 11:47:58Z: the false hold A475 retired, made again every 15 minutes
+    on SMOL's and PHI's pins. (The older copy is inferred from the alerts' wording; it is not on disk.) The list
+    is now the import graph -- _watchdog_module_files -- and test_h1_highway.py's H1q2 shows the one-level rule
+    missing a lazy import on every run.
+
     A touched-but-unedited file reads as stale, which is the harmless direction.
+
+    `here` and `started` are a test's: a fixture tree and a process start time, so the comparison and its verdict
+    line are driven both ways with no watchdog process to find (A504, H1q2). A live pass gives neither.
     """
     import subprocess
-    files = _watchdog_module_files()
+    files = _watchdog_module_files(here)
     try:
         newest, newest_name = max((os.path.getmtime(f), os.path.basename(f)) for f in files)
     except (OSError, ValueError) as e:
         return {"state": UNKNOWN, "measured": {"error": str(e)}}
-    try:
-        like = _watchdog_like()
-    except ValueError as e:
-        return {"state": UNKNOWN, "measured": {"error": str(e)}}
-    ps = ("Get-CimInstance Win32_Process -Filter \"name like '%python%'\" |"
-          " Where-Object { $_.CommandLine -like '" + like + "' } |"
-          " ForEach-Object { $_.CreationDate.ToUniversalTime().ToString('o') }")
-    try:
-        p = subprocess.run(["powershell", "-NoProfile", "-Command", ps], creationflags=_NOWIN,
-                           cwd=HERE, capture_output=True, text=True, timeout=60)
-        stamps = [x.strip() for x in (p.stdout or "").splitlines() if x.strip()]
-    except Exception as e:                                       # noqa: BLE001
-        return {"state": UNKNOWN, "measured": {"error": "%s: %s" % (type(e).__name__, e)}}
-    if not stamps:
-        # No watchdog at all is a different condition with a different remedy;
-        # this detector does not get to call that "fine".
-        return {"state": UNKNOWN, "measured": {"running": 0, "why": "no watchdog process found"}}
-    import datetime
-    try:
-        started = min(datetime.datetime.fromisoformat(s).timestamp() for s in stamps)
-    except ValueError as e:
-        return {"state": UNKNOWN, "measured": {"stamps": stamps, "error": str(e)}}
+    running = None
+    if started is None:
+        try:
+            like = _watchdog_like()
+        except ValueError as e:
+            return {"state": UNKNOWN, "measured": {"error": str(e)}}
+        ps = ("Get-CimInstance Win32_Process -Filter \"name like '%python%'\" |"
+              " Where-Object { $_.CommandLine -like '" + like + "' } |"
+              " ForEach-Object { $_.CreationDate.ToUniversalTime().ToString('o') }")
+        try:
+            p = subprocess.run(["powershell", "-NoProfile", "-Command", ps], creationflags=_NOWIN,
+                               cwd=HERE, capture_output=True, text=True, timeout=60)
+            stamps = [x.strip() for x in (p.stdout or "").splitlines() if x.strip()]
+        except Exception as e:                                       # noqa: BLE001
+            return {"state": UNKNOWN, "measured": {"error": "%s: %s" % (type(e).__name__, e)}}
+        if not stamps:
+            # No watchdog at all is a different condition with a different remedy;
+            # this detector does not get to call that "fine".
+            return {"state": UNKNOWN, "measured": {"running": 0, "why": "no watchdog process found"}}
+        import datetime
+        try:
+            started = min(datetime.datetime.fromisoformat(s).timestamp() for s in stamps)
+        except ValueError as e:
+            return {"state": UNKNOWN, "measured": {"stamps": stamps, "error": str(e)}}
+        running = len(stamps)
     return {"state": PRESENT if newest > started else ABSENT,
             "measured": {"newest_file": newest_name, "written": round(newest, 1),
-                         "process_started": round(started, 1), "running": len(stamps),
+                         "process_started": round(started, 1), "running": running,
                          "watched_files": len(files), "stale_by_s": round(newest - started, 1)}}
 
 

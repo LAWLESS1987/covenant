@@ -175,6 +175,19 @@ INPUT_LEDGERS = {
     # purpose so a changed label is caught.
     "ops/dedup_benchmark.jsonl":
         "improve-miner dedup benchmark; a hand-authored labelled fixture, read not written",
+    # A507 (2026-11-30): the four answers files of the A506 seat-candidate run, as the second tower's session sent
+    # them. Written once, on that tower, by tools/seat_candidate_eval.py; nothing on a node writes them here, so
+    # they do not dirty the tree. Hashed on purpose: the four NO-GO verdicts are recomputed from these bytes
+    # (test_a507_seat_results.py holds each file's sha256), so a changed row is an edited result. A new run is a
+    # new pre-registration and a new directory.
+    "ops/seat_candidates_2026-11-29/answers.dolphin8b.jsonl":
+        "A506 run, candidate dolphin8b, as sent by the tower; recorded result, never rewritten",
+    "ops/seat_candidates_2026-11-29/answers.dolphin3b.jsonl":
+        "A506 run, candidate dolphin3b, as sent by the tower; recorded result, never rewritten",
+    "ops/seat_candidates_2026-11-29/answers.spark4b.jsonl":
+        "A506 run, candidate spark4b, as sent by the tower; recorded result, never rewritten",
+    "ops/seat_candidates_2026-11-29/answers.gemma4e4b.jsonl":
+        "A506 run, candidate gemma4e4b, as sent by the tower; recorded result, never rewritten",
 }
 
 
