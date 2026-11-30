@@ -20558,3 +20558,21 @@ relay logged no failed dial after the wake, which fits a redial backoff on the d
 refusing on the laptop; which it is, is UNDETERMINED, and the core's redial logic was not read for this. That tower's
 session also withdrew its own first reading, that the laptop's ports were refusing: the refusals in its relay log end
 just before the wake. Found by the first tower's session.
+
+**Corrected again 2026-11-30, the correction above (tombstone A507-NOTHING-RESTARTED).** The correction says nothing
+was restarted. That is wrong and is left above as written. I restarted nothing and changed no setting; the laptop's
+highway restarted all three nodes and the watchdog. `logs/watchdog.log` at 11:46:24Z: source_drift present and
+restart_nodes started, watchdog_stale present and a watchdog restart scheduled, 6 hashed files on disk differing from
+HEAD. `logs/rolling_restart.log`: node C restarted at 11:46:27Z, B at 11:46:32Z, A at 11:46:37Z, each back at height
+180 on source 8a5f3c2ea2fa. The three node processes' start times, read from Windows, are those three times. The
+files that differed were another session's code edits in the laptop's live checkout, committed there minutes later
+on the laptop line. So this is finding 5 a second time, about eleven hours after the first: a code file written in a
+live node's checkout restarts the nodes, committed or not.
+
+I said nothing was restarted without reading a process start time or the restart log after the wake. The one process
+list I had read, at about 11:39Z, came before the restart. It is the error this repository's first rule names: a
+report was taken for the thing. It was made inside a correction, and found only because the first tower's session
+asked whether the second and third nodes had sent anything at 12:02Z and I opened the node logs to answer. Whether
+the restart lengthened or shortened the time those two nodes went unheard by the first tower is UNDETERMINED: its
+dead-peer backoff, read by that tower's session in the core, would have retried at about 12:15Z, and they were heard
+at 12:02Z to 12:03Z.
