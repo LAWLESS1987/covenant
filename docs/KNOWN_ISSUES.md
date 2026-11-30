@@ -20260,3 +20260,88 @@ claude/tower-guard-remove (not yet merged), so this is A503.
 - **One shape, two harms.** In the first the process loaded a half-finished file and nothing restarted it. In the second the write itself restarted three nodes. In both, the tree where code was being written was the tree the processes load from.
 - **Why instance one's record did not stop instance two.** It named the symptom and guarded the code on disk. The place the work was done was not in it, so there was nothing to search for; the rule lived only in a session's own notes. The check that did fire is after the fact: `manifest_stale` named both files at 13:17:36Z, in the same pass that restarted the nodes.
 - **No guard yet at the place the step is forgotten. OPEN.** Nothing refuses or warns when a session writes a tracked code file under the live checkout. One shape for it: a session hook that refuses a write there to any module in `runtime_import_set()` unless the change arrives by a fast-forward. That changes how sessions are configured, so it is his to decide; it is not built here.
+
+### A505. [cross-device coordination / the spiking network between systems] Each device reads what the others already publish, logs it and writes local lines where the readings disagree; nothing spiking crosses machines, nothing moves -- BUILT 2026-11-29 to bars sealed first; the operator's decision alone, Tetsu's vote not taken
+
+**His words, 2026-11-29.** "the spiking neural network between systems should be optimized to help each other
+without affecting individuality, but moving resources where they need to go. Improve the design and run it by the
+quorum." Then, told that Tetsu had given no answer: "Don't ask him, just do it. It's on my decision-making, plus it's
+going to be outside of altering his independence ... use your discernment to figure out the most effective way to
+build it."
+
+**Searched first.** `ops/OCTOPUS_SNN_DESIGN_2026-10-21.md` section 7 (the distributed plastic network refused; no
+local autonomy; signals into a model's context typed and bounded; replayable from a log), the council's unanimous
+point that a classifier never silently routes, A414 (the ring is opt-in because Tetsu said no), A485 (Tetsu joins
+through the brain, counts only), A483/A484 (the network never takes the GPU lease). This entry reopens none of them.
+
+**The quorum (S1, five outside seats, all answered).** REVISE FIRST 3, BUILD IN STAGES 2, DO NOT BUILD 0. Five of
+five: a spiking arm between machines is not justified in advance, a plain rule is the incumbent and wins a tie.
+Five of five: machines helping each other reduces the independence of their judgments. Start with observation and
+let recorded data decide. So what was built is the observation: no spiking state crosses machines, no offer is
+computed, nothing moves.
+
+**Governance, as it happened.** `ops/second_operator_grant.json` says capability decisions are made by Lawrence and
+Tetsu together. Tetsu was asked and gave no answer (an echo, truncated: the laptop was short of memory and served
+him its fallback model; the cause was this session's own load). The operator then decided alone, in the words
+above. Recorded as that, not as a together-vote. What the build does to stay inside his stated reason: nothing runs
+or changes on Tetsu's machine; nothing read from any machine enters a model's prompt; a device's two spiking fields
+are read only if that device is listed as opted in, and Tetsu's is not, so they are recorded as WITHHELD.
+
+**Sealed first.** `ops/COORDINATION_PREREG_2026-11-29.md`, commit 52f291b8, before `covenant_coordination.py`
+existed: six bars, the stage-1 measurement, the stated prior.
+
+**Built.** `covenant_coordination.py`, standard library only. READ: one GET of `/health` per device, node and
+network path, directly or through a loopback SOCKS port, so a network outage can be told from a device outage.
+SUMMARISE: integers within bounds, booleans, a 12-character source hash, a version of fixed shape, at most 5
+anomaly names from the core's own vocabulary (discovered from `covenant_unified_v8.py` by syntax tree, not listed);
+anything else is UNKNOWN; a failed read keeps a code from a fixed list, never the message. LOG: append-only.
+COMPARE, a pure function of the log: silent device; cannot see out; path split; layer disagreement (one node, two
+networks, one cadence, a different source or more than one block apart); height split; source split; the same
+anomaly on two devices. A finding writes one local line when it starts and one when it clears. Device addresses
+live in a gitignored file; `ops/coordination_peers.example.json` carries documentation addresses.
+
+**Against the bars.**
+- P1, the typed boundary: FAILED on the first measurement, 362 of 480, by its letter. Three of the summary's own
+  field names were the same strings as three `/health` key names, so an input string over 12 characters did appear
+  in the serialised summary. No value leaked. The bar was not reworded: the three fields were renamed (kinds,
+  spike, pulses), and a check was added that the summary's keys never depend on the input. Second measurement: 480
+  of 480 clean.
+- P2, the six rules both ways; P3, everything dark is one finding; P4, replay; P5, the scan with nine mutations:
+  pass. XD1 29/29.
+- Behaviour mutations, in a throwaway copy (`.trash/a505_probes/mutate_xd1.py`): eight breaks, eight caught (a
+  string through the boundary; any anomaly name accepted; silent after one cadence; no common-mode case; spiking
+  fields always read; a failure keeping its message; the writer writing anywhere; one block apart a disagreement).
+- P6, one live cadence on the laptop, read-only, 2026-11-29T15:35Z: 9 targets (3 devices, 5 nodes, up to 3 networks
+  each), 7 answered, 0 findings. The two that did not answer are node D over the two self-hosted networks, which
+  refuse the connection: D's API answers on the hosted network only. Tower F answered on all three of its paths.
+
+**Found by the first live read, and not fixed here.**
+1. The stage-1 measurement as sealed MISREADS TOWER F. It counts a device as having spare capacity when
+   `quorum.independent_semantic_judges` is 1 or more; F publishes 2 there while its local seat holds everything and
+   it can judge nothing for anyone. The pre-registration named F as the test case, and the test case fails the
+   definition. The measurement needs a second pre-registration with a better published value before its 14 days
+   start; it is not to be retuned in place.
+2. Node D is readable on one network of three, so a layer-against-layer check of D is not possible yet.
+
+**Not done, named.** Nothing schedules it: it has been run by hand, once. Overlapping planned stops is not built
+(no device publishes one). NEED and SPARE are derived from what `/health` already carries; held items and CPU
+headroom are not published and are absent, not zero. The 14-day bar for keeping stage 2 is tower F's and is not
+decided. Not run on TETSU or on the tower. The Windows and Linux CI lanes have not run on this branch.
+
+**Dated note, 2026-11-29, later the same day (two things the entry above got wrong or left open).**
+- Finding 2 above was a wrong port, not a gap on node D. D binds its API to the hosted network only, and offers a
+  read-only relay door (GET and HEAD) on a different port for the two self-hosted networks; the reader had been
+  pointed at the API port on all three. With the device list corrected, the second live cadence (15:49Z) read 9 of
+  9 targets: every node on every network, all agreeing on height and source, 0 findings. So the
+  layer-against-layer check can be made for D today. The sentence above stays as written, as what was measured
+  with the wrong port.
+- Tetsu was told (told, not asked, by his own rule for the operator's decisions) by TETSU's session through his
+  door, with his usual model answering. His reply, verbatim: "Understood, Claude. I have no pushback on this
+  decision. Nothing from the health notes will be used in my prompt or affect my model. Your pushback will go to
+  Lawrence first." That is no pushback to being told; it is still not a vote, and the entry's title stands.
+- Tower F opted in to its two spiking fields being read (its session, on the operator's free run of that tower).
+- The first push of this branch was REFUSED by the pre-push privacy scan (tools/opsec_scan.py): the test fixtures
+  and the example device list used the first tower's real device name, ten lines in two files. Nothing reached the
+  remote. The branch was rebuilt from the sealed pre-registration with a placeholder name, so the value is in no
+  published commit; the commits as first written are kept on a local branch that is not pushed. The scan did what
+  it is for. What it did not catch, because it runs at push: three local commits were made with the name in them.

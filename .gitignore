@@ -295,6 +295,10 @@ ops/machine.json
 # Node A's off-box peers (the phone's tailnet address), read by covenant_watchdog.py
 # and covenant_prod.bat alike, so neither public file carries the address.
 ops/local_peers.txt
+# A505 (2026-11-29): covenant_coordination.py's private device list (addresses) and its append-only log of
+# what it read from the other devices. The example beside them, with documentation addresses, is committed.
+ops/coordination_peers.json
+ops/coordination_log.jsonl
 # The per-leg road lists for covenant_legpaths.py (2026-11-07): each leg's ordered
 # roads (hosted tailnet, our headscale, TETSU's own plane) are host:port addresses,
 # so the real file is gitignored and ops/leg_roads.example.json ships placeholders.
