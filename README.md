@@ -790,6 +790,12 @@ The same work, and the person behind it, in the other places it lives:
   (2026-09-24), whose title this project has since corrected: see *Wrong in public* above and A236.
 - **X:** [@NJEst1987](https://x.com/NJEst1987). These are screen recordings of the conversations with AI assistants
   that much of this repository grew out of.
+- **Zenodo**, permanent records with DOIs, published 2026-11-30, each written by Claude (an AI) at LAWLESS1987's
+  direction and holding the files needed to check it:
+  - [10.5281/zenodo.24682852](https://doi.org/10.5281/zenodo.24682852): a pre-registered NO-GO. A hyperdimensional
+    second opinion was safe and independent of the gate's first judge, but did not make the gate hold less (A497).
+  - [10.5281/zenodo.24697976](https://doi.org/10.5281/zenodo.24697976): the signed-RUN reproduction packet v2.4 and
+    our own run records. It states the start-up hook gap at its pinned commit, fixed since on main (A467).
 - **This repository:** [github.com/LAWLESS1987/covenant](https://github.com/LAWLESS1987/covenant).
 
 ## Suite coverage

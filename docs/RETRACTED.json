@@ -3050,6 +3050,34 @@
    ],
    "note_on_allow": "ops/RELATED_WORK_SCAN_2026-11-29.md is the scan that refuted the claim and quotes the heading to say what it compared; on 2026-11-30 it is committed on the laptop's line (fd00fbcf) and is not yet on main. private/ holds the message as sent and the correction as sent, kept whole. .trash/whatisnew-r1-probe/ holds the probe that drove this tombstone red on 2026-11-30, retired there, not deleted.",
    "note_on_branch": "There is no as-written branch. The claim was made in a private message and was never in this repository's tree. The message as sent is kept unedited in private/X_1OF1_REPLY_DRAFT_2026-11-29.md, which is not published because it also holds personal material; the retracted wording itself is in `verbatim` above."
+  },
+  {
+   "id": "ZENODO2-DRAFT-README-2026-11-30",
+   "date": "2026-11-30",
+   "by": "Claude (an AI), in the draft README of Zenodo record 2 (the signed-RUN reproduction packet v2.4 and its run records), written at Lawrence's direction on 2026-11-30; each sentence was found wrong by Claude's own check before upload and corrected in the draft, so none of the three was ever published",
+   "claim": "The draft README of Zenodo record 2 said three things that were not measured or not true: that the packet code is offered under Apache-2.0 as covenant is; that the gist had two later revisions after 0d91c938, which changed only README and CHANGES; and that each of the packet's eleven deliberate breaks was caught by the case it was built to fail.",
+   "verbatim": [
+    "The text and records are CC BY 4.0. The packet code is offered under Apache-2.0, as covenant is.",
+    "The two later revisions changed only README and CHANGES.",
+    "Each break was caught by the case it was built to fail."
+   ],
+   "patterns": [
+    "packet code is offered under Apache",
+    "two later revisions changed only",
+    "caught by the case it was built to fail"
+   ],
+   "refuted_by": "Checks made on 2026-11-30 before upload. Licence: the nine packet files at gist revision 05911f20 carry no licence notice of their own, so no licence for them had been measured. Revisions: the gist's history has one revision after 0d91c938 (05911f20), not two. Breaks: the run from the record's packet showed each of the eleven breaks differing from the pinned code in at least one observation, as pre-registered. The packet pre-registers what each break changes, not which case each break was built to fail, so that pairing was never checked.",
+   "truth": "As published in Zenodo record 2 (DOI 10.5281/zenodo.24697976): the licence is CC BY 4.0 for the text, the records and the packet files, and the README says the packet files carry no licence notice of their own; the one later revision, 05911f20, changed only README and CHANGES; each of the eleven breaks changed at least one observation from the pinned code's, in the way written down beforehand.",
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md",
+    "ops/ZENODO_RECORD2_SIGNED_RUN_DRAFT_2026-11-30.md",
+    "private/",
+    ".trash/zenodo2-r1-probe/"
+   ],
+   "note_on_allow": "ops/ZENODO_RECORD2_SIGNED_RUN_DRAFT_2026-11-30.md is the record of making Zenodo record 2 and quotes the three sentences to say what was corrected; on 2026-11-30 it is committed on the laptop's line and is not yet on main. .trash/zenodo2-r1-probe/ holds the probe that drove this tombstone red, retired there, not deleted.",
+   "note_on_branch": "There is no as-written branch. The three sentences were in a draft in Claude's scratch folder and were never in this repository's tree or on Zenodo; they are kept in `verbatim` above."
   }
  ]
 }
