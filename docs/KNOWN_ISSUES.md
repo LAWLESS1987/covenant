@@ -20538,3 +20538,9 @@ it now reorders the keys and asserts the bytes differ. Not driven: a model file'
   probe text or the update gate, or to what the highway does on uncommitted files each needs its own entry and to be
   driven both ways first.
 - The weld trials the towers ran on 2026-11-29 and 30 are not part of this entry.
+
+**Caught at the first commit (dd224b36), added in the second.** The commit hook's stage check ran
+`test_a255_runtime_outputs.py` and it was 25/26: the four answers files were tracked `.jsonl` files that
+`verify_bundle.py` classified as neither an OUTPUT nor an INPUT_LEDGER. I had not run that suite before committing.
+They are now listed in INPUT_LEDGERS with the reason (recorded results, hashed on purpose, written by nothing on a
+node); A255 26/26. The guard did what A255 built it to do, and the first commit is left as made.
