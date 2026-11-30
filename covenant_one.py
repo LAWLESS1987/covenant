@@ -237,6 +237,11 @@ SUITES = [
     # ops/SEAT_CANDIDATES_PREREG_2026-11-29.md is driven both ways on constructed answers. Hermetic: a stub
     # server and one loopback socket; no model is asked here, and the candidates' exam is never run here.
     ("test_a506_seat_candidates.py", 120, "JUDGE"),
+    # A507 (2026-11-30): the RESULT of that run, held to its data -- the four answers files in
+    # ops/seat_candidates_2026-11-29/ are the tower's own (sha256), each a whole run to the sealed ask, and the
+    # four NO-GO verdicts and every number in the record's table recompute from them with the sealed tool. Pins
+    # four recorded files, never a model's behaviour; no model is asked here.
+    ("test_a507_seat_results.py", 60, "JUDGE"),
     # A125 (2026-09-15): the trunk judges history, the branch judges new
     # work. Pins that the trunk is a REAL judge (never a back door), that
     # admission is untouched, and that a missing or untrained trunk
