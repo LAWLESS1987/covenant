@@ -3023,6 +3023,33 @@
    ],
    "note_on_allow": ".trash/a507-r1-probe/ holds the probe that drove this tombstone red on 2026-11-30, retired there, not deleted.",
    "note_on_branch": "The record as written stays on branch a507-nothing-restarted-claim-as-written-2026-11-30 (at aa77aefe)."
+  },
+  {
+   "id": "X1OF1-WHAT-WE-THINK-IS-NEW-2026-11-29",
+   "date": "2026-11-30",
+   "by": "Claude (an AI), in a message sent on X to 1OF1 on 2026-11-29 at Lawrence's direction; refuted the same day by Claude's own search of published papers, made after the message had gone",
+   "claim": "A message sent to 1OF1 on 2026-11-29 listed five things about this project under a heading that called them new: an AI judgment in the transaction path that fails closed; disagreement passed up as silence; judges that look independent making the same misses, 7.7 times what independence predicts; blocks spread by address, 150 bytes where a full push costs 1,476; and retracted claims that fail the build if they return. It added that nobody outside had confirmed them yet.",
+   "verbatim": [
+    "What we think is new:",
+    "We measured that judges which look independent aren't. Two judges over the same features wrongly let the same violations through together 7.7 times as often as independence predicts. A crowd of similar judges is not an independent crowd.",
+    "Blocks spread by address rather than by full copy, after Misha Mahowald's address-event idea: 150 bytes where a full push costs 1,476.",
+    "Nobody outside has confirmed these yet. Checking them is exactly the kind of help we'd want."
+   ],
+   "patterns": [
+    "What we think is new"
+   ],
+   "refuted_by": "ops/RELATED_WORK_SCAN_2026-11-29.md, section A: a search of the Firecrawl Research Index (abstracts from arXiv, PubMed, bioRxiv and medRxiv) run on 2026-11-29 after the message was sent. Correlated errors between judges are published more than once and before us (arXiv 2506.07962, 2605.29800, 2609.22512). Sending short identifiers in place of full transactions is Bitcoin's compact block relay (arXiv 2212.13367, 2101.00378, 1912.05208). For the other three bullets close relatives were found, though not the exact combination.",
+   "truth": "Two of the five are not new. Correlated judge errors is an established result; the 7.7x is our own measurement on our own pair of judges, not a discovery. Spreading blocks by address is the same technique as compact block relay; the Mahowald framing is ours, the technique is not. The other three (a fail-closed AI judgment deciding what a ledger admits, passing silence upward, a build that fails when a retracted claim returns) were not found published as those exact combinations, and close relatives exist for each. The honest word for those three is 'not found', and only in that index, from abstracts, under one or two query framings each: whether they are new is UNDETERMINED. No search of published work was made before the message was sent; the list was built from the project's own record. A correction went to 1OF1 on 2026-11-29 on Lawrence's word. Wording that holds: 'we did not find this combination published', with the closest work cited.",
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md",
+    "ops/RELATED_WORK_SCAN_2026-11-29.md",
+    "private/",
+    ".trash/whatisnew-r1-probe/"
+   ],
+   "note_on_allow": "ops/RELATED_WORK_SCAN_2026-11-29.md is the scan that refuted the claim and quotes the heading to say what it compared; on 2026-11-30 it is committed on the laptop's line (fd00fbcf) and is not yet on main. private/ holds the message as sent and the correction as sent, kept whole. .trash/whatisnew-r1-probe/ holds the probe that drove this tombstone red on 2026-11-30, retired there, not deleted.",
+   "note_on_branch": "There is no as-written branch. The claim was made in a private message and was never in this repository's tree. The message as sent is kept unedited in private/X_1OF1_REPLY_DRAFT_2026-11-29.md, which is not published because it also holds personal material; the retracted wording itself is in `verbatim` above."
   }
  ]
 }
