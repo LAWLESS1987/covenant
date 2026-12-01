@@ -242,6 +242,7 @@ SUITES = [
     # four NO-GO verdicts and every number in the record's table recompute from them with the sealed tool. Pins
     # four recorded files, never a model's behaviour; no model is asked here.
     ("test_a507_seat_results.py", 60, "JUDGE"),
+    ("test_a511_release_seats.py", 60, "JUDGE"),
     # A125 (2026-09-15): the trunk judges history, the branch judges new
     # work. Pins that the trunk is a REAL judge (never a back door), that
     # admission is untouched, and that a missing or untrained trunk
