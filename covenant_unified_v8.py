@@ -8812,6 +8812,17 @@ class P2PNode:
 # API Layer
 # ---------------------------------------------------------------------------
 
+def _record_refusal_fact(judgment, path, node):
+    """A515 (2026-12-01): the FACT of one gate refusal -- a coarse reason, the hour, a sequence number, the path --
+    and nothing about the transaction. Imported lazily inside try (a static import of a covenant_* module breaks the
+    phone build), and nothing it does or fails to do can change the gate's verdict: the caller has already decided."""
+    try:
+        import covenant_refusal_facts as _rf
+        _rf.record(_rf.class_of(judgment), path, getattr(node, "node_id", None))
+    except Exception:  # noqa: BLE001 -- observability only; the refusal stands either way
+        pass
+
+
 class CovenantAPI:
     def __init__(self, node: P2PNode, db: Database, host: str = "0.0.0.0", port: int = 5000):
         self.node = node
@@ -10167,6 +10178,7 @@ class CovenantAPI:
                 # idle" from "denying 100% of traffic". Spike detection over this
                 # kind makes a stuck gate visible within one window.
                 self.node.anomaly_monitor.record("ethics_gate_rejection", message[:200])
+                _record_refusal_fact(judgment, "http", self.node)
                 held = bool(getattr(judgment, "not_understood", False))
                 unsure = bool(getattr(judgment, "uncertain", False))
                 return jsonify({
@@ -11968,6 +11980,7 @@ class CovenantUnifiedMaster:
             if judgment.infrastructure_failure:
                 self.node.anomaly_monitor.record("judge_unavailable", why[:200])
             self.node.anomaly_monitor.record("ethics_gate_rejection", why[:200])
+            _record_refusal_fact(judgment, "p2p", self.node)
             return False
         if JUDGE_BENEFIT and judge_benefit is not None:
             tx.benefit_score = (2 * judge_benefit + tx.benefit_score) / 3.0
