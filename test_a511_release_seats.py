@@ -196,5 +196,7 @@ class TheRulesBite(unittest.TestCase):
 if __name__ == "__main__":
     r = unittest.main(verbosity=2, exit=False).result
     n, bad, skip = r.testsRun, len(r.failures) + len(r.errors), len(r.skipped)
-    print("A511: %d/%d passed%s" % (n - bad - skip, n, ", %d skipped" % skip if skip else ""))
+    # The repo's tally form (A492, A495, A497, A500): a skipped check is in neither number, so a clone without the
+    # sealing commit reads 14/14 and 1 skipped, not 14/15 -- which the sweep's runner reads as a failure.
+    print("A511: %d/%d passed, %d skipped" % (n - bad - skip, n - skip, skip))
     sys.exit(1 if bad else 0)
