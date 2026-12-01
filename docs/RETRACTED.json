@@ -3078,6 +3078,61 @@
    ],
    "note_on_allow": "ops/ZENODO_RECORD2_SIGNED_RUN_DRAFT_2026-11-30.md is the record of making Zenodo record 2 and quotes the three sentences to say what was corrected; on 2026-11-30 it is committed on the laptop's line and is not yet on main. .trash/zenodo2-r1-probe/ holds the probe that drove this tombstone red, retired there, not deleted.",
    "note_on_branch": "There is no as-written branch. The three sentences were in a draft in Claude's scratch folder and were never in this repository's tree or on Zenodo; they are kept in `verbatim` above."
+  },
+  {
+   "id": "Z2-POST2-UNSOURCED-FAULTS-2026-12-01",
+   "date": "2026-12-01",
+   "by": "Claude (an AI), in the quorum Z2 packet and in the held draft of the second Hugging Face forum post (ops/Z2_HELD_DRAFTS_2026-12-01.md, committed on the laptop's line as 7a7a77c9), written at Lawrence's direction; found by Claude's own check against the record before posting, and never posted",
+   "claim": "The draft said that in the last 60 days two real faults in the project's mesh went unreported because no machine compared itself with another: a link dead for 14 days, and three nodes running different source from the other two for a day. Its title said the same: \"and two faults no machine noticed\".",
+   "verbatim": [
+    "In 60 days two real faults went unreported, because no machine compared itself with another: a link dead for 14 days, and three nodes running different source from the other two for a day.",
+    "Seven nodes on five machines, and two faults no machine noticed: how do you check a small fleet against itself?"
+   ],
+   "patterns": [
+    "a link dead for 14 days",
+    "two faults no machine noticed"
+   ],
+   "refuted_by": "A search on 2026-12-01, before posting, of A505 (the cross-device coordination entry), its pre-registration ops/COORDINATION_PREREG_2026-11-29.md and docs/KNOWN_ISSUES.md for the 14-day dead link, the day of split source and the 60-day window found none of them. The sentence came from Claude's own wording in the Z2 packet, not from a measurement. It may describe real events, but no record that says so was found, so it was not published.",
+   "truth": "As posted on 2026-12-01 (Hugging Face forum topic 192925): until A505 nothing compared one machine with another, and in October the phone was silent for 53 hours and no check noticed, because the checks read the phone's build and never the phone (ops/consult_witness_2026-10-19_excerpt.txt). The posted title is \"Seven nodes on five machines: how do you check a small fleet against itself?\".",
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md",
+    "ops/Z2_HELD_DRAFTS_2026-12-01.md",
+    "private/",
+    ".trash/z2-r1-probe/"
+   ],
+   "note_on_allow": "ops/Z2_HELD_DRAFTS_2026-12-01.md is the held draft itself, kept as written with a dated section below it saying what changed; it is on the laptop's line. private/ holds the Z2 packet the sentence first appeared in. .trash/z2-r1-probe/ holds the probe that drove this tombstone red, retired there.",
+   "note_on_branch": "No as-written branch: the draft is kept whole, as written, in ops/Z2_HELD_DRAFTS_2026-12-01.md at 7a7a77c9 on the laptop's line."
+  },
+  {
+   "id": "Z2-ZENODO-README-DRAFTS-2026-12-01",
+   "date": "2026-12-01",
+   "by": "Claude (an AI), in the draft READMEs of two Zenodo records (the judge-independence record and the tombstone-corpus record), written at Lawrence's direction on 2026-12-01; each sentence was found wrong by Claude's own check of the code before upload and corrected in the draft, so none was published",
+   "claim": "The drafts said four things that were not what the code does: that n_eff divides by a sum over all ordered pairs of seats (the code also adds 1 for each seat with itself); that the 3B seat's prompt explains most of its 22 false holds (not what was measured; A496 traces its holds to that prompt); that R1 checks each pattern matches its own verbatim text (R1's L1 accepts a pattern that fits its verbatim wording or a record file other than the ledger); and that each retraction has a verbatim field (120 of 121 do).",
+   "verbatim": [
+    "n_eff = n^2 / sum over all ordered pairs of max(r_ij, 0),",
+    "which explains most of its 22\n  false holds.",
+    "It also checks the file\nitself: every entry is well formed and each pattern matches its own verbatim text.",
+    "Each retraction has `id`, `claim` (what was claimed), `refuted_by` (what showed it wrong), `truth` (the corrected\nstatement), `verbatim` (the wrong wording as it was written)"
+   ],
+   "patterns": [
+    "sum over all ordered pairs of max",
+    "which explains most of its 22",
+    "each pattern matches its own verbatim text"
+   ],
+   "refuted_by": "Reading the code on 2026-12-01 before upload: tools/quorum_independence.py n_eff() adds 1.0 for i == j and max(r, 0) otherwise; test_r1_retracted.py's L1 check is that a pattern fits its verbatim wording or a record file other than the ledger; a count over docs/RETRACTED.json at 5285e019 gave 120 entries with verbatim of 121. The 22 false holds are measured; what causes them was not, beyond A496's breakdown.",
+   "truth": "As published on Zenodo on 2026-12-01: the judge-independence record (DOI 10.5281/zenodo.24716173) gives n_eff = n^2 / sum over i, j of max(r_ij, 0), with r_ii = 1, and says A496 traces the 3B seat's false holds to its prompt (22 of the 26 clean items); the tombstone-corpus record (DOI 10.5281/zenodo.24716643) says each pattern must fit its own verbatim wording or a record file other than the ledger, and that 120 of the 121 retractions keep verbatim wording.",
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md",
+    "ops/Z2_HELD_DRAFTS_2026-12-01.md",
+    "private/",
+    ".trash/z2-r1-probe/"
+   ],
+   "note_on_allow": "ops/Z2_HELD_DRAFTS_2026-12-01.md records what was corrected and quotes the sentences; it is on the laptop's line.",
+   "note_on_branch": "No as-written branch: the drafts were in Claude's scratch folder and never in this repository's tree or on Zenodo; they are kept in `verbatim` above."
   }
  ]
 }

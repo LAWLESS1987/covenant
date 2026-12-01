@@ -790,12 +790,16 @@ The same work, and the person behind it, in the other places it lives:
   (2026-09-24), whose title this project has since corrected: see *Wrong in public* above and A236.
 - **X:** [@NJEst1987](https://x.com/NJEst1987). These are screen recordings of the conversations with AI assistants
   that much of this repository grew out of.
-- **Zenodo**, permanent records with DOIs, published 2026-11-30, each written by Claude (an AI) at LAWLESS1987's
-  direction and holding the files needed to check it:
+- **Zenodo**, permanent records with DOIs, published 2026-11-30 and 2026-12-01, each written by Claude (an AI) at
+  LAWLESS1987's direction and holding the files needed to check it:
   - [10.5281/zenodo.24682852](https://doi.org/10.5281/zenodo.24682852): a pre-registered NO-GO. A hyperdimensional
     second opinion was safe and independent of the gate's first judge, but did not make the gate hold less (A497).
   - [10.5281/zenodo.24697976](https://doi.org/10.5281/zenodo.24697976): the signed-RUN reproduction packet v2.4 and
     our own run records. It states the start-up hook gap at its pinned commit, fixed since on main (A467).
+  - [10.5281/zenodo.24716173](https://doi.org/10.5281/zenodo.24716173): five local judges carry 1.72 independent
+    votes of 5, with the per-item votes that re-derive it and the deferral chain's negative result (A495, A496).
+  - [10.5281/zenodo.24716643](https://doi.org/10.5281/zenodo.24716643): the tombstone corpus, `docs/RETRACTED.json`
+    at 5285e019 (121 retractions) and the R1 guard, with what R1 does not show.
 - **This repository:** [github.com/LAWLESS1987/covenant](https://github.com/LAWLESS1987/covenant).
 
 ## Suite coverage
