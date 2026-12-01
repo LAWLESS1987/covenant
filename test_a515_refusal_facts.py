@@ -191,6 +191,9 @@ def section_node():
     finally:
         RF.record = real
     check("N8 with the module raising, the refusal still stands (400)", resp.status_code == 400, resp.status_code)
+    kinds = (client.get("/anomalies").get_json() or {}).get("per_kind", {})
+    check("N8b ...and the failed record is not swallowed: /anomalies shows refusal_fact_unrecorded",
+          "refusal_fact_unrecorded" in kinds and cov._REFUSAL_FACT_FAILURES[0] >= 1, sorted(kinds))
     saved = sys.modules.pop("covenant_refusal_facts")
     sys.modules["covenant_refusal_facts"] = None          # import of it now fails
     try:

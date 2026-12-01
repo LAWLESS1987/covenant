@@ -20775,3 +20775,14 @@ could not be counted.
 - **Coarse leaks remain.** Whether hour, reason class and per-node counts still leak on a ledger this quiet is the
   quorum's warning and is UNDETERMINED. The classes are as coarse as the gate's own outcomes allow.
 - **Nothing reviews or releases.** Holds become countable, not reviewable; nobody investigates them yet.
+
+**A515, corrected in the same branch (2026-12-01).**
+- **What the first commit got wrong.** 1cff2e5d's helper ended in `except Exception: pass`. The pre-commit pin step
+  then refused to move the core pin, because test_security_audit.py failed: "no 'except: pass' handlers remain in
+  the core", line 8822. The audit's rule is "security-relevant failures are observable instead of `except: pass`".
+- **The fix.** A failed record now increments `_REFUSAL_FACT_FAILURES` and records the anomaly kind
+  `refusal_fact_unrecorded`. The monitor itself failing is counted too. Nothing is raised into the gate.
+- **The numbers above were 1cff2e5d's,** and are left as written. Corrected numbers:
+  - A515 is 32/32: new N8b, the failed record shows on /anomalies.
+  - test_security_audit.py is 133/133.
+  - Fourteen mutants are CAUGHT, adding "a failed record is swallowed silently".
