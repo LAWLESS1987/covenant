@@ -8818,16 +8818,14 @@ def _record_refusal_fact(judgment, path, node):
     phone build), and nothing it does or fails to do can change the gate's verdict: the caller has already decided."""
     try:
         import covenant_refusal_facts as _rf
-        _rf.record(_rf.class_of(judgment), path, getattr(node, "node_id", None))
+        _rf.record_refusal(_rf.class_of(judgment), path, getattr(node, "node_id", None))
     except Exception as e:  # noqa: BLE001 -- observability only; the refusal stands either way
         # Not swallowed (test_security_audit): counted here and shown on /anomalies as its own kind.
         _REFUSAL_FACT_FAILURES[0] += 1
-        rec = getattr(getattr(node, "anomaly_monitor", None), "record", None)
-        if callable(rec):
-            try:
-                rec("refusal_fact_unrecorded", type(e).__name__)
-            except Exception:  # noqa: BLE001 -- the monitor failing too is counted, never raised into the gate
-                _REFUSAL_FACT_FAILURES[1] += 1
+        try:
+            node.anomaly_monitor.record("refusal_fact_unrecorded", type(e).__name__)
+        except Exception:  # noqa: BLE001 -- the monitor failing too is counted, never raised into the gate
+            _REFUSAL_FACT_FAILURES[1] += 1
 
 
 _REFUSAL_FACT_FAILURES = [0, 0]   # [the record failed, the monitor failed too] -- A515

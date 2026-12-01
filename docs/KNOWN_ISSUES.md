@@ -20786,3 +20786,13 @@ could not be counted.
   - A515 is 32/32: new N8b, the failed record shows on /anomalies.
   - test_security_audit.py is 133/133.
   - Fourteen mutants are CAUGHT, adding "a failed record is swallowed silently".
+- **A second correction: the push was refused.** The pre-push Linux sweep ran in full, because public CI is red on
+  the base commit. It found test_a24_anomaly_eviction.py at 70/71: "S4c every anomaly kind is a source literal or a
+  call-site label -- dynamic kinds at lines [8821]".
+  - **The cause.** S4c reads every `<x>.record(<non-literal>, ...)` call in the core as an anomaly kind. Line 8821
+    was this helper's `_rf.record(_rf.class_of(judgment), ...)`, which is not an anomaly monitor. The fallback had
+    also fetched the monitor's `record` through a variable.
+  - **The fix.** The core calls `_rf.record_refusal(...)`, an alias of `record`, and the fallback calls
+    `node.anomaly_monitor.record("refusal_fact_unrecorded", ...)` directly with a literal kind.
+  - **The numbers after it:** A24 71/71, A515 32/32, security audit 133/133, test_b1 166/166, and fourteen mutants
+    CAUGHT.

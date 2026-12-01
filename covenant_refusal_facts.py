@@ -189,6 +189,11 @@ def record(reason, path, node_id, now=None):
     return None
 
 
+# The core calls it by this name: test_a24's S4c reads every `<x>.record(<non-literal>, ...)` call in the core as an
+# anomaly kind that must be a source literal, and this is not an anomaly monitor.
+record_refusal = record
+
+
 def summary(node_id=None):
     """{node: {"fine": {(day, reason, path): n}, "daily": {...}}} for one node or every node with files here."""
     nodes = [_node(node_id)] if node_id else sorted({

@@ -184,12 +184,12 @@ def section_node():
     # The gate's verdict does not depend on the record: module broken, then missing.
     master.node.sentinel = cov.ReasoningSentinel(
         B.CannedJudge('{"violates": true, "reasoning": "harm", "principle_violated": {"id": 1}}'), cov.DIVINE_PRINCIPLES)
-    real = RF.record
-    RF.record = lambda *a, **k: (_ for _ in ()).throw(RuntimeError("broken (test)"))
+    real = RF.record_refusal
+    RF.record_refusal = lambda *a, **k: (_ for _ in ()).throw(RuntimeError("broken (test)"))
     try:
         resp = client.post("/transactions", json=body("broken module"))
     finally:
-        RF.record = real
+        RF.record_refusal = real
     check("N8 with the module raising, the refusal still stands (400)", resp.status_code == 400, resp.status_code)
     kinds = (client.get("/anomalies").get_json() or {}).get("per_kind", {})
     check("N8b ...and the failed record is not swallowed: /anomalies shows refusal_fact_unrecorded",
@@ -213,7 +213,7 @@ def section_static():
     src = open(os.path.join(HERE, "covenant_unified_v8.py"), encoding="utf-8").read()
     uses = [l.strip() for l in src.splitlines() if "refusal_facts" in l or "_rf." in l]
     check("S1 the core only calls record and class_of, inside the helper",
-          all(("import covenant_refusal_facts as _rf" in u) or ("_rf.record(_rf.class_of(" in u) or u.startswith("def _record_refusal_fact")
+          all(("import covenant_refusal_facts as _rf" in u) or ("_rf.record_refusal(_rf.class_of(" in u) or u.startswith("def _record_refusal_fact")
               or u.startswith('"""A515') for u in uses) and len(uses) >= 2, uses)
     check("S2 no top-level import of the module in the core (phone build)",
           not any(l.startswith("import covenant_refusal_facts") or l.startswith("from covenant_refusal_facts") for l in src.splitlines()))
