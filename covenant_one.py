@@ -397,6 +397,11 @@ SUITES = [
     # tower added since drew "UNEXPECTED PEER" every round. expected_peers re-reads
     # it each round; driven both ways, no file or process touched.
     ("test_a503_watchdog_peer_file.py", 60, "IDENTITY"),
+    # A510 (2026-12-01, the quorum's R5): a tower's node starts at boot and is
+    # restarted after 3 missed /health checks, at most once per 10 minutes
+    # (linux/tower_service.sh, tower F's hand-made units written down). Runs the
+    # shell suite and its seven mutants where bash and /proc exist.
+    ("test_a510_tower_service.py", 600, "IDENTITY"),
     # P23 (2026-09-16): the three second-operator security findings -- A31
     # (/propose_code RCE), A21 (implicit credential grab), A44 (key ACL).
     # Added because a back-door audit pointed out that all three fixes existed

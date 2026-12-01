@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+# Seven deliberate breaks of linux/tower_service.sh (A510); each must turn its check red.
+# Usage: bash linux/mutate_tower_service_sh.sh <repo root>
+SRC="$1"; TEST="$SRC/linux/test_tower_service_sh.sh"
+run_mut() {  # name  sed-expression  expected-FAIL-text
+  M="$(mktemp -d /tmp/covtsmut.XXXX)"; mkdir -p "$M/linux"
+  sed "$2" "$SRC/linux/tower_service.sh" > "$M/linux/tower_service.sh"
+  if cmp -s "$SRC/linux/tower_service.sh" "$M/linux/tower_service.sh"; then echo "MUTATION DID NOT APPLY: $1"; rm -rf "$M"; return; fi
+  out="$(bash "$TEST" "$M" 2>&1)"
+  if grep -q "FAIL  $3" <<<"$out"; then echo "CAUGHT    $1  -> $(grep -m1 "FAIL  $3" <<<"$out")"; else echo "MISSED    $1"; fi
+  grep RESULT <<<"$out"
+  rm -rf "$M"
+}
+run_mut "plain install enables the timer" 's#^        echo "Nothing is enabled. To enable:  linux/tower_service.sh enable"#        "$SYSTEMCTL" --user enable --now tower-health.timer#' "plain install enabled"
+run_mut "restart on the first miss" 's#^MISSES_TO_RESTART=3$#MISSES_TO_RESTART=1#' "restarted before the third miss"
+run_mut "no 10-minute gap between restarts" 's#^RESTART_GAP_S=600$#RESTART_GAP_S=0#' "restarted again within 10 min"
+run_mut "remove deletes instead of moving aside" 's#mkdir -p "$aside" \&\& mv "$UNIT_DIR/$u" "$aside/"#rm -f "$UNIT_DIR/$u"#' "remove: "
+run_mut "installs where the launcher refuses" 's#^    if \[ "$rc" -eq 2 \]; then$#    if false; then#' "refused install"
+run_mut "the node is killed when its launcher exits" 's#^KillMode=process$#KillMode=control-group#' "node unit KillMode"
+run_mut "a DOWN line counts as an answer" "s#if ! grep -q 'DOWN \\*\$' <<<\"\$out\"; then#if true; then#" "third miss"
