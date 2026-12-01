@@ -105,17 +105,38 @@ which never go in this repository.
 6. **Timers:** `linux/install_timers.sh install`, then
    `linux/install_timers.sh enable refine-check`. It ran green on F in 37 s.
    `guard` is the laptop's and is refused here (A502).
-7. **Not in this repository yet:** start at boot and a watchdog for the tower's
-   own node. F has both, made by hand: a user service that runs
-   `covenant_tower.sh start` with lingering on, and a 1-minute check of the
-   node's `/health` that restarts it after three misses, at most once every 10
-   minutes. Give such units names that do not start with `covenant-`.
+7. **Start at boot, and restart when it stops answering (A510, 2026-12-01).**
+   F made both by hand: a user service that runs `covenant_tower.sh start`
+   with lingering on, and a 1-minute check of the node's `/health` that
+   restarts it after three misses, at most once every 10 minutes.
+   `linux/tower_service.sh` now writes the same thing:
+   ```sh
+   linux/tower_service.sh install   # writes tower-node.service, tower-health.service/.timer; enables nothing
+   linux/tower_service.sh enable    # node at boot + the 1-minute check
+   loginctl enable-linger "$USER"   # or the node does not start after a reboot (it warns until this is on)
+   linux/tower_service.sh status
+   ```
+   - It refuses to install where `covenant_tower.sh` refuses (no letter, or
+     A to D).
+   - Its units do not start with `covenant-`, so `install_timers.sh remove`
+     never takes them.
+   - Every miss and restart is a line in `logs/tower_watch.log`.
+   - `remove` moves the unit files aside and leaves the node running.
+   - **Tower F already has hand-made units for this.** Installing these
+     beside them would make two watchdogs. On F, remove its own units first,
+     or leave it as it is.
+   - **Not run on a real tower yet.** It is tested with fake `systemctl`,
+     `loginctl` and launcher (`linux/test_tower_service_sh.sh`, plus seven
+     mutants in `linux/mutate_tower_service_sh.sh`), and its check was driven
+     against the real `covenant_tower.sh` in dry-run mode.
 
 **Tests:**
 
 ```sh
 bash linux/test_covenant_tower_sh.sh "$PWD"      # must end "0 failed"
 bash linux/mutate_covenant_tower_sh.sh "$PWD"    # every line CAUGHT
+bash linux/test_tower_service_sh.sh "$PWD"       # A510: must end "0 failed"
+bash linux/mutate_tower_service_sh.sh "$PWD"     # A510: every line CAUGHT
 ```
 
 `test_a500_tower_launcher.py` runs the wrapper's refusals on every platform,
