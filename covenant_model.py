@@ -691,7 +691,7 @@ def _note_ask(ok, ms, err="", rates=None):
         pass
 
 
-def server_threads(logical=None):
+def server_threads(logical=None, physical=None):
     """Threads for llama-server: one fewer than the PHYSICAL cores (A360, 2026-10-17).
 
     MEASURED on this PC (Ryzen 5 5625U: 6 cores, 12 threads; llama-bench, the 3B Q4_K_M, generating 128 tokens at a
@@ -700,12 +700,65 @@ def server_threads(logical=None):
     fight over it. Flash attention was measured too, and is slower at that depth on this CPU (5 threads: 10.68), so
     it stays off. Reading a prompt is a little slower at 5 threads; on real asks it is a small share, because the
     server reuses the cached prefix (ops/model_asks.jsonl: 50-540 new prompt tokens an ask).
-    COVENANT_MODEL_THREADS overrides; logical // 2 assumes two threads per core, as SMT CPUs have."""
+    COVENANT_MODEL_THREADS overrides.
+
+    A512 (2026-12-01): COUNT the physical cores; don't assume two threads per core. The old rule (logical // 2 - 1)
+    halved the threads on a CPU without SMT. Tower SI (Intel i5-7500, 4 cores, 1 thread each) got 2. Its session
+    measured llama-bench on the 3B Q4_K_M at 2 threads against 4: reading 26.8 vs 49.1 tok/s, generating 9.1 vs 10.7.
+    The physical count is read from the OS (_physical_cores). When a caller passes `logical` alone, or the OS does not
+    say, the old rule stands: that is what it was measured on, and A360's test still pins it."""
     env = os.environ.get("COVENANT_MODEL_THREADS", "").strip()
     if env.isdigit() and int(env) > 0:
         return int(env)
+    if physical is None and logical is None:
+        physical = _physical_cores()
+    if physical:
+        return max(2, int(physical) - 1)
     logical = logical or os.cpu_count() or 4
     return max(2, logical // 2 - 1)
+
+
+def _cores_from_cpuinfo(text):
+    """Distinct (physical id, core id) pairs in a Linux /proc/cpuinfo, or None when the file names no cores
+    (some ARM and virtual machines leave them out)."""
+    pairs, phys, core = set(), "0", None
+    for line in (text or "").splitlines() + [""]:
+        key, _, val = line.partition(":")
+        key, val = key.strip(), val.strip()
+        if not key:                                  # a blank line ends one logical CPU's block
+            if core is not None:
+                pairs.add((phys, core))
+            phys, core = "0", None
+        elif key == "physical id":
+            phys = val
+        elif key == "core id":
+            core = val
+    return len(pairs) or None
+
+
+def _physical_cores():
+    """Physical cores on this machine, or None when the OS does not say. Read once a process, at a server start."""
+    global _PHYSICAL_CACHE
+    if _PHYSICAL_CACHE is not False:
+        return _PHYSICAL_CACHE
+    n = None
+    try:
+        if sys.platform.startswith("linux"):
+            with open("/proc/cpuinfo", encoding="utf-8", errors="replace") as fh:
+                n = _cores_from_cpuinfo(fh.read())
+        elif os.name == "nt":
+            r = subprocess.run(["powershell", "-NoProfile", "-Command",
+                                "(Get-CimInstance Win32_Processor | Measure-Object NumberOfCores -Sum).Sum"],
+                               capture_output=True, text=True, timeout=20)
+            s = (r.stdout or "").strip()
+            n = int(s) if s.isdigit() and int(s) > 0 else None
+    except (OSError, ValueError, subprocess.SubprocessError):
+        n = None
+    _PHYSICAL_CACHE = n
+    return n
+
+
+_PHYSICAL_CACHE = False
 
 
 def _num(x):
