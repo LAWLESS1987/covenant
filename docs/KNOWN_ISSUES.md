@@ -20796,3 +20796,5 @@ could not be counted.
     `node.anomaly_monitor.record("refusal_fact_unrecorded", ...)` directly with a literal kind.
   - **The numbers after it:** A24 71/71, A515 32/32, security audit 133/133, test_b1 166/166, and fourteen mutants
     CAUGHT.
+
+### A516. [cross-device coordination / John6666's five gaps, HF topic 192925] IN FLIGHT 2026-12-01 -- claimed by session bold-heyrovsky-7bc3c8
