@@ -20967,6 +20967,62 @@ rebuilt with tetsu dark through cadence 5 and the change is noted in the test. T
 
 **Not live until it reaches the laptop's line.** The watchdog runs from `C:\Users\Lawre\covenant` (branch `claude/improve-miner-circle-back`), which takes main by merge. Until this is merged to main and reconciled into that line, the pop-ups continue. No file in that checkout was edited.
 
+### A518. [operator signing / capability evidence, HF topic 192925 #4] A444b's open cross-host replay closed for requests that name their receiver, and a node's capability evidence signed by a key that can do nothing else -- BUILT 2026-12-02, 16 of 20 tests failing on main first, every guard broken on purpose and seen red
+
+**Where it came from.** John6666's second reply on HF 192925 (#4, 2026-12-02) answered our question about signing
+test requests. He read our code at 1e2d3d64, and his four reads hold:
+- the operator frame binds key, method, path, body digest, nonce and timestamp, but no receiver;
+- A444b still lists "Cross-HOST replay (the node is not in the signed bytes)";
+- mycelium separates the tailnet, signers and allies;
+- node start seeds the operator allowlist with the node's own key.
+Lawrence's words: "Build what you suggested and test it before we respond."
+
+**What was built.**
+- **Receiver-bound operator requests (COVENANT_OPERATOR_V2).**
+  - `sign_operator_request(..., receiver=node_id)` puts the receiver inside the signed frame and in
+    `X-Operator-Receiver`.
+  - The gate refuses a V2 request named for another node ("signed for another receiver"). With the header removed, the
+    signature is checked as V1 and fails, because the domain tag and fields differ, so there is no downgrade.
+  - **V1 is unchanged by default.** Counted by discovery: 7 signers (anchor, app, client, daily_plan, trader,
+    watchdog, witness_memory_root) and the phone's relayed headers still send V1, and 17 test files use the scheme.
+    `COVENANT_REQUIRE_RECEIVER=1` refuses V1 on a node.
+- **covenant_capability_evidence.py**, a new module:
+  - a node's own run of its own judge, as a report with subject, evaluator, suite digest, status and verdict counts;
+  - `measured_at` kept apart from `signed_at`;
+  - signed RSA-PSS under COVENANT_CAPABILITY_REPORT_V1 by a key from a SEPARATE monitoring allowlist;
+  - `verify_report` returns VALID, UNTRUSTED_KEY, INVALID, HISTORICAL (evaluator or suite changed), or STALE (the
+    MEASUREMENT is too old, however recent the signature);
+  - run statuses (OK, NOT_RUN, BUSY, STALE, FAILED) are never a judge's verdict, and HOLD is refused as a status.
+- **test_a518_signed_evidence.py**, 20 tests. On main 65e20750, 16 failed and 4 passed. The 4 are guards on behaviour
+  that was already right and must stay so:
+  - the observer sends one `GET /health` and nothing else, read off a real socket;
+  - the node has no route that lets a peer start a run;
+  - V1 still works;
+  - the monitoring key cannot pass the operator gate.
+
+**Driven both ways.** Eight protections were removed one at a time, and each turned its own test red:
+- the receiver check (R3);
+- the receiver inside the signed bytes (R5, R8);
+- the require switch (R7);
+- age from measurement rather than signing (C5);
+- the monitoring allowlist (C3);
+- HISTORICAL (C6);
+- the future-signing check (C8);
+- the status/verdict split (C7).
+Restored: 20/20.
+
+**Not done, named.**
+- **Cross-host replay is closed only for V2 requests.** Until the seven signers send V2 and a node sets
+  `COVENANT_REQUIRE_RECEIVER=1`, a captured V1 request can still be replayed to another node that allowlists the
+  same key. That is the A444b case, still open for V1.
+- **Nothing produces or publishes evidence yet.** No node runs a suite on a schedule, nothing is in `/health`, no
+  tower has a monitoring key, and the observer does not verify evidence. The module is the contract and its
+  verifier.
+- **A signature authenticates a report, not its truth.** A dishonest node signs a dishonest report validly.
+  Independence needs a measurement the reporter does not control.
+- **No remote "run a test" request was built,** by design. If one is ever needed, the target keeps the allowlist and
+  the budget.
+
 ### A519. [cross-device coordination / the spiking network between systems, refined] Each device now has a graded suspicion beside the counted silent-device rule (phi accrual, found on GitHub), answering A516's open "observed or scheduled" question by reporting both; informational only -- BUILT 2026-12-02; the reader is still not scheduled
 
 **His words, 2026-12-02.** "Refine the SNN redundancy and communication across all nodes and machines. Look to Zenodo, GitHub, and Hugging Face for ways to improve what we already have."
