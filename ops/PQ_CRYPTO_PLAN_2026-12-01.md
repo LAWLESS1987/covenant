@@ -201,9 +201,29 @@ one leg that is neither classical nor lattice**:
 - Measured by reading `covenant-phone/app/requirements-android.txt`: `cryptography>=41.0,<43`, with 42.0.8
   given there as the newest Android wheel ("Chaquopy cannot compile Rust"). So: **no ML-KEM, ML-DSA or
   SLH-DSA on the phone through `cryptography`.**
-- Candidate, **not measured**: a pure-Python SLH-DSA **verifier** using `hashlib` (the phone has SHA-256 and
-  SHAKE). Verifying is thousands of hash calls; signing in pure Python would be far slower and is not proposed
-  for the phone. Android's own platform crypto was not examined.
+- **What the phone build uses today** (covenant-phone `origin/main` at `3653f86`, read with `git grep`; first
+  relayed by the session that started this one, then re-run here):
+  - **no lattice or hash-based scheme at all**: 0 hits for mlkem / mldsa / slhdsa / ML-KEM / ML-DSA / SLH-DSA /
+    Kyber / Dilithium / SPHINCS / bouncycastle. The same holds at the local checkout's branch head `b814509`,
+    25 commits behind.
+  - **Python (Chaquopy):** RSA with `padding.PSS` (16 occurrences in 4 files, one a test) and `OAEP` (2, in
+    `app/src/main/python/entry.py`), plus AES-GCM. Files: `entry.py`, `cold_start_verifier.py`, `consent_sign.py`.
+  - **Java:** `AES/GCM/NoPadding` (2, `KeyVault.java`, Android KeyStore) and a SHA-256 `MessageDigest` in 4
+    files.
+  - **Gradle:** no crypto library. The one `implementation` line is ML Kit text recognition.
+  - The version actually installed on the device was **not measured**: `run-as` is refused on a release build.
+- **Device, as relayed from adb on 12-01 (not read here):** S25+ (SM-S936U), Android 17, Snapdragon 8 Elite,
+  8 cores, 11.4 GB RAM. Ample for verifying, but none of these routes has been timed on it.
+- **Three routes for the phone, none measured:**
+  - **(a) A pure-Python SLH-DSA verifier** on `hashlib`, which has SHA-256 and SHAKE. It needs only hashes and
+    only verifies; its speed is unknown. Verifying is thousands of hash calls. Signing in pure Python would be
+    far slower and is not proposed.
+  - **(b) A Java library on the app side.** BouncyCastle provides ML-DSA and SLH-DSA, but it would be the build's
+    first crypto dependency: a supply-chain cost and a larger APK. Whether Android 17's own platform crypto
+    offers either scheme was not examined.
+  - **(c) The phone stays classical**, and the plan says so in plain words. The phone then signs and verifies
+    with RSA only, and anything it vouches for is S1-exposed. The shared-secret leg of 4.5 still works with
+    no post-quantum library.
 - The static-import trap applies: any new module must be imported lazily by name from anything in
   `run_node.py`'s closure. Otherwise it widens the phone's import closure (M5.2) and turns the APK build red.
 
@@ -223,7 +243,7 @@ and a larger change. Both are configuration or capability decisions, and both ar
 | laptop WSL Ubuntu `python3` | 3.14.4 | 46.0.5 / OpenSSL 3.5.5 | no | no | no |
 | laptop WSL `openssl` CLI | n/a | OpenSSL 3.5.5 | yes | yes (and X25519MLKEM768) | **yes, all 12 sets** |
 | laptop Git-for-Windows `openssl` CLI | n/a | OpenSSL 3.5.7 | yes | (list not read) | **yes** (sets above run) |
-| phone (Chaquopy) | by reading only | 42.0.8 pinned `<43` | no | no | no |
+| phone (Chaquopy), app code | by reading only | pinned `>=41.0,<43` (42.0.8 named as newest wheel); installed version not measured | no (0 hits in the app) | no | no |
 | CI | by reading only | `requirements.txt`: `>=41.0,<51` | UNDETERMINED (depends on the wheel CI resolves) | UNDETERMINED | no |
 | towers F, G, H; TETSU's PC | **UNDETERMINED** | no SSH server on any of them; `/health` reports no library versions | | | |
 
@@ -276,7 +296,7 @@ live path: new files and tests only.
 consumers; the onboarding `alg` exclusion; blocks unsigned; the five laptop installs in section 5, by running
 each scheme with a tamper check; SLH-DSA sizes and CLI timings.
 
-**Read, not run:** the phone's pin; CI's pin; the paper's claims (secondary reports, 2026-12-01).
+**Read, not run:** the phone's pin and its app code at `3653f86` (section 4.6); CI's pin; the paper's claims (secondary reports, 2026-12-01).
 
 **Not measured, UNDETERMINED:** towers F, G, H and TETSU's libraries; the phone's actual install and its
 speed; whether any production path runs signature checks under `python -I`; whether headscale/Tailscale allow a
