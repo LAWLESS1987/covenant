@@ -821,6 +821,7 @@ SUITES = [
     # and a syntax-tree scan with nine mutations holds that the module cannot listen, act, import a model or write
     # anywhere but its two files. Hermetic: every reading is injected, no network, a temporary folder.
     ("test_xd1_cross_device.py", 60, "DAILY + GUARDS"),
+    ("test_a519_coord_suspicion.py", 60, "DAILY + GUARDS"),
     # SF1 (2026-11-02, A405): the highway's sync-fabric detectors and remedies, each driven both ways. The
     # unison feed's staleness, a sync task that fails or stops firing (re-run, AUTO_REVERSIBLE), a task gone
     # entirely (config, PROPOSE_ONLY), and HF/website vs github mirror lag -- github never auto-pushed. Hermetic:
