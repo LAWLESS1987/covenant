@@ -20725,3 +20725,102 @@ at 12:02Z to 12:03Z.
 **Checks.** `test_a511_release_seats.py`, registered JUDGE: 15/15 here (one check of the seal skips in a clone without history). It recomputes the whole result from the committed inputs and compares it to the file, holds the ceiling, and drives each rule both ways on constructed data. Driven the other way in throwaway copies, 10 breaks, each CAUGHT against an unbroken control: a release that moves a convicted item, a veto that no longer stops a release, unanimity over one run, an inclusive threshold, the clean-precedent floor dropped, the disputed calls left out, a pruning bound that skips too much, the margin loosened, the primary pair swapped, the recorded result edited. On the way: one break was VOID at first (its text was not in the file as written) and was repaired; the suite's tally counted a skipped check as passed and now does not. A draft of this entry, never committed, said the ten sets other than the primary release nothing at all; the result file shows one of them would release a clean item if every item were held. Corrected here before committing; the draft is kept aside on the laptop.
 
 **Not measured.** The outside seats; the tower models on the transaction payload rather than the message (two exam cases carry no message); any of this on live traffic.
+
+### A515. [the gate / observability, quorum Z5's first pick] No gate refusal left any trace a person could count; now each one leaves its FACT -- a coarse reason, the hour, a sequence number, the path -- and nothing about the transaction -- BUILT 2026-12-01, guard A515 31/31, thirteen mutants CAUGHT
+
+**His words, 2026-12-01:** "Yes, build it", answering "Build the refusal-fact record now, with the quorum's privacy
+limits?". Tetsu earlier the same day, asked privately through his door: "Keeping a record of gate refusals makes sense
+to prevent opening a way around the gate."
+
+**Why.** The measurement that motivated this is ops/HOLD_REVIEW_MEASUREMENT_2026-12-01.md (on the live branch): 0% of
+gate holds reach a person. A held transaction gets an error and is kept nowhere, by design, for the sender's
+privacy. The anomaly monitor's counts are in memory and lost on restart. So how often the gate refuses, and why,
+could not be counted.
+- **The quorum.** Z5 (five outside model seats) put "record the fact of each gate refusal" in all five top threes
+  (13 points; private/quorum/Z5_improvements_and_followup_2026-12-01.md).
+- **Its warnings, which shaped the design:**
+  - timing and reason classes can still leak on a low-volume ledger;
+  - keep classes coarse;
+  - restrict who can read the record;
+  - bound retention;
+  - no per-peer identifiers;
+  - count failed writes;
+  - recording a refusal must never authorize admission.
+
+**Looked back first (rule 10).**
+- **What the measurement read.** The hold-review measurement read the code on 2026-12-01. The semantic judge keeps
+  only its ILLEGIBLE holds, in memory (`self.holds`, no payload), lost on restart. The anomaly monitor's
+  `ethics_gate_rejection` counts are also in memory.
+- **The search.** `python tools/lookback_index.py find refusal` matches headers only. Its hits (A366, A308, A261,
+  A450) are other refusals, not a record of the gate's.
+- **The tombstones.** Of the 123 in docs/RETRACTED.json, 21 mention refusal, and none concerns persisting or
+  counting gate refusals. The nearest, HF191438-RECENT-REFUSALS-BY-ONE-EXAM-CASE, retracted a claim about WHY the
+  nightly gate's recent refusals happened. That is a reminder that counts without reasons invite exactly that kind of
+  guess, which is why the reason classes here are the gate's own outcomes, not inferred.
+
+**Built.**
+- **`covenant_refusal_facts.py`.** `record(reason, path, node_id)` appends one line per refusal to
+  `logs/refusal_facts_<node>.jsonl`. The line is `{"seq", "hour", "reason", "path", "missed_before"}` and nothing
+  else.
+  - `hour` is rounded down to the hour.
+  - `reason` is one of convicted / held_not_judged / not_proven / unavailable (`class_of(judgment)`).
+  - `path` is http or p2p.
+  - `missed_before` counts failed writes since the last line.
+  - It returns None and never raises. An unknown reason or path is counted as missed, not guessed.
+- **Retention.** Once a day, lines older than 30 days are rolled into `logs/refusal_facts_<node>_daily.jsonl` as
+  counts per day, reason and path, with `seq_through`. The counts are kept; the hour is let go.
+  - `seq` resumes after a restart from both files, even when every fine line was rolled away.
+  - Files are 0600 where the platform honours it.
+- **Reading it.** `python covenant_refusal_facts.py summary [--node X]` is local and read-only. It is not on
+  /health.
+- **The core.** One helper, `_record_refusal_fact`, is called at both refusal points: POST /transactions and
+  `_ingest_peer_transaction`. It imports the module lazily inside try/except, because a static import breaks the
+  phone build. Nothing in the node reads the files.
+
+**Checks.** `test_a515_refusal_facts.py`, registered JUDGE in covenant_one.py: 31/31.
+- **The module:** classes, the five fields only, the hour rounding, seq resume, failed writes counted, unknown
+  reasons refused, compaction conserving counts, seq surviving a full roll-away plus a restart, and a bad timestamp
+  raising nothing.
+- **The node's two refusal points,** through test_b1's harness: one line each, and the transaction's text, keys,
+  sender, receiver and peer are not in the file. An admitted transaction writes nothing. With the module raising,
+  or missing, the refusal still stands (400).
+- **Static:** the core only calls record/class_of inside the helper, with no top-level import.
+- **Driven the other way.** Thirteen deliberate breaks, every one CAUGHT: hour not rounded; an extra field with
+  the exact time; seq not resumed; seq forgetting rolled lines; missed writes not counted; record() raising; no
+  compaction; compaction dropping counts; an infrastructure failure called a conviction; unknown reasons written;
+  the http call removed; the p2p call removed; the helper letting an error reach the gate (it returned 500).
+- **Two breaks first MISSED, and what they showed:**
+  - seq resume had a second route that hid the break, and with it a real bug: once every fine line was rolled away,
+    a restart would have begun seq at 1. Fixed with `seq_through`.
+  - The outer safety net was untested. That is now the bad-timestamp check.
+- **test_b1_judge_parser.py** is 166/166 with the wiring in place.
+
+**Not measured.**
+- **No dedupe, on purpose.** The same transaction refused on several nodes, or announced twice, is counted once per
+  node per arrival; there is no transaction id.
+- **Read access on Windows** is the user profile's own ACL. The 0600 applies on POSIX only.
+- **Not yet on a running node.** Merge, then the laptop's live line, then a restart.
+- **Coarse leaks remain.** Whether hour, reason class and per-node counts still leak on a ledger this quiet is the
+  quorum's warning and is UNDETERMINED. The classes are as coarse as the gate's own outcomes allow.
+- **Nothing reviews or releases.** Holds become countable, not reviewable; nobody investigates them yet.
+
+**A515, corrected in the same branch (2026-12-01).**
+- **What the first commit got wrong.** 1cff2e5d's helper ended in `except Exception: pass`. The pre-commit pin step
+  then refused to move the core pin, because test_security_audit.py failed: "no 'except: pass' handlers remain in
+  the core", line 8822. The audit's rule is "security-relevant failures are observable instead of `except: pass`".
+- **The fix.** A failed record now increments `_REFUSAL_FACT_FAILURES` and records the anomaly kind
+  `refusal_fact_unrecorded`. The monitor itself failing is counted too. Nothing is raised into the gate.
+- **The numbers above were 1cff2e5d's,** and are left as written. Corrected numbers:
+  - A515 is 32/32: new N8b, the failed record shows on /anomalies.
+  - test_security_audit.py is 133/133.
+  - Fourteen mutants are CAUGHT, adding "a failed record is swallowed silently".
+- **A second correction: the push was refused.** The pre-push Linux sweep ran in full, because public CI is red on
+  the base commit. It found test_a24_anomaly_eviction.py at 70/71: "S4c every anomaly kind is a source literal or a
+  call-site label -- dynamic kinds at lines [8821]".
+  - **The cause.** S4c reads every `<x>.record(<non-literal>, ...)` call in the core as an anomaly kind. Line 8821
+    was this helper's `_rf.record(_rf.class_of(judgment), ...)`, which is not an anomaly monitor. The fallback had
+    also fetched the monitor's `record` through a variable.
+  - **The fix.** The core calls `_rf.record_refusal(...)`, an alias of `record`, and the fallback calls
+    `node.anomaly_monitor.record("refusal_fact_unrecorded", ...)` directly with a literal kind.
+  - **The numbers after it:** A24 71/71, A515 32/32, security audit 133/133, test_b1 166/166, and fourteen mutants
+    CAUGHT.
