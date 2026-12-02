@@ -2249,10 +2249,11 @@ def one_pass(strict=False):
     if _self_eval["persist"] and _self_eval["round"] % 10 == 0:
         try:
             import covenant_desk
-            _desk = covenant_desk.notice()
-            if _desk.get("opened"):
+            _desk = covenant_desk.notice()   # A517 (his words 2026-12-02): writes the file, opens no window
+            if _desk.get("written"):
                 log("INFO", f"desk: the phone has not collected {_desk['stuck']} message(s); "
-                            f"opened {covenant_desk.DESK_FILE} in Notepad")
+                            f"wrote {covenant_desk.DESK_FILE}"
+                            + (" and opened it in Notepad" if _desk.get("opened") else " (no pop-up, A517)"))
         except Exception as e:  # noqa: BLE001
             log("WARN", f"desk: {type(e).__name__}: {e}")
     return alerts
