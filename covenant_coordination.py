@@ -24,6 +24,10 @@ A516 (2026-12-01; four gaps found by John6666 on Hugging Face topic 192925, post
   * an incident is its rule and its scope (incident_key); heights and sources are details beside the key.
   * node_lag: a node behind another node of its own device, which the device's highest height hides.
 
+A519 (2026-12-02): beside silent_device's count of sweeps that tried, each device gets a graded suspicion (phi
+accrual, Hayashibara et al. 2004, as Akka computes it) from the intervals between its own good answers. Informational:
+it is printed by --once and --report, writes nothing, and no finding reads it. See suspicion().
+
 WHAT IT WILL NOT DO, and what holds each refusal (test_xd1_cross_device.py, by syntax-tree scan and mutation):
   * listen            -- it opens no listening socket; it only reaches out.
   * act               -- it starts no process and evaluates no code.
@@ -589,6 +593,85 @@ def line(t, word, f):
     return "%s COORD %s %s %s" % (time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(t)), word, f["rule"], rest)
 
 
+# ---------------------------------------------------------------- A519: a graded suspicion beside the counted rule
+#
+# silent_device counts sweeps that tried (observed). John6666 asked on Hugging Face topic 192925 whether "three"
+# means three observed or three scheduled, and A516 left it open. This answers by reporting BOTH, and changes no
+# rule: beside the count, the phi accrual failure detector (Hayashibara, Defago, Yared, Katayama, SRDS 2004) as Akka
+# implements it -- how unlikely the present silence is, given the intervals between this device's own good answers.
+# A device whose answers have always been irregular earns a longer silence before it looks suspect than one that
+# always answers on time. Informational: it writes nothing, and no finding reads it.
+#
+# Akka's logistic approximation of the normal tail, so that this module stays on the imports XD1 allows (no math):
+#   y = (elapsed - mean) / sd;  a = y * (1.5976 + 0.070566 * y * y);  phi = log10(1 + e**a)
+# What it cannot see: a heartbeat here is a sweep of THIS reader, so the intervals are the reader's schedule as much
+# as the device's. While nothing schedules the reader (A505, A516), phi measures the two together.
+PHI_MIN_INTERVALS = 3      # fewer intervals than this and phi is UNKNOWN, never 0
+PHI_MIN_SD_FRAC = 0.25     # sd floor, as a fraction of the mean interval (Akka's min-std-deviation, made relative)
+PHI_SUSPECT = 8.0          # Akka's default threshold; shown in the report, acted on by nothing
+PHI_CAP = 99.0
+_E = 2.718281828459045
+_LN10 = 2.302585092994046
+
+
+def _ln1p_small(u):
+    """ln(1 + u) for 0 <= u <= 1 by the atanh series (z <= 1/3, so 30 terms are far past double precision)."""
+    z = u / (2.0 + u)
+    s, p, z2 = 0.0, z, z * z
+    for k in range(30):
+        s += p / (2 * k + 1)
+        p *= z2
+    return 2.0 * s
+
+
+def _phi(elapsed, mean, sd):
+    sd = max(sd, PHI_MIN_SD_FRAC * mean, 1e-9)
+    y = (elapsed - mean) / sd
+    a = y * (1.5976 + 0.070566 * y * y)
+    soft = (a + _ln1p_small(_E ** -a)) if a >= 0 else _ln1p_small(_E ** a)     # ln(1 + e**a), without overflow
+    return min(PHI_CAP, round(soft / _LN10, 3))
+
+
+def suspicion(readings, now):
+    """Per device: phi, the seconds since its last good answer, the sweeps that expected it since then, and how many
+    intervals phi rests on. A pure function of the log and the clock."""
+    reads, sweeps = _split(readings)
+    beats, devices = {}, set()
+    for r in reads:
+        devices.add(r["device"])
+        if r["ok"]:
+            beats.setdefault(r["device"], {})
+            beats[r["device"]][r["cadence"]] = max(beats[r["device"]].get(r["cadence"], 0), int(r["t"]))
+    tried = {}
+    for c, slots in sweeps.items():
+        for d in {s[0] for s in slots}:
+            devices.add(d)
+            tried.setdefault(d, set()).add(c)
+    out = {}
+    for d in sorted(devices):
+        ts = [t for _c, t in sorted(beats.get(d, {}).items())]
+        last_c = max(beats[d]) if d in beats else None
+        attempts = sum(1 for c in tried.get(d, ()) if last_c is None or c > last_c)
+        iv = [b - a for a, b in zip(ts, ts[1:]) if b > a]
+        s = {"phi": UNKNOWN, "since_ok_s": UNKNOWN, "attempts_since_ok": attempts, "intervals": len(iv)}
+        if ts:
+            s["since_ok_s"] = max(0, int(now) - ts[-1])
+        if ts and len(iv) >= PHI_MIN_INTERVALS:
+            mean = sum(iv) / len(iv)
+            sd = (sum((x - mean) ** 2 for x in iv) / len(iv)) ** 0.5
+            s["phi"] = _phi(s["since_ok_s"], mean, sd)
+        out[d] = s
+    return out
+
+
+def suspicion_lines(readings, now):
+    out = ["suspicion (phi accrual; %s and above is suspect; informational, no finding reads it):" % PHI_SUSPECT]
+    for d, s in suspicion(readings, now).items():
+        out.append("  %-10s phi %s  last good answer %s s ago  sweeps tried since %d  (%d intervals)" % (
+            d, s["phi"], s["since_ok_s"], s["attempts_since_ok"], s["intervals"]))
+    return out
+
+
 def imbalance(readings):
     """The stage-1 measurement: cadences in which some device shows NEED while a DIFFERENT device shows SPARE."""
     total = hit = 0
@@ -657,6 +740,7 @@ def main(argv=None):
     if a.once:
         rows, findings, _new, _cleared = once()
         print(report(rows, findings))
+        print("\n".join(suspicion_lines(load_log(), time.time())))
         return 0
     if a.report:
         peers = load_peers()
@@ -667,6 +751,7 @@ def main(argv=None):
             return 0
         print(report([r for r in log if r["cadence"] == cads[-1]], findings_at(log, cads[-1], peers["self"])))
         print("stage-1 measurement:", json.dumps(imbalance(log), sort_keys=True))
+        print("\n".join(suspicion_lines(log, time.time())))
         return 0
     ap.print_help()
     return 2
