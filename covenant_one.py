@@ -402,6 +402,9 @@ SUITES = [
     # (linux/tower_service.sh, tower F's hand-made units written down). Runs the
     # shell suite and its seven mutants where bash and /proc exist.
     ("test_a510_tower_service.py", 600, "IDENTITY"),
+    # A515 (2026-12-01, quorum Z5's first pick): the fact of each gate refusal -- a coarse reason, the hour, a
+    # sequence number, the path -- and nothing about the transaction; the gate's verdict never depends on it.
+    ("test_a515_refusal_facts.py", 120, "JUDGE"),
     # P23 (2026-09-16): the three second-operator security findings -- A31
     # (/propose_code RCE), A21 (implicit credential grab), A44 (key ACL).
     # Added because a back-door audit pointed out that all three fixes existed
