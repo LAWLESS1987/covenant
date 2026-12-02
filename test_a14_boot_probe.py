@@ -190,6 +190,45 @@ def add_peer(m, pid, port):
         m.node.peers[pid] = ("127.0.0.1", port)
 
 
+class ProbeLog:
+    """What each probe of one master actually did, so a red timing check names the stall.
+
+    2026-11-30. P2b, P5b and P6a had failed in 8 jobs on GitHub's Windows runner, and each red line said only the
+    total: 5.14 s, 2.94 s, 3.00 s. The totals sit on the 2.0 s round deadline, so some probe with a 0.5 s socket
+    timeout did not come back in 2.0 s -- and the line could not say which, or whether it was late to START (the
+    fetch pool had no thread for it) or slow to RETURN (the socket). This wraps the one master's
+    request_missing_blocks and keeps, per call: the peer, when it was entered and when it returned. It measures
+    and reports. It changes no bound and no check, and a passing line reads exactly as it did."""
+    def __init__(self, m):
+        self.m, self.calls, self.t0 = m, [], time.monotonic()
+        real = m.node.request_missing_blocks
+        def probe(host, port, from_index):
+            row = [port, time.monotonic(), None]
+            self.calls.append(row)
+            try:
+                return real(host, port, from_index)
+            finally:
+                row[2] = time.monotonic()
+        m.node.request_missing_blocks = probe
+
+    def said(self, slow=None):
+        """One line: every probe that was entered late, ran long or never returned; the rest as a count."""
+        slow = (TIMEOUT + 0.25) if slow is None else slow
+        with self.m.node.peers_lock:
+            name = {p: pid for pid, (_h, p) in self.m.node.peers.items()}
+        odd, fine = [], 0
+        for port, t_in, t_out in list(self.calls):
+            late = t_in - self.t0
+            if t_out is None:
+                odd.append(f"{name.get(port, port)} entered +{late:.2f} NOT RETURNED")
+            elif t_out - t_in > slow:
+                odd.append(f"{name.get(port, port)} entered +{late:.2f} took {t_out - t_in:.2f}")
+            else:
+                fine += 1
+        return (f"probes: {len(self.calls)} entered, {fine} within {slow:.2f} s"
+                + ("; " + "; ".join(odd) if odd else "; none ran long or hung, so the time went outside the probes"))
+
+
 def wait_for(pred, timeout=10.0):
     t0 = time.time()
     while time.time() - t0 < timeout:
@@ -223,6 +262,7 @@ def main():
     add_peer(J, "rec", rec.port)
     check("P1 set-up: L at 3, J at 1, 8 blackholes listed before L",
           len(L.node.chain) == 3 and len(J.node.chain) == 1 and len(J.node.peers) == D + 2)
+    pl = ProbeLog(J)
     t0 = time.monotonic()
     gained = J.bootstrap_chain()
     dt = time.monotonic() - t0
@@ -231,7 +271,8 @@ def main():
     if FIXED:
         # two rounds run (round 1 gains, round 2 confirms nothing more) + one pause
         check(f"P2b bootstrap_chain with {D} dead peers ahead of L took < 2 rounds x timeout + pause",
-              dt < 2 * TIMEOUT + 1.0 + 0.5, f"{dt:.2f} s (v8.25: {2*D*TIMEOUT+1.0:.1f} s)")
+              dt < 2 * TIMEOUT + 1.0 + 0.5, f"{dt:.2f} s (v8.25: {2*D*TIMEOUT+1.0:.1f} s)"
+              + ("" if dt < 2 * TIMEOUT + 1.0 + 0.5 else " | " + pl.said()))
     else:
         check(f"P2b (PRE-FIX RECORD) bootstrap_chain paid >= {D} x timeout sequentially",
               dt >= D * TIMEOUT, f"{dt:.2f} s")
@@ -264,12 +305,14 @@ def main():
     for i, h in enumerate(holes):
         add_peer(J3, f"dead{i}", h.port)
     add_peer(J3, "L", L.node.port)
+    pl = ProbeLog(J3)
     t0 = time.monotonic()
     gained = J3.bootstrap_chain(rounds=1, pause=0.0)   # exactly what /sync calls
     dt = time.monotonic() - t0
     check("P5a /sync-shaped call (rounds=1) converges", len(J3.node.chain) == 3 and gained == 2)
     if FIXED:
-        check("P5b /sync-shaped call bounded < 2 x timeout", dt < 2 * TIMEOUT, f"{dt:.2f} s")
+        check("P5b /sync-shaped call bounded < 2 x timeout", dt < 2 * TIMEOUT,
+              f"{dt:.2f} s" + ("" if dt < 2 * TIMEOUT else " | " + pl.said()))
     else:
         check(f"P5b (PRE-FIX RECORD) /sync-shaped call paid >= {D} x timeout", dt >= D * TIMEOUT,
               f"{dt:.2f} s")
@@ -279,6 +322,7 @@ def main():
     J4 = fresh_master("J4", genesis_path=gen)
     add_peer(J4, "wedged", tr.port)
     add_peer(J4, "L", L.node.port)
+    pl = ProbeLog(J4)
     t0 = time.monotonic()
     done = threading.Event()
     out = {}
@@ -293,7 +337,8 @@ def main():
     if FIXED:
         check("P6a wedged peer does not hold the boot: converged within deadline",
               finished and len(J4.node.chain) == 3 and dt < cov.BOOT_PROBE_DEADLINE_S + 1.0,
-              f"{dt:.2f} s, deadline {cov.BOOT_PROBE_DEADLINE_S}")
+              f"{dt:.2f} s, deadline {cov.BOOT_PROBE_DEADLINE_S}"
+              + ("" if finished and dt < cov.BOOT_PROBE_DEADLINE_S + 1.0 else " | " + pl.said()))
         check("P6b bootstrap_probe_timeout recorded for the wedged peer",
               k4.get("bootstrap_probe_timeout", 0) == 1, f"{k4}")
     else:
