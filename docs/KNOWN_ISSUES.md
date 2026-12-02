@@ -20682,6 +20682,58 @@ at 12:02Z to 12:03Z.
 
 **What this cannot see.** A claim about us in her own words that copies nothing (11-20's "we use a broader class-level verification" shared no long run with its source) -- that is the facts gap A490's review named, and it is still open.
 
+### A509. [the site / the watch-only witness] The website's witness revision is live with publishing OFF: one additive migration and one release, from the laptop, inside the deploy job's own lock (2026-12-01) -- five things about the deploy path are named and not fixed
+
+**His word**, 2026-12-01, typed in the laptop session in answer to a question put to him by name: "Yes, release it". On whether to write it here: "Use your discernment towards mutual benefit."
+
+**What was released.** The website repository's commit 80723acf, "Host a signed-header Covenant witness on the website": a page at `/node`, three routes under `/api/node/`, and one migration that adds three tables and two indexes. The witness takes signed header observations only from keys whose fingerprints are listed in a setting the deployment does not have. With that setting absent it is off: reads say so and a push is refused.
+
+**What was done, UTC.**
+
+| time | step |
+|---|---|
+| 04:40:05 to 04:40:13 | read-only preflight inside the deploy job's lock: active version, previous version, applied migration names, binding and secret names |
+| 04:43:02 to 04:43:04 | the site README's database export, inside the lock; a running export blocks other requests to that database, so the forum's database was blocked for about 2 s |
+| 04:47:58 to 04:48:00 | the provider's recovery bookmark, read with its info call, inside the lock |
+| 04:53:23 | lock taken for the release, 13-minute cap |
+| 04:53:29 | first precheck stopped: 2.19 GB free, under the 2.5 GB floor; nothing done; waited |
+| 04:55:18 | prechecks, all pass |
+| 04:55:40 | serving checkout fast-forwarded, 11db56e0 to 80723acf |
+| 04:55:41 | the site's build and its seven check scripts, on the serving checkout; a dry-run compile |
+| 04:56:01 to 04:56:03 | the migration, applied to production |
+| 04:56:17 to 04:56:37 | the site's normal deploy command |
+| 04:56:45 | live checks, all pass |
+| 04:57:00 | lock released after 217 s |
+| 05:07:01 | the scheduled job's next pass: nothing due, no stale lock taken over |
+
+**Measured before any production change.** The serving checkout was clean and the commit fast-forwarded it (1 commit, 0 local commits); no local file sat at any of its 9 added paths. One version was active at 100%. No signer setting among the Worker's 3 binding and secret names. 4 migrations applied and exactly one pending for the commit, the witness one; no witness table yet. The build reproduced the committed files exactly, all seven checks passed (the witness check among them), and the Worker compiled. Under the asset directory, outside the repository mirrors, 12 files, every one tracked. The mirrors (3,263 files in 19 top-level entries) were read by name and size before and after: unchanged.
+
+**Measured after.** Applied migrations: the previous four and the witness one, nothing else. Exactly three witness tables and two indexes, 0 rows. With the OLD Worker still serving on the migrated database, six live routes answered 200. After the deploy: home 200 (70 bytes longer, as the commit changes it), forum 200, the three forum read routes byte-identical to their bodies before the release, `/node` an HTML page, tip and the header read reporting disabled with nothing stored, and health JSON 200 with storage true, enabled false, ready false. No write was sent to the live witness.
+
+**The same Worker, locally, before and after its migration** (the site's own wrangler against a scratch export, loopback only, an isolated local database, no signer):
+
+| request | before the migration | after it |
+|---|---|---|
+| health | 503, state `storage_unavailable` | 200, state `off` |
+| tip, header read | 200, disabled | 200, disabled |
+| header push, dummy body | 503, "The witness is not switched on." | the same |
+
+After the refused push the three tables held 0 rows. So the code published before its tables degrades to a 503 on health and refuses; that order was not used in production.
+
+**Named and not fixed.**
+
+1. **The deploy job would have released this revision without running its check.** `tools/site_autodeploy.py`'s test step runs the build and four checks it names; the commit's own fifth check is not among them. Driven the other way on two broken copies of the real commit -- its check moved aside, and its switched-off refusal removed -- the step as committed answered "build and 4 checks passed" for both. This is rule 2's shape, a list that cannot find the file added after it was written. A repair that reads the checkout instead of a list, with a suite driven both ways, was written and tested in scratch and is in a private review; nothing of it is landed here.
+2. **The job's ledger has never recorded a deployed version.** 177 of 177 deploy rows read "(no version line)". So the local record could not name a rollback target and it was read from the provider instead. The deploy command's output does carry a version line when run by hand, as this release did; why the scheduled pass keeps none is UNDETERMINED.
+3. **The documented database backup lands inside the serving checkout**, in a folder a sandbox user group can read. No current backup existed before this release; the only earlier snapshot found on the laptop was from 2026-10-05, when the forum held no thread. This one was written into a new owner-only child, then copied outside every checkout, verified by hash three ways and by an in-memory restore (integrity ok, 0 foreign-key violations, 5 tables, 6 indexes, the same row counts), and only then was the copy in the checkout removed.
+4. **The job never applies a migration and never pulls.** A checkout moved by hand, without the migration, would be published by the next due pass against a database without its tables. That is the degraded state in the table above.
+5. **`ops/fix_key_acl.bat` only walks key files.** Its four tightening steps were run by hand on the new backup paths and checked with `ops/owner_only.py`, whose own both-ways test passed first.
+
+**Whose word, said plainly.** Most requests in the hours before this release were written by a coordinating agent, not by the operator. The read-only and local ones were done on that basis. The production change was held when it arrived as that agent's authorization with a relayed general direction, and was done only after the words quoted at the top. This session cannot tell who types in its chat: the hold is a rule kept, not an identity proved.
+
+**Not done.** No signer is enrolled, so the witness accepts nothing from any device; enrolling one is his separate decision. No device was asked to send a header. The gate in finding 1 is unchanged. Version identifiers, the backup, its custody note and the recovery bookmark are kept privately on the laptop, outside every checkout and outside this record.
+
+**What this cannot see.** Whether the forum's database rows are unchanged beyond what three public read routes return. How long the provider keeps the recovery bookmark: its call did not say. Whether the laptop's disk is encrypted: not readable without elevation. Anything on the devices that would send headers.
+
 ### A510. [linux / the towers, the quorum's R5] A tower's node had no start at boot and no watchdog in this repository; a tower that rebooted stayed down until someone noticed -- BUILT 2026-12-01, tested with fakes and seven mutants; NOT RUN on a real tower
 
 **His words, 2026-12-01:** "Once you come up with a few plans of action, run them by the quorum, get consensus, and knock it out. I gotta go to sleep. You have the green light. We're aiming at getting our system autonomous and adding more nodes so it can work without your help or mine and still be working towards mutual benefit."
