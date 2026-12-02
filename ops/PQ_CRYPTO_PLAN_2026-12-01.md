@@ -112,6 +112,11 @@ signed version number `v`.
 
 ## 3. The new point: why a classical + lattice hybrid does not hedge this paper
 
+> **Qualified by the quorum, 2026-12-02 (section 9).** All five seats agree in direction. Two (ChatGPT, Grok) add
+> that breaking RSA does not by itself give enough quantum power to defeat ML-DSA, and that the result is far from
+> practical. So the hash and pre-shared legs are **diversification against correlated risk**, and ML-KEM/ML-DSA
+> stay in the hybrid. The section below stands as written.
+
 As confirmed by search on 2026-12-01 (secondary reports of the paper, not the 283-page paper itself): the
 attack is **quantum** and quasi-polynomial, on module lattices of small rank over power-of-two cyclotomic
 rings, including random search Module-LWE: the structure ML-KEM and ML-DSA use. A cited cryptographer calls
@@ -259,6 +264,8 @@ The first `cryptography` release with `mldsa`/`mlkem` is somewhere between 46.0.
 
 ## 6. Order of work (each step his decision; none started)
 
+> **Superseded by section 9's order (quorum Z6, 2026-12-02).** The list below is kept as first written.
+
 1. **Sealed mail / spore road** (4.5): exposed today. Reconcile with the earlier design, then switch.
 2. **Slow-path SLH-DSA** (4.2) beside RSA on head commitments and retraction records. It covers S3 and touches
    no consensus rule.
@@ -305,3 +312,52 @@ WireGuard pre-shared key; pure-Python SLH-DSA speed; the earlier plan and sealed
 
 **Scope is not a measurement (rule 5):** which identities to bind first, and whether the fast path should ever
 carry SLH-DSA, are his decisions, taken together with Tetsu's.
+
+---
+
+## 9. Quorum Z6 (2026-12-02): what the majority changed
+
+His words: "run that plan by the quorum and go with consensus regarding 147".
+- **The packet.** The plan's four decisions as questions, 2,360 characters, the same text for every seat
+  (sha256 begins 52ca90d7c94e).
+- **Seats.** ChatGPT, Gemini, DeepSeek, Mistral and Grok, through the operator's own browser.
+- **Record.** The answers are kept verbatim in the private quorum record (Z6). The repository is public, so only the
+  counts are here.
+
+| question | result |
+|---|---|
+| Q1, adopt as the direction | **5 of 5 YES WITH CHANGES** |
+| Q2, the key claim | 5 of 5 agree in direction; 2 qualify it (section 3's note) |
+| Q3, the order | **3 of 5: algorithm id first.** 2 keep the order; 2 run steps 1 and 3 together |
+| Q4, the phone | **3 of 5: (a)**, verify-only; 1 for (b); 1 for (c) |
+
+**The order, as the majority changed it** (each step still his decision; none started):
+1. **Algorithm id inside every signed payload** (was 4). Every later step makes mixed-era records, and without the id
+   in the signed bytes none of them can be read unambiguously later. It is also the cheapest step.
+2. **Sealed mail / spore road** (was 1). It is exposed today.
+3. **Slow-path SLH-DSA** beside RSA (was 2).
+4. **Bind companion keys into the record while RSA stands** (was 3). Two seats would run this alongside step 2; that
+   is a minority view.
+5. Upgrade every node's install (was 5).
+6. Fast-path hybrid, ML-DSA kept (was 6).
+7. Tunnels and code-based KEMs (was 7).
+
+**The phone: route (a), a verify-only, pure-Python SLH-DSA verifier.**
+- It must match NIST's known-answer vectors, tampered ones included, before it verifies anything. P4's bar in
+  section 7 already requires agreement with the openssl CLI; the NIST vectors are added to it.
+- Mistral's dissent is the reason the vectors are required: a hand-written verifier is the component that must not
+  fail.
+- Until it passes, the phone is classical-only, said plainly (route c).
+
+**Single-seat points, carried into the build, not adopted by majority:**
+- proof of possession, revocation and rotation for companion keys;
+- history anchored independently of its own signatures;
+- who holds the pre-shared secret, and how it is recovered when a machine dies (this must be answered before step 2
+  ships);
+- bind an SLH-DSA companion key in step 4, not only ML-DSA;
+- HKDF with a per-message salt;
+- a review date for step 7.
+
+**Not a measurement (rule 5):** the quorum's majority is governance, not cryptographic validation (ChatGPT's own
+words of caution). Every step still needs its own bars and his word.
+
