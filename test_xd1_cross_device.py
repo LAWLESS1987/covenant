@@ -264,7 +264,9 @@ class P4Replay(Files):
             _rows, findings, _new, _cleared = C.once(now=(1000 + i) * C.CADENCE_S, fetch=self.fetch(**kw), peers=self.peers)
             live.append(findings)
         log = C.load_log()
-        self.assertEqual(len(log), len(script) * 4)
+        # A516: the log also holds one sweep record per cadence; every reading is still there, one per target
+        self.assertEqual(len([r for r in log if not r.get("sweep")]), len(script) * 4)
+        self.assertEqual(len([r for r in log if r.get("sweep")]), len(script))
         for i, findings in enumerate(live):
             self.assertEqual(C.findings_at(log, 1000 + i, "laptop"), findings)
         self.assertEqual([f["rule"] for f in live[4]], ["silent_device"])
@@ -401,6 +403,222 @@ class P5Boundary(unittest.TestCase):
     def test_no_line_of_the_findings_file_can_carry_free_text(self):
         f = {"rule": "silent_device", "device": "tetsu", "cadences": 3}
         self.assertEqual(C.line(0, "NEW", f), '1970-01-01T00:00:00Z COORD NEW silent_device cadences=3 device="tetsu"')
+
+
+# ------------------------------------------------------------------ A516: the four gaps John6666 found (HF topic 192925, post 2)
+#
+# Each test below was run against main 1e2d3d64 before the fix and failed there (the A516 entry has the run).
+
+def via(c, device, node, path, doc=None, exc=None):
+    """One reading made by read_all itself, from an injected document or failure: the real classification."""
+    peers = {"self": "laptop", "opted": set(), "targets": [
+        {"device": device, "node": node, "path": path, "host": "192.0.2.1", "port": 1, "socks": None}]}
+
+    def fetch(host, port, socks=None):
+        if exc is not None:
+            raise exc
+        return doc
+    return C.read_all(peers, c, c * C.CADENCE_S, fetch)[0]
+
+
+def held(readings, cadence, me="laptop"):
+    return sorted((f["rule"], f.get("device", ""), f.get("node", "")) for f in C.findings_at(readings, cadence, me))
+
+
+DOWN = dict(tetsu_hosted={"ok": False}, tetsu_own={"ok": False})
+
+
+class A516MissingIsNotRecovery(unittest.TestCase):
+    """Gap 1. A device with no row in a cadence used to drop out of silent_device exactly as one that answered."""
+
+    def test_a_missing_observation_does_not_clear_a_silent_device(self):
+        history = [r for c in (1, 2, 3) for r in three(c, **DOWN)]
+        missing = [r for r in three(4) if r["device"] != "tetsu"]          # case A: tetsu has no row at all
+        new, cleared = C.changes(history + missing, 4, "laptop")
+        self.assertEqual((new, cleared), ([], []))
+        self.assertIn(("silent_device", "tetsu", ""), held(history + missing, 4))
+
+    def test_an_answer_does_clear_it(self):
+        history = [r for c in (1, 2, 3) for r in three(c, **DOWN)]
+        new, cleared = C.changes(history + three(4), 4, "laptop")          # case B: tetsu answers
+        self.assertEqual(([f["rule"] for f in new], [f["rule"] for f in cleared]), ([], ["silent_device"]))
+
+    def test_a_held_finding_says_its_evidence_is_missing(self):
+        history = [r for c in (1, 2, 3) for r in three(c, **DOWN)]
+        f = [x for x in C.findings_at(history + [r for r in three(4) if r["device"] != "tetsu"], 4, "laptop")
+             if x["rule"] == "silent_device"]
+        self.assertEqual(f[0].get("evidence"), "missing")
+
+    def test_a_missing_cadence_is_neither_failure_nor_answer(self):
+        # failed, failed, missing, failed: three observed failures, so it holds; missing did not break the run
+        log = three(1, **DOWN) + three(2, **DOWN) + [r for r in three(3) if r["device"] != "tetsu"] + three(4, **DOWN)
+        self.assertIn(("silent_device", "tetsu", ""), held(log, 4))
+        # a device never observed is not called silent: absence is not evidence of failure either
+        never = [r for c in (1, 2, 3) for r in three(c) if r["device"] != "tetsu"]
+        self.assertEqual(held(never, 3), [])
+
+    def test_a_held_height_split_is_not_cleared_by_a_missing_row(self):
+        behind = dict(tower={"chain_height": 170})
+        history = [r for c in (1, 2, 3) for r in three(c, **behind)]
+        missing = [r for r in three(4, **behind) if r["device"] != "tower-one"]
+        self.assertEqual(C.changes(history + missing, 4, "laptop"), ([], []))
+        self.assertEqual(C.changes(history + three(4), 4, "laptop")[1][0]["rule"], "height_split")
+
+
+class A516SweepRecord(Files):
+    """Gap 1, the record: each sweep writes the slots it expected, and each reading its three statuses."""
+
+    def test_each_sweep_records_its_expected_slots_and_each_row_its_statuses(self):
+        C.once(now=5000 * C.CADENCE_S, fetch=self.fetch(down=("192.0.2.20",)), peers=self.peers)
+        with open(C.LOG, encoding="utf-8") as fh:
+            raw = [json.loads(x) for x in fh]
+        sweeps = [r for r in raw if r.get("sweep")]
+        self.assertEqual(len(sweeps), 1)
+        self.assertEqual(sweeps[0]["observer"], "laptop")
+        self.assertEqual(sorted(map(tuple, sweeps[0]["expected"])),
+                         sorted((t["device"], t["node"], t["path"]) for t in self.peers["targets"]))
+        reads = [r for r in raw if not r.get("sweep")]
+        self.assertEqual(len(reads), 4)
+        for r in reads:
+            self.assertEqual(r["observer"], "laptop")
+            self.assertIn(r["transport"], C.TRANSPORT)
+            self.assertIn(r["report"], C.REPORT)
+            self.assertIn(r["identity"], C.IDENTITY)
+        tower = [r for r in reads if r["device"] == "tower-one"][0]
+        self.assertEqual((tower["transport"], tower["report"], tower["identity"], tower["ok"]),
+                         ("TIMEOUT", C.UNKNOWN, C.UNKNOWN, False))
+
+    def test_a_lost_log_line_is_missing_evidence_by_the_sweep_record(self):
+        for i in range(3):
+            C.once(now=(6000 + i) * C.CADENCE_S, fetch=self.fetch(down=("192.0.2.20",)), peers=self.peers)
+        C.once(now=6003 * C.CADENCE_S, fetch=self.fetch(), peers=self.peers)
+        with open(C.LOG, encoding="utf-8") as fh:
+            lines = fh.read().splitlines()
+        kept = [x for x in lines if not ('"cadence":6003' in x and '"device":"tower-one"' in x)]
+        self.assertEqual(len(kept), len(lines) - 1)
+        log = [json.loads(x) for x in kept]
+        f = [x for x in C.findings_at(log, 6003, "laptop") if x["rule"] == "silent_device"]
+        self.assertEqual([(x["device"], x["evidence"]) for x in f], [("tower-one", "missing")])
+        self.assertEqual(C.changes(log, 6003, "laptop"), ([], []))
+
+
+def sweep(c, slots):
+    return {"v": C.SCHEMA, "t": c * C.CADENCE_S, "cadence": c, "observer": "laptop", "sweep": True,
+            "expected": [list(s) for s in slots]}
+
+
+SLOTS = [("laptop", "A", "local"), ("tetsu", "D", "hosted"), ("tetsu", "D", "own-net"), ("tower-one", "F", "hosted")]
+
+
+class A516Unwatched(unittest.TestCase):
+    def test_a_device_taken_out_of_the_list_is_unwatched_not_recovered(self):
+        dark = dict(tower={"ok": False})
+        log = [x for c in (1, 2, 3) for x in [sweep(c, SLOTS)] + three(c, **dark)]
+        log += [sweep(4, SLOTS[:3])] + three(4)[:3]                       # the tower is no longer in the list
+        new, cleared = C.changes(log, 4, "laptop")
+        self.assertEqual((new, [(f["rule"], f["device"], f.get("ended")) for f in cleared]),
+                         ([], [("silent_device", "tower-one", "unwatched")]))
+        # and a device still in the list that answers is a recovery, not unwatched
+        log2 = [x for c in (1, 2, 3) for x in [sweep(c, SLOTS)] + three(c, **dark)] + [sweep(4, SLOTS)] + three(4)
+        self.assertEqual([f.get("ended") for f in C.changes(log2, 4, "laptop")[1]], [None])
+
+    def test_a_row_written_before_a516_is_read_with_the_same_statuses(self):
+        old_empty = {"v": 1, "t": 0, "cadence": 1, "device": "tetsu", "node": "D", "path": "hosted", "ok": True,
+                     "summary": C.summarize({}, kinds=KINDS)}
+        old_wrong = dict(old_empty, summary=C.summarize(health(node_id="E"), kinds=KINDS))
+        old_fail = {"v": 1, "t": 0, "cadence": 1, "device": "tetsu", "node": "D", "path": "hosted", "ok": False, "err": "timeout"}
+        got = [(r["transport"], r["report"], r["identity"], r["ok"]) for r in map(C._norm, (old_empty, old_wrong, old_fail))]
+        self.assertEqual(got, [("OK", "INVALID", C.UNKNOWN, False), ("OK", "VALID", "MISMATCH", False),
+                               ("TIMEOUT", C.UNKNOWN, C.UNKNOWN, False)])
+
+
+class A516Identity(unittest.TestCase):
+    """Gap 2. read_all set ok=True for any parsed document and never compared node_id with the target."""
+
+    def test_a_target_answering_as_another_node_is_a_mismatch_not_an_ok_read(self):
+        r = via(1, "tetsu", "D", "hosted", doc=health(node_id="E"))
+        self.assertEqual((r["transport"], r["report"], r["identity"], r["ok"]), ("OK", "VALID", "MISMATCH", False))
+
+    def test_an_empty_or_wrong_typed_document_is_an_invalid_report(self):
+        for doc in ({}, [], None, "ok", 7, {"warnings": [PROSE[0]]}):
+            r = via(1, "tetsu", "D", "hosted", doc=doc)
+            self.assertEqual((r["transport"], r["report"], r["identity"], r["ok"]), ("OK", "INVALID", C.UNKNOWN, False), doc)
+
+    def test_the_honest_document_matches_and_a_partial_one_is_not_evidence_of_identity(self):
+        r = via(1, "tetsu", "D", "hosted", doc=health(node_id="D"))
+        self.assertEqual((r["transport"], r["report"], r["identity"], r["ok"]), ("OK", "VALID", "MATCH", True))
+        r = via(1, "tetsu", "D", "hosted", doc={"chain_height": 180})
+        self.assertEqual((r["report"], r["identity"], r["ok"]), ("PARTIAL", C.UNKNOWN, False))
+
+    def test_transport_codes(self):
+        self.assertEqual(via(1, "t", "D", "p", exc=TimeoutError("x"))["transport"], "TIMEOUT")
+        self.assertEqual(via(1, "t", "D", "p", exc=ConnectionRefusedError("x"))["transport"], "REFUSED")
+        r = via(1, "t", "D", "p", exc=ValueError("not json"))                  # a body that did not parse: it answered
+        self.assertEqual((r["transport"], r["report"], r["ok"]), ("OK", "INVALID", False))
+
+    def test_a_wrong_node_is_its_own_finding_and_not_used_as_a_reading(self):
+        log = three(1)[:1] + [via(1, "tetsu", "D", "hosted", doc=health(node_id="E", chain_height=150))] + three(1)[2:]
+        self.assertEqual(held(log, 1), [("wrong_node", "tetsu", "D")])
+        f = [x for x in C.findings_at(log, 1, "laptop") if x["rule"] == "wrong_node"][0]
+        self.assertEqual((f["path"], f["reported"]), ("hosted", "E"))
+
+    def test_invalid_everywhere_for_three_cadences_is_a_silent_device(self):
+        log = []
+        for c in (1, 2, 3):
+            log += [R(c, "laptop", "A", "local"), via(c, "tetsu", "D", "hosted", doc={}),
+                    via(c, "tetsu", "D", "own-net", doc=[]), R(c, "tower-one", "F", "hosted")]
+        self.assertEqual(held(log, 3), [("silent_device", "tetsu", "")])
+
+
+class A516IncidentKey(unittest.TestCase):
+    """Gap 3. changes keyed the whole serialised finding, so a moving gap read as NEW plus CLEARED."""
+
+    def test_a_moving_height_gap_is_one_incident(self):
+        log = [r for c in (1, 2, 3) for r in three(c, tower={"chain_height": 170})] + three(4, tower={"chain_height": 171})
+        self.assertEqual(C.changes(log, 4, "laptop"), ([], []))
+        self.assertEqual([f["heights"]["tower-one"] for f in C.findings_at(log, 4, "laptop")], [171])
+
+    def test_a_different_scope_is_a_different_incident(self):
+        # a control: it passed on the code before A516 too, and is here so the key cannot become too coarse.
+        # (As first written it had tetsu answer from cadence 4, so its incident had cleared at 4, not at 6; the
+        # first run after the fix showed that. Rebuilt: tetsu dark 1-5 and answering at 6, the tower dark 4-6.)
+        both = dict(DOWN, tower={"ok": False})
+        log = ([r for c in (1, 2, 3) for r in three(c, **DOWN)] + [r for c in (4, 5) for r in three(c, **both)] +
+               three(6, tower={"ok": False}))
+        new, cleared = C.changes(log, 6, "laptop")
+        self.assertEqual(([f["device"] for f in new], [f["device"] for f in cleared]), (["tower-one"], ["tetsu"]))
+
+    def test_the_key_is_rule_and_scope_only(self):
+        a = {"rule": "height_split", "heights": {"x": 1, "y": 9}, "cadences": 3}
+        b = {"rule": "height_split", "heights": {"x": 2, "y": 9}, "cadences": 3}
+        self.assertEqual(C.incident_key(a), C.incident_key(b))
+        s1 = {"rule": "silent_device", "device": "tetsu", "cadences": 3}
+        s2 = {"rule": "silent_device", "device": "tower-one", "cadences": 3}
+        self.assertNotEqual(C.incident_key(s1), C.incident_key(s2))
+
+
+def laptop_three_nodes(c, b_height=180, **kw):
+    return ([R(c, "laptop", "A", "local"), R(c, "laptop", "B", "local", chain_height=b_height), R(c, "laptop", "C", "local")]
+            + three(c, **kw)[1:])
+
+
+class A516NodeLag(unittest.TestCase):
+    """Gap 4. per_device(..., "height", max) showed whether ANY node on a device had caught up, not whether EVERY one had."""
+
+    def test_a_lagging_node_beside_a_caught_up_one_is_found(self):
+        log = [r for c in (1, 2, 3) for r in laptop_three_nodes(c, b_height=168)]
+        self.assertEqual(held(log, 3), [("node_lag", "laptop", "B")])
+        f = C.findings_at(log, 3, "laptop")[0]
+        self.assertEqual((f["height"], f["device_max"]), (168, 180))
+
+    def test_node_lag_both_ways(self):
+        self.assertEqual(held([r for c in (1, 2, 3) for r in laptop_three_nodes(c, b_height=178)], 3), [])
+        self.assertEqual(held(laptop_three_nodes(1) + laptop_three_nodes(2) + laptop_three_nodes(3, b_height=168), 3), [])
+        self.assertEqual(held([r for c in (1, 2, 3) for r in laptop_three_nodes(c)], 3), [])
+
+    def test_a_whole_device_behind_stays_a_height_split_not_also_a_node_lag(self):
+        log = [r for c in (1, 2, 3) for r in three(c, tower={"chain_height": 170})]
+        self.assertEqual(held(log, 3), [("height_split", "", "")])
 
 
 if __name__ == "__main__":
