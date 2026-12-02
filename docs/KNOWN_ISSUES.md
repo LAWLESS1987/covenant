@@ -20949,3 +20949,20 @@ rebuilt with tetsu dark through cadence 5 and the change is noted in the test. T
 - Seen in the live sweep and not acted on: node D publishes a different source hash (ab6ad1b6e9c9) from the other
   nine slots (8a5f3c2ea2fa). Held for three cadences, that is a source_split under the rules as they were and are.
 - Nothing schedules the reader (as A505 said). The Windows and Linux CI lanes run on the PR, not here.
+
+---
+
+### A517. [his screen / the desk] The desk (A339) opened Notepad on his screen 192 times: the phone has left 401 messages uncollected since 2026-09-21 while checking in every ten minutes, so every new message opened a window -- FIXED 2026-12-02 (no pop-up; the file is still written); the uncollected messages are NOT fixed
+
+**His words, 2026-12-02:** "I don't want these notes to pop up on my screen anymore either. The notebook pops up too often." The 10-13 ask that made the desk ("if it's trying to communicate something, tell it to just put it in a notepad and make that pop up", A339) is kept in the record and in `covenant_desk.py`'s docstring, superseded and not erased.
+
+**Measured on the laptop that night (the live tree, read only):**
+- `logs/watchdog.log` has 192 lines saying the desk opened `logs/FOR_YOU.txt` in Notepad; two Notepad windows on that file were open, the newer one started at 00:11:20 local.
+- `python covenant_desk.py` (which opens nothing) counted 401 stuck messages, the oldest from 2026-09-21.
+- `ops/phone_checkins.jsonl` shows the phone checking in every ten minutes that night (00:03:37, 00:13:37), so "the phone is off the network", the case the desk was built for, is not what is happening.
+
+**Fixed.** `covenant_desk.POPUP = False`. `notice()` still writes `logs/FOR_YOU.txt` and still remembers what it wrote (`desk_state.json`, now `last_written`), so nothing is lost and nothing changes on the line; it opens Notepad only with `popup=True`, which `python covenant_desk.py --open` passes when he asks by hand. The watchdog's log line now says the file was written and that no window opened. Guard DK1: D7 (by default a stuck message is written and nothing opens) and D8 (the default is no pop-up) are new; D1-D6 now run with `popup=True` and still pass. DK1 8/8; against a copy with `POPUP = True` restored, 6/8 (D7 and D8 red).
+
+**Not fixed, named here: the phone does not collect its messages.** 401 rows are unseen while the phone checks in, and its check-in reports "contact: ALERT". Why the app's collection does not mark them seen is not diagnosed; it is the phone app's defect, not the desk's.
+
+**Not live until it reaches the laptop's line.** The watchdog runs from `C:\Users\Lawre\covenant` (branch `claude/improve-miner-circle-back`), which takes main by merge. Until this is merged to main and reconciled into that line, the pop-ups continue. No file in that checkout was edited.
