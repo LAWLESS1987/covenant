@@ -10,8 +10,19 @@ WHAT IT DOES
              told from a device outage and one layer can be checked against another.
   SUMMARISE  keep only typed, bounded values from what was read. Anything else is UNKNOWN. No free text is kept:
              not a warning string, not an error message, not a peer name.
-  LOG        append every reading to one local file. Everything below is a pure function of that file.
-  COMPARE    six plain rules. A rule that fires writes one local line. Nothing is sent, repaired or decided.
+  LOG        append every reading to one local file, after one record of the slots the sweep expected to read.
+             Everything below is a pure function of that file.
+  COMPARE    plain rules. A rule that fires writes one local line. Nothing is sent, repaired or decided.
+
+A516 (2026-12-01; four gaps found by John6666 on Hugging Face topic 192925, post 2, against main 7bc815ce):
+  * each sweep records its expected (device, node, path) slots. A slot with no reading is MISSING evidence: it
+    neither continues a run nor ends one, and is never read as recovery. A held finding whose scope went unread
+    says evidence=missing. A finding that ends because its slot left the device list is written UNWATCHED.
+  * every reading has three statuses: transport (OK, TIMEOUT, REFUSED, SOCKS, STATUS, OTHER), report (VALID,
+    PARTIAL, INVALID, UNKNOWN) and identity (MATCH, MISMATCH, UNKNOWN). It is evidence (`ok`) only when it arrived,
+    reports something, and names the node it was asked of. `{}` and `[]` are INVALID; a wrong node is wrong_node.
+  * an incident is its rule and its scope (incident_key); heights and sources are details beside the key.
+  * node_lag: a node behind another node of its own device, which the device's highest height hides.
 
 WHAT IT WILL NOT DO, and what holds each refusal (test_xd1_cross_device.py, by syntax-tree scan and mutation):
   * listen            -- it opens no listening socket; it only reaches out.
@@ -43,7 +54,13 @@ import time
 HERE = os.path.dirname(os.path.abspath(__file__))
 UNKNOWN = "UNKNOWN"
 WITHHELD = "WITHHELD"
-SCHEMA = 1
+SCHEMA = 2                 # A516: rows carry observer, transport, report, identity; each sweep records its slots
+SCHEMAS = (1, 2)           # a row written before A516 is still read, and given the same three statuses (_norm)
+TRANSPORT = ("OK", "TIMEOUT", "REFUSED", "SOCKS", "STATUS", "OTHER")
+REPORT = ("VALID", "PARTIAL", "INVALID", UNKNOWN)
+IDENTITY = ("MATCH", "MISMATCH", UNKNOWN)
+_TRANSPORT_OF = {"timeout": "TIMEOUT", "refused": "REFUSED", "socks": "SOCKS", "status": "STATUS",
+                 "parse": "OK", "other": "OTHER"}   # a body that did not parse still answered: its REPORT is INVALID
 
 LOG = os.environ.get("COVENANT_COORD_LOG") or os.path.join(HERE, "ops", "coordination_log.jsonl")
 FINDINGS = os.environ.get("COVENANT_COORD_FINDINGS") or os.path.join(HERE, "logs", "coordination.log")
@@ -225,19 +242,67 @@ def load_peers(path=None):
     return out
 
 
+def _report_of(s):
+    """VALID: the three values that say what a node is (its id, height and source) are all read. PARTIAL: some are.
+    INVALID: none is -- an empty document, a list, a string, a number. A document is never an OK read for parsing."""
+    n = sum(1 for k in ("node", "height", "source") if _known(s.get(k, UNKNOWN)))
+    return "VALID" if n == 3 else "PARTIAL" if n else "INVALID"
+
+
+def _identity_of(s, target_node):
+    """MATCH or MISMATCH when the document names a node; UNKNOWN when it names none. UNKNOWN is not MATCH."""
+    got = s.get("node", UNKNOWN)
+    return UNKNOWN if not _known(got) else "MATCH" if got == target_node else "MISMATCH"
+
+
+def _statuses(r):
+    """Fill transport, report and identity, and set `ok` from them: a reading is evidence about its target only if it
+    arrived, carries a report, and the report names the node it was asked of."""
+    if "summary" in r:
+        r["transport"] = "OK"
+        r["report"] = _report_of(r["summary"])
+        r["identity"] = _identity_of(r["summary"], r["node"])
+    else:
+        r["transport"] = _TRANSPORT_OF.get(r.get("err"), "OTHER")
+        r["report"] = "INVALID" if r["transport"] == "OK" else UNKNOWN
+        r["identity"] = UNKNOWN
+    r["ok"] = r["transport"] == "OK" and r["report"] in ("VALID", "PARTIAL") and r["identity"] == "MATCH"
+    return r
+
+
+def _norm(r):
+    """A reading as A516 reads it. A row written before A516 said ok=True for any parsed document; its summary is
+    re-read here, so a pre-A516 `{}` or wrong-node row is not evidence either. A sweep record passes through."""
+    if r.get("sweep") or "transport" in r:
+        return r
+    r = dict(r)
+    if not r.get("ok"):
+        r.pop("summary", None)
+    elif not isinstance(r.get("summary"), dict):
+        r["err"] = "other"
+        r.pop("summary", None)
+    return _statuses(r)
+
+
+def sweep_record(peers, cadence, now):
+    """What one sweep expected to read: every (device, node, path) slot, written to the log before any reading. A
+    slot with no reading in its cadence is then MISSING evidence, never an answer and never a failure."""
+    return {"v": SCHEMA, "t": int(now), "cadence": int(cadence), "observer": peers["self"], "sweep": True,
+            "expected": [[t["device"], t["node"], t["path"]] for t in peers["targets"]]}
+
+
 def read_all(peers, cadence, now, fetch=get_health):
     """One reading per target. `fetch` is injected so the tests never touch a network."""
     out = []
     for t in peers["targets"]:
-        r = {"v": SCHEMA, "t": int(now), "cadence": int(cadence), "device": t["device"], "node": t["node"], "path": t["path"]}
+        r = {"v": SCHEMA, "t": int(now), "cadence": int(cadence), "observer": peers["self"],
+             "device": t["device"], "node": t["node"], "path": t["path"]}
         try:
             doc = fetch(t["host"], t["port"], t["socks"])
-            r["ok"] = True
             r["summary"] = summarize(doc, spiking=t["device"] in peers["opted"])
         except Exception as e:                                      # noqa: BLE001 -- every failure becomes a code
-            r["ok"] = False
             r["err"] = _err_code(e)
-        out.append(r)
+        out.append(_statuses(r))
     return out
 
 
@@ -261,8 +326,15 @@ def load_log(path=None):
                     r = json.loads(line)
                 except ValueError:
                     continue
-                if isinstance(r, dict) and r.get("v") == SCHEMA and isinstance(r.get("cadence"), int):
-                    rows.append(r)
+                if not (isinstance(r, dict) and r.get("v") in SCHEMAS and isinstance(r.get("cadence"), int)):
+                    continue
+                if r.get("sweep"):
+                    exp = r.get("expected")
+                    if isinstance(exp, list) and all(isinstance(s, list) and len(s) == 3 and _NAME.match(str(s[0]))
+                                                     and _NODE.match(str(s[1])) and _NAME.match(str(s[2])) for s in exp):
+                        rows.append(r)
+                    continue
+                rows.append(_norm(r))
     except OSError:
         pass
     return rows
@@ -281,89 +353,234 @@ def _known(v):
     return v is not UNKNOWN and v != UNKNOWN and v != WITHHELD
 
 
-def findings_at(readings, cadence, self_device):
-    """The findings that hold at `cadence`, from the readings up to and including it. Deterministic."""
-    by = _by_cadence([r for r in readings if r["cadence"] <= cadence])
-    if cadence not in by:
-        return []
-    cads = sorted(by)
-    last = lambda n: cads[-n:] if len(cads) >= n else None           # noqa: E731
-    now = by[cadence]
-    out = []
-    remote = lambda rows: [r for r in rows if r["device"] != self_device]            # noqa: E731
-
-    # 1. cannot see out / silent device
-    run = last(SILENT_AFTER)
-    blind = False
-    if run:
-        devs = sorted({r["device"] for r in remote(now)})
-        dark = [d for d in devs if all(any(r["device"] == d for r in by[c]) and
-                                       not any(r["ok"] for r in by[c] if r["device"] == d) for c in run)]
-        if len(devs) >= 2 and dark == devs:
-            blind = True
-            out.append({"rule": "cannot_see_out", "devices": devs, "cadences": SILENT_AFTER})
+def _split(rows):
+    """Readings (each as A516 reads it) and, per cadence, the slots a sweep recorded as expected."""
+    reads, sweeps = [], {}
+    for r in rows:
+        if r.get("sweep"):
+            sweeps.setdefault(r["cadence"], set()).update(tuple(s) for s in r.get("expected", []))
         else:
-            out += [{"rule": "silent_device", "device": d, "cadences": SILENT_AFTER} for d in dark]
+            reads.append(_norm(r))
+    return reads, sweeps
 
-    # 2. path split: the same path of a node fails while another path of it answers
-    run = last(SPLIT_AFTER)
-    if run and not blind:
-        for key in sorted({(r["device"], r["node"], r["path"]) for r in now if not r["ok"]}):
-            d, n, p = key
-            if all(any(r["ok"] for r in by[c] if (r["device"], r["node"]) == (d, n)) and
-                   any((r["device"], r["node"], r["path"]) == key and not r["ok"] for r in by[c]) for c in run):
-                out.append({"rule": "path_split", "device": d, "node": n, "path": p, "cadences": SPLIT_AFTER})
+
+def _expected(by, sweeps, cads):
+    """The slots expected at each cadence: its sweep record, plus any slot read. A cadence with no sweep record (a
+    log written before A516, or a lost line) expects what the cadence before it expected: a slot once read is not
+    forgotten because one sweep's record is gone."""
+    exp, prev = {}, set()
+    for c in cads:
+        got = {(r["device"], r["node"], r["path"]) for r in by.get(c, [])}
+        exp[c] = (sweeps[c] | got) if c in sweeps else (prev | got)
+        prev = exp[c]
+    return exp
+
+
+# Each rule judges one SCOPE per cadence, as one of three observations. A finding holds while the last N observations
+# of its scope that were not MISSING are all FIRE. So a missing reading neither keeps a run going nor ends one, and
+# it never reads as recovery: an incident clears only when its scope is seen again, and seen well.
+FIRE, QUIET, MISSING = "fire", "quiet", "missing"
+SCOPE = {"cannot_see_out": (), "silent_device": ("device",), "path_split": ("device", "node", "path"),
+         "layer_disagree": ("device", "node"), "wrong_node": ("device", "node", "path"), "height_split": (),
+         "source_split": (), "node_lag": ("device", "node"), "corroborated_anomaly": ("kind",)}
+HOLD = {"silent_device": SILENT_AFTER, "path_split": SPLIT_AFTER, "height_split": SPLIT_AFTER,
+        "source_split": SPLIT_AFTER, "node_lag": SPLIT_AFTER, "layer_disagree": 1, "wrong_node": 1,
+        "corroborated_anomaly": 1}
+ORDER = ("cannot_see_out", "silent_device", "path_split", "layer_disagree", "wrong_node", "height_split",
+         "source_split", "node_lag", "corroborated_anomaly")
+
+
+def incident_key(f):
+    """An incident is its rule and its scope. Everything else in a finding (heights, sources, devices) is a detail
+    beside the key: a held split whose gap moves is the same incident, not a new one and a cleared one."""
+    return json.dumps([f["rule"]] + [f[k] for k in SCOPE[f["rule"]]])
+
+
+def _observe(rows, slots, self_device, kinds_known):
+    """Every scope's observation in one cadence: {(rule, scope): (FIRE, details) | (QUIET, None) | (MISSING, None)}."""
+    have = {}
+    for r in rows:
+        have.setdefault((r["device"], r["node"], r["path"]), []).append(r)
+    good = lambda s: [r for r in have.get(s, []) if r["ok"]]                      # noqa: E731
+    devices = sorted({s[0] for s in slots})
+    nodes = sorted({(s[0], s[1]) for s in slots})
+    of_dev = {d: [s for s in slots if s[0] == d] for d in devices}
+    of_node = {n: sorted(s for s in slots if (s[0], s[1]) == n) for n in nodes}
+    obs = {}
+
+    # 1. silent device (the remote ones): FIRE when every expected slot of it was read and none was usable
+    for d in devices:
+        if d == self_device:
+            continue
+        ss = of_dev[d]
+        obs[("silent_device", (d,))] = ((QUIET, None) if any(good(s) for s in ss) else
+                                        (FIRE, {}) if all(s in have for s in ss) else (MISSING, None))
+
+    # 2. path split: this path fails while another path of the same node answers
+    for s in sorted(slots):
+        others = [x for x in of_node[(s[0], s[1])] if x != s]
+        rs = have.get(s)
+        if not others:
+            o = (QUIET, None)
+        elif rs is None:
+            o = (MISSING, None)
+        elif any(r["ok"] or r["identity"] == "MISMATCH" for r in rs):
+            o = (QUIET, None)                               # it answered; a wrong node is rule 3b's, not a path's
+        elif any(good(x) for x in others):
+            o = (FIRE, {})
+        elif all(x in have for x in others):
+            o = (QUIET, None)                               # every path dark: the device's rule, not a split
+        else:
+            o = (MISSING, None)
+        obs[("path_split", s)] = o
 
     # 3. layer disagreement: one node, two paths, one cadence, a different answer
-    nodes = {}
-    for r in now:
-        if r["ok"]:
-            nodes.setdefault((r["device"], r["node"]), []).append(r)
-    for (d, n), rows in sorted(nodes.items()):
-        rows = sorted(rows, key=lambda r: r["path"])
-        srcs = sorted({r["summary"]["source"] for r in rows if _known(r["summary"]["source"])})
-        hs = [r["summary"]["height"] for r in rows if _known(r["summary"]["height"])]
-        ids = sorted({r["summary"]["node"] for r in rows if _known(r["summary"]["node"])})
-        if len(rows) >= 2 and (len(srcs) > 1 or len(ids) > 1 or (hs and max(hs) - min(hs) > LAYER_HEIGHT_GAP)):
-            out.append({"rule": "layer_disagree", "device": d, "node": n, "paths": [r["path"] for r in rows],
-                        "sources": srcs, "heights": hs, "nodes": ids})
+    for n in nodes:
+        ss = of_node[n]
+        if len(ss) < 2:
+            continue
+        rs = sorted((r for s in ss for r in good(s)), key=lambda r: r["path"])
+        srcs = sorted({r["summary"]["source"] for r in rs if _known(r["summary"]["source"])})
+        hs = [r["summary"]["height"] for r in rs if _known(r["summary"]["height"])]
+        if len(rs) >= 2 and (len(srcs) > 1 or (hs and max(hs) - min(hs) > LAYER_HEIGHT_GAP)):
+            o = (FIRE, {"paths": [r["path"] for r in rs], "sources": srcs, "heights": hs})
+        else:
+            o = (QUIET, None) if all(good(s) for s in ss) else (MISSING, None)
+        obs[("layer_disagree", n)] = o
 
-    # 4 and 5. height split and source split between devices, held for SPLIT_AFTER cadences
-    def per_device(rows, field, pick):
+    # 3b. wrong node: the document read on a slot names another node
+    for s in sorted(slots):
+        rs = have.get(s, [])
+        wrong = [r for r in rs if r["identity"] == "MISMATCH"]
+        obs[("wrong_node", s)] = ((FIRE, {"reported": wrong[0]["summary"]["node"]}) if wrong else
+                                  (QUIET, None) if any(r["identity"] == "MATCH" for r in rs) else (MISSING, None))
+
+    # 4 and 5. height split and source split between devices. QUIET needs every expected device read.
+    def per_device(field, pick):
         got = {}
-        for r in rows:
-            if r["ok"] and _known(r["summary"][field]):
-                got.setdefault(r["device"], []).append(r["summary"][field])
+        for d in devices:
+            for s in of_dev[d]:
+                for r in good(s):
+                    if _known(r["summary"][field]):
+                        got.setdefault(d, []).append(r["summary"][field])
         return {d: pick(v) for d, v in got.items()}
 
-    if run:
-        hh = [per_device(by[c], "height", max) for c in run]
-        if all(len(h) >= 2 and max(h.values()) - min(h.values()) > HEIGHT_GAP for h in hh):
-            out.append({"rule": "height_split", "heights": dict(sorted(hh[-1].items())), "cadences": SPLIT_AFTER})
-        ss = [per_device(by[c], "source", lambda v: sorted(set(v))) for c in run]
-        if all(len({x for v in s.values() for x in v}) > 1 for s in ss):
-            out.append({"rule": "source_split", "sources": dict(sorted(ss[-1].items())), "cadences": SPLIT_AFTER})
+    h = per_device("height", max)
+    if len(h) >= 2 and max(h.values()) - min(h.values()) > HEIGHT_GAP:
+        obs[("height_split", ())] = (FIRE, {"heights": dict(sorted(h.items()))})
+    else:
+        obs[("height_split", ())] = (MISSING, None) if len(h) < len(devices) else (QUIET, None)
+    src = per_device("source", lambda v: sorted(set(v)))
+    if len({x for v in src.values() for x in v}) > 1:
+        obs[("source_split", ())] = (FIRE, {"sources": dict(sorted(src.items()))})
+    else:
+        obs[("source_split", ())] = (MISSING, None) if len(src) < len(devices) else (QUIET, None)
+
+    # 4b. node lag: a node behind another node of its own device, which the device's highest height hides
+    nh = {}
+    for n in nodes:
+        hs = [r["summary"]["height"] for s in of_node[n] for r in good(s) if _known(r["summary"]["height"])]
+        if hs:
+            nh[n] = max(hs)
+    for n in nodes:
+        mates = [m for m in nodes if m[0] == n[0] and m != n]
+        if not mates:
+            continue
+        theirs = [nh[m] for m in mates if m in nh]
+        if n in nh and theirs and max(theirs) - nh[n] > HEIGHT_GAP:
+            o = (FIRE, {"height": nh[n], "device_max": max(theirs)})
+        else:
+            o = (QUIET, None) if n in nh and len(theirs) == len(mates) else (MISSING, None)
+        obs[("node_lag", n)] = o
 
     # 6. the same anomaly kind on two or more devices
-    seen = {}
-    for r in now:
-        if r["ok"] and isinstance(r["summary"]["kinds"], list):
-            for k in r["summary"]["kinds"]:
-                seen.setdefault(k, set()).add(r["device"])
-    out += [{"rule": "corroborated_anomaly", "kind": k, "devices": sorted(v)} for k, v in sorted(seen.items()) if len(v) >= 2]
-    return out
+    seen, read = {}, set()
+    for d in devices:
+        for s in of_dev[d]:
+            for r in good(s):
+                if isinstance(r["summary"]["kinds"], list):
+                    read.add(d)
+                    for k in r["summary"]["kinds"]:
+                        seen.setdefault(k, set()).add(d)
+    for k in sorted(set(seen) | kinds_known):
+        v = seen.get(k, set())
+        obs[("corroborated_anomaly", (k,))] = ((FIRE, {"devices": sorted(v)}) if len(v) >= 2 else
+                                               (MISSING, None) if len(read) < len(devices) else (QUIET, None))
+    return obs
 
 
-def _key(f):
-    return json.dumps(f, sort_keys=True)
+def _held(obs, hist, exp_c, self_device):
+    """The findings that hold, given one cadence's observations and every scope's history up to it."""
+    held = []
+    for key, (o, _det) in obs.items():                  # only the scopes that exist at this cadence: a slot no
+        h = hist.get(key, [])                           # longer expected is no longer watched (see changes)
+        if len(h) == HOLD[key[0]] and all(x is not None for x in h):
+            f = {"rule": key[0]}
+            f.update(zip(SCOPE[key[0]], key[1]))
+            f.update(h[-1])
+            if HOLD[key[0]] > 1:
+                f["cadences"] = HOLD[key[0]]
+            if o == MISSING:
+                f["evidence"] = "missing"
+            held.append(f)
+
+    # everything remote dark at once is one finding, this machine's: it cannot see out
+    remote = sorted({s[0] for s in exp_c} - {self_device})
+    dark = sorted(f["device"] for f in held if f["rule"] == "silent_device")
+    if len(remote) >= 2 and dark == remote:
+        blind = {"rule": "cannot_see_out", "devices": remote, "cadences": SILENT_AFTER}
+        if any(f.get("evidence") for f in held if f["rule"] == "silent_device"):
+            blind["evidence"] = "missing"
+        held = [blind] + [f for f in held if f["rule"] not in ("silent_device", "path_split")]
+    return sorted(held, key=lambda f: (ORDER.index(f["rule"]), incident_key(f)))
+
+
+def _walk(readings, cadence, self_device):
+    """One forward pass over the log up to `cadence`: each scope keeps its last N observations that were not
+    MISSING. Returns (cadences, expected slots per cadence, {cadence: findings} for the last two cadences)."""
+    reads, sweeps = _split([r for r in readings if r["cadence"] <= cadence])
+    by = _by_cadence(reads)
+    cads = sorted(set(by) | set(sweeps))
+    exp = _expected(by, sweeps, cads)
+    hist, kinds_known, out = {}, set(), {}
+    for c in cads:
+        obs = _observe(by.get(c, []), exp[c], self_device, kinds_known)
+        for key, (o, det) in obs.items():
+            if o != MISSING:
+                hist[key] = (hist.get(key, []) + [det if o == FIRE else None])[-HOLD[key[0]]:]
+            if o == FIRE and key[0] == "corroborated_anomaly":
+                kinds_known.add(key[1][0])
+        if c in cads[-2:]:
+            out[c] = _held(obs, hist, exp[c], self_device)
+    return cads, exp, out
+
+
+def findings_at(readings, cadence, self_device):
+    """The findings that hold at `cadence`, from the readings up to and including it. Deterministic."""
+    _cads, _exp, out = _walk(readings, cadence, self_device)
+    return out.get(cadence, [])
 
 
 def changes(readings, cadence, self_device):
-    """(new, cleared) findings at `cadence` against the cadence before it in the log."""
-    cads = sorted({r["cadence"] for r in readings if r["cadence"] <= cadence})
-    cur = {_key(f): f for f in findings_at(readings, cadence, self_device)}
-    prev = {_key(f): f for f in findings_at(readings, cads[-2], self_device)} if len(cads) >= 2 else {}
-    return [cur[k] for k in sorted(cur) if k not in prev], [prev[k] for k in sorted(prev) if k not in cur]
+    """(new, cleared) incidents at `cadence` against the cadence before it in the log, compared by incident key. A
+    finding that ends because its scope is no longer expected (taken out of the device list) is not a recovery: it
+    comes back among `cleared` marked ended=unwatched, and once() writes it as UNWATCHED, not CLEARED."""
+    cads, exp, out = _walk(readings, cadence, self_device)
+    if cadence not in out:
+        return [], []
+    cur = {incident_key(f): f for f in out[cadence]}
+    prev = {incident_key(f): f for f in out[cads[-2]]} if len(cads) >= 2 else {}
+    watched = {(s[0],) for s in exp[cadence]} | {(s[0], s[1]) for s in exp[cadence]} | set(exp[cadence])
+    cleared = []
+    for k in sorted(prev):
+        if k in cur:
+            continue
+        f = dict(prev[k])
+        scope = tuple(f[x] for x in SCOPE[f["rule"]] if x in ("device", "node", "path"))
+        if scope and scope not in watched:
+            f["ended"] = "unwatched"
+        cleared.append(f)
+    return [cur[k] for k in sorted(cur) if k not in prev], cleared
 
 
 def line(t, word, f):
@@ -376,7 +593,7 @@ def imbalance(readings):
     """The stage-1 measurement: cadences in which some device shows NEED while a DIFFERENT device shows SPARE."""
     total = hit = 0
     needy_count = {}
-    for c, rows in sorted(_by_cadence(readings).items()):
+    for c, rows in sorted(_by_cadence(_split(readings)[0]).items()):
         needy, spare = set(), set()
         for r in rows:
             if not r["ok"]:
@@ -400,6 +617,7 @@ def once(now=None, fetch=get_health, peers=None):
     now = time.time() if now is None else now
     peers = peers or load_peers()
     cadence = int(now) // CADENCE_S
+    _append(LOG, json.dumps(sweep_record(peers, cadence, now), sort_keys=True, separators=(",", ":")))
     rows = read_all(peers, cadence, now, fetch)
     for r in rows:
         _append(LOG, json.dumps(r, sort_keys=True, separators=(",", ":")))
@@ -408,15 +626,18 @@ def once(now=None, fetch=get_health, peers=None):
     for f in new:
         _append(FINDINGS, line(now, "NEW", f))
     for f in cleared:
-        _append(FINDINGS, line(now, "CLEARED", f))
+        _append(FINDINGS, line(now, "UNWATCHED" if f.get("ended") == "unwatched" else "CLEARED", f))
     return rows, findings_at(log, cadence, peers["self"]), new, cleared
 
 
 def report(rows, findings):
     out = []
     for r in rows:
+        if r.get("sweep"):
+            continue
         if not r["ok"]:
-            out.append("  %-10s %s  %-12s NO ANSWER (%s)" % (r["device"], r["node"], r["path"], r["err"]))
+            out.append("  %-10s %s  %-12s NOT USABLE: transport %s, report %s, identity %s" % (
+                r["device"], r["node"], r["path"], r["transport"], r["report"], r["identity"]))
             continue
         s = r["summary"]
         gaps = sorted(k for k, v in s.items() if v == UNKNOWN or v == WITHHELD or (isinstance(v, list) and UNKNOWN in v))

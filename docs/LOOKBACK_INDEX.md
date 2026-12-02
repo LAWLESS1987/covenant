@@ -138,7 +138,7 @@ Counts: 497 record headers, 494 distinct ids, 123 tombstones.
 
 | entry | date | status | tombstones | title |
 |---|---|---|---|---|
-| A516 | 2026-12-01 | IN FLIGHT | - | cross-device coordination / John6666's five gaps, HF topic 192925 |
+| A516 | 2026-12-01 | FIXED | - | cross-device coordination / five gaps found from outside, HF topic 192925 |
 | A515 | 2026-12-01 | - | - | the gate / observability, quorum Z5's first pick |
 | A510 | 2026-12-01 | - | - | linux / the towers, the quorum's R5 |
 | A508 | 2026-11-29 | FIXED | - | free's send path, three gaps |
