@@ -20824,3 +20824,76 @@ could not be counted.
     `node.anomaly_monitor.record("refusal_fact_unrecorded", ...)` directly with a literal kind.
   - **The numbers after it:** A24 71/71, A515 32/32, security audit 133/133, test_b1 166/166, and fourteen mutants
     CAUGHT.
+
+### A516. [cross-device coordination / five gaps found from outside, HF topic 192925] A missing reading counted as recovery, any parsed document as an OK read of the right node, a moving gap as a new incident, and a lagging node hid behind its device -- FIXED 2026-12-01, every fix with a test that failed on main first
+
+**Where they came from.** We asked on Hugging Face (topic 192925, post 1) how to check a small fleet against itself.
+John6666 ran `covenant_coordination.py` at 7bc815ce with injected readings (post 2) and showed five gaps. We
+confirmed all five against main and committed to four fixes in post 3 (id 279966). Fix 2 covers two of the gaps.
+
+**The five, as they were in the code before this entry (A505's `covenant_coordination.py`).**
+1. `read_all` set ok=True once a document parsed. A node asked as D that answered as E was an OK reading of D.
+2. `{}` and `[]` were OK readings with every value UNKNOWN.
+3. `silent_device` built its device list from the current cadence's rows. A device with no row there dropped out
+   exactly as one that answered, so `changes` wrote CLEARED for both.
+4. Height split took each device's highest node (`per_device(..., "height", max)`). A node behind another on the
+   same three-node laptop was invisible.
+5. `changes` keyed the whole serialised finding. A held height split whose gap moved by one block was written as NEW
+   plus CLEARED.
+
+**Looked back first (rule 10).** `tools/lookback_index.py find coordination` gives only A505. The nearest shape in the
+record is A329 (the phone silent 53 hours; the road read every build and never the phone): an absence nothing
+reported. No tombstone has this shape, so this is not a recurrence of a fixed error. It is A505's first outside review.
+
+**What changed.**
+- Each sweep writes one record before its readings: the observer and every (device, node, path) slot it expects.
+  Each reading carries the observer and three statuses: transport (OK, TIMEOUT, REFUSED, SOCKS, STATUS, OTHER), report
+  (VALID, PARTIAL, INVALID, UNKNOWN) and identity (MATCH, MISMATCH, UNKNOWN). A reading counts as evidence (`ok`) only
+  when it arrived, carries a report, and names the node it was asked of. A body that does not parse is transport OK,
+  report INVALID. A wrong node is its own finding, `wrong_node`. Rows written before A516 are still read and given the
+  same three statuses (`_norm`), so an old `{}` row is not evidence either. A cadence with no sweep record expects
+  what the cadence before it expected.
+- Each rule judges a scope once per cadence: FIRE, QUIET or MISSING. A finding holds while its scope's last N
+  observations that were not MISSING all fired. So a missing reading neither continues a run nor ends one. A held
+  finding whose scope went unread carries `evidence=missing`. A QUIET between devices needs every expected device
+  read. A finding that ends because its slot left the device list is written UNWATCHED, not CLEARED.
+- `incident_key` is the rule plus its scope (device, node, path or kind). Heights, sources and devices are details
+  beside the key.
+- `node_lag`: a node more than 3 blocks behind another node of its own device, held for 3 cadences. A device with one
+  node stays height_split's case, so one lag is not reported twice.
+- `findings_at` and `changes` are one forward pass over the log. `changes` gets both cadences from one pass.
+
+**Measured.**
+- Failing first. The 21 new XD1 tests were run against the pre-fix module (main 1e2d3d64, which has the same
+  `covenant_coordination.py` as 7bc815ce): 32/50 passed. 17 of the 21 failed. The 4 that passed are controls that
+  must hold both before and after: an answer still clears; different scopes are different incidents; node lag both
+  ways; a device wholly behind is a height split only. P4's replay test also failed there, because it now also
+  counts one sweep record per cadence. Kept in `.trash/a516_probes/` (gitignored): the first run against the tests as
+  first written (16 failed, 32/48), and the run with the final tests.
+- After: XD1 50/50.
+- Mutations (`.trash/a516_probes/mutate_a516.py`), each in a throwaway copy: 13 breaks, 12 CAUGHT. The one missed,
+  "an INVALID report counts as ok", is an equivalent mutant. INVALID means the document names no node, so identity is
+  UNKNOWN and `ok` is already false through the identity clause. The report clause stays as a second hold.
+- The real log (28 rows, 3 cadences, all from before A516, read only from the laptop's continuity folder) replayed
+  through both versions: they agree at every cadence. No old row that said ok stops counting as evidence.
+- One live sweep with the new code, read only, into a temporary log (2026-12-02T02:36Z): 1 sweep record of 10 slots,
+  10 readings, all OK/VALID/MATCH, 0 findings.
+- Cost: on a synthetic log with 6 slots per cadence, a year of ten-minute cadences (367920 rows) takes 3.26 s per
+  `changes()` call. It took 7.31 s before the single pass, when `changes` walked the log twice.
+
+**Corrected before commit.** One new control test, as first written, let tetsu answer from cadence 4. Its incident had
+already cleared at 4, so the test's claim of a CLEARED at 6 was wrong. The first run after the fix showed it. It was
+rebuilt with tetsu dark through cadence 5 and the change is noted in the test. The first-run output is kept.
+
+**Not done, named.**
+- The rules count observed sweeps, not scheduled buckets. Three failed sweeps spread over hours still make a silent
+  device. John6666 asked which is meant ("three observed or three scheduled"). We did not commit to changing
+  it, and it is not changed. The real log already shows the case: its 3 cadences span 30 buckets.
+- A device read the whole time but never answering keeps any value finding it was part of held, with
+  `evidence=missing`, until it answers or leaves the list. That is the intended reading ("unresolved"). It also means
+  a dead device can hold a height split for as long as it is listed.
+- A finding whose details change while it holds (a gap growing) writes no line. The log keeps every reading, so the
+  history is there, but the findings file only shows starts and ends.
+- Seen in the live sweep and not acted on: node D publishes a different source hash (ab6ad1b6e9c9) from the other
+  nine slots (8a5f3c2ea2fa). Held for three cadences, that is a source_split under the rules as they were and are.
+- Nothing schedules the reader (as A505 said). The Windows and Linux CI lanes run on the PR, not here.
