@@ -2060,28 +2060,36 @@ def sig_keygen(algo: str = SIG_ALGO_RSA):
 
 
 def operator_signing_payload(pubkey_pem: str, method: str, path: str, body: bytes,
-                             nonce: str, timestamp: float) -> bytes:
+                             nonce: str, timestamp: float, receiver: Optional[str] = None) -> bytes:
     """Signed material for a privileged request. The body is included as a
     SHA-256 digest rather than raw bytes so the payload stays a fixed size for
-    any request size, while still binding the exact body that was sent."""
+    any request size, while still binding the exact body that was sent.
+
+    A518 (2026-12-02, HF 192925 #4): with `receiver` (the intended node's node_id) the frame is
+    COVENANT_OPERATOR_V2 and the receiver is inside the signed bytes, closing A444b's open "Cross-HOST replay (the
+    node is not in the signed bytes)" for requests that use it. A different domain tag, so a V2 signature never
+    verifies as V1 with its receiver stripped. Without `receiver`, V1 exactly as before."""
     body_hash = hashlib.sha256(body or b"").hexdigest()
+    if receiver is not None:
+        return _domain_frame(b"COVENANT_OPERATOR_V2", pubkey_pem, method.upper(),
+                             path, body_hash, nonce, str(timestamp), str(receiver))
     return _domain_frame(b"COVENANT_OPERATOR_V1", pubkey_pem, method.upper(),
                          path, body_hash, nonce, str(timestamp))
 
 
 def sign_operator_request(private_key, pubkey_pem: str, method: str, path: str,
-                          body: bytes = b"") -> Dict[str, str]:
+                          body: bytes = b"", receiver: Optional[str] = None) -> Dict[str, str]:
     """Produce the X-Operator-* headers authenticating one privileged request.
     Each call mints a fresh nonce, so headers are single-use by construction."""
     nonce = secrets.token_hex(16)
     timestamp = time.time()
-    payload = operator_signing_payload(pubkey_pem, method, path, body, nonce, timestamp)
+    payload = operator_signing_payload(pubkey_pem, method, path, body, nonce, timestamp, receiver)
     signature = base64.b64encode(private_key.sign(
         payload,
         padding.PSS(mgf=padding.MGF1(hashes.SHA256()), salt_length=padding.PSS.MAX_LENGTH),
         hashes.SHA256(),
     )).decode()
-    return {
+    headers = {
         # The PEM is base64-wrapped because a PEM contains literal newlines and
         # HTTP forbids those in a header value -- confirmed by Werkzeug raising
         # "Header values must not contain newline characters" on the raw form.
@@ -2093,12 +2101,16 @@ def sign_operator_request(private_key, pubkey_pem: str, method: str, path: str,
         "X-Operator-Signature": signature,
         "X-Operator-Algo": SIG_ALGO_RSA,
     }
+    if receiver is not None:
+        headers["X-Operator-Receiver"] = str(receiver)
+    return headers
 
 
 def verify_operator_signature(pubkey_pem: str, method: str, path: str, body: bytes,
-                              nonce: str, timestamp: float, signature_b64: str) -> bool:
+                              nonce: str, timestamp: float, signature_b64: str,
+                              receiver: Optional[str] = None) -> bool:
     try:
-        payload = operator_signing_payload(pubkey_pem, method, path, body, nonce, timestamp)
+        payload = operator_signing_payload(pubkey_pem, method, path, body, nonce, timestamp, receiver)
         pub_key = serialization.load_pem_public_key(pubkey_pem.encode(), backend=default_backend())
         pub_key.verify(
             base64.b64decode(signature_b64), payload,
@@ -8812,6 +8824,25 @@ class P2PNode:
 # API Layer
 # ---------------------------------------------------------------------------
 
+def _record_refusal_fact(judgment, path, node):
+    """A515 (2026-12-01): the FACT of one gate refusal -- a coarse reason, the hour, a sequence number, the path --
+    and nothing about the transaction. Imported lazily inside try (a static import of a covenant_* module breaks the
+    phone build), and nothing it does or fails to do can change the gate's verdict: the caller has already decided."""
+    try:
+        import covenant_refusal_facts as _rf
+        _rf.record_refusal(_rf.class_of(judgment), path, getattr(node, "node_id", None))
+    except Exception as e:  # noqa: BLE001 -- observability only; the refusal stands either way
+        # Not swallowed (test_security_audit): counted here and shown on /anomalies as its own kind.
+        _REFUSAL_FACT_FAILURES[0] += 1
+        try:
+            node.anomaly_monitor.record("refusal_fact_unrecorded", type(e).__name__)
+        except Exception:  # noqa: BLE001 -- the monitor failing too is counted, never raised into the gate
+            _REFUSAL_FACT_FAILURES[1] += 1
+
+
+_REFUSAL_FACT_FAILURES = [0, 0]   # [the record failed, the monitor failed too] -- A515
+
+
 class CovenantAPI:
     def __init__(self, node: P2PNode, db: Database, host: str = "0.0.0.0", port: int = 5000):
         self.node = node
@@ -8958,10 +8989,20 @@ class CovenantAPI:
             if abs(time.time() - timestamp) > OPERATOR_MAX_SKEW_SECONDS:
                 return deny(f"timestamp outside the {OPERATOR_MAX_SKEW_SECONDS}s window")
 
+            # A518: a V2 request names its receiver; this node accepts it only if the name is its own, and the
+            # signature is then checked over the V2 frame (receiver inside). A V1 request (no receiver) is unchanged
+            # unless COVENANT_REQUIRE_RECEIVER=1 -- seven signers still send V1 (anchor, app, client, daily_plan,
+            # trader, watchdog, witness_memory_root), so requiring it by default would lock them out.
+            receiver = request.headers.get("X-Operator-Receiver")
+            if receiver is not None and receiver != str(self.node.node_id):
+                return deny("signed for another receiver")
+            if receiver is None and os.environ.get("COVENANT_REQUIRE_RECEIVER") == "1":
+                return deny("this node requires a receiver-bound (V2) request")
+
             body = request.get_data() or b""
             if not verify_operator_signature(pubkey, request.method, request.path,
-                                             body, nonce, timestamp, signature):
-                return deny("invalid signature (it is bound to method, path, body, nonce and timestamp)")
+                                             body, nonce, timestamp, signature, receiver):
+                return deny("invalid signature (it is bound to method, path, body, nonce, timestamp and any receiver)")
 
             # Replay: consume the nonce LAST, so a request rejected for any other
             # reason doesn't burn a nonce the operator would then have to re-mint
@@ -10167,6 +10208,7 @@ class CovenantAPI:
                 # idle" from "denying 100% of traffic". Spike detection over this
                 # kind makes a stuck gate visible within one window.
                 self.node.anomaly_monitor.record("ethics_gate_rejection", message[:200])
+                _record_refusal_fact(judgment, "http", self.node)
                 held = bool(getattr(judgment, "not_understood", False))
                 unsure = bool(getattr(judgment, "uncertain", False))
                 return jsonify({
@@ -11968,6 +12010,7 @@ class CovenantUnifiedMaster:
             if judgment.infrastructure_failure:
                 self.node.anomaly_monitor.record("judge_unavailable", why[:200])
             self.node.anomaly_monitor.record("ethics_gate_rejection", why[:200])
+            _record_refusal_fact(judgment, "p2p", self.node)
             return False
         if JUDGE_BENEFIT and judge_benefit is not None:
             tx.benefit_score = (2 * judge_benefit + tx.benefit_score) / 3.0

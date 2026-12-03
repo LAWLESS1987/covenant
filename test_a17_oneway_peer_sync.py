@@ -22,6 +22,8 @@ FIX (v8.28)
   no restart and no /sync.
 
 CHECKS
+  O0  the bounded wait for a node's /health: a late node is waited for, a dead
+      one is given up on at the bound (scripted clock; 2026-11-30)
   O1  both nodes answer /health on the interface IP (not 127.0.0.1)
   O2  B lists A by interface IP; A lists nobody
   O3  A mines block 2 (/mine, operator-signed, zero-value tx)
@@ -63,6 +65,29 @@ def check(label, ok, detail=""):
     print(f"  [{'PASS' if ok else 'FAIL'}] {label}" + (f"  -- {detail}" if detail else ""))
 
 
+UP_BOUND_S = 30.0
+
+
+def wait_until_up(ask, bound=UP_BOUND_S, pause=time.sleep, clock=time.monotonic):
+    """True once `ask()` answers without raising, asked every half second for at most `bound` seconds.
+
+    2026-11-30. The suite waited a fixed 4 s for A and 6 s for B and then asked /health once. On GitHub's Windows
+    runner a node was not listening yet after those seconds ([WinError 10061], actively refused), the suite died
+    in a traceback and the sweep read NO RESULT. The fixed waits stay exactly as they were; this is asked AFTER
+    them and only adds patience for a slow start. It excuses nothing: a node that never comes up is not waited
+    for past the bound, the caller's own /health read then raises as it did before, and the suite is not clean.
+    As written before this: branch a17-fixed-sleeps-as-written-2026-11-30."""
+    t0 = clock()
+    while True:
+        try:
+            ask()
+            return True
+        except Exception:
+            if clock() - t0 >= bound:
+                return False
+            pause(0.5)
+
+
 def primary_ipv4():
     """The host's primary non-loopback IPv4, portably.
 
@@ -98,6 +123,23 @@ def main():
     print(f"== A17 one-way peer sync ({'v8.28+ FIXED' if FIXED else 'PRE-FIX RECORD'}) on {ip}, "
           f"gossip every {GOSSIP_S}s")
 
+    # O0: the bounded wait, both ways, on a scripted clock (no process, no network, no real seconds)
+    def _scripted(fail_times):
+        now, asked = [0.0], []
+        def ask():
+            asked.append(now[0])
+            if len(asked) <= fail_times:
+                raise OSError("[WinError 10061] actively refused")
+        return ask, asked, (lambda s: now.__setitem__(0, now[0] + s)), (lambda: now[0])
+    ask, asked, pause, clock = _scripted(5)
+    late = wait_until_up(ask, 30.0, pause, clock)
+    check("O0a a node that answers on the 6th ask is waited for (2.5 s of a 30 s bound)",
+          late is True and len(asked) == 6 and clock() == 2.5, f"{late} asks={len(asked)} at {clock()}")
+    ask, asked, pause, clock = _scripted(10 ** 9)
+    never = wait_until_up(ask, 30.0, pause, clock)
+    check("O0b a node that never answers is given up on at the bound, not waited for past it",
+          never is False and clock() == 30.0 and len(asked) == 61, f"{never} asks={len(asked)} at {clock()}")
+
     # founder mints genesis on its own db and exports it
     r = subprocess.run([sys.executable, core, "--export-genesis", gpath, "--node-id", "founder"],
                        cwd=HERE, env=dict(env, COVENANT_DB_PATH=founder_db), capture_output=True, text=True)
@@ -106,16 +148,21 @@ def main():
     def get(port, path):
         return json.load(urllib.request.urlopen(f"http://{ip}:{port}{path}", timeout=5))
 
+    def wait_up(port, bound=UP_BOUND_S):
+        return wait_until_up(lambda: get(port, "/health"), bound)
+
     a = subprocess.Popen([sys.executable, core, "--port", str(A_PORT), "--node-id", "founder"],
                          cwd=HERE, env=dict(env, COVENANT_DB_PATH=founder_db),
                          stdout=open(os.path.join(work, "A.log"), "w"), stderr=subprocess.STDOUT)
     time.sleep(4)
+    wait_up(A_PORT)                        # B's boot pull must find A listening; see wait_until_up
     b = subprocess.Popen([sys.executable, core, "--port", str(B_PORT), "--genesis", gpath,
                           "--peers", f"{ip}:{A_PORT + 1}", "--node-id", "B"],
                          cwd=HERE, env=dict(env, COVENANT_DB_PATH=os.path.join(work, "B.db")),
                          stdout=open(os.path.join(work, "B.log"), "w"), stderr=subprocess.STDOUT)
     time.sleep(6)
     try:
+        wait_up(A_PORT); wait_up(B_PORT)
         ha, hb = get(A_PORT, "/health"), get(B_PORT, "/health")
         check("O1 both nodes answer /health on the interface IP",
               ha.get("chain_height") == 1 and hb.get("chain_height") == 1,
