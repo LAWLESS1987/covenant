@@ -450,32 +450,46 @@ def open_identity(text, key_path=None, dest_dir=None):
     second, different key arriving where one is already saved is a question, not a refresh."""
     key, pem = my_key(key_path)
     env, obj, spk = open_block(text, key, pem, kind="identity")
-    body = str(obj.get("key_pem") or "")
-    if "PRIVATE KEY" not in body:
-        raise SealedError("the block opened but carries no private key")
-    claimed = str(obj.get("pubkey_fingerprint") or "")
+    from cryptography.hazmat.primitives import serialization
+    from cryptography.exceptions import UnsupportedAlgorithm
+    from tools.tetsu_key import _lock, _verify, _owner_only_module
+    from subprocess import SubprocessError
+    import tempfile
+    owner_only_error = _owner_only_module().OwnerOnlyError
+
+    body = obj.get("key_pem")
+    try:
+        private = serialization.load_pem_private_key(body.encode("ascii"), password=None)
+    except (AttributeError, UnicodeError, TypeError, ValueError, UnsupportedAlgorithm) as exc:
+        raise SealedError("the block does not carry a usable private key") from exc
+    if _norm(pubkey_pem(private)) != _norm(spk):
+        raise SealedError("the private key differs from the key that signed the block")
+    claimed = obj.get("pubkey_fingerprint")
     if claimed and claimed != fingerprint(spk):
-        raise SealedError("the key inside does not match the phone that signed the block")
+        raise SealedError("the claimed fingerprint differs from the signing key")
+    node_id = obj.get("node_id") or "phone"
+    if not isinstance(node_id, str) or not re.fullmatch(r"[A-Za-z0-9_-]{1,40}", node_id):
+        raise SealedError("invalid identity node name")
     d = dest_dir or IDENTITY_DIR
-    os.makedirs(d, exist_ok=True)
-    dest = os.path.join(d, "covenant_unified_%s.db.key" % (str(obj.get("node_id") or "phone")[:40]))
-    if os.path.exists(dest):
-        raise SealedError("a key is already saved at %s -- move it aside yourself if you mean to replace it" % dest)
-    tmp = "%s.%d.tmp" % (dest, os.getpid())
+    dest = os.path.join(d, "covenant_unified_%s.db.key" % node_id)
+    # Publish a complete, access-checked file without ever replacing an existing key.
     try:
-        with open(tmp, "w", encoding="utf-8") as fh:
-            fh.write(body)
-        os.replace(tmp, dest)
-    finally:
-        if os.path.exists(tmp):
-            try:
-                os.remove(tmp)
-            except OSError:
-                pass
-    try:
-        os.chmod(dest, 0o600)
-    except OSError:
-        pass
+        os.makedirs(d, exist_ok=True)
+        with tempfile.TemporaryDirectory(dir=d) as staging:
+            _lock(staging)
+            _verify(staging)
+            tmp = os.path.join(staging, "identity")
+            with open(tmp, "xb") as fh:
+                _lock(tmp)
+                _verify(tmp)
+                fh.write(private.private_bytes(serialization.Encoding.PEM,
+                                              serialization.PrivateFormat.PKCS8,
+                                              serialization.NoEncryption()))
+            os.link(tmp, dest)
+    except FileExistsError as exc:
+        raise SealedError("a key is already saved at %s -- move it aside yourself if you mean to replace it" % dest) from exc
+    except (OSError, RuntimeError, SubprocessError, owner_only_error) as exc:
+        raise SealedError("could not securely save the identity key: %s" % exc) from exc
     _log("identity key from %s opened and saved (%s)" % (obj.get("node_id"), fingerprint(spk)))
     return dest, fingerprint(spk)
 

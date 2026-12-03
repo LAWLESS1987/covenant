@@ -237,6 +237,30 @@ def main():
     check("SM1.41 a block with one character lost says 'damaged in transit; copy it again', not 'no block'", ok, why)
     check("SM1.27 --explain text names the keys, the ledger and the public method", "sealed_mail.log" in SM.EXPLAIN and "public" in SM.EXPLAIN and "fingerprint" in SM.EXPLAIN)
 
+    # The phone export is self-signed. Bind the saved private key to that signature.
+    from unittest.mock import patch
+    identity = {"kind": "identity", "node_id": "phone", "key_pem": phone.private_bytes(
+        serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8, serialization.NoEncryption()).decode()}
+    key_dir = os.path.join(td, "imported")
+    def import_identity(obj, signer=phone, pem=phone_pem):
+        block = SM.seal("identity", obj, signer, pem, pc_pem)
+        return SM.open_identity(block, key_path=pc_key_path, dest_dir=key_dir)
+    with patch.object(SM, "LOG", log):
+        refused, why = refuses(lambda: import_identity(identity, stranger, stranger_pem), "differs")
+        check("identity import requires the carried private key to match its signer", refused, why)
+        refused, why = refuses(lambda: import_identity(dict(identity, node_id="invalid/name")), "node name")
+        check("identity import requires a single safe node name", refused, why)
+        with patch("tools.tetsu_key._verify", side_effect=RuntimeError("unverified permissions")):
+            refused, why = refuses(lambda: import_identity(identity), "securely save")
+            check("identity import refuses unverified permissions before publication",
+                  refused and not os.listdir(key_dir), why)
+        saved, fp = import_identity(identity)
+        with open(saved, "rb") as fh:
+            restored = serialization.load_pem_private_key(fh.read(), password=None)
+        check("identity import preserves the phone key", SM.pubkey_pem(restored) == phone_pem and fp == SM.fingerprint(phone_pem))
+        refused, why = refuses(lambda: import_identity(identity), "already saved")
+        check("identity import preserves an existing destination", refused, why)
+
     n, good = len(results), sum(results)
     print("SM1: %d/%d passed" % (good, n))
     return 0 if good == n else 1
