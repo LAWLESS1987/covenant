@@ -736,6 +736,29 @@ def _cores_from_cpuinfo(text):
     return len(pairs) or None
 
 
+def _physical_cores_windows():
+    """Physical cores from the Windows API (GetLogicalProcessorInformation: one RelationProcessorCore entry per core),
+    or None. A512 first asked PowerShell, which put a second process inside start(): on Windows CI it hit a suite's
+    stand-in for subprocess.Popen (A269), and it cost a process launch per server start. No process now."""
+    import ctypes
+    from ctypes import wintypes
+
+    class _Info(ctypes.Structure):        # SYSTEM_LOGICAL_PROCESSOR_INFORMATION: mask, relationship, 16-byte union
+        _fields_ = [("mask", ctypes.c_size_t), ("relationship", ctypes.c_int), ("union", ctypes.c_ubyte * 16)]
+
+    k32 = ctypes.WinDLL("kernel32", use_last_error=True)
+    need = wintypes.DWORD(0)
+    k32.GetLogicalProcessorInformation(None, ctypes.byref(need))
+    count = need.value // ctypes.sizeof(_Info)
+    if count <= 0:
+        return None
+    buf = (_Info * count)()
+    if not k32.GetLogicalProcessorInformation(buf, ctypes.byref(need)):
+        return None
+    cores = sum(1 for e in buf[:need.value // ctypes.sizeof(_Info)] if e.relationship == 0)   # RelationProcessorCore
+    return cores or None
+
+
 def _physical_cores():
     """Physical cores on this machine, or None when the OS does not say. Read once a process, at a server start."""
     global _PHYSICAL_CACHE
@@ -747,12 +770,9 @@ def _physical_cores():
             with open("/proc/cpuinfo", encoding="utf-8", errors="replace") as fh:
                 n = _cores_from_cpuinfo(fh.read())
         elif os.name == "nt":
-            r = subprocess.run(["powershell", "-NoProfile", "-Command",
-                                "(Get-CimInstance Win32_Processor | Measure-Object NumberOfCores -Sum).Sum"],
-                               capture_output=True, text=True, timeout=20)
-            s = (r.stdout or "").strip()
-            n = int(s) if s.isdigit() and int(s) > 0 else None
-    except (OSError, ValueError, subprocess.SubprocessError):
+            n = _physical_cores_windows()
+    except Exception:  # noqa: BLE001 -- a core count is a hint; no failure here may stop a server start (A512 on
+        # Windows CI, 2026-12-02: a suite's stand-in for subprocess.Popen raised TypeError through subprocess.run)
         n = None
     _PHYSICAL_CACHE = n
     return n

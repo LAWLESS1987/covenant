@@ -20791,6 +20791,14 @@ have". Tower SI has an Intel i5-7500: 4 cores, 1 thread each. The rule gave it 2
   at 3.
 - The Windows branch ran here (6). The Linux branch has run only on WSL's cpuinfo, not on a tower.
 
+**Found on Windows CI (2026-12-02).** A269 crashed with "'_P' object does not support the context manager
+protocol". On Windows, A512 counted cores by running PowerShell inside `start()`. A269 stands in for
+`subprocess.Popen` to catch the server launch, so the probe hit the stand-in, and the stand-in recorded PowerShell
+as the launch. Reproduced on the laptop: A269 crashed, then read 1/4 once the error was only swallowed. Swallowing
+it hid the coupling, so the probe now calls the Windows API (`GetLogicalProcessorInformation`) with no process
+at all. It reads 6 cores here, as PowerShell does (12 logical). A269 4/4 (main 4/4), MK1 passed. Linux still
+reads /proc/cpuinfo.
+
 ### A511. [the gate / release seats] Three ways to release clean items the chain holds, measured once against a bar sealed first: unanimous release NO-GO, a precedent seat NO-GO, the calibrated 8B UNDETERMINED (it needs new asks) -- and the ceiling: any release seat can reach only 5 of the 12 clean items the chain holds -- MEASURED 2026-12-01
 
 **The request**, 2026-12-01, typed in the laptop session: "release a held item only when several judges whose mistakes don't overlap all say it's clean", measured offline and read-only, with "Any change to the live gate is a decision for me and Tetsu, not for you."
