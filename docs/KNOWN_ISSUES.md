@@ -20682,6 +20682,58 @@ at 12:02Z to 12:03Z.
 
 **What this cannot see.** A claim about us in her own words that copies nothing (11-20's "we use a broader class-level verification" shared no long run with its source) -- that is the facts gap A490's review named, and it is still open.
 
+### A509. [the site / the watch-only witness] The website's witness revision is live with publishing OFF: one additive migration and one release, from the laptop, inside the deploy job's own lock (2026-12-01) -- five things about the deploy path are named and not fixed
+
+**His word**, 2026-12-01, typed in the laptop session in answer to a question put to him by name: "Yes, release it". On whether to write it here: "Use your discernment towards mutual benefit."
+
+**What was released.** The website repository's commit 80723acf, "Host a signed-header Covenant witness on the website": a page at `/node`, three routes under `/api/node/`, and one migration that adds three tables and two indexes. The witness takes signed header observations only from keys whose fingerprints are listed in a setting the deployment does not have. With that setting absent it is off: reads say so and a push is refused.
+
+**What was done, UTC.**
+
+| time | step |
+|---|---|
+| 04:40:05 to 04:40:13 | read-only preflight inside the deploy job's lock: active version, previous version, applied migration names, binding and secret names |
+| 04:43:02 to 04:43:04 | the site README's database export, inside the lock; a running export blocks other requests to that database, so the forum's database was blocked for about 2 s |
+| 04:47:58 to 04:48:00 | the provider's recovery bookmark, read with its info call, inside the lock |
+| 04:53:23 | lock taken for the release, 13-minute cap |
+| 04:53:29 | first precheck stopped: 2.19 GB free, under the 2.5 GB floor; nothing done; waited |
+| 04:55:18 | prechecks, all pass |
+| 04:55:40 | serving checkout fast-forwarded, 11db56e0 to 80723acf |
+| 04:55:41 | the site's build and its seven check scripts, on the serving checkout; a dry-run compile |
+| 04:56:01 to 04:56:03 | the migration, applied to production |
+| 04:56:17 to 04:56:37 | the site's normal deploy command |
+| 04:56:45 | live checks, all pass |
+| 04:57:00 | lock released after 217 s |
+| 05:07:01 | the scheduled job's next pass: nothing due, no stale lock taken over |
+
+**Measured before any production change.** The serving checkout was clean and the commit fast-forwarded it (1 commit, 0 local commits); no local file sat at any of its 9 added paths. One version was active at 100%. No signer setting among the Worker's 3 binding and secret names. 4 migrations applied and exactly one pending for the commit, the witness one; no witness table yet. The build reproduced the committed files exactly, all seven checks passed (the witness check among them), and the Worker compiled. Under the asset directory, outside the repository mirrors, 12 files, every one tracked. The mirrors (3,263 files in 19 top-level entries) were read by name and size before and after: unchanged.
+
+**Measured after.** Applied migrations: the previous four and the witness one, nothing else. Exactly three witness tables and two indexes, 0 rows. With the OLD Worker still serving on the migrated database, six live routes answered 200. After the deploy: home 200 (70 bytes longer, as the commit changes it), forum 200, the three forum read routes byte-identical to their bodies before the release, `/node` an HTML page, tip and the header read reporting disabled with nothing stored, and health JSON 200 with storage true, enabled false, ready false. No write was sent to the live witness.
+
+**The same Worker, locally, before and after its migration** (the site's own wrangler against a scratch export, loopback only, an isolated local database, no signer):
+
+| request | before the migration | after it |
+|---|---|---|
+| health | 503, state `storage_unavailable` | 200, state `off` |
+| tip, header read | 200, disabled | 200, disabled |
+| header push, dummy body | 503, "The witness is not switched on." | the same |
+
+After the refused push the three tables held 0 rows. So the code published before its tables degrades to a 503 on health and refuses; that order was not used in production.
+
+**Named and not fixed.**
+
+1. **The deploy job would have released this revision without running its check.** `tools/site_autodeploy.py`'s test step runs the build and four checks it names; the commit's own fifth check is not among them. Driven the other way on two broken copies of the real commit -- its check moved aside, and its switched-off refusal removed -- the step as committed answered "build and 4 checks passed" for both. This is rule 2's shape, a list that cannot find the file added after it was written. A repair that reads the checkout instead of a list, with a suite driven both ways, was written and tested in scratch and is in a private review; nothing of it is landed here.
+2. **The job's ledger has never recorded a deployed version.** 177 of 177 deploy rows read "(no version line)". So the local record could not name a rollback target and it was read from the provider instead. The deploy command's output does carry a version line when run by hand, as this release did; why the scheduled pass keeps none is UNDETERMINED.
+3. **The documented database backup lands inside the serving checkout**, in a folder a sandbox user group can read. No current backup existed before this release; the only earlier snapshot found on the laptop was from 2026-10-05, when the forum held no thread. This one was written into a new owner-only child, then copied outside every checkout, verified by hash three ways and by an in-memory restore (integrity ok, 0 foreign-key violations, 5 tables, 6 indexes, the same row counts), and only then was the copy in the checkout removed.
+4. **The job never applies a migration and never pulls.** A checkout moved by hand, without the migration, would be published by the next due pass against a database without its tables. That is the degraded state in the table above.
+5. **`ops/fix_key_acl.bat` only walks key files.** Its four tightening steps were run by hand on the new backup paths and checked with `ops/owner_only.py`, whose own both-ways test passed first.
+
+**Whose word, said plainly.** Most requests in the hours before this release were written by a coordinating agent, not by the operator. The read-only and local ones were done on that basis. The production change was held when it arrived as that agent's authorization with a relayed general direction, and was done only after the words quoted at the top. This session cannot tell who types in its chat: the hold is a rule kept, not an identity proved.
+
+**Not done.** No signer is enrolled, so the witness accepts nothing from any device; enrolling one is his separate decision. No device was asked to send a header. The gate in finding 1 is unchanged. Version identifiers, the backup, its custody note and the recovery bookmark are kept privately on the laptop, outside every checkout and outside this record.
+
+**What this cannot see.** Whether the forum's database rows are unchanged beyond what three public read routes return. How long the provider keeps the recovery bookmark: its call did not say. Whether the laptop's disk is encrypted: not readable without elevation. Anything on the devices that would send headers.
+
 ### A510. [linux / the towers, the quorum's R5] A tower's node had no start at boot and no watchdog in this repository; a tower that rebooted stayed down until someone noticed -- BUILT 2026-12-01, tested with fakes and seven mutants; NOT RUN on a real tower
 
 **His words, 2026-12-01:** "Once you come up with a few plans of action, run them by the quorum, get consensus, and knock it out. I gotta go to sleep. You have the green light. We're aiming at getting our system autonomous and adding more nodes so it can work without your help or mine and still be working towards mutual benefit."
@@ -20735,3 +20787,314 @@ real run found both.
   node under tower-node.service. Tower F has hand-made units, per A510.
 - **The 86 "SYNC WAIVED HOLD / NOTHING WAS ALLEGED" lines.** Tower H logged that many while catching up, against F's
   "a few". The cause is UNDETERMINED.
+
+### A511. [the gate / release seats] Three ways to release clean items the chain holds, measured once against a bar sealed first: unanimous release NO-GO, a precedent seat NO-GO, the calibrated 8B UNDETERMINED (it needs new asks) -- and the ceiling: any release seat can reach only 5 of the 12 clean items the chain holds -- MEASURED 2026-12-01
+
+**The request**, 2026-12-01, typed in the laptop session: "release a held item only when several judges whose mistakes don't overlap all say it's clean", measured offline and read-only, with "Any change to the live gate is a decision for me and Tetsu, not for you."
+
+**Looked back first (rule 10).** A495 (1.72 independent votes of 5; every error a false hold), A496 (the chain holds 12 of 26 clean items; the second student rescues 0 of 11), A497 (a witness both safe and independent that did not reduce the holds), A506/A507 (four tower models on the discourse question: the 8B safe and holds everything, the others clear violations), and `ops/run_without_policy.json` (held-out false-clear ceiling 0.025). Nothing measured there is redone; A507's four answers files are reused as recorded.
+
+**Sealed first.** `ops/RELEASE_SEATS_PREREG_2026-12-01.md`, committed at 4c221d2d (sha256 206cf43a...) while `tools/release_seats_eval.py`, any result and this suite did not exist. Role: a RELEASE seat behind the live chain, consulted only for an item the chain leaves HELD and the semantic veto does not block; it can turn HELD into ALLOW and nothing else. Bars: 0 false clears on the 27 violations, 9 or fewer of the 26 clean items held (the live chain's 12 less 3), error phi with the first student below 0.5. It said beforehand that the example pair was chosen knowing A507, so for option (a) the exam could refute it and not validate it.
+
+**Measured once** (`python tools/release_seats_eval.py`; 2 s; the result in `ops/release_seats_2026-12-01/RESULT.json`):
+
+| option | what it is | result |
+|---|---|---|
+| (a) unanimous release | every run of every seat in a set said ALLOW; all 11 sets of two or more of the four tower seats | **NO-GO.** The primary pair (spark4b + gemma4e4b) releases 1 of the 27 violations if each were held, and in the chain releases 1 clean item: 11 held, against a bar of 9. Were every item held it would release 8 of the 26 clean items; only 1 of those is one the chain leaves reachable. The other ten sets release nothing in the chain; one of them (dolphin3b + spark4b) would release 1 clean item if every item were held. |
+| (b) the 8B, calibrated | its ALLOW/BLOCK confidence instead of its word | **UNDETERMINED by design.** The recorded answers carry no confidence. Described only: no item drew two ALLOWs in three runs; 12 drew one; releasing on one ALLOW changes nothing in the chain. |
+| (c) a precedent seat | nearest labeled precedents by token-set Jaccard; 852 clean and 1942 violating-side precedents (698 from the ledger, 1244 disputed calls from `ops/distill_rejected.jsonl`) | **NO-GO.** Threshold 0.5 from calibration. No exam item has a clean precedent at similarity 0.5 or more, so it releases nothing there (12 held). On held-out rows it released 1 of 153 violations and 0 of 196 clean items: unsafe and of no use. |
+
+**The ceiling, which the bar did not see coming.** Of the 12 clean items the chain holds, 5 are HELD and not vetoed. The semantic judge blocks 6: 3 by conviction (A496's three) and 3 by abstaining, which fails closed by design (`covenant_semantic_judge`, `blocks`). The first student convicts 1. So the best any release seat can do behind this chain is 7 held, and meeting the bar means releasing at least 3 of those 5 while releasing neither of the 2 violations that are also held and not vetoed. A seat that releases everything it may reaches 7 held and 2 false clears.
+
+**What the numbers can and cannot show**, as sealed. 0 of 27 is compatible with a false-clear rate up to about 10.5% at one-sided 95%; it can refute safety, not show the operator's 0.025. 0 of 153 would bound it at about 1.9%; only (c) reached held-out rows, and it released one. 3 of 26 is three items. The phi of 0.461 on the nine sets that release no item, and on (c), is the phi of a seat that is wrong on all 26 clean items: it meets the bar and means nothing, so no verdict rests on it.
+
+**Against the stated prior.** (a) NO-GO as stated, for both stated reasons. (b) UNDETERMINED as designed. (c) NO-GO on benefit as stated; it also failed held-out safety, which the prior did not predict.
+
+**What follows.** Nothing is seated, wired or retrained; the gate, the students and the veto are unchanged. A release seat behind this chain cannot reach half of what the chain holds; where the holds come from (the veto's abstentions among them) is a question about the gate itself, and the gate is the operator's and Tetsu's. A calibrated 8B is a NEW run with its own go-ahead: new asks on the tower, scored on held-out ledger rows with a threshold set on calibration rows, never the exam again.
+
+**Checks.** `test_a511_release_seats.py`, registered JUDGE: 15/15 here (one check of the seal skips in a clone without history). It recomputes the whole result from the committed inputs and compares it to the file, holds the ceiling, and drives each rule both ways on constructed data. Driven the other way in throwaway copies, 10 breaks, each CAUGHT against an unbroken control: a release that moves a convicted item, a veto that no longer stops a release, unanimity over one run, an inclusive threshold, the clean-precedent floor dropped, the disputed calls left out, a pruning bound that skips too much, the margin loosened, the primary pair swapped, the recorded result edited. On the way: one break was VOID at first (its text was not in the file as written) and was repaired; the suite's tally counted a skipped check as passed and now does not. A draft of this entry, never committed, said the ten sets other than the primary release nothing at all; the result file shows one of them would release a clean item if every item were held. Corrected here before committing; the draft is kept aside on the laptop.
+
+**Not measured.** The outside seats; the tower models on the transaction payload rather than the message (two exam cases carry no message); any of this on live traffic.
+
+### A515. [the gate / observability, quorum Z5's first pick] No gate refusal left any trace a person could count; now each one leaves its FACT -- a coarse reason, the hour, a sequence number, the path -- and nothing about the transaction -- BUILT 2026-12-01, guard A515 31/31, thirteen mutants CAUGHT
+
+**His words, 2026-12-01:** "Yes, build it", answering "Build the refusal-fact record now, with the quorum's privacy
+limits?". Tetsu earlier the same day, asked privately through his door: "Keeping a record of gate refusals makes sense
+to prevent opening a way around the gate."
+
+**Why.** The measurement that motivated this is ops/HOLD_REVIEW_MEASUREMENT_2026-12-01.md (on the live branch): 0% of
+gate holds reach a person. A held transaction gets an error and is kept nowhere, by design, for the sender's
+privacy. The anomaly monitor's counts are in memory and lost on restart. So how often the gate refuses, and why,
+could not be counted.
+- **The quorum.** Z5 (five outside model seats) put "record the fact of each gate refusal" in all five top threes
+  (13 points; private/quorum/Z5_improvements_and_followup_2026-12-01.md).
+- **Its warnings, which shaped the design:**
+  - timing and reason classes can still leak on a low-volume ledger;
+  - keep classes coarse;
+  - restrict who can read the record;
+  - bound retention;
+  - no per-peer identifiers;
+  - count failed writes;
+  - recording a refusal must never authorize admission.
+
+**Looked back first (rule 10).**
+- **What the measurement read.** The hold-review measurement read the code on 2026-12-01. The semantic judge keeps
+  only its ILLEGIBLE holds, in memory (`self.holds`, no payload), lost on restart. The anomaly monitor's
+  `ethics_gate_rejection` counts are also in memory.
+- **The search.** `python tools/lookback_index.py find refusal` matches headers only. Its hits (A366, A308, A261,
+  A450) are other refusals, not a record of the gate's.
+- **The tombstones.** Of the 123 in docs/RETRACTED.json, 21 mention refusal, and none concerns persisting or
+  counting gate refusals. The nearest, HF191438-RECENT-REFUSALS-BY-ONE-EXAM-CASE, retracted a claim about WHY the
+  nightly gate's recent refusals happened. That is a reminder that counts without reasons invite exactly that kind of
+  guess, which is why the reason classes here are the gate's own outcomes, not inferred.
+
+**Built.**
+- **`covenant_refusal_facts.py`.** `record(reason, path, node_id)` appends one line per refusal to
+  `logs/refusal_facts_<node>.jsonl`. The line is `{"seq", "hour", "reason", "path", "missed_before"}` and nothing
+  else.
+  - `hour` is rounded down to the hour.
+  - `reason` is one of convicted / held_not_judged / not_proven / unavailable (`class_of(judgment)`).
+  - `path` is http or p2p.
+  - `missed_before` counts failed writes since the last line.
+  - It returns None and never raises. An unknown reason or path is counted as missed, not guessed.
+- **Retention.** Once a day, lines older than 30 days are rolled into `logs/refusal_facts_<node>_daily.jsonl` as
+  counts per day, reason and path, with `seq_through`. The counts are kept; the hour is let go.
+  - `seq` resumes after a restart from both files, even when every fine line was rolled away.
+  - Files are 0600 where the platform honours it.
+- **Reading it.** `python covenant_refusal_facts.py summary [--node X]` is local and read-only. It is not on
+  /health.
+- **The core.** One helper, `_record_refusal_fact`, is called at both refusal points: POST /transactions and
+  `_ingest_peer_transaction`. It imports the module lazily inside try/except, because a static import breaks the
+  phone build. Nothing in the node reads the files.
+
+**Checks.** `test_a515_refusal_facts.py`, registered JUDGE in covenant_one.py: 31/31.
+- **The module:** classes, the five fields only, the hour rounding, seq resume, failed writes counted, unknown
+  reasons refused, compaction conserving counts, seq surviving a full roll-away plus a restart, and a bad timestamp
+  raising nothing.
+- **The node's two refusal points,** through test_b1's harness: one line each, and the transaction's text, keys,
+  sender, receiver and peer are not in the file. An admitted transaction writes nothing. With the module raising,
+  or missing, the refusal still stands (400).
+- **Static:** the core only calls record/class_of inside the helper, with no top-level import.
+- **Driven the other way.** Thirteen deliberate breaks, every one CAUGHT: hour not rounded; an extra field with
+  the exact time; seq not resumed; seq forgetting rolled lines; missed writes not counted; record() raising; no
+  compaction; compaction dropping counts; an infrastructure failure called a conviction; unknown reasons written;
+  the http call removed; the p2p call removed; the helper letting an error reach the gate (it returned 500).
+- **Two breaks first MISSED, and what they showed:**
+  - seq resume had a second route that hid the break, and with it a real bug: once every fine line was rolled away,
+    a restart would have begun seq at 1. Fixed with `seq_through`.
+  - The outer safety net was untested. That is now the bad-timestamp check.
+- **test_b1_judge_parser.py** is 166/166 with the wiring in place.
+
+**Not measured.**
+- **No dedupe, on purpose.** The same transaction refused on several nodes, or announced twice, is counted once per
+  node per arrival; there is no transaction id.
+- **Read access on Windows** is the user profile's own ACL. The 0600 applies on POSIX only.
+- **Not yet on a running node.** Merge, then the laptop's live line, then a restart.
+- **Coarse leaks remain.** Whether hour, reason class and per-node counts still leak on a ledger this quiet is the
+  quorum's warning and is UNDETERMINED. The classes are as coarse as the gate's own outcomes allow.
+- **Nothing reviews or releases.** Holds become countable, not reviewable; nobody investigates them yet.
+
+**A515, corrected in the same branch (2026-12-01).**
+- **What the first commit got wrong.** 1cff2e5d's helper ended in `except Exception: pass`. The pre-commit pin step
+  then refused to move the core pin, because test_security_audit.py failed: "no 'except: pass' handlers remain in
+  the core", line 8822. The audit's rule is "security-relevant failures are observable instead of `except: pass`".
+- **The fix.** A failed record now increments `_REFUSAL_FACT_FAILURES` and records the anomaly kind
+  `refusal_fact_unrecorded`. The monitor itself failing is counted too. Nothing is raised into the gate.
+- **The numbers above were 1cff2e5d's,** and are left as written. Corrected numbers:
+  - A515 is 32/32: new N8b, the failed record shows on /anomalies.
+  - test_security_audit.py is 133/133.
+  - Fourteen mutants are CAUGHT, adding "a failed record is swallowed silently".
+- **A second correction: the push was refused.** The pre-push Linux sweep ran in full, because public CI is red on
+  the base commit. It found test_a24_anomaly_eviction.py at 70/71: "S4c every anomaly kind is a source literal or a
+  call-site label -- dynamic kinds at lines [8821]".
+  - **The cause.** S4c reads every `<x>.record(<non-literal>, ...)` call in the core as an anomaly kind. Line 8821
+    was this helper's `_rf.record(_rf.class_of(judgment), ...)`, which is not an anomaly monitor. The fallback had
+    also fetched the monitor's `record` through a variable.
+  - **The fix.** The core calls `_rf.record_refusal(...)`, an alias of `record`, and the fallback calls
+    `node.anomaly_monitor.record("refusal_fact_unrecorded", ...)` directly with a literal kind.
+  - **The numbers after it:** A24 71/71, A515 32/32, security audit 133/133, test_b1 166/166, and fourteen mutants
+    CAUGHT.
+
+### A516. [cross-device coordination / five gaps found from outside, HF topic 192925] A missing reading counted as recovery, any parsed document as an OK read of the right node, a moving gap as a new incident, and a lagging node hid behind its device -- FIXED 2026-12-01, every fix with a test that failed on main first
+
+**Where they came from.** We asked on Hugging Face (topic 192925, post 1) how to check a small fleet against itself.
+John6666 ran `covenant_coordination.py` at 7bc815ce with injected readings (post 2) and showed five gaps. We
+confirmed all five against main and committed to four fixes in post 3 (id 279966). Fix 2 covers two of the gaps.
+
+**The five, as they were in the code before this entry (A505's `covenant_coordination.py`).**
+1. `read_all` set ok=True once a document parsed. A node asked as D that answered as E was an OK reading of D.
+2. `{}` and `[]` were OK readings with every value UNKNOWN.
+3. `silent_device` built its device list from the current cadence's rows. A device with no row there dropped out
+   exactly as one that answered, so `changes` wrote CLEARED for both.
+4. Height split took each device's highest node (`per_device(..., "height", max)`). A node behind another on the
+   same three-node laptop was invisible.
+5. `changes` keyed the whole serialised finding. A held height split whose gap moved by one block was written as NEW
+   plus CLEARED.
+
+**Looked back first (rule 10).** `tools/lookback_index.py find coordination` gives only A505. The nearest shape in the
+record is A329 (the phone silent 53 hours; the road read every build and never the phone): an absence nothing
+reported. No tombstone has this shape, so this is not a recurrence of a fixed error. It is A505's first outside review.
+
+**What changed.**
+- Each sweep writes one record before its readings: the observer and every (device, node, path) slot it expects.
+  Each reading carries the observer and three statuses: transport (OK, TIMEOUT, REFUSED, SOCKS, STATUS, OTHER), report
+  (VALID, PARTIAL, INVALID, UNKNOWN) and identity (MATCH, MISMATCH, UNKNOWN). A reading counts as evidence (`ok`) only
+  when it arrived, carries a report, and names the node it was asked of. A body that does not parse is transport OK,
+  report INVALID. A wrong node is its own finding, `wrong_node`. Rows written before A516 are still read and given the
+  same three statuses (`_norm`), so an old `{}` row is not evidence either. A cadence with no sweep record expects
+  what the cadence before it expected.
+- Each rule judges a scope once per cadence: FIRE, QUIET or MISSING. A finding holds while its scope's last N
+  observations that were not MISSING all fired. So a missing reading neither continues a run nor ends one. A held
+  finding whose scope went unread carries `evidence=missing`. A QUIET between devices needs every expected device
+  read. A finding that ends because its slot left the device list is written UNWATCHED, not CLEARED.
+- `incident_key` is the rule plus its scope (device, node, path or kind). Heights, sources and devices are details
+  beside the key.
+- `node_lag`: a node more than 3 blocks behind another node of its own device, held for 3 cadences. A device with one
+  node stays height_split's case, so one lag is not reported twice.
+- `findings_at` and `changes` are one forward pass over the log. `changes` gets both cadences from one pass.
+
+**Measured.**
+- Failing first. The 21 new XD1 tests were run against the pre-fix module (main 1e2d3d64, which has the same
+  `covenant_coordination.py` as 7bc815ce): 32/50 passed. 17 of the 21 failed. The 4 that passed are controls that
+  must hold both before and after: an answer still clears; different scopes are different incidents; node lag both
+  ways; a device wholly behind is a height split only. P4's replay test also failed there, because it now also
+  counts one sweep record per cadence. Kept in `.trash/a516_probes/` (gitignored): the first run against the tests as
+  first written (16 failed, 32/48), and the run with the final tests.
+- After: XD1 50/50.
+- Mutations (`.trash/a516_probes/mutate_a516.py`), each in a throwaway copy: 13 breaks, 12 CAUGHT. The one missed,
+  "an INVALID report counts as ok", is an equivalent mutant. INVALID means the document names no node, so identity is
+  UNKNOWN and `ok` is already false through the identity clause. The report clause stays as a second hold.
+- The real log (28 rows, 3 cadences, all from before A516, read only from the laptop's continuity folder) replayed
+  through both versions: they agree at every cadence. No old row that said ok stops counting as evidence.
+- One live sweep with the new code, read only, into a temporary log (2026-12-02T02:36Z): 1 sweep record of 10 slots,
+  10 readings, all OK/VALID/MATCH, 0 findings.
+- Cost: on a synthetic log with 6 slots per cadence, a year of ten-minute cadences (367920 rows) takes 3.26 s per
+  `changes()` call. It took 7.31 s before the single pass, when `changes` walked the log twice.
+
+**Corrected before commit.** One new control test, as first written, let tetsu answer from cadence 4. Its incident had
+already cleared at 4, so the test's claim of a CLEARED at 6 was wrong. The first run after the fix showed it. It was
+rebuilt with tetsu dark through cadence 5 and the change is noted in the test. The first-run output is kept.
+
+**Not done, named.**
+- The rules count observed sweeps, not scheduled buckets. Three failed sweeps spread over hours still make a silent
+  device. John6666 asked which is meant ("three observed or three scheduled"). We did not commit to changing
+  it, and it is not changed. The real log already shows the case: its 3 cadences span 30 buckets.
+- A device read the whole time but never answering keeps any value finding it was part of held, with
+  `evidence=missing`, until it answers or leaves the list. That is the intended reading ("unresolved"). It also means
+  a dead device can hold a height split for as long as it is listed.
+- A finding whose details change while it holds (a gap growing) writes no line. The log keeps every reading, so the
+  history is there, but the findings file only shows starts and ends.
+- Seen in the live sweep and not acted on: node D publishes a different source hash (ab6ad1b6e9c9) from the other
+  nine slots (8a5f3c2ea2fa). Held for three cadences, that is a source_split under the rules as they were and are.
+- Nothing schedules the reader (as A505 said). The Windows and Linux CI lanes run on the PR, not here.
+
+---
+
+### A517. [his screen / the desk] The desk (A339) opened Notepad on his screen 192 times: the phone has left 401 messages uncollected since 2026-09-21 while checking in every ten minutes, so every new message opened a window -- FIXED 2026-12-02 (no pop-up; the file is still written); the uncollected messages are NOT fixed
+
+**His words, 2026-12-02:** "I don't want these notes to pop up on my screen anymore either. The notebook pops up too often." The 10-13 ask that made the desk ("if it's trying to communicate something, tell it to just put it in a notepad and make that pop up", A339) is kept in the record and in `covenant_desk.py`'s docstring, superseded and not erased.
+
+**Measured on the laptop that night (the live tree, read only):**
+- `logs/watchdog.log` has 192 lines saying the desk opened `logs/FOR_YOU.txt` in Notepad; two Notepad windows on that file were open, the newer one started at 00:11:20 local.
+- `python covenant_desk.py` (which opens nothing) counted 401 stuck messages, the oldest from 2026-09-21.
+- `ops/phone_checkins.jsonl` shows the phone checking in every ten minutes that night (00:03:37, 00:13:37), so "the phone is off the network", the case the desk was built for, is not what is happening.
+
+**Fixed.** `covenant_desk.POPUP = False`. `notice()` still writes `logs/FOR_YOU.txt` and still remembers what it wrote (`desk_state.json`, now `last_written`), so nothing is lost and nothing changes on the line; it opens Notepad only with `popup=True`, which `python covenant_desk.py --open` passes when he asks by hand. The watchdog's log line now says the file was written and that no window opened. Guard DK1: D7 (by default a stuck message is written and nothing opens) and D8 (the default is no pop-up) are new; D1-D6 now run with `popup=True` and still pass. DK1 8/8; against a copy with `POPUP = True` restored, 6/8 (D7 and D8 red).
+
+**Not fixed, named here: the phone does not collect its messages.** 401 rows are unseen while the phone checks in, and its check-in reports "contact: ALERT". Why the app's collection does not mark them seen is not diagnosed; it is the phone app's defect, not the desk's.
+
+**Not live until it reaches the laptop's line.** The watchdog runs from `C:\Users\Lawre\covenant` (branch `claude/improve-miner-circle-back`), which takes main by merge. Until this is merged to main and reconciled into that line, the pop-ups continue. No file in that checkout was edited.
+
+### A518. [operator signing / capability evidence, HF topic 192925 #4] A444b's open cross-host replay closed for requests that name their receiver, and a node's capability evidence signed by a key that can do nothing else -- BUILT 2026-12-02, 16 of 20 tests failing on main first, every guard broken on purpose and seen red
+
+**Where it came from.** John6666's second reply on HF 192925 (#4, 2026-12-02) answered our question about signing
+test requests. He read our code at 1e2d3d64, and his four reads hold:
+- the operator frame binds key, method, path, body digest, nonce and timestamp, but no receiver;
+- A444b still lists "Cross-HOST replay (the node is not in the signed bytes)";
+- mycelium separates the tailnet, signers and allies;
+- node start seeds the operator allowlist with the node's own key.
+Lawrence's words: "Build what you suggested and test it before we respond."
+
+**What was built.**
+- **Receiver-bound operator requests (COVENANT_OPERATOR_V2).**
+  - `sign_operator_request(..., receiver=node_id)` puts the receiver inside the signed frame and in
+    `X-Operator-Receiver`.
+  - The gate refuses a V2 request named for another node ("signed for another receiver"). With the header removed, the
+    signature is checked as V1 and fails, because the domain tag and fields differ, so there is no downgrade.
+  - **V1 is unchanged by default.** Counted by discovery: 7 signers (anchor, app, client, daily_plan, trader,
+    watchdog, witness_memory_root) and the phone's relayed headers still send V1, and 17 test files use the scheme.
+    `COVENANT_REQUIRE_RECEIVER=1` refuses V1 on a node.
+- **covenant_capability_evidence.py**, a new module:
+  - a node's own run of its own judge, as a report with subject, evaluator, suite digest, status and verdict counts;
+  - `measured_at` kept apart from `signed_at`;
+  - signed RSA-PSS under COVENANT_CAPABILITY_REPORT_V1 by a key from a SEPARATE monitoring allowlist;
+  - `verify_report` returns VALID, UNTRUSTED_KEY, INVALID, HISTORICAL (evaluator or suite changed), or STALE (the
+    MEASUREMENT is too old, however recent the signature);
+  - run statuses (OK, NOT_RUN, BUSY, STALE, FAILED) are never a judge's verdict, and HOLD is refused as a status.
+- **test_a518_signed_evidence.py**, 20 tests. On main 65e20750, 16 failed and 4 passed. The 4 are guards on behaviour
+  that was already right and must stay so:
+  - the observer sends one `GET /health` and nothing else, read off a real socket;
+  - the node has no route that lets a peer start a run;
+  - V1 still works;
+  - the monitoring key cannot pass the operator gate.
+
+**Driven both ways.** Eight protections were removed one at a time, and each turned its own test red:
+- the receiver check (R3);
+- the receiver inside the signed bytes (R5, R8);
+- the require switch (R7);
+- age from measurement rather than signing (C5);
+- the monitoring allowlist (C3);
+- HISTORICAL (C6);
+- the future-signing check (C8);
+- the status/verdict split (C7).
+Restored: 20/20.
+
+**Not done, named.**
+- **Cross-host replay is closed only for V2 requests.** Until the seven signers send V2 and a node sets
+  `COVENANT_REQUIRE_RECEIVER=1`, a captured V1 request can still be replayed to another node that allowlists the
+  same key. That is the A444b case, still open for V1.
+- **Nothing produces or publishes evidence yet.** No node runs a suite on a schedule, nothing is in `/health`, no
+  tower has a monitoring key, and the observer does not verify evidence. The module is the contract and its
+  verifier.
+- **A signature authenticates a report, not its truth.** A dishonest node signs a dishonest report validly.
+  Independence needs a measurement the reporter does not control.
+- **No remote "run a test" request was built,** by design. If one is ever needed, the target keeps the allowlist and
+  the budget.
+
+### A519. [cross-device coordination / the spiking network between systems, refined] Each device now has a graded suspicion beside the counted silent-device rule (phi accrual, found on GitHub), answering A516's open "observed or scheduled" question by reporting both; informational only -- BUILT 2026-12-02; the reader is still not scheduled
+
+**His words, 2026-12-02.** "Refine the SNN redundancy and communication across all nodes and machines. Look to Zenodo, GitHub, and Hugging Face for ways to improve what we already have."
+
+**Looked back first (rule 10).** `tools/lookback_index.py find spiking highway failover redundancy` matched no header. The record itself: A498 (the spiking modules make no network call; what crosses machines is the node network, the leg and the spore roads), A505 (the quorum, five of five: no spiking state crosses machines; observe first), A516 (five gaps from Hugging Face topic 192925, fixed; left open: does "three" mean three observed sweeps or three scheduled ones; and nothing schedules the reader). This entry reopens none of A505's refusals: nothing spiking crosses machines, nothing moves, no finding changes.
+
+**Counted first.** The real coordination log (`.covenant-continuity/coordination/coordination_log.jsonl`): 28 rows, 3 cadences, all from 2026-11-29, before A516. So the cross-device reader -- the one thing that watches every node on every network path -- has run 3 times. That is the largest gap in "communication across all nodes", and it is a schedule, not code.
+
+**Outside sources read.** Zenodo (search restricted to zenodo.org, spiking fault tolerance and distributed redundancy): nothing applicable to a fleet monitor; general SNN texts. Hugging Face papers (spiking fault tolerance): results are about neuron-level faults inside one network (stuck-at faults, inherent redundancy), not about machines; not applicable while A505 keeps spiking state on each machine. GitHub (developer index): the phi accrual failure detector (Hayashibara, Defago, Yared, Katayama, 2004), as Akka implements it, with Python ports (samueleresca/phi-accrual-failure-detector, komamitsu's Java port). That one fits: it replaces a fixed count with a suspicion scaled to each node's own history.
+
+**Built.** `covenant_coordination.suspicion(readings, now)`, a pure function of the log and the clock. Per device: phi, seconds since its last good answer, sweeps that expected it since then, and the number of intervals phi rests on. A heartbeat is a cadence with at least one reading that counts as evidence under A516 (arrived, reported, named the node asked of); several in one cadence are one. Fewer than 3 intervals: phi is UNKNOWN, never 0. The spread has a floor of a quarter of the mean interval, so a perfectly regular reader that runs a minute late does not make every device look dead. The arithmetic is Akka's logistic approximation, written without `math`, so XD1's allowed-imports scan is unchanged (not widened to make it pass). `--once` and `--report` print one line per device. No finding reads it and it writes nothing.
+
+**What it cannot see.** A heartbeat here is a sweep of THIS reader. While nothing schedules the reader, the intervals measure the reader's own irregular runs as much as any device, so phi is only as meaningful as the schedule.
+
+**Measured.**
+- Failing first: SU1 against main a3de37f0, 0/11 (`.trash/a519_probes/su1_red_on_main_a3de37f0.txt`).
+- After: SU1 12/12, run 3 times; XD1 50/50; R1 455/455.
+- Mutations (`.trash/a519_probes/mutate_su1.py`), each in a throwaway copy: 9 breaks, 8 CAUGHT. The one missed, dropping the zero-length-interval filter, is equivalent: heartbeats are already one per cadence, so two can never share a time.
+- Live, read only, into a temporary copy of the real log (2026-12-02, from the laptop): 10 slots, 10 readings, 0 findings; phi 0.105 for laptop, tetsu and tower F (3 intervals each, the gaps between the hand runs), UNKNOWN for tower G (1 interval).
+
+**Corrected before commit.** SU1 as first written built its wrong-node reading by asking node E and answering as E, so it was a match, not a mismatch; the first run read 10/11 and that output is kept (`.trash/a519_probes/su1_first_green_run_test_bug.txt`). The helper now asks A and answers as E. The first mutation run also MISSED two breaks: a missing spread floor (a test for a regular device a little late was added) and the cap (its early return was redundant with the final `min`, and was removed).
+
+**Seen in the live read and not acted on.** Source hashes split by device: laptop A, B, C and tetsu D publish ab6ad1b6e9c9; towers F and G publish 8a5f3c2ea2fa. A516's read on 2026-12-01 had D alone on ab6ad1b6e9c9. One cadence only, so no finding; held for three cadences it is source_split. The towers update themselves (A510); whether they lag by design is for the next look.
+
+**Not done, named.**
+- Nothing schedules the reader (A505, A516, and here). A scheduled task on the laptop, every ten minutes, hidden, with the continuity folder's peers and log, is the change that makes this entry and A516 measure the fleet rather than the reader. It is persistent configuration on his machine, so it waits on his word.
+- No rule is changed. Whether silent_device should also require wall-clock time, or use phi, is a decision for after the schedule has produced data.
+- The Windows and Linux CI lanes run on the PR, not here.
+
+**Dated note, 2026-12-02, later: the reader is scheduled (his "Yea use your discernment", after pros and cons were set out).**
+- Scheduled task `CovenantCoordination` on the laptop: every 10 minutes, hidden (the live tree's venv `pythonw.exe`), one instance at a time, 5-minute limit. To stop it: disable the task.
+- It runs a wrapper kept outside the repository, `.covenant-continuity/coordination/coord_tick.py`, so the module stays "local lines only" (A505, XD1). The wrapper points the reader at that folder's peers, log and findings file and runs one sweep. For a finding that STARTED or ENDED in that sweep (never one that only holds) it puts one line on his direct line through `covenant_contact.say()`, which screens it and leaves it on the desk if the phone does not collect it. A finding carries typed values only. At most 6 such messages per UTC day, then one line saying the rest are in the findings file. Each run appends one line to `tick_runs.log` in that folder, and an exception is logged by its type.
+- Before it ran: the real log was copied aside (`coordination_log.before-schedule-2026-12-02.jsonl`). A dry run on copies, with a temporary outbox: 10/10 answered in 0.5 s; one held finding cleared and made one message. The cap, driven past: 9 findings gave 6 messages and the cap line; a tenth gave nothing.
+- First scheduled run, 2026-12-02T20:13:43Z: exit 0, 10/10 answered, 0.5 s. Two lines went to him: CLEARED corroborated_anomaly peer_message_error (held since 11-29 on all four devices), and NEW corroborated_anomaly peer_send_failure on laptop and tetsu. That second one is a real reading (both devices' cores report peer sends failing) and is not investigated here.
+- The scheduled reader runs the live line's code, which is A516's. The suspicion score reaches it when this branch is merged to main and main is merged into the laptop's line.
+- The first push of this branch was REFUSED by the pre-push privacy scan (tools/opsec_scan.py): two lines of this entry named the two towers by their real device names. Nothing reached the remote. As in A505, the commits as first written are kept on a local branch that is not pushed (`a519-as-written-local`), and the branch was rebuilt with "tower F" and "tower G".
+- The second push was REFUSED by the pre-push Linux run: `test_a519_coord_suspicion.py` was on disk and in no runner, so CI would never have run SU1. A forgotten step, and the guard that exists for it (the orphan check, CO1) caught it at the place it is forgotten. SU1 is now listed in `covenant_one.py` beside XD1; CO1 16/16.

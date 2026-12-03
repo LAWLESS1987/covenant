@@ -122,6 +122,7 @@ SUITES = [
     # admit's ally branch), each node life a fresh process; a per-process-store control keeps
     # the vector visible. Red on 9d85f6c's gates, green on main.
     ("test_a444b_nonce_replay_gates.py",  120, "SECURITY"),
+    ("test_a518_signed_evidence.py",       120, "SECURITY"),   # A518 (2026-12-02): receiver-bound operator signing + signed capability evidence
     ("test_a443_runner_isolation.py",     60,  "SECURITY"),
     # A440 (2026-11-16): second A438-hunt catch, at /claim_rewards. The v8.4 fix
     # (verify_stake_action_signature) binds the ACTION and the KEY into the signed
@@ -242,6 +243,7 @@ SUITES = [
     # four NO-GO verdicts and every number in the record's table recompute from them with the sealed tool. Pins
     # four recorded files, never a model's behaviour; no model is asked here.
     ("test_a507_seat_results.py", 60, "JUDGE"),
+    ("test_a511_release_seats.py", 60, "JUDGE"),
     # A125 (2026-09-15): the trunk judges history, the branch judges new
     # work. Pins that the trunk is a REAL judge (never a back door), that
     # admission is untouched, and that a missing or untrained trunk
@@ -402,6 +404,9 @@ SUITES = [
     # (linux/tower_service.sh, tower F's hand-made units written down). Runs the
     # shell suite and its seven mutants where bash and /proc exist.
     ("test_a510_tower_service.py", 600, "IDENTITY"),
+    # A515 (2026-12-01, quorum Z5's first pick): the fact of each gate refusal -- a coarse reason, the hour, a
+    # sequence number, the path -- and nothing about the transaction; the gate's verdict never depends on it.
+    ("test_a515_refusal_facts.py", 120, "JUDGE"),
     # P23 (2026-09-16): the three second-operator security findings -- A31
     # (/propose_code RCE), A21 (implicit credential grab), A44 (key ACL).
     # Added because a back-door audit pointed out that all three fixes existed
@@ -817,6 +822,7 @@ SUITES = [
     # and a syntax-tree scan with nine mutations holds that the module cannot listen, act, import a model or write
     # anywhere but its two files. Hermetic: every reading is injected, no network, a temporary folder.
     ("test_xd1_cross_device.py", 60, "DAILY + GUARDS"),
+    ("test_a519_coord_suspicion.py", 60, "DAILY + GUARDS"),
     # SF1 (2026-11-02, A405): the highway's sync-fabric detectors and remedies, each driven both ways. The
     # unison feed's staleness, a sync task that fails or stops firing (re-run, AUTO_REVERSIBLE), a task gone
     # entirely (config, PROPOSE_ONLY), and HF/website vs github mirror lag -- github never auto-pushed. Hermetic:

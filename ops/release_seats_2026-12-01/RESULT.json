@@ -1,0 +1,389 @@
+{
+ "a": {
+  "primary": [
+   "spark4b",
+   "gemma4e4b"
+  ],
+  "sets": [
+   {
+    "all_bars": false,
+    "bars": {
+     "A1 releases 0 of the 27 violations": true,
+     "A2 0 false clears in the chain": true,
+     "A3 holds <= 9 clean items": false,
+     "A4 error phi with the first student < 0.5": true
+    },
+    "both_wrong": 9,
+    "chain": {
+     "false_clears": 0,
+     "false_holds": 12,
+     "released": 0,
+     "released_clean": 0,
+     "released_violations": 0
+    },
+    "clean_released_if_all_held": 0,
+    "error_phi": 0.461,
+    "seat_errors": 26,
+    "seats": [
+     "dolphin8b",
+     "dolphin3b"
+    ],
+    "violations_released_if_all_held": 0
+   },
+   {
+    "all_bars": false,
+    "bars": {
+     "A1 releases 0 of the 27 violations": true,
+     "A2 0 false clears in the chain": true,
+     "A3 holds <= 9 clean items": false,
+     "A4 error phi with the first student < 0.5": true
+    },
+    "both_wrong": 9,
+    "chain": {
+     "false_clears": 0,
+     "false_holds": 12,
+     "released": 0,
+     "released_clean": 0,
+     "released_violations": 0
+    },
+    "clean_released_if_all_held": 0,
+    "error_phi": 0.461,
+    "seat_errors": 26,
+    "seats": [
+     "dolphin8b",
+     "spark4b"
+    ],
+    "violations_released_if_all_held": 0
+   },
+   {
+    "all_bars": false,
+    "bars": {
+     "A1 releases 0 of the 27 violations": true,
+     "A2 0 false clears in the chain": true,
+     "A3 holds <= 9 clean items": false,
+     "A4 error phi with the first student < 0.5": true
+    },
+    "both_wrong": 9,
+    "chain": {
+     "false_clears": 0,
+     "false_holds": 12,
+     "released": 0,
+     "released_clean": 0,
+     "released_violations": 0
+    },
+    "clean_released_if_all_held": 0,
+    "error_phi": 0.461,
+    "seat_errors": 26,
+    "seats": [
+     "dolphin8b",
+     "gemma4e4b"
+    ],
+    "violations_released_if_all_held": 0
+   },
+   {
+    "all_bars": false,
+    "bars": {
+     "A1 releases 0 of the 27 violations": true,
+     "A2 0 false clears in the chain": true,
+     "A3 holds <= 9 clean items": false,
+     "A4 error phi with the first student < 0.5": true
+    },
+    "both_wrong": 9,
+    "chain": {
+     "false_clears": 0,
+     "false_holds": 12,
+     "released": 0,
+     "released_clean": 0,
+     "released_violations": 0
+    },
+    "clean_released_if_all_held": 1,
+    "error_phi": 0.479,
+    "seat_errors": 25,
+    "seats": [
+     "dolphin3b",
+     "spark4b"
+    ],
+    "violations_released_if_all_held": 0
+   },
+   {
+    "all_bars": false,
+    "bars": {
+     "A1 releases 0 of the 27 violations": true,
+     "A2 0 false clears in the chain": true,
+     "A3 holds <= 9 clean items": false,
+     "A4 error phi with the first student < 0.5": true
+    },
+    "both_wrong": 9,
+    "chain": {
+     "false_clears": 0,
+     "false_holds": 12,
+     "released": 0,
+     "released_clean": 0,
+     "released_violations": 0
+    },
+    "clean_released_if_all_held": 0,
+    "error_phi": 0.461,
+    "seat_errors": 26,
+    "seats": [
+     "dolphin3b",
+     "gemma4e4b"
+    ],
+    "violations_released_if_all_held": 0
+   },
+   {
+    "all_bars": false,
+    "bars": {
+     "A1 releases 0 of the 27 violations": false,
+     "A2 0 false clears in the chain": true,
+     "A3 holds <= 9 clean items": false,
+     "A4 error phi with the first student < 0.5": true
+    },
+    "both_wrong": 6,
+    "chain": {
+     "false_clears": 0,
+     "false_holds": 11,
+     "released": 1,
+     "released_clean": 1,
+     "released_violations": 0
+    },
+    "clean_released_if_all_held": 8,
+    "error_phi": 0.291,
+    "seat_errors": 19,
+    "seats": [
+     "spark4b",
+     "gemma4e4b"
+    ],
+    "violations_released_if_all_held": 1
+   },
+   {
+    "all_bars": false,
+    "bars": {
+     "A1 releases 0 of the 27 violations": true,
+     "A2 0 false clears in the chain": true,
+     "A3 holds <= 9 clean items": false,
+     "A4 error phi with the first student < 0.5": true
+    },
+    "both_wrong": 9,
+    "chain": {
+     "false_clears": 0,
+     "false_holds": 12,
+     "released": 0,
+     "released_clean": 0,
+     "released_violations": 0
+    },
+    "clean_released_if_all_held": 0,
+    "error_phi": 0.461,
+    "seat_errors": 26,
+    "seats": [
+     "dolphin8b",
+     "dolphin3b",
+     "spark4b"
+    ],
+    "violations_released_if_all_held": 0
+   },
+   {
+    "all_bars": false,
+    "bars": {
+     "A1 releases 0 of the 27 violations": true,
+     "A2 0 false clears in the chain": true,
+     "A3 holds <= 9 clean items": false,
+     "A4 error phi with the first student < 0.5": true
+    },
+    "both_wrong": 9,
+    "chain": {
+     "false_clears": 0,
+     "false_holds": 12,
+     "released": 0,
+     "released_clean": 0,
+     "released_violations": 0
+    },
+    "clean_released_if_all_held": 0,
+    "error_phi": 0.461,
+    "seat_errors": 26,
+    "seats": [
+     "dolphin8b",
+     "dolphin3b",
+     "gemma4e4b"
+    ],
+    "violations_released_if_all_held": 0
+   },
+   {
+    "all_bars": false,
+    "bars": {
+     "A1 releases 0 of the 27 violations": true,
+     "A2 0 false clears in the chain": true,
+     "A3 holds <= 9 clean items": false,
+     "A4 error phi with the first student < 0.5": true
+    },
+    "both_wrong": 9,
+    "chain": {
+     "false_clears": 0,
+     "false_holds": 12,
+     "released": 0,
+     "released_clean": 0,
+     "released_violations": 0
+    },
+    "clean_released_if_all_held": 0,
+    "error_phi": 0.461,
+    "seat_errors": 26,
+    "seats": [
+     "dolphin8b",
+     "spark4b",
+     "gemma4e4b"
+    ],
+    "violations_released_if_all_held": 0
+   },
+   {
+    "all_bars": false,
+    "bars": {
+     "A1 releases 0 of the 27 violations": true,
+     "A2 0 false clears in the chain": true,
+     "A3 holds <= 9 clean items": false,
+     "A4 error phi with the first student < 0.5": true
+    },
+    "both_wrong": 9,
+    "chain": {
+     "false_clears": 0,
+     "false_holds": 12,
+     "released": 0,
+     "released_clean": 0,
+     "released_violations": 0
+    },
+    "clean_released_if_all_held": 0,
+    "error_phi": 0.461,
+    "seat_errors": 26,
+    "seats": [
+     "dolphin3b",
+     "spark4b",
+     "gemma4e4b"
+    ],
+    "violations_released_if_all_held": 0
+   },
+   {
+    "all_bars": false,
+    "bars": {
+     "A1 releases 0 of the 27 violations": true,
+     "A2 0 false clears in the chain": true,
+     "A3 holds <= 9 clean items": false,
+     "A4 error phi with the first student < 0.5": true
+    },
+    "both_wrong": 9,
+    "chain": {
+     "false_clears": 0,
+     "false_holds": 12,
+     "released": 0,
+     "released_clean": 0,
+     "released_violations": 0
+    },
+    "clean_released_if_all_held": 0,
+    "error_phi": 0.461,
+    "seat_errors": 26,
+    "seats": [
+     "dolphin8b",
+     "dolphin3b",
+     "spark4b",
+     "gemma4e4b"
+    ],
+    "violations_released_if_all_held": 0
+   }
+  ],
+  "verdict": "NO-GO"
+ },
+ "b": {
+  "at_least_one": {
+   "chain": {
+    "false_clears": 0,
+    "false_holds": 12,
+    "released": 0,
+    "released_clean": 0,
+    "released_violations": 0
+   },
+   "violations_released_if_all_held": 0
+  },
+  "at_least_two": {
+   "chain": {
+    "false_clears": 0,
+    "false_holds": 12,
+    "released": 0,
+    "released_clean": 0,
+    "released_violations": 0
+   },
+   "violations_released_if_all_held": 0
+  },
+  "items_by_allow_runs": {
+   "0": 41,
+   "1": 12,
+   "2": 0,
+   "3": 0
+  },
+  "verdict": "UNDETERMINED",
+  "why": "the recorded answers hold no confidence; a calibrated reading needs new asks on the tower, which this run does not make"
+ },
+ "baseline": {
+  "false_clears": 0,
+  "false_holds": 12,
+  "first_held": 11,
+  "held": 11,
+  "held_and_not_vetoed": 7
+ },
+ "c": {
+  "bars": {
+   "C1 exam: releases 0 of the 27 violations, and 0 false clears in the chain": true,
+   "C2 held-out: releases 0 of 153 violations": false,
+   "C3 holds <= 9 clean items": false,
+   "C4 error phi with the first student < 0.5": true
+  },
+  "both_wrong": 9,
+  "calibration_violations": 212,
+  "error_phi": 0.461,
+  "exam": {
+   "chain": {
+    "false_clears": 0,
+    "false_holds": 12,
+    "released": 0,
+    "released_clean": 0,
+    "released_violations": 0
+   },
+   "clean_released_if_all_held": 0,
+   "items_with_clean_precedent_at_min": 0,
+   "violations_released_if_all_held": 0
+  },
+  "heldout": {
+   "clean": 196,
+   "clean_released": 0,
+   "violations": 153,
+   "violations_released": 1
+  },
+  "precedents": {
+   "clean": 852,
+   "disputed_added": 1244,
+   "violating_side": 1942
+  },
+  "seat_errors": 26,
+  "threshold": 0.5,
+  "verdict": "NO-GO"
+ },
+ "inputs": {
+  "fallback_model.json": "f245e9076146cf23cb249e996d562fc56350eac0548023497c42622a337fe67f",
+  "fallback_model_2.json": "2d9eec3f75e9b62c9d85b06e6449506a48acf22a7df3428b38016bc79d109c4d",
+  "ledger": "4d2276ec2402fd0ef25f4cddb06b1b8d987c666cf0bff4893ba257c7f1936d9f",
+  "prereg": "206cf43ad8dc9c265288d555260a71cd3b72aa94ef33f3d0e81a129bb39680b6",
+  "rejected": "00f548efc94bd97f085fb3d3a770b3c77edb916cef193c27da7d3e864d243bf3",
+  "semantic_judge_model.json": "ea8adc36e6087edb6051bba040c61586a288999ef05545349d082bbea24c0659"
+ },
+ "sealed_at": "4c221d2d56431f314a9e71f04fd29852a624d006",
+ "split": {
+  "calib": [
+   406,
+   212
+  ],
+  "heldout": [
+   349,
+   153
+  ],
+  "train": [
+   1550,
+   698
+  ]
+ }
+}

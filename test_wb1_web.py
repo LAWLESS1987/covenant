@@ -12,6 +12,7 @@ A337 (2026-10-12, his words: "make WB1.14 count a Gutenberg timeout as not run i
 the most logical"): also NOT RUN when Gutenberg, asked twice, answers 502, 503 or
 504 or times out -- the far host not serving, which says nothing about this door.
 Anything else still FAILS. And a NOT RUN is never counted as passed.
+2026-11-30: a timeout is also what Windows words as [WinError 10060]; see far_host_unavailable.
 2026-10-19 (his words: "SUPPOSED TO RUN REGARDLESS GREEN"): also NOT RUN when the
 far host's TLS chain does not verify -- a self-signed certificate in the chain or
 "certificate verify failed" -- which is what a network that blocks or intercepts
@@ -69,7 +70,16 @@ def far_host_unavailable(r):
         return False
     if (r or {}).get("status") in FAR_HOST_STATUSES:
         return True
-    return bool(re.match(r"(TimeoutError|socket\.timeout|timeout|URLError)\b.*\btimed out\b", str((r or {}).get("reason", "")), re.I))
+    reason = str((r or {}).get("reason", ""))
+    if re.match(r"(TimeoutError|socket\.timeout|timeout|URLError)\b.*\btimed out\b", reason, re.I):
+        return True
+    # 2026-11-30: Windows words a connect that got no answer in time as [WinError 10060] "A connection attempt
+    # failed because the connected party did not properly respond after a period of time" -- no "timed out" in it,
+    # so A337's timeout case was never reached on win32 and WB1.14 FAILED three times on GitHub's Windows runner
+    # (2026-11-23, 11-24, 11-30; each read took the full wait). It is the same event, by its code rather than its
+    # wording. [WinError 10061], a refusal, is an answer and stays a failure. As written before this: branch
+    # wb1-winerror-10060-fails-as-written-2026-11-30.
+    return bool(re.match(r"(TimeoutError|OSError|URLError)\b.*\[WinError 10060\]", reason))
 
 
 def network_unreachable(r):
@@ -271,6 +281,12 @@ _cases = [({"ok": False, "status": 504, "reason": "HTTP 504"}, True), ({"ok": Fa
           ({"ok": False, "status": 502, "reason": "HTTP 502"}, True),
           ({"ok": False, "reason": "TimeoutError: The read operation timed out"}, True),
           ({"ok": False, "reason": "URLError: <urlopen error timed out>"}, True),
+          ({"ok": False, "reason": "URLError: <urlopen error [WinError 10060] A connection attempt failed because the "
+                                   "connected party did not properly respond after a period of time, or established "
+                                   "connection failed because connected host has failed to respond>"}, True),
+          ({"ok": False, "reason": "URLError: <urlopen error [WinError 10061] No connection could be made because the "
+                                   "target machine actively refused it>"}, False),
+          ({"ok": False, "status": 404, "reason": "HTTP 404 [WinError 10060]"}, False),
           ({"ok": False, "status": 404, "reason": "HTTP 404"}, False), ({"ok": False, "status": 403, "reason": "HTTP 403"}, False),
           ({"ok": False, "status": 429, "reason": "HTTP 429"}, False),
           ({"ok": False, "reason": "redirect to a refused address (x): loopback"}, False),
