@@ -632,6 +632,8 @@ MAX_TAR_BYTES = 4 * 1024**3
 
 def _member_parts(name):
     parts = name.split("/")
+    if name.startswith('/') or '..' in parts:
+        raise ValueError('archive member outside destination')
     if (any(c in name for c in '\\:*?"<>|') or any(ord(c) < 32 for c in name)
             or any(not p or p.endswith((".", " ")) or PureWindowsPath(p).is_reserved()
                    for p in parts)):
