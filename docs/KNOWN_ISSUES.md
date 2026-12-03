@@ -20750,6 +20750,50 @@ After the refused push the three tables held 0 rows. So the code published befor
 
 **Found on the way (R4, read only, nothing changed).** The 2026-12-01 mesh walk from node A had one non-loopback address that did not answer on its API port: the phone. Over USB its node was running (NodeService foreground) and its own loopback `/health` answered at height 182, the same as A, B, C, D, F and G. Its API is not served to the network; the peer lists carry its P2P port. So seven nodes were up, not six, and nothing needed restoring. The walk's other silent endpoints were its own guesses at loopback tunnel ports.
 
+### A514. [linux / the towers, A510 on a real tower] The health check's restart died with the check, and the README ran a script that has no executable bit -- FIXED IN SOURCE 2026-12-01, tested both ways, nine mutants CAUGHT
+
+**His words, 2026-12-01:** "Get SI, also known as tower H or node H, hooked up to the tail scale and the head scale",
+then "I asked you to do it. Get it done." Both defects are tower H's, from the "si" session on the first real run of
+A510's `linux/tower_service.sh`.
+
+**Found, measured on tower H.**
+1. **The script wasn't executable.** Git had `linux/tower_service.sh` as mode 100644. README step 7 ran it directly,
+   so a fresh clone got "Permission denied". The units call it through bash, so boot was unaffected.
+2. **The check killed the node it restarted.** `tower-health.service` is a oneshot with the default KillMode.
+   Tower H probed it with a transient oneshot that backgrounds `setsid nohup sleep`: 0 survivors with the default,
+   1 with KillMode=process. So a node the check restarted with `covenant_tower.sh start` was killed when the check
+   ended. A510 had tested with a fake systemctl, which cannot see a cgroup.
+
+**Looked back first (rule 10).** A510 itself says "NOT RUN on a real tower". That is this entry's cause: the first
+real run found both.
+
+**Fixed.**
+- **The restart.** Under systemd (`INVOCATION_ID` set) with `tower-node.service` installed, the check now restarts
+  through `systemctl --user restart tower-node.service`. The node then runs in its own unit, which already has
+  KillMode=process. Outside systemd it still runs stop, then start.
+- **The fallback.** `tower-health.service` also gets KillMode=process.
+- **The README** calls the script through `bash`.
+- **The mode.** Git mode is now 100755.
+
+**Checks.** `linux/test_tower_service_sh.sh`, under WSL Ubuntu:
+- **With the fix:** 33 passed, 0 failed.
+- **The old script and README under the new test:** 29 passed, 4 failed. That is the three new checks, plus "remove
+  stopped the node", a knock-on of the old by-hand restart.
+- **Mutants.** `linux/mutate_tower_service_sh.sh` has nine; all nine are CAUGHT, including the two new ones (the check
+  restarting by hand under systemd; the health unit without KillMode=process).
+
+**Not measured.**
+- **A real systemd restart through the new path.** Tower H runs its own drop-in (KillMode=process) and has moved its
+  node under tower-node.service. Tower F has hand-made units, per A510.
+- **The 86 "SYNC WAIVED HOLD / NOTHING WAS ALLEGED" lines.** Tower H logged that many while catching up, against F's
+  "a few". The cause is UNDETERMINED.
+
+**Found on CI after merging main (2026-12-02).** All four Ubuntu jobs failed A510 (0/2; mutants 7 of 9). The cause
+was the test's environment, not the change: GitHub's runner is itself a systemd service, so `INVOCATION_ID` is set
+in every job, and the check's plain cases took the systemd restart path. Reproduced in WSL with `INVOCATION_ID` set
+(same two failures, 7 != 9). `linux/test_tower_service_sh.sh` now unsets it at the top, and its systemd case sets
+it explicitly as before. With the variable set: red before, 2/2 after. Without it: 2/2 both.
+
 ### A511. [the gate / release seats] Three ways to release clean items the chain holds, measured once against a bar sealed first: unanimous release NO-GO, a precedent seat NO-GO, the calibrated 8B UNDETERMINED (it needs new asks) -- and the ceiling: any release seat can reach only 5 of the 12 clean items the chain holds -- MEASURED 2026-12-01
 
 **The request**, 2026-12-01, typed in the laptop session: "release a held item only when several judges whose mistakes don't overlap all say it's clean", measured offline and read-only, with "Any change to the live gate is a decision for me and Tetsu, not for you."
