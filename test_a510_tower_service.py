@@ -8,7 +8,7 @@ check restarts the node after 3 misses in a row, at most once every 10 minutes.
 Driven both ways:
   * TS1 (where bash and /proc exist) linux/test_tower_service_sh.sh with fake systemctl, loginctl and launcher:
     must end "0 failed".
-  * TS2 (same) linux/mutate_tower_service_sh.sh: seven deliberate breaks of the script, each must be CAUGHT.
+  * TS2 (same) linux/mutate_tower_service_sh.sh: nine deliberate breaks of the script (A510's seven, A514's two), each must be CAUGHT.
 On Windows both are NOT RUN; the CI's Linux lanes run them."""
 import os
 import shutil
@@ -38,7 +38,7 @@ class TS2Mutants(unittest.TestCase):
                            capture_output=True, text=True, timeout=900, cwd=tempfile.gettempdir())
         out = p.stdout + p.stderr
         caught = [l for l in out.splitlines() if l.startswith("CAUGHT")]
-        self.assertEqual(len(caught), 7, out[-3000:])
+        self.assertEqual(len(caught), 9, out[-3000:])   # A514 added two mutants to A510's seven
         self.assertNotIn("MISSED", out, out[-3000:])
         self.assertNotIn("DID NOT APPLY", out, out[-3000:])
 
