@@ -122,6 +122,7 @@ SUITES = [
     # admit's ally branch), each node life a fresh process; a per-process-store control keeps
     # the vector visible. Red on 9d85f6c's gates, green on main.
     ("test_a444b_nonce_replay_gates.py",  120, "SECURITY"),
+    ("test_a518_signed_evidence.py",       120, "SECURITY"),   # A518 (2026-12-02): receiver-bound operator signing + signed capability evidence
     ("test_a443_runner_isolation.py",     60,  "SECURITY"),
     # A440 (2026-11-16): second A438-hunt catch, at /claim_rewards. The v8.4 fix
     # (verify_stake_action_signature) binds the ACTION and the KEY into the signed
@@ -821,6 +822,7 @@ SUITES = [
     # and a syntax-tree scan with nine mutations holds that the module cannot listen, act, import a model or write
     # anywhere but its two files. Hermetic: every reading is injected, no network, a temporary folder.
     ("test_xd1_cross_device.py", 60, "DAILY + GUARDS"),
+    ("test_a519_coord_suspicion.py", 60, "DAILY + GUARDS"),
     # SF1 (2026-11-02, A405): the highway's sync-fabric detectors and remedies, each driven both ways. The
     # unison feed's staleness, a sync task that fails or stops firing (re-run, AUTO_REVERSIBLE), a task gone
     # entirely (config, PROPOSE_ONLY), and HF/website vs github mirror lag -- github never auto-pushed. Hermetic:

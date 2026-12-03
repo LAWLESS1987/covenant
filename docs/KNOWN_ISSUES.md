@@ -20949,3 +20949,114 @@ rebuilt with tetsu dark through cadence 5 and the change is noted in the test. T
 - Seen in the live sweep and not acted on: node D publishes a different source hash (ab6ad1b6e9c9) from the other
   nine slots (8a5f3c2ea2fa). Held for three cadences, that is a source_split under the rules as they were and are.
 - Nothing schedules the reader (as A505 said). The Windows and Linux CI lanes run on the PR, not here.
+
+---
+
+### A517. [his screen / the desk] The desk (A339) opened Notepad on his screen 192 times: the phone has left 401 messages uncollected since 2026-09-21 while checking in every ten minutes, so every new message opened a window -- FIXED 2026-12-02 (no pop-up; the file is still written); the uncollected messages are NOT fixed
+
+**His words, 2026-12-02:** "I don't want these notes to pop up on my screen anymore either. The notebook pops up too often." The 10-13 ask that made the desk ("if it's trying to communicate something, tell it to just put it in a notepad and make that pop up", A339) is kept in the record and in `covenant_desk.py`'s docstring, superseded and not erased.
+
+**Measured on the laptop that night (the live tree, read only):**
+- `logs/watchdog.log` has 192 lines saying the desk opened `logs/FOR_YOU.txt` in Notepad; two Notepad windows on that file were open, the newer one started at 00:11:20 local.
+- `python covenant_desk.py` (which opens nothing) counted 401 stuck messages, the oldest from 2026-09-21.
+- `ops/phone_checkins.jsonl` shows the phone checking in every ten minutes that night (00:03:37, 00:13:37), so "the phone is off the network", the case the desk was built for, is not what is happening.
+
+**Fixed.** `covenant_desk.POPUP = False`. `notice()` still writes `logs/FOR_YOU.txt` and still remembers what it wrote (`desk_state.json`, now `last_written`), so nothing is lost and nothing changes on the line; it opens Notepad only with `popup=True`, which `python covenant_desk.py --open` passes when he asks by hand. The watchdog's log line now says the file was written and that no window opened. Guard DK1: D7 (by default a stuck message is written and nothing opens) and D8 (the default is no pop-up) are new; D1-D6 now run with `popup=True` and still pass. DK1 8/8; against a copy with `POPUP = True` restored, 6/8 (D7 and D8 red).
+
+**Not fixed, named here: the phone does not collect its messages.** 401 rows are unseen while the phone checks in, and its check-in reports "contact: ALERT". Why the app's collection does not mark them seen is not diagnosed; it is the phone app's defect, not the desk's.
+
+**Not live until it reaches the laptop's line.** The watchdog runs from `C:\Users\Lawre\covenant` (branch `claude/improve-miner-circle-back`), which takes main by merge. Until this is merged to main and reconciled into that line, the pop-ups continue. No file in that checkout was edited.
+
+### A518. [operator signing / capability evidence, HF topic 192925 #4] A444b's open cross-host replay closed for requests that name their receiver, and a node's capability evidence signed by a key that can do nothing else -- BUILT 2026-12-02, 16 of 20 tests failing on main first, every guard broken on purpose and seen red
+
+**Where it came from.** John6666's second reply on HF 192925 (#4, 2026-12-02) answered our question about signing
+test requests. He read our code at 1e2d3d64, and his four reads hold:
+- the operator frame binds key, method, path, body digest, nonce and timestamp, but no receiver;
+- A444b still lists "Cross-HOST replay (the node is not in the signed bytes)";
+- mycelium separates the tailnet, signers and allies;
+- node start seeds the operator allowlist with the node's own key.
+Lawrence's words: "Build what you suggested and test it before we respond."
+
+**What was built.**
+- **Receiver-bound operator requests (COVENANT_OPERATOR_V2).**
+  - `sign_operator_request(..., receiver=node_id)` puts the receiver inside the signed frame and in
+    `X-Operator-Receiver`.
+  - The gate refuses a V2 request named for another node ("signed for another receiver"). With the header removed, the
+    signature is checked as V1 and fails, because the domain tag and fields differ, so there is no downgrade.
+  - **V1 is unchanged by default.** Counted by discovery: 7 signers (anchor, app, client, daily_plan, trader,
+    watchdog, witness_memory_root) and the phone's relayed headers still send V1, and 17 test files use the scheme.
+    `COVENANT_REQUIRE_RECEIVER=1` refuses V1 on a node.
+- **covenant_capability_evidence.py**, a new module:
+  - a node's own run of its own judge, as a report with subject, evaluator, suite digest, status and verdict counts;
+  - `measured_at` kept apart from `signed_at`;
+  - signed RSA-PSS under COVENANT_CAPABILITY_REPORT_V1 by a key from a SEPARATE monitoring allowlist;
+  - `verify_report` returns VALID, UNTRUSTED_KEY, INVALID, HISTORICAL (evaluator or suite changed), or STALE (the
+    MEASUREMENT is too old, however recent the signature);
+  - run statuses (OK, NOT_RUN, BUSY, STALE, FAILED) are never a judge's verdict, and HOLD is refused as a status.
+- **test_a518_signed_evidence.py**, 20 tests. On main 65e20750, 16 failed and 4 passed. The 4 are guards on behaviour
+  that was already right and must stay so:
+  - the observer sends one `GET /health` and nothing else, read off a real socket;
+  - the node has no route that lets a peer start a run;
+  - V1 still works;
+  - the monitoring key cannot pass the operator gate.
+
+**Driven both ways.** Eight protections were removed one at a time, and each turned its own test red:
+- the receiver check (R3);
+- the receiver inside the signed bytes (R5, R8);
+- the require switch (R7);
+- age from measurement rather than signing (C5);
+- the monitoring allowlist (C3);
+- HISTORICAL (C6);
+- the future-signing check (C8);
+- the status/verdict split (C7).
+Restored: 20/20.
+
+**Not done, named.**
+- **Cross-host replay is closed only for V2 requests.** Until the seven signers send V2 and a node sets
+  `COVENANT_REQUIRE_RECEIVER=1`, a captured V1 request can still be replayed to another node that allowlists the
+  same key. That is the A444b case, still open for V1.
+- **Nothing produces or publishes evidence yet.** No node runs a suite on a schedule, nothing is in `/health`, no
+  tower has a monitoring key, and the observer does not verify evidence. The module is the contract and its
+  verifier.
+- **A signature authenticates a report, not its truth.** A dishonest node signs a dishonest report validly.
+  Independence needs a measurement the reporter does not control.
+- **No remote "run a test" request was built,** by design. If one is ever needed, the target keeps the allowlist and
+  the budget.
+
+### A519. [cross-device coordination / the spiking network between systems, refined] Each device now has a graded suspicion beside the counted silent-device rule (phi accrual, found on GitHub), answering A516's open "observed or scheduled" question by reporting both; informational only -- BUILT 2026-12-02; the reader is still not scheduled
+
+**His words, 2026-12-02.** "Refine the SNN redundancy and communication across all nodes and machines. Look to Zenodo, GitHub, and Hugging Face for ways to improve what we already have."
+
+**Looked back first (rule 10).** `tools/lookback_index.py find spiking highway failover redundancy` matched no header. The record itself: A498 (the spiking modules make no network call; what crosses machines is the node network, the leg and the spore roads), A505 (the quorum, five of five: no spiking state crosses machines; observe first), A516 (five gaps from Hugging Face topic 192925, fixed; left open: does "three" mean three observed sweeps or three scheduled ones; and nothing schedules the reader). This entry reopens none of A505's refusals: nothing spiking crosses machines, nothing moves, no finding changes.
+
+**Counted first.** The real coordination log (`.covenant-continuity/coordination/coordination_log.jsonl`): 28 rows, 3 cadences, all from 2026-11-29, before A516. So the cross-device reader -- the one thing that watches every node on every network path -- has run 3 times. That is the largest gap in "communication across all nodes", and it is a schedule, not code.
+
+**Outside sources read.** Zenodo (search restricted to zenodo.org, spiking fault tolerance and distributed redundancy): nothing applicable to a fleet monitor; general SNN texts. Hugging Face papers (spiking fault tolerance): results are about neuron-level faults inside one network (stuck-at faults, inherent redundancy), not about machines; not applicable while A505 keeps spiking state on each machine. GitHub (developer index): the phi accrual failure detector (Hayashibara, Defago, Yared, Katayama, 2004), as Akka implements it, with Python ports (samueleresca/phi-accrual-failure-detector, komamitsu's Java port). That one fits: it replaces a fixed count with a suspicion scaled to each node's own history.
+
+**Built.** `covenant_coordination.suspicion(readings, now)`, a pure function of the log and the clock. Per device: phi, seconds since its last good answer, sweeps that expected it since then, and the number of intervals phi rests on. A heartbeat is a cadence with at least one reading that counts as evidence under A516 (arrived, reported, named the node asked of); several in one cadence are one. Fewer than 3 intervals: phi is UNKNOWN, never 0. The spread has a floor of a quarter of the mean interval, so a perfectly regular reader that runs a minute late does not make every device look dead. The arithmetic is Akka's logistic approximation, written without `math`, so XD1's allowed-imports scan is unchanged (not widened to make it pass). `--once` and `--report` print one line per device. No finding reads it and it writes nothing.
+
+**What it cannot see.** A heartbeat here is a sweep of THIS reader. While nothing schedules the reader, the intervals measure the reader's own irregular runs as much as any device, so phi is only as meaningful as the schedule.
+
+**Measured.**
+- Failing first: SU1 against main a3de37f0, 0/11 (`.trash/a519_probes/su1_red_on_main_a3de37f0.txt`).
+- After: SU1 12/12, run 3 times; XD1 50/50; R1 455/455.
+- Mutations (`.trash/a519_probes/mutate_su1.py`), each in a throwaway copy: 9 breaks, 8 CAUGHT. The one missed, dropping the zero-length-interval filter, is equivalent: heartbeats are already one per cadence, so two can never share a time.
+- Live, read only, into a temporary copy of the real log (2026-12-02, from the laptop): 10 slots, 10 readings, 0 findings; phi 0.105 for laptop, tetsu and tower F (3 intervals each, the gaps between the hand runs), UNKNOWN for tower G (1 interval).
+
+**Corrected before commit.** SU1 as first written built its wrong-node reading by asking node E and answering as E, so it was a match, not a mismatch; the first run read 10/11 and that output is kept (`.trash/a519_probes/su1_first_green_run_test_bug.txt`). The helper now asks A and answers as E. The first mutation run also MISSED two breaks: a missing spread floor (a test for a regular device a little late was added) and the cap (its early return was redundant with the final `min`, and was removed).
+
+**Seen in the live read and not acted on.** Source hashes split by device: laptop A, B, C and tetsu D publish ab6ad1b6e9c9; towers F and G publish 8a5f3c2ea2fa. A516's read on 2026-12-01 had D alone on ab6ad1b6e9c9. One cadence only, so no finding; held for three cadences it is source_split. The towers update themselves (A510); whether they lag by design is for the next look.
+
+**Not done, named.**
+- Nothing schedules the reader (A505, A516, and here). A scheduled task on the laptop, every ten minutes, hidden, with the continuity folder's peers and log, is the change that makes this entry and A516 measure the fleet rather than the reader. It is persistent configuration on his machine, so it waits on his word.
+- No rule is changed. Whether silent_device should also require wall-clock time, or use phi, is a decision for after the schedule has produced data.
+- The Windows and Linux CI lanes run on the PR, not here.
+
+**Dated note, 2026-12-02, later: the reader is scheduled (his "Yea use your discernment", after pros and cons were set out).**
+- Scheduled task `CovenantCoordination` on the laptop: every 10 minutes, hidden (the live tree's venv `pythonw.exe`), one instance at a time, 5-minute limit. To stop it: disable the task.
+- It runs a wrapper kept outside the repository, `.covenant-continuity/coordination/coord_tick.py`, so the module stays "local lines only" (A505, XD1). The wrapper points the reader at that folder's peers, log and findings file and runs one sweep. For a finding that STARTED or ENDED in that sweep (never one that only holds) it puts one line on his direct line through `covenant_contact.say()`, which screens it and leaves it on the desk if the phone does not collect it. A finding carries typed values only. At most 6 such messages per UTC day, then one line saying the rest are in the findings file. Each run appends one line to `tick_runs.log` in that folder, and an exception is logged by its type.
+- Before it ran: the real log was copied aside (`coordination_log.before-schedule-2026-12-02.jsonl`). A dry run on copies, with a temporary outbox: 10/10 answered in 0.5 s; one held finding cleared and made one message. The cap, driven past: 9 findings gave 6 messages and the cap line; a tenth gave nothing.
+- First scheduled run, 2026-12-02T20:13:43Z: exit 0, 10/10 answered, 0.5 s. Two lines went to him: CLEARED corroborated_anomaly peer_message_error (held since 11-29 on all four devices), and NEW corroborated_anomaly peer_send_failure on laptop and tetsu. That second one is a real reading (both devices' cores report peer sends failing) and is not investigated here.
+- The scheduled reader runs the live line's code, which is A516's. The suspicion score reaches it when this branch is merged to main and main is merged into the laptop's line.
+- The first push of this branch was REFUSED by the pre-push privacy scan (tools/opsec_scan.py): two lines of this entry named the two towers by their real device names. Nothing reached the remote. As in A505, the commits as first written are kept on a local branch that is not pushed (`a519-as-written-local`), and the branch was rebuilt with "tower F" and "tower G".
+- The second push was REFUSED by the pre-push Linux run: `test_a519_coord_suspicion.py` was on disk and in no runner, so CI would never have run SU1. A forgotten step, and the guard that exists for it (the orphan check, CO1) caught it at the place it is forgotten. SU1 is now listed in `covenant_one.py` beside XD1; CO1 16/16.
