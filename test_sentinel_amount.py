@@ -55,4 +55,6 @@ class AmountContract(unittest.TestCase):
 
 
 if __name__ == "__main__":
-    unittest.main()
+    result = unittest.main(exit=False).result
+    print(f"RESULTS: {int(result.wasSuccessful())}/1 suites passed")
+    raise SystemExit(0 if result.wasSuccessful() else 1)
