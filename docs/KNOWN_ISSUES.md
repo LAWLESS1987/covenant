@@ -21060,3 +21060,23 @@ Restored: 20/20.
 - The scheduled reader runs the live line's code, which is A516's. The suspicion score reaches it when this branch is merged to main and main is merged into the laptop's line.
 - The first push of this branch was REFUSED by the pre-push privacy scan (tools/opsec_scan.py): two lines of this entry named the two towers by their real device names. Nothing reached the remote. As in A505, the commits as first written are kept on a local branch that is not pushed (`a519-as-written-local`), and the branch was rebuilt with "tower F" and "tower G".
 - The second push was REFUSED by the pre-push Linux run: `test_a519_coord_suspicion.py` was on disk and in no runner, so CI would never have run SU1. A forgotten step, and the guard that exists for it (the orphan check, CO1) caught it at the place it is forgotten. SU1 is now listed in `covenant_one.py` beside XD1; CO1 16/16.
+
+### A520. [pause / CI on Windows] A standing pause reported its age as "-0.0 h", so G7.9 failed on GitHub's Windows runner twice on 2026-12-02 (PR #147's runs, and main's earlier) -- FIXED 2026-12-02, the age clamped at zero in the code, the test unchanged
+
+**What happened.** `covenant_pause.report()` printed the age as `time.time()` minus the pause file's mtime, in hours.
+A file's timestamp can land a moment after the clock reading that follows it (filesystem timestamp granularity, or a
+clock adjustment). A pause read straight after it was made then had a tiny negative age, printed "-0.0". G7.9 expects
+`for \d+\.\d h`, which is right: an age is never negative. On Windows CI this happened by chance. On 12-02 PR #147, a
+plan-only change, failed G7.9 on two of its Windows runs.
+
+**Fix.** The age is `max(0.0, ...)` before formatting. Nothing in G7 was moved.
+
+**Driven both ways.** `test_a520_pause_age.py` makes the race deterministic: it sets the pause file's mtime two seconds
+in the future.
+- Today's code: 1/3, printing "paused: nightly for -0.0 h".
+- With the fix: 3/3.
+- Its third check confirms that an ordinary two-hour-old pause still reads 2.0 h.
+- G7 itself: 26/26.
+
+**Not measured.** How often the race occurs on each runner. That is a property of the runner's filesystem; the fix
+makes the frequency irrelevant.
