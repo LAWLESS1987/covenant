@@ -64,3 +64,10 @@ class ConversationZipTests(unittest.TestCase):
             with self.subTest(member=member):
                 self.write(member)
                 self.assert_rejected()
+
+
+if __name__ == "__main__":
+    result = unittest.main(exit=False).result
+    passed = result.testsRun - len(result.errors) - len(result.failures)
+    print(f"Conversation ZIP: {passed}/{result.testsRun} passed")
+    raise SystemExit(0 if result.wasSuccessful() else 1)
