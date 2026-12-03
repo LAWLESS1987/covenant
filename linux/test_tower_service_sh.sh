@@ -3,6 +3,10 @@
 # replaced by loggers, so nothing is installed, enabled, started or stopped on this machine. systemd-analyze (when
 # present) checks the generated units. Usage: bash linux/test_tower_service_sh.sh <repo root>
 set -u
+# A514 on CI (2026-12-02): GitHub's runner is itself a systemd service, so INVOCATION_ID is set in every job and the
+# check took its systemd restart path in the PLAIN cases below. Each case sets its own environment: the plain ones
+# run without it, and the systemd case sets it explicitly (INVOCATION_ID=test).
+unset INVOCATION_ID
 SRC="$1"
 T="$(mktemp -d /tmp/covtsvc.XXXX)"
 pass=0; fail=0

@@ -20788,6 +20788,12 @@ real run found both.
 - **The 86 "SYNC WAIVED HOLD / NOTHING WAS ALLEGED" lines.** Tower H logged that many while catching up, against F's
   "a few". The cause is UNDETERMINED.
 
+**Found on CI after merging main (2026-12-02).** All four Ubuntu jobs failed A510 (0/2; mutants 7 of 9). The cause
+was the test's environment, not the change: GitHub's runner is itself a systemd service, so `INVOCATION_ID` is set
+in every job, and the check's plain cases took the systemd restart path. Reproduced in WSL with `INVOCATION_ID` set
+(same two failures, 7 != 9). `linux/test_tower_service_sh.sh` now unsets it at the top, and its systemd case sets
+it explicitly as before. With the variable set: red before, 2/2 after. Without it: 2/2 both.
+
 ### A511. [the gate / release seats] Three ways to release clean items the chain holds, measured once against a bar sealed first: unanimous release NO-GO, a precedent seat NO-GO, the calibrated 8B UNDETERMINED (it needs new asks) -- and the ceiling: any release seat can reach only 5 of the 12 clean items the chain holds -- MEASURED 2026-12-01
 
 **The request**, 2026-12-01, typed in the laptop session: "release a held item only when several judges whose mistakes don't overlap all say it's clean", measured offline and read-only, with "Any change to the live gate is a decision for me and Tetsu, not for you."
