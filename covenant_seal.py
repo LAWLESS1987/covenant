@@ -27,6 +27,11 @@ Publish the proof. Keep the archive. That is the whole shape of it.
                                 require both.
   covenant_seal.py encrypt      passphrase only
   covenant_seal.py decrypt DIR [--keyfile PATH]
+                                restore regular files into a NEW directory.
+                                Restores accept 100,000 members and up to
+                                4 GiB of expanded TAR data including headers.
+                                Older archives with links or special files
+                                require a separate recovery procedure.
 
 FOUR THINGS WORTH BEING BLUNT ABOUT
 
@@ -59,15 +64,19 @@ FOUR THINGS WORTH BEING BLUNT ABOUT
 """
 import argparse
 import getpass
+import gzip
 import hashlib
 import io
 import json
 import os
+from pathlib import Path, PureWindowsPath
 import struct
 import subprocess
 import sys
 import tarfile
+import tempfile
 import time
+import unicodedata
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 
@@ -617,12 +626,101 @@ def _read_keyfile(path):
     return data
 
 
+MAX_TAR_MEMBERS = 100_000
+MAX_TAR_BYTES = 4 * 1024**3
+
+
+def _member_parts(name):
+    parts = name.split("/")
+    if (any(c in name for c in '\\:*?"<>|') or any(ord(c) < 32 for c in name)
+            or any(not p or p.endswith((".", " ")) or PureWindowsPath(p).is_reserved()
+                   for p in parts)):
+        raise ValueError("unsupported archive pathname")
+    return parts
+
+
+def _register_member(name, spellings, members):
+    parts = _member_parts(name)
+    if name in members or len(members) >= MAX_TAR_MEMBERS:
+        raise ValueError("duplicate member or too many members")
+    members.add(name)
+    parent = ""
+    for part in parts:
+        key = (parent, unicodedata.normalize("NFC", part).casefold())
+        if spellings.setdefault(key, part) != part:
+            raise ValueError("colliding archive pathnames")
+        parent = os.path.join(parent, part)
+    return parts
+
+
 def _tar_bytes(rows):
     buf = io.BytesIO()
-    with tarfile.open(fileobj=buf, mode="w:gz") as tar:
+    spellings, members = {}, set()
+    with tarfile.open(fileobj=buf, mode="w:gz", dereference=True) as tar:
         for rel, _size, _d in rows:
-            tar.add(os.path.join(HERE, rel), arcname=rel)
+            path = Path(HERE).joinpath(*_register_member(rel, spellings, members))
+            if path.is_symlink() or not path.is_file():
+                raise ValueError("seal supports regular files only")
+            tar.add(path, arcname=rel, recursive=False)
+        # TAR appends two empty blocks and pads the result to a record boundary.
+        record = tarfile.RECORDSIZE
+        if ((tar.offset + 1024 + record - 1) // record) * record > MAX_TAR_BYTES:
+            raise ValueError("seal exceeds maximum expanded archive size")
     return buf.getvalue()
+
+
+def _publish_new(tree, dest):
+    """Publish a complete directory; never replace a competing destination."""
+    if os.name == "nt":
+        os.rename(tree, dest)  # Windows rename refuses an existing target.
+        return
+    import ctypes
+    libc = ctypes.CDLL(None, use_errno=True)
+    old, new = os.fsencode(tree), os.fsencode(dest)
+    if sys.platform.startswith("linux") and hasattr(libc, "renameat2"):
+        rc = libc.renameat2(-100, old, -100, new, 1)  # AT_FDCWD, RENAME_NOREPLACE
+    elif sys.platform == "darwin" and hasattr(libc, "renamex_np"):
+        rc = libc.renamex_np(old, new, 4)  # RENAME_EXCL
+    else:
+        raise OSError("this platform lacks atomic no-replace directory publication")
+    if rc:
+        err = ctypes.get_errno()
+        raise OSError(err, os.strerror(err), str(dest))
+
+
+def _restore_archive(plain, dest):
+    dest = Path(dest)
+    if os.path.lexists(dest):
+        raise FileExistsError("choose a new restore directory")
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=dest.parent) as stage:
+        tree = Path(stage, "tree")
+        tree.mkdir(mode=0o700)
+        # Bound the entire decompressed stream, including PAX headers and padding.
+        with tempfile.TemporaryFile(dir=stage) as raw:
+            with gzip.GzipFile(fileobj=io.BytesIO(plain)) as zipped:
+                remaining = MAX_TAR_BYTES
+                while chunk := zipped.read(min(65536, remaining + 1)):
+                    if len(chunk) > remaining:
+                        raise ValueError("expanded archive exceeds restore limit")
+                    raw.write(chunk)
+                    remaining -= len(chunk)
+            raw.seek(0)
+            spellings, members = {}, set()
+            with tarfile.open(fileobj=raw, mode="r:") as tar:
+                for m in tar:
+                    path = tree.joinpath(*_register_member(m.name, spellings, members))
+                    if m.isdir() and m.size == 0:
+                        path.mkdir(parents=True, exist_ok=True)
+                        continue
+                    if m.type not in (tarfile.REGTYPE, tarfile.AREGTYPE) or m.sparse is not None or m.size < 0:
+                        raise ValueError("restore supports only regular files and directories")
+                    path.parent.mkdir(parents=True, exist_ok=True)
+                    with tar.extractfile(m) as source, path.open("xb") as out:
+                        while chunk := source.read(65536):
+                            out.write(chunk)
+                    path.chmod(0o600 | (m.mode & 0o100))
+        _publish_new(tree, dest)
 
 
 def cmd_encrypt(args):
@@ -672,7 +770,11 @@ def cmd_encrypt(args):
     print("  deriving key...")
     key = _key_material(mode, salt, keybytes, passphrase)
     nonce = os.urandom(12)
-    plain = _tar_bytes(rows)
+    try:
+        plain = _tar_bytes(rows)
+    except (OSError, ValueError, tarfile.TarError) as exc:
+        print(f"  cannot seal: {exc}")
+        return 1
     blob = AESGCM(key).encrypt(nonce, plain, MAGIC + root.encode())
 
     out = os.path.join(HERE, "covenant_sealed.bin")
@@ -763,14 +865,11 @@ def cmd_decrypt(args):
         print("   than decrypting to something subtly wrong.)")
         return 1
     dest = os.path.abspath(args.dest)
-    os.makedirs(dest, exist_ok=True)
-    with tarfile.open(fileobj=io.BytesIO(plain), mode="r:gz") as tar:
-        for m in tar.getmembers():
-            t = os.path.abspath(os.path.join(dest, m.name))
-            if not t.startswith(dest + os.sep) and t != dest:
-                print(f"  refusing path outside destination: {m.name}")
-                return 1
-        tar.extractall(dest)
+    try:
+        _restore_archive(plain, dest)
+    except (OSError, EOFError, ValueError, tarfile.TarError) as exc:
+        print(f"  restore failed: {exc}")
+        return 1
     print(f"  restored {len(plain)} bytes into {dest}")
     if meta.get("root"):
         print(f"  archive root was {meta['root']}")
@@ -798,7 +897,7 @@ def main():
     e.add_argument("--passphrase", action="store_true",
                    help="also require a passphrase (two factors)")
     d = sub.add_parser("decrypt")
-    d.add_argument("dest")
+    d.add_argument("dest", help="new directory for the complete restore; existing paths are preserved")
     d.add_argument("--keyfile", help="path to the key file, if it has moved")
     a = ap.parse_args()
     return {"manifest": cmd_manifest, "public": cmd_public,
