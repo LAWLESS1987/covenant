@@ -3,6 +3,10 @@ flask>=2.3,<4
 cryptography>=41.0,<51
 requests>=2.31,<3
 
+# Minimum patched transport and Windows path-handling releases for requests and Flask.
+urllib3>=2.8.0
+Werkzeug>=3.1.9
+
 # W1 (v8.29) -- production WSGI server. The node used to serve Flask through
 # werkzeug's DEVELOPMENT server (one unbounded thread per connection, no queue,
 # no idle timeout) on the one port an operator is told to expose. waitress is
