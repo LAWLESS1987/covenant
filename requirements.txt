@@ -5,7 +5,8 @@ requests>=2.31,<3
 
 # Minimum patched transport and Windows path-handling releases for requests and Flask.
 urllib3>=2.8.0
-Werkzeug>=3.1.9
+werkzeug>=3.1.9
+certifi>=2026.10.18
 
 # W1 (v8.29) -- production WSGI server. The node used to serve Flask through
 # werkzeug's DEVELOPMENT server (one unbounded thread per connection, no queue,
