@@ -55,7 +55,7 @@ export async function gateTrade(order, { sealUrl = SEAL_URL, fetchImpl = globalT
   if (!order || typeof order !== "object") return refusal("no order");
   const { venue, symbol, side, amountUsd } = order;
   if (!venue || !symbol || (side !== "buy" && side !== "sell")) return refusal("order is missing venue, symbol or side");
-  if (!finitePositive(amountUsd)) return refusal("amountUsd must be a finite positive number");
+  if (!Number.isFinite(amountUsd) || amountUsd <= 0) return refusal("amountUsd must be a finite positive number");
   if (typeof fetchImpl !== "function") return refusal("no fetch available; nothing can be sealed, so nothing is allowed");
 
   const controller = typeof AbortController === "function" ? new AbortController() : null;
@@ -65,7 +65,7 @@ export async function gateTrade(order, { sealUrl = SEAL_URL, fetchImpl = globalT
     response = await fetchImpl(sealUrl, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ venue, symbol, side, amountUsd: Number(amountUsd), note: String(order.note || "").slice(0, 500) }),
+      body: JSON.stringify({ venue, symbol, side, amountUsd, note: String(order.note || "").slice(0, 500) }),
       signal: controller ? controller.signal : undefined,
     });
   } catch (err) {

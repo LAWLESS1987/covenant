@@ -596,6 +596,7 @@ SUITES = [
     ("test_purge_tool.py",                60,  "SECURITY"),
     ("test_gate_proxy.py",                90,  "SECURITY"),
     ("test_sentinel_gate.py",             60,  "SECURITY"),
+    ("test_sentinel_amount.py",           60,  "SECURITY"),
     # BOTH OF THESE WERE ORPHANS UNTIL 2026-09-10 -- on disk, in no runner and
     # on no off-record -- because I wrote them and did not register them. The
     # full sweep never ran either one, and covenant_one said so in the only way
@@ -792,6 +793,7 @@ SUITES = [
     ("test_a274_win_job_sandbox.py",     300,  "SECURITY"),
     ("test_d3_daily_guards.py",          180,  "DAILY + GUARDS"),
     ("test_backtest_guardrails.py",      180,  "DAILY + GUARDS"),
+    ("test_paper_bot_report.py",          60,  "DAILY + GUARDS"),
     ("test_3node_config.py",             120,  "DEPLOYMENT"),
     # A259 (2026-10-05), registered in the change that created it: the dashboard never writes
     # an address of his into a tracked file. Synthetic values only; runs anywhere.

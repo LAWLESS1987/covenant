@@ -3,9 +3,8 @@
 paper_bot.py -- a Cryptohopper-style automated trading bot, but PAPER ONLY.
 
 It runs a strategy over price data, "executes" trades on a simulated feed with
-realistic fees and slippage, prints a live activity log like a real bot would,
-and -- unlike a marketplace bot -- ends with an HONEST verdict on whether the
-strategy actually has an edge or is just fitting noise.
+modeled fees and slippage, prints a paper activity log, and reports the net
+result and realized drawdown of its own closed positions.
 
 NO exchange, NO API keys, NO real money, NO wallet. Nothing here can move a
 real cent. It exists so you can see how a bot behaves and learn to tell a real
@@ -25,8 +24,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "quant"))
 sys.path.insert(0, HERE)
 from covenant_backtest import (
-    Bar, Backtester, CostModel, deflated_sharpe, walk_forward, evaluate,
-    EdgeMonitor, PaperTrader, load_csv,
+    Bar, CostModel, EdgeMonitor, PaperTrader, PointInTimeView, load_csv,
 )
 
 
@@ -128,18 +126,22 @@ def main():
     trader = PaperTrader(cost=cost, capital=args.capital,
                          monitor=EdgeMonitor(expected_mean=0.0, expected_sd=0.02,
                                              window=30, max_consecutive_losses=15))
-    from covenant_backtest import PointInTimeView
     pos, entry_px, open_idx = 0, 0.0, None
-    trades = 0
+    gross = fees = max_drawdown = 0.0
+    peak = trader.equity
     for i in range(warmup, len(bars) - 1):
         view = PointInTimeView(bars, i)
         want = strat(view, pos)
         fill = bars[i + 1].open
         if want != pos:
             if pos != 0 and open_idx is not None:
-                idx = trader.seal(ts=bars[open_idx].ts, target=pos, ref_px=entry_px)
-                rec = trader.settle(idx, exit_px=fill)
-                trades += 1
+                rec = trader.settle(open_idx, exit_px=fill)
+                quantity = trader.capital / cost.fill_price(entry_px, pos)
+                gross += pos * (fill - entry_px) * quantity
+                fees += 2 * cost.fee(trader.capital)
+                peak = max(peak, trader.equity)
+                max_drawdown = max(max_drawdown, (peak - trader.equity) / peak)
+                open_idx = None
                 side = "LONG" if pos > 0 else "SHORT"
                 mon = rec.get("monitor", {})
                 tag = "  <<< EDGE DECAY, bot would STOP" if mon.get("killed") else ""
@@ -150,28 +152,20 @@ def main():
                     break
             pos = want
             if pos != 0:
-                entry_px, open_idx = fill, i + 1
+                entry_px = fill
+                open_idx = trader.seal(ts=bars[i + 1].ts, target=pos, ref_px=entry_px)
                 print(f"  bar {i:>4}  open  {'LONG' if pos>0 else 'SHORT':<5} @ {fill:8.2f}")
 
-    # -- backtest the same strategy for the honest guardrail verdict --
-    res = Backtester(cost=cost, capital=args.capital).run(
-        bars, strat, warmup=warmup, strategies_tried=1)
-    d = deflated_sharpe(res)
-
+    net = trader.equity - trader.capital
     print("-" * 66)
-    print(f"paper result: {trades} closed trades, equity ${trader.equity:,.2f} "
-          f"({(trader.equity/args.capital-1):+.2%})")
-    print(f"fees paid (backtest of same): ${res.total_fees():,.2f} "
-          f"({res.total_fees()/args.capital:.1%} of capital)")
-    print(f"raw Sharpe {res.sharpe():.2f}  ->  DEFLATED Sharpe {d['deflated_sharpe']:.3f}")
-    print("-" * 66)
-    if d["deflated_sharpe"] >= 0.95:
-        print("VERDICT: this looks like a REAL edge (survives the deflated-Sharpe test).")
-        print("         Still: paper-trade it live for weeks before risking a cent.")
-    else:
-        print("VERDICT: NOT distinguishable from luck. This is what a 'winning' bot")
-        print("         usually is -- a curve fit to noise. On real money, the fees")
-        print("         above are the only guaranteed part.")
+    print(f"Closed trades: {len(trader.settled)}  |  open positions excluded: {int(open_idx is not None)}")
+    print(f"Gross P&L at reference prices: ${gross:+,.2f}")
+    print(f"Modeled fees: ${fees:,.2f}  |  modeled spread and slippage: ${gross - fees - net:,.2f}")
+    print(f"Net paper P&L: ${net:+,.2f} ({net / trader.capital:+.2%})  |  realized equity: ${trader.equity:,.2f}")
+    print(f"Maximum drawdown at trade closes: {max_drawdown:.2%}")
+    if net < 0:
+        print("The closed trades lost money after modeled costs.")
+    print("Evidence for project funding: insufficient. This replay contains no observed executions.")
     print("=" * 66)
 
 
