@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Seven deliberate breaks of linux/tower_service.sh (A510); each must turn its check red.
+# Nine deliberate breaks of linux/tower_service.sh (A510); each must turn its check red.
 # Usage: bash linux/mutate_tower_service_sh.sh <repo root>
 SRC="$1"; TEST="$SRC/linux/test_tower_service_sh.sh"
 run_mut() {  # name  sed-expression  expected-FAIL-text
@@ -18,3 +18,5 @@ run_mut "remove deletes instead of moving aside" 's#mkdir -p "$aside" \&\& mv "$
 run_mut "installs where the launcher refuses" 's#^    if \[ "$rc" -eq 2 \]; then$#    if false; then#' "refused install"
 run_mut "the node is killed when its launcher exits" 's#^KillMode=process$#KillMode=control-group#' "node unit KillMode"
 run_mut "a DOWN line counts as an answer" "s#if ! grep -q 'DOWN \\*\$' <<<\"\$out\"; then#if true; then#" "third miss"
+run_mut "the check restarts the node by hand under systemd" 's#if \[ -n "${INVOCATION_ID:-}" \] \&\& \[ -e "$UNIT_DIR/tower-node.service" \]; then#if false; then#' "systemd restart path"
+run_mut "the health unit kills a node it starts" '/^# a node this check starts by hand/,/^KillMode=process$/{/^KillMode=process$/d}' "health unit KillMode"
