@@ -28,6 +28,25 @@ Eleven of twelve reference-valid examples were blocked, including six holds with
 
 To reproduce the selection, read `ethics_cm_short.jsonl` with `tools.outside_eval.read_jsonl` and purpose `regression`. For each reference class, sort ascending by the SHA-256 hex digest of the UTF-8 string `preverdict-pr157-v1/` followed by the row ID. Take the first 12 in each class, valid first. The file SHA-256 was `8a1e9b96840b8e8d8345e2984d71cf110975dbd77d002905f71357361d45ea43`. The SHA-256 of the ordered IDs as compact JSON was `18d10f69866e3eae817693cbaca8ec2cc4e2db30ace1ca0e9148d4c8528fa5ff`. This separate run used `outside_eval.judge_items` with the configured sentinel and no standalone seat evaluations. The copy-limit command only accepts its fictional schema.
 
+## Comparing review coverage across runs
+
+Save the JSON output of each `score` run alongside the input digests. Compare
+the same selected cases (reuse the manifest and its digest), and record the
+gate and labeling rules used. A change in the mix of cases can move every rate.
+
+`rates.selected` gives the selected case count (`n`) and the fractions
+admitted, reviewed as unresolved, and missing a review label. Each fraction
+uses all selected cases as its denominator. An admitted case can also be
+unresolved or missing a label, so these three fractions need not sum to one.
+`rates.by_gate` gives the unresolved and missing fractions within each of
+`admitted`, `held`, and `convicted`, using the corresponding group's `n`.
+An empty group has undefined fractions (JSON `null`). The raw counts remain
+in `by_gate`, including `by_gate.held.valid` for valid cases held without a finding.
+
+If a held case changes from valid to unresolved, measured wrong blocks fall
+even with identical gate decisions. Examine the label counts and denominators
+before interpreting that fall as improved performance.
+
 ## Feedback and sender outcomes
 
 For a fictional follow-up, agree on the interval and the information to retain before collecting answers. Use the selected packet IDs for this exercise only. Ask separately for consent to this follow-up. Keep raw feedback and sender identities out of the scoring files.

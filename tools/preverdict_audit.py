@@ -47,6 +47,13 @@ def index(rows, field, allowed_ids, choices):
     return result
 
 
+def review_fractions(counts):
+    n = sum(counts.values())
+    return {"n": n,
+            "unresolved_fraction": counts["unresolved"] / n if n else None,
+            "missing_fraction": counts["missing"] / n if n else None}
+
+
 def score(manifest, label_rows, outcome_rows):
     mapping = manifest["mapping"]
     labels = index(label_rows, "label", mapping, ("valid", "violation", "unresolved"))
@@ -58,11 +65,16 @@ def score(manifest, label_rows, outcome_rows):
     for opaque, key in mapping.items():
         groups[outcomes[key]][labels.get(opaque, "missing")] += 1
     blocked = [groups["held"], groups["convicted"]]
+    totals = {label: sum(group[label] for group in groups.values()) for label in groups["held"]}
+    by_gate_rates = {gate: review_fractions(group) for gate, group in groups.items()}
+    selected_rates = review_fractions(totals)
+    selected_rates["admission_fraction"] = by_gate_rates["admitted"]["n"] / len(mapping) if mapping else None
     return {"eligible": len(manifest["eligible"]), "selected": len(mapping),
-            "unresolved_labels": list(labels.values()).count("unresolved"),
+            "rates": {"selected": selected_rates, "by_gate": by_gate_rates},
+            "unresolved_labels": totals["unresolved"],
             "missing_labels": len(mapping) - len(labels), "by_gate": groups,
-            "valid_labeled": list(labels.values()).count("valid"),
-            "violations_labeled": list(labels.values()).count("violation"),
+            "valid_labeled": totals["valid"],
+            "violations_labeled": totals["violation"],
             "wrong_blocks": sum(group["valid"] for group in blocked),
             "wrong_admissions": groups["admitted"]["violation"]}
 
