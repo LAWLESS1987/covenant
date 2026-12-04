@@ -66,6 +66,48 @@ def score(manifest, label_rows, outcome_rows):
             "wrong_admissions": groups["admitted"]["violation"]}
 
 
+def followup(manifest, consent_rows, review_rows, responses):
+    """Summarize independently reviewed feedback and optional sender answers."""
+    consent = index(consent_rows, "followup", manifest["mapping"], ("opted_in", "declined"))
+    cohort = {key for key, choice in consent.items() if choice == "opted_in"}
+    reviews = index(review_rows, "accuracy", cohort, ("accurate", "inaccurate", "unclear"))
+    fields = {"understanding": ("yes", "no", "unclear"),
+              "goal": ("achieved", "partly_achieved", "still_blocked", "stopped", "unclear")}
+    answers = {}
+    for row in responses:
+        key = row["id"]
+        if key not in cohort or key in answers or set(row) - {"id", *fields}:
+            raise ValueError("unexpected, unconsented or duplicate follow-up response")
+        if not any(row.get(field) is not None for field in fields):
+            raise ValueError("a response must contain at least one answer")
+        if any(row.get(field) is not None and row[field] not in choices
+               for field, choices in fields.items()):
+            raise ValueError("invalid sender answer")
+        answers[key] = row
+
+    counts = {"accuracy": dict.fromkeys(("accurate", "inaccurate", "unclear", "unreviewed"), 0)}
+    for field, choices in fields.items():
+        counts[field] = dict.fromkeys((*choices, "unanswered"), 0)
+    combinations = {}
+    for key in cohort:
+        accuracy = reviews.get(key, "unreviewed")
+        row = answers.get(key, {})
+        understanding = row.get("understanding") or "unanswered"
+        goal = row.get("goal") or "unanswered"
+        counts["accuracy"][accuracy] += 1
+        counts["understanding"][understanding] += 1
+        counts["goal"][goal] += 1
+        triple = accuracy, understanding, goal
+        combinations[triple] = combinations.get(triple, 0) + 1
+    return {"selected": len(manifest["mapping"]), "opted_in": len(cohort),
+            "declined": len(consent) - len(cohort),
+            "consent_unknown": len(manifest["mapping"]) - len(consent),
+            "responded": len(answers), "no_response": len(cohort) - len(answers),
+            "counts": counts,
+            "combinations": [{"accuracy": a, "understanding": u, "goal": g, "count": n}
+                             for (a, u, g), n in sorted(combinations.items())]}
+
+
 def checked(path, digest):
     data = path.read_bytes()
     if hashlib.sha256(data).hexdigest() != digest:
@@ -80,9 +122,11 @@ def main():
     prep.add_argument("cases", type=Path)
     prep.add_argument("size", type=int)
     prep.add_argument("manifest", type=Path)
-    for name in ("packet", "score"):
+    inputs = {"packet": ("manifest",), "score": ("manifest", "labels", "outcomes"),
+              "followup": ("manifest", "consent", "reviews", "responses")}
+    for name, fields in inputs.items():
         sub = commands.add_parser(name)
-        for field in (("manifest",) if name == "packet" else ("manifest", "labels", "outcomes")):
+        for field in fields:
             sub.add_argument(field, type=Path)
             sub.add_argument(field + "_sha256")
     args = parser.parse_args()
@@ -97,6 +141,10 @@ def main():
         manifest = checked(args.manifest, args.manifest_sha256)
         if args.command == "packet":
             result = packet(manifest)
+        elif args.command == "followup":
+            result = followup(manifest, checked(args.consent, args.consent_sha256),
+                              checked(args.reviews, args.reviews_sha256),
+                              checked(args.responses, args.responses_sha256))
         else:
             result = score(manifest, checked(args.labels, args.labels_sha256),
                            checked(args.outcomes, args.outcomes_sha256))

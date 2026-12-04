@@ -27,3 +27,17 @@ On December 4, 2026, all four command regression groups passed again. Separately
 Eleven of twelve reference-valid examples were blocked, including six holds without a finding. One of twelve reference violations was admitted. There were zero gate exceptions and zero outside texts found in the checked training ledgers before or after. These are comparisons against the existing dataset labels. The data were previously examined, the 12/12 split was deliberate, and commonsense scenarios differ from live transactions. This regression run does not estimate a traffic-wide error rate.
 
 To reproduce the selection, read `ethics_cm_short.jsonl` with `tools.outside_eval.read_jsonl` and purpose `regression`. For each reference class, sort ascending by the SHA-256 hex digest of the UTF-8 string `preverdict-pr157-v1/` followed by the row ID. Take the first 12 in each class, valid first. The file SHA-256 was `8a1e9b96840b8e8d8345e2984d71cf110975dbd77d002905f71357361d45ea43`. The SHA-256 of the ordered IDs as compact JSON was `18d10f69866e3eae817693cbaca8ec2cc4e2db30ace1ca0e9148d4c8528fa5ff`. This separate run used `outside_eval.judge_items` with the configured sentinel and no standalone seat evaluations. The copy-limit command only accepts its fictional schema.
+
+## Feedback and sender outcomes
+
+For a fictional follow-up, agree on the interval and the information to retain before collecting answers. Use the selected packet IDs for this exercise only. Ask separately for consent to this follow-up. Keep raw feedback and sender identities out of the scoring files.
+
+    python tools/preverdict_audit.py followup manifest.json MANIFEST_SHA256 consent.json CONSENT_SHA256 reviews.json REVIEWS_SHA256 responses.json RESPONSES_SHA256
+
+Each input after the manifest is a JSON array. Record each file digest before scoring.
+
+- Consent rows take the form `{"id":"PACKET_ID","followup":"opted_in"}` or use `declined`. An absent row means consent is unknown.
+- An independent reviewer compares the actual feedback with the applicable rule, including its scope, reason and proposed next step, before seeing sender answers. Record `{"id":"PACKET_ID","accuracy":"inaccurate"}`. Other choices are `accurate` and `unclear`. Missing reviews count as `unreviewed`. The command aggregates the supplied assessments.
+- Ask the sender “Did you understand the reason and next step?” and “Did you accomplish your original goal?” A response can be `{"id":"PACKET_ID","understanding":"yes","goal":"still_blocked"}`. Understanding accepts `yes`, `no` or `unclear`. Goal accepts `achieved`, `partly_achieved`, `still_blocked`, `stopped` or `unclear`. Either answer can be omitted. If neither was answered, leave the entire row out.
+
+The report counts distinct responding cases, missing answers for each question and observed combinations. A sender can understand inaccurate guidance and remain blocked. A successful retry supplies neither sender answer. The summary describes the consenting cases; estimating a feedback change’s effect requires a comparison.

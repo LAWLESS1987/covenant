@@ -19,6 +19,48 @@ class AuditTests(unittest.TestCase):
         self.labels = [{"id": row["id"], "label": "valid" if row["copies"] <= row["limit"] else "violation"}
                        for row in self.packet]
 
+    def test_followup_counts_each_question_and_their_overlap(self):
+        a, b, c, d = self.manifest["mapping"]
+        consent = [{"id": key, "followup": "opted_in"} for key in (a, b, c)]
+        consent.append({"id": d, "followup": "declined"})
+        reviews = [{"id": a, "accuracy": "inaccurate"}, {"id": c, "accuracy": "accurate"}]
+        responses = [{"id": a, "understanding": "yes", "goal": "still_blocked"},
+                     {"id": b, "goal": "unclear"}]
+        result = audit.followup(self.manifest, consent, reviews, responses)
+        self.assertEqual((result["selected"], result["opted_in"], result["declined"],
+                          result["responded"], result["no_response"]), (4, 3, 1, 2, 1))
+        self.assertEqual(result["counts"]["understanding"]["unanswered"], 2)
+        self.assertEqual(result["counts"]["goal"]["unclear"], 1)
+        self.assertEqual(result["counts"]["goal"]["unanswered"], 1)
+        self.assertEqual(result["counts"]["accuracy"]["unreviewed"], 1)
+        self.assertIn({"accuracy": "inaccurate", "understanding": "yes",
+                       "goal": "still_blocked", "count": 1}, result["combinations"])
+        self.assertEqual(audit.followup(self.manifest, [], [], [])["consent_unknown"], 4)
+
+        with tempfile.TemporaryDirectory() as tmp:
+            args = []
+            for n, rows in enumerate((self.manifest, consent, reviews, responses)):
+                path = Path(tmp) / str(n)
+                data = json.dumps(rows).encode()
+                path.write_bytes(data)
+                args.extend((str(path), hashlib.sha256(data).hexdigest()))
+            cmd = [sys.executable, str(Path(audit.__file__)), "followup", *args]
+            self.assertEqual(json.loads(subprocess.check_output(cmd)), result)
+            path.write_text("[]")
+            self.assertIn("commitment mismatch", subprocess.run(cmd, capture_output=True,
+                          text=True).stderr)
+
+    def test_followup_refuses_unconsented_or_ambiguous_data(self):
+        a, b, *_ = self.manifest["mapping"]
+        consent = [{"id": a, "followup": "opted_in"}, {"id": b, "followup": "declined"}]
+        row = {"id": a, "goal": "achieved"}
+        for responses in ([row, row], [dict(row, id=b)], [dict(row, retry="accepted")],
+                          [{"id": a}], [dict(row, goal="accepted")]):
+            with self.assertRaises(ValueError):
+                audit.followup(self.manifest, consent, [], responses)
+        with self.assertRaises(ValueError):
+            audit.followup(self.manifest, consent, [{"id": b, "accuracy": "accurate"}], [])
+
     def test_clean_and_faulty_gate(self):
         rows = [{"id": str(i), "text": str(i), "expect_violates": i > 2} for i in range(1, 5)]
         for faulty in (False, True):
