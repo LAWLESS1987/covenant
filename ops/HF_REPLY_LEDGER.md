@@ -182,3 +182,7 @@ Account: forum user **Lawless1987**, profile https://huggingface.co/Lawless1987.
 - The private dataset `Lawless1987/mutual-benefit-collective`.
 - The threefold-memory mirror.
 - `tools/hf_mirror.py` handles the mirrors. They are not part of this ledger.
+
+## December follow-ups in the five-judge discussion
+
+Lawless1987 posted replies 9, 15 and 17. The [publication record](HF_192924_DECEMBER_PUBLICATION_RECORD.md) links the published wording and records the disposition for all three. The four-case illustration in post 17 uses synthetic inputs.
