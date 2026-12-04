@@ -21161,3 +21161,23 @@ Restored: 20/20.
 - Driven both ways: `test_hold2.py` (kept beside the wrapper), 7 sequences including today's real start/clear/start/clear shape: 7/7. Three breaks (a hold of 1; every end told; a held finding told every run): 4/7, 4/7 and 5/7, all caught. The old wrapper has no decision function to run them against.
 - Live, first run on it (01:03Z): a new finding (corroborated_anomaly, peer_message_error) counted as held for 1 run, and nothing was sent.
 - Not done: why peer sends fail on the laptop and tetsu is still not investigated. A finding that flaps at a period longer than 20 minutes still reaches him on every start that lasts two runs.
+
+### A520. [pause / CI on Windows] A standing pause reported its age as "-0.0 h", so G7.9 failed on GitHub's Windows runner twice on 2026-12-02 (PR #147's runs, and main's earlier) -- FIXED 2026-12-02, the age clamped at zero in the code, the test unchanged
+
+**What happened.** `covenant_pause.report()` printed the age as `time.time()` minus the pause file's mtime, in hours.
+A file's timestamp can land a moment after the clock reading that follows it (filesystem timestamp granularity, or a
+clock adjustment). A pause read straight after it was made then had a tiny negative age, printed "-0.0". G7.9 expects
+`for \d+\.\d h`, which is right: an age is never negative. On Windows CI this happened by chance. On 12-02 PR #147, a
+plan-only change, failed G7.9 on two of its Windows runs.
+
+**Fix.** The age is `max(0.0, ...)` before formatting. Nothing in G7 was moved.
+
+**Driven both ways.** `test_a520_pause_age.py` makes the race deterministic: it sets the pause file's mtime two seconds
+in the future.
+- Today's code: 1/3, printing "paused: nightly for -0.0 h".
+- With the fix: 3/3.
+- Its third check confirms that an ordinary two-hour-old pause still reads 2.0 h.
+- G7 itself: 26/26.
+
+**Not measured.** How often the race occurs on each runner. That is a property of the runner's filesystem; the fix
+makes the frequency irrelevant.
