@@ -20750,6 +20750,55 @@ After the refused push the three tables held 0 rows. So the code published befor
 
 **Found on the way (R4, read only, nothing changed).** The 2026-12-01 mesh walk from node A had one non-loopback address that did not answer on its API port: the phone. Over USB its node was running (NodeService foreground) and its own loopback `/health` answered at height 182, the same as A, B, C, D, F and G. Its API is not served to the network; the peer lists carry its P2P port. So seven nodes were up, not six, and nothing needed restoring. The walk's other silent endpoints were its own guesses at loopback tunnel ports.
 
+### A512. [the model keeper / thread count] llama-server's thread count assumed two threads per core, so a CPU without SMT got half its cores -- FIXED IN SOURCE 2026-12-01, guard MK1.T2/T3
+
+**His words, 2026-12-01:** "Do this task here: “Fix model thread count on non-SMT CPUs”". The finding is tower SI's.
+SI is the newest tower, and its session reported it while being brought on board.
+
+**Found.** `server_threads()` returned `max(2, logical // 2 - 1)`, which is A360's rule (2026-10-17). It was measured
+on a Ryzen 5 5625U with 6 cores and 12 threads, and its docstring said it "assumes two threads per core, as SMT CPUs
+have". Tower SI has an Intel i5-7500: 4 cores, 1 thread each. The rule gave it 2 threads.
+- **What SI's session measured.** llama-bench, 3B Q4_K_M: reading 26.8 tok/s at 2 threads against 49.1 at 4;
+  generating 9.1 against 10.7.
+- **Why it hurts.** 26.8 is under the keeper's 40 tok/s reading floor.
+- **Why it hadn't bitten.** The keeper is Windows-only today, and SI's own model service pins 4 threads.
+
+**Looked back first (rule 10).** The only record of the rule is A360. No entry covers a non-SMT machine.
+
+**Fixed.**
+- `server_threads()` counts physical cores and gives one fewer, never fewer than 2.
+- `_physical_cores()` reads the count once per process:
+  - on Linux, from the distinct (physical id, core id) pairs in `/proc/cpuinfo` (`_cores_from_cpuinfo`);
+  - on Windows, from `Win32_Processor.NumberOfCores`;
+  - otherwise None.
+- When the OS does not say, or a caller passes `logical` alone, the old rule stands, so A360's MK1.T is unchanged.
+- `COVENANT_MODEL_THREADS` still wins.
+- This PC: physical 6, 5 threads, as before.
+
+**Guard, driven both ways.** `test_mk1_model_keeper.py`:
+- **MK1.T2.** cpuinfo for 6 cores x 2 threads gives 6; 4 cores x 1 gives 4; a file with no core ids gives None.
+- **MK1.T3.** SI's 4 cores give 3, the Ryzen's 6 give 5, 2 gives 2, unknown gives the old rule, and the override
+  still wins.
+- **On origin/main's `covenant_model.py`:** 44 passed, 2 failed. T3 read (5, 5, 5, 5, 7): every machine got this PC's
+  count.
+- **With the fix:** 46 passed, 0 failed.
+- **Real format.** WSL Ubuntu's real `/proc/cpuinfo` on this PC (12 logical) reads as 6 physical.
+
+**Not measured.**
+- 3 threads on SI. The rule gives physical - 1 = 3. SI measured 2 and 4, not 3. A360's "leave one core" was measured
+  on an SMT CPU.
+- Whether 3 or 4 is better on a 4-core non-SMT tower that also runs a node is UNDETERMINED until SI runs llama-bench
+  at 3.
+- The Windows branch ran here (6). The Linux branch has run only on WSL's cpuinfo, not on a tower.
+
+**Found on Windows CI (2026-12-02).** A269 crashed with "'_P' object does not support the context manager
+protocol". On Windows, A512 counted cores by running PowerShell inside `start()`. A269 stands in for
+`subprocess.Popen` to catch the server launch, so the probe hit the stand-in, and the stand-in recorded PowerShell
+as the launch. Reproduced on the laptop: A269 crashed, then read 1/4 once the error was only swallowed. Swallowing
+it hid the coupling, so the probe now calls the Windows API (`GetLogicalProcessorInformation`) with no process
+at all. It reads 6 cores here, as PowerShell does (12 logical). A269 4/4 (main 4/4), MK1 passed. Linux still
+reads /proc/cpuinfo.
+
 ### A514. [linux / the towers, A510 on a real tower] The health check's restart died with the check, and the README ran a script that has no executable bit -- FIXED IN SOURCE 2026-12-01, tested both ways, nine mutants CAUGHT
 
 **His words, 2026-12-01:** "Get SI, also known as tower H or node H, hooked up to the tail scale and the head scale",
