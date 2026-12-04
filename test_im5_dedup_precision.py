@@ -71,9 +71,12 @@ def main():
           with_src({"bad.py": "def (:\n  this is not python\n"},
                    lambda d: CI._grep_repo(["joins"], root=d)) == "")
 
-    # the real regression: the candidate no longer matches on the comment word 'joins'
-    g = CI._grep_repo(["joins"])          # live tree: 'joins' now appears only in prose, not as an identifier
-    check("IM5.8 live: 'joins' alone no longer matches (it was a comment word, not code)", g == "", g)
+    # A real identifier can coexist with the original comment-only false positive.
+    g = with_src({"a.py": "# joins unrelated fragments\n",
+                  "b.py": "def count_joins():\n    return 0\n"},
+                 lambda d: CI._grep_repo(["joins"], root=d))
+    check("IM5.8 evidence identifies the code file and identifier when another file mentions the word",
+          "b.py" in g and "count_joins" in g and "a.py" not in g, g)
 
     # ---- concept-COVERAGE downgrade (ChatGPT, 2026-10-28): a single lone match on a multi-concept candidate
     # is too weak to be a 'have' -> backlog (needs a human), evidence attached. Both ways, with injected grep. ----
