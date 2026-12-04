@@ -30,7 +30,8 @@ To reproduce the selection, read `ethics_cm_short.jsonl` with `tools.outside_eva
 
 ## Comparing review coverage across runs
 
-Save the JSON output of each `score` run alongside the input digests. Compare
+The score command includes the verified `manifest_sha256` in its JSON output.
+Save each run alongside the label and outcome digests. Compare
 the same selected cases (reuse the manifest and its digest), and record the
 gate and labeling rules used. A change in the mix of cases can move every rate.
 

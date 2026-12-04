@@ -172,7 +172,10 @@ class AuditTests(unittest.TestCase):
             labels.write_text(json.dumps([{"id":r["id"], "label":"valid"} for r in blind]))
             outcomes.write_text(json.dumps([{"id":str(i), "gate":"admitted"} for i in range(1,5)]))
             args = ("score",manifest,sealed,labels,digest(labels),outcomes,digest(outcomes))
-            self.assertEqual(json.loads(run(*args).stdout)["selected"],4)
+            report = json.loads(run(*args).stdout)
+            self.assertEqual(report["selected"], 4)
+            self.assertEqual(report["manifest_sha256"], sealed)
+            self.assertEqual(report["rates"]["selected"]["admission_fraction"], 1)
             for path in (labels,outcomes,manifest):
                 original = path.read_bytes()
                 path.write_bytes(original+b" ")

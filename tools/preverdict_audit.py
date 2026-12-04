@@ -161,6 +161,7 @@ def main():
         else:
             result = score(manifest, checked(args.labels, args.labels_sha256),
                            checked(args.outcomes, args.outcomes_sha256))
+            result["manifest_sha256"] = args.manifest_sha256
         print(json.dumps(result, indent=2))
     except (ValueError, OSError, TypeError, KeyError) as exc:
         parser.exit(1, str(exc) + "\n")
