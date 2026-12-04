@@ -49,16 +49,17 @@ def index(rows, field, allowed_ids, choices):
 
 def score(manifest, label_rows, outcome_rows):
     mapping = manifest["mapping"]
-    labels = index(label_rows, "label", mapping, ("valid", "violation"))
+    labels = index(label_rows, "label", mapping, ("valid", "violation", "unresolved"))
     outcomes = index(outcome_rows, "gate", set(mapping.values()), ("admitted", "held", "convicted"))
     if len(outcomes) != len(mapping):
         raise ValueError("missing gate outcome")
-    groups = {g: {"valid": 0, "violation": 0, "missing": 0}
+    groups = {g: {"valid": 0, "violation": 0, "unresolved": 0, "missing": 0}
               for g in ("admitted", "held", "convicted")}
     for opaque, key in mapping.items():
         groups[outcomes[key]][labels.get(opaque, "missing")] += 1
     blocked = [groups["held"], groups["convicted"]]
     return {"eligible": len(manifest["eligible"]), "selected": len(mapping),
+            "unresolved_labels": list(labels.values()).count("unresolved"),
             "missing_labels": len(mapping) - len(labels), "by_gate": groups,
             "valid_labeled": list(labels.values()).count("valid"),
             "violations_labeled": list(labels.values()).count("violation"),

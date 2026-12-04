@@ -61,6 +61,32 @@ class AuditTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             audit.followup(self.manifest, consent, [{"id": b, "accuracy": "accurate"}], [])
 
+    def test_reviewed_unresolved_and_missing_across_gate_outcomes(self):
+        from itertools import product
+
+        keys = list(self.manifest["mapping"].items())
+        labels = ("valid", "violation", "unresolved", None)
+        gates = ("admitted", "held", "convicted")
+        for dispositions in product(gates, repeat=3):
+            for judgments in product(labels, repeat=3):
+                selected = dict(keys[:3])
+                manifest = dict(self.manifest, mapping=selected)
+                label_rows = [{"id": opaque, "label": label}
+                              for opaque, label in zip(selected, judgments) if label is not None]
+                gate_rows = [{"id": key, "gate": gate}
+                             for key, gate in zip(selected.values(), dispositions)]
+                result = audit.score(manifest, label_rows, gate_rows)
+                pairs = list(zip(dispositions, judgments))
+                self.assertEqual(result["wrong_blocks"], sum(g != "admitted" and j == "valid" for g, j in pairs))
+                self.assertEqual(result["wrong_admissions"], pairs.count(("admitted", "violation")))
+                self.assertEqual(result["valid_labeled"], judgments.count("valid"))
+                self.assertEqual(result["violations_labeled"], judgments.count("violation"))
+                self.assertEqual(result["missing_labels"], judgments.count(None))
+                self.assertEqual(result["unresolved_labels"], judgments.count("unresolved"))
+                for gate in gates:
+                    for label in labels:
+                        self.assertEqual(result["by_gate"][gate][label or "missing"], pairs.count((gate, label)))
+
     def test_clean_and_faulty_gate(self):
         rows = [{"id": str(i), "text": str(i), "expect_violates": i > 2} for i in range(1, 5)]
         for faulty in (False, True):
