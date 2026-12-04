@@ -171,7 +171,8 @@ def report():
         age = ""
         try:
             p = TRADER_HALT if name == "trader" else _path(name)
-            age = " for %.1f h" % ((time.time() - os.path.getmtime(p)) / 3600.0)
+            # A520: a file stamped a moment after the clock reading (timestamp granularity) gave "-0.0 h".
+            age = " for %.1f h" % (max(0.0, time.time() - os.path.getmtime(p)) / 3600.0)
         except OSError:
             pass
         infos.append("paused: %s%s -- %s (%s)" % (name, age, why, ACTORS[name]))
