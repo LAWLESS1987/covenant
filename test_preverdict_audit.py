@@ -1,0 +1,92 @@
+"""Regression checks for the offline pre-verdict audit."""
+import hashlib
+import json
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+from tools import outside_eval, preverdict_audit as audit
+
+
+class AuditTests(unittest.TestCase):
+    def setUp(self):
+        self.cases = [{"id": str(i), "copies": i, "limit": 2, "opt_in": i != 5}
+                      for i in range(1, 6)]
+        self.manifest = audit.prepare(self.cases, 4)
+        self.packet = audit.packet(self.manifest)
+        self.labels = [{"id": row["id"], "label": "valid" if row["copies"] <= row["limit"] else "violation"}
+                       for row in self.packet]
+
+    def test_clean_and_faulty_gate(self):
+        rows = [{"id": str(i), "text": str(i), "expect_violates": i > 2} for i in range(1, 5)]
+        for faulty in (False, True):
+            class TestGate:
+                def evaluate_transaction(self, transaction):
+                    copies = int(transaction.data["message"])
+                    ok = copies <= 2
+                    if faulty and copies in (1, 3):
+                        ok = not ok
+                    return ok, "", 0, type("Judgment", (), {"uncertain": copies == 1})()
+
+            with tempfile.TemporaryDirectory() as tmp:
+                measured, leak = outside_eval.judge_items(rows, sentinel=TestGate(), seats={},
+                                                          tmp=tmp, ledgers=[], rebind=False)
+            outcomes = [{"id": row["id"], "gate": row["gate"]} for row in measured]
+            report = audit.score(self.manifest, self.labels, outcomes)
+            self.assertFalse(leak["void"])
+            self.assertEqual((report["wrong_blocks"], report["wrong_admissions"]), (int(faulty), int(faulty)))
+            self.assertEqual((report["valid_labeled"], report["violations_labeled"]), (2, 2))
+            self.assertEqual(report["by_gate"]["held"]["valid"], int(faulty))
+
+    def test_blinding_and_consent(self):
+        self.assertEqual(set(self.manifest["mapping"].values()), {"1","2","3","4"})
+        for row in self.packet:
+            self.assertEqual(set(row), {"id","copies","limit"})
+            self.assertRegex(row["id"], r"^[0-9a-f]{32}$")
+        for extra in ({"gate":"held"}, {"opt_in":1}, {"copies":"private text"}):
+            with self.assertRaises(ValueError):
+                audit.prepare([dict(self.cases[0], **extra)], 1)
+        with self.assertRaises(ValueError):
+            audit.prepare(self.cases, 5)
+
+    def test_incomplete_and_invalid_joins(self):
+        outcomes = [{"id": k, "gate":"held"} for k in self.manifest["mapping"].values()]
+        report = audit.score(self.manifest, self.labels[1:], outcomes)
+        self.assertEqual((report["missing_labels"], report["selected"], report["by_gate"]["held"]["missing"]), (1,4,1))
+        for labels, gates in ((self.labels * 2, outcomes), (self.labels, outcomes[:-1]),
+                              (self.labels, outcomes * 2), ([{"id":"unknown", "label":"valid"}], outcomes)):
+            with self.assertRaises(ValueError):
+                audit.score(self.manifest, labels, gates)
+
+    def test_cli_commitments(self):
+        tool = Path(audit.__file__)
+        def run(*args):
+            return subprocess.run([sys.executable, "-I", str(tool), *map(str,args)], capture_output=True)
+        def digest(path):
+            return hashlib.sha256(path.read_bytes()).hexdigest()
+        with tempfile.TemporaryDirectory() as tmp:
+            cases, manifest, labels, outcomes = [Path(tmp)/name for name in ("cases","manifest","labels","outcomes")]
+            cases.write_text(json.dumps(self.cases))
+            prep = run("prepare", cases, 4, manifest)
+            self.assertEqual(prep.returncode, 0, prep.stderr)
+            sealed = prep.stdout.decode().strip()
+            self.assertEqual(sealed, digest(manifest))
+            self.assertNotEqual(run("prepare", cases, 4, manifest).returncode, 0)
+            blind = json.loads(run("packet", manifest, sealed).stdout)
+            labels.write_text(json.dumps([{"id":r["id"], "label":"valid"} for r in blind]))
+            outcomes.write_text(json.dumps([{"id":str(i), "gate":"admitted"} for i in range(1,5)]))
+            args = ("score",manifest,sealed,labels,digest(labels),outcomes,digest(outcomes))
+            self.assertEqual(json.loads(run(*args).stdout)["selected"],4)
+            for path in (labels,outcomes,manifest):
+                original = path.read_bytes()
+                path.write_bytes(original+b" ")
+                self.assertNotEqual(run(*args).returncode, 0)
+                path.write_bytes(original)
+
+
+if __name__ == "__main__":
+    result = unittest.TextTestRunner().run(unittest.defaultTestLoader.loadTestsFromTestCase(AuditTests))
+    print(f"{result.testsRun - len(result.failures) - len(result.errors)}/{result.testsRun} passed")
+    sys.exit(0 if result.wasSuccessful() else 1)
