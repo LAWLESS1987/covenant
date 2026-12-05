@@ -383,7 +383,14 @@ def build_candidate(info):
             return None, conflict_detail(unmerged)
     _git(["-c", "user.name=covenant-adopt", "-c", "user.email=node@covenant.local",
           "commit", "--no-verify", "--no-edit"], cwd=wt, timeout=120)
-    if LM is not None and not LM.regenerate(wt):
+    # A526 (2026-12-05): this read `if LM is not None and not LM.regenerate(wt):`, so a rebuild that FAILED simply
+    # skipped the commit below and the candidate went on to be scanned, tested and called GO. A failed rebuild --
+    # which now includes a merged tombstone ledger that lists one id twice -- is no candidate.
+    regen_failed = LM.regenerate(wt) if LM is not None else []
+    if regen_failed:
+        _cleanup(wt)
+        return None, "merge needs a person: " + "; ".join(str(f) for f in regen_failed)[:300]
+    if LM is not None:
         # the generated files rebuilt from the merged tree, as the pre-commit hook would have done
         _git(["add", "--"] + list(LM.GENERATED), cwd=wt, timeout=60)
         if _git(["diff", "--cached", "--quiet"], cwd=wt, timeout=60)[0]:

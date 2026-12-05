@@ -287,6 +287,11 @@ def main():
              if absent_opt else ""))
 
     # ---- per retraction -----------------------------------------------------
+    # A526 (2026-12-05): a merge can leave one id in the ledger twice with two contents (git sees two insertions,
+    # no conflict). Every check below then ran once per copy and all passed. One id, one tombstone.
+    _ids = [r.get("id") for r in retractions]
+    _twice = sorted({i for i in _ids if _ids.count(i) > 1})
+    check("R1.V3 every tombstone id is listed once", not _twice, "listed more than once: %s" % _twice)
     for r in retractions:
         rid = r["id"]
         allow = r.get("allow", [])
