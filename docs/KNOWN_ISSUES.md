@@ -21322,6 +21322,36 @@ regenerate, 12/14, failing those two.
 
 ---
 
+### A524. [monitoring / A22's floor test] The watchdog's "every link at the conductance floor" alert was all but unreachable on a live node, and its test M4a failed by timing in CI -- FIXED 2026-12-05 (improvement loop; threshold chosen by seat vote)
+
+**Found.** PR 162's ubuntu 3.12 run failed test_a22 M4a: node floor 0.05000000121878634 against the watchdog's 0.05.
+The same commit's other run passed. M4a floors a real link and then reads its weight; the read comes a few
+microseconds later.
+
+**Why.** `LinkConductance.weight` relaxes from the floor toward 0.5 with a one-hour half-life, starting at the last
+duplicate. The watchdog counted a link only at `c <= CONDUCTANCE_MIN + 1e-9` (tombstone A524-FLOOR-EPSILON, which
+holds the line as written). Computed from the node's constants, a floored link passed that test for 0.000012 s
+unrounded, and for 0.58 s on the value `/mycelium` sends (rounded to 4 places). A22 said the watchdog alerts on
+every link at the floor; on a live payload it could do so only if every link had taken a duplicate in the last
+half second. How often the alert fired on the live nodes was not measured.
+
+**The vote.** Four options went to seven seats on 2026-12-05, the rule for counting them written first (collective
+record, reviews/improvement-loop-2026-12-05/). Keep as is: 0. Floored at 0.06 (counts for 117 s): 2, Codex and the
+covenant judge. Floored at 0.07, one attenuation step above the floor (236 s): 4, a 27B, an 8B and two 3B models.
+An explicit at_floor flag from the node: 1. Three of the seven are qwen2.5 at different sizes, so the seats are
+not independent. Codex, asked again, had no objection to 0.07 and asked that the alert say "near".
+
+**Fix.** `CONDUCTANCE_STEP` (the node's ATTENUATE) and `CONDUCTANCE_NEAR_FLOOR = MIN + STEP`; the test is now
+`c <= CONDUCTANCE_NEAR_FLOOR + 1e-9`, and the alert reads "at or near the conductance floor". The watchdog still
+only reports. **Cost, stated:** links that each took duplicates and sit just above the floor with their ordering
+intact now read as the signature too (the concern of both seats that preferred 0.06).
+
+**Driven both ways.** M4c-M4g read a real floored link 1 s, 200 s and 300 s later, as the node rounds it, and pin
+the watchdog's two constants to the node's. With covenant_watchdog.py at its previous content A22 is 28/31 on the
+laptop (M4c, M4d and M4f fail); with the fix 31/31. Untouched main read 26/26 there. M4a is unchanged.
+
+**Not done.** The at_floor flag (one seat's choice) would be exact and changes the node's payload; left for a
+decision. The old check as written is kept runnable on branch `a524-floor-check-as-written-2026-12-05`.
 ### A526. [auto-update / A522's tombstone merge] A tombstone id that two lines added differently merged with no conflict, and the gate said GO: the merged ledger held one id twice -- FIXED 2026-12-05, found by a seeded fault on the laptop (his step 2); the laptop is NOT armed
 
 **His words, 2026-12-05.** "Run one watched real adopt on the live tree with that fix in place. Not a clean merge. ...

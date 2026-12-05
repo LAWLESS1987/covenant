@@ -3230,6 +3230,25 @@
    ],
    "note_on_allow": "docs/results/ and ops/strategy_reports/ are the scripts' raw printed outputs of their day, kept as produced. docs/KNOWN_ISSUES.md A521 quotes the figures to describe the defect.",
    "note_on_branch": "No as-written branch: the documents keep the original sentences unedited, with the correction beside them; main before this change (fb7499a6) runs the old formula."
+  },
+  {
+   "id": "A524-FLOOR-EPSILON",
+   "date": "2026-12-05",
+   "by": "the A22 work of 2026-09-08/09 (covenant_watchdog.topology_report), as written; found by Claude (an AI) on 2026-12-05 from a failed CI run on PR 162, confirmed by Codex against the same lines",
+   "claim": "The watchdog counted a link as floored only when its conductance was within 1e-9 of the floor, and test M4a's comment said the detector was tried on numbers the node's own attenuator produces. A node's weight relaxes upward from the floor from the instant of its last duplicate, so the A11 alert was all but unreachable on a live payload.",
+   "verbatim": [
+    "                and c <= CONDUCTANCE_MIN + 1e-9:"
+   ],
+   "patterns": [
+    "c <= CONDUCTANCE_MIN \\+ 1e-9"
+   ],
+   "refuted_by": "Computed from LinkConductance's constants (MIN 0.05, BASELINE 0.5, DECAY_HALFLIFE_S 3600): a floored link passes MIN + 1e-9 for 0.000012 s unrounded and reads 0.05 on the 4-place wire value for 0.58 s. Seen in CI on PR 162 (ubuntu, python 3.12): M4a failed with a node floor of 0.05000000121878634; the same commit's other run passed. test_a22 M4c/M4d on the old comparison: red.",
+   "truth": "A link counts toward the A11 signature when it is at or under MIN + ATTENUATE (0.07), which a floored link stays for about 236 s. The alert says 'at or near the conductance floor'. Cost, stated: links that each took duplicates and sit just above the floor with their ordering intact read as the signature too; two steps above the floor (0.09) does not (M4g).",
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/KNOWN_ISSUES.md",
+    "docs/CORRECTIONS.md"
+   ]
   }
  ]
 }
