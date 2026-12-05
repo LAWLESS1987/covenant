@@ -155,6 +155,10 @@ INPUT_LEDGERS = {
         "A530 per-case gate results (Cipher's held-out set, closer look off); published, never rewritten",
     "eval/act_not_words/results/heldout_cipher_after.jsonl":
         "A530 per-case gate results (Cipher's held-out set, frozen change); published, never rewritten",
+    "eval/act_not_words/results/cipher_answers.jsonl":
+        "A530 reasoner measurement: Cipher's 175 answers as the hub sent them; published, never rewritten",
+    "eval/act_not_words/results/reasoner_cipher_answers.jsonl":
+        "A530 reasoner measurement: per-case outcomes scored from those answers; published, never rewritten",
     # A409 (2026-11-04): the v1-vs-v2 improve-miner side-by-side, run once through Tetsu's door on 40 real replies
     # (the first pass, then the paced rerun of the 21 the door rate-limited). Published results, never rewritten --
     # the blind judging and the decision to switch rest on them. Hashed on purpose: a changed row is an edited record.
