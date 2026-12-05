@@ -21485,3 +21485,53 @@ on the live tree.
 checking that git answered, so where git could not answer (no repository, a broken index) it read "nothing is
 conflicted" and exited 0. Reproduced in an empty folder. It now exits 1 and says so. LM1.20: red on the previous
 code, 20/20 with the fix.
+
+---
+
+### A529. [the mesh / launch] A read-only route census: which node is reached by which road, and what KIND of answer came back -- BUILT 2026-12-05 as a tool; measured on the laptop's own three nodes only; no machine's map is filled in
+
+**His words, 2026-12-05.** "keep coordinating towards a launch. We want all the nodes communicating efficiently
+through multiple routes, including the phone node." Asked whether to build a read-only route census as the first
+step: "Yes, build it".
+
+**Why this first.** That day five computers reported their roads by hand (the mutual-benefit-collective record,
+reviews/launch-census-2026-12-05/). Three different probes were in those reports -- a ping, a port that accepts a
+connection, a real reply -- and my summary of them blurred the three; Codex caught five lines that said more than
+their sources. One tower's health requests connected and got nothing back while its node heard every peer. A
+four-seat quorum ranked the gaps; Codex, the only seat that read the reports, put this measurement first.
+
+**Built.** `tools/route_census.py`. For each (node, road) on a host-local map it makes one try per probe and names
+the answer: REPLY (the node's /health, or its peer port answering a block request in the node's own wire format),
+SILENT (connected, asked, nothing back), ACCEPT (a port accepted and nothing more was asked), NOT_A_NODE, REFUSED,
+NO_ANSWER, UNTRIED. A road is counted only on a REPLY. It names every node with fewer than N counted roads
+(`--require N` exits 1), counts the peers the machine's own node knows that the map does not name, and merges
+several machines' records into one table where a pair nobody measured is "?", never 0.
+
+**Read-only, and how that was checked.** It sends a GET /health and a BLOCK_REQUEST whose index is a valid one past
+any chain (a node records an anomaly only for an index outside [0, 2**63-1]); it sends no identity a node files,
+changes no route and runs no remedy. After a run against the laptop's three live nodes each reported no anomaly
+kinds and degraded false (one reading each).
+
+**No addresses.** The map (`ops/route_census.local.json`, git-ignored) holds addresses and stays on its machine.
+The report prints letters and road names; a report that would hold an address from the map, or anything shaped
+like an IPv4 address, is refused and nothing is written.
+
+**Measured.** RC1 37/37 on the laptop. `python tools/rc1_mutate.py` breaks the tool 19 ways in temp copies; every
+one turns RC1 red. Its first run found one of my checks weak (it read a "?" in the table's legend, not in the
+row); fixed. On Windows a closed loopback port takes about 2 s to refuse, so under a 1 s limit it reads NO_ANSWER
+(the first run of the suite: 33/35 for that reason; those two checks now allow 5 s).
+On the laptop's own nodes over loopback: A, B and C each REPLY on both probes at height 192; 1 of 1 road counted
+each, so all three are named as having fewer than 2 (only loopback was on that map); 5 peers known to node A are
+not on it.
+
+**What it cannot see.** A ping; whether a relay is end to end unless a REPLY came through it; any road off the
+map; the other direction; whether two road names are really two roads. One try each.
+
+**Not done, and whose each is.**
+- No machine has a real map. Filling one in means writing that machine's addresses on that machine: each tower's
+  session and the hub can do their own; the laptop's needs the letters for the 5 peers its node knows.
+- Tower G's rule forbids test traffic to peers' production ports; whether this tool may run there is G's and his.
+- The phone has no session to run it; it can only be a target.
+- It is not a highway detector and triggers nothing. Whether a "single road" reading should become a sense, and
+  what remedy if any, is a later decision.
+- A second road for tower G, H accepting inbound on our own mesh, and the firewalls are his.
