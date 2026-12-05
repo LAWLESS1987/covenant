@@ -161,6 +161,18 @@ def main():
           len(problems(d)) == 1 and "does not load" in problems(d)[0], problems(d))
     shutil.rmtree(d, ignore_errors=True)
 
+    # ---- 2026-12-05 (Codex): `resolve` where git cannot answer must not read as "nothing to resolve" ----
+    d = tempfile.mkdtemp(prefix="lm1_norepo_")
+    env = dict(os.environ, GIT_CEILING_DIRECTORIES=os.path.dirname(d))      # never find a repository above it
+    for k in ("GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE"):
+        env.pop(k, None)
+    r = subprocess.run([sys.executable, os.path.join(HERE, "tools", "ledger_merge.py"), "resolve"], cwd=d, env=env,
+                       capture_output=True, text=True)
+    check("LM1.20 resolve outside any repository exits non-zero, says why, and does not crash (it exited 0)",
+          r.returncode == 1 and "LEFT FOR A PERSON" in r.stdout and "Traceback" not in r.stderr,
+          (r.returncode, r.stdout[-200:], r.stderr[-200:]))
+    shutil.rmtree(d, ignore_errors=True)
+
     # 7. regenerate really rebuilds the manifest (2026-12-04, LM-REGEN-EXIT3-2026-12-04). A small real repo built from
     #    copies of the repo's own tools, so it runs where the runner runs (no .git of this checkout needed).
     d = tempfile.mkdtemp(prefix="lm1_regen_")

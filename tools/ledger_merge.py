@@ -55,7 +55,9 @@ def _stage(repo, n, path):
 
 
 def unmerged(repo):
-    out = _git(repo, "ls-files", "-u", "-z").stdout.decode("utf-8", "replace")
+    # 2026-12-05 (Codex, round 2 of the improvement loop): without check=True a git that could not answer --
+    # no repository here, a broken index -- read as "nothing is conflicted", and `resolve` exited 0.
+    out = _git(repo, "ls-files", "-u", "-z", check=True).stdout.decode("utf-8", "replace")
     return sorted({e.split("\t", 1)[1] for e in out.split("\0") if "\t" in e})
 
 
@@ -236,7 +238,11 @@ def main(argv):
     repo = os.getcwd()
     what = argv[1] if len(argv) > 1 else ""
     if what == "resolve":
-        done, left = resolve(repo)
+        try:
+            done, left = resolve(repo)
+        except RuntimeError as e:                    # git could not say what is conflicted: that is not "nothing"
+            print("LEFT FOR A PERSON: git could not list the conflicts (%s)" % str(e).strip().splitlines()[-1][:160])
+            return 1
         for p in done:
             print("resolved: %s" % p)
         for p in left:

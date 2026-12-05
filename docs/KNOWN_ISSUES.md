@@ -21360,3 +21360,8 @@ the fix. R1.V3 with one tombstone duplicated in the ledger: red, naming it. CA1 
 live line, and a seeded run reads NO-GO from the code the 05:00 task actually runs. Identical copies of one id are
 refused too (named as identical): cheap to look at, and a person decides. Not run: the updater's own conflict path
 on the live tree.
+
+**Added the same day (Codex, round 2).** `ledger_merge.py resolve` asked git for the conflicted paths without
+checking that git answered, so where git could not answer (no repository, a broken index) it read "nothing is
+conflicted" and exited 0. Reproduced in an empty folder. It now exits 1 and says so. LM1.20: red on the previous
+code, 20/20 with the fix.
