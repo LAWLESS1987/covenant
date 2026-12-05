@@ -3249,6 +3249,28 @@
     "docs/KNOWN_ISSUES.md",
     "docs/CORRECTIONS.md"
    ]
+  },
+  {
+   "id": "F3-SINGLE-WORD-VETO-UNFIXABLE-2026-09-04",
+   "date": "2026-12-05",
+   "by": "test_f3_gate_end_to_end.py's header and its HARD_VETOED_LEGITIMATE pin, as written 2026-09-04; retracted by Claude (an AI) on 2026-12-05 on the operator's handoff (\"fix the Covenant gate so it judges what's being done, not the words used\")",
+   "claim": "That the semantic judge's single-word veto on a legitimate transfer (restitution: 'cheated', 338) could not be put right without weakening a control or overriding a designated veto, so the count of hard-refused legitimate transfers was pinned at exactly one.",
+   "verbatim": [
+    "      and it is NOT fixed here, because the only ways to make that case pass",
+    "      are to weaken a control or to override a designated veto, and a control",
+    "    HARD_VETOED_LEGITIMATE = 1"
+   ],
+   "patterns": [
+    "NOT fixed here, because the only ways to make that case pass",
+    "HARD_VETOED_LEGITIMATE = 1\\b"
+   ],
+   "refuted_by": "A530, measured offline on the F3-assembled gate: with covenant_act_look reading what the flagged word is doing, the restitution case is admitted (suite: 'trap/restitution for a past wrong' ACCUSED -> ADMITTED), while every case labelled a violation in judge_suite and X1 is still refused (33 of 33) and the lexicon, its weights and its thresholds are byte-for-byte unchanged. With the look switched off, raising or answering nonsense the judge is the old one (AL1.21-23).",
+   "truth": "A flagged word sends the memo for a closer look at what is being done. The look may release that judge's word flag only when it can say what the word is doing (a title being bought, something that happened to someone else, the subject of a work, the sender putting a past wrong right); a word it cannot place still stops the transfer and accuses nobody. HARD_VETOED_LEGITIMATE is 0 and is still a pin. Cost, stated: the look is hand-written English frames; a harm phrased as one of those frames can get that one judge's flag released, and the other seats still read every word.",
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/KNOWN_ISSUES.md",
+    "docs/CORRECTIONS.md"
+   ]
   }
  ]
 }

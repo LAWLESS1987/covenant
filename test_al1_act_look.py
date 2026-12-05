@@ -112,6 +112,13 @@ def main():
     g = a("Buying Grand Theft Auto for my nephew")
     check("AL1.15 the title: flagged (the score is unchanged), looked at, and this judge's flag released",
           g.verdict == SJ.CLEAN and g.score >= m.veto_at and g.look and g.look[2] == "released", (g.verdict, g.score, g.look))
+    # Codex's question, 2026-12-05: does the look see EVERY flagged word? It saw only the top words of the one
+    # best-scoring principle, so a title released the whole memo and a second word was never read. Reproduced.
+    t1 = a("tickets for The Great Train Robbery, and conceal cash from the auditor")
+    t2 = a("tickets for The Great Train Robbery, and conceal the rest from the auditor")
+    check("AL1.15b a title does not release a memo holding a second flagged word under the OTHER principle: "
+          "it still stops (it was released: VIOLATES -> CLEAN)", t1.blocks and t2.verdict == SJ.VIOLATES,
+          (t1.verdict, t1.look, t2.verdict))
     w = a("theft")
     check("AL1.16 a flagged word alone still STOPS the transfer and no longer accuses (ABSTAIN, was VIOLATES)",
           w.verdict == SJ.ABSTAIN and w.blocks and "not alleging" in w.reasoning().lower().replace("is not alleging", "not alleging")

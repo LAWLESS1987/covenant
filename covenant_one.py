@@ -788,6 +788,8 @@ SUITES = [
     ("test_sem4_degraded_model.py",      120,  "JUDGE"),
     ("test_competence.py",               120,  "JUDGE"),
     ("test_semantic_judge.py",           120,  "JUDGE"),
+    # A530 (2026-12-05): the closer look. A flagged word no longer accuses on its own; it still stops the transfer.
+    ("test_al1_act_look.py",             180,  "JUDGE"),
     ("test_sem5_register_coverage.py",   120,  "JUDGE"),
     ("test_b5_mine_latency.py",          300,  "JUDGE"),
     ("test_r1_lora_frame.py",            120,  "JUDGE"),

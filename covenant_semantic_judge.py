@@ -875,7 +875,13 @@ class SemanticModel(object):
         if _AL is not None and _AL.enabled() and not evasion:
             try:
                 text = " \n ".join(_raw_strings(data))      # AS WRITTEN: a title is known by its capitals
-                seen = _AL.look(text, [w for _v, w in evidence] if verdict in (VIOLATES, ABSTAIN) else [])
+                # EVERY lexicon word in the memo, under EVERY principle -- not `evidence`, which is only the top few
+                # words of the one best-scoring principle. With `evidence` alone, "tickets for The Great Train
+                # Robbery, and conceal the rest" was released on `robbery` and `conceal` (414, the other
+                # principle) was never looked at. (Codex's question, 2026-12-05; reproduced before this line.)
+                every = [t for t in dict.fromkeys(list(tokens) + list(rtokens))
+                         if any(t in wts for wts in self.principles.values())]
+                seen = _AL.look(text, every if verdict in (VIOLATES, ABSTAIN) else [])
                 steal = next((p_ for p_ in sorted(self.principles) if "steal" in p_.lower()), None)
                 if seen.kind in (_AL.TAKES, _AL.ACT):
                     look = (seen.kind, seen.ground, "stated" if seen.kind == _AL.TAKES else "act")
