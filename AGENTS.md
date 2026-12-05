@@ -18,6 +18,11 @@ any change. The parts most often missed (from a review of agent work on 2026-12-
 - **Nothing is deleted.** Retire to `.trash/` with a record of who and why.
 - **Search the record first:** `python tools/lookback_index.py find WORD...`, `docs/RETRACTED.json`,
   `docs/KNOWN_ISSUES.md`.
+- **Same id, different content is a conflict, whatever git says** (A528, 2026-12-05; quorum: Codex, Cipher and
+  Cael YES). Git merges by line position; a record's identity is its id. Two entries under one A-number, two
+  tombstones with one id, or two pins for one file can merge with no conflict. Any path that combines keyed
+  records checks id uniqueness on the MERGED result before it says GO (`tools/ledger_merge.py verify`); the
+  only allowance is for the specific entries already accepted on the record, never for the number.
 - **Generated files are not hand-edited:** `MANIFEST.sha256` (the pre-commit hook), `docs/LOOKBACK_INDEX.md`
   and `docs/CORRECTIONS.md` (`tools/lookback_index.py --write`, `tools/corrections_index.py --write`).
 - **A new test is registered in `covenant_one.py` SUITES and prints `n/n passed`.**

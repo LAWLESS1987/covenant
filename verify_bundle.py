@@ -383,10 +383,14 @@ def main():
             if rel != posixpath.normpath(rel) or rel.startswith(("/", "../")) or "\\" in rel or rel in (".", ".."):   # ".." alone: Codex, second review 2026-12-05
                 odd.append((rel, n))
                 continue
-            if rel in want:
-                repeated.append((rel, row_of[rel], n))
+            # Compared without regard to capitals (Codex, third review 2026-12-05): on Windows "a.txt" and "A.TXT"
+            # are one file, so the two rows were two pins for it and both were accepted. No two tracked paths
+            # here differ only by capitals (counted: 0), so no honest manifest is refused by this.
+            key = rel.casefold()
+            if key in row_of:
+                repeated.append((rel, row_of[key], n))
             else:
-                row_of[rel] = n
+                row_of[key] = n
             want[rel] = h
     if odd or repeated:
         for rel, n in odd:

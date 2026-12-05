@@ -187,12 +187,12 @@ def ledger_problems(repo):
     """
     path = os.path.join(repo, RETRACTED)
     if not os.path.exists(path):
-        return []
+        return anumber_problems(repo)
     try:
         with open(path, encoding="utf-8") as fh:
             led = json.load(fh)
     except (OSError, ValueError) as e:
-        return ["%s does not load as JSON after the merge (%s)" % (RETRACTED, str(e)[:120])]
+        return ["%s does not load as JSON after the merge (%s)" % (RETRACTED, str(e)[:120])] + anumber_problems(repo)
     seen, out = {}, []
     for e in led.get("retractions", []) if isinstance(led, dict) else []:
         seen.setdefault(e.get("id") if isinstance(e, dict) else None, []).append(e)
@@ -201,7 +201,36 @@ def ledger_problems(repo):
             same = all(c == copies[0] for c in copies)
             out.append("%s: tombstone %s is listed %d times (%s)" % (
                 RETRACTED, tid, len(copies), "the copies are identical" if same else "the copies DIFFER"))
-    return out
+    return out + anumber_problems(repo)
+
+
+def anumber_problems(repo):
+    """The same question for docs/KNOWN_ISSUES.md: after a merge, does one A-number head two entries?
+
+    A528 (2026-12-05). A526 was not the first of its kind: A222, A223 and A224 each head two entries since
+    2026-09-25/26, when a parallel session took the same numbers, and test_an1_anumbers.py (2026-10-22) fails on
+    any new one. But AN1 runs in the sweep; the adopt gate runs `covenant_one.py --check`, which does not include
+    it. Seeded on the laptop: a line holding A526 merged with a commit adding a second, different `### A526.` in
+    the middle of the file. Git: no conflict. AN1 on the merged tree: 9/10. The gate: GO. A line merge cannot see
+    this, because what collides is the entry's identity, not its position in the file. So the merged file is read
+    here, with the code AN1 uses (tools/next_anumber.py, the same grandfathered set), and every caller of
+    regenerate() refuses on it. If that code cannot be loaded the check says so; it never passes unread.
+    """
+    path = os.path.join(repo, APPEND_LEDGERS[0])
+    if not os.path.exists(path):
+        return []
+    try:
+        import importlib.util
+        spec = importlib.util.spec_from_file_location(
+            "_lm_next_anumber", os.path.join(os.path.dirname(os.path.abspath(__file__)), "next_anumber.py"))
+        an = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(an)
+        with open(path, encoding="utf-8") as fh:
+            twice = sorted(an.ungrandfathered_dups(fh.read()))
+    except Exception as e:                                                # noqa: BLE001 -- unread is not clean
+        return ["%s: the A-numbers could not be checked after the merge (%s: %s)" % (
+            APPEND_LEDGERS[0], type(e).__name__, str(e)[:120])]
+    return ["%s: A%s heads more than one entry" % (APPEND_LEDGERS[0], n) for n in twice]
 
 
 def regenerate(repo):
