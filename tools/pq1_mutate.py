@@ -51,6 +51,12 @@ MUTATIONS = [
      '    if not isinstance(alg, str):                     # Codex, 2026-12-05: "alg": [] crashed the dict lookup below\n'
      '        return REFUSED, "the algorithm id inside the signed bytes is not a string", None\n',
      ''),
+    ("NaN and Infinity are written into the signed bytes",
+     '                              allow_nan=False).encode("ascii")\n',
+     '                              allow_nan=True).encode("ascii")\n'),
+    ("NaN and Infinity are read back out of signed bytes",
+     ', parse_constant=_not_json)\n',
+     ')\n'),
     ("a signing timeout is let through as it is",
      '        except (OSError, subprocess.SubprocessError) as e:\n'
      '            raise RuntimeError("openssl could not sign (%s)" % type(e).__name__) from None\n',

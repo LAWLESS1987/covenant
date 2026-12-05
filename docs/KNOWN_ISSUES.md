@@ -21359,6 +21359,13 @@ With the module as it was before those fixes, PQ1 is 13/20.
 red. The first run of it found two of my own tests weak: they passed because a DIFFERENT check refused the record.
 They now require the stated reason.
 
+*Dated note, 2026-12-05, later the same day; the counts above stay as written.* Codex reviewed the final state and
+found one more: `signed_bytes("head", {"n": float("nan")})` wrote `NaN` into the signed bytes, which is not JSON, so
+a second reader could refuse or misread what this one signed. Reproduced. A body holding NaN or Infinity is now a
+ValueError when signing, and signed bytes holding one are refused as not JSON when verifying (PQ1.19, PQ1.20). PQ1 is
+22/22 on the laptop and 20/22 on the module as it was; `tools/pq1_mutate.py` now makes 15 breaks and every one turns
+PQ1 red. TETSU's 20/20 reading (the hub's report, OpenSSL 3.5.9) was of the earlier commit 208cf166.
+
 **Limits, stated.**
 - Whoever controls this process's environment (COVENANT_OPENSSL, PATH) picks the openssl binary. A hostile binary
   that refuses the corrupted copy and lies about the real one is not caught. Not solved here.

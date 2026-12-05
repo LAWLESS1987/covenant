@@ -67,6 +67,24 @@ def main():
     except RuntimeError:
         refused = True
     check("PQ1.2 (P2) ...and signing refuses outright there", refused)
+    # Codex, second review 2026-12-05: NaN and Infinity went into the signed bytes, and they are not JSON.
+    made = []
+    for odd in (float("nan"), float("inf"), -float("inf")):
+        try:
+            made.append(PQ.signed_bytes("head", {"n": odd}))
+        except ValueError:
+            pass
+    check("PQ1.19 a body holding NaN or Infinity is never turned into signed bytes", made == [], made)
+    results = []
+    for word in (b"NaN", b"Infinity", b"-Infinity"):
+        raw = PQ.FRAME + b'{"alg":"' + PQ.ALG.encode() + b'","body":{"n":' + word + b'},"kind":"head"}'
+        try:
+            st, why, rec = PQ.verify(envelope(raw, b"\0" * PQ.ALLOWED[PQ.ALG]), wellformed)
+        except Exception as e:                                            # noqa: BLE001
+            st, why, rec = "CRASHED", type(e).__name__, None
+        results.append((st, why))
+    check("PQ1.20 signed bytes holding NaN or Infinity are refused as not JSON, without a crash",
+          all(st == PQ.REFUSED and "JSON" in why for st, why in results), results)
     if real is None:
         os.environ.pop("COVENANT_OPENSSL", None)
     else:

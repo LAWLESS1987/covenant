@@ -96,13 +96,21 @@ def _public_of(key_path):
     return r.stdout.decode("ascii", "replace") if r.returncode == 0 else None
 
 
+def _not_json(name):
+    """json.loads reads NaN, Infinity and -Infinity unless told otherwise; none of them is JSON."""
+    raise ValueError("%s is not JSON" % name)
+
+
 def signed_bytes(kind, body, alg=ALG):
     """The exact bytes that are signed. `alg` is a parameter only so tests can build records a signer must never
     make; sign() always uses ALG."""
     rec = {"body": body, "kind": kind}
     if alg is not None:
         rec["alg"] = alg
-    return FRAME + json.dumps(rec, sort_keys=True, separators=(",", ":"), ensure_ascii=True).encode("ascii")
+    # allow_nan=False (Codex, 2026-12-05, second review): Python wrote NaN and Infinity into the signed bytes, which
+    # are not JSON; another reader could refuse or misread what this one signed. A body holding one is a ValueError.
+    return FRAME + json.dumps(rec, sort_keys=True, separators=(",", ":"), ensure_ascii=True,
+                              allow_nan=False).encode("ascii")
 
 
 def _sign_raw(data, key_path):
@@ -153,7 +161,7 @@ def verify(envelope, pubkey_path, key_alg=ALG, expect_kind=None):
     if not data.startswith(FRAME):
         return REFUSED, "the signed bytes do not start with this frame", None
     try:
-        rec = json.loads(data[len(FRAME):].decode("ascii"))
+        rec = json.loads(data[len(FRAME):].decode("ascii"), parse_constant=_not_json)
     except (ValueError, UnicodeDecodeError):
         return REFUSED, "the signed bytes are not one JSON object", None
     if not isinstance(rec, dict) or set(rec) - {"alg", "body", "kind"}:
