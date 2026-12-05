@@ -97,6 +97,9 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements.txt
 
+      - name: Witness order amount before sealing or execution
+        run: node --test sentinel_witness/test_amount.mjs
+
       # A484: numpy for the spiking network's equivalence checks (SNB1, SNB2) and GS1's mechanism checks, which
       # were NOT RUN here. Not in requirements.txt on purpose: the octopus runs without it (the phone has none),
       # and PP1 keeps treating numpy as a package CI does not install, so an unguarded import still turns it red.

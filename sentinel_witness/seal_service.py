@@ -169,9 +169,11 @@ def seal(order, sealer=None, cfg=None, gate=None):
         v, s, side, amt = order.get("venue"), order.get("symbol"), order.get("side"), order.get("amountUsd")
         if not v or not s or side not in ("buy", "sell"):
             return 400, _bad_request("order is missing venue, symbol or side")
-        amt = float(amt)
-        if not (amt > 0) or amt != amt or amt in (float("inf"),):
+        # JSON booleans subclass int in Python. Compare before converting so
+        # an integer outside the downstream float range is a request error.
+        if type(amt) not in (int, float) or not 0 < amt <= sys.float_info.max:
             return 400, _bad_request("amountUsd must be a finite positive number")
+        amt = float(amt)
         # WE WERE STUFFING THE JUDGE OURSELVES (fixed 2026-09-18, spec X1/X3).
         #
         # `text` is the ONLY field the ethics judge reads -- measured, by asking
