@@ -45,6 +45,10 @@ that distinction visible.
 was a single trial: **DSR 1.0000**. Same returns, opposite verdict. This is why
 `strategies_tried` is carried on the result object and not left to memory.
 
+> **Corrected 2026-12-04 (DSR-ZERO-FROM-ANNUALIZED-2026-12-04, KNOWN_ISSUES A521).** With the corrected deflated Sharpe the same
+> guardrail run reads DSR 0.3206 against a selection benchmark of 1.34 when told the truth about 150 trials, and
+> 0.9862 when told one. The verdicts are still opposite; the numbers above are the old formula's.
+
 **Walk-forward alone was NOT enough — measured, not assumed.** The mined
 strategy produced **4/5 positive folds and +9.76% mean out-of-sample on pure
 noise**. A naive "≥60% of folds positive" rule passed it. Under the null, 4/5

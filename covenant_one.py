@@ -796,6 +796,8 @@ SUITES = [
     ("test_a274_win_job_sandbox.py",     300,  "SECURITY"),
     ("test_d3_daily_guards.py",          180,  "DAILY + GUARDS"),
     ("test_backtest_guardrails.py",      180,  "DAILY + GUARDS"),
+    # DSR-ANNUALIZED-2026-12-04: the deflated Sharpe and minimum track record length in per-period units, both ways.
+    ("test_dsr_per_period.py",            60,  "DAILY + GUARDS"),
     ("test_paper_bot_report.py",          60,  "DAILY + GUARDS"),
     ("test_3node_config.py",             120,  "DEPLOYMENT"),
     # A259 (2026-10-05), registered in the change that created it: the dashboard never writes
