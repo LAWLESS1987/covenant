@@ -21339,6 +21339,12 @@ exits 1. That also stops a row from naming a file outside the tree. A manifest w
 **Guard (rule 10: a line that stays in the code cannot be tombstoned by pattern).** test_vb3_manifest_rows.py, in the
 sweep. With verify_bundle.py at its previous content VB3 is 5/12 on the laptop; with the fix 12/12.
 
+*Dated note, 2026-12-05, later the same day; the counts above stay as written.* Codex reviewed the final state and
+found one more: a manifest row naming `..` passed the canonical-path test (normpath leaves it alone) and was then
+opened as a file, so the check ended in a traceback, not an answer. Reproduced; a row naming any folder did the
+same. `..` is now refused as NOT A CANONICAL PATH, and a row naming a folder is reported CHANGED/MISSING. VB3 is
+12/14 on the code as it was and 14/14 with the fix. The copy in covenant-satc had the same hole and the same fix.
+
 **Held, not done.** Codex also noted the plain check exits 0 when a tracked file is missing from the manifest. That
 case is read by covenant_selfaudit's C4, which sorts the NOT IN MANIFEST lines into tracked and untracked. Making
 the verifier itself exit 1 changes what covenant_one, run_all_tests.sh, the pre-commit hook and the highway see,

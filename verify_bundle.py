@@ -380,7 +380,7 @@ def main():
         line = line.rstrip("\n")
         if line and not line.startswith("#"):
             h, rel = line.split("  ", 1)
-            if rel != posixpath.normpath(rel) or rel.startswith(("/", "../")) or "\\" in rel or rel == ".":
+            if rel != posixpath.normpath(rel) or rel.startswith(("/", "../")) or "\\" in rel or rel in (".", ".."):   # ".." alone: Codex, second review 2026-12-05
                 odd.append((rel, n))
                 continue
             if rel in want:
@@ -396,7 +396,8 @@ def main():
         print("%d manifest row(s) refused: one pin per file, named the way --write names it"
               % (len(odd) + len(repeated)))
         return 1
-    bad = [r for r in want if not os.path.exists(os.path.join(HERE, r))
+    # isfile, not exists (2026-12-05): a row naming a folder was opened as a file and crashed the check.
+    bad = [r for r in want if not os.path.isfile(os.path.join(HERE, r))
            or sha(r) != want[r]]
     extra = [r for r in files if r not in want]
     for r in bad:

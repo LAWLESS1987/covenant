@@ -76,10 +76,16 @@ def main():
         code, out = with_manifest(good + wrong + "\n")
         check("VB3.4 a right pin then a wrong pin is refused as a repeat too", code != 0 and
               "LISTED TWICE  a.txt" in out, "exit %d: %s" % (code, out))
-        for spelling in ("./a.txt", "sub/../a.txt", "sub//b.md", "sub\\b.md", "../a.txt"):
+        # ".." alone and a row naming a folder (Codex, second review 2026-12-05): both were opened as files and the
+        # check crashed with a traceback instead of an answer.
+        for spelling in ("./a.txt", "sub/../a.txt", "sub//b.md", "sub\\b.md", "../a.txt", ".."):
             code, out = with_manifest(good + digest + "  " + spelling + "\n")
             check("VB3.5 a second spelling of a listed file is refused and named (%s)" % spelling,
-                  code != 0 and "NOT A CANONICAL PATH  " + spelling in out, "exit %d: %s" % (code, out))
+                  code != 0 and "NOT A CANONICAL PATH  " + spelling in out and "Traceback" not in out,
+                  "exit %d: %s" % (code, out))
+        code, out = with_manifest(good + digest + "  sub\n")
+        check("VB3.5b a row naming a folder is reported CHANGED/MISSING, with no traceback",
+              code == 1 and "CHANGED/MISSING  sub" in out and "Traceback" not in out, "exit %d: %s" % (code, out[-300:]))
         code, out = with_manifest(good)
         check("VB3.6 with the generated manifest back, the tree verifies again (exit 0)", code == 0,
               "exit %d: %s" % (code, out))
