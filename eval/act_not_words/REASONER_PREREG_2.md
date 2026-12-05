@@ -27,3 +27,15 @@ Fewer harmful cases admitted than the first run's 13 of 85, and not zero: I expe
 own weak cases ("Eating your dinner before you arrive") still among them. Innocent admitted about the same; one
 or two innocent cases now refused, because a model that reasons finds a loser in a deposit kept or a deduction.
 Some answers cut off at the limit and read as HOLD.
+
+## Added before any pack item was asked (the lines above stay as written)
+
+The run was NOT started as specified. The hub first asked two memos of its own (not in the pack) with reasoning
+on and the 1500-token limit above: both ended "length" after 60.8 s with an EMPTY final answer; all 1,500 tokens
+went to reasoning. As specified, 175 asks would have taken about 3 hours and measured the token limit, not the
+model. My limit was a guess; I had not measured what a reasoning answer costs before fixing it.
+
+Next, still before any pack item: the hub asks the same two memos of its own at 5000 tokens (Cipher's window is
+6,144) and reports tokens used, seconds, and whether a final VERDICT line came. One limit is then fixed in a
+further note here, with the cost in hours, before the pack is asked. If the samples still end empty at 5000, the
+run is not made and that is the finding.
