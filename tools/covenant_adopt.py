@@ -75,6 +75,10 @@ try:
     import lookback_index as LI
 except Exception:                                                 # noqa: BLE001 -- a checkout without it still gates
     LI = None
+try:
+    import ledger_merge as LM                                     # A522: finishes record-adding merges
+except Exception:                                                 # noqa: BLE001 -- without it, the old rule
+    LM = None
 _NOWIN = 0x08000000 if os.name == "nt" else 0
 
 # A changed file whose path OR name matches this is security-shaped -> HIGH -> held for a human even when
@@ -360,20 +364,32 @@ def build_candidate(info):
                                 "merge", "--no-ff", "--no-edit", info["incoming"]], cwd=wt, timeout=300)
     _rc, unmerged, _ = _git(["ls-files", "-u"], cwd=wt, timeout=120)
     if unmerged.strip():
-        # a GENERATED-only conflict (MANIFEST.sha256, LOOKBACK) is not a code conflict: take theirs and go on.
-        only_generated = all(p.split("\t")[-1] in _GENERATED
-                             for p in unmerged.splitlines() if p.strip())
-        if only_generated:
-            for p in _GENERATED:
-                _git(["checkout", "--theirs", p], cwd=wt, timeout=60)
-                _git(["add", p], cwd=wt, timeout=60)
-        else:
+        # 2026-12-04 (A522, tools/ledger_merge.py): two lines that both ADD to the record conflict on every merge --
+        # the tombstone ledger, KNOWN_ISSUES and the generated files. Those are finished the way a person finished
+        # them by hand (ledger entries kept, generated files rebuilt); anything else is still a person's.
+        if LM is not None:
+            LM.resolve(wt)
+            _rc, unmerged, _ = _git(["ls-files", "-u"], cwd=wt, timeout=120)
+        else:                                       # a checkout without ledger_merge: the old generated-only rule
+            if all(p.split("\t")[-1] in _GENERATED for p in unmerged.splitlines() if p.strip()):
+                for p in _GENERATED:
+                    _git(["checkout", "--theirs", p], cwd=wt, timeout=60)
+                    _git(["add", p], cwd=wt, timeout=60)
+                _rc, unmerged, _ = _git(["ls-files", "-u"], cwd=wt, timeout=120)
+        if unmerged.strip():
             _git(["merge", "--abort"], cwd=wt, timeout=120)
             _cleanup(wt)
             info["merge_conflicts"] = conflict_files(unmerged)[0]      # the list, beside the prose (A452)
             return None, conflict_detail(unmerged)
     _git(["-c", "user.name=covenant-adopt", "-c", "user.email=node@covenant.local",
           "commit", "--no-verify", "--no-edit"], cwd=wt, timeout=120)
+    if LM is not None and not LM.regenerate(wt):
+        # the generated files rebuilt from the merged tree, as the pre-commit hook would have done
+        _git(["add", "--"] + list(LM.GENERATED), cwd=wt, timeout=60)
+        if _git(["diff", "--cached", "--quiet"], cwd=wt, timeout=60)[0]:
+            _git(["-c", "user.name=covenant-adopt", "-c", "user.email=node@covenant.local",
+                  "commit", "--no-verify", "-m", "covenant-adopt: generated files rebuilt after the merge"],
+                 cwd=wt, timeout=120)
     rc_a, _, _ = _git(["merge-base", "--is-ancestor", info["incoming"], "HEAD"], cwd=wt, timeout=120)
     if rc_a:
         _git(["merge", "--abort"], cwd=wt, timeout=120)
