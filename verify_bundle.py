@@ -21,6 +21,7 @@ Usage:
   python verify_bundle.py --write    (re)write the manifest
 """
 import hashlib, os, sys
+import posixpath
 
 HERE = os.path.dirname(os.path.abspath(__file__)) or "."
 MAN = os.path.join(HERE, "MANIFEST.sha256")
@@ -370,12 +371,33 @@ def main():
         print("no MANIFEST.sha256 -- run with --write")
         return 2
     want = {}
-    for line in open(MAN, encoding="utf-8"):
+    # A525 (2026-12-05). A path listed twice used to take the LATER hash without a word: a manifest with a wrong
+    # pin and then a right one for the same file verified clean. And "x.py" and "./x.py" were two keys for one
+    # file. A manifest is one pin per file, named the one way --write names it (relative, forward slashes, no
+    # "." or ".." step, no doubled slash); anything else is refused, naming the row. Guard: test_vb3.
+    row_of, repeated, odd = {}, [], []
+    for n, line in enumerate(open(MAN, encoding="utf-8"), 1):
         line = line.rstrip("\n")
         if line and not line.startswith("#"):
             h, rel = line.split("  ", 1)
+            if rel != posixpath.normpath(rel) or rel.startswith(("/", "../")) or "\\" in rel or rel in (".", ".."):   # ".." alone: Codex, second review 2026-12-05
+                odd.append((rel, n))
+                continue
+            if rel in want:
+                repeated.append((rel, row_of[rel], n))
+            else:
+                row_of[rel] = n
             want[rel] = h
-    bad = [r for r in want if not os.path.exists(os.path.join(HERE, r))
+    if odd or repeated:
+        for rel, n in odd:
+            print("NOT A CANONICAL PATH  %s (row %d)" % (rel, n))
+        for rel, first, again in repeated:
+            print("LISTED TWICE  %s (rows %d and %d)" % (rel, first, again))
+        print("%d manifest row(s) refused: one pin per file, named the way --write names it"
+              % (len(odd) + len(repeated)))
+        return 1
+    # isfile, not exists (2026-12-05): a row naming a folder was opened as a file and crashed the check.
+    bad = [r for r in want if not os.path.isfile(os.path.join(HERE, r))
            or sha(r) != want[r]]
     extra = [r for r in files if r not in want]
     for r in bad:
