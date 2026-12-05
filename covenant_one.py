@@ -110,6 +110,8 @@ SUITES = [
     # + scan-clean + no new failing gate; HIGH/scan-hit/conflict/new-failure each
     # hold. Reuses node D's safe_integrate design + covenant_one's differential gate.
     ("test_ca1_covenant_adopt.py",        300, "SECURITY"),
+    # A522 (2026-12-04): tools/ledger_merge.py finishes record-adding merges and leaves real disagreements.
+    ("test_lm1_ledger_merge.py",          120, "SECURITY"),
     # A439 (2026-11-16): first catch of the A438 hunt, at /actuator_learn. The
     # shared operator-request gate (covenant_daily_plan.verify_signed) let a
     # NON-FINITE timestamp slip the freshness window (abs(now-nan) > WINDOW_S is

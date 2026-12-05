@@ -21240,3 +21240,57 @@ kept as printed.
   HTTP 404 today), and the cross-sectional 144-variant column.
 - The documents that cite those: TRADING_READINESS, DAILY_CHECK, SEVEN_SECONDS, STRATEGY_SPACE, KNOWN_ISSUES 153 and
   15229. Their "nothing passes" verdicts are confirmed only where recomputed above.
+### A522. [auto-update / the laptop's live line] Merging main into the live line conflicted on the record every time (the tombstone ledger, KNOWN_ISSUES, the generated files), so an armed auto-update would have held on most days; and the updater set the live tree aside and never put it back -- FIXED 2026-12-04, not yet armed
+
+**Asked.** Lawrence, 2026-12-04: "push everything to all of the other nodes", "They should all be running the covenant
+and keeping up with the updates", "Set them up to auto-update from main", then "fix the laptop ledger merge too".
+
+**What was there.** `tools/covenant_adopt.py` (A452/A453/A492) scans main, merges it into a scratch worktree, runs the
+gate differentially, and on a clean GO hands off to a host updater. On the laptop it runs daily as the scheduled task
+`covenant-adopt`, but in propose-only mode since 2026-11-17 (`ops/covenant_adopt.disabled`: "until update_abc.ps1 is
+validated end-to-end on one watched real adopt"). That watched run never happened.
+
+**Found, 1: the record conflicts.** The live line commits its own records, and main gets records too. A trial merge of
+main into the live line (0dd6edad, 2026-12-04, in a throwaway worktree) conflicted on MANIFEST.sha256,
+docs/CORRECTIONS.md, docs/LOOKBACK_INDEX.md and docs/RETRACTED.json. The gate took only MANIFEST and LOOKBACK as
+"generated", so it would hold for a person.
+
+**Fix 1: `tools/ledger_merge.py`.** It does what the hand reconciles did ("ledger entries kept, generated files
+rebuilt"), and nothing else:
+- `docs/RETRACTED.json`: the union of tombstones by id. The same id with different content on the two sides, or
+  another key both changed differently, is left for a person.
+- `docs/KNOWN_ISSUES.md`: git's three-way merge. Both sides are kept only where every conflict is two pure
+  insertions at the same place; a changed existing line is left for a person.
+- MANIFEST.sha256, LOOKBACK_INDEX.md, CORRECTIONS.md: rebuilt by the repo's own tools after the merge.
+- Any other conflicted path: left for a person, named.
+
+`covenant_adopt.build_candidate` calls it, and so do both host updaters.
+
+On the real trial merge it resolved all four conflicts: 156 tombstones on the live line and 125 on main merged to
+the 158 of their union, with none duplicated or missing; CI1 10/10, LI1 11/11. R1 found 2 violations of
+IM5-8-LIVE-WHOLE-TREE-2026-12-04 in `.trash/echo_v2_build_2026-11-04/` (retired copies of the old test, on the live
+line only), and that tombstone's allow-list now includes `.trash/`, with a dated note.
+
+**Driven both ways.** `test_lm1_ledger_merge.py` (LM1) builds real merges in a temp folder: 12/12. Three deliberate
+breaks are caught: edits joined as if insertions (10/12), main's tombstones dropped (9/12), code conflicts taken as
+generated (10/12). CA1 stays 102/102.
+
+**Found, 2: the updater lost the live tree.** `update_abc.ps1` and its Linux port ran `git stash push
+--include-untracked` and never restored it. Every armed run would have moved the live tree's uncommitted runtime state
+and untracked records into a stash and left them there. On a tower with no git identity, the stash itself failed.
+
+**Fix 2.** The updaters set aside only after the nodes stop, and restore before any node starts, on every path
+(adopted, refused, rolled back). If the update changed the same files, the stash is kept and the output says
+SET-ASIDE KEPT; a file is never left with conflict markers. An older stash is never popped, and the stash uses the
+adopt identity where git has none.
+
+Tests (host-local, `C:\Users\Lawre\covenant-adopt\`, real git in temp folders):
+- Windows: 9/9 (4/8 before the set-aside fix; 8/9 before the ledger step).
+- Linux, under WSL: 16/16 (11/15 and 15/16).
+- The previous versions are kept in that folder's `retired/`, logged in `retired/RETIRED.jsonl`.
+
+**Not done here.** The laptop is not armed yet. Arming means one watched real run of the fixed updater on the live tree
+and then retiring the kill-switch; that waits for this to be on main and for a quiet moment in the live tree, where
+other sessions commit. A HIGH-sensitivity change (gate, keys, seal, launcher, ...) still holds for a person by design.
+The towers and node D update through their own sessions' routes (ops/FLEET_SAME_PAGE_2026-12-02.md); setting up
+this gate on each is that node's session's work.
