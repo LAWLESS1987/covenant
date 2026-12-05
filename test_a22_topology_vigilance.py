@@ -179,6 +179,38 @@ def report_checks(wd):
           any("conductance floor" in x and "A11" in x for x in a),
           f"node floor={real_floor} watchdog floor={wd.CONDUCTANCE_MIN} -> {a}")
 
+    # M4c-M4g (A524, 2026-12-05). M4a above reads the clock between flooring the link and measuring it, so
+    # what it measures is the floor plus a few microseconds of relaxation. Against the old `MIN + 1e-9` test
+    # that failed whenever the gap passed 12 microseconds (PR 162's ubuntu 3.12 run: 0.05000000121878634).
+    # These read the same real link LATER, by moving its own last-seen time back, so the detector is tried
+    # on the values a live node sends seconds and minutes after the flood, not only at the instant of it.
+    def aged(seconds):
+        lc2 = cov.LinkConductance()
+        for _ in range(200):
+            lc2.attenuate("p1")
+        lc2._seen["p1"] -= seconds
+        return lc2.weight("p1")
+
+    def trips(c):
+        al, _, _ = wd.topology_report("A", topo([link(cond=c)]), {}, EXP)
+        return any("conductance floor" in x and "A11" in x for x in al)
+
+    wire = round(aged(1.0), 4)                      # what /mycelium sends: round(weight, 4)
+    check("M4c a floored link read 1 s later, as the node rounds it on the wire, still trips A11",
+          trips(wire), f"wire value {wire}")
+    check("M4d a floored link read 200 s later still trips A11 (inside one attenuation step)",
+          trips(round(aged(200.0), 4)), f"value {aged(200.0)}")
+    check("M4e a floored link read 300 s later does NOT trip it (it has relaxed past one step)",
+          not trips(round(aged(300.0), 4)), f"value {aged(300.0)}")
+    check("M4f the watchdog's floor and step are the node's own (MIN, ATTENUATE)",
+          getattr(wd, "CONDUCTANCE_MIN", None) == cov.LinkConductance.MIN
+          and getattr(wd, "CONDUCTANCE_STEP", None) == cov.LinkConductance.ATTENUATE,
+          f"watchdog {getattr(wd, 'CONDUCTANCE_MIN', None)}/{getattr(wd, 'CONDUCTANCE_STEP', None)} "
+          f"node {cov.LinkConductance.MIN}/{cov.LinkConductance.ATTENUATE}")
+    one_above = cov.LinkConductance.MIN + 2 * cov.LinkConductance.ATTENUATE
+    check("M4g links two steps above the floor are not the signature (the cost of 'near' is bounded)",
+          not trips(one_above), f"value {one_above}")
+
     baseline = cov.LinkConductance().weight("p1")   # a link that carried nothing
     a, _, _ = wd.topology_report("A", topo([link(cond=baseline)]), {}, EXP)
     check("M4b an UNUSED link at the node's baseline is not read as floored",

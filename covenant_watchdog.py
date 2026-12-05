@@ -483,6 +483,15 @@ _seen_kinds = {"A": set(), "B": set()}
 # substrate sensor, for the same reason.
 # --------------------------------------------------------------------------
 CONDUCTANCE_MIN = 0.05          # LinkConductance.MIN in the node source
+# A524 (2026-12-05). The floor test was `c <= CONDUCTANCE_MIN + 1e-9`. A node's weight relaxes from the floor
+# toward 0.5 (one-hour half-life) from the instant of its last duplicate, and /mycelium sends it rounded to 4
+# places, so a floored link read as floored for 0.58 s on the wire (12 microseconds unrounded): the alert was
+# all but unreachable on a live payload. A link now counts when it is within ONE attenuation step of the floor,
+# which a floored link stays for about 236 s. Chosen by seat vote (4 of 7; Codex and the judge preferred 0.06).
+# What it costs: several links that each took duplicates and sit a little above the floor, ordering intact,
+# now read as the signature too. The alert says "at or near" for that reason. Tombstone A524-FLOOR-EPSILON.
+CONDUCTANCE_STEP = 0.02         # LinkConductance.ATTENUATE in the node source
+CONDUCTANCE_NEAR_FLOOR = CONDUCTANCE_MIN + CONDUCTANCE_STEP
 _topo_prev = {}                 # node_id -> last reading
 
 
@@ -540,7 +549,7 @@ def topology_report(node_id, topo, prev, expected):
                           f"someone or something")
         c = ln.get("conductance")
         if isinstance(c, (int, float)) and not isinstance(c, bool) \
-                and c <= CONDUCTANCE_MIN + 1e-9:
+                and c <= CONDUCTANCE_NEAR_FLOOR + 1e-9:
             floored += 1
 
     missing = sorted(a for a in expected if a not in seen)
@@ -552,8 +561,9 @@ def topology_report(node_id, topo, prev, expected):
         # A11's measured signature: every link at the floor means the learned
         # ordering has been erased -- by a regression, or by something feeding
         # this node enough redundant traffic to attenuate every edge.
-        alerts.append(f"node {node_id}: EVERY link is at the conductance floor "
-                      f"({floored}/{len(links)} at {CONDUCTANCE_MIN}) -- the "
+        alerts.append(f"node {node_id}: EVERY link is at or near the conductance floor "
+                      f"({floored}/{len(links)} at or under {CONDUCTANCE_NEAR_FLOOR:.2f}; "
+                      f"the floor is {CONDUCTANCE_MIN}) -- the "
                       f"learned delivery ordering has been erased (see A11)")
 
     height = topo.get("chain_height")

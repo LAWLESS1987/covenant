@@ -112,6 +112,8 @@ SUITES = [
     ("test_ca1_covenant_adopt.py",        300, "SECURITY"),
     # A522 (2026-12-04): tools/ledger_merge.py finishes record-adding merges and leaves real disagreements.
     ("test_lm1_ledger_merge.py",          120, "SECURITY"),
+    # A525 (2026-12-05): verify_bundle refuses a manifest that pins one file twice, in either spelling.
+    ("test_vb3_manifest_rows.py",         120, "SECURITY"),
     # A527 (2026-12-05): the slow-path SLH-DSA PROTOTYPE (plan bars P2, P3); nothing calls it yet.
     ("test_pq1_slow_path.py",             180, "SECURITY"),
     # A439 (2026-11-16): first catch of the A438 hunt, at /actuator_learn. The
