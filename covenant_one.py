@@ -407,6 +407,7 @@ SUITES = [
     # A515 (2026-12-01, quorum Z5's first pick): the fact of each gate refusal -- a coarse reason, the hour, a
     # sequence number, the path -- and nothing about the transaction; the gate's verdict never depends on it.
     ("test_a515_refusal_facts.py", 120, "JUDGE"),
+    ("test_preverdict_audit.py", 60, "JUDGE"),
     # P23 (2026-09-16): the three second-operator security findings -- A31
     # (/propose_code RCE), A21 (implicit credential grab), A44 (key ACL).
     # Added because a back-door audit pointed out that all three fixes existed
@@ -996,6 +997,7 @@ SUITES = [
     # restart action both ways with spies, so no node is launched and nothing
     # real is paused; the trader's switch is reported, never re-implemented.
     ("test_g7_pause.py", 120, "DEPLOYMENT"),
+    ("test_a520_pause_age.py", 60, "DEPLOYMENT"),   # A520 (2026-12-02): a pause age never prints "-0.0 h"
     # EA1 (2026-09-25, A222): covenant_earn -- verification for a price over x402, every
     # paid job through the node's gate before work and before settlement. Drives the whole
     # flow without a socket and with a stub facilitator; nothing is charged, nothing leaves.

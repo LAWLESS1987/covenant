@@ -150,6 +150,10 @@ INPUT_LEDGERS = {
     # so a changed hash here would mean a record was edited. Matched by name, so every run is covered.
     "eval/outside/results/2026-10-11/outside_eval_results.jsonl":
         "published outside-eval results; never rewritten, a new run is a new directory",
+    # 2026-12-04: per-item rows behind docs/PREVERDICT_AUDIT.md's regression table (#157), added after the
+    # table was merged without them. Published, never rewritten.
+    "eval/outside/results/2026-12-04-preverdict-pr157/rows.jsonl":
+        "per-item rows behind the #157 regression table; published, never rewritten",
     # A370 (2026-10-21): Tetsu's consent decisions for the second-operator role. A deliberate
     # governance record -- appended only when a consent decision is made and committed in the same
     # breath, never by a loop between commits -- so it does not dirty the tree the way an OUTPUT
