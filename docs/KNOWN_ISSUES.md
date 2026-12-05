@@ -21181,3 +21181,62 @@ in the future.
 
 **Not measured.** How often the race occurs on each runner. That is a property of the runner's filesystem; the fix
 makes the frequency irrelevant.
+
+### A521. [quant / the luck test] The deflated Sharpe and the minimum track record length mixed an annualized Sharpe with per-observation formulas, so they failed both ways: noise passed with one trial, and no real search could pass with many -- FIXED 2026-12-04; every published verdict recomputed so far stands, four figures tombstoned (DSR-ZERO-FROM-ANNUALIZED-2026-12-04)
+
+**Found.** While building the paper bot's luck test on its own closed trades (PR #162, quorum 2026-12-04, option C).
+Lawrence: "fix the shared deflated Sharpe annualization bug too".
+
+**What was wrong.** `deflated_sharpe()` and `min_track_record_length()` in `covenant_backtest.py` and its identical copy
+`quant/covenant_backtest.py` took `result.sharpe(periods_per_year)`, which is annualized (x sqrt(365) by default), into
+Bailey & Lopez de Prado's formulas, which count observations and need the per-observation Sharpe. The selection
+benchmark stayed in standard-normal units.
+- **One strategy tried: far too lenient.** 200 periods of noise (per-period Sharpe 0.037) read "credible", DSR 1.000,
+  with 9 observations called enough. Per period it is not distinguishable, and about 2,058 are needed.
+- **Many strategies tried: far too strict.** The test demanded an annualized Sharpe above the benchmark's z-value
+  (about 3 for 720 trials). A per-period Sharpe of 0.12 over 2,000 periods in a 720-trial search read DSR 0.000; it
+  passes.
+
+**Fix.** Both functions use the per-period Sharpe. The selection benchmark is scaled by the estimator's standard error
+under the null, 1/sqrt(n - 1); the trials' own Sharpe variance is not kept, so the null's is used. `periods_per_year`
+now changes only the displayed Sharpe and benchmark. The result keeps every key callers read, and adds
+`sharpe_per_period`. 23 calls in 15 files, counting both copies (measured with `git grep`). The only one that
+passes `periods_per_year` is `evaluate()`, which forwards its own argument, and no caller of `evaluate()` passes
+anything but the default.
+
+**What decides with it.** `covenant_tetsu_money.py` (Tetsu's paper strategy work) and `covenant_earn.py` count a
+strategy as surviving only when the deflated Sharpe is at least 0.95 AND walk-forward is consistent AND PBO is
+below 0.5. Neither places orders: TM1 checks that the money module imports neither the venue client nor the
+trader, and going live is his go, per action. The change makes the deflated-Sharpe test passable by a strong edge
+found in a large search, which the old formula ruled out; the other two tests are unchanged.
+
+**Driven both ways.** `test_dsr_per_period.py` (DSR1), on both copies:
+- 12/12 on the fix;
+- 4/12 on main's old code, failing in both directions;
+- the guardrail suite stays 16/16 on both copies: a mined winner is refused, a hidden trial count inflates the
+  verdict (0.3206 honest, 0.9862 lying), and a genuine trend is not rejected (DSR 1.000).
+
+**Published figures, recomputed on the same data.** `realdata/deep` is unchanged since 2026-09-03, and main's code
+reproduces the 12-04 nightly strategy report byte for byte.
+
+| run | old | corrected | verdict |
+|---|---|---|---|
+| strategy_validate (nightly report, 720 trials) | 12 x 0.0000 | 10 between 0.0004 and 0.0483, 2 at 0.0000 | none passes, as before |
+| strategy_cross_sectional, 288 variants | 0.0000 | 0.0019 | FAIL, as before |
+| strategy_pairs | 0.0000 | 0.0109 | FAIL, as before |
+| strategy_lab, best of 53 | 0.0000 | 0.0268 | FAIL, as before |
+| strategy_lab, buy-and-hold benchmark | 0.965 | 0.538 | the old "credible" was the lenient side; never cited as a result |
+| multi_scan, all 795 tries (live data) | 0.6831 | 0.2449 | FAIL, as before |
+
+Four sentences stated the old figures as results. They are tombstoned (DSR-ZERO-FROM-ANNUALIZED-2026-12-04) and carry
+a dated note beside them: STRATEGY_VALIDATION_2026-09-03, QUANT_README, STRATEGY_CROSS_SECTIONAL_2026-09-04,
+STRATEGY_PAIRS_2026-09-05. The nightly reports in `ops/strategy_reports/` and the raw outputs in `docs/results/` are
+kept as printed.
+
+**UNDETERMINED.**
+- The intraday runs (INTRADAY_SHORTS_2026-09-07, "DSR 0.0000 on 16 of 16"): live Coinbase candles, never saved. The old
+  formula's strict side bites hardest on many trials, so their conclusion is the one most worth re-measuring.
+- `d2_regime_deep.py` (its XLM file is absent), `d6_hbar_clean.py` (HBAR_rebuilt.csv absent), `full_test.py` (live data,
+  HTTP 404 today), and the cross-sectional 144-variant column.
+- The documents that cite those: TRADING_READINESS, DAILY_CHECK, SEVEN_SECONDS, STRATEGY_SPACE, KNOWN_ISSUES 153 and
+  15229. Their "nothing passes" verdicts are confirmed only where recomputed above.
