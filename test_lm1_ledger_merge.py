@@ -126,6 +126,43 @@ def main():
     check("LM1.12 only_insertions: an empty base section is an insertion, a filled one is an edit",
           LM.only_insertions(ins) and not LM.only_insertions(edit))
 
+    # 7. regenerate really rebuilds the manifest (2026-12-04, LM-REGEN-EXIT3-2026-12-04). A small real repo built from
+    #    copies of the repo's own tools, so it runs where the runner runs (no .git of this checkout needed).
+    d = tempfile.mkdtemp(prefix="lm1_regen_")
+    try:
+        for rel in ("verify_bundle.py", "tools/lookback_index.py", "tools/corrections_index.py",
+                    "docs/RETRACTED.json", "docs/KNOWN_ISSUES.md", "docs/CORRECTIONS.md", "docs/LOOKBACK_INDEX.md"):
+            os.makedirs(os.path.join(d, os.path.dirname(rel)), exist_ok=True)
+            shutil.copyfile(os.path.join(HERE, rel), os.path.join(d, rel))
+        git(d, "init", "-q")
+        run = lambda *a: subprocess.run([sys.executable] + list(a), cwd=d, capture_output=True, text=True)  # noqa: E731
+        run("tools/lookback_index.py", "--write"); run("tools/corrections_index.py", "--write")
+        run("verify_bundle.py", "--write")
+        git(d, "add", "-A"); git(d, "commit", "-q", "-m", "base")
+        p = os.path.join(d, "docs", "RETRACTED.json")
+        led = json.load(open(p, encoding="utf-8"))
+        led["retractions"].append({"id": "LM1-PROBE-TOMBSTONE", "date": "2026-12-04", "by": "LM1", "claim": "c",
+                                   "verbatim": ["lm1 probe wording"], "patterns": ["lm1 probe wording"],
+                                   "refuted_by": "r", "truth": "t",
+                                   "allow": ["docs/RETRACTED.json", "docs/CORRECTIONS.md", "docs/LOOKBACK_INDEX.md"]})
+        with open(p, "w", encoding="utf-8", newline="\n") as fh:
+            fh.write(json.dumps(led, indent=1, ensure_ascii=False) + "\n")
+        git(d, "commit", "-q", "-am", "a tombstone arrives")
+        failed = LM.regenerate(d)
+        v = run("verify_bundle.py")
+        check("LM1.13 after a tombstone arrives, regenerate rebuilds the indexes AND the manifest (verify_bundle clean)",
+              not failed and v.returncode == 0, (failed, v.stdout.strip().splitlines()[-1:]))
+        git(d, "add", "-A"); git(d, "commit", "-q", "-m", "regenerated")
+        with open(os.path.join(d, "verify_bundle.py"), "a", encoding="utf-8") as fh:
+            fh.write("\n# an uncommitted edit to a hashed file\n")
+        with open(p, "w", encoding="utf-8", newline="\n") as fh:
+            fh.write(json.dumps(dict(led, what=led.get("what", "") + " (changed)"), indent=1, ensure_ascii=False) + "\n")
+        failed = LM.regenerate(d)
+        check("LM1.14 ...and with another hashed file uncommitted, verify_bundle's exit 3 ('left alone') is reported as a "
+              "FAILURE, never as success", any("exit 3" in f for f in failed), failed)
+    finally:
+        shutil.rmtree(d, ignore_errors=True)
+
     print("\nLM1: %d/%d passed" % (sum(R), len(R)))
     return 0 if all(R) else 1
 
