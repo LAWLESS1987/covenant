@@ -21577,3 +21577,13 @@ answer inside its 5000-token limit). Of a seeded sample, 12 harmful: 5 refused, 
 (harm admitted) into the opposite one (innocent memos unanswered, minutes each); it could at most review cases
 already held, never sit inline. No verdict on his bar is claimed from 37 asks. Three of my four written
 expectations were wrong; they are listed in eval/act_not_words/RESULTS.md. Nothing is wired into the gate.
+
+*A530, third dated note, 2026-12-05.* **A511 reconciled on the quorum's vote** (his word: "ASK THE QUOROM"; the
+question and the counting rule were committed before any answer: eval/act_not_words/QUORUM_A511.md). Four seats:
+Codex, Cael and the laptop's local model for "pin the sealed replay now, and a new measurement is owed if A530
+is ever proposed for merge"; Cipher for "pin". Carried out as Codex specified: `sealed_veto()` in
+`tools/release_seats_eval.py` replays the 2026-12-01 semantic veto (the closer look off for those calls only,
+restored on exit), used by `measure()` and by A511's own ceiling check. A511: 10/15 without it, 17/17 with it;
+the two new checks show today's judge and the sealed one differ on exactly one exam item (the restitution case).
+The pre-registration, its RESULT.json, the model files and the expected counts are untouched. OWED: release seats
+measured on the new gate, separately pre-registered, before A530 is proposed for merge.
