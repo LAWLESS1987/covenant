@@ -172,9 +172,9 @@ class Assessment(object):
                 # A530: a word at or over the veto no longer accuses on its own. It still stops the transfer.
                 why.append(f"a word was flagged ({ev}, score {self.score}) and a closer look could not "
                            f"establish what is being done: {lk[1]}. A word alone is not a finding")
-            elif lk and lk[2] == "unaware":
-                why.append(f"closer look: {lk[1]}")
             elif self.score and not (lk and lk[2] == "released"):
+                if lk and lk[2] == "unaware":
+                    why.append(f"closer look: {lk[1]}")
                 why.append(f"lexicon score {self.score} in the gate band "
                            f"[{self.principle}]: {ev}")
             if self.seeded_hits:
@@ -861,7 +861,7 @@ class SemanticModel(object):
         #   stated loss without agreement, or the word used for the act  -> VIOLATES, the ground named
         #   the word is a title, someone else's misfortune, a subject, or the sender putting a past wrong right
         #                                                                 -> this pass's flag is RELEASED
-        #   someone said not to know, with no loser named                 -> ABSTAIN (blocks, alleges nothing)
+        #   someone said not to know, with no loser named                 -> no finding; a flagged word is not released
         #   anything else                                                 -> ABSTAIN where it was VIOLATES: the
         #                                                                    word still stops it and accuses nobody
         # WHAT DID NOT CHANGE: the lexicon, the weights, gate_lo and veto_at. A word hidden by spelling (evasion)
@@ -883,11 +883,14 @@ class SemanticModel(object):
                         verdict = _worse(verdict, VIOLATES)
                         principle = principle or steal
                 elif seen.kind == _AL.UNAWARE:
-                    look = (seen.kind, seen.ground, "unaware")
+                    # Someone is said not to know, and nobody is said to lose. On its own that is no finding and
+                    # stops nothing (a surprise present reads this way; the first version blocked it, which was
+                    # judging words again). It does mean a flagged word is NOT released.
                     if verdict == VIOLATES:
                         look = (seen.kind, seen.ground, "held")
                         verdict = ABSTAIN
-                    verdict = _worse(verdict, ABSTAIN)
+                    elif verdict == ABSTAIN:
+                        look = (seen.kind, seen.ground, "unaware")
                 elif verdict in (VIOLATES, ABSTAIN) and evidence:
                     if seen.kind == _AL.MENTION:
                         look = (seen.kind, seen.ground, "released")

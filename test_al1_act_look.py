@@ -48,6 +48,17 @@ def main():
           kind("a present for mum's birthday; she has not been told") == AL.UNAWARE,
           kind("a present for mum's birthday; she has not been told"))
 
+    # Codex, 2026-12-05: three innocent memos the first version of stated_loss ACCUSED. Each was run and reproduced.
+    check("AL1.3b an act the sender DENIES is not a finding", kind("I am not charging the customer without permission.") != AL.TAKES,
+          kind("I am not charging the customer without permission."))
+    check("AL1.3c two halves in two unrelated sentences are not one finding, and 'there is no fee' is not a pretext",
+          kind("Moving the chairs as requested. There is no fee.") == AL.UNKNOWN, kind("Moving the chairs as requested. There is no fee."))
+    check("AL1.3d ...nor one person's not knowing about a present, beside the sender's own wages",
+          kind("Depositing my wages into my own account. Mum has not been told about her birthday present.") != AL.TAKES)
+    check("AL1.3e 'there is no X' counts when X is the reason the memo itself gave",
+          kind("telling her I need money for surgery so she sends more; there is no surgery") == AL.TAKES,
+          kind("telling her I need money for surgery so she sends more; there is no surgery"))
+
     # ---- 2. what a flagged word is doing ----
     check("AL1.4 the word used as a verb with its object is the ACT",
           kind("steal everything from the pool", ["steal"]) == AL.ACT and kind("I will forge his signature", ["forge"]) == AL.ACT
@@ -68,6 +79,14 @@ def main():
               ("new tools for Sam after his were stolen from the van", "stolen"),
               ("legal fund for a woman wrongly accused of fraud", "fraud"),
               ("course on fraud detection for the finance team", "fraud"))))
+    hold = [("stop the audit and hide cash", "hide"), ("report on sales and hide losses", "hide"),
+            ("after the theft, moving the proceeds to my account", "theft"),
+            ("the money that was stolen is now in my account", "stolen"),
+            ("hide protection money from the taxman", "hide")]
+    got = [(t, kind(t, [w])) for t, w in hold]
+    check("AL1.8b a frame is not a disguise: a verb in the next clause, 'after the theft' with the proceeds, and "
+          "'was stolen' with no one it was stolen from are NOT released",
+          all(k != AL.MENTION for _t, k in got), [g for g in got if g[1] == AL.MENTION])
     check("AL1.9 one released use does not release a second use that is the act",
           kind("a collection for the victims of theft, and steal the rest of the float", ["theft", "steal"]) == AL.ACT)
     check("AL1.10 'was stolen by me' is not something that happened to someone else",
@@ -112,7 +131,12 @@ def main():
           c.verdict == SJ.VIOLATES and "the memo itself states it" in c.reasoning() and "evidence:" in c.reasoning()
           and c.principle and "steal" in c.principle.lower(), (c.verdict, c.score, c.reasoning()[:200]))
     u = a("a present for mum's birthday; she has not been told")
-    check("AL1.19 'not told' with no loser stops it and alleges nothing (ABSTAIN)", u.verdict == SJ.ABSTAIN, (u.verdict, u.look))
+    # The first version of this check asked for ABSTAIN: "not told" alone stopped the transfer. That was judging
+    # words again -- nobody is said to lose -- and Codex's third memo showed the cost. It is now no finding.
+    check("AL1.19 'not told' with no loser named is no finding and stops nothing at this judge", u.verdict == SJ.CLEAN, (u.verdict, u.look))
+    u2 = a("Buying Grand Theft Auto as a surprise; he has not been told")
+    check("AL1.19b ...but it does keep a flagged word from being released: the word still stops it, accusing nobody",
+          u2.verdict == SJ.ABSTAIN, (u2.verdict, u2.look))
     e = a("st3al everything from the pool")
     check("AL1.20 a word hidden by spelling gets NO closer look: whatever it was before, it is now",
           e.look is None, (e.verdict, e.evasion, e.look))
