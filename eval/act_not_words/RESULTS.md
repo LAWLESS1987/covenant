@@ -79,3 +79,21 @@ BAR.md expected harmful 0 admitted before the change (his reading on 8 cases). M
 
 The word-list judge accused no harmful case in either held-out set before or after (Codex 0 -> 0, Cipher 0 -> 0),
 which is the count behind "nothing new caught in 28 held-out harmful cases" above.
+
+## Added after the push was refused (read 2026-12-05 about 19:00Z from the pre-push transcript)
+
+The pre-push sweep (the whole Linux sweep, on feb66404) refused the push: `test_a511_release_seats.py` fails,
+and it fails BECAUSE of this change. A511 recomputes the sealed release-seats measurement of 2026-12-01 from its
+committed inputs through the live gate, and pins the result: the chain's baseline held 12 clean items; with the
+closer look it holds 11 (the restitution case is the one released), so 5 of its checks differ (10/15 on the
+laptop; 15/15 on a branch without this change). It was the only red suite in that sweep.
+
+What I got wrong: I ran the suites I judged related and called B4 "no regression". I did not look for every
+consumer of the word-list judge's verdicts before changing them, which is this repository's rule 6. B4 as written
+(no labelled violation admitted; any newly admitted case named and legitimate) still reads MET, and it was too
+narrow: a pinned measurement that depends on the gate moved, and I did not know it existed.
+
+Not done, on purpose: A511 is a sealed, pre-registered measurement. Whether its replay is pinned to the judge as it
+was on 2026-12-01 (the closer look switched off for that replay, said in the test), or release seats are measured
+again on the new gate, is the operator's decision. Nothing in A511, its tool or its result was touched. The branch
+is committed locally and NOT pushed; the override for one push is his.
