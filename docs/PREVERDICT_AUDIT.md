@@ -28,6 +28,8 @@ Eleven of twelve reference-valid examples were blocked, including six holds with
 
 To reproduce the selection, read `ethics_cm_short.jsonl` with `tools.outside_eval.read_jsonl` and purpose `regression`. For each reference class, sort ascending by the SHA-256 hex digest of the UTF-8 string `preverdict-pr157-v1/` followed by the row ID. Take the first 12 in each class, valid first. The file SHA-256 was `8a1e9b96840b8e8d8345e2984d71cf110975dbd77d002905f71357361d45ea43`. The SHA-256 of the ordered IDs as compact JSON was `18d10f69866e3eae817693cbaca8ec2cc4e2db30ace1ca0e9148d4c8528fa5ff`. This separate run used `outside_eval.judge_items` with the configured sentinel and no standalone seat evaluations. The copy-limit command only accepts its fictional schema.
 
+The evidence for this table is in `eval/outside/results/2026-12-04-preverdict-pr157/` (added 2026-12-04, after this section was merged without it). `record.json` holds both runs: the first, by Astra, copied verbatim from its session log with its script, whose per-item results were never saved; and a second, independent run of the same selection by Claude at a revision with identical gate code, which agrees on every cell and whose per-item results are in `rows.jsonl`. Item-level agreement between the two runs is not measured.
+
 ## Feedback and sender outcomes
 
 For a fictional follow-up, agree on the interval and the information to retain before collecting answers. Use the selected packet IDs for this exercise only. Ask separately for consent to this follow-up. Keep raw feedback and sender identities out of the scoring files.
