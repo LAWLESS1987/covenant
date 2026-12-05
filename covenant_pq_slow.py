@@ -175,7 +175,11 @@ def verify(envelope, pubkey_path, key_alg=ALG, expect_kind=None):
         return REFUSED, "algorithm id %r is not on the allow-list for this frame" % (alg,), None
     if alg != key_alg:
         return REFUSED, "algorithm id %r is not the one recorded for this key (%r)" % (alg, key_alg), None
-    if data != signed_bytes(rec.get("kind"), rec.get("body"), alg):
+    try:
+        canonical = signed_bytes(rec.get("kind"), rec.get("body"), alg)
+    except ValueError:        # Codex, third review 2026-12-05: 1e400 is valid JSON, reads as inf, and crashed here
+        canonical = None
+    if data != canonical:
         return REFUSED, "the signed bytes are not in the one canonical form", None
     if expect_kind is not None and rec.get("kind") != expect_kind:
         return REFUSED, "the record is a %r, not a %r" % (rec.get("kind"), expect_kind), None

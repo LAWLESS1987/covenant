@@ -21366,6 +21366,10 @@ ValueError when signing, and signed bytes holding one are refused as not JSON wh
 22/22 on the laptop and 20/22 on the module as it was; `tools/pq1_mutate.py` now makes 15 breaks and every one turns
 PQ1 red. TETSU's 20/20 reading (the hub's report, OpenSSL 3.5.9) was of the earlier commit 208cf166.
 
+*Dated note, 2026-12-05, third review.* Codex again: `1e400` is valid JSON, Python reads it as infinity, and the
+verifier's canonical-form check then raised instead of answering. Reproduced. It is now REFUSED as not canonical
+(PQ1.21). PQ1 is 22/23 on the code as it was and 23/23 with the fix; 16 deliberate breaks, every one turns PQ1 red.
+
 **Limits, stated.**
 - Whoever controls this process's environment (COVENANT_OPENSSL, PATH) picks the openssl binary. A hostile binary
   that refuses the corrupted copy and lies about the real one is not caught. Not solved here.

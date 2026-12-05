@@ -85,6 +85,14 @@ def main():
         results.append((st, why))
     check("PQ1.20 signed bytes holding NaN or Infinity are refused as not JSON, without a crash",
           all(st == PQ.REFUSED and "JSON" in why for st, why in results), results)
+    # Codex, third review: 1e400 IS JSON, Python reads it as inf, and the canonical-form check crashed on it.
+    raw = PQ.FRAME + b'{"alg":"' + PQ.ALG.encode() + b'","body":{"n":1e400},"kind":"head"}'
+    try:
+        st, why, rec = PQ.verify(envelope(raw, b"\0" * PQ.ALLOWED[PQ.ALG]), wellformed)
+    except Exception as e:                                                # noqa: BLE001
+        st, why, rec = "CRASHED", type(e).__name__, None
+    check("PQ1.21 a number too large to hold (1e400) is refused as not canonical, without a crash",
+          st == PQ.REFUSED and "canonical" in why and rec is None, (st, why))
     if real is None:
         os.environ.pop("COVENANT_OPENSSL", None)
     else:
