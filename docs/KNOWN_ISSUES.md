@@ -21319,3 +21319,58 @@ another hashed file uncommitted, regenerate must report exit 3 as a failure. On 
 regenerate, 12/14, failing those two.
 
 **Arming.** The laptop stays propose-only until this is on main, so its unattended runs use the fixed regenerate.
+
+---
+
+### A527. [post-quantum / the plan's prototype] Slow-path SLH-DSA with the algorithm id inside the signed bytes: bars P2 and P3 met on the laptop, off the live path -- PROTOTYPE 2026-12-05; nothing calls it, no key exists, sealed mail not started
+
+**His words, 2026-12-05.** "Wire the post-quantum plan. SLH DSA on the slow path. Pre-shared secret for sealing. That's
+the integrity floor, not autonomy, but it stops the whole crypto stack from falling to one breakthrough. ... If it
+stands up to the quorum, mix it in with the 3 hours towards the end after everything else is improved."
+
+**What the quorum had already said.** ops/PQ_CRYPTO_PLAN_2026-12-01.md section 9, quorum Z6 of 2026-12-02: 5 of 5 yes
+with changes, and the majority put an algorithm id inside every signed payload FIRST, then sealed mail, then the
+slow-path signature. No new round was run tonight. This builds the plan's own prototype (section 7), in that order:
+the slow-path signature is never made without the id.
+
+**Built.** `covenant_pq_slow.py`: SLH-DSA-SHA2-128s through the openssl command line (no Python install measured
+has it), over one canonical set of bytes that holds the algorithm id, the kind of record and its body. The verifier
+reads the id only from the signed bytes, checks it against a pinned allow-list, against the algorithm recorded for
+the key, and against the key's own bytes, and only then asks openssl. An install without SLH-DSA answers
+UNDETERMINED.
+
+**Measured on the laptop (OpenSSL 3.5.7).** PQ1 20/20. P2: the signature is 7856 bytes; payload, signature and
+public key each changed by one bit are refused; signing took 0.55 s against a bar of 5 s. P3: an id stripped,
+weaker or unknown is refused for its id even when the real key signed those bytes; an id outside the signed bytes
+is never read.
+
+**Codex's review, the same night: five findings, each reproduced before it was fixed.**
+1. An SLH-DSA-SHAKE-128s key signed a record that named SHA2-128s and it verified OK (both make 7856-byte
+   signatures): the id was compared with a label the caller supplied, never with the key. The key's algorithm is
+   now read from the key's own bytes.
+2. An openssl stand-in that says "verified" to everything gave OK. The verifier now requires the same binary to
+   refuse a corrupted copy of the signature first; if it does not, UNDETERMINED.
+3. A signing timeout carried the private key's path out in the exception text.
+4. An id that was a list crashed the verifier.
+5. One test passed when its fixture could not be made.
+With the module as it was before those fixes, PQ1 is 13/20.
+
+**Driven both ways.** `python tools/pq1_mutate.py` breaks the module 13 ways in temp copies; every one turns PQ1
+red. The first run of it found two of my own tests weak: they passed because a DIFFERENT check refused the record.
+They now require the stated reason.
+
+**Limits, stated.**
+- Whoever controls this process's environment (COVENANT_OPENSSL, PATH) picks the openssl binary. A hostile binary
+  that refuses the corrupted copy and lies about the real one is not caught. Not solved here.
+- GitHub's runners have no SLH-DSA in their openssl, so in CI the signing bars read as not measured; only PQ1.1 and
+  PQ1.2 run there. Measured on the laptop only; not on the towers, node D or the phone.
+- P1 (the crypto census guard) and P4 (the phone's pure-Python verifier, checked against NIST's vectors) are not
+  built.
+
+**Not done, and whose decision each is.**
+- No real key is made, and none is bound into any record. Where a verifier learns the key (plan 4.4) and asking
+  Tetsu before his key gets a companion are his.
+- Nothing is attached to head commitments, retraction records or manifests.
+- Sealed mail with a pre-shared secret: a spec and two agreeing readers exist in the tetsu repository on TETSU
+  (the hub's report, not read here); covenant_sealed_mail.py is still version 1. The quorum's question -- who holds
+  the secret, and how it is recovered when a machine dies -- is open, and the secret is exchanged in person.

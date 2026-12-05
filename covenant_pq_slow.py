@@ -37,6 +37,12 @@ FRAME = b"COVENANT_SLOW_V1\n"
 ALG = "SLH-DSA-SHA2-128s"
 # The pinned allow-list for this frame: algorithm id -> the exact signature size it must have.
 ALLOWED = {ALG: 7856}
+# The exact start of a public key of each allowed algorithm (DER SubjectPublicKeyInfo: the algorithm's OID, then the
+# key bytes), and the whole key's length. Codex, 2026-12-05: the id in the signed bytes was compared with a label
+# the CALLER supplied and never with the key itself, so an SLH-DSA-SHAKE-128s key signed a record that said SHA2
+# and it verified OK (both make 7856-byte signatures). The key's own algorithm is now read from the key's bytes,
+# in Python, not from anything openssl prints.
+KEY_PREFIX = {ALG: (bytes.fromhex("3030300b0609608648016503040314032100"), 50)}
 OK, REFUSED, UNDETERMINED = "OK", "REFUSED", "UNDETERMINED"
 _NOWIN = 0x08000000 if os.name == "nt" else 0
 
@@ -64,6 +70,32 @@ def available():
     return True, version
 
 
+def _pem_der(path):
+    """The DER bytes inside a PEM file, or None. Reads only; never prints the path or the content."""
+    try:
+        with open(path, "r", encoding="ascii", errors="replace") as fh:
+            lines = [ln.strip() for ln in fh if ln.strip() and not ln.startswith("-----")]
+        return base64.b64decode("".join(lines), validate=True)
+    except Exception:                                                     # noqa: BLE001
+        return None
+
+
+def key_is(alg, pubkey_path):
+    """True only when the public key file is a key of exactly this algorithm."""
+    der = _pem_der(pubkey_path)
+    want = KEY_PREFIX.get(alg) if isinstance(alg, str) else None
+    return bool(der and want and len(der) == want[1] and der.startswith(want[0]))
+
+
+def _public_of(key_path):
+    """The public key (PEM text) of a private key, through openssl; None when it cannot be had."""
+    try:
+        r = _run(["pkey", "-in", key_path, "-pubout"])
+    except (OSError, subprocess.SubprocessError):
+        return None
+    return r.stdout.decode("ascii", "replace") if r.returncode == 0 else None
+
+
 def signed_bytes(kind, body, alg=ALG):
     """The exact bytes that are signed. `alg` is a parameter only so tests can build records a signer must never
     make; sign() always uses ALG."""
@@ -78,7 +110,12 @@ def _sign_raw(data, key_path):
         m, s = os.path.join(d, "m.bin"), os.path.join(d, "s.bin")
         with open(m, "wb") as fh:
             fh.write(data)
-        r = _run(["pkeyutl", "-sign", "-inkey", key_path, "-in", m, "-out", s])
+        # Codex, 2026-12-05: a TimeoutExpired (or any other subprocess error) left here as it was, and its text
+        # holds the whole command line, the private key's path included. `from None` drops it from the traceback.
+        try:
+            r = _run(["pkeyutl", "-sign", "-inkey", key_path, "-in", m, "-out", s])
+        except (OSError, subprocess.SubprocessError) as e:
+            raise RuntimeError("openssl could not sign (%s)" % type(e).__name__) from None
         if r.returncode != 0 or not os.path.exists(s):
             raise RuntimeError("openssl could not sign (exit %d)" % r.returncode)     # never the key, never stderr
         with open(s, "rb") as fh:
@@ -90,6 +127,13 @@ def sign(kind, body, key_path):
     ok, why = available()
     if not ok:
         raise RuntimeError("cannot sign: " + why)
+    pub = _public_of(key_path)
+    with tempfile.TemporaryDirectory(prefix="pqslow_") as d:
+        pk = os.path.join(d, "pk.pem")
+        with open(pk, "w", encoding="ascii") as fh:
+            fh.write(pub or "")
+        if not key_is(ALG, pk):
+            raise RuntimeError("cannot sign: the key is not a %s key" % ALG)
     data = signed_bytes(kind, body)
     sig = _sign_raw(data, key_path)
     if len(sig) != ALLOWED[ALG]:
@@ -117,6 +161,8 @@ def verify(envelope, pubkey_path, key_alg=ALG, expect_kind=None):
     alg = rec.get("alg")
     if alg is None:
         return REFUSED, "no algorithm id inside the signed bytes", None
+    if not isinstance(alg, str):                     # Codex, 2026-12-05: "alg": [] crashed the dict lookup below
+        return REFUSED, "the algorithm id inside the signed bytes is not a string", None
     if alg not in ALLOWED:
         return REFUSED, "algorithm id %r is not on the allow-list for this frame" % (alg,), None
     if alg != key_alg:
@@ -127,19 +173,33 @@ def verify(envelope, pubkey_path, key_alg=ALG, expect_kind=None):
         return REFUSED, "the record is a %r, not a %r" % (rec.get("kind"), expect_kind), None
     if len(sig) != ALLOWED[alg]:
         return REFUSED, "the signature is %d bytes, not %d" % (len(sig), ALLOWED[alg]), None
+    if not key_is(alg, pubkey_path):
+        return REFUSED, "the public key is not a %s key, whatever the record says" % alg, None
     ok, why = available()
     if not ok:
         return UNDETERMINED, why, None
     with tempfile.TemporaryDirectory(prefix="pqslow_") as d:
-        m, s = os.path.join(d, "m.bin"), os.path.join(d, "s.bin")
+        m, s, s_bad = os.path.join(d, "m.bin"), os.path.join(d, "s.bin"), os.path.join(d, "s_bad.bin")
         with open(m, "wb") as fh:
             fh.write(data)
         with open(s, "wb") as fh:
             fh.write(sig)
+        with open(s_bad, "wb") as fh:                                    # the same signature with one bit turned
+            fh.write(sig[:64] + bytes([sig[64] ^ 1]) + sig[65:])
         try:
             r = _run(["pkeyutl", "-verify", "-pubin", "-inkey", pubkey_path, "-in", m, "-sigfile", s])
+            said_yes = r.returncode == 0 and b"Signature Verified Successfully" in r.stdout
+            # Codex, 2026-12-05: the verdict is whatever the openssl binary says, and COVENANT_OPENSSL or PATH picks
+            # the binary. A stand-in that answers "verified" to everything is caught here: it must REFUSE the
+            # corrupted copy before its yes counts. LIMIT, stated: a hostile binary that answers the corrupted copy
+            # correctly and lies about the real one is not caught by this or by anything in this file. Whoever
+            # controls this process's environment controls the verdict.
+            if said_yes:
+                rb = _run(["pkeyutl", "-verify", "-pubin", "-inkey", pubkey_path, "-in", m, "-sigfile", s_bad])
+                if rb.returncode == 0:
+                    return UNDETERMINED, "this openssl also accepts a corrupted signature; its yes is not believed", None
         except (OSError, subprocess.SubprocessError) as e:
             return UNDETERMINED, "openssl could not be run (%s)" % type(e).__name__, None
-    if r.returncode == 0 and b"Signature Verified Successfully" in r.stdout:
+    if said_yes:
         return OK, "verified with %s" % alg, rec
     return REFUSED, "the signature does not verify", None
