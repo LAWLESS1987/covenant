@@ -64,6 +64,13 @@ def scenario(base, ours, theirs):
 
 def main():
     print("LM1 -- ledger_merge resolves record-adding merges, and leaves real disagreements for a person\n")
+    # 2026-12-05: every case builds real git merges. Towers F and G have no git binary; there this suite measured
+    # nothing and crashed, and each tower's updater had to add its own "skipped" rule. Say it here instead, in the
+    # runner's nothing-measured form (as A129 does), so it is never read as a pass or as a failure of the code.
+    if shutil.which("git") is None:
+        print("  git is not installed here, and every LM1 case is a real git merge: UNDETERMINED")
+        print("\nLM1: 0/0 passed -- nothing measured, nothing claimed")
+        return 0
     base = {"docs/RETRACTED.json": ledger(("T0", "zero")), "docs/KNOWN_ISSUES.md": KI_BASE,
             "MANIFEST.sha256": "m0\n", "code.py": "x = 1\n"}
 
@@ -125,6 +132,46 @@ def main():
     edit = b"a\n<<<<<<< o\nx\n||||||| b\nw\n=======\ny\n>>>>>>> t\n"
     check("LM1.12 only_insertions: an empty base section is an insertion, a filled one is an edit",
           LM.only_insertions(ins) and not LM.only_insertions(edit))
+
+    # ---- A526 (2026-12-05): the same id added on both sides in DIFFERENT places is no git conflict ----
+    problems = getattr(LM, "ledger_problems", lambda _d: [])      # absent before A526: then nothing is noticed
+    d = tempfile.mkdtemp(prefix="lm1_twice_")
+    git(d, "init", "-q")
+    filler = [("K%02d" % n, "kept %d" % n) for n in range(12)]
+    write(d, {"docs/RETRACTED.json": ledger(*filler)})
+    git(d, "add", "-A"); git(d, "commit", "-q", "-m", "base")
+    git(d, "checkout", "-q", "-b", "theirs")
+    write(d, {"docs/RETRACTED.json": ledger(*(filler + [("SAME", "what main says")]))})
+    git(d, "commit", "-q", "-am", "theirs appends SAME at the end")
+    git(d, "checkout", "-q", "main")
+    write(d, {"docs/RETRACTED.json": ledger(*([("SAME", "what the live line says")] + filler))})
+    git(d, "commit", "-q", "-am", "ours adds SAME at the top")
+    rc, out = git(d, "merge", "--no-ff", "--no-edit", "theirs")
+    check("LM1.15 git merges the two additions with NO conflict (so resolve never sees the file)",
+          rc == 0 and not LM.unmerged(d), (rc, out[-200:]))
+    bad = problems(d)
+    check("LM1.16 the merged ledger is read anyway: SAME is listed twice and the copies differ",
+          len(bad) == 1 and "SAME" in bad[0] and "DIFFER" in bad[0], bad)
+    failed = LM.regenerate(d)
+    check("LM1.17 regenerate refuses to build on it and says why", bool(failed) and "SAME" in str(failed[0]), failed)
+    write(d, {"docs/RETRACTED.json": ledger(*(filler + [("SAME", "what main says")]))})
+    check("LM1.18 with one copy the ledger has no problem (no false refusal)", problems(d) == [], problems(d))
+    write(d, {"docs/RETRACTED.json": "{ not json"})
+    check("LM1.19 a ledger that does not load is a problem too, not a crash",
+          len(problems(d)) == 1 and "does not load" in problems(d)[0], problems(d))
+    shutil.rmtree(d, ignore_errors=True)
+
+    # ---- 2026-12-05 (Codex): `resolve` where git cannot answer must not read as "nothing to resolve" ----
+    d = tempfile.mkdtemp(prefix="lm1_norepo_")
+    env = dict(os.environ, GIT_CEILING_DIRECTORIES=os.path.dirname(d))      # never find a repository above it
+    for k in ("GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE"):
+        env.pop(k, None)
+    r = subprocess.run([sys.executable, os.path.join(HERE, "tools", "ledger_merge.py"), "resolve"], cwd=d, env=env,
+                       capture_output=True, text=True)
+    check("LM1.20 resolve outside any repository exits non-zero, says why, and does not crash (it exited 0)",
+          r.returncode == 1 and "LEFT FOR A PERSON" in r.stdout and "Traceback" not in r.stderr,
+          (r.returncode, r.stdout[-200:], r.stderr[-200:]))
+    shutil.rmtree(d, ignore_errors=True)
 
     # 7. regenerate really rebuilds the manifest (2026-12-04, LM-REGEN-EXIT3-2026-12-04). A small real repo built from
     #    copies of the repo's own tools, so it runs where the runner runs (no .git of this checkout needed).
