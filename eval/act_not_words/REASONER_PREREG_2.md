@@ -39,3 +39,15 @@ Next, still before any pack item: the hub asks the same two memos of its own at 
 6,144) and reports tokens used, seconds, and whether a final VERDICT line came. One limit is then fixed in a
 further note here, with the cost in hours, before the pack is asked. If the samples still end empty at 5000, the
 run is not made and that is the finding.
+
+## The limit, fixed before any pack item is asked (the hub's two samples, its own report)
+
+At 5000 tokens both of the hub's own memos finished with a three-line final answer holding a VERDICT line: 2,544
+and 1,625 completion tokens, 102.7 and 65.7 s. The limit for the run is therefore 5000 tokens (the model's window
+is 6,144 and the prompt is about 280). Everything else above stands: the prompt, the cases, once each, cold,
+temperature 0, only the final answer read, the same script and the same bar.
+
+Cost, said to Lawrence before it starts: about 4 hours if the pack averages like the two samples (about 84 s an
+ask), up to about 10 if every ask ran to the limit; node D's 27B answers nothing else meanwhile. Two samples do
+not show the spread. The run is NOT started until he says so with that cost in front of him: his "Yes, reasoning
+on" was given before the cost was known.
