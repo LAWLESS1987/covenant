@@ -21,6 +21,8 @@ KINDS OF ANSWER, kept apart on purpose:
   REPLY       the node answered AS A NODE: its /health (a JSON object with node_id and chain_height), or its
               peer port answering a block request in the node's own wire format with its height
   SILENT      the connection was made, the request was sent, and nothing came back in time
+  LATE        something was coming back and had not finished when the time ran out (--timeout is the WHOLE
+              exchange: connect, ask and read)
   ACCEPT      a port accepted a connection and nothing more was asked (a target with no health door: the phone)
   NOT_A_NODE  something answered that is not a node's /health
   REFUSED     the connection was refused
@@ -30,7 +32,8 @@ KINDS OF ANSWER, kept apart on purpose:
 A ROAD IS COUNTED ONLY ON A REPLY. An ACCEPT says a port is open, not that a node is there; a SILENT says less.
 Both are reported and neither is counted.
 
-WHAT THIS CANNOT SEE (rule 9): a ping; whether a relay in the middle is end to end unless a REPLY came through
+WHAT THIS CANNOT SEE (rule 9): WHO answered -- a REPLY has the shape of a node's answer and is not signed, so
+anything that imitates one counts (this measures reach, not identity); a ping; whether a relay in the middle is end to end unless a REPLY came through
 it; any road that is not on the map; the other direction (B reaching A says nothing about A reaching B: merge both
 machines' records); and whether two roads on the map are really two (two names over one cable count as two here).
 One try each: a road that fails once in ten reads as up nine times in ten. Standard library only.  (public domain)
@@ -48,7 +51,7 @@ import time
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DEFAULT_MAP = os.path.join(HERE, "ops", "route_census.local.json")
-KINDS = ("REPLY", "SILENT", "ACCEPT", "NOT_A_NODE", "REFUSED", "NO_ANSWER", "UNTRIED")
+KINDS = ("REPLY", "SILENT", "LATE", "ACCEPT", "NOT_A_NODE", "REFUSED", "NO_ANSWER", "UNTRIED")
 COUNTED = ("REPLY",)                       # the only kind that makes a road count
 IPV4 = re.compile(r"(?<![0-9.])(?:[0-9]{1,3}\.){3}[0-9]{1,3}(?![0-9.])")
 NAME_OK = re.compile(r"^[A-Za-z0-9][A-Za-z0-9 _-]{0,31}$")
@@ -84,6 +87,22 @@ def load_map(path):
                 raise MapError("a road's name must be a short name, never an address (target %s)" % node)
             if not isinstance(r, dict):
                 raise MapError("road %s of %s is not an object" % (road, node))
+    # A name that IS a host (Codex, 2026-12-05): {"targets": {"nas": {"roads": {"lan": {"host": "nas"}}}}} printed
+    # the machine's name as its label, and the guard below never saw it because it only looks for hosts of four
+    # characters or more. Labels are what the report prints, so no label may equal any host on the map.
+    hosts = set()
+    for t in m["targets"].values():
+        for r in t["roads"].values():
+            for k in ("host", "socks5"):
+                v = r.get(k)
+                if isinstance(v, str) and v.strip():
+                    h = v.strip().rsplit(":", 1)[0] if k == "socks5" else v.strip()
+                    hosts.add(h.lower())
+                    hosts.add(h.lower().split(".")[0])
+    labels = [me] + list(m["targets"]) + [road for t in m["targets"].values() for road in t["roads"]]
+    for lab in labels:
+        if str(lab).lower() in hosts:
+            raise MapError("a name on the map (%r) is also a host on it; names are printed, so use a letter" % lab)
     return m
 
 
@@ -100,7 +119,7 @@ def secrets_of(m):
     v = m.get("self_api")
     if isinstance(v, str) and v.strip():
         out.add(v.strip())
-    return {s for s in out if len(s) >= 4}
+    return {s for s in out if s}
 
 
 def _connect(host, port, timeout, socks5=None):
@@ -129,6 +148,28 @@ def _connect(host, port, timeout, socks5=None):
         raise
 
 
+def _read_all(s, deadline, cap=1 << 20):
+    """Everything the far side sends until it closes, `cap` bytes, or the DEADLINE -- whichever is first.
+    -> (bytes, ran_out_of_time). A per-read timeout alone is not a bound: a far end that sends one byte just
+    inside it, for ever, would hold this tool for ever. Never raises."""
+    buf = b""
+    while len(buf) < cap:
+        left = deadline - time.perf_counter()
+        if left <= 0:
+            return buf, True
+        try:
+            s.settimeout(left)
+            part = s.recv(65536)
+        except (socket.timeout, TimeoutError):
+            return buf, True
+        except OSError:
+            return buf, False
+        if not part:
+            return buf, False
+        buf += part
+    return buf[:cap], False
+
+
 def _exact(s, n):
     buf = b""
     while len(buf) < n:
@@ -143,11 +184,18 @@ BLOCK_FROM = 2 ** 62          # a valid index far past any chain: the reply is {
 #                               records an anomaly only for an index that is not an int in [0, 2**63-1]; this is one.
 
 
+# The whole frame. NO "p2p_port": a node treats any frame carrying one as contact from that address and clears its
+# heartbeat backoff for it (Codex, 2026-12-05: the first version sent "p2p_port": 0, a write on a live node).
+# NO "nonce": a node stores every nonce it sees. NO "node_id": nothing reads it for this request.
+BLOCK_FRAME = {"type": "BLOCK_REQUEST", "from_index": BLOCK_FROM}
+
+
 def probe_block(road, timeout=8.0):
     """ONE block request to the node's PEER port, in the node's own wire format (covenant_unified_v8.py
     request_missing_blocks): one JSON object, then the write side is closed, then the reply is read. The hub's
     note, 2026-12-05: this is what answers through the towers' relays, where a /health request does not. It asks
-    for no block (the index is past the chain), sends no identity a node files, and changes nothing there."""
+    for no block (the index is past the chain) and sends nothing a node files (see BLOCK_FRAME). A node in crisis
+    mode answers no peer frame at all, so it reads SILENT here."""
     host, p2p = road.get("host"), road.get("p2p_port")
     t0 = time.perf_counter()
 
@@ -163,17 +211,9 @@ def probe_block(road, timeout=8.0):
         return out("NO_ANSWER")
     try:
         s.settimeout(timeout)
-        s.sendall(json.dumps({"type": "BLOCK_REQUEST", "from_index": BLOCK_FROM, "node_id": "route-census",
-                              "p2p_port": 0}).encode())
+        s.sendall(json.dumps(BLOCK_FRAME).encode())
         s.shutdown(socket.SHUT_WR)
-        buf = b""
-        while len(buf) < (1 << 20):
-            part = s.recv(65536)
-            if not part:
-                break
-            buf += part
-    except (socket.timeout, TimeoutError, ConnectionResetError):
-        return out("SILENT") if not locals().get("buf") else out("NOT_A_NODE")
+        buf, late = _read_all(s, t0 + timeout)
     except OSError:
         return out("SILENT")
     finally:
@@ -183,15 +223,35 @@ def probe_block(road, timeout=8.0):
             pass
     if not buf:
         return out("SILENT")
+    if late:                                   # it was still sending at the deadline: not an answer in time
+        return out("LATE")
     try:
         d = json.loads(buf.decode("utf-8"))
     except (ValueError, UnicodeDecodeError):
         return out("NOT_A_NODE")
     h = d.get("height") if isinstance(d, dict) else None
-    if not isinstance(h, int) or isinstance(h, bool) or not isinstance(d.get("blocks"), list):
-        return out("NOT_A_NODE")
+    if not isinstance(h, int) or isinstance(h, bool) or h < 0 or not isinstance(d.get("blocks"), list):
+        return out("NOT_A_NODE")       # h < 0: a node's height is the length of its chain (Codex, 2026-12-05)
     src = d.get("source_sha256")
     return out("REPLY", height=h, source=(src[:12] if isinstance(src, str) else None))
+
+
+def _dechunk(body):
+    """A chunked body -> its bytes, or None if it is not well formed. (A server should not chunk an HTTP/1.0
+    reply; one that does is still read.)"""
+    out, rest = b"", body
+    for _ in range(4096):
+        line, sep, rest = rest.partition(b"\r\n")
+        try:
+            n = int(line.split(b";")[0].strip() or b"x", 16)
+        except ValueError:
+            return None
+        if not sep:
+            return None
+        if n == 0:
+            return out
+        out, rest = out + rest[:n], rest[n + 2:]
+    return None
 
 
 def probes(road, timeout=8.0):
@@ -234,29 +294,36 @@ def probe(road, timeout=8.0):
     if kind == "port":
         s.close()
         return out("ACCEPT")
+    # A plain HTTP/1.0 request read by hand, so the whole exchange -- connect, ask, read -- has ONE deadline
+    # (`timeout` from the start) and one size cap. http.client bounds each read, not the exchange.
     try:
         s.settimeout(timeout)
-        conn = http.client.HTTPConnection(host.strip(), int(api), timeout=timeout)
-        conn.sock = s                                   # the socket already made, direct or through the proxy
-        conn.request("GET", "/health", headers={"Host": "node", "Connection": "close", "User-Agent": "route-census"})
-        try:
-            resp = conn.getresponse()
-            body = resp.read(1 << 20)
-        except (socket.timeout, TimeoutError, http.client.RemoteDisconnected, ConnectionResetError):
-            return out("SILENT")
-        except (http.client.HTTPException, OSError):
-            return out("NOT_A_NODE")
+        s.sendall(b"GET /health HTTP/1.0\r\nHost: node\r\nUser-Agent: route-census\r\nAccept: application/json\r\n\r\n")
+        raw, late = _read_all(s, t0 + timeout)
+    except OSError:
+        raw, late = b"", False
     finally:
         try:
             s.close()
         except OSError:
             pass
+    if not raw:
+        return out("SILENT")
+    head, sep, body = raw.partition(b"\r\n\r\n")
+    status_line = re.match(rb"HTTP/1\.[01] ([0-9]{3})", head)
+    if late:
+        return out("LATE")
+    if not sep or not status_line:
+        return out("NOT_A_NODE")
+    status = int(status_line.group(1))
+    if b"chunked" in head.lower():
+        body = _dechunk(body)
     try:
         d = json.loads(body.decode("utf-8"))
-    except (ValueError, UnicodeDecodeError):
+    except (ValueError, UnicodeDecodeError, AttributeError):
         return out("NOT_A_NODE")
-    if resp.status != 200 or not isinstance(d, dict) or not isinstance(d.get("chain_height"), int) \
-            or isinstance(d.get("chain_height"), bool) or not d.get("node_id"):
+    if status != 200 or not isinstance(d, dict) or not isinstance(d.get("chain_height"), int) \
+            or isinstance(d.get("chain_height"), bool) or d["chain_height"] < 0 or not d.get("node_id"):
         return out("NOT_A_NODE")
     src = d.get("source_sha256")
     return out("REPLY", height=d["chain_height"], source=(src[:12] if isinstance(src, str) else None))
@@ -329,7 +396,8 @@ def below(summary, need):
 def leak_in(text, secrets):
     """The first thing in a report that must not be there, or None."""
     for s in sorted(secrets, key=len, reverse=True):
-        if s and s in text:
+        # a short host ("nas", "d1") is matched as a whole word, so it is caught without every "a" tripping it
+        if s and (s in text if len(s) >= 6 else re.search(r"(?<![A-Za-z0-9])%s(?![A-Za-z0-9])" % re.escape(s), text)):
             return "an address from the map"
     if IPV4.search(text):
         return "something shaped like an IPv4 address"
@@ -367,9 +435,19 @@ def merge(records):
     for rec in records:
         if not isinstance(rec, dict) or rec.get("kind") != "route_census_v1":
             raise MapError("a merged file is not a route_census_v1 record")
+        summary = rec.get("summary")
+        if not isinstance(summary, dict):
+            raise MapError("a merged record has no summary")
+        # Names in another machine's record are printed here: they get the same rule as the map's own.
+        for name in [rec.get("from")] + list(summary):
+            if not isinstance(name, str) or not NAME_OK.match(name) or IPV4.search(name):
+                raise MapError("a merged record names a machine by something other than a letter or short name")
         row = pairs.setdefault(rec["from"], {})
-        for node, s in rec.get("summary", {}).items():
-            row[node] = s["counted"]
+        for node, s in summary.items():
+            c = s.get("counted") if isinstance(s, dict) else None
+            if not isinstance(c, int) or isinstance(c, bool) or c < 0:
+                raise MapError("a merged record's count is not a number")
+            row[node] = c
     return pairs
 
 

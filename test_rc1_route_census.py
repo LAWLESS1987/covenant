@@ -16,6 +16,7 @@ import subprocess
 import sys
 import tempfile
 import threading
+import time
 from http.server import BaseHTTPRequestHandler, HTTPServer
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -114,6 +115,30 @@ def hangs_up(conn):
     conn.close()
 
 
+def trickle(conn):
+    """One byte every 0.3 s, for ever: inside any per-read limit, and never finished."""
+    KEEP.append(conn)
+    try:
+        conn.recv(4096)
+        for _ in range(400):
+            conn.sendall(b"x")
+            time.sleep(0.3)
+    except OSError:
+        pass
+
+
+def chunked(conn):
+    try:
+        conn.recv(4096)
+        body = json.dumps({"node_id": "n1", "chain_height": 11}).encode()
+        conn.sendall(b"HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n" + ("%x" % len(body)).encode()
+                     + b"\r\n" + body + b"\r\n0\r\n\r\n")
+    except OSError:
+        pass
+    finally:
+        conn.close()
+
+
 def socks5(conn):
     """A minimal no-auth SOCKS5 CONNECT proxy, loopback only."""
     try:
@@ -196,6 +221,9 @@ def main():
     check("RC1.11 what was sent is the node's BLOCK_REQUEST with an index a node accepts without an anomaly",
           sent.get("type") == "BLOCK_REQUEST" and isinstance(sent.get("from_index"), int)
           and not isinstance(sent.get("from_index"), bool) and 0 <= sent.get("from_index", -1) <= 2 ** 63 - 1, sent)
+    check("RC1.11b ...and it carries nothing a node files: no p2p_port (a node clears its backoff for a frame "
+          "that has one), no nonce (a node stores each one), nothing but type and from_index",
+          sorted(sent) == ["from_index", "type"], sorted(sent))
     check("RC1.12 a peer port that takes the request and hangs up without a word is SILENT",
           RC.probe_block({"host": L, "p2p_port": p_hang}, T)["result"] == "SILENT")
     check("RC1.13 a peer port that never answers is SILENT, never REPLY",
@@ -205,6 +233,52 @@ def main():
           RC.probe_block({"host": L, "p2p_port": p_closed}, 0.3)["result"] in ("NO_ANSWER", "REFUSED"))
     check("RC1.15 a web server on the peer port is NOT_A_NODE",
           RC.probe_block({"host": L, "p2p_port": p_page}, T)["result"] == "NOT_A_NODE")
+
+    # ---- 2b. a far end cannot hold the tool, and an unfinished answer is not an answer ----
+    p_trickle = serve(trickle)
+    t0 = time.perf_counter()
+    r_h = RC.probe({"host": L, "api_port": p_trickle}, T)["result"]
+    r_b = RC.probe_block({"host": L, "p2p_port": p_trickle}, T)["result"]
+    took = time.perf_counter() - t0
+    # The first version of this check asked for NOT_A_NODE within 8 s; the limit was then 2 x timeout per probe.
+    # Codex, 2026-12-05: --timeout must bound the WHOLE exchange, and "still sending" is its own kind (LATE).
+    check("RC1.15b a far end that trickles one byte at a time for ever is cut off at the limit (two probes of 1 s "
+          "each finish in under 3 s) and is LATE, never a REPLY", took < 3 and r_h == "LATE" and r_b == "LATE",
+          (round(took, 1), r_h, r_b))
+
+    def slow_node(conn):                                   # a true answer, delivered too slowly for the limit
+        try:
+            while conn.recv(65536):
+                pass
+            for part in (b'{"blocks":', b'[],', b'"height":', b'7}'):
+                time.sleep(0.25)
+                conn.sendall(part)
+        except OSError:
+            pass
+        finally:
+            conn.close()
+    p_slow = serve(slow_node)
+    t0 = time.perf_counter()
+    r_s = RC.probe_block({"host": L, "p2p_port": p_slow}, 0.6)
+    check("RC1.15d a true answer that takes longer than the limit is LATE and not counted; the same far end "
+          "given time is a REPLY", r_s["result"] == "LATE" and time.perf_counter() - t0 < 1.5
+          and RC.probe_block({"host": L, "p2p_port": p_slow}, 5.0)["result"] == "REPLY", r_s)
+
+    def neg_block(conn):
+        try:
+            while conn.recv(65536):
+                pass
+            conn.sendall(b'{"blocks":[],"height":-1}')
+        except OSError:
+            pass
+        finally:
+            conn.close()
+    check("RC1.15e a height below zero is not a node's height, on either door: NOT_A_NODE",
+          RC.probe_block({"host": L, "p2p_port": serve(neg_block)}, T)["result"] == "NOT_A_NODE"
+          and one(api_port=http_server(200, {"node_id": "n1", "chain_height": -1})) == "NOT_A_NODE")
+    r_c = RC.probe({"host": L, "api_port": serve(chunked)}, T)
+    check("RC1.15c a node that answers in chunks is still read: REPLY with its height",
+          r_c["result"] == "REPLY" and r_c.get("height") == 11, r_c)
 
     # ---- 3. through a relay: only a REPLY from the node says the relay is end to end ----
     check("RC1.16 through a SOCKS5 relay a node's /health is a REPLY",
@@ -248,7 +322,13 @@ def main():
           and RC.leak_in("height 192 in 22.5 ms", {"node-x.invalid"}) is None)
     d = tempfile.mkdtemp(prefix="rc1_")
     bad = dict(m, targets={"A": {"roads": {"10.0.0.9": {"host": L, "api_port": p_node}}}})
+    nas = {"self": "T", "targets": {"nas": {"roads": {"lan": {"host": "nas"}}}}}
+    nas2 = {"self": "T", "targets": {"D": {"roads": {"box7": {"host": "box7.lan.example", "api_port": 1}}}}}
+    check("RC1.26b a short host name in a report is caught as a whole word, and a letter inside other words is not",
+          RC.leak_in("to nas by lan", {"nas"}) is not None and RC.leak_in("to D by lan: nasal", {"nas"}) is None)
     for name, mm, want in (("an address used as a road's name", bad, "never an address"),
+                           ("a target named by its own host name", nas, "also a host"),
+                           ("a road named by its host's first label", nas2, "also a host"),
                            ("no targets", dict(m, targets={}), "no targets"),
                            ("no self", {"targets": m["targets"]}, "'self'")):
         path = os.path.join(d, "m.json")
@@ -296,11 +376,21 @@ def main():
           [ln for ln in table.splitlines() if ln.startswith("  A ")][0].count("?") == 4 and "A->B" not in table
           and "no record from: B, D, F, phone" in table, table)
     try:
-        RC.merge([{"kind": "something else"}])
+        # a record that is whole in every other way: found by tools/rc1_mutate.py, where the bare {"kind": ...}
+        # this used was refused for having no summary, and the check on `kind` itself could be removed unnoticed
+        RC.merge([dict(other, kind="something else")])
         refused = False
     except RC.MapError:
         refused = True
     check("RC1.33 a file that is not a census record is refused, not merged", refused)
+    named = []
+    for bad_name in ("10.1.2.3", "node-d.lan.example", ""):
+        try:
+            RC.merge([dict(other, summary={bad_name: other["summary"]["T"]})])
+            named.append("merged %r" % bad_name)
+        except RC.MapError:
+            pass
+    check("RC1.34 a merged record that names a machine by an address or host name is refused", named == [], named)
 
     for c in KEEP:
         try:

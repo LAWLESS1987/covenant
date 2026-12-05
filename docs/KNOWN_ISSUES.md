@@ -21520,6 +21520,32 @@ like an IPv4 address, is refused and nothing is written.
 one turns RC1 red. Its first run found one of my checks weak (it read a "?" in the table's legend, not in the
 row); fixed. On Windows a closed loopback port takes about 2 s to refuse, so under a 1 s limit it reads NO_ANSWER
 (the first run of the suite: 33/35 for that reason; those two checks now allow 5 s).
+
+*Dated note, 2026-12-05, the same day; the counts above stay as written.* Codex reviewed the tool and found four
+holes; each was confirmed against the lines it named before it was fixed.
+1. A block reply with a height below zero counted a road. A node's height is the length of its chain; it is now
+   NOT_A_NODE, on both doors.
+2. A machine's host name could be used as its printed label (`{"targets": {"nas": {"roads": {"lan": {"host":
+   "nas"}}}}}`), and the report guard ignored hosts under four characters. No label may equal a host on the map,
+   and a short host is matched as a whole word.
+3. NOT STRICTLY READ-ONLY, as first written: the block frame carried `"p2p_port": 0`, and a node files any frame
+   carrying a p2p_port as contact from that address and clears its heartbeat backoff for it. The frame is now type
+   and from_index only (no p2p_port, no nonce, no node_id). The "sends no identity a node files" sentence above was
+   wrong for the first version; three runs of that version were made against the laptop's own three nodes.
+4. The time limit bounded each read, not the exchange. `--timeout` now bounds connect, ask and read together, and
+   an answer still arriving at the limit is its own kind, LATE, never counted.
+Also mine: a reply read past any time limit by trickling; a merged record could name a machine by an address;
+a REPLY is not proof of who answered (said in the docstring now).
+RC1 is 47/47. `tools/rc1_mutate.py` makes 29 breaks; the run before the last test change read 28 caught and 1
+survived (a record of the wrong kind was refused for another reason, so its own check could be removed
+unnoticed); that check now uses a record whole in every other way. The harness also refuses to run unless the
+unbroken suite is green: on one run my test file had a syntax error (a shell heredoc ate its backslashes) and it
+reported 22 breaks as surviving.
+
+**Node A's hourly anomaly, seen during this work and NOT caused by it.** The laptop watchdog logged "node A:
+anomaly SPIKE -- peer_message_error (recent 5)" at 17:04:02Z and 18:04:38Z; B and C show none. The first is 42
+minutes before this tool first ran, and each probe run alone against a clean node adds no anomaly. Tower F and
+node D each report nothing of theirs on an hourly schedule that reaches A's peer port. Source UNDETERMINED.
 On the laptop's own nodes over loopback: A, B and C each REPLY on both probes at height 192; 1 of 1 road counted
 each, so all three are named as having fewer than 2 (only loopback was on that map); 5 peers known to node A are
 not on it.
