@@ -21181,3 +21181,141 @@ in the future.
 
 **Not measured.** How often the race occurs on each runner. That is a property of the runner's filesystem; the fix
 makes the frequency irrelevant.
+
+### A521. [quant / the luck test] The deflated Sharpe and the minimum track record length mixed an annualized Sharpe with per-observation formulas, so they failed both ways: noise passed with one trial, and no real search could pass with many -- FIXED 2026-12-04; every published verdict recomputed so far stands, four figures tombstoned (DSR-ZERO-FROM-ANNUALIZED-2026-12-04)
+
+**Found.** While building the paper bot's luck test on its own closed trades (PR #162, quorum 2026-12-04, option C).
+Lawrence: "fix the shared deflated Sharpe annualization bug too".
+
+**What was wrong.** `deflated_sharpe()` and `min_track_record_length()` in `covenant_backtest.py` and its identical copy
+`quant/covenant_backtest.py` took `result.sharpe(periods_per_year)`, which is annualized (x sqrt(365) by default), into
+Bailey & Lopez de Prado's formulas, which count observations and need the per-observation Sharpe. The selection
+benchmark stayed in standard-normal units.
+- **One strategy tried: far too lenient.** 200 periods of noise (per-period Sharpe 0.037) read "credible", DSR 1.000,
+  with 9 observations called enough. Per period it is not distinguishable, and about 2,058 are needed.
+- **Many strategies tried: far too strict.** The test demanded an annualized Sharpe above the benchmark's z-value
+  (about 3 for 720 trials). A per-period Sharpe of 0.12 over 2,000 periods in a 720-trial search read DSR 0.000; it
+  passes.
+
+**Fix.** Both functions use the per-period Sharpe. The selection benchmark is scaled by the estimator's standard error
+under the null, 1/sqrt(n - 1); the trials' own Sharpe variance is not kept, so the null's is used. `periods_per_year`
+now changes only the displayed Sharpe and benchmark. The result keeps every key callers read, and adds
+`sharpe_per_period`. 23 calls in 15 files, counting both copies (measured with `git grep`). The only one that
+passes `periods_per_year` is `evaluate()`, which forwards its own argument, and no caller of `evaluate()` passes
+anything but the default.
+
+**What decides with it.** `covenant_tetsu_money.py` (Tetsu's paper strategy work) and `covenant_earn.py` count a
+strategy as surviving only when the deflated Sharpe is at least 0.95 AND walk-forward is consistent AND PBO is
+below 0.5. Neither places orders: TM1 checks that the money module imports neither the venue client nor the
+trader, and going live is his go, per action. The change makes the deflated-Sharpe test passable by a strong edge
+found in a large search, which the old formula ruled out; the other two tests are unchanged.
+
+**Driven both ways.** `test_dsr_per_period.py` (DSR1), on both copies:
+- 12/12 on the fix;
+- 4/12 on main's old code, failing in both directions;
+- the guardrail suite stays 16/16 on both copies: a mined winner is refused, a hidden trial count inflates the
+  verdict (0.3206 honest, 0.9862 lying), and a genuine trend is not rejected (DSR 1.000).
+
+**Published figures, recomputed on the same data.** `realdata/deep` is unchanged since 2026-09-03, and main's code
+reproduces the 12-04 nightly strategy report byte for byte.
+
+| run | old | corrected | verdict |
+|---|---|---|---|
+| strategy_validate (nightly report, 720 trials) | 12 x 0.0000 | 10 between 0.0004 and 0.0483, 2 at 0.0000 | none passes, as before |
+| strategy_cross_sectional, 288 variants | 0.0000 | 0.0019 | FAIL, as before |
+| strategy_pairs | 0.0000 | 0.0109 | FAIL, as before |
+| strategy_lab, best of 53 | 0.0000 | 0.0268 | FAIL, as before |
+| strategy_lab, buy-and-hold benchmark | 0.965 | 0.538 | the old "credible" was the lenient side; never cited as a result |
+| multi_scan, all 795 tries (live data) | 0.6831 | 0.2449 | FAIL, as before |
+
+Four sentences stated the old figures as results. They are tombstoned (DSR-ZERO-FROM-ANNUALIZED-2026-12-04) and carry
+a dated note beside them: STRATEGY_VALIDATION_2026-09-03, QUANT_README, STRATEGY_CROSS_SECTIONAL_2026-09-04,
+STRATEGY_PAIRS_2026-09-05. The nightly reports in `ops/strategy_reports/` and the raw outputs in `docs/results/` are
+kept as printed.
+
+**UNDETERMINED.**
+- The intraday runs (INTRADAY_SHORTS_2026-09-07, "DSR 0.0000 on 16 of 16"): live Coinbase candles, never saved. The old
+  formula's strict side bites hardest on many trials, so their conclusion is the one most worth re-measuring.
+- `d2_regime_deep.py` (its XLM file is absent), `d6_hbar_clean.py` (HBAR_rebuilt.csv absent), `full_test.py` (live data,
+  HTTP 404 today), and the cross-sectional 144-variant column.
+- The documents that cite those: TRADING_READINESS, DAILY_CHECK, SEVEN_SECONDS, STRATEGY_SPACE, KNOWN_ISSUES 153 and
+  15229. Their "nothing passes" verdicts are confirmed only where recomputed above.
+### A522. [auto-update / the laptop's live line] Merging main into the live line conflicted on the record every time (the tombstone ledger, KNOWN_ISSUES, the generated files), so an armed auto-update would have held on most days; and the updater set the live tree aside and never put it back -- FIXED 2026-12-04, not yet armed
+
+**Asked.** Lawrence, 2026-12-04: "push everything to all of the other nodes", "They should all be running the covenant
+and keeping up with the updates", "Set them up to auto-update from main", then "fix the laptop ledger merge too".
+
+**What was there.** `tools/covenant_adopt.py` (A452/A453/A492) scans main, merges it into a scratch worktree, runs the
+gate differentially, and on a clean GO hands off to a host updater. On the laptop it runs daily as the scheduled task
+`covenant-adopt`, but in propose-only mode since 2026-11-17 (`ops/covenant_adopt.disabled`: "until update_abc.ps1 is
+validated end-to-end on one watched real adopt"). That watched run never happened.
+
+**Found, 1: the record conflicts.** The live line commits its own records, and main gets records too. A trial merge of
+main into the live line (0dd6edad, 2026-12-04, in a throwaway worktree) conflicted on MANIFEST.sha256,
+docs/CORRECTIONS.md, docs/LOOKBACK_INDEX.md and docs/RETRACTED.json. The gate took only MANIFEST and LOOKBACK as
+"generated", so it would hold for a person.
+
+**Fix 1: `tools/ledger_merge.py`.** It does what the hand reconciles did ("ledger entries kept, generated files
+rebuilt"), and nothing else:
+- `docs/RETRACTED.json`: the union of tombstones by id. The same id with different content on the two sides, or
+  another key both changed differently, is left for a person.
+- `docs/KNOWN_ISSUES.md`: git's three-way merge. Both sides are kept only where every conflict is two pure
+  insertions at the same place; a changed existing line is left for a person.
+- MANIFEST.sha256, LOOKBACK_INDEX.md, CORRECTIONS.md: rebuilt by the repo's own tools after the merge.
+- Any other conflicted path: left for a person, named.
+
+`covenant_adopt.build_candidate` calls it, and so do both host updaters.
+
+On the real trial merge it resolved all four conflicts: 156 tombstones on the live line and 125 on main merged to
+the 158 of their union, with none duplicated or missing; CI1 10/10, LI1 11/11. R1 found 2 violations of
+IM5-8-LIVE-WHOLE-TREE-2026-12-04 in `.trash/echo_v2_build_2026-11-04/` (retired copies of the old test, on the live
+line only), and that tombstone's allow-list now includes `.trash/`, with a dated note.
+
+**Driven both ways.** `test_lm1_ledger_merge.py` (LM1) builds real merges in a temp folder: 12/12. Three deliberate
+breaks are caught: edits joined as if insertions (10/12), main's tombstones dropped (9/12), code conflicts taken as
+generated (10/12). CA1 stays 102/102.
+
+**Found, 2: the updater lost the live tree.** `update_abc.ps1` and its Linux port ran `git stash push
+--include-untracked` and never restored it. Every armed run would have moved the live tree's uncommitted runtime state
+and untracked records into a stash and left them there. On a tower with no git identity, the stash itself failed.
+
+**Fix 2.** The updaters set aside only after the nodes stop, and restore before any node starts, on every path
+(adopted, refused, rolled back). If the update changed the same files, the stash is kept and the output says
+SET-ASIDE KEPT; a file is never left with conflict markers. An older stash is never popped, and the stash uses the
+adopt identity where git has none.
+
+Tests (host-local, `C:\Users\Lawre\covenant-adopt\`, real git in temp folders):
+- Windows: 9/9 (4/8 before the set-aside fix; 8/9 before the ledger step).
+- Linux, under WSL: 16/16 (11/15 and 15/16).
+- The previous versions are kept in that folder's `retired/`, logged in `retired/RETIRED.jsonl`.
+
+**Not done here.** The laptop is not armed yet. Arming means one watched real run of the fixed updater on the live tree
+and then retiring the kill-switch; that waits for this to be on main and for a quiet moment in the live tree, where
+other sessions commit. A HIGH-sensitivity change (gate, keys, seal, launcher, ...) still holds for a person by design.
+The towers and node D update through their own sessions' routes (ops/FLEET_SAME_PAGE_2026-12-02.md); setting up
+this gate on each is that node's session's work.
+
+### A523. [auto-update / A522's own regenerate] The generated-file rebuild left the manifest stale and reported success: verify_bundle's exit 3 ("left alone") was read as "nothing to write" -- FIXED 2026-12-04, found on the laptop's first watched adopt
+
+**Found.** On 2026-12-04 the fixed updater ran once on the live tree, watched: live line 0dd6edad -> 54ffc90e in 72 s.
+ledger_merge resolved all four ledger conflicts, A/B/C came back healthy at height 190 on new code, the set-aside came
+back whole (the same 50 uncommitted files), and the tombstones were 158 with no duplicates. But verify_bundle afterwards
+found 27 COMMITTED files absent from the manifest: the live line carried main's copy.
+
+**Why.** `ledger_merge.regenerate` rebuilt the two indexes, then ran `verify_bundle --write-if-clean`. That flag compares
+the disk with the INDEX, and the indexes just rebuilt were not staged, so it refused (exit 3, "left alone"). The code
+counted 3 as success, under a comment saying 3 meant "had nothing to write". A522 said the generated files were rebuilt
+by the repo's own tools; for the manifest they were not. Tombstone LM-REGEN-EXIT3-2026-12-04. The cause behind it: A522's
+tests never ran regenerate.
+
+**Fix.** Stage the rebuilt indexes, then `--write-if-clean`, the way the pre-commit hook does it. Any non-zero exit is
+a failure, named with verify_bundle's own last line. The live line got a rebuilt manifest by hand: built in a clean copy
+of 54ffc90e (1580 files, 0 mismatches), committed as e75cde0d, and fast-forwarded. After that, 3 mismatches, all among
+the live tree's uncommitted files.
+
+**Driven both ways.** LM1.13 builds a small real repo from copies of the repo's own tools (no .git of this checkout,
+so it runs where the runner runs). A tombstone arrives, and regenerate must leave verify_bundle clean. LM1.14: with
+another hashed file uncommitted, regenerate must report exit 3 as a failure. On the fix LM1 is 14/14; on main's
+regenerate, 12/14, failing those two.
+
+**Arming.** The laptop stays propose-only until this is on main, so its unattended runs use the fixed regenerate.

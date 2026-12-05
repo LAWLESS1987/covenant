@@ -1,0 +1,221 @@
+#!/usr/bin/env python3
+"""tools/ledger_merge.py -- finish a merge that two lines both ADDING to the record always conflict on.
+
+Lawrence, 2026-12-04: "Set them up to auto-update from main", then "fix the laptop ledger merge too".
+
+WHY. The laptop's live line (claude/improve-miner-circle-back) commits its own records, and main gets records too.
+Both append tombstones to docs/RETRACTED.json and entries to docs/KNOWN_ISSUES.md, and both carry the generated
+files, so merging main into the live line conflicted every time. tools/covenant_adopt.py read that as "human needed"
+and held, and the person who reconciled by hand did the same three things each time ("ledger entries kept,
+generated files rebuilt"). This does exactly those three things, and nothing else:
+
+  docs/RETRACTED.json   the union of both sides' tombstones, by id. A tombstone with the same id that differs on the
+                        two sides, or another key both sides changed differently, is left for a person.
+  docs/KNOWN_ISSUES.md  git's own three-way merge. Where that conflicts, both sides are kept ONLY when every conflict
+                        is two pure insertions at the same place (the shape of two lines each appending an entry).
+                        A conflict where either side changed an existing line is left for a person: joining it would
+                        keep both versions of one paragraph.
+  generated files       MANIFEST.sha256, docs/LOOKBACK_INDEX.md, docs/CORRECTIONS.md: rebuilt with the repo's own
+                        tools after the merge (`regenerate`), never hand-picked from one side.
+
+Any other conflicted path is left for a person, and `resolve` says which.
+
+CLI (run from the repository being merged, mid-merge):
+  python tools/ledger_merge.py resolve      # exit 0: every conflict resolved and staged; 1: some left (named)
+  python tools/ledger_merge.py regenerate   # rebuild the generated files; exit 0, or 1 if one could not be rebuilt
+"""
+from __future__ import annotations
+
+import json
+import os
+import subprocess
+import sys
+
+RETRACTED = "docs/RETRACTED.json"
+APPEND_LEDGERS = ("docs/KNOWN_ISSUES.md",)
+GENERATED = ("MANIFEST.sha256", "docs/LOOKBACK_INDEX.md", "docs/CORRECTIONS.md")
+
+
+class Unresolved(Exception):
+    pass
+
+
+def _git(repo, *args, check=False):
+    r = subprocess.run(["git"] + list(args), cwd=repo, capture_output=True)
+    if check and r.returncode:
+        raise RuntimeError("git %s: %s" % (" ".join(args), r.stderr.decode("utf-8", "replace")))
+    return r
+
+
+def _stage(repo, n, path):
+    """The bytes of one side of a conflicted path (1 base, 2 ours, 3 theirs), or None when that side has none."""
+    r = _git(repo, "show", ":%d:%s" % (n, path))
+    return r.stdout if r.returncode == 0 else None
+
+
+def unmerged(repo):
+    out = _git(repo, "ls-files", "-u", "-z").stdout.decode("utf-8", "replace")
+    return sorted({e.split("\t", 1)[1] for e in out.split("\0") if "\t" in e})
+
+
+# ---------------------------------------------------------------------------------------------- the two ledgers
+def merge_retracted(base, ours, theirs):
+    """Three texts of docs/RETRACTED.json -> the merged text. Raises Unresolved for a real disagreement."""
+    b = json.loads(base) if base else {"retractions": []}
+    o, t = json.loads(ours), json.loads(theirs)
+    out = dict(o)
+    for k in set(o) | set(t):
+        if k == "retractions":
+            continue
+        ov, tv, bv = o.get(k), t.get(k), b.get(k)
+        if ov == tv or tv == bv:
+            continue
+        if ov == bv:
+            out[k] = tv
+        else:
+            raise Unresolved("%s: both sides changed %r differently" % (RETRACTED, k))
+    base_by = {e.get("id"): e for e in b.get("retractions", [])}
+    merged = list(o.get("retractions", []))
+    index = {e.get("id"): i for i, e in enumerate(merged)}
+    for e in t.get("retractions", []):
+        i = index.get(e.get("id"))
+        if i is None:
+            index[e.get("id")] = len(merged)
+            merged.append(e)
+        elif merged[i] != e:
+            was = base_by.get(e.get("id"))
+            if was == merged[i]:
+                merged[i] = e                       # only theirs changed it
+            elif was != e:
+                raise Unresolved("%s: tombstone %s differs on the two sides" % (RETRACTED, e.get("id")))
+    out["retractions"] = merged
+    return json.dumps(out, indent=1, ensure_ascii=False) + "\n"
+
+
+def _merge_file(ours, base, theirs, *flags):
+    """git merge-file on three byte strings; returns (exit code, merged bytes). Exit > 0 counts conflicts."""
+    import tempfile
+    with tempfile.TemporaryDirectory(prefix="ledger_merge_") as d:
+        paths = []
+        for name, data in (("ours", ours), ("base", base or b""), ("theirs", theirs)):
+            p = os.path.join(d, name)
+            with open(p, "wb") as fh:
+                fh.write(data)
+            paths.append(p)
+        r = subprocess.run(["git", "merge-file", "-p"] + list(flags) + paths, capture_output=True)
+        return r.returncode, r.stdout
+
+
+def only_insertions(diff3):
+    """True when every conflict in a --diff3 merge has an EMPTY base section: both sides only inserted lines."""
+    state, base_lines, seen = None, 0, False
+    for line in diff3.split(b"\n"):
+        if line.startswith(b"<<<<<<< "):
+            state, base_lines, seen = "ours", 0, True
+        elif line.startswith(b"||||||| ") and state == "ours":
+            state = "base"
+        elif line.startswith(b"=======") and state in ("ours", "base"):
+            if base_lines:
+                return False
+            state = "theirs"
+        elif line.startswith(b">>>>>>> ") and state == "theirs":
+            state = None
+        elif state == "base":
+            base_lines += 1
+    return seen and state is None
+
+
+def merge_appended(base, ours, theirs):
+    rc, merged = _merge_file(ours, base, theirs)
+    if rc == 0:
+        return merged
+    rc3, diff3 = _merge_file(ours, base, theirs, "--diff3")
+    if not only_insertions(diff3):
+        raise Unresolved("a conflict changes an existing line, not only adds")
+    rcu, union = _merge_file(ours, base, theirs, "--union")
+    if rcu != 0:
+        raise Unresolved("git merge-file --union did not complete")
+    return union
+
+
+# ---------------------------------------------------------------------------------------------- resolve
+def resolve(repo):
+    """Resolve what can be resolved in a repository mid-merge. Returns (resolved paths, left for a person)."""
+    done, left = [], []
+    for path in unmerged(repo):
+        try:
+            if path in GENERATED:
+                data = _stage(repo, 3, path)
+                if data is None:
+                    raise Unresolved("no incoming side")
+            elif path == RETRACTED:
+                o, t = _stage(repo, 2, path), _stage(repo, 3, path)
+                if o is None or t is None:
+                    raise Unresolved("one side deleted it")
+                b = _stage(repo, 1, path)
+                data = merge_retracted(b.decode("utf-8") if b else None, o.decode("utf-8"),
+                                       t.decode("utf-8")).encode("utf-8")
+            elif path in APPEND_LEDGERS:
+                o, t = _stage(repo, 2, path), _stage(repo, 3, path)
+                if o is None or t is None:
+                    raise Unresolved("one side deleted it")
+                data = merge_appended(_stage(repo, 1, path), o, t)
+            else:
+                left.append(path)
+                continue
+        except (Unresolved, ValueError) as e:
+            left.append("%s (%s)" % (path, e))
+            continue
+        with open(os.path.join(repo, path), "wb") as fh:
+            fh.write(data)
+        _git(repo, "add", "--", path, check=True)
+        done.append(path)
+    return done, left
+
+
+def regenerate(repo):
+    """Rebuild the generated files with the repo's own tools. Returns the list of steps that failed (empty: all ran).
+    verify_bundle --write-if-clean refuses while a hashed file differs from the index, so run this BEFORE any
+    uncommitted state is put back."""
+    failed = []
+    for cmd in (["tools/lookback_index.py", "--write"], ["tools/corrections_index.py", "--write"]):
+        if os.path.exists(os.path.join(repo, cmd[0])):
+            r = subprocess.run([sys.executable, cmd[0]] + cmd[1:], cwd=repo, capture_output=True)
+            if r.returncode != 0:
+                failed.append(cmd[0])
+    # FIXED 2026-12-04 (LM-REGEN-EXIT3-2026-12-04): --write-if-clean compares the disk with the INDEX, as the
+    # pre-commit hook uses it. The two indexes just rebuilt differ from the index until staged, so without this add it
+    # refused (exit 3) on every run -- and exit 3 was counted as success, so the manifest was silently left stale.
+    # verify_bundle says what 3 means: "left alone". It is a failure here.
+    for f in GENERATED:
+        if f != "MANIFEST.sha256" and os.path.exists(os.path.join(repo, f)):
+            _git(repo, "add", "--", f)
+    if os.path.exists(os.path.join(repo, "verify_bundle.py")):
+        r = subprocess.run([sys.executable, "verify_bundle.py", "--write-if-clean"], cwd=repo, capture_output=True)
+        if r.returncode != 0:
+            failed.append("verify_bundle.py --write-if-clean (exit %d: %s)" % (
+                r.returncode, (r.stdout.decode("utf-8", "replace").strip().splitlines() or [""])[-1][:160]))
+    return failed
+
+
+def main(argv):
+    repo = os.getcwd()
+    what = argv[1] if len(argv) > 1 else ""
+    if what == "resolve":
+        done, left = resolve(repo)
+        for p in done:
+            print("resolved: %s" % p)
+        for p in left:
+            print("LEFT FOR A PERSON: %s" % p)
+        return 0 if not left and not unmerged(repo) else 1
+    if what == "regenerate":
+        failed = regenerate(repo)
+        for f in failed:
+            print("could not rebuild with %s" % f)
+        return 1 if failed else 0
+    print(__doc__)
+    return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))

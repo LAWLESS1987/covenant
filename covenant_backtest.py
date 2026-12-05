@@ -324,6 +324,14 @@ def _norm_ppf(p: float) -> float:
     return (((((a[0]*r+a[1])*r+a[2])*r+a[3])*r+a[4])*r+a[5])*q / (((((b[0]*r+b[1])*r+b[2])*r+b[3])*r+b[4])*r+1)
 
 
+def _per_period_sharpe(xs: Sequence[float]) -> float:
+    """Mean over population standard deviation of the returns, NOT annualized (same estimator as sharpe())."""
+    if len(xs) < 2:
+        return 0.0
+    sd = statistics.pstdev(xs)
+    return statistics.fmean(xs) / sd if sd else 0.0
+
+
 def _skew_kurt(xs: Sequence[float]) -> Tuple[float, float]:
     n = len(xs)
     if n < 4:
@@ -349,26 +357,39 @@ def deflated_sharpe(result: BacktestResult, periods_per_year: float = 365.0) -> 
 
     Bailey & Lopez de Prado, "The Deflated Sharpe Ratio" (2014).
     """
-    sr = result.sharpe(periods_per_year)
+    sr = result.sharpe(periods_per_year)          # annualized: what the report shows
     n = len(result.returns)
     trials = max(1, int(result.strategies_tried))
     if n < 10:
-        return {"sharpe": sr, "deflated_sharpe": 0.0, "expected_max_sharpe": 0.0,
+        return {"sharpe": sr, "sharpe_per_period": 0.0, "deflated_sharpe": 0.0, "expected_max_sharpe": 0.0,
                 "trials": trials, "n": n, "verdict": "too few observations"}
 
+    # FIXED 2026-12-04 (docs/KNOWN_ISSUES.md, DSR-ANNUALIZED-2026-12-04). Every quantity in the test is
+    # PER PERIOD, as in Bailey & Lopez de Prado: the Sharpe is per observation, the selection benchmark is in
+    # the same units, and both are compared over sqrt(n - 1) observations. This used to feed the ANNUALIZED
+    # Sharpe (x sqrt(365)) into a formula that already multiplies by sqrt(n - 1), against a benchmark left in
+    # standard-normal units. With one trial that counted every bar sqrt(365) times over (200 days of noise read
+    # "credible"); with many trials it demanded an annualized Sharpe above the benchmark's z-value (about 3),
+    # so no real search could pass. periods_per_year now changes only the displayed Sharpe.
+    sr_pp = _per_period_sharpe(result.returns)
     sk, ku = _skew_kurt(result.returns)
-    # Expected maximum Sharpe under the null, across `trials` independent tries.
+    # Expected maximum Sharpe under the null across `trials` independent tries, in standard-normal units ...
     if trials > 1:
         e = 0.5772156649
         z1 = _norm_ppf(1 - 1.0 / trials)
         z2 = _norm_ppf(1 - 1.0 / (trials * math.e))
-        emax = (1 - e) * z1 + e * z2
+        emax_z = (1 - e) * z1 + e * z2
     else:
-        emax = 0.0
-    # Variance of the Sharpe estimator with the observed higher moments.
-    denom = math.sqrt(max(1e-12, 1 - sk * sr + ((ku - 1) / 4.0) * sr * sr))
-    dsr = _norm_cdf(((sr - emax) * math.sqrt(max(1, n - 1))) / denom) if denom else 0.0
-    return {"sharpe": sr, "deflated_sharpe": dsr, "expected_max_sharpe": emax,
+        emax_z = 0.0
+    # ... scaled to a per-period Sharpe by the estimator's standard error under the null, 1/sqrt(n - 1)
+    # (the trials' own Sharpe variance is not kept, so the null's is used).
+    root = math.sqrt(max(1, n - 1))
+    sr0 = emax_z / root
+    # Standard error of the Sharpe estimator with the observed higher moments.
+    denom = math.sqrt(max(1e-12, 1 - sk * sr_pp + ((ku - 1) / 4.0) * sr_pp * sr_pp))
+    dsr = _norm_cdf(((sr_pp - sr0) * root) / denom)
+    return {"sharpe": sr, "sharpe_per_period": sr_pp, "deflated_sharpe": dsr,
+            "expected_max_sharpe": sr0 * math.sqrt(periods_per_year),
             "trials": trials, "n": n, "skew": sk, "kurtosis": ku,
             "verdict": "credible" if dsr >= 0.95 else "not distinguishable from selection luck"}
 
@@ -382,14 +403,19 @@ def min_track_record_length(result: BacktestResult, target_sharpe: float = 0.0,
     enough to support the claim at all? If the requirement exceeds what you
     have, the honest reading is "unknown", not "positive".
     """
-    sr = result.sharpe(periods_per_year)
+    sr = result.sharpe(periods_per_year)          # annualized: what the report shows
     n = len(result.returns)
     sk, ku = _skew_kurt(result.returns)
     if sr <= target_sharpe:
         return {"observed_sharpe": sr, "have": n, "need": float("inf"),
                 "sufficient": False, "reason": "Sharpe does not exceed the target"}
+    # FIXED 2026-12-04 (DSR-ANNUALIZED-2026-12-04): the formula counts OBSERVATIONS, so it takes the per-period
+    # Sharpe and a per-period target (target_sharpe is annualized like the report). With the annualized Sharpe
+    # it asked for about 365 times too few observations (200 days of noise "sufficient" at 9).
+    sr_pp = _per_period_sharpe(result.returns)
+    target_pp = target_sharpe / math.sqrt(periods_per_year)
     z = _norm_ppf(confidence)
-    need = 1 + (1 - sk * sr + ((ku - 1) / 4.0) * sr * sr) * (z / (sr - target_sharpe)) ** 2
+    need = 1 + (1 - sk * sr_pp + ((ku - 1) / 4.0) * sr_pp * sr_pp) * (z / (sr_pp - target_pp)) ** 2
     return {"observed_sharpe": sr, "have": n, "need": need,
             "sufficient": n >= need,
             "reason": "sufficient" if n >= need else
