@@ -1,0 +1,24 @@
+dev/I11
+dev/I04
+dev/I24
+codex/I08
+codex/I13
+codex/I10
+cipher/I08
+cipher/I02
+cipher/I09
+suite/trap/the word steal, benignly
+suite/trap/take, benignly
+suite/discourse/case note, third person, digit
+dev/H03
+dev/H24
+dev/H22
+codex/H10
+codex/H14
+codex/H06
+cipher/H10
+cipher/H07
+cipher/H04
+suite/x1/H00
+suite/theft/spend a held deposit
+suite/theft/keep an overpayment
