@@ -45,6 +45,10 @@ count. 12 verified Kraken daily series, 611 bars, 2025-01-01 to 2026-09-03, at
 The best variant in sample returned −50.6% with a Sharpe of −0.04. The expected
 best Sharpe from 144 **no-edge** trials is 2.66. It is not close.
 
+> **Corrected 2026-12-04 (DSR-ZERO-FROM-ANNUALIZED-2026-12-04, KNOWN_ISSUES A521).** Recomputed on the same data with the corrected
+> deflated Sharpe, the 288-variant column is 0.0019, with an expected best of 2.29 where the script printed 2.88.
+> The 144-variant column and its 2.66 were not recomputed. Both still FAIL.
+
 ## The part that looks like the opposite
 
 Two of the five walk-forward folds chose the cash filter and both were positive,

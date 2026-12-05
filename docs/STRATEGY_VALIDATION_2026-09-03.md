@@ -79,6 +79,11 @@ decimal places. Against 720 trials the expected best Sharpe from pure luck is
 higher than anything actually achieved. Every headline number in the third column
 is indistinguishable from the best of 720 coin flips.
 
+> **Corrected 2026-12-04 (DSR-ZERO-FROM-ANNUALIZED-2026-12-04, KNOWN_ISSUES A521).** The zeros above came from a deflated Sharpe that
+> fed an annualized Sharpe into a per-observation formula against an unscaled benchmark. Recomputed on the same
+> data with the corrected formula, ten of the twelve best variants score 0.0004 to 0.0483 and two stay 0.0000.
+> None comes near 0.95: the conclusion stands, the "zero to four decimal places" does not.
+
 **PBO is at or above 0.5 on nine of the twelve**, reaching 0.97 on CRO and 0.96 on
 XRP. PBO is the rate at which the variant that won in-sample lands *below median*
 out-of-sample. Above 0.5 the selection procedure is worse than choosing at random.

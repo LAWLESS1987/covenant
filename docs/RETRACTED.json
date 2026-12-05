@@ -3179,6 +3179,36 @@
     "docs/LOOKBACK_INDEX.md"
    ],
    "note_on_branch": "No as-written branch: the sentence was said in chat, not written to the repository."
+  },
+  {
+   "id": "DSR-ZERO-FROM-ANNUALIZED-2026-12-04",
+   "date": "2026-12-04",
+   "by": "Claude (an AI) in 2026-09-03..09-05 (strategy validation, cross-sectional and pairs studies, QUANT_README), reporting what deflated_sharpe() printed. Found by Claude on 2026-12-04, while reviewing Astra's (Codex) paper_bot change at Lawrence's direction; he said \"fix the shared deflated Sharpe annualization bug too\"",
+   "claim": "Four places stated deflated-Sharpe figures that came from a formula mixing units (KNOWN_ISSUES A521): the strategy validation said the deflated Sharpe was 0.0000 on every one of twelve assets; QUANT_README said the honest guardrail run read DSR 0.0000 against a selection benchmark of 2.67; the cross-sectional and pairs studies tabled 0.0000.",
+   "verbatim": [
+    "**The deflated Sharpe is 0.0000 on every single asset.** Not low. Zero to four\ndecimal places.",
+    "**DSR 0.0000**, selection benchmark 2.67 against a raw Sharpe of 1.10.",
+    "| deflated Sharpe | ≥ 0.95 | **0.0000** FAIL | **0.0000** FAIL |",
+    "| deflated Sharpe | ≥ 0.95 | **0.0000** — best 1.33 against 3.30 expected from 1,188 no-edge trials |"
+   ],
+   "patterns": [
+    "deflated Sharpe is 0\\.0000 on every single asset",
+    "selection benchmark 2\\.67 against a raw Sharpe",
+    "\\*\\*0\\.0000\\*\\* FAIL \\| \\*\\*0\\.0000\\*\\* FAIL",
+    "\\*\\*0\\.0000\\*\\* — best 1\\.33 against 3\\.30"
+   ],
+   "refuted_by": "Recomputed on 2026-12-04 on the same files (realdata/deep, unchanged since 2026-09-03; main's code reproduces the 12-04 nightly report byte for byte) with the corrected deflated Sharpe (A521): strategy_validate 10 of 12 best variants 0.0004-0.0483, 2 at 0.0000; guardrail run 0.3206 against 1.34 (one-trial lie 0.9862); cross-sectional 288 variants 0.0019; pairs 0.0109.",
+   "truth": "Every verdict stands: none of these reaches 0.95. The numbers were the old formula's. Each document now carries a dated note beside the figure, citing this id. Not recomputed, and so not restated: the cross-sectional 144-variant column, the intraday runs (live Coinbase candles never saved), d2_regime_deep and d6_hbar_clean (input files absent), full_test and multi_scan (live data).",
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md",
+    "docs/KNOWN_ISSUES.md",
+    "docs/results/",
+    "ops/strategy_reports/"
+   ],
+   "note_on_allow": "docs/results/ and ops/strategy_reports/ are the scripts' raw printed outputs of their day, kept as produced. docs/KNOWN_ISSUES.md A521 quotes the figures to describe the defect.",
+   "note_on_branch": "No as-written branch: the documents keep the original sentences unedited, with the correction beside them; main before this change (fb7499a6) runs the old formula."
   }
  ]
 }
