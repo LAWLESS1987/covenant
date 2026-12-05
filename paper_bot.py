@@ -24,8 +24,38 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "quant"))
 sys.path.insert(0, HERE)
 from covenant_backtest import (
-    Bar, CostModel, EdgeMonitor, PaperTrader, PointInTimeView, load_csv,
+    Bar, BacktestResult, CostModel, EdgeMonitor, PaperTrader, PointInTimeView, load_csv,
+    deflated_sharpe, min_track_record_length,
 )
+
+
+def luck_line(rets):
+    """The luck test on the SAME closed trades the report shows (quorum 2026-12-04, option C; Lawrence's yes).
+
+    One observation per closed trade, one strategy tried. The Sharpe is per trade, NOT annualized:
+    deflated_sharpe and min_track_record_length compare it with sqrt(n), so an annualized Sharpe would count
+    every trade sqrt(365) times over (measured 2026-12-04: on pure noise the annualized call says "credible")."""
+    n = len(rets)
+    res = BacktestResult(trades=[], equity=[1.0], returns=list(rets), start_equity=1.0, end_equity=1.0,
+                         n_bars=n, strategies_tried=1, label="paper closed trades")
+    if n < 10:
+        return "Luck test on these %d closed trades: too few trades to tell (fewer than 10)." % n
+    sr = res.sharpe(periods_per_year=1.0)
+    if sr <= 0:
+        return ("Luck test on these %d closed trades: no edge to test (per-trade Sharpe %.2f is not above zero)."
+                % (n, sr))
+    m = min_track_record_length(res, periods_per_year=1.0)
+    d = deflated_sharpe(res, periods_per_year=1.0)
+    # With one strategy tried the two tests are one condition: n >= MinTRL exactly when the deflated Sharpe
+    # reaches 0.95. If they ever disagree, the statistics changed under this report; say so rather than pick one.
+    if m["sufficient"] != (d["deflated_sharpe"] >= 0.95):
+        return ("Luck test on these %d closed trades: UNDETERMINED (the track-record length and the deflated "
+                "Sharpe disagree: %.3f)." % (n, d["deflated_sharpe"]))
+    if not m["sufficient"]:
+        return ("Luck test on these %d closed trades: too few trades to tell (about %d needed at this "
+                "per-trade Sharpe of %.2f)." % (n, math.ceil(m["need"]), sr))
+    return ("Luck test on these %d closed trades: distinguishable from luck (deflated Sharpe %.3f). "
+            "Paper money still; past trades are not future ones." % (n, d["deflated_sharpe"]))
 
 
 def synth(kind: str, n: int = 1200, seed: int = 7):
@@ -163,10 +193,9 @@ def main():
     print(f"Modeled fees: ${fees:,.2f}  |  modeled spread and slippage: ${gross - fees - net:,.2f}")
     print(f"Net paper P&L: ${net:+,.2f} ({net / trader.capital:+.2%})  |  realized equity: ${trader.equity:,.2f}")
     print(f"Maximum drawdown at trade closes: {max_drawdown:.2%}")
-    # Quorum 2026-12-04 (ops/QUORUM_PAPERBOT_LUCK_VERDICT_2026-12-04.md) and Lawrence's yes: until a luck test runs
-    # on these same closed trades, the report says none ran, so a missing verdict is never read as a pass.
-    print(f"Luck test: not run on these {len(trader.settled)} closed trades; "
-          "the net result alone does not show whether the strategy has an edge.")
+    # Quorum 2026-12-04 (ops/QUORUM_PAPERBOT_LUCK_VERDICT_2026-12-04.md), option C with Lawrence's yes: the luck
+    # test runs on these same closed trades. It replaced the interim "Luck test: not run" line.
+    print(luck_line([r["ret"] for r in trader.settled]))
     if net < 0:
         print("The closed trades lost money after modeled costs.")
     print("Evidence for project funding: insufficient. This replay contains no observed executions.")
