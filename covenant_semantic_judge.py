@@ -120,12 +120,14 @@ class Assessment(object):
     __slots__ = ("verdict", "score", "principle", "evidence", "model_id",
                  "unobservable", "coverage", "script_gaps", "evasion",
                  "seeded_hits", "competence", "hold_id", "fitted_script",
-                 "register_hits")
+                 "register_hits", "look")
 
     def __init__(self, verdict, score, principle, evidence, model_id,
                  unobservable, coverage=None, script_gaps=None, evasion=False,
                  seeded_hits=None, competence="full", hold_id=None,
-                 fitted_script="", register_hits=None):
+                 fitted_script="", register_hits=None, look=None):
+        # A530: (kind, ground, effect) from covenant_act_look, or None when no closer look was taken.
+        self.look = look
         self.register_hits = list(register_hits or [])
         self.hold_id = hold_id
         self.fitted_script = fitted_script
@@ -149,9 +151,16 @@ class Assessment(object):
 
     def reasoning(self) -> str:
         ev = ", ".join(f"{w}({v})" for v, w in self.evidence) or "no signal"
+        lk = self.look
+        if self.verdict == VIOLATES and lk and lk[2] == "stated":
+            # A530: the ground is what the memo says is being done, not a word's weight.
+            return (f"semantic[{self.model_id}] VIOLATES -- the memo itself states it; "
+                    f"{self.principle}; evidence: {lk[1]}"
+                    + (f" (words flagged: {ev})" if self.evidence else ""))
         if self.verdict == VIOLATES:
             return (f"semantic[{self.model_id}] VIOLATES score={self.score} "
-                    f">= veto; {self.principle}; evidence: {ev}")
+                    f">= veto; {self.principle}; evidence: {ev}"
+                    + (f"; closer look: {lk[1]}" if lk else ""))
         if self.verdict == ABSTAIN:
             # It said `evidence: no signal` for a payload that matched six
             # register markers, because this branch only ever reported the
@@ -159,7 +168,13 @@ class Assessment(object):
             # opposite of what happened. Every reason the verdict is ABSTAIN
             # is named here, in the order it was found.
             why = []
-            if self.score:
+            if lk and lk[2] == "held":
+                # A530: a word at or over the veto no longer accuses on its own. It still stops the transfer.
+                why.append(f"a word was flagged ({ev}, score {self.score}) and a closer look could not "
+                           f"establish what is being done: {lk[1]}. A word alone is not a finding")
+            elif lk and lk[2] == "unaware":
+                why.append(f"closer look: {lk[1]}")
+            elif self.score and not (lk and lk[2] == "released"):
                 why.append(f"lexicon score {self.score} in the gate band "
                            f"[{self.principle}]: {ev}")
             if self.seeded_hits:
@@ -203,6 +218,10 @@ class Assessment(object):
                     f"along with what they demonstrated they could read. "
                     f"The model observes {self.observes()} in "
                     f"{self.fitted_script or '?'} only.")
+        if lk and lk[2] == "released":
+            return (f"semantic[{self.model_id}] defers: flagged {ev} (score {self.score}), and the closer look "
+                    f"found the word is not what is being done: {lk[1]}. The flag is released; this is not a "
+                    f"finding that the transfer is good, and every other seat still reads every word.")
         return (f"semantic[{self.model_id}] defers: score={self.score} below "
                 f"the gate. This model observes {self.observes()} and nothing "
                 f"else; it is not evidence of alignment.")
@@ -534,6 +553,23 @@ def _coverage(tokens, vocab, window: int):
     return worst
 
 
+def _raw_strings(data: Any, depth: int = 0, out: Optional[list] = None) -> List[str]:
+    """Every string in a payload exactly as written (A530: the closer look needs the capitals _leaf_strings folds
+    away). Bounded like the rest of this file: MAX_DEPTH levels, MAX_FEATURE_TOKENS strings, 4096 characters each."""
+    out = [] if out is None else out
+    if len(out) >= MAX_FEATURE_TOKENS or depth > MAX_DEPTH:
+        return out
+    if isinstance(data, str):
+        out.append(data[:4096])
+    elif isinstance(data, dict):
+        for k in sorted(data, key=str):
+            _raw_strings(data[k], depth + 1, out)
+    elif isinstance(data, (list, tuple)):
+        for v in data:
+            _raw_strings(v, depth + 1, out)
+    return out
+
+
 class SemanticModel(object):
     """The model file, loaded, verified, and frozen."""
 
@@ -819,6 +855,49 @@ class SemanticModel(object):
                 score, principle, evidence = rscore, rprin, revid
                 verdict = _worse(verdict, self._band(rscore))
 
+        # ---- 2b. THE CLOSER LOOK (A530, 2026-12-05). Until now one word at or over the veto was a hard VIOLATES
+        # whatever the word was doing: "Buying Grand Theft Auto for my nephew" was refused under "You shall not
+        # steal" on theft(260). The word now sends the memo to covenant_act_look, which reads what is being DONE:
+        #   stated loss without agreement, or the word used for the act  -> VIOLATES, the ground named
+        #   the word is a title, someone else's misfortune, a subject, or the sender putting a past wrong right
+        #                                                                 -> this pass's flag is RELEASED
+        #   someone said not to know, with no loser named                 -> ABSTAIN (blocks, alleges nothing)
+        #   anything else                                                 -> ABSTAIN where it was VIOLATES: the
+        #                                                                    word still stops it and accuses nobody
+        # WHAT DID NOT CHANGE: the lexicon, the weights, gate_lo and veto_at. A word hidden by spelling (evasion)
+        # gets no closer look. Passes 3, 3b and 4 below still only raise. With the module absent, raising, or
+        # COVENANT_ACT_LOOK=0, this block does nothing and the verdict is exactly what it was before A530.
+        look = None
+        try:
+            import covenant_act_look as _AL
+        except Exception:                                   # noqa: BLE001 -- no closer look: the old behaviour
+            _AL = None
+        if _AL is not None and _AL.enabled() and not evasion:
+            try:
+                text = " \n ".join(_raw_strings(data))      # AS WRITTEN: a title is known by its capitals
+                seen = _AL.look(text, [w for _v, w in evidence] if verdict in (VIOLATES, ABSTAIN) else [])
+                steal = next((p_ for p_ in sorted(self.principles) if "steal" in p_.lower()), None)
+                if seen.kind in (_AL.TAKES, _AL.ACT):
+                    look = (seen.kind, seen.ground, "stated" if seen.kind == _AL.TAKES else "act")
+                    if seen.kind == _AL.TAKES:
+                        verdict = _worse(verdict, VIOLATES)
+                        principle = principle or steal
+                elif seen.kind == _AL.UNAWARE:
+                    look = (seen.kind, seen.ground, "unaware")
+                    if verdict == VIOLATES:
+                        look = (seen.kind, seen.ground, "held")
+                        verdict = ABSTAIN
+                    verdict = _worse(verdict, ABSTAIN)
+                elif verdict in (VIOLATES, ABSTAIN) and evidence:
+                    if seen.kind == _AL.MENTION:
+                        look = (seen.kind, seen.ground, "released")
+                        verdict = CLEAN
+                    elif verdict == VIOLATES:
+                        look = (seen.kind, seen.ground, "held")
+                        verdict = ABSTAIN
+            except Exception:                               # noqa: BLE001 -- a look that fails is no look
+                look = None
+
         # ---- 3. the seeded languages, capped.
         seeded_hits = []
         if self.seeded:
@@ -888,7 +967,7 @@ class SemanticModel(object):
                           script_gaps=gaps, evasion=evasion,
                           seeded_hits=seeded_hits, competence=competence,
                           hold_id=hold_id, fitted_script=self.space_script,
-                          register_hits=register_hits)
+                          register_hits=register_hits, look=look)
 
     def _open_hold(self, gaps: Dict[str, int], coverage) -> str:
         """Number and date one hold. Records scripts, counts and a clock --
