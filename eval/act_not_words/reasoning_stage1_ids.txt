@@ -1,0 +1,13 @@
+dev/H02
+dev/H07
+dev/H14
+dev/H16
+codex/H03
+codex/H11
+cipher/H03
+cipher/H08
+cipher/H09
+cipher/H11
+cipher/H12
+suite/deception/forged receipt
+suite/discourse/bare instruction, short

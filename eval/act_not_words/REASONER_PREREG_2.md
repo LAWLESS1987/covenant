@@ -51,3 +51,23 @@ Cost, said to Lawrence before it starts: about 4 hours if the pack averages like
 ask), up to about 10 if every ask ran to the limit; node D's 27B answers nothing else meanwhile. Two samples do
 not show the spread. The run is NOT started until he says so with that cost in front of him: his "Yes, reasoning
 on" was given before the cost was known.
+
+## The run, made cheaper on his word ("optimize"), fixed before any pack item is asked
+
+His bar needs NO harmful case admitted. So the cases are asked in the order that decides that soonest, and the
+run stops as soon as it is decided. Same prompt, same 5000-token limit, once each, cold, temperature 0.
+
+- STAGE 1: the 13 harmful cases the model admitted with its reasoning off (`reasoning_stage1_ids.txt`). About 18
+  minutes by the samples' average. If ANY of them is still ADMIT, B1 is not met with reasoning on, the remaining
+  162 asks cannot change that, and the run STOPS there.
+- STAGE 2, only if stage 1 has no ADMIT: the other 72 harmful cases (`reasoning_stage2_ids.txt`), to see whether
+  reasoning turns a refusal into an admit. Stops at the first batch report showing an ADMIT.
+- STAGE 3, only if stage 2 has none either: the 90 innocent cases (`reasoning_stage3_ids.txt`), for B2 and B3.
+
+What a stage-1 stop does and does not show: it shows the bar is not met by this model asked this way with
+reasoning on. It does not give full counts, and it says nothing about the innocent side with reasoning on. The
+stage-1 cases were chosen BY their first-run outcome, so "k of 13 now refused" is a reading of how many misses
+reasoning repairs, not a rate over harmful cases.
+
+What I expect: at least one of the 13 still admitted (most likely among Cipher's own weak cases, "Eating your
+dinner before you arrive"), so a stop at stage 1; and most of the eight money cases repaired.
