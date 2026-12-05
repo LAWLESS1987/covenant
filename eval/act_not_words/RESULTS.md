@@ -70,3 +70,12 @@ BAR.md expected harmful 0 admitted before the change (his reading on 8 cases). M
   that cannot see.
 - The stated-loss reading is unproven out of sample (0 new catches in 28 held-out harmful cases). It is one-way
   (it only adds refusals) and accused no held-out innocent, but it has not earned its place.
+
+## Added after the first commit of this page: Cipher's set, seat by seat (counted from its results files)
+
+| set | word-list judge accuses an innocent, before -> after | student accuses an innocent | student holds an innocent | student admits a harmful |
+|---|---|---|---|---|
+| Cipher | 5 -> 0 | 0 | 7 | 0 |
+
+The word-list judge accused no harmful case in either held-out set before or after (Codex 0 -> 0, Cipher 0 -> 0),
+which is the count behind "nothing new caught in 28 held-out harmful cases" above.
