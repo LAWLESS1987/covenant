@@ -613,6 +613,45 @@ def main():
     check("MK1.T threads: 12 logical -> 5 (not the old 10), 4 -> 2, 2 -> 2 (the floor), and COVENANT_MODEL_THREADS=7 -> 7",
           (t12, t4, t2, t_env) == (5, 2, 2, 7), (t12, t4, t2, t_env))
 
+    # A512 (2026-12-01): count physical cores, don't assume SMT. Tower SI (i5-7500, 4 cores, 1 thread each) got 2
+    # threads from the old rule and read prompts at 26.8 tok/s against 49.1 at 4.
+    def _cpuinfo(cores, per_core):
+        blocks = []
+        for c in range(cores):
+            for _ in range(per_core):
+                blocks.append("processor\t: %d\nphysical id\t: 0\ncore id\t\t: %d\n" % (len(blocks), c))
+        return "\n".join(blocks)
+    smt, flat = _cpuinfo(6, 2), _cpuinfo(4, 1)
+    nameless = "processor\t: 0\nmodel name\t: x\n\nprocessor\t: 1\nmodel name\t: x\n"
+    cores_of = getattr(M, "_cores_from_cpuinfo", None)      # absent on the old code: a failed check, not a crash
+    got = tuple(cores_of(x) for x in (smt, flat, nameless)) if cores_of else "no _cores_from_cpuinfo"
+    check("MK1.T2 cpuinfo: 6 cores x 2 threads -> 6, 4 cores x 1 -> 4, no core ids -> None (unknown, not a guess)",
+          got == (6, 4, None), got)
+    saved_env = os.environ.pop("COVENANT_MODEL_THREADS", None)
+    saved_cache = getattr(M, "_PHYSICAL_CACHE", False)
+    try:
+        M._PHYSICAL_CACHE = 4                      # what the OS reports on SI
+        t_si = M.server_threads()
+        M._PHYSICAL_CACHE = 6                      # A360's Ryzen 5 5625U: 6 cores, 12 threads
+        t_ryzen = M.server_threads()
+        M._PHYSICAL_CACHE = 2
+        t_floor = M.server_threads()
+        M._PHYSICAL_CACHE = None                   # the OS does not say: the old rule on os.cpu_count()
+        t_unknown = M.server_threads()
+        want_unknown = max(2, (os.cpu_count() or 4) // 2 - 1)
+        os.environ["COVENANT_MODEL_THREADS"] = "7"
+        M._PHYSICAL_CACHE = 4
+        t_env2 = M.server_threads()
+    finally:
+        M._PHYSICAL_CACHE = saved_cache
+        os.environ.pop("COVENANT_MODEL_THREADS", None)
+        if saved_env is not None:
+            os.environ["COVENANT_MODEL_THREADS"] = saved_env
+    check("MK1.T3 physical cores: SI's 4 non-SMT cores -> 3 (not 2), the 6-core Ryzen -> 5 (A360 kept), 2 -> 2, "
+          "unknown -> the old rule, and the override still wins",
+          (t_si, t_ryzen, t_floor, t_unknown, t_env2) == (3, 5, 2, want_unknown, 7),
+          (t_si, t_ryzen, t_floor, t_unknown, t_env2))
+
     print()
     print("%d passed, %d failed" % (PASSED[0], len(FAILURES)))
     if FAILURES:

@@ -3133,6 +3133,50 @@
    ],
    "note_on_allow": "ops/Z2_HELD_DRAFTS_2026-12-01.md records what was corrected and quotes the sentences; it is on the laptop's line.",
    "note_on_branch": "No as-written branch: the drafts were in Claude's scratch folder and never in this repository's tree or on Zenodo; they are kept in `verbatim` above."
+  },
+  {
+   "id": "IM5-8-LIVE-WHOLE-TREE-2026-12-04",
+   "date": "2026-12-04",
+   "by": "Claude (an AI), 2026-10-28, in test_im5_dedup_precision.py (check IM5.8 and its comment), after the dedup redesign in ops/consult_dedup_precision_external_2026-10-28.md. Found no longer true by Astra (Codex, an AI) on 2026-12-03 when PR #157 turned it red; replaced in place in #157 without a tombstone; tombstoned by Claude on 2026-12-04 at Lawrence's direction",
+   "claim": "IM5.8 asserted, on the whole live tree, that the keyword 'joins' matches no code identifier at all, and its comment said the word now appears only in prose. That was a statement about what the repository happened to contain, not about the matcher. PR #157 added test_incomplete_and_invalid_joins, a real identifier with 'joins' as a snake component, which _grep_repo is specified to match, and the check went red with the matcher working as designed.",
+   "verbatim": [
+    "live tree: 'joins' now appears only in prose, not as an identifier",
+    "IM5.8 live: 'joins' alone no longer matches (it was a comment word, not code)"
+   ],
+   "patterns": [
+    "now appears only in prose, not as an identifier",
+    "'joins' alone no longer matches"
+   ],
+   "refuted_by": "CI on the pre-verdict audit branch, 2026-12-03 (run 47244649274): IM5.8 red with 'joins @ test_preverdict_audit.py (code `test_incomplete_and_invalid_joins`)'. Reproduced by Claude on 2026-12-04: the as-written IM5 is 13/13 at db0304dd and 12/13 on main 68fe10db, the one failure being IM5.8 on that identifier.",
+   "truth": "The matcher's property is that a keyword in prose is never a match and a keyword as an identifier component is. Main now tests it twice: IM5.8 (Astra's synthetic tree, a comment-only file beside a real identifier) and IM5.8a (the live tree, pinned to the original false-kill site, the prose 'joins' in build_semantic_model.py, guarded against a vacuous green). IM5.8a driven both ways on 2026-12-04: green as written; red when _grep_repo is replaced by a raw substring match; red when the site's prose is removed.",
+   "branch": "im5-8-live-check-as-written-2026-12-04 (at db0304dd, the last commit with the old IM5.8; runnable: 13/13 there)",
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md",
+    ".trash/im5-8-as-written-drive/"
+   ],
+   "note_on_allow": ".trash/im5-8-as-written-drive/ holds the as-written test copy that was run against main on 2026-12-04 (12/13) and the R1 probe, retired there with non-scanned suffixes."
+  },
+  {
+   "id": "REVIEW-IM5-8-MOVED-TO-PASS-2026-12-04",
+   "date": "2026-12-04",
+   "by": "Claude (an AI), in its review of Astra's work given to Lawrence in chat on 2026-12-04; never committed or posted; corrected by Claude in the same session after reading _grep_repo's specification and Astra's Codex session log",
+   "claim": "The review said Astra's rewrite of IM5.8 in #157 was a check moved to make it pass, against rule 8, and proposed restoring the whole-tree live check.",
+   "verbatim": [
+    "That's a check moved to pass."
+   ],
+   "patterns": [
+    "a check moved to pass"
+   ],
+   "refuted_by": "_grep_repo's docstring (covenant_improve.py) specifies matching keywords as snake/camel components of code identifiers, so the red IM5.8 named a correct match, not a defect. The old check asserted repository contents. What was missing was the record (rule 10), not the behaviour.",
+   "truth": "Astra's replacement tests the matcher's real property. The gap was that the check was changed in place with no tombstone and no as-written branch; see IM5-8-LIVE-WHOLE-TREE-2026-12-04, which also restores a live check pinned to the original site.",
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md"
+   ],
+   "note_on_branch": "No as-written branch: the sentence was said in chat, not written to the repository."
   }
  ]
 }
