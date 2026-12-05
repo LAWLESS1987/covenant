@@ -21374,3 +21374,46 @@ They now require the stated reason.
 - Sealed mail with a pre-shared secret: a spec and two agreeing readers exist in the tetsu repository on TETSU
   (the hub's report, not read here); covenant_sealed_mail.py is still version 1. The quorum's question -- who holds
   the secret, and how it is recovered when a machine dies -- is open, and the secret is exchanged in person.
+### A526. [auto-update / A522's tombstone merge] A tombstone id that two lines added differently merged with no conflict, and the gate said GO: the merged ledger held one id twice -- FIXED 2026-12-05, found by a seeded fault on the laptop (his step 2); the laptop is NOT armed
+
+**His words, 2026-12-05.** "Run one watched real adopt on the live tree with that fix in place. Not a clean merge. ...
+A seeded fault proves the system fails the way it claims to. ... If the seeded fault resolves correctly, ARM A522".
+
+**The seed.** A local-only commit on top of main (branch `seed/adopt-fault-2026-12-05`, never pushed) adding a
+tombstone whose id the live line already holds, with different content. What had to happen was written first
+(collective record, reviews/improvement-loop-2026-12-05/R4_SEEDED_ADOPT_PREREG.md): the gate says NO-GO and names
+docs/RETRACTED.json.
+
+**What happened.** The gate said GO (exit 0, "merged cleanly in scratch"). Reproduced in a scratch merge: git
+auto-merged docs/RETRACTED.json, because the two additions sit in different places of the file. The merged ledger
+held 161 tombstones and 160 distinct ids, the seeded id twice with two contents, and R1 read 569/569 with it.
+`ledger_merge.resolve` only sees a path git reports as conflicted, so A522's "a tombstone with the same id that
+differs on the two sides ... is left for a person" held only when git happened to conflict. The seed was never run
+through the live updater: it would have been merged into the live line.
+
+**Two more places a failure was swallowed, found the same hour.**
+- The gate: `if LM is not None and not LM.regenerate(wt):` skipped a commit when the rebuild FAILED and went on to
+  scan, test and decide.
+- Both updaters ran `ledger_merge.py regenerate` and threw away its exit code and output, so A523's reported
+  failure was never read and the run said ADOPTED. Fixed in the laptop's host-local `update_abc.ps1` (a failed
+  rebuild undoes the merge, restores the set-aside and restarts on the old code): its harness is 10/11 on the
+  previous copy, 11/11 on the fix. The Linux port has the same line and is NOT fixed yet.
+
+**Fix.** `ledger_merge.ledger_problems` reads the merged ledger on disk: an id listed more than once, or a file that
+does not load, is a problem. `regenerate` returns it before building anything, so every caller gets the refusal
+through the result it already receives; `verify` prints it alone. The gate treats any failed rebuild as no
+candidate. R1.V3: every tombstone id is listed once.
+
+**Driven both ways.** On the real seed: the gate from main says GO, the gate with this change says NO-GO and names
+the id. LM1.15-LM1.19 build the merge in a temp folder: 16/19 with ledger_merge.py at main's content, 19/19 with
+the fix. R1.V3 with one tombstone duplicated in the ledger: red, naming it. CA1 102/102.
+
+**Where it stands.** The kill switch is in place; the laptop stays propose-only until this is on main and on the
+live line, and a seeded run reads NO-GO from the code the 05:00 task actually runs. Identical copies of one id are
+refused too (named as identical): cheap to look at, and a person decides. Not run: the updater's own conflict path
+on the live tree.
+
+**Added the same day (Codex, round 2).** `ledger_merge.py resolve` asked git for the conflicted paths without
+checking that git answered, so where git could not answer (no repository, a broken index) it read "nothing is
+conflicted" and exited 0. Reproduced in an empty folder. It now exits 1 and says so. LM1.20: red on the previous
+code, 20/20 with the fix.
