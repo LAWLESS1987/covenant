@@ -21319,3 +21319,27 @@ another hashed file uncommitted, regenerate must report exit 3 as a failure. On 
 regenerate, 12/14, failing those two.
 
 **Arming.** The laptop stays propose-only until this is on main, so its unattended runs use the fixed regenerate.
+
+---
+
+### A525. [integrity / verify_bundle] A manifest that pinned one file twice verified clean when the right hash came last, and two spellings of one path were two pins -- FIXED 2026-12-05 (improvement loop; found by Codex)
+
+**Found.** Codex, reading covenant-satc's copy of verify_bundle.py in the 2026-12-05 improvement loop (its C9):
+the manifest is read into a dict, so a path listed twice takes the later hash without a word. This repository's
+copy had the same line. Claude reproduced it in a scratch tree: a wrong pin followed by a right one for the same
+file verified with exit 0.
+
+**Codex's objection to the first fix.** Refusing a repeated key was not enough: `x.py` and `./x.py` are one file and
+two keys, and both verified clean. Reproduced, then fixed in both repositories.
+
+**Fix.** One pin per file, named the one way `--write` names it: relative, forward slashes, no `.` or `..` step, no
+doubled slash. A repeat prints LISTED TWICE with both rows; another spelling prints NOT A CANONICAL PATH; either
+exits 1. That also stops a row from naming a file outside the tree. A manifest written by `--write` is unaffected.
+
+**Guard (rule 10: a line that stays in the code cannot be tombstoned by pattern).** test_vb3_manifest_rows.py, in the
+sweep. With verify_bundle.py at its previous content VB3 is 5/12 on the laptop; with the fix 12/12.
+
+**Held, not done.** Codex also noted the plain check exits 0 when a tracked file is missing from the manifest. That
+case is read by covenant_selfaudit's C4, which sorts the NOT IN MANIFEST lines into tracked and untracked. Making
+the verifier itself exit 1 changes what covenant_one, run_all_tests.sh, the pre-commit hook and the highway see,
+so it needs every consumer read first (rule 6). Left as a named question.
