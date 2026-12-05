@@ -64,6 +64,13 @@ def scenario(base, ours, theirs):
 
 def main():
     print("LM1 -- ledger_merge resolves record-adding merges, and leaves real disagreements for a person\n")
+    # 2026-12-05: every case builds real git merges. Towers F and G have no git binary; there this suite measured
+    # nothing and crashed, and each tower's updater had to add its own "skipped" rule. Say it here instead, in the
+    # runner's nothing-measured form (as A129 does), so it is never read as a pass or as a failure of the code.
+    if shutil.which("git") is None:
+        print("  git is not installed here, and every LM1 case is a real git merge: UNDETERMINED")
+        print("\nLM1: 0/0 passed -- nothing measured, nothing claimed")
+        return 0
     base = {"docs/RETRACTED.json": ledger(("T0", "zero")), "docs/KNOWN_ISSUES.md": KI_BASE,
             "MANIFEST.sha256": "m0\n", "code.py": "x = 1\n"}
 
