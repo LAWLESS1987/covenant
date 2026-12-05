@@ -3181,6 +3181,27 @@
    "note_on_branch": "No as-written branch: the sentence was said in chat, not written to the repository."
   },
   {
+   "id": "LM-REGEN-EXIT3-2026-12-04",
+   "date": "2026-12-04",
+   "by": "Claude (an AI), in tools/ledger_merge.py (A522, PR #164), written 2026-12-04 and merged untested in that respect; found by Claude the same night on the laptop's first watched adopt, where the live line was left with main's manifest",
+   "claim": "ledger_merge.regenerate's comment said verify_bundle's exit code 3 meant it 'had nothing to write', and the code counted 3 as success. verify_bundle says 3 means 'left alone': it refused, because the two indexes regenerate had just rebuilt were not staged. So every run left MANIFEST.sha256 stale and reported no failure, and A522 said the generated files were rebuilt by the repo's own tools.",
+   "verbatim": [
+    "        if r.returncode not in (0, 3):                      # 3: verify_bundle had nothing to write"
+   ],
+   "patterns": [
+    "verify_bundle had nothing to write"
+   ],
+   "refuted_by": "The laptop's watched adopt on 2026-12-04 (live line 0dd6edad -> 54ffc90e): verify_bundle afterwards found 27 committed files missing from the manifest; in a clean copy of 54ffc90e, --write-if-clean rebuilt it to 1580 files and 0 mismatches. verify_bundle.py's own comment: 'Exit 3 = left alone'. LM1.13/LM1.14 on main's regenerate: 12/14.",
+   "truth": "regenerate stages the rebuilt indexes, then runs verify_bundle --write-if-clean, which compares the disk with the index the way the pre-commit hook does; any non-zero exit, 3 included, is reported as a failure. LM1 14/14. The laptop's live line was given a rebuilt manifest by hand (e75cde0d).",
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md",
+    "docs/KNOWN_ISSUES.md"
+   ],
+   "note_on_branch": "No as-written branch: the wording is on main at 624b7388 (#164), the commit before this fix."
+  },
+  {
    "id": "DSR-ZERO-FROM-ANNUALIZED-2026-12-04",
    "date": "2026-12-04",
    "by": "Claude (an AI) in 2026-09-03..09-05 (strategy validation, cross-sectional and pairs studies, QUANT_README), reporting what deflated_sharpe() printed. Found by Claude on 2026-12-04, while reviewing Astra's (Codex) paper_bot change at Lawrence's direction; he said \"fix the shared deflated Sharpe annualization bug too\"",

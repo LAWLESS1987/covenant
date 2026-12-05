@@ -21294,3 +21294,28 @@ and then retiring the kill-switch; that waits for this to be on main and for a q
 other sessions commit. A HIGH-sensitivity change (gate, keys, seal, launcher, ...) still holds for a person by design.
 The towers and node D update through their own sessions' routes (ops/FLEET_SAME_PAGE_2026-12-02.md); setting up
 this gate on each is that node's session's work.
+
+### A523. [auto-update / A522's own regenerate] The generated-file rebuild left the manifest stale and reported success: verify_bundle's exit 3 ("left alone") was read as "nothing to write" -- FIXED 2026-12-04, found on the laptop's first watched adopt
+
+**Found.** On 2026-12-04 the fixed updater ran once on the live tree, watched: live line 0dd6edad -> 54ffc90e in 72 s.
+ledger_merge resolved all four ledger conflicts, A/B/C came back healthy at height 190 on new code, the set-aside came
+back whole (the same 50 uncommitted files), and the tombstones were 158 with no duplicates. But verify_bundle afterwards
+found 27 COMMITTED files absent from the manifest: the live line carried main's copy.
+
+**Why.** `ledger_merge.regenerate` rebuilt the two indexes, then ran `verify_bundle --write-if-clean`. That flag compares
+the disk with the INDEX, and the indexes just rebuilt were not staged, so it refused (exit 3, "left alone"). The code
+counted 3 as success, under a comment saying 3 meant "had nothing to write". A522 said the generated files were rebuilt
+by the repo's own tools; for the manifest they were not. Tombstone LM-REGEN-EXIT3-2026-12-04. The cause behind it: A522's
+tests never ran regenerate.
+
+**Fix.** Stage the rebuilt indexes, then `--write-if-clean`, the way the pre-commit hook does it. Any non-zero exit is
+a failure, named with verify_bundle's own last line. The live line got a rebuilt manifest by hand: built in a clean copy
+of 54ffc90e (1580 files, 0 mismatches), committed as e75cde0d, and fast-forwarded. After that, 3 mismatches, all among
+the live tree's uncommitted files.
+
+**Driven both ways.** LM1.13 builds a small real repo from copies of the repo's own tools (no .git of this checkout,
+so it runs where the runner runs). A tombstone arrives, and regenerate must leave verify_bundle clean. LM1.14: with
+another hashed file uncommitted, regenerate must report exit 3 as a failure. On the fix LM1 is 14/14; on main's
+regenerate, 12/14, failing those two.
+
+**Arming.** The laptop stays propose-only until this is on main, so its unattended runs use the fixed regenerate.

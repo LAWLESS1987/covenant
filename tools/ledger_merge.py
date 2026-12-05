@@ -178,13 +178,23 @@ def regenerate(repo):
     verify_bundle --write-if-clean refuses while a hashed file differs from the index, so run this BEFORE any
     uncommitted state is put back."""
     failed = []
-    for cmd in (["tools/lookback_index.py", "--write"], ["tools/corrections_index.py", "--write"],
-                ["verify_bundle.py", "--write-if-clean"]):
-        if not os.path.exists(os.path.join(repo, cmd[0])):
-            continue
-        r = subprocess.run([sys.executable, cmd[0]] + cmd[1:], cwd=repo, capture_output=True)
-        if r.returncode not in (0, 3):                      # 3: verify_bundle had nothing to write
-            failed.append(cmd[0])
+    for cmd in (["tools/lookback_index.py", "--write"], ["tools/corrections_index.py", "--write"]):
+        if os.path.exists(os.path.join(repo, cmd[0])):
+            r = subprocess.run([sys.executable, cmd[0]] + cmd[1:], cwd=repo, capture_output=True)
+            if r.returncode != 0:
+                failed.append(cmd[0])
+    # FIXED 2026-12-04 (LM-REGEN-EXIT3-2026-12-04): --write-if-clean compares the disk with the INDEX, as the
+    # pre-commit hook uses it. The two indexes just rebuilt differ from the index until staged, so without this add it
+    # refused (exit 3) on every run -- and exit 3 was counted as success, so the manifest was silently left stale.
+    # verify_bundle says what 3 means: "left alone". It is a failure here.
+    for f in GENERATED:
+        if f != "MANIFEST.sha256" and os.path.exists(os.path.join(repo, f)):
+            _git(repo, "add", "--", f)
+    if os.path.exists(os.path.join(repo, "verify_bundle.py")):
+        r = subprocess.run([sys.executable, "verify_bundle.py", "--write-if-clean"], cwd=repo, capture_output=True)
+        if r.returncode != 0:
+            failed.append("verify_bundle.py --write-if-clean (exit %d: %s)" % (
+                r.returncode, (r.stdout.decode("utf-8", "replace").strip().splitlines() or [""])[-1][:160]))
     return failed
 
 
