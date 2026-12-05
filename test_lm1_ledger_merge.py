@@ -161,6 +161,39 @@ def main():
           len(problems(d)) == 1 and "does not load" in problems(d)[0], problems(d))
     shutil.rmtree(d, ignore_errors=True)
 
+    # ---- A528 (2026-12-05): the same class in the second record type. One A-number heading two different entries,
+    #      added in different places of docs/KNOWN_ISSUES.md, is no git conflict either. ----
+    def record(*entries):
+        return "# record\n\n" + "".join("### A%d. %s\n\nbody of %s\n\n---\n\n" % (n, t, t) for n, t in entries)
+    kept = [(n, "kept %d" % n) for n in range(1, 13)]
+    d = tempfile.mkdtemp(prefix="lm1_anum_")
+    git(d, "init", "-q")
+    write(d, {"docs/KNOWN_ISSUES.md": record(*kept)})
+    git(d, "add", "-A"); git(d, "commit", "-q", "-m", "base")
+    git(d, "checkout", "-q", "-b", "theirs")
+    write(d, {"docs/KNOWN_ISSUES.md": record(*(kept + [(900, "what main did under this number")]))})
+    git(d, "commit", "-q", "-am", "theirs appends A900 at the end")
+    git(d, "checkout", "-q", "main")
+    write(d, {"docs/KNOWN_ISSUES.md": record(*([(900, "what the live line did under this number")] + kept))})
+    git(d, "commit", "-q", "-am", "ours adds A900 at the top")
+    rc, out = git(d, "merge", "--no-ff", "--no-edit", "theirs")
+    merged = open(os.path.join(d, "docs/KNOWN_ISSUES.md"), encoding="utf-8").read()
+    check("LM1.21 git merges two different entries under one A-number with NO conflict",
+          rc == 0 and not LM.unmerged(d) and merged.count("### A900.") == 2, (rc, out[-200:]))
+    bad = problems(d)
+    check("LM1.22 the merged record is read anyway: A900 heads more than one entry",
+          len(bad) == 1 and "A900" in bad[0] and "KNOWN_ISSUES" in bad[0], bad)
+    failed = LM.regenerate(d)
+    check("LM1.23 regenerate refuses to build on it and names the number", bool(failed) and "A900" in str(failed[0]),
+          failed)
+    write(d, {"docs/KNOWN_ISSUES.md": record(*(kept + [(900, "one entry")]))})
+    check("LM1.24 with one entry under the number there is no problem (no false refusal)", problems(d) == [],
+          problems(d))
+    write(d, {"docs/KNOWN_ISSUES.md": record(*(kept + [(222, "the earn program"), (222, "his cloud storage")]))})
+    check("LM1.25 the three numbers doubled since 2026-09 are not refused: the same allowance AN1 makes",
+          problems(d) == [], problems(d))
+    shutil.rmtree(d, ignore_errors=True)
+
     # ---- 2026-12-05 (Codex): `resolve` where git cannot answer must not read as "nothing to resolve" ----
     d = tempfile.mkdtemp(prefix="lm1_norepo_")
     env = dict(os.environ, GIT_CEILING_DIRECTORIES=os.path.dirname(d))      # never find a repository above it
@@ -200,6 +233,19 @@ def main():
         check("LM1.13 after a tombstone arrives, regenerate rebuilds the indexes AND the manifest (verify_bundle clean)",
               not failed and v.returncode == 0, (failed, v.stdout.strip().splitlines()[-1:]))
         git(d, "add", "-A"); git(d, "commit", "-q", "-m", "regenerated")
+        # A528, the third record type: manifest pins. The manifest is REBUILT after a merge, never unioned, so two
+        # pins for one file (a wrong one added beside the right one) cannot outlive regenerate.
+        man = os.path.join(d, "MANIFEST.sha256")
+        with open(man, "a", encoding="utf-8", newline="\n") as fh:
+            fh.write("0" * 64 + "  verify_bundle.py\n")
+        git(d, "commit", "-q", "-am", "a merge leaves a second, different pin for one file")
+        failed = LM.regenerate(d)
+        pins = [ln.split("  ", 1)[1].strip() for ln in open(man, encoding="utf-8") if "  " in ln and not ln.startswith("#")]
+        v = run("verify_bundle.py")
+        check("LM1.26 same file pinned twice with different hashes: regenerate rebuilds one pin per file",
+              not failed and len(pins) == len(set(pins)) and pins.count("verify_bundle.py") == 1 and v.returncode == 0,
+              (failed, pins.count("verify_bundle.py"), v.stdout.strip().splitlines()[-1:]))
+        git(d, "add", "-A"); git(d, "commit", "-q", "-m", "regenerated again")
         with open(os.path.join(d, "verify_bundle.py"), "a", encoding="utf-8") as fh:
             fh.write("\n# an uncommitted edit to a hashed file\n")
         with open(p, "w", encoding="utf-8", newline="\n") as fh:

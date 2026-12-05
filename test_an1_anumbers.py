@@ -41,6 +41,12 @@ check("AN1.2 every grandfathered number is still a real duplicate (allowlist not
 planted = real + "\n### A99901.\n- body\n\n### A99901.\n- body again (a collision)\n"
 check("AN1.3 a planted duplicate primary is flagged", 99901 in AN.ungrandfathered_dups(planted), "planted A99901 twice")
 
+# AN1.3c (A528, Codex 2026-12-05): a THIRD entry under a grandfathered number is new, and is caught. The allowance
+# is for the pair on the record, not for the number.
+third = real + "\n### A222. a new and unrelated entry under an old doubled number\n"
+check("AN1.3c a third entry under a grandfathered number is flagged (it passed: the number itself was exempt)",
+      222 in AN.ungrandfathered_dups(third), sorted(AN.ungrandfathered_dups(third)))
+
 # AN1.3b the other way: one of that pair alone is clean.
 one = real + "\n### A99901.\n- body\n"
 check("AN1.3b a single new primary is NOT flagged", 99901 not in AN.ungrandfathered_dups(one))
