@@ -23,6 +23,7 @@ Any other conflicted path is left for a person, and `resolve` says which.
 CLI (run from the repository being merged, mid-merge):
   python tools/ledger_merge.py resolve      # exit 0: every conflict resolved and staged; 1: some left (named)
   python tools/ledger_merge.py regenerate   # rebuild the generated files; exit 0, or 1 if one could not be rebuilt
+  python tools/ledger_merge.py verify       # read the merged tombstone ledger; exit 1 if an id is listed twice (A526)
 """
 from __future__ import annotations
 
@@ -173,10 +174,43 @@ def resolve(repo):
     return done, left
 
 
+def ledger_problems(repo):
+    """What is wrong with docs/RETRACTED.json AS IT STANDS ON DISK, after a merge. Empty list: nothing.
+
+    A526 (2026-12-05). `resolve` only sees a path git reports as conflicted. When two lines add a tombstone with the
+    SAME id in different places of the file, git's line merge has no conflict: it keeps both, and the merged ledger
+    holds one id twice with two different contents. Seeded on the laptop that day: the gate said GO, and R1 read
+    569/569 with the duplicate in place. "A tombstone with the same id that differs on the two sides is left for a
+    person" was true only when git happened to conflict. This reads the merged file itself, so it holds either way.
+    """
+    path = os.path.join(repo, RETRACTED)
+    if not os.path.exists(path):
+        return []
+    try:
+        with open(path, encoding="utf-8") as fh:
+            led = json.load(fh)
+    except (OSError, ValueError) as e:
+        return ["%s does not load as JSON after the merge (%s)" % (RETRACTED, str(e)[:120])]
+    seen, out = {}, []
+    for e in led.get("retractions", []) if isinstance(led, dict) else []:
+        seen.setdefault(e.get("id") if isinstance(e, dict) else None, []).append(e)
+    for tid, copies in seen.items():
+        if len(copies) > 1:
+            same = all(c == copies[0] for c in copies)
+            out.append("%s: tombstone %s is listed %d times (%s)" % (
+                RETRACTED, tid, len(copies), "the copies are identical" if same else "the copies DIFFER"))
+    return out
+
+
 def regenerate(repo):
     """Rebuild the generated files with the repo's own tools. Returns the list of steps that failed (empty: all ran).
     verify_bundle --write-if-clean refuses while a hashed file differs from the index, so run this BEFORE any
     uncommitted state is put back."""
+    # A526: never build indexes and a manifest on top of a ledger a person has to look at first. Every caller of
+    # regenerate (the gate's candidate, both updaters) gets the refusal through the result it already receives.
+    bad = ledger_problems(repo)
+    if bad:
+        return bad
     failed = []
     for cmd in (["tools/lookback_index.py", "--write"], ["tools/corrections_index.py", "--write"]):
         if os.path.exists(os.path.join(repo, cmd[0])):
@@ -208,6 +242,11 @@ def main(argv):
         for p in left:
             print("LEFT FOR A PERSON: %s" % p)
         return 0 if not left and not unmerged(repo) else 1
+    if what == "verify":
+        bad = ledger_problems(repo)
+        for b in bad:
+            print("LEFT FOR A PERSON: %s" % b)
+        return 1 if bad else 0
     if what == "regenerate":
         failed = regenerate(repo)
         for f in failed:
