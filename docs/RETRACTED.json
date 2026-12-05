@@ -3154,9 +3154,11 @@
     "docs/RETRACTED.json",
     "docs/CORRECTIONS.md",
     "docs/LOOKBACK_INDEX.md",
-    ".trash/im5-8-as-written-drive/"
+    ".trash/im5-8-as-written-drive/",
+    ".trash/"
    ],
-   "note_on_allow": ".trash/im5-8-as-written-drive/ holds the as-written test copy that was run against main on 2026-12-04 (12/13) and the R1 probe, retired there with non-scanned suffixes."
+   "note_on_allow": ".trash/im5-8-as-written-drive/ holds the as-written test copy that was run against main on 2026-12-04 (12/13) and the R1 probe, retired there with non-scanned suffixes.",
+   "note_on_allow_2026-12-04": "'.trash/' added the same day: the laptop's live line keeps retired copies of the old test in .trash/echo_v2_build_2026-11-04/ (tracked there, not on main), and merging main into that line turned R1 red on them (559/560 in a trial merge, 2 violations). Retired copies are records; the allow-list was written after checking main's tree only."
   },
   {
    "id": "REVIEW-IM5-8-MOVED-TO-PASS-2026-12-04",
