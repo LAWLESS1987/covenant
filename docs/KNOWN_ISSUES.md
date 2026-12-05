@@ -21408,6 +21408,11 @@ opened as a file, so the check ended in a traceback, not an answer. Reproduced; 
 same. `..` is now refused as NOT A CANONICAL PATH, and a row naming a folder is reported CHANGED/MISSING. VB3 is
 12/14 on the code as it was and 14/14 with the fix. The copy in covenant-satc had the same hole and the same fix.
 
+*Dated note, 2026-12-05, third review.* Codex again: on Windows two rows naming one file in different capitals
+(`verify_bundle.py` and `VERIFY_BUNDLE.PY`) were two pins for it and both were accepted, exit 0. Reproduced on the
+laptop. Rows are now compared without regard to capitals; no two tracked paths here differ only by capitals
+(counted: 0). VB3 is 14/15 on the code as it was and 15/15 with the fix. Not carried to covenant-satc yet.
+
 **Held, not done.** Codex also noted the plain check exits 0 when a tracked file is missing from the manifest. That
 case is read by covenant_selfaudit's C4, which sorts the NOT IN MANIFEST lines into tracked and untracked. Making
 the verifier itself exit 1 changes what covenant_one, run_all_tests.sh, the pre-commit hook and the highway see,
