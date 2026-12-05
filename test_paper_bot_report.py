@@ -23,7 +23,8 @@ class PaperReport(unittest.TestCase):
                          "Gross P&L at reference prices: $+0.00",
                          "Modeled fees: $4.00  |  modeled spread and slippage: $4.00",
                          "Net paper P&L: $-8.00", "Maximum drawdown at trade closes: 0.80%",
-                         "closed trades lost money", "Evidence for project funding: insufficient"):
+                         "closed trades lost money", "Evidence for project funding: insufficient",
+                         "Luck test: not run on these 2 closed trades"):
             self.assertIn(expected, report)
 
     def test_no_closes(self):
@@ -31,6 +32,7 @@ class PaperReport(unittest.TestCase):
         self.assertIn("Closed trades: 0  |  open positions excluded: 1", report)
         self.assertIn("Net paper P&L: $+0.00", report)
         self.assertIn("Maximum drawdown at trade closes: 0.00%", report)
+        self.assertIn("Luck test: not run on these 0 closed trades", report)
 
 
 if __name__ == "__main__":

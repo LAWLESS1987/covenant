@@ -163,6 +163,10 @@ def main():
     print(f"Modeled fees: ${fees:,.2f}  |  modeled spread and slippage: ${gross - fees - net:,.2f}")
     print(f"Net paper P&L: ${net:+,.2f} ({net / trader.capital:+.2%})  |  realized equity: ${trader.equity:,.2f}")
     print(f"Maximum drawdown at trade closes: {max_drawdown:.2%}")
+    # Quorum 2026-12-04 (ops/QUORUM_PAPERBOT_LUCK_VERDICT_2026-12-04.md) and Lawrence's yes: until a luck test runs
+    # on these same closed trades, the report says none ran, so a missing verdict is never read as a pass.
+    print(f"Luck test: not run on these {len(trader.settled)} closed trades; "
+          "the net result alone does not show whether the strategy has an edge.")
     if net < 0:
         print("The closed trades lost money after modeled costs.")
     print("Evidence for project funding: insufficient. This replay contains no observed executions.")
