@@ -21542,6 +21542,9 @@ unnoticed); that check now uses a record whole in every other way. The harness a
 unbroken suite is green: on one run my test file had a syntax error (a shell heredoc ate its backslashes) and it
 reported 22 breaks as surviving.
 
+*Correction, minutes later: "RC1 is 47/47" above is wrong and stays as written. The suite's own last line reads
+46/46. I wrote the count from memory, not from its output.*
+
 **Node A's hourly anomaly, seen during this work and NOT caused by it.** The laptop watchdog logged "node A:
 anomaly SPIKE -- peer_message_error (recent 5)" at 17:04:02Z and 18:04:38Z; B and C show none. The first is 42
 minutes before this tool first ran, and each probe run alone against a clean node adds no anomaly. Tower F and
