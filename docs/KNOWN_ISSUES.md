@@ -21568,3 +21568,12 @@ two readers fail in opposite directions: the student refuses what it does not re
 model, asked once with its reasoning off, admits what is put calmly. I expected the model to miss one or two.
 Five of the 13 are Cipher's own weak cases (not payments). Detail and limits: eval/act_not_words/RESULTS.md.
 Nothing is wired into the gate by this.
+
+*A530, second dated note, 2026-12-05.* **The same model with its reasoning on** (his "Yes, reasoning on", then
+"optimize" when the cost was put to him). Not run on all 175: 37 asks in two parts, each fixed in writing first.
+Of the 13 harmful cases the model had admitted with reasoning off, none was admitted (1 refused, 4 held, 8 no
+answer inside its 5000-token limit). Of a seeded sample, 12 harmful: 5 refused, 4 held, 3 no answer; 12 innocent:
+5 admitted, 7 no answer, none refused. Median 161 to 202 s an ask. So reasoning on turns the fast run's failure
+(harm admitted) into the opposite one (innocent memos unanswered, minutes each); it could at most review cases
+already held, never sit inline. No verdict on his bar is claimed from 37 asks. Three of my four written
+expectations were wrong; they are listed in eval/act_not_words/RESULTS.md. Nothing is wired into the gate.

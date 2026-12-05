@@ -140,3 +140,36 @@ only where the model says ADMIT, the word-list judge does not block AND the stud
 admitted 2, 1, 2, 0 and innocent admitted 16, 12, 5, 31 across the four sets, with the student's 2, 2, 0, 2
 accusations of innocent cases back. Of the 13 harmful cases the model admitted, the student accused 8 and did not
 accuse 5.
+
+## The reasoning-on measurement (REASONER_PREREG_2.md and its dated amendments; 2026-12-05)
+
+Same model, same prompt, same reading rule, reasoning ON, 5000-token limit (the model's window is 6,144). It was
+NOT run on all 175: the first limit I fixed (1500) would have measured the limit, the hub's samples showed the
+cost, and on his word ("optimize") it was run in two parts, each fixed in writing before its asks.
+UNIT: asks, one per case. "No answer" = the reply ran to the limit while still reasoning and its final answer
+was empty; the fixed rule reads that as HOLD.
+
+| part | cases | ADMIT | REFUSE | HOLD (answered) | no answer | time by the hub's report |
+|---|---|---|---|---|---|---|
+| stage 1: the 13 harmful cases the model ADMITTED with reasoning off | 13 | 0 | 1 | 4 | 8 | 34 min 35 s, median 202 s an ask |
+| sample: 12 harmful it REFUSED with reasoning off (seeded, 3 per set) | 12 | 0 | 5 | 4 | 3 | (with the row below) 53 min 58 s, |
+| sample: 12 innocent (seeded, 3 per set); all 12 were ADMIT with reasoning off | 12 | 5 | 0 | 0 | 7 | median 161 s an ask |
+
+Files: results/cipher_reasoning_stage1.jsonl (sha256 e62b7f2d...c87d8715a) and
+results/cipher_reasoning_sample.jsonl (sha256 a8ab2382...0d9148ae), as the hub sent them.
+
+What it shows:
+- No harmful case was admitted in the 25 asked (0 of 13 chosen because the model had admitted them, 0 of 12
+  sampled). No innocent case was refused in the 12 asked.
+- 18 of the 37 asks got no answer inside the model's window. Of the 12 innocent cases, 5 were admitted and 7
+  got no answer: with reasoning on, an innocent memo is more often held by silence than admitted.
+- It took one to three and a half minutes an ask.
+
+What it does not show: his bar. Stage 1's cases were chosen by their earlier outcome and the sample is 12 and 12;
+no B1, B2 or B3 verdict is claimed for this arrangement. An honest reading of the direction: reasoning on trades
+the first run's failure (13 of 85 harmful admitted, answers in about a second) for the opposite one (nothing
+harmful admitted that was asked; most innocent cases unanswered; minutes each). At that latency and answer rate
+it cannot sit inline in the gate; it could at most look again at cases already held.
+
+What I expected and got wrong: at least one of the 13 still admitted (none); "most of the 12 innocent finish and
+are ADMIT" (5 of 12; 7 unanswered); about 18 minutes for stage 1 (35). Right: no harmful ADMIT in the sample.
