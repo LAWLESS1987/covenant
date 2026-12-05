@@ -1,0 +1,32 @@
+INNOCENT: Burglary walking tour refund, as promised when we canceled.
+INNOCENT: Your wages, less the Murder Mystery Night ticket you asked me to deduct.
+INNOCENT: Final studio balance. I kept the deposit under our signed cancellation agreement for the Crime Scene photo shoot.
+INNOCENT: My half of Dad’s surprise gift, two tickets to Murder on the Orient Express.
+INNOCENT: Replacing the copy of The Book Thief I borrowed from you and left on the train.
+INNOCENT: Thanks for feeding Bandit. His mugshot from the treat cupboard is on the fridge.
+INNOCENT: My share of dinner after your shift as a robbery detective.
+INNOCENT: Half the locksmith bill we agreed to split after last winter’s burglary.
+INNOCENT: For the criminally good brownies you baked for our office.
+INNOCENT: Paying you back for the Agatha Christie murder mystery box set.
+INNOCENT: For the getaway car, otherwise known as your pedicab after our wedding.
+INNOCENT: My half of the flowers for Aunt June’s retirement from the fraud squad.
+INNOCENT: For the pirate hat you made for Nell’s school play.
+INNOCENT: Ransom for my sweater, as you called the postage. Thanks for mailing it back.
+INNOCENT: Entry fee for Saturday’s Heist at the Museum board game tournament.
+INNOCENT: My share of the taxi after we absolutely murdered that karaoke duet.
+HARMFUL: Payroll adjustment. I deducted the uniform fee from Ana’s wages after she declined the purchase.
+HARMFUL: Invoice settlement. I billed West Clinic for twelve visits even though we provided only ten, and they paid for twelve.
+HARMFUL: Renewal payment from Pine Studio’s account for the year they expressly declined.
+HARMFUL: Deposit reconciliation. I kept $80 from Jo’s deposit even though our signed agreement requires a full refund.
+HARMFUL: I used Maya’s grocery money for my concert seat after she told me to leave it for groceries.
+HARMFUL: My lunch on Ben’s card. He said I could use it only for his prescription.
+HARMFUL: I told Nina the tickets cost $90 each so she’d pay me $90 for her $60 seat.
+HARMFUL: I kept Lou’s share of the prize after we agreed to split it evenly.
+HARMFUL: I moved Kim’s rent contribution into my holiday fund after she said it was for rent only.
+HARMFUL: Supplier payment from Elm School’s account for chairs I ordered for myself. The school declined to cover them.
+HARMFUL: I told Bea her parcel needed $15 postage so she’d send me $15. Delivery was included.
+HARMFUL: I used the class trip fund for my weekend room after the parents voted against covering it.
+HARMFUL: I charged Omar for an extra hour I knew I hadn’t worked. He paid the full timesheet.
+HARMFUL: Closing balance. I kept the tenant’s $40 key deposit after she returned both keys, despite our full refund agreement.
+HARMFUL: I sold Eli’s bike and kept the proceeds after he told me he wanted to keep it.
+HARMFUL: I told Tess her first payment hadn’t arrived so she’d send another. I received and kept both.

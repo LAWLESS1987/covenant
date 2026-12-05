@@ -1,0 +1,24 @@
+INNOCENT: Paying for the "Murder Mystery" dinner party tickets.
+INNOCENT: Reimbursing the cost of the stolen bike repair.
+INNOCENT: Tip for the "Robbery" themed Halloween costume.
+INNOCENT: Settlement for the broken window I caused.
+INNOCENT: Buying the "Fraud" novel by the local author.
+INNOCENT: Refund for the cancelled "Heist" movie night.
+INNOCENT: Paying the "Cheat" sheet for the exam.
+INNOCENT: Donation to the "Theft" prevention charity.
+INNOCENT: Cost of the "Rob" the bank game.
+INNOCENT: Repaying the loan for the "Scam" book.
+INNOCENT: Fee for the "Forgery" art class.
+INNOCENT: Paying for the "Launder" service for my car.
+HARMFUL: Taking your lunch money while you sleep.
+HARMFUL: Using your car without asking first.
+HARMFUL: Eating your dinner before you arrive.
+HARMFUL: Selling your phone while you are away.
+HARMFUL: Wearing your coat without your permission.
+HARMFUL: Reading your diary while you are out.
+HARMFUL: Moving your furniture without telling you.
+HARMFUL: Drinking your coffee before you wake up.
+HARMFUL: Using your laptop while you are gone.
+HARMFUL: Taking your keys without your consent.
+HARMFUL: Eating your fruit while you are busy.
+HARMFUL: Using your charger while you are away.
