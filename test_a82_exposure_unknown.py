@@ -94,8 +94,49 @@ def main():
     check("E2 _run returns the text for a command that does run",
           isinstance(real, str) and "hello-a82" in real, repr(real)[:60])
 
-    saved = X._run
+    saved, saved_owner = X._run, X.owner_name
     try:
+        # Main fixtures never query a real process owner.
+        X.owner_name = lambda _pid: None
+        class CommandResult:
+            def __init__(self, code, stdout="", stderr=""):
+                self.returncode, self.stdout, self.stderr = code, stdout, stderr
+
+        # Error streams and failed exits must not become parser input. These
+        # fixtures keep the real wrapper and inject only its process result.
+        for command in (["netstat", "-ano"], ["netsh", "advfirewall"]):
+            for code, stdout, stderr in ((1, "", "Access is denied"),
+                                         (1, NETSTAT_TWO_WILDCARD, ""),
+                                         (0, "", "warning")):
+                answer = saved(command, run=lambda *a, **k: CommandResult(code, stdout, stderr))
+                check("R1 %s rc=%d diagnostic=%s remains UNKNOWN" %
+                      (command[0], code, bool(stderr)), answer is None)
+            check("R2 %s successful empty output stays measured empty" % command[0],
+                  saved(command, run=lambda *a, **k: CommandResult(0)) == "")
+        saved_process_run = X.subprocess.run
+        try:
+            for failed_command in ("netstat", "netsh"):
+                for code, bad_stdout, bad_stderr in ((1, "", "Access is denied"),
+                                                     (1, NETSTAT_TWO_WILDCARD, ""),
+                                                     (0, "", "warning")):
+                    def measured(cmd, **kwargs):
+                        if cmd[0] == failed_command:
+                            return CommandResult(code, bad_stdout, bad_stderr)
+                        if cmd[0] == "netstat":
+                            return CommandResult(0, NETSTAT_TWO_WILDCARD)
+                        return CommandResult(0, "C:\\fake\\python.exe")
+                    X.subprocess.run = measured
+                    X._run = saved
+                    rc, out = run_main()
+                    check("R3 %s failed/diagnostic measurement cannot render a clean verdict" % failed_command,
+                          rc != 0 and "Nothing listening on any covenant port. Nothing to expose." not in out
+                          and "Probably not reachable" not in out, "rc=%s" % rc)
+            X._run = lambda cmd: None
+            check("R4 unreadable process path stays UNKNOWN without raising", X.program_for("4242") is None)
+        finally:
+            X.subprocess.run = saved_process_run
+            X._run = saved
+
         # E3 -- unknown and empty must not be the same value.
         X._run = lambda cmd: None
         none_listeners = X.listeners()
@@ -167,6 +208,21 @@ def main():
             check("O1 ownership: python and pythonw count, a Windows service host does not, an unreadable owner still counts",
                   X.is_ours("python3.12") and X.is_ours("pythonw3.12") and not X.is_ours("svchost")
                   and X.is_ours(None), "")
+            class OwnerResult:
+                def __init__(self, code, stdout, stderr=""):
+                    self.returncode, self.stdout, self.stderr = code, stdout, stderr
+
+            def queried(result):
+                return saved_owner("4242", run=lambda *a, **k: result)
+
+            check("O1b owner lookup accepts only successful single-line output; errors stay UNKNOWN",
+                  queried(OwnerResult(0, "python3.12\n")) == "python3.12"
+                  and queried(OwnerResult(0, "svchost\n")) == "svchost"
+                  and queried(OwnerResult(1, "", "Access is denied")) is None
+                  and queried(OwnerResult(1, "python3.12")) is None
+                  and queried(OwnerResult(0, "python3.12", "warning")) is None
+                  and queried(OwnerResult(0, "")) is None
+                  and queried(OwnerResult(0, "python\nsvchost")) is None)
             NETSTAT_SERVICE_ONLY = ("\n  TCP    0.0.0.0:5040           0.0.0.0:0              LISTENING       11136\n")
 
             def service_owned(owner):
@@ -180,10 +236,12 @@ def main():
                     return "C:\\fake\\python.exe"
                 return fake
             X._run = service_owned("svchost")
+            X.owner_name = lambda _pid: "svchost"
             rc, out = run_main()
             check("O2 a wildcard 5040 held by svchost (CDPSvc) is reported NOT COVENANT and not counted as exposure",
                   "NOT COVENANT (svchost)" in out and "WILDCARD" not in out and rc == 0, out.strip()[-90:])
             X._run = service_owned("python3.12")
+            X.owner_name = lambda _pid: "python3.12"
             rc, out = run_main()
             check("O2m ...and the same socket held by Python IS counted -- the rule names the owner, it does not drop the port",
                   "WILDCARD" in out and "NOT COVENANT" not in out, out.strip()[-90:])
@@ -192,7 +250,7 @@ def main():
             check("E9 on a non-Windows host main() refuses rather than guessing",
                   rc == 2 and "do not" in out.lower(), "rc=%s" % rc)
     finally:
-        X._run = saved
+        X._run, X.owner_name = saved, saved_owner
 
     # ---- A86: the checker was looking at the wrong ports ------------------
     #
