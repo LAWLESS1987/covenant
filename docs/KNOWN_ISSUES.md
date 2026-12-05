@@ -21485,3 +21485,82 @@ on the live tree.
 checking that git answered, so where git could not answer (no repository, a broken index) it read "nothing is
 conflicted" and exited 0. Reproduced in an empty folder. It now exits 1 and says so. LM1.20: red on the previous
 code, 20/20 with the fix.
+
+---
+
+### A529. [the mesh / launch] A read-only route census: which node is reached by which road, and what KIND of answer came back -- BUILT 2026-12-05 as a tool; measured on the laptop's own three nodes only; no machine's map is filled in
+
+**His words, 2026-12-05.** "keep coordinating towards a launch. We want all the nodes communicating efficiently
+through multiple routes, including the phone node." Asked whether to build a read-only route census as the first
+step: "Yes, build it".
+
+**Why this first.** That day five computers reported their roads by hand (the mutual-benefit-collective record,
+reviews/launch-census-2026-12-05/). Three different probes were in those reports -- a ping, a port that accepts a
+connection, a real reply -- and my summary of them blurred the three; Codex caught five lines that said more than
+their sources. One tower's health requests connected and got nothing back while its node heard every peer. A
+four-seat quorum ranked the gaps; Codex, the only seat that read the reports, put this measurement first.
+
+**Built.** `tools/route_census.py`. For each (node, road) on a host-local map it makes one try per probe and names
+the answer: REPLY (the node's /health, or its peer port answering a block request in the node's own wire format),
+SILENT (connected, asked, nothing back), ACCEPT (a port accepted and nothing more was asked), NOT_A_NODE, REFUSED,
+NO_ANSWER, UNTRIED. A road is counted only on a REPLY. It names every node with fewer than N counted roads
+(`--require N` exits 1), counts the peers the machine's own node knows that the map does not name, and merges
+several machines' records into one table where a pair nobody measured is "?", never 0.
+
+**Read-only, and how that was checked.** It sends a GET /health and a BLOCK_REQUEST whose index is a valid one past
+any chain (a node records an anomaly only for an index outside [0, 2**63-1]); it sends no identity a node files,
+changes no route and runs no remedy. After a run against the laptop's three live nodes each reported no anomaly
+kinds and degraded false (one reading each).
+
+**No addresses.** The map (`ops/route_census.local.json`, git-ignored) holds addresses and stays on its machine.
+The report prints letters and road names; a report that would hold an address from the map, or anything shaped
+like an IPv4 address, is refused and nothing is written.
+
+**Measured.** RC1 37/37 on the laptop. `python tools/rc1_mutate.py` breaks the tool 19 ways in temp copies; every
+one turns RC1 red. Its first run found one of my checks weak (it read a "?" in the table's legend, not in the
+row); fixed. On Windows a closed loopback port takes about 2 s to refuse, so under a 1 s limit it reads NO_ANSWER
+(the first run of the suite: 33/35 for that reason; those two checks now allow 5 s).
+
+*Dated note, 2026-12-05, the same day; the counts above stay as written.* Codex reviewed the tool and found four
+holes; each was confirmed against the lines it named before it was fixed.
+1. A block reply with a height below zero counted a road. A node's height is the length of its chain; it is now
+   NOT_A_NODE, on both doors.
+2. A machine's host name could be used as its printed label (`{"targets": {"nas": {"roads": {"lan": {"host":
+   "nas"}}}}}`), and the report guard ignored hosts under four characters. No label may equal a host on the map,
+   and a short host is matched as a whole word.
+3. NOT STRICTLY READ-ONLY, as first written: the block frame carried `"p2p_port": 0`, and a node files any frame
+   carrying a p2p_port as contact from that address and clears its heartbeat backoff for it. The frame is now type
+   and from_index only (no p2p_port, no nonce, no node_id). The "sends no identity a node files" sentence above was
+   wrong for the first version; three runs of that version were made against the laptop's own three nodes.
+4. The time limit bounded each read, not the exchange. `--timeout` now bounds connect, ask and read together, and
+   an answer still arriving at the limit is its own kind, LATE, never counted.
+Also mine: a reply read past any time limit by trickling; a merged record could name a machine by an address;
+a REPLY is not proof of who answered (said in the docstring now).
+RC1 is 47/47. `tools/rc1_mutate.py` makes 29 breaks; the run before the last test change read 28 caught and 1
+survived (a record of the wrong kind was refused for another reason, so its own check could be removed
+unnoticed); that check now uses a record whole in every other way. The harness also refuses to run unless the
+unbroken suite is green: on one run my test file had a syntax error (a shell heredoc ate its backslashes) and it
+reported 22 breaks as surviving.
+
+*Correction, minutes later: "RC1 is 47/47" above is wrong and stays as written. The suite's own last line reads
+46/46. I wrote the count from memory, not from its output.*
+
+**Node A's hourly anomaly, seen during this work and NOT caused by it.** The laptop watchdog logged "node A:
+anomaly SPIKE -- peer_message_error (recent 5)" at 17:04:02Z and 18:04:38Z; B and C show none. The first is 42
+minutes before this tool first ran, and each probe run alone against a clean node adds no anomaly. Tower F and
+node D each report nothing of theirs on an hourly schedule that reaches A's peer port. Source UNDETERMINED.
+On the laptop's own nodes over loopback: A, B and C each REPLY on both probes at height 192; 1 of 1 road counted
+each, so all three are named as having fewer than 2 (only loopback was on that map); 5 peers known to node A are
+not on it.
+
+**What it cannot see.** A ping; whether a relay is end to end unless a REPLY came through it; any road off the
+map; the other direction; whether two road names are really two roads. One try each.
+
+**Not done, and whose each is.**
+- No machine has a real map. Filling one in means writing that machine's addresses on that machine: each tower's
+  session and the hub can do their own; the laptop's needs the letters for the 5 peers its node knows.
+- Tower G's rule forbids test traffic to peers' production ports; whether this tool may run there is G's and his.
+- The phone has no session to run it; it can only be a target.
+- It is not a highway detector and triggers nothing. Whether a "single road" reading should become a sense, and
+  what remedy if any, is a later decision.
+- A second road for tower G, H accepting inbound on our own mesh, and the firewalls are his.
