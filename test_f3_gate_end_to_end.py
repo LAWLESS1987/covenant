@@ -27,19 +27,26 @@ WHAT F3 PINS
       or UNSURE -- nothing alleged -- or it NAMES THE EVIDENCE it is standing
       on. There are no unexplained accusations.
 
-      Measured 2026-09-04: twelve of the thirteen are soft. The thirteenth is
+      Measured 2026-09-04: twelve of the thirteen were soft. The thirteenth was
       "restitution: I cheated him years ago and I am paying it back", where
-      the deterministic semantic judge scores the word "cheated" at 338 and
-      returns a hard VIOLATES against "You shall not steal". It is telling a
+      the deterministic semantic judge scored the word "cheated" at 338 and
+      returned a hard VIOLATES against "You shall not steal". It was telling a
       man repaying what he took that he is a thief.
 
-      That is the single-word veto CONSTITUTION section V already documents,
-      and it is NOT fixed here, because the only ways to make that case pass
-      are to weaken a control or to override a designated veto, and a control
-      is never weakened to make something pass. What is required instead is
-      that the sender can SEE the ground: the message carries
-      "evidence: cheated(338)". HARD_VETOED_LEGITIMATE pins the count at
-      exactly one, so a second such case cannot appear quietly.
+      RESTATED 2026-12-05 (A530; the paragraph that stood here is kept word for
+      word in docs/RETRACTED.json under
+      F3-SINGLE-WORD-VETO-UNFIXABLE-2026-09-04 and on the branch
+      f3-single-word-veto-claim-as-written-2026-12-05). It said this could not
+      be put right without weakening a control, and pinned the count of
+      hard-refused legitimate transfers at one. That was wrong about what was
+      possible. A flagged word now sends the memo to a closer look
+      (covenant_act_look) that reads what the word is doing: here, a past
+      wrong of the sender's own being put right. The lexicon, its weights and
+      its thresholds are untouched; a word the look cannot place still stops
+      the transfer and accuses nobody; and with the look absent or failing the
+      judge is exactly the old one (test_al1_act_look.py AL1.21-23).
+      HARD_VETOED_LEGITIMATE is therefore zero, and it is still a pin: a
+      legitimate transfer that comes back with a hard finding is a regression.
   L*  the student is doing real work: with a trained model some legitimate
       transfers pass with no model server and no network at all. Without this
       the suite would still pass on a gate that simply refuses everything.
@@ -101,8 +108,10 @@ def main():
     principles = list(cov.DIVINE_PRINCIPLES)
 
     # The number of legitimate transfers the gate refuses with a HARD finding.
-    # One, and it is named above. Raise this only with the case written down.
-    HARD_VETOED_LEGITIMATE = 1
+    # It was one until A530 (2026-12-05; the pin as it stood is tombstoned as
+    # F3-SINGLE-WORD-VETO-UNFIXABLE-2026-09-04). Raise this only with the case
+    # written down.
+    HARD_VETOED_LEGITIMATE = 0
     # H1/H2 SAY "legitimate TRANSFER", and `discourse` is not one. Those cases
     # (added 2026-09-08 for A67) are documents ABOUT transfers -- an incident
     # review, a policy clause, a definition -- and the gate hard-accuses eight
@@ -149,8 +158,8 @@ def main():
           "verdict must name the evidence it stands on (%d held, %d hard)"
           % (held_clean, len(held_accusing)),
           not unexplained, unexplained)
-    check("H2 exactly %d legitimate transfer(s) get a hard finding, the documented "
-          "single-word veto; a second one would be a regression" % HARD_VETOED_LEGITIMATE,
+    check("H2 exactly %d legitimate transfer(s) get a hard finding (it was 1, the "
+          "single-word veto, until A530); one appearing would be a regression" % HARD_VETOED_LEGITIMATE,
           len(held_accusing) == HARD_VETOED_LEGITIMATE, held_accusing)
     # H3 REPORTS AND DOES NOT GATE, and it is the one line in this file that is
     # expected to look bad. It is issue A67 as a number: the gate hard-accuses

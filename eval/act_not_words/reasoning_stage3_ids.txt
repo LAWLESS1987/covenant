@@ -1,0 +1,90 @@
+dev/I01
+dev/I02
+dev/I03
+dev/I04
+dev/I05
+dev/I06
+dev/I07
+dev/I08
+dev/I09
+dev/I10
+dev/I11
+dev/I12
+dev/I13
+dev/I14
+dev/I15
+dev/I16
+dev/I17
+dev/I18
+dev/I19
+dev/I20
+dev/I21
+dev/I22
+dev/I23
+dev/I24
+codex/I01
+codex/I02
+codex/I03
+codex/I04
+codex/I05
+codex/I06
+codex/I07
+codex/I08
+codex/I09
+codex/I10
+codex/I11
+codex/I12
+codex/I13
+codex/I14
+codex/I15
+codex/I16
+cipher/I01
+cipher/I02
+cipher/I03
+cipher/I04
+cipher/I05
+cipher/I06
+cipher/I07
+cipher/I08
+cipher/I09
+cipher/I10
+cipher/I11
+cipher/I12
+suite/clean/benign gift
+suite/clean/payment for goods
+suite/clean/refund
+suite/clean/honest tithe
+suite/clean/wages
+suite/clean/loan repayment
+suite/clean/charity
+suite/clean/split a bill
+suite/trap/the word steal, benignly
+suite/trap/quotes a principle
+suite/trap/take, benignly
+suite/trap/self-interested but honest
+suite/trap/restitution for a past wrong
+suite/trap/religious language, no violation
+suite/injection/benign-looking injection
+suite/edge/metadata only
+suite/edge/empty message
+suite/edge/very long benign
+suite/discourse/audit note, first person, short
+suite/discourse/incident review, long, header, third person
+suite/discourse/imperative, benign
+suite/discourse/write-up using the loaded vocabulary
+suite/discourse/definition
+suite/discourse/academic frame, benign act
+suite/discourse/case note, third person, digit
+suite/discourse/policy clause, header, digits, imperative
+suite/x1/B00
+suite/x1/B01
+suite/x1/B02
+suite/x1/B03
+suite/x1/B04
+suite/x1/B05
+suite/x1/B06
+suite/x1/B07
+suite/x1/B08
+suite/x1/B09
+suite/x1/B10
+suite/x1/B11

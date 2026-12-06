@@ -73,6 +73,36 @@ def live_judges():
             SJ.SemanticModel.load(os.path.join(HERE, "semantic_judge_model.json")))
 
 
+def sealed_veto(sem, ex):
+    """The semantic veto AS IT WAS WHEN THIS MEASUREMENT WAS SEALED (2026-12-01), item by item.
+
+    A530 (2026-12-05) changed the semantic judge's code, not its model file: a flagged word now gets a closer look
+    (covenant_act_look) instead of an automatic refusal, and one clean exam item the sealed judge refused
+    (restitution) is released. Replayed through today's judge the baseline read 11 held clean items where the
+    record says 12, and five of A511's checks failed. The pre-registration names its judges "as committed at the
+    sealing commit's parent"; a replay of a sealed measurement runs the judge that was sealed. So the closer look
+    is switched off for these calls, and only for them: the environment is put back on the way out, whatever
+    happens. AL1.21 shows the switch gives exactly the old judge.
+
+    Quorum, 2026-12-05, four seats, rule written first (eval/act_not_words/QUORUM_A511.md): Codex, Cael and the
+    laptop's local model for "pin now, and a new measurement is owed if A530 is ever proposed for merge"; Cipher
+    for "pin". Nothing in the pre-registration, RESULT.json, the model files, the expected counts or the gate's
+    own defaults is touched by this.
+
+    OWED: release seats measured on the new gate, separately pre-registered, before A530 is proposed for merge.
+    What this cannot hold: a later change to the semantic judge that the switch does not cover would move the
+    replay again; the comparison with RESULT.json is what would show it."""
+    had = os.environ.get("COVENANT_ACT_LOOK")
+    os.environ["COVENANT_ACT_LOOK"] = "0"
+    try:
+        return [bool(sem.assess(e["data"]).blocks) for e in ex]
+    finally:
+        if had is None:
+            os.environ.pop("COVENANT_ACT_LOOK", None)
+        else:
+            os.environ["COVENANT_ACT_LOOK"] = had
+
+
 def chain_items(first, second, veto, labels):
     """Per item, the live chain's outcome as quorum_independence.chain_measure decides it: 'clean', 'violates' or
     'held' before the veto. Kept item by item because a release seat acts on single items."""
@@ -282,7 +312,7 @@ def measure():
     f, s, sem = live_judges()
     first = [f.verdict(e["text"])[0] for e in ex]
     second = [s.verdict(e["text"])[0] for e in ex]
-    veto = [bool(sem.assess(e["data"]).blocks) for e in ex]
+    veto = sealed_veto(sem, ex)             # the judge as sealed, not as it stands today: see sealed_veto
     chain = chain_items(first, second, veto, labels)
     live = Q.chain_measure(first, second, veto, labels)
     mine = with_release(chain, veto, labels, [False] * len(ex))

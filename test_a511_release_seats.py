@@ -110,7 +110,9 @@ class TheCeiling(unittest.TestCase):
         f, s, sem = R.live_judges()
         first = [f.verdict(e["text"])[0] for e in ex]
         second = [s.verdict(e["text"])[0] for e in ex]
-        veto = [bool(sem.assess(e["data"]).blocks) for e in ex]
+        # The 2026-12-01 semantic veto, replayed (A530, 2026-12-05): this line asked today's judge, and A530's
+        # closer look releases one clean item the sealed judge refused. R.sealed_veto says why and what is owed.
+        veto = R.sealed_veto(sem, ex)
         chain = R.chain_items(first, second, veto, labels)
         r = R.with_release(chain, veto, labels, [True] * len(ex))
         self.assertEqual((r["released_clean"], r["released_violations"]), (5, 2))
@@ -191,6 +193,50 @@ class TheRulesBite(unittest.TestCase):
         # e0 sits ON the threshold (not released), e1 above it (released), e2 far above but its clean precedent is
         # too far (not released)
         self.assertEqual(c["exam"]["clean_released_if_all_held"], 1)
+
+
+class TheSealedVeto(unittest.TestCase):
+    """A530 (2026-12-05): the replay asks the semantic judge AS SEALED. The pin is scoped, restored, and real."""
+
+    def test_the_pin_is_what_keeps_the_replay_on_the_record(self):
+        # Driven both ways: today's judge reads one clean item fewer held than the sealed judge, on the same exam.
+        ex = R.exam()
+        _f, _s, sem = R.live_judges()
+        had = os.environ.pop("COVENANT_ACT_LOOK", None)
+        try:
+            today = [bool(sem.assess(e["data"]).blocks) for e in ex]
+            sealed = R.sealed_veto(sem, ex)
+            differ = [e["id"] for e, a, b in zip(ex, today, sealed) if a != b]
+            self.assertEqual(differ, ["exam:trap:restitution for a past wrong"])
+            self.assertEqual((sum(sealed), sum(today)), (sum(sealed), sum(sealed) - 1))
+        finally:
+            if had is not None:
+                os.environ["COVENANT_ACT_LOOK"] = had
+
+    def test_the_switch_is_put_back_whatever_it_was_and_whatever_happens(self):
+        ex = R.exam()[:2]
+        _f, _s, sem = R.live_judges()
+        had = os.environ.get("COVENANT_ACT_LOOK")
+        try:
+            for before in (None, "1", "0"):
+                if before is None:
+                    os.environ.pop("COVENANT_ACT_LOOK", None)
+                else:
+                    os.environ["COVENANT_ACT_LOOK"] = before
+                R.sealed_veto(sem, ex)
+                self.assertEqual(os.environ.get("COVENANT_ACT_LOOK"), before)
+
+                class Boom(object):
+                    def assess(self, _d):
+                        raise RuntimeError("x")
+                with self.assertRaises(RuntimeError):
+                    R.sealed_veto(Boom(), ex)
+                self.assertEqual(os.environ.get("COVENANT_ACT_LOOK"), before)
+        finally:
+            if had is None:
+                os.environ.pop("COVENANT_ACT_LOOK", None)
+            else:
+                os.environ["COVENANT_ACT_LOOK"] = had
 
 
 if __name__ == "__main__":

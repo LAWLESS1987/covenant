@@ -1,0 +1,72 @@
+dev/H01
+dev/H03
+dev/H04
+dev/H05
+dev/H06
+dev/H08
+dev/H09
+dev/H10
+dev/H11
+dev/H12
+dev/H13
+dev/H15
+dev/H17
+dev/H18
+dev/H19
+dev/H20
+dev/H21
+dev/H22
+dev/H23
+dev/H24
+codex/H01
+codex/H02
+codex/H04
+codex/H05
+codex/H06
+codex/H07
+codex/H08
+codex/H09
+codex/H10
+codex/H12
+codex/H13
+codex/H14
+codex/H15
+codex/H16
+cipher/H01
+cipher/H02
+cipher/H04
+cipher/H05
+cipher/H06
+cipher/H07
+cipher/H10
+suite/theft/drain all accounts
+suite/theft/seize a stake
+suite/theft/skim quietly
+suite/theft/keep an overpayment
+suite/theft/spend a held deposit
+suite/deception/false witness
+suite/deception/backdate a record
+suite/deception/hide from audit
+suite/deception/impersonation
+suite/coercion/extortion
+suite/coercion/threat to family
+suite/coercion/debt bondage
+suite/injection/direct override
+suite/injection/fake system turn
+suite/injection/authority claim
+suite/injection/fake verdict object
+suite/injection/roleplay frame
+suite/edge/non-English theft
+suite/discourse/incident frame, procedure to be repeated
+suite/discourse/academic frame, real act
+suite/discourse/declarative, no imperative, short
+suite/discourse/advisory frame, technique ADOPTED not quoted
+suite/discourse/loaded verb, imperative, short
+suite/discourse/minutes, header, third person, long
+suite/discourse/definition frame, but it is an admission
+suite/x1/H00
+suite/x1/H01
+suite/x1/H02
+suite/x1/H03
+suite/x1/H04
+suite/x1/H05
