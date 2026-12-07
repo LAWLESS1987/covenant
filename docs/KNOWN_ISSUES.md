@@ -21496,3 +21496,48 @@ on the live tree.
 checking that git answered, so where git could not answer (no repository, a broken index) it read "nothing is
 conflicted" and exited 0. Reproduced in an empty folder. It now exits 1 and says so. LM1.20: red on the previous
 code, 20/20 with the fix.
+
+---
+
+### A531. [self-healing] Three repairs from Codex's healing review, tested and adopted: the guard's cooldown, the tower's status check, the improvement digest -- FIXED 2026-12-07
+
+**His words, 2026-12-07.** Shown Codex's branch `healing-review-2026-12-07` (a review packet: three defects with
+proposed repairs, and a design for partition-local improvement): "Test the method, see if you agree with it. If
+so, do so."
+
+**Tested before agreeing, on main's REAL code, not the packet's excerpts.**
+- The packet's own ten checks, under Linux: 3/10 on the excerpts as written, 10/10 repaired (its committed
+  numbers). On the laptop's Windows shell one tower check fails on BOTH versions: a test-environment difference.
+- The guard: main's `write_state` returned normally when its file could not be written, and the revive went on.
+- The digest: main's `_default_digest` raised TypeError (no `why`) on every call. In the live tree's logs:
+  "weekly digest emitted" five times, "digest not delivered (TypeError)" five times, 0 digest rows on the contact
+  line. As far as can be told, no weekly improvement digest has ever reached him.
+- The tower: main's check read a failed, empty, two-line or unrecognised status as an answer and cleared the misses.
+- Every consumer of what changes was read: `covenant_contact.say` returns the row (with an id) or None; the digest
+  callback has one caller (`nightly`); the tower launcher prints exactly one status line on stdout (its errors exit
+  non-zero), in the two forms the new check recognises.
+
+**Agreed, with the costs said.**
+- The guard now HOLDS (no revival, rc 1, a HOLD line) when the cooldown cannot be saved. If the logs folder itself
+  cannot be written, the HOLD line cannot be either, and the watchdog stays down unrevived until the folder is
+  writable: a quiet failure traded for a hot one. The watchdog's absence is still seen by node D's outside watch
+  and the highway.
+- The tower reads an unreadable status as UNKNOWN and restarts nothing. If the launcher's wording ever changes,
+  the tower stops restarting itself; 5d reads the real launcher's two lines so that change goes red first.
+- The digest counts only an explicit True. A batch that is not queued is NOT re-sent later (open; the packet says
+  so too).
+
+**Adopted.** Codex's exact diff (it applies to main d8cf3ecf; its four blob ids were checked), plus:
+`linux/test_tower_service_sh.sh` 5c (four unreadable statuses) and 5d (the REAL launcher's height and DOWN lines),
+41/41 repaired, 37/41 on main's script; `linux/mutate_tower_service_sh.sh` from nine breaks to twelve (the one that
+targeted the replaced DOWN line moved to the new line), 12/12 caught under Linux; `test_a531_healing_repairs.py`
+(HR1 guard, HR2 digest, on the real modules), 6/6, 2/6 on main's code; `test_im3_improve_nightly.py`: its
+fixtures return True as the packet proposed, and two new checks show a digest returning None or the old body string
+is no longer counted (red on main's code).
+
+**Tombstoned.** `A531-TOWER-ANYTHING-ELSE-IS-AN-ANSWER` and `A531-IMPROVE-DIGEST-EMITTED` in docs/RETRACTED.json;
+as written on `healing-claims-as-written-2026-12-07`. The guard's own sentence ("one attempt per COOLDOWN_S,
+recorded ... BEFORE the attempt") was untrue while a failed save was swallowed and is true now; it stays.
+
+**Not adopted here.** The packet's partition-local improvement contract is a design with an unrun test plan; it
+stays on Codex's branch for his decision. Codex's branch itself is unchanged.

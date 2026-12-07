@@ -410,6 +410,9 @@ SUITES = [
     # (linux/tower_service.sh, tower F's hand-made units written down). Runs the
     # shell suite and its seven mutants where bash and /proc exist.
     ("test_a510_tower_service.py", 600, "IDENTITY"),
+    # A531 (2026-12-07): Codex's healing repairs, adopted -- the guard holds when its cooldown cannot be saved, and
+    # a weekly digest that never reached the contact line is no longer counted as sent.
+    ("test_a531_healing_repairs.py",      120, "IDENTITY"),
     # A515 (2026-12-01, quorum Z5's first pick): the fact of each gate refusal -- a coarse reason, the hour, a
     # sequence number, the path -- and nothing about the transaction; the gate's verdict never depends on it.
     ("test_a515_refusal_facts.py", 120, "JUDGE"),
