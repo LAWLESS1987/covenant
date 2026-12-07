@@ -241,6 +241,27 @@ class ThreadLessons(unittest.TestCase):
         m = Q.measure(Q.collect_votes_jsonl(self._votes_file(None)))
         self.assertEqual(m["cache"], {"m-run1": "unrecorded", "m-run2": "unrecorded"})
 
+    def test_json_output_parses_when_a_loaded_module_prints(self):
+        # The committed local_tetsu_run1.json opened with an imported module's status line (2026-12-07), so it
+        # did not parse. A collector that prints stands in for that module: --json must still be JSON only.
+        import contextlib
+        import io
+        import json
+        path = self._votes_file("cold")
+        real = Q.collect_votes_jsonl
+
+        def noisy(p):
+            print("semantic judge available: model 000000000000 (a status line from an import)")
+            return real(p)
+        Q.collect_votes_jsonl = noisy
+        self.addCleanup(setattr, Q, "collect_votes_jsonl", real)
+        out, err = io.StringIO(), io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            self.assertEqual(Q.main(["votes", path, "--json", "--signal", "--select"]), 0)
+        got = json.loads(out.getvalue())
+        self.assertEqual(got["items"], len(LABELS))
+        self.assertIn("status line", err.getvalue())
+
 
 @unittest.skipUnless(all(os.path.exists(os.path.join(HERE, f)) for f in
                          ("fallback_model.json", "semantic_judge_model.json")), "the judges' model files")

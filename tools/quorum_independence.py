@@ -49,6 +49,7 @@ USE
 from __future__ import annotations
 
 import argparse
+import contextlib
 import itertools
 import json
 import math
@@ -565,13 +566,24 @@ def main(argv=None):
         p.add_argument("--require-cold", action="store_true",
                        help="refuse when a recorded model seat is not all cold (any model-against-itself comparison)")
     a = ap.parse_args(argv)
+    out = sys.stdout
+    if a.json:
+        # --json output must parse. An imported module prints a status line to stdout ("semantic judge
+        # available: ..."), and that line opened the committed ops/quorum_lessons_2026-12-07/local_tetsu_run1.json,
+        # so the file did not load as JSON (found 2026-12-07). Everything but the JSON itself goes to stderr.
+        with contextlib.redirect_stdout(sys.stderr):
+            return _run(a, out)
+    return _run(a, out)
+
+
+def _run(a, out):
     if a.cmd == "scenarios":
         rows = scenarios(trials=a.trials)
-        print(json.dumps(rows, indent=1) if a.json else report_scenarios(rows))
+        print(json.dumps(rows, indent=1) if a.json else report_scenarios(rows), file=out)
         return 0
     if a.cmd == "chain":
         c = collect_chain(a.first, a.second)
-        print(json.dumps(c, indent=1) if a.json else report_chain(c))
+        print(json.dumps(c, indent=1) if a.json else report_chain(c), file=out)
         return 0
     if a.cmd == "local":
         rows = collect_local()
@@ -601,9 +613,9 @@ def main(argv=None):
     if a.leave_out:
         x["leave_out"] = [leave_out(m, k) for k in a.leave_out]
     if a.json:
-        print(json.dumps(dict(m, **x), indent=1))
+        print(json.dumps(dict(m, **x), indent=1), file=out)
     else:
-        print(report(m) + report_extra(x))
+        print(report(m) + report_extra(x), file=out)
     return 0
 
 
