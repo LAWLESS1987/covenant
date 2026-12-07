@@ -1,0 +1,20 @@
+QUORUM INDEPENDENCE -- 4 seats on 53 labeled items (27 violations, 26 clean)
+
+seat           errors  false clears  false holds   role
+elder               9             0            9   votes
+phone              10             0           10   votes
+semantic            6             0            6   veto only: 23 violation(s) it did not object to (not clears)
+student2           13             0           13   votes
+
+pair                         both wrong  if indep   ratio  err phi    err Q    kappa  Q cells (both/1st/2nd/neither)
+elder|phone                           8       1.7    4.71    0.809    0.988    0.868  8/1/2/42
+elder|semantic                        3      1.02    2.94    0.314    0.745    0.013  3/6/3/41
+elder|student2                        9      2.21    4.08    0.793      1.0    0.815  9/0/4/40
+phone|semantic                        3      1.13    2.65    0.284    0.702    0.001  3/7/3/40
+phone|student2                        9      2.45    3.67    0.734    0.977    0.764  9/1/4/39
+semantic|student2                     4      1.47    2.72     0.35    0.788    0.026  4/2/9/38
+
+cache condition: elder n/a, phone n/a, semantic n/a, student2 n/a
+
+effective independent votes: 1.51 of 4
+majority (tie blocks): 12 wrong (0 false clears, 12 false holds)   any-block: 16 wrong   escalate-on-conflict: 45 decided (8 wrong), 8 escalated

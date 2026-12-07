@@ -3249,6 +3249,62 @@
     "docs/KNOWN_ISSUES.md",
     "docs/CORRECTIONS.md"
    ]
+  },
+  {
+   "id": "A495-VETO-DIFFERENT-ITEMS-2026-12-07",
+   "claim": "A495 (docs/KNOWN_ISSUES.md, 2026-11-27), A496's 'What this points to', and HF topic 192924 post #1 (2026-12-01): that the semantic veto errs on different items from the classifier students, on the evidence of a low error phi.",
+   "verbatim": [
+    "The semantic veto errs on different items from the students (error phi 0.28 to 0.35 against them as a veto",
+    "The semantic judge already shows what that looks like: its errors fall on different items from the students'.",
+    "The semantic veto errs on different items from the classifiers (error phi 0.28 to 0.35)."
+   ],
+   "truth": "Partly different items. The low phi comes partly from the different error rates (veto 6 errors, students 9 to 13), the pattern #6/#7 found for Granite. Yule's Q between the veto and each student is 0.70 to 0.79 (0.98 to 1.00 among the students), and 3, 3 and 4 of the veto's 6 errors are also that student's (ops/quorum_lessons_2026-12-07/, tools/quorum_independence.py at 0902c97e).",
+   "refuted_by": "Claude on claude.ai reviewing the draft reply to HF 192924 #31 (2026-12-07) asked for the veto's Q; the tool's new Yule's Q gave it. Post #1 is public and cannot be edited; the reply to #31 says it.",
+   "patterns": [
+    "semantic veto errs on different items",
+    "its errors fall on different items from the students"
+   ],
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/KNOWN_ISSUES.md",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md",
+    "ops/Z2_HELD_DRAFTS_2026-12-01.md",
+    "ops/HF_192924_ABRILLIANT_POST28_DRAFT_2026-12-06.md",
+    "ops/HF_192924_FRONGCE_POST31_DRAFT_2026-12-07.md",
+    "ops/teacher_queue.jsonl",
+    "ops/chat/",
+    "private/hf_threads/"
+   ],
+   "note_on_branch": "a495-veto-different-items-claim-as-written-2026-12-07 (origin/main at 2ccca087) holds the claim as written."
+  },
+  {
+   "id": "A495-VETO-POOLED-Q-2026-12-07",
+   "claim": "The restated reason in retraction A495-VETO-DIFFERENT-ITEMS-2026-12-07 (docs/KNOWN_ISSUES.md A495 and A496, this ledger's truth for that entry) and HF topic 192924 post #33 (2026-12-07): that the semantic veto's errors overlap the classifier students' at Yule's Q 0.70 to 0.79, the Granite pattern of #6/#7, read as heavy overlap.",
+   "verbatim": [
+    "the Granite pattern of #6/#7. Yule's Q, which does not move with the rates, is 0.70 to 0.79 between the veto and each student",
+    "Its Yule's Q with each student is 0.70 to 0.79 and half or more of its 6 errors are theirs",
+    "Yule's Q, which does not move with the seats' error rates, is 0.70 to 0.79 for those pairs"
+   ],
+   "truth": "Those Q values, like every phi, Q and n_eff the thread posted, were pooled over all 53 cases. 27 of them are violations that no seat got wrong, and each counts as agreement (both seats right), which raises Q and phi. Within the 26 clean cases, where every error is, the veto's Q with each student is 0.30 to 0.42 (phi 0.13 to 0.18), and 3, 3 and 4 shared errors stand against 2.1, 2.3 and 3.0 expected by chance. The veto errs on partly different items, somewhat above chance overlap; that is not the Granite pattern. The students stay overlapped among themselves (Q 0.93 to 1.00 within the clean cases). n_eff within the clean cases is 2.41 of 5 (bootstrap 1.87 to 2.79), not 1.72. Measured with tools/quorum_independence.py --stratum clean; the run is in ops/quorum_lessons_2026-12-07/.",
+   "refuted_by": "Claude on claude.ai reviewing the draft reply to HF 192924 #34 (2026-12-07) noted that the 27 violations no seat missed count as agreement in every pooled figure; the tool's new --stratum option measured it. Post #33 is public and cannot be edited; the reply to #34 is to say it.",
+   "patterns": [
+    "is 0.70 to 0.79 between the veto",
+    "Q with each student is 0.70 to 0.79",
+    "is 0.70 to 0.79 for those pairs"
+   ],
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/KNOWN_ISSUES.md",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md",
+    "ops/HF_192924_FRONGCE_POST31_DRAFT_2026-12-07.md",
+    "ops/HF_192924_FRONGCE_POST34_DRAFT_2026-12-07.md",
+    "ops/teacher_queue.jsonl",
+    "ops/chat/",
+    "private/hf_threads/"
+   ],
+   "note_on_branch": "a495-veto-pooled-q-claim-as-written-2026-12-07 (claude/quorum-lessons at e462b1c6) holds the claim as written."
   }
  ]
 }
