@@ -22,7 +22,10 @@ WHAT IT DOES
   refute     a claim + evidence -> {"refuted": bool, "reason", "decisive_evidence"}
   rank       N candidates + criteria -> {"ranking": [...], "scores": {...}}
   summarize  a file -> {"summary", "facts": [...]} within --max-words
-             (refused, nothing sent, if it needs more than MAX_CHUNKS parts)
+             (refused, nothing sent, if it needs more than MAX_CHUNKS parts).
+             The output carries "coverage": parts summarised of parts total and
+             characters reaching the final prompt of the total, with "complete"
+             false whenever a part failed or text was cut (2026-12-06).
 
   Every call is appended to ops/judge_route.log as one JSON line: time, task,
   model, sha256 of the prompt, the answer, and the outcome. Records are kept,
@@ -117,13 +120,18 @@ def ask(prompt, timeout=900):
         return None, raw, view
 
 
-def reduce_chunks(text, a):
+def reduce_chunks(text, a, coverage=None):
     """Map-reduce for long inputs: summarise each chunk with the light model,
     join the partial summaries, and let the final call summarise those. The
     partials are logged like any other call.
 
     An input needing more than MAX_CHUNKS parts is refused (ChunkCapRefused)
-    before any part is sent -- never cut to its first MAX_CHUNKS parts."""
+    before any part is sent -- never cut to its first MAX_CHUNKS parts.
+
+    Within the cap, material can still be left out: a part whose call fails is
+    skipped, and if every part fails the first CHUNK_CHARS of raw text stand in.
+    Until 2026-12-06 neither was said anywhere (Codex MISSING finding). Pass a
+    dict as `coverage` and it is filled with what was summarised of what."""
     parts = [text[i:i + CHUNK_CHARS] for i in range(0, len(text), CHUNK_CHARS)]
     if len(parts) > MAX_CHUNKS:
         raise ChunkCapRefused(
@@ -131,17 +139,65 @@ def reduce_chunks(text, a):
             "%d parts (%d characters); nothing was sent. Split the file and "
             "summarise each piece." % (len(text), len(parts), CHUNK_CHARS,
                                        MAX_CHUNKS, MAX_CHUNKS * CHUNK_CHARS))
-    partial = []
+    partial, done, failed, done_chars = [], [], [], 0
     for k, chunk in enumerate(parts, 1):
         prompt = ("TASK: summarise part %d/%d in at most 120 words and list its hard facts.\n\n%s\n\n"
                   "Answer as JSON: {\"summary\": \"...\", \"facts\": [\"...\"]}" % (k, len(parts), chunk))
         rec, ok = route("summarize-part", prompt, "summary", a.timeout)
         if ok:
             partial.append("PART %d: %s FACTS: %s" % (k, ok[0].get("summary", ""), "; ".join(map(str, ok[0].get("facts", [])[:6]))))
-    return "\n".join(partial) or text[:CHUNK_CHARS]
+            done.append(k)
+            done_chars += len(chunk)
+        else:
+            failed.append(k)
+    joined = "\n".join(partial)
+    ends, pos = [], 0
+    for k, line in zip(done, partial):
+        pos += len(line)
+        ends.append((k, pos))
+        pos += 1                                 # the joining newline
+    if coverage is not None:
+        coverage["_part_ends"] = ends
+        coverage.update({"parts_total": len(parts), "parts_summarised": len(done),
+                         "parts_failed": failed, "input_chars": len(text),
+                         "input_chars_summarised": done_chars,
+                         "fallback": None if joined else "raw first %d characters" % CHUNK_CHARS})
+    if not joined:
+        return text[:CHUNK_CHARS]
+    return joined
 
 
-def build_prompt(task, a):
+def summarize_coverage(cov, body):
+    """Finish a summarize coverage record once the final prompt's body is known:
+    `body` is what was offered, body[:CHUNK_CHARS] is what the final call sees."""
+    kept = body[:CHUNK_CHARS]
+    cov["final_chars_total"] = len(body)
+    cov["final_chars_kept"] = len(kept)
+    if cov.get("parts_total"):
+        if cov.get("fallback"):
+            cov["input_chars_in_final"] = len(kept)
+            cov["parts_in_final"] = []
+        else:
+            # a part counts only if its whole summary line fits in the kept slice
+            cov["parts_in_final"] = [k for k, end in cov.get("_part_ends", [])
+                                     if end <= len(kept)]
+    else:
+        cov.update({"parts_total": 1, "parts_summarised": 1, "parts_failed": [],
+                    "input_chars": len(body), "input_chars_summarised": len(body),
+                    "fallback": None, "input_chars_in_final": len(kept),
+                    "parts_in_final": [1] if len(kept) == len(body) else []})
+    cov.pop("_part_ends", None)
+    cov["complete"] = (not cov["parts_failed"] and not cov.get("fallback")
+                       and len(kept) == len(body))
+    if not cov["complete"]:
+        cov["note"] = ("INCOMPLETE: %d of %d parts summarised; %d of %d characters of "
+                       "the final prompt's material kept; parts reaching the final call: %s"
+                       % (cov["parts_summarised"], cov["parts_total"], len(kept), len(body),
+                          cov["parts_in_final"] or "none (raw text)"))
+    return cov
+
+
+def build_prompt(task, a, coverage=None):
     if task == "judge":
         text = open(a.prompt_file, encoding="utf-8", errors="replace").read() if a.prompt_file else a.prompt
         return ("TASK: judge.\n%s\n\nAnswer as JSON with exactly these keys: %s"
@@ -159,8 +215,10 @@ def build_prompt(task, a):
                 "\"reason\": \"...\"}" % (a.criteria, cands[:60000])), "ranking"
     if task == "summarize":
         text = open(a.file, encoding="utf-8", errors="replace").read()
+        cov = {} if coverage is None else coverage
         if len(text) > CHUNK_CHARS:
-            text = reduce_chunks(text, a)
+            text = reduce_chunks(text, a, cov)
+        summarize_coverage(cov, text)
         return ("TASK: summarise in at most %d words, then list the hard facts (numbers, "
                 "names, times) as strings.\n\n%s\n\nAnswer as JSON: {\"summary\": \"...\", "
                 "\"facts\": [\"...\"]}" % (a.max_words, text[:CHUNK_CHARS])), "summary"
@@ -280,32 +338,43 @@ def main():
                 sys.stderr.write(
                     "refused: %s is under private/ and COVENANT_HOLD_PRIVATE=1 "
                     "(A128).\n" % a.file)
-                print(json.dumps({"outcome": "refused", "answer": None,
-                                  "why": "private input held back (A128)",
-                                  "views": [], "log": LOG}, indent=1))
-                return 2
+                return emit({"outcome": "refused", "answer": None,
+                             "why": "private input held back (A128)",
+                             "views": [], "log": LOG}, a.out, 2)
             sys.stderr.write(
                 "note: %s is under private/ and this judge dispatches to the "
                 "PUBLIC %s -- the run's job summary is rendered publicly "
                 "(A128). COVENANT_HOLD_PRIVATE=1 refuses instead.\n"
                 % (os.path.basename(a.file), _judge_repo()))
 
+    coverage = {}
     try:
-        prompt, primary = build_prompt(a.task, a)
+        prompt, primary = build_prompt(a.task, a, coverage)
     except ChunkCapRefused as e:
         sys.stderr.write(str(e) + "\n")
-        print(json.dumps({"outcome": "refused", "answer": None, "why": str(e),
-                          "views": [], "log": LOG}, indent=1))
-        return 2
+        return emit({"outcome": "refused", "answer": None, "why": str(e),
+                     "views": [], "log": LOG}, a.out, 2)
+    if coverage.get("note"):
+        sys.stderr.write("note: " + coverage["note"] + "\n")
     rec, ok = route(a.task, prompt, primary, a.timeout)
     out = {"outcome": rec["outcome"], "answer": ok[0] if ok else None,
            "views": rec["views"], "log": LOG}
+    if coverage:
+        out["coverage"] = coverage
+    return emit(out, a.out, {"answered": 0, "unavailable": 2, "disagree": 3}[rec["outcome"]])
+
+
+def emit(out, out_path, rc):
+    """Every result main() returns goes out here: stdout, and --out when given.
+    Until 2026-12-06 the two refusal paths printed to stdout and returned before
+    --out was written, so an existing --out file kept the PREVIOUS answer while
+    the exit code said refused (Codex objection, 108,001-character input)."""
     text = json.dumps(out, indent=1, ensure_ascii=False)
     print(text)
-    if a.out:
-        with open(a.out, "w", encoding="utf-8") as fh:
+    if out_path:
+        with open(out_path, "w", encoding="utf-8") as fh:
             fh.write(text)
-    return {"answered": 0, "unavailable": 2, "disagree": 3}[rec["outcome"]]
+    return rc
 
 
 if __name__ == "__main__":

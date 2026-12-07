@@ -15,6 +15,14 @@ oversized input before sending any part.
   RCc  through main(): an oversized --file is refused with exit 2 and an
        "outcome": "refused" record on stdout, and nothing is sent; a file at the
        cap still answers with exit 0.
+  RCd  (added 2026-12-06, Codex objection) a refusal -- the cap refusal and the
+       A128 private refusal -- is written to --out too, overwriting a stale
+       answer there; until then only stdout carried it.
+  RCe  (added 2026-12-06, Codex MISSING finding) material left out WITHIN the
+       cap is said, not hidden: a failed part, every part failing (raw-text
+       fallback), and joined summaries cut to CHUNK_CHARS each show in a
+       "coverage" field (parts summarised of total, characters kept of total,
+       "complete": false) and a stderr note; the work still answers, exit 0.
 
 No model is called: covenant_route.route is replaced by a recorder.
 """
@@ -44,10 +52,44 @@ def check(label, ok, detail=""):
         FAILURES.append(label)
 
 
+FAIL_AT = set()     # 1-based summarize-part sends that fail (RCe)
+LONG = [False]      # long part summaries, so the joined text passes CHUNK_CHARS (RCe)
+
+
 def fake_route(task, prompt, primary, timeout):
     SENT.append((task, prompt))
-    ans = {"summary": "s%d" % len(SENT), "facts": ["f"], "verdict": "PASS"}
+    if task == "summarize-part" and len(SENT) in FAIL_AT:
+        return {"outcome": "unavailable", "views": []}, []
+    summ = ("s%d " % len(SENT)) * (300 if LONG[0] else 1)
+    ans = {"summary": summ.strip(), "facts": ["f"], "verdict": "PASS"}
     return {"outcome": "answered", "views": []}, [ans]
+
+
+def run_main(args, env):
+    """main() with argv and env set; (rc, parsed stdout JSON or {}, stderr)."""
+    del SENT[:]
+    argv, saved = sys.argv, {k: os.environ.get(k) for k in env}
+    sys.argv = ["covenant_route.py"] + args
+    os.environ.update(env)
+    buf, ebuf = io.StringIO(), io.StringIO()
+    try:
+        with contextlib.redirect_stdout(buf), contextlib.redirect_stderr(ebuf):
+            try:
+                rc = R.main()
+            except SystemExit as e:
+                rc = e.code
+    finally:
+        sys.argv = argv
+        for k, v in saved.items():
+            if v is None:
+                os.environ.pop(k, None)
+            else:
+                os.environ[k] = v
+    try:
+        res = json.loads(buf.getvalue())
+    except ValueError:
+        res = {}
+    return rc, res, ebuf.getvalue()
 
 
 class A:
@@ -119,6 +161,77 @@ def main():
             outcome = None
         check(label, rc == want_rc and outcome == want_outcome and len(SENT) == want_sent,
               "rc=%r outcome=%r sent=%d stderr=%s" % (rc, outcome, len(SENT), ebuf.getvalue()[-200:]))
+
+    # RCd -- a refusal reaches --out, overwriting a stale answer (Codex objection:
+    # 108,001 characters with --out answer.json gave exit 2 and left the previous
+    # answer in answer.json)
+    stale = json.dumps({"outcome": "answered", "answer": {"summary": "STALE"}})
+    priv_dir = os.path.join(tmp, "private")
+    os.makedirs(priv_dir, exist_ok=True)
+    priv = os.path.join(priv_dir, "p.txt")
+    with open(priv, "w", encoding="utf-8") as fh:
+        fh.write("short")
+    for path, env, label in (
+            (big, {}, "RCd cap refusal overwrites a stale --out with the refused record"),
+            (priv, {"COVENANT_HOLD_PRIVATE": "1"},
+             "RCd A128 private refusal overwrites a stale --out with the refused record")):
+        out_path = os.path.join(tmp, "answer.json")
+        with open(out_path, "w", encoding="utf-8") as fh:
+            fh.write(stale)
+        rc, res, err = run_main(["summarize", "--file", path, "--out", out_path], env)
+        with open(out_path, encoding="utf-8") as fh:
+            got = fh.read()
+        try:
+            got_obj = json.loads(got)
+        except ValueError:
+            got_obj = {}
+        check(label, rc == 2 and got_obj.get("outcome") == "refused" and "STALE" not in got
+              and got_obj == res, "rc=%r out=%s" % (rc, got[:160]))
+
+    # RCe -- material left out within the cap is SAID in a coverage field
+    text12 = os.path.join(tmp, "twelve.txt")
+    with open(text12, "w", encoding="utf-8") as fh:
+        fh.write(at_cap)
+    small = os.path.join(tmp, "small.txt")
+    with open(small, "w", encoding="utf-8") as fh:
+        fh.write("tiny")
+    cases = (
+        # (file, part sends that fail, long summaries?, expectation, label)
+        (text12, {2, 3}, False,
+         lambda c: (c.get("complete") is False and c.get("parts_summarised") == cap - 2
+                    and c.get("parts_total") == cap and c.get("parts_failed") == [2, 3]),
+         "RCe two failed parts: coverage says %d of %d summarised, parts [2, 3] failed"
+         % (cap - 2, cap)),
+        (text12, set(range(1, cap + 1)), False,
+         lambda c: (c.get("complete") is False and c.get("parts_summarised") == 0
+                    and bool(c.get("fallback")) and c.get("input_chars_in_final") == size
+                    and c.get("input_chars") == cap * size),
+         "RCe every part failed: coverage names the raw-text fallback and %d of %d chars"
+         % (size, cap * size)),
+        (text12, set(), True,
+         lambda c: (c.get("complete") is False and c.get("parts_summarised") == cap
+                    and c.get("final_chars_kept") == size
+                    and c.get("final_chars_total", 0) > size
+                    and 0 < len(c.get("parts_in_final", [])) < cap),
+         "RCe joined summaries past %d chars: coverage says kept of total and which parts"
+         % size),
+        (text12, set(), False,
+         lambda c: (c.get("complete") is True and c.get("parts_summarised") == cap
+                    and c.get("parts_in_final") == list(range(1, cap + 1))),
+         "RCe nothing left out: coverage says complete, all %d parts in the final" % cap),
+        (small, set(), False,
+         lambda c: c.get("complete") is True and c.get("parts_total") == 1,
+         "RCe a one-part file: coverage says complete"),
+    )
+    for path, fails, long_summ, want, label in cases:
+        FAIL_AT.clear(); FAIL_AT.update(fails)
+        LONG[0] = long_summ
+        rc, res, err = run_main(["summarize", "--file", path], {})
+        cov = res.get("coverage") or {}
+        incomplete_said = cov.get("complete") is not False or "INCOMPLETE" in err
+        check(label, rc == 0 and res.get("outcome") == "answered" and want(cov)
+              and incomplete_said, "rc=%r coverage=%s" % (rc, json.dumps(cov)[:240]))
+    FAIL_AT.clear(); LONG[0] = False
 
     total = PASSED[0] + len(FAILURES)
     print("\n%d/%d passed" % (PASSED[0], total))
