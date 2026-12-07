@@ -3249,6 +3249,34 @@
     "docs/KNOWN_ISSUES.md",
     "docs/CORRECTIONS.md"
    ]
+  },
+  {
+   "id": "A495-VETO-DIFFERENT-ITEMS-2026-12-07",
+   "claim": "A495 (docs/KNOWN_ISSUES.md, 2026-11-27), A496's 'What this points to', and HF topic 192924 post #1 (2026-12-01): that the semantic veto errs on different items from the classifier students, on the evidence of a low error phi.",
+   "verbatim": [
+    "The semantic veto errs on different items from the students (error phi 0.28 to 0.35 against them as a veto",
+    "The semantic judge already shows what that looks like: its errors fall on different items from the students'.",
+    "The semantic veto errs on different items from the classifiers (error phi 0.28 to 0.35)."
+   ],
+   "truth": "Partly different items. The low phi comes partly from the different error rates (veto 6 errors, students 9 to 13), the pattern #6/#7 found for Granite. Yule's Q between the veto and each student is 0.70 to 0.79 (0.98 to 1.00 among the students), and 3, 3 and 4 of the veto's 6 errors are also that student's (ops/quorum_lessons_2026-12-07/, tools/quorum_independence.py at 0902c97e).",
+   "refuted_by": "Claude on claude.ai reviewing the draft reply to HF 192924 #31 (2026-12-07) asked for the veto's Q; the tool's new Yule's Q gave it. Post #1 is public and cannot be edited; the reply to #31 says it.",
+   "patterns": [
+    "semantic veto errs on different items",
+    "its errors fall on different items from the students"
+   ],
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/KNOWN_ISSUES.md",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md",
+    "ops/Z2_HELD_DRAFTS_2026-12-01.md",
+    "ops/HF_192924_ABRILLIANT_POST28_DRAFT_2026-12-06.md",
+    "ops/HF_192924_FRONGCE_POST31_DRAFT_2026-12-07.md",
+    "ops/teacher_queue.jsonl",
+    "ops/chat/",
+    "private/hf_threads/"
+   ],
+   "note_on_branch": "a495-veto-different-items-claim-as-written-2026-12-07 (origin/main at 2ccca087) holds the claim as written."
   }
  ]
 }
