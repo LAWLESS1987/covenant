@@ -258,6 +258,33 @@ class ThreadLessons(unittest.TestCase):
         del cats["i19"]
         self.assertEqual(Q.by_category(m, cats)["categories"]["?"]["items"], 1)
 
+    def test_stratum_removes_the_agreement_items_nobody_got_wrong(self):
+        # Two seats err only on clean items (10-19), on 5 each, sharing 3. Within the clean items Yule's Q is
+        # (3*3 - 2*2)/(3*3 + 2*2) = 5/13; pooled, the 10 violations both got right add to "neither": (3*13 - 4)/(3*13 + 4)
+        # = 35/43. The 53-case figures posted in HF 192924 were pooled this way (2026-12-07).
+        import contextlib
+        import io
+        import json
+        import tempfile
+        a, b = wrong_at([10, 11, 12, 13, 14]), wrong_at([10, 11, 12, 15, 16])
+        fd, path = tempfile.mkstemp(suffix=".jsonl")
+        with os.fdopen(fd, "w", encoding="utf-8") as fh:
+            for seat, votes in (("a", a), ("b", b)):
+                for i, (v, lab) in enumerate(zip(votes, LABELS)):
+                    fh.write(json.dumps({"item": "i%02d" % i, "violates": lab, "seat": seat, "vote": v}) + "\n")
+        self.addCleanup(os.remove, path)
+        got = {}
+        for stratum in ("all", "clean"):
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out), contextlib.redirect_stderr(io.StringIO()):
+                self.assertEqual(Q.main(["votes", path, "--json", "--stratum", stratum]), 0)
+            got[stratum] = json.loads(out.getvalue())
+        self.assertEqual(got["all"]["items"], 20)
+        self.assertEqual(got["clean"]["items"], 10)
+        self.assertAlmostEqual(got["all"]["pairs"]["a|b"]["error_q"], round(35 / 43, 3), places=3)
+        self.assertAlmostEqual(got["clean"]["pairs"]["a|b"]["error_q"], round(5 / 13, 3), places=3)
+        self.assertEqual(got["clean"]["stratum"], "clean")
+
     def test_json_output_parses_when_a_loaded_module_prints(self):
         # The committed local_tetsu_run1.json opened with an imported module's status line (2026-12-07), so it
         # did not parse. A collector that prints stands in for that module: --json must still be JSON only.

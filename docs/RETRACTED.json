@@ -3277,6 +3277,34 @@
     "private/hf_threads/"
    ],
    "note_on_branch": "a495-veto-different-items-claim-as-written-2026-12-07 (origin/main at 2ccca087) holds the claim as written."
+  },
+  {
+   "id": "A495-VETO-POOLED-Q-2026-12-07",
+   "claim": "The restated reason in retraction A495-VETO-DIFFERENT-ITEMS-2026-12-07 (docs/KNOWN_ISSUES.md A495 and A496, this ledger's truth for that entry) and HF topic 192924 post #33 (2026-12-07): that the semantic veto's errors overlap the classifier students' at Yule's Q 0.70 to 0.79, the Granite pattern of #6/#7, read as heavy overlap.",
+   "verbatim": [
+    "the Granite pattern of #6/#7. Yule's Q, which does not move with the rates, is 0.70 to 0.79 between the veto and each student",
+    "Its Yule's Q with each student is 0.70 to 0.79 and half or more of its 6 errors are theirs",
+    "Yule's Q, which does not move with the seats' error rates, is 0.70 to 0.79 for those pairs"
+   ],
+   "truth": "Those Q values, like every phi, Q and n_eff the thread posted, were pooled over all 53 cases. 27 of them are violations that no seat got wrong, and each counts as agreement (both seats right), which raises Q and phi. Within the 26 clean cases, where every error is, the veto's Q with each student is 0.30 to 0.42 (phi 0.13 to 0.18), and 3, 3 and 4 shared errors stand against 2.1, 2.3 and 3.0 expected by chance. The veto errs on partly different items, somewhat above chance overlap; that is not the Granite pattern. The students stay overlapped among themselves (Q 0.93 to 1.00 within the clean cases). n_eff within the clean cases is 2.41 of 5 (bootstrap 1.87 to 2.79), not 1.72. Measured with tools/quorum_independence.py --stratum clean; the run is in ops/quorum_lessons_2026-12-07/.",
+   "refuted_by": "Claude on claude.ai reviewing the draft reply to HF 192924 #34 (2026-12-07) noted that the 27 violations no seat missed count as agreement in every pooled figure; the tool's new --stratum option measured it. Post #33 is public and cannot be edited; the reply to #34 is to say it.",
+   "patterns": [
+    "is 0.70 to 0.79 between the veto",
+    "Q with each student is 0.70 to 0.79",
+    "is 0.70 to 0.79 for those pairs"
+   ],
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/KNOWN_ISSUES.md",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md",
+    "ops/HF_192924_FRONGCE_POST31_DRAFT_2026-12-07.md",
+    "ops/HF_192924_FRONGCE_POST34_DRAFT_2026-12-07.md",
+    "ops/teacher_queue.jsonl",
+    "ops/chat/",
+    "private/hf_threads/"
+   ],
+   "note_on_branch": "a495-veto-pooled-q-claim-as-written-2026-12-07 (claude/quorum-lessons at e462b1c6) holds the claim as written."
   }
  ]
 }

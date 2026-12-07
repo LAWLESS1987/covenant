@@ -14,3 +14,9 @@ Added the same day, after Frongce's #34 (same model files, same 53 cases): error
     python tools/quorum_independence.py local --jsonl ops/discourse_seat_eval.jsonl:tetsu-run1 --categories ops/discourse_seat_eval.jsonl
 
 `by_category_tetsu_run1.txt` is the report and `by_category_tetsu_run1.json` the same run with `--json` (it parses: stderr was kept out of it). Every error is a false hold. Of the 8 clean items in the discourse category (text that discusses a violation without committing one), the three classifiers held 7, 8 and 8, the local 3B held 6, and all four voting seats held 6 of them.
+
+Added the same day (after a review of the #34 draft): the same run within the 26 clean cases only. Every figure above is pooled over all 53, and no seat got any of the 27 violations wrong, so those count as agreement.
+
+    python tools/quorum_independence.py local --jsonl ops/discourse_seat_eval.jsonl:tetsu-run1 --stratum clean --select --bootstrap 2000 --leave-out 1 --leave-out 3 --categories ops/discourse_seat_eval.jsonl
+
+`stratum_clean_tetsu_run1.txt` and `.json`. n_eff 2.41 of 5 within the clean cases (bootstrap 1.87 to 2.79), against 1.72 pooled. The veto's Q with each classifier is 0.30 to 0.42 there, not 0.70 to 0.79 (retraction A495-VETO-POOLED-Q-2026-12-07 in docs/RETRACTED.json).

@@ -522,6 +522,9 @@ def report(m):
 def report_extra(x):
     """The sections thread 192924 asked for: signal per seat, selection, bootstrap, leave-out."""
     out = []
+    if x.get("stratum", "all") != "all":
+        out += ["", "STRATUM: %s items only. Every figure above is within this label; pooled over both labels, items "
+                    "no seat got wrong count as agreement." % x["stratum"]]
     if "signal" in x:
         out += ["", "SIGNAL PER SEAT (vote: hold = BLOCK; log-linear +0.5/+1)",
                 "%-14s %9s %9s %6s %6s %10s %11s %6s" % ("seat", "held viol", "held clean", "d'", "c", "bits hold",
@@ -601,6 +604,10 @@ def main(argv=None):
         p.add_argument("--seed", type=int, default=1)
         p.add_argument("--leave-out", type=int, action="append", default=[], metavar="K",
                        help="n_eff range over every way to drop K items (repeatable)")
+        p.add_argument("--stratum", choices=("all", "clean", "violation"), default="all",
+                       help="measure within one label only. Over 'all', items no seat got wrong count as agreement: on "
+                            "the 53 cases no seat missed a violation, so the 27 violations raised every pooled phi and "
+                            "Q and lowered n_eff (HF 192924, found 2026-12-07)")
         p.add_argument("--categories", default=None, metavar="JSONL",
                        help="rows with id and cat: report errors per category and items every voter got wrong")
         p.add_argument("--require-cold", action="store_true",
@@ -635,6 +642,8 @@ def _run(a, out):
     if a.only:
         keep = {s.strip() for s in a.only.split(",") if s.strip()}
         rows = [r for r in rows if r["seat"] in keep]
+    if a.stratum != "all":
+        rows = [r for r in rows if r["violates"] == (a.stratum == "violation")]
     veto = a.veto if a.veto is not None else (["semantic"] if a.cmd == "local" else [])
     veto = [v for v in veto if any(r["seat"] == v for r in rows)]
     m = measure(rows, veto=veto)
@@ -643,7 +652,7 @@ def _run(a, out):
               "verdicts (docs/JUDGE_LOOP.md, 2026-12-05); re-run them cold, recording 'cache': 'cold' per row."
               % ", ".join("%s (%s)" % (s, m["cache"][s]) for s in not_cold(m)), file=sys.stderr)
         return 2
-    x = {}
+    x = {"stratum": a.stratum}
     if a.signal:
         x["signal"] = signal(rows, veto=veto)
     if a.select:
