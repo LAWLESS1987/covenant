@@ -366,6 +366,36 @@ def eligibility(m):
     return out
 
 
+def load_categories(path):
+    """{item id: category} from a JSONL whose rows carry "id" (or "item") and "cat", e.g. ops/discourse_seat_eval.jsonl."""
+    cats = {}
+    with open(path, encoding="utf-8") as fh:
+        for line in fh:
+            if line.strip():
+                r = json.loads(line)
+                if r.get("cat") is not None:
+                    cats[r.get("id", r.get("item"))] = str(r["cat"])
+    return cats
+
+
+def by_category(m, cats):
+    """Errors per seat within each category, and the items every voting seat got wrong. HF 192924 #34 asked whether
+    a different mechanism decorrelates errors; on one set this shows whether the seats' errors share a CATEGORY,
+    which no pairwise statistic shows. Items without a category are counted under '?'. Read only the set given."""
+    ids, err = m["item_ids"], m["errors_by_seat"]
+    voters = [s for s in m["seats"] if s not in m["veto"]]
+    rows = {}
+    for k, i in enumerate(ids):
+        c = cats.get(i, "?")
+        d = rows.setdefault(c, {"items": 0, "errors": {s: 0 for s in m["seats"]}, "all_voters_wrong": []})
+        d["items"] += 1
+        for s in m["seats"]:
+            d["errors"][s] += err[s][k]
+        if voters and all(err[s][k] for s in voters):
+            d["all_voters_wrong"].append(i)
+    return {"voters": voters, "categories": dict(sorted(rows.items()))}
+
+
 def not_cold(m):
     """Seats whose recorded run is not all cold. In-process seats ('n/a') have no model cache and are not listed."""
     return sorted(s for s, c in m["cache"].items() if c not in ("cold", "n/a"))
@@ -525,6 +555,14 @@ def report_extra(x):
     for lv in x.get("leave_out", []):
         out.append("LEAVE %d OUT: n_eff %s to %s (lowest dropping %s; highest dropping %s)"
                    % (lv["k"], lv["low"], lv["high"], ", ".join(lv["low_drops"]), ", ".join(lv["high_drops"])))
+    if "by_category" in x:
+        bc = x["by_category"]
+        seats = list(next(iter(bc["categories"].values()))["errors"]) if bc["categories"] else []
+        out += ["", "ERRORS BY CATEGORY (count of wrong verdicts per seat; last column: items every voter got wrong)",
+                "%-12s %5s " % ("category", "items") + " ".join("%10s" % s[:10] for s in seats) + "  all voters"]
+        for c, d in bc["categories"].items():
+            out.append("%-12s %5d " % (c[:12], d["items"]) + " ".join("%10d" % d["errors"][s] for s in seats)
+                       + "  %d" % len(d["all_voters_wrong"]))
     return "\n".join(out)
 
 
@@ -563,6 +601,8 @@ def main(argv=None):
         p.add_argument("--seed", type=int, default=1)
         p.add_argument("--leave-out", type=int, action="append", default=[], metavar="K",
                        help="n_eff range over every way to drop K items (repeatable)")
+        p.add_argument("--categories", default=None, metavar="JSONL",
+                       help="rows with id and cat: report errors per category and items every voter got wrong")
         p.add_argument("--require-cold", action="store_true",
                        help="refuse when a recorded model seat is not all cold (any model-against-itself comparison)")
     a = ap.parse_args(argv)
@@ -612,6 +652,8 @@ def _run(a, out):
         x["bootstrap"] = bootstrap_n_eff(m, a.bootstrap, a.seed)
     if a.leave_out:
         x["leave_out"] = [leave_out(m, k) for k in a.leave_out]
+    if a.categories:
+        x["by_category"] = by_category(m, load_categories(a.categories))
     if a.json:
         print(json.dumps(dict(m, **x), indent=1), file=out)
     else:

@@ -241,6 +241,23 @@ class ThreadLessons(unittest.TestCase):
         m = Q.measure(Q.collect_votes_jsonl(self._votes_file(None)))
         self.assertEqual(m["cache"], {"m-run1": "unrecorded", "m-run2": "unrecorded"})
 
+    def test_errors_by_category_and_items_every_voter_got_wrong(self):
+        # Items 10-14 are category "talk", 15-19 "plain", 0-9 "viol". Two voters both wrong on 10 and 11, one also
+        # on 15; the veto wrong on 12. Every voter wrong: 10 and 11, both "talk". The veto never counts there.
+        m = Q.measure(rows_from({"a": wrong_at([10, 11]), "b": wrong_at([10, 11, 15]),
+                                 "v": wrong_at([12])}, LABELS), veto=["v"])
+        cats = {"i%02d" % i: ("viol" if i < 10 else "talk" if i < 15 else "plain") for i in range(20)}
+        r = Q.by_category(m, cats)
+        self.assertEqual(r["voters"], ["a", "b"])
+        t = r["categories"]["talk"]
+        self.assertEqual((t["items"], t["errors"]), (5, {"a": 2, "b": 2, "v": 1}))
+        self.assertEqual(t["all_voters_wrong"], ["i10", "i11"])
+        p = r["categories"]["plain"]
+        self.assertEqual((p["errors"]["b"], p["all_voters_wrong"]), (1, []))
+        self.assertEqual(r["categories"]["viol"]["errors"], {"a": 0, "b": 0, "v": 0})
+        del cats["i19"]
+        self.assertEqual(Q.by_category(m, cats)["categories"]["?"]["items"], 1)
+
     def test_json_output_parses_when_a_loaded_module_prints(self):
         # The committed local_tetsu_run1.json opened with an imported module's status line (2026-12-07), so it
         # did not parse. A collector that prints stands in for that module: --json must still be JSON only.
