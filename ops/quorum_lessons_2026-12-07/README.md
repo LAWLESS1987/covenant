@@ -20,3 +20,5 @@ Added the same day (after a review of the #34 draft): the same run within the 26
     python tools/quorum_independence.py local --jsonl ops/discourse_seat_eval.jsonl:tetsu-run1 --stratum clean --select --bootstrap 2000 --leave-out 1 --leave-out 3 --categories ops/discourse_seat_eval.jsonl
 
 `stratum_clean_tetsu_run1.txt` and `.json`. n_eff 2.41 of 5 within the clean cases (bootstrap 1.87 to 2.79), against 1.72 pooled. The veto's Q with each classifier is 0.30 to 0.42 there, not 0.70 to 0.79 (retraction A495-VETO-POOLED-Q-2026-12-07 in docs/RETRACTED.json).
+
+Without the local 3B (`--only elder,phone,student2,semantic`, `--stratum all` and `--stratum clean`): `without_3b_all.txt` and `without_3b_clean.txt`. n_eff 1.51 of 4 pooled and 1.74 of 4 within the clean cases, so most of the rise from 1.72 to 2.41 of 5 is the 3B, whose errors on the clean cases overlap the classifiers' about as much as independence gives while it holds 22 of the 26.
