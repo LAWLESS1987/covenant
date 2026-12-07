@@ -1597,7 +1597,11 @@ STAGE_DIRS = ("realdata", "quant", "ops", "semantic", "pending-v8.38", "docs", "
               # A492 (2026-11-26): the Linux launchers and their README. Staged, not excused: the doc suites that
               # read linux/README.md in place (G1, G2, CA1 and others at commit time) must find it in the copy too.
               # The prepush sweep refused the first push of this folder on A298 S1, as this test intends.
-              "linux")
+              "linux",
+              # 2026-12-07: the TLA+ witness-tree module, its TLC output and check_against_climb.py (which imports
+              # scale.py from the root). Staged, not excused, for the same reason as linux/: the doc suites read
+              # formal/witness_tree/README.md in place, and the copy must carry it. A298 S1 refused the first push.
+              "formal")
 
 
 def _eval_ignore(src, names):
