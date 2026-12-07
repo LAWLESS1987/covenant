@@ -166,6 +166,25 @@ GIFT_VESTING_TIER_TRUSTED = 0.5          # score >= this -> the faster tier
 GIFT_VESTING_DELAY_TRUSTED_SECONDS = 3 * 86400    # 3 days
 GIFT_VESTING_DELAY_UNTRUSTED_SECONDS = 14 * 86400  # 14 days (harsher)
 
+# Trust-threshold comparisons tolerate float rounding (2026-12-07). The same
+# defect as v8.7 item Q, which fixed one instance only: a trust score whose
+# updates sum to EXACTLY a threshold can come out one rounding step below it in
+# floats. Measured: of all 32766 good/bad update sequences of length 1-14 from a
+# newcomer's 0.5, four land at 0.5 exactly in fractions but at
+# 0.49999999999999994 in floats (e.g. bad, good, bad, bad, good, bad), and the
+# `>= 0.5` check put that recipient in the 14-day tier instead of the 3-day one.
+# 1e-12 is far above float noise near 0.5 (one rounding step is about 5.6e-17)
+# and far below real decay (one second of inactivity lowers a 0.5 score by
+# about 5.8e-8), so genuine decay still moves a score below a threshold. Every
+# trust threshold in this file goes through _trust_at_least, so no two checks
+# can disagree about the same score. Guard: test_tt1_trust_tier_rounding.py.
+TRUST_THRESHOLD_TOLERANCE = 1e-12
+
+
+def _trust_at_least(trust: float, threshold: float) -> bool:
+    """True when trust reaches threshold, allowing for float rounding only."""
+    return trust >= threshold - TRUST_THRESHOLD_TOLERANCE
+
 
 class TradingBridgeError(Exception):
     """Local fallback error type. NOTE: CovenantUnifiedMaster passes ITS OWN
@@ -337,14 +356,14 @@ class TradingBridge:
 
         # Trust floor -- an actively bad-reputation recipient is refused outright.
         trust = self._recipient_trust(recipient_pubkey_pem)
-        if trust < MIN_RECIPIENT_TRUST_SCORE:
+        if not _trust_at_least(trust, MIN_RECIPIENT_TRUST_SCORE):
             raise self.error_cls(
                 f"Recipient trust score {trust:.2f} is below the {MIN_RECIPIENT_TRUST_SCORE} floor "
                 f"-- refusing to gift to a below-threshold recipient.")
 
         # Graduated vesting: more trust vests faster.
         vesting_delay = (GIFT_VESTING_DELAY_TRUSTED_SECONDS
-                         if trust >= GIFT_VESTING_TIER_TRUSTED
+                         if _trust_at_least(trust, GIFT_VESTING_TIER_TRUSTED)
                          else GIFT_VESTING_DELAY_UNTRUSTED_SECONDS)
 
         ref_id = Database.node_gift_ref_id(pool_pubkey_pem, recipient_pubkey_pem,
