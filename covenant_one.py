@@ -719,6 +719,9 @@ SUITES = [
     ("test_tf1_tetsu_forum.py",           120,  "JUDGE"),
     ("test_sp1_security_probe.py",        120,  "JUDGE"),
     ("test_rc1_reconnect.py",             120,  "JUDGE"),
+    # 2026-12-06, registered in the change that created it: a summarize input over MAX_CHUNKS parts
+    # is refused before any part is sent (was: silently cut to the first 12 parts). No model is called.
+    ("test_rc1_route_chunk_cap.py",       60,   "JUDGE"),
     ("test_cc1_code_consensus.py",        180,  "JUDGE"),
     ("test_tm1_tetsu_money.py",           180,  "JUDGE"),
     ("test_tl1_tetsu_live.py",            120,  "JUDGE"),

@@ -22,6 +22,7 @@ WHAT IT DOES
   refute     a claim + evidence -> {"refuted": bool, "reason", "decisive_evidence"}
   rank       N candidates + criteria -> {"ranking": [...], "scores": {...}}
   summarize  a file -> {"summary", "facts": [...]} within --max-words
+             (refused, nothing sent, if it needs more than MAX_CHUNKS parts)
 
   Every call is appended to ops/judge_route.log as one JSON line: time, task,
   model, sha256 of the prompt, the answer, and the outcome. Records are kept,
@@ -31,7 +32,7 @@ WHAT IT DOES NOT DO
   It places no order, reads no key of its own (the runner is reached with the
   GitHub credential git already holds), edits no file but the log and --out.
 
-EXIT  0 answered   2 judge unavailable / no valid JSON
+EXIT  0 answered   2 judge unavailable / no valid JSON / refused before sending
 
 USE
   python covenant_route.py judge --prompt-file q.txt --shape '{"verdict":"PASS|FAIL","reason":"..."}'
@@ -55,6 +56,19 @@ import urllib.request
 HERE = os.path.dirname(os.path.abspath(__file__))
 LOG = os.path.join(HERE, "ops", "judge_route.log")
 CHUNK_CHARS = 9000            # a summarize input above this is split and reduced
+# The most parts one summarize may dispatch. Until 2026-12-06 reduce_chunks kept
+# parts[:12] and silently dropped the rest (everything past 12 x CHUNK_CHARS =
+# 108,000 characters), so the summary read as if it covered the whole file.
+# Codex R2 finding; Codex voted to keep the cap and REFUSE oversized input before
+# any part is sent. The cap stays 12 (unchanged); raising it is the operator's call.
+MAX_CHUNKS = 12
+
+
+class ChunkCapRefused(ValueError):
+    """A summarize input needs more than MAX_CHUNKS parts. Raised before any
+    part is sent; main() turns it into exit 2 and an "outcome": "refused" record."""
+
+
 # The one switch: "off" makes every task refuse to send (exit 2, logged as
 # place "none"). Anything else sends. Until 2026-09-12 this also had "auto" and
 # "always", which chose between a local server and the runner; the server is gone.
@@ -106,8 +120,17 @@ def ask(prompt, timeout=900):
 def reduce_chunks(text, a):
     """Map-reduce for long inputs: summarise each chunk with the light model,
     join the partial summaries, and let the final call summarise those. The
-    partials are logged like any other call."""
-    parts = [text[i:i + CHUNK_CHARS] for i in range(0, len(text), CHUNK_CHARS)][:12]
+    partials are logged like any other call.
+
+    An input needing more than MAX_CHUNKS parts is refused (ChunkCapRefused)
+    before any part is sent -- never cut to its first MAX_CHUNKS parts."""
+    parts = [text[i:i + CHUNK_CHARS] for i in range(0, len(text), CHUNK_CHARS)]
+    if len(parts) > MAX_CHUNKS:
+        raise ChunkCapRefused(
+            "refused: the input is %d characters = %d parts of %d, over the cap of "
+            "%d parts (%d characters); nothing was sent. Split the file and "
+            "summarise each piece." % (len(text), len(parts), CHUNK_CHARS,
+                                       MAX_CHUNKS, MAX_CHUNKS * CHUNK_CHARS))
     partial = []
     for k, chunk in enumerate(parts, 1):
         prompt = ("TASK: summarise part %d/%d in at most 120 words and list its hard facts.\n\n%s\n\n"
@@ -267,7 +290,13 @@ def main():
                 "(A128). COVENANT_HOLD_PRIVATE=1 refuses instead.\n"
                 % (os.path.basename(a.file), _judge_repo()))
 
-    prompt, primary = build_prompt(a.task, a)
+    try:
+        prompt, primary = build_prompt(a.task, a)
+    except ChunkCapRefused as e:
+        sys.stderr.write(str(e) + "\n")
+        print(json.dumps({"outcome": "refused", "answer": None, "why": str(e),
+                          "views": [], "log": LOG}, indent=1))
+        return 2
     rec, ok = route(a.task, prompt, primary, a.timeout)
     out = {"outcome": rec["outcome"], "answer": ok[0] if ok else None,
            "views": rec["views"], "log": LOG}
