@@ -3249,6 +3249,28 @@
     "docs/KNOWN_ISSUES.md",
     "docs/CORRECTIONS.md"
    ]
+  },
+  {
+   "id": "MERZ-TLC-81-2026-11-24",
+   "claim": "Our email to Stephan Merz of 2026-11-24 (contact@lawless1987.com, Zoho thread 1795460041846040400): that TLC checked every input combination of a small model of the NoObservation pattern.",
+   "verbatim": [
+    "I tried your option-style representation with two roots, A and B, and a separate NoObservation value. TLC checked all 81 input combinations in the small model."
+   ],
+   "truth": "No .tla module, TLC output, Java or tla2tools.jar was found on this machine (Windows home and WSL home), in the git history of covenant or the other local repositories, or in any session transcript here from 2026-11-22 to 2026-11-27 (searched 2026-12-06 and 2026-12-07). Unverified. Corrected to him in our 2026-12-07 reply. The replacement is formal/witness_tree/: WitnessTree.tla with two variants and the invariant he suggested, checked against scale.climb on the same 81 inputs (0 mismatches); TLC itself not yet run.",
+   "refuted_by": "Searches of 2026-12-06 and 2026-12-07 (formal/witness_tree/README.md, section The earlier claim this replaces). Not searched: other machines and AI systems outside Claude Code.",
+   "patterns": [
+    "TLC checked all 81 input combinations"
+   ],
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/KNOWN_ISSUES.md",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md",
+    "formal/witness_tree/README.md",
+    "private/email_threads/",
+    "private/system_views/"
+   ],
+   "note_on_branch": "An email, not a repository claim: the sent mail is the as-written record; the wording is kept verbatim here."
   }
  ]
 }
