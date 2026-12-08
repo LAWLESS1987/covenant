@@ -1216,6 +1216,8 @@ SUITES = [
     # HT (2026-11-09, 116094e): in a topic we opened, a reply to post #1 is addressed to us. It shipped
     # unregistered, so the sweep of 298bd10 read "orphaned on disk 1". Pure, no network; 4/4 by hand.
     ("test_hf_threads_own_topic.py", 30, "JUDGE"),
+    ("test_daily_commit_subjects.py", 60, "JUDGE"),
+    ("test_tetsu_window_cut.py", 30, "JUDGE"),
     # A425 (2026-11-14), A419 a second time: the intent-provenance gate's own suite (d57ea70, 32 checks, every
     # guard driven both ways) sat beside M1 in the same folder and was in no runner, so CI never ran it. A419
     # listed the two suites it found and left the coverage phase reading the root only, so the next one was not

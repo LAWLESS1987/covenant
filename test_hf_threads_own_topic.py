@@ -70,6 +70,63 @@ def main():
     got = H.addressed_to_us_unanswered(t)
     check("HT.4 a reply we have answered is not new", got == [], got)
 
+    # 5. (2026-11-13) Someone else's topic: its OPENER posts to the whole thread after ours. Rickg434's 191438 #7
+    #    ("Thank you everyone for your responses ... the suggestion to test it with paired cases ...") answered the
+    #    thread, us included, with no reply_to, and --new printed nothing; it surfaced only in the forum's own
+    #    notifications five days later.
+    t = topic((1, "rick", None, "his topic"),
+              (2, "Lawless1987", None, "our suggestion"),
+              (3, "rick", None, "thank you everyone"))
+    got = H.addressed_to_us_unanswered(t)
+    check("HT.5 the topic opener's post to the thread after ours is NEW TO US", [g["n"] for g in got] == [3], got)
+
+    # 6. ...but the opener answering a specific other person is not ours.
+    t = topic((1, "rick", None, "his topic"),
+              (2, "Lawless1987", None, "our suggestion"),
+              (3, "carol", None, "an answer"),
+              (4, "rick", 3, "rick answers carol"))
+    got = H.addressed_to_us_unanswered(t)
+    check("HT.6 the opener replying to someone else is not ours", got == [], got)
+
+    # 7. (2026-12-08) The 192924 #35 shape: a post BEFORE our latest one names us (it replies to someone else), and
+    #    our latest post answered a different post. --new skipped everything before our last post, so #35 was found
+    #    only through the forum's mention notifications.
+    t = topic((1, "Lawless1987", None, "our topic"),
+              (2, "abrilliant", 1, "a long reply"),
+              (3, "Lawless1987", 2, "our answer to abrilliant"),
+              (4, "rowan", 2, "a control for the gate of @Lawless1987"),
+              (5, "frongce", 1, "another reply"),
+              (6, "Lawless1987", 5, "our reply to frongce"))
+    got = H.addressed_to_us_unanswered(t)
+    check("HT.7 an earlier post that names us, which our later post did not answer, is NEW TO US",
+          [g["n"] for g in got] == [4], got)
+
+    # 8. ...and once a later post of ours replies to it, it is answered.
+    t = topic((1, "Lawless1987", None, "our topic"),
+              (2, "rowan", None, "a control for the gate of @Lawless1987"),
+              (3, "Lawless1987", 2, "our answer to rowan"),
+              (4, "frongce", 1, "another reply"),
+              (5, "Lawless1987", 4, "our reply to frongce"))
+    got = H.addressed_to_us_unanswered(t)
+    check("HT.8 an earlier post we replied to directly is not new", got == [], got)
+
+    # 9. ...and an earlier one the reply ledger already decided is skipped (the ledger names topic id 1 and "#4").
+    import tempfile
+    t = topic((1, "Lawless1987", None, "our topic"),
+              (2, "abrilliant", 1, "a long reply"),
+              (3, "Lawless1987", 2, "our answer to abrilliant"),
+              (4, "rowan", 2, "a control for the gate of @Lawless1987"),
+              (5, "frongce", 1, "another reply"),
+              (6, "Lawless1987", 5, "our reply to frongce"))
+    fd, path = tempfile.mkstemp(suffix=".md")
+    with os.fdopen(fd, "w", encoding="utf-8") as fh:
+        fh.write("2026-12-08: topic 1 #4 (rowan) read; no reply owed.\n")
+    try:
+        got = H.addressed_to_us_unanswered(t, H.ledger_decided(H.Path(path)))
+    finally:
+        os.remove(path)
+    check("HT.9 an earlier post the ledger already decided is skipped", got == [], got)
+
     passed = sum(1 for _, o, _ in RESULTS if o)
     failed = sum(1 for _, o, _ in RESULTS if not o)
     print("")
