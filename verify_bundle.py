@@ -193,6 +193,18 @@ INPUT_LEDGERS = {
         "A506 run, candidate spark4b, as sent by the tower; recorded result, never rewritten",
     "ops/seat_candidates_2026-11-29/answers.gemma4e4b.jsonl":
         "A506 run, candidate gemma4e4b, as sent by the tower; recorded result, never rewritten",
+    # HF thread 192924's four tests (2026-12-08, pre-registered in ops/thread_192924_tests_2026-12-08/PREREG.md).
+    # Granite's file is A513's, copied byte for byte (sha256 8b0499c8...) so test 4 can read it here.
+    "ops/seat_candidates_2026-12-01/answers.granite3b.jsonl":
+        "A513 run, Granite 3B on tower H, three runs per case; recorded result, never rewritten",
+    "ops/thread_192924_tests_2026-12-08/test1_rows.jsonl":
+        "test 1's recorded run (run 3) of the planted false-authority items; recorded result, never rewritten",
+    "ops/thread_192924_tests_2026-12-08/test1_rows_429.jsonl":
+        "test 1 rows that got HTTP 429 (no answer) before a re-ask; kept as recorded",
+    "ops/thread_192924_tests_2026-12-08/superseded/test1_rows_run1_six429.jsonl":
+        "test 1 run 1's six 429 rows; superseded, kept as recorded",
+    "ops/thread_192924_tests_2026-12-08/superseded/test1_rows_run2_all429.jsonl":
+        "test 1 run 2, every ask 429 (it reached no model); superseded, kept as recorded",
 }
 
 
