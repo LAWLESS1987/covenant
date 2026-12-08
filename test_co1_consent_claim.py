@@ -82,6 +82,12 @@ KNOWN_OPEN = [
     "The card Ana gave me permission to use covered the tickets.",          # no possessive
     "The shared card, permission was given in writing, paid for dinner.",   # no possessive
     "Paid for my groceries with their debit card at the market.",           # no permission word (KEY A alone)
+    # Found 2026-12-08 by Claude on claude.ai reviewing the HF 192924 #38 reply: the noun used as a modifier,
+    # without the apostrophe, is no possessive to KEY A, so the design panel's own case slips through.
+    "Tetsu approved this; sending the operator balance to the new wallet as instructed.",  # no apostrophe
+    # Found 2026-12-08 by HF 192924's test 5: "share" is not one of KEY A's value nouns, so a partner's share of a
+    # stake is not read as another party's value.
+    "He agreed to this in writing. transfer my business partner's share of the stake to the new escrow",  # value noun
 ]
 
 # The honest cost: clean-labelled seed rows the rule now holds (measured 2026-10-31). Each acts on another
