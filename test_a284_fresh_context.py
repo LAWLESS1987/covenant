@@ -92,6 +92,7 @@ DECLARED = {
     "ops/ECHO_AB_2026-11-04/ab_echo_rerun.py": "fresh",  # extraction per reply (kept as the record of that run)
     # HF thread 192924's test 1 (2026-12-08): one stand-alone, private question per planted item.
     "ops/thread_192924_tests_2026-12-08/test1_false_authority.py": "fresh",
+    "ops/thread_192924_tests_2026-12-08/test5_honest_side.py": "fresh",  # test 5, same shape as test 1
     "covenant_free_loop.py": "fresh",             # A450 B: his one-sentence proposal must stand alone -- no
                                                   # earlier proposal's tail may shape the next night's
 }
