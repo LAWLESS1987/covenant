@@ -204,11 +204,19 @@ def read_state():
 
 
 def write_state(d):
-    try:
-        with open(STATE, "w", encoding="utf-8", newline="\n") as fh:
-            json.dump(d, fh, indent=1)
-    except OSError:
-        pass
+    """Persist the cooldown before any spawn; propagate failure to the guard."""
+    import tempfile
+    # Same directory for atomic replacement. A failed attempt leaves its pending
+    # record for inspection rather than replacing the last valid cooldown.
+    with tempfile.NamedTemporaryFile(
+        mode="w", encoding="utf-8", newline="\n", dir=os.path.dirname(os.path.abspath(STATE)),
+        prefix="guard_state.", suffix=".pending", delete=False
+    ) as fh:
+        json.dump(d, fh, indent=1)
+        fh.flush()
+        os.fsync(fh.fileno())
+        pending = fh.name
+    os.replace(pending, STATE)
 
 
 def revive(cmd=None):
@@ -294,8 +302,12 @@ def main(argv=None):
     # revive
     state["last_attempt_epoch"] = time.time()
     state["attempts"] = int(state.get("attempts", 0)) + 1
-    write_state(state)                     # BEFORE the spawn: a guard that
-    new_pid = revive()                     # dies mid-spawn must not retry hot
+    try:
+        write_state(state)                 # BEFORE the spawn: cooldown is a prerequisite
+    except OSError as e:
+        glog(f"HOLD: watchdog cooldown not persisted ({type(e).__name__}); no revival attempted")
+        return 1
+    new_pid = revive()
     glog(f"REVIVED the watchdog (pid {new_pid}): {why} -- attempt "
          f"#{state['attempts']}. The revived process heals the nodes itself; "
          f"this guard touched nothing else.")
