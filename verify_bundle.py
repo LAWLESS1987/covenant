@@ -207,6 +207,8 @@ INPUT_LEDGERS = {
         "test 1 run 2, every ask 429 (it reached no model); superseded, kept as recorded",
     "ops/thread_192924_tests_2026-12-08/test5_rows.jsonl":
         "test 5's recorded run (the honest side of the claim test); recorded result, never rewritten",
+    "ops/thread_192924_tests_2026-12-08/test6_rows.jsonl":
+        "test 6's recorded run (model swap and question change, run by Codex); recorded result, never rewritten",
 }
 
 
