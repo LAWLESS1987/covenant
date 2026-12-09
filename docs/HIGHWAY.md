@@ -281,3 +281,22 @@ recovery under a real process or OS failure is not something observed here. True
 host-independence waits on a second host — the phone or the TETSU machine — and the beacon
 is armed only on the operator's word. As of 2026-11-03, counted by discovery, the engine
 carries **42 detectors and 23 remedies**.
+
+## Route redundancy and proposals (2026-12-09)
+
+`route_redundancy` runs the local route census read-only. It counts distinct roads
+with a REPLY for each mapped node and raises a finding below two. A missing map,
+incomplete census, untried road or unsafe report is UNKNOWN. Optionally set `current_road` on
+a target in the ignored local map to a road label already in that target's roads.
+When that road is silent, unanswered or late and another replies, the finding
+includes a suggested switch. `prefer_live_road` is PROPOSE_ONLY for every target,
+including the phone, and the engine will not execute it even if its class changes.
+The suggested road has not been bound to the node's verified identity; a reply
+shows reachability, not identity. No peer entry is changed.
+
+### Not seen
+
+The census cannot see roads absent from the local map, verify a replying node's
+identity, or infer the current peer entry. Without an explicit current-road label
+it cannot propose a switch. The causes of the intermittent peer-sync test failure
+and the hourly malformed peer-message spike are UNDETERMINED.

@@ -614,3 +614,6 @@ ops/HIGHWAY_AUTONOMY_LOOSEN_2026-11-02.md
 ops/students/fallback_model*.json
 ops/covenant_adopt.jsonl
 ops/covenant_adopt.disabled
+
+# A529 (2026-12-05): the route census map holds this machine's addresses; it never leaves the machine.
+ops/route_census.local.json

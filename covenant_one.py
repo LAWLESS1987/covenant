@@ -116,6 +116,8 @@ SUITES = [
     ("test_vb3_manifest_rows.py",         120, "SECURITY"),
     # A527 (2026-12-05): the slow-path SLH-DSA PROTOTYPE (plan bars P2, P3); nothing calls it yet.
     ("test_pq1_slow_path.py",             180, "SECURITY"),
+    # A529 (2026-12-05): tools/route_census.py keeps the kinds of answer apart; a road counts only on a real reply.
+    ("test_rc1_route_census.py",          120, "SECURITY"),
     # A439 (2026-11-16): first catch of the A438 hunt, at /actuator_learn. The
     # shared operator-request gate (covenant_daily_plan.verify_signed) let a
     # NON-FINITE timestamp slip the freshness window (abs(now-nan) > WINDOW_S is

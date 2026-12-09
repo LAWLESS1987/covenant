@@ -3056,7 +3056,52 @@ def detect_github_push_lag(health=None, feed=None, url=None, get=None, now=None,
                          "owner": "repo_autopush (CovenantRepoAutopush) -- gated public push, PROPOSE_ONLY; never run here"}}
 
 
+
+def detect_route_redundancy(health=None, map_path=None, census_fn=None):
+    """Read a local route census; REPLY counts roads, not identity or tries.
+
+    A target may optionally name its current road with current_road in the local
+    map. Without that label no switch can be suggested for that target.
+    """
+    from tools import route_census as rc
+    try:
+        m = rc.load_map(map_path or rc.DEFAULT_MAP)
+        rec = (census_fn or rc.census)(m)
+        rows = rec.get("rows")
+        if rec.get("kind") != "route_census_v1" or not isinstance(rows, list) or not rows:
+            raise ValueError("census did not run")
+        expected = {(n, r) for n, t in m["targets"].items() for r in t["roads"]}
+        if any(not isinstance(r, dict) or (r.get("to"), r.get("road")) not in expected
+               or r.get("result") not in ("REPLY", "SILENT", "NO_ANSWER", "LATE", "REFUSED", "NOT_A_NODE", "ACCEPT", "UNTRIED") for r in rows):
+            raise ValueError("invalid census")
+        if {(r["to"], r["road"]) for r in rows} != expected:
+            raise ValueError("incomplete census")
+        if any(r["result"] == "UNTRIED" for r in rows):
+            raise ValueError("untried road")
+        summary = rc.summarise(rows)
+        switches = []
+        for node, target in sorted(m["targets"].items()):
+            current = target.get("current_road")
+            current_results = [r["result"] for r in rows if r["to"] == node and r["road"] == current]
+            live = sorted({r["road"] for r in rows if r["to"] == node and r["road"] != current and r["result"] == "REPLY"})
+            if current_results and "REPLY" not in current_results and any(x in ("SILENT", "NO_ANSWER", "LATE") for x in current_results) and live:
+                switches.append({"node": node, "from": current, "to": live[0],
+                                 "reason": "road not yet bound to the node's verified identity"})
+        measured = {"roads_replying": {n: v["counted"] for n, v in summary.items()},
+                    "below_two": rc.below(summary, 2), "proposed_switches": switches}
+        if rc.leak_in(json.dumps(measured), rc.secrets_of(m)):
+            raise ValueError("unsafe report")
+        return {"state": PRESENT if measured["below_two"] or switches else ABSENT, "measured": measured}
+    except Exception:  # no map, incomplete census or unsafe output must not look healthy
+        return {"state": UNKNOWN, "measured": {"reason": "route census unavailable or unsafe"}}
+
+
+def remedy_prefer_live_road(measured, dry_run=True):
+    """Proposal only; a census reply does not bind a road to an identity."""
+    return False, "road not yet bound to the node's verified identity"
+
 DETECTORS = {
+    "route_redundancy": detect_route_redundancy,
     "node_down": detect_node_down,
     "tetsu_cannot_answer": detect_tetsu_cannot_answer,
     "model_unmanaged": detect_model_unmanaged,
@@ -3804,6 +3849,11 @@ def remedy_propose_unison_feed(measured, dry_run=True):
 
 
 REMEDIES = {
+    "prefer_live_road": {"fn": remedy_prefer_live_road, "klass": PROPOSE_ONLY,
+                         "for": ["route_redundancy"], "kind": "needs a person",
+                         "touches": ["local peer road, including phone"],
+                         "benefit": {"gains": ["a person can inspect an alternate replying road"],
+                                     "cost": ["a reply does not verify identity"], "irreversible": []}},
     "rerun_sync_task": {"fn": remedy_rerun_sync_task, "klass": AUTO_REVERSIBLE,
                         "for": ["sync_task_not_firing"], "kind": "stateless",
                         # Async, and graded by a later pass: schtasks /run returns at once while the task runs on,
@@ -4426,7 +4476,7 @@ def apply_remedy(name, condition, detector, dry_run=True, ledger=None, choices=N
     # safety rule turns into a wall. So the refusal is the START of a proposal:
     # what was actually measured, what the covenant's own seat says about doing
     # it, and who gains and who pays -- in the same row.
-    if r["klass"] != AUTO_REVERSIBLE:
+    if name == "prefer_live_road" or r["klass"] != AUTO_REVERSIBLE:
         row.update(propose(name, condition, detector, r))
         return write_ledger(row, ledger)
 

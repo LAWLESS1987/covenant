@@ -124,6 +124,17 @@ FIX = {
         "gains": "free speaks on Moltbook again under her grant",
         "cost": "a resumed round posts in public, under the account's name, and can draw a challenge strike",
         "why_not_automatic": "lifting a pause is yours, and a round speaks in public"},
+    "route_redundancy": {
+        "owner": "the operator of the machine named (each machine keeps its own route map)",
+        "step": "Run `python tools/route_census.py` on that machine. For a node with fewer than two replying roads, "
+                "check its map (ops/route_census.local.json) and why the quiet road is SILENT or NO_ANSWER. If "
+                "`prefer_live_road` proposed a switch, confirm the replying road's node identity (tailscale whois "
+                "against the pinned key) before changing that peer entry by hand.",
+        "gains": "a node keeps talking to the others when one of its roads goes quiet",
+        "cost": "a switch to a road whose identity was not checked could route to an impostor; the check takes a "
+                "minute per switch, and a machine with no map stays UNKNOWN until someone writes one",
+        "why_not_automatic": "the census proves a road replies, not which node replied; an automatic switch waits "
+                             "until roads are bound to a verified node identity"},
     "schedule_stalled": {
         "owner": "you (the scheduler's configuration is yours)",
         "step": "Open Task Scheduler on the PC and look at the Covenant task the reading names: its Last Run Result "
