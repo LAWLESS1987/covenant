@@ -138,6 +138,8 @@ SKIP_NAME = {n.lower() for n in OUTPUTS}
 # deliberate choice from a forgotten one. Empty on 2026-10-04: all eight
 # tracked .jsonl files were measured to be written by the running system.
 INPUT_LEDGERS = {
+    "eval/outside/results/2026-12-09-exec-provenance/run1/inputs.jsonl": "A533 redacted shadow-ledger projection; immutable input",
+    "eval/outside/results/2026-12-09-exec-provenance/run1/results.jsonl": "A533 per-line provenance replay; immutable published results",
     # A409 (2026-11-04): the v1-vs-v2 improve-miner side-by-side, run once through Tetsu's door on 40 real replies
     # (the first pass, then the paced rerun of the 21 the door rate-limited). Published results, never rewritten --
     # the blind judging and the decision to switch rest on them. Hashed on purpose: a changed row is an edited record.

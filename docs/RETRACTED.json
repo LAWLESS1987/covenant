@@ -3346,6 +3346,33 @@
     "docs/CORRECTIONS.md"
    ],
    "note_on_branch": "kept as written on healing-claims-as-written-2026-12-07 (main at d8cf3ecf)"
+  },
+  {
+   "id": "PX1-HOLD-ASSERTIONS-2026-12-09",
+   "entry": "A533",
+   "date": "2026-12-09",
+   "claim": "An unrun PX1 draft passed raw acceptance to three hold assertions and inverted one stored result after printing it. The printed outcome and summary could disagree.",
+   "verbatim": [
+    "check(\"missing recorded source holds\", evaluate(changes={\"record_ref\": None}))",
+    "check(\"unrecorded signed blob holds\", evaluate(changes={\"records\": {}}))",
+    "check(\"unregistered issuer holds\", evaluate(changes={\"operator_pubkeys\": [stranger_pem]}))",
+    "passed[-2] = not passed[-2]"
+   ],
+   "patterns": [
+    "check\\(\"missing\\ recorded\\ source\\ holds\",\\ evaluate\\(changes=\\{\"record_ref\":\\ None\\}\\)\\)",
+    "check\\(\"unrecorded\\ signed\\ blob\\ holds\",\\ evaluate\\(changes=\\{\"records\":\\ \\{\\}\\}\\)\\)",
+    "check\\(\"unregistered\\ issuer\\ holds\",\\ evaluate\\(changes=\\{\"operator_pubkeys\":\\ \\[stranger_pem\\]\\}\\)\\)",
+    "passed\\[\\-2\\]\\ =\\ not\\ passed\\[\\-2\\]"
+   ],
+   "allow": [
+    "docs/RETRACTED.json"
+   ],
+   "records": [
+    "test_px1_exec_provenance.py"
+   ],
+   "refuted_by": "Inspection before any PX1 run: refusal returns False, so these hold assertions needed negation. Altering the result list after printing also concealed a failed check.",
+   "truth": "Each hold assertion directly checks refusal; the result list is never altered after the check records/prints it. The original complete draft is preserved on px1-hold-assertions-as-written-2026-12-09.",
+   "note_on_branch": "The branch is an archival snapshot of the unrun draft, not a validated implementation."
   }
  ]
 }

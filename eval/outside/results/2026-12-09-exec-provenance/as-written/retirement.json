@@ -1,0 +1,28 @@
+{
+ "by": "Codex (AI)",
+ "why": "Publish exact archival draft and retired probe/fault for review while keeping active test discovery unchanged. Originals remain retained.",
+ "branch": "px1-hold-assertions-as-written-2026-12-09",
+ "branch_commit": "aefbdc1c7cc53f5ed7ed2425948cd74255f490f0",
+ "records": [
+  {
+   "source": "px1-hold-assertions-as-written-2026-12-09:test_px1_exec_provenance.py",
+   "path": "test_px1_exec_provenance.py.as-written.source",
+   "sha256": "e66ba0457de8d444864540865b15d4d1143ce9c32e1e8e06722be25666ef3941"
+  },
+  {
+   "source": "px1-hold-assertions-as-written-2026-12-09:covenant_exec_provenance.py",
+   "path": "covenant_exec_provenance.py.as-written.source",
+   "sha256": "bfcf65dbe4c068239c65f53f7b81a7b44f7d26dd5106319cc7800d0f88f2de9b"
+  },
+  {
+   "source": ".trash/a533-provenance/covenant_exec_provenance.py.PX1-bypass.run1-2026-12-09",
+   "path": "covenant_exec_provenance.py.PX1-bypass.run1-2026-12-09",
+   "sha256": "8ee4a26a7518409b9f99677693a8f6459698999b1311a70ebd75a40cca5ca4dc"
+  },
+  {
+   "source": ".trash/a533-provenance/px1_assertion_probe.md.PX1-probe.run1-2026-12-09",
+   "path": "px1_assertion_probe.md.PX1-probe.run1-2026-12-09",
+   "sha256": "cb5102d254311bafc5dca1a70d405daa0c0b506b1b2c177a5b1f21cda40e06c1"
+  }
+ ]
+}

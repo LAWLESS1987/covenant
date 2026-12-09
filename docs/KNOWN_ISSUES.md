@@ -21542,3 +21542,11 @@ recorded ... BEFORE the attempt") was untrue while a failed save was swallowed a
 
 **Not adopted here.** The packet's partition-local improvement contract is a design with an unrun test plan; it
 stays on Codex's branch for his decision. Codex's branch itself is unchanged.
+
+### A533. [execution guard / identifier source] Signed provenance beside the existing shadow guard (2026-12-09)
+
+The already-open A393/A481 gap is a model-created matching grant with no independent issuer. A separate offline, tighten-only evaluator now verifies exact call records signed by an operator key or a resource-bound roster key. Old guard/callers and EG1/GP1 remain unchanged. The rule and population were pre-registered before replay; detailed protocol was committed at de127c33. No live enforcement or enrollment is added.
+
+Measured on the byte-hash-pinned private ledger prefix: 3173 object rows, 0 invalid/blank; 3173 existing reachable rows would hold because independent record metadata is not logged, including 2007 rows labelled ran. This is an availability cost, not an accusation or false-hold rate; actual authority is UNDETERMINED. The original 343-row A393 population is also UNDETERMINED, not replaced by a guessed prefix. Per-item redacted inputs/results, script and exact outputs are in eval/outside/results/2026-12-09-exec-provenance/.
+
+PX1 43/43; a planted missing-source bypass 36/43; original-source isolated replay green again. EG1 12/12 and GP1 49/49 unchanged. The unrun draft hold assertions were corrected with an as-written branch and tombstone PX1-HOLD-ASSERTIONS-2026-12-09, seen red/green through R1 (486/487 to 487/487). Public projection replay and a private-prefix fidelity check passed; a rehashed poisoned result failed replay. The three handoff consent phrases are exercised as structured-call fixtures; free-text memo paths and deployed grammar behavior are not changed. Full report: docs/EXEC_PROVENANCE_SHADOW_2026-12-09.md.

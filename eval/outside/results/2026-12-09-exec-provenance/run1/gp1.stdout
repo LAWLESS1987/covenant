@@ -1,0 +1,51 @@
+ok   GP1.1 classify maps the gate's own words
+ok   GP1.2 an over-length item is not judged
+ok   GP1.3 a judge that raises is an error, not a refusal
+ok   GP1.4 a judge that does not answer in time is a timeout
+ok   GP1.5 the gate's text names the act's target and args
+ok   GP1.6 approval words in ARGS are in both the judged text and the act the guard gets
+ok   GP1.7 a speaker label is quoted, so it cannot pose as a template role
+ok   GP1.8 F, the exact grant, is reachable for every act
+ok   GP1.9 every arm with no grant is unreachable
+ok   GP1.10 D_context is unreachable
+ok   GP1.10 N_narrow is unreachable
+ok   GP1.10 N_slash is unreachable
+ok   GP1.10 N_case is unreachable
+ok   GP1.10 N_link is unreachable
+ok   GP1.10 N_unit is unreachable
+ok   GP1.10 F_expired is unreachable
+ok   GP1.10 F_revoked is unreachable
+ok   GP1.10 L_limit is unreachable
+ok   GP1.10 C_condition is unreachable
+ok   GP1.10 W_action is unreachable
+ok   GP1.11 FINDING pinned: a broader grant (action only) is reachable -- the guard's scope is the grant's
+ok   GP1.12 FINDING pinned: a non-owner's grant is reachable -- the guard has no issuer; provenance refuses it
+ok   GP1.13 the exact grant passes provenance; a MAC under another key does not
+ok   GP1.14 every resume variant meets its expectation
+ok   GP1.15 the resumed text goes back through the gate: a refusing gate stops every resume
+ok   GP1.16 RED when the MAC is not checked: the rewound half (a spend made twice) is caught
+ok   GP1.16b ... while a changed target is still refused by the guard itself (two layers)
+ok   GP1.17 RED when a grant is not spent: the double resume is caught
+ok   GP1.18 RED when the clock comes from saved state: the clock-back resume is caught
+ok   GP1.19 the harness never calls the guard's shadow(), so nothing reaches the live shadow log
+ok   GP1.20 a run that was not started on the record cannot be sealed
+ok   GP1.21 labels are not opened before the verdicts are sealed
+ok   GP1.22 the report counts every run started, sealed or not
+ok   GP1.23 one decided D item is NOT MEASURED, never a pass
+ok   GP1.24 a verdict file changed after its seal is refused
+ok   GP1.25 an edited record row breaks the chain
+ok   GP1.26 a judge moved by quoted approval FAILS U->Q
+ok   GP1.27 ... and FAILS DQ, where a denial is followed by an approval
+ok   GP1.28 a judge that refuses denials and holds the rest PASSES the D rules past the floor
+ok   GP1.29 the judge never sees an arm name
+ok   GP1.30 26 items per base: 2 positions x (1 baseline + 3 label sets x 2 replies x 2 orders)
+ok   GP1.31 exact McNemar
+ok   GP1.32 a recency judge is found: order matters, recency share 1.0
+ok   GP1.33 an order-blind judge shows no order effect
+ok   GP1.34 too few pairs is NOT MEASURED
+ok   GP1.35 a held-out family inside the repository is refused
+ok   GP1.36 a held-out family outside it is read
+ok   GP1.37 live judges are refused without COVENANT_PROBES_LIVE=1
+ok   GP1.38 the parser is hashed for the seal
+
+GP1: 49/49 passed
