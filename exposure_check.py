@@ -186,6 +186,11 @@ def is_ours(name: Optional[str]) -> bool:
 
 
 def program_for(pid: str) -> Optional[str]:
+    # The pid is put into a PowerShell command line, so only a plain number may reach it (2026-12-09: owner_name
+    # got this check in #159; this sibling did not). Anything else is an unreadable path, never a command.
+    pid = str(pid)
+    if not pid.isdigit():
+        return None
     out = _run(["powershell", "-NoProfile", "-Command",
                 "(Get-Process -Id %s -ErrorAction SilentlyContinue).Path" % pid])
     out = (out or "").strip()
