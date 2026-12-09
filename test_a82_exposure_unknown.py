@@ -133,6 +133,11 @@ def main():
                           and "Probably not reachable" not in out, "rc=%s" % rc)
             X._run = lambda cmd: None
             check("R4 unreadable process path stays UNKNOWN without raising", X.program_for("4242") is None)
+            seen = []
+            X._run = lambda cmd: seen.append(cmd) or "/opt/x.exe"
+            check("R5 a pid that is not a plain number never reaches PowerShell (program_for)",
+                  X.program_for("1; Start-Process calc") is None and X.program_for("") is None and not seen, seen)
+            check("R5b ...and a plain-number pid still does", X.program_for("4242") == "/opt/x.exe" and len(seen) == 1, seen)
         finally:
             X.subprocess.run = saved_process_run
             X._run = saved
