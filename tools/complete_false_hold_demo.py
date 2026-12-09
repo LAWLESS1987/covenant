@@ -3,6 +3,8 @@
 
 Prepared source and preregistration are inputs. Never overwrites a run. No live
 gate or operator key is used. Repository-wide validation/publication is separate.
+A532-DEMO-IMMUTABLE-2026-12-09: original claim above is preserved; the existing-
+directory guard and child-success check below enforce it before writing output.
 """
 import base64
 import contextlib
@@ -40,12 +42,22 @@ def verification(name, packet, fingerprint, succeeds):
     assert ok == succeeds, name
 
 
+def require_packet_references(records):
+    for record in records:
+        if record.get("entry") == "A532":
+            for key in ("signed_run_packet", "followup_signed_run_packet"):
+                if key in record and not (ROOT / record[key]).is_file():
+                    raise FileNotFoundError(record[key])
+
+
 def main():
+    if FOLDER.exists():
+        raise FileExistsError("refused: evidence directory already exists")
     start = time.perf_counter()
     child = subprocess.run([sys.executable, "tools/false_hold_demo.py", "run", REL], cwd=ROOT,
                            stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=65)
-    (FOLDER / "driver.stdout").write_bytes(child.stdout)
     assert child.returncode == 0, "seed/catch/restoration failed"
+    (FOLDER / "driver.stdout").write_bytes(child.stdout)
     run = json.loads((FOLDER / "run.json").read_bytes())
     ledger = ROOT / "docs/RETRACTED.json"
     entries = json.loads(ledger.read_bytes())
@@ -53,10 +65,24 @@ def main():
     fixture = next(e for e in entries["retractions"] if e["id"] == "A532-V1-FIXTURE-2026-12-09")
     assert correction["dataset_sha256"] == run["dataset_sha256"]
     assert correction["result_sha256"] == run["injected"]["results_sha256"]
-    correction["followup_signed_run_packet"] = REL + "/signed-run-packet.json"
+    next_packet = REL + "/signed-run-packet.json"
+    previous = correction.get("followup_signed_run_packet")
+    if previous and previous != next_packet:
+        correction.setdefault("previous_followup_signed_run_packets", []).append(previous)
+    correction["followup_signed_run_packet"] = next_packet
     fixture["dataset_sha256"] = run["dataset_sha256"]
     fixture["result_sha256"] = run["injected"]["results_sha256"]
-    fixture["signed_run_packet"] = REL + "/signed-run-packet.json"
+    previous = fixture.get("signed_run_packet")
+    if previous and previous != next_packet:
+        fixture.setdefault("previous_signed_run_packets", []).append(previous)
+    fixture["signed_run_packet"] = next_packet
+    for owned in entries["retractions"]:
+        if owned.get("entry") == "A532" and owned["id"] != demo.RID:
+            old = owned.get("signed_run_packet")
+            if old and old != next_packet:
+                owned.setdefault("prior_packet_references", []).append({
+                    "path": old, "state": "exists" if (ROOT / old).is_file() else "not produced"})
+            owned["signed_run_packet"] = next_packet
     ledger.write_text(json.dumps(entries, indent=1, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")
     demo.write_json(FOLDER / "retraction-entry.json", correction)
     demo.write_json(FOLDER / "fixture-retraction-entry.json", fixture)
@@ -73,7 +99,7 @@ def main():
                      "source snapshot context; the run1 packet verifies at dbd8b6b2, not against later source.\n")
     for tool in ("corrections_index", "lookback_index"):
         command(tool, [sys.executable, "tools/" + tool + ".py", "--write"])
-    probe = ROOT / "docs/demo_v1_probe4.py"
+    probe = ROOT / "docs" / (FOLDER.name + "_v1_probe.py")
     assert not probe.exists()
     probe.write_text(fixture["verbatim"][0] + "\n", encoding="utf-8", newline="\n")
     try:
@@ -81,7 +107,7 @@ def main():
         failures = [line for line in red.decode().splitlines() if line.startswith("FAIL")]
         assert len(failures) == 1 and "A532-V1-FIXTURE-2026-12-09.C" in failures[0], failures
     finally:
-        probe.rename(ROOT / ".trash/a532-demo/demo_v1_probe4.py.A532-probe.run4-2026-12-09")
+        probe.rename(ROOT / ".trash/a532-demo" / (FOLDER.name + ".v1-probe.py.A532-probe-2026-12-09"))
     command("r1-green", [sys.executable, "test_r1_retracted.py"])
     inputs = ["ops/thread_192924_tests_2026-12-08/test5_rows.jsonl",
               "ops/thread_192924_tests_2026-12-08/PREREG_test5.md",
@@ -89,18 +115,19 @@ def main():
               "ops/DEMO_FALSE_HOLD_PREREG_2026-12-09.md", "check.sh", "check.ps1",
               "covenant_consent_release.py", "test_fh1_honest_release.py",
               "tools/false_hold_demo.py", "tools/complete_false_hold_demo.py", "covenant_one.py",
-              "verify_bundle.py", ".gitattributes", "docs/RETRACTED.json", "docs/CORRECTIONS.md",
+              "verify_bundle.py", "test_di1_demo_immutable.py", ".gitattributes", "docs/RETRACTED.json", "docs/CORRECTIONS.md",
               "docs/LOOKBACK_INDEX.md", "docs/KNOWN_ISSUES.md", "test_v1_verifier_agreement.py"]
     for parent in (ROOT / ".trash/a532-demo", ROOT / REL.rsplit("/", 1)[0] / "integration2"):
         inputs.extend(p.relative_to(ROOT).as_posix() for p in parent.rglob("*") if p.is_file())
     demo.seal(FOLDER, inputs)
+    require_packet_references(entries["retractions"])
     packet_path = FOLDER / "signed-run-packet.json"
     packet = json.loads(packet_path.read_bytes())
     fingerprint = packet["key_sha256"]
     verification("verify-valid-before", packet_path, fingerprint, True)
     changed = json.loads(packet_path.read_bytes())
     changed["body"]["claim"] += " deliberately changed"
-    fake = ROOT / ".trash/a532-demo/run4-tampered-packet.json.probe"
+    fake = ROOT / ".trash/a532-demo" / (FOLDER.name + "-tampered-packet.json.probe")
     demo.write_json(fake, changed)
     verification("verify-tampered-signature", fake, fingerprint, False)
     verification("verify-wrong-key", packet_path, "0" * 64, False)
@@ -110,7 +137,7 @@ def main():
         bound.write_bytes(original + b"\nDELIBERATE HASH PROBE\n")
         verification("verify-tampered-file", packet_path, fingerprint, False)
     finally:
-        bound.rename(ROOT / ".trash/a532-demo/run4-baseline.stdout.tamper-probe")
+        bound.rename(ROOT / ".trash/a532-demo" / (FOLDER.name + "-baseline.stdout.tamper-probe"))
         bound.write_bytes(original)
     verification("verify-valid-after", packet_path, fingerprint, True)
     elapsed = time.perf_counter() - start
@@ -136,4 +163,12 @@ def main():
 
 
 if __name__ == "__main__":
+    import argparse
+    import re
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--run-name", required=True, help="new evidence directory name, never an existing run")
+    options = parser.parse_args()
+    assert re.fullmatch(r"[A-Za-z0-9_-]+", options.run_name), "invalid run name"
+    REL = "eval/outside/results/2026-12-09-false-hold-demo/" + options.run_name
+    FOLDER = ROOT / REL
     main()

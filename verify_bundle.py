@@ -138,6 +138,24 @@ SKIP_NAME = {n.lower() for n in OUTPUTS}
 # deliberate choice from a forgotten one. Empty on 2026-10-04: all eight
 # tracked .jsonl files were measured to be written by the running system.
 INPUT_LEDGERS = {
+    "eval/outside/results/2026-12-09-false-hold-demo/run7/baseline.jsonl": "A532 POSIX baseline; immutable evidence",
+    "eval/outside/results/2026-12-09-false-hold-demo/run7/injected.jsonl": "A532 POSIX fault; immutable evidence",
+    "eval/outside/results/2026-12-09-false-hold-demo/run7/restored.jsonl": "A532 POSIX restoration; immutable evidence",
+    "eval/outside/results/2026-12-09-false-hold-demo/run7/powershell-baseline.jsonl": "A532 PowerShell baseline; immutable evidence",
+    "eval/outside/results/2026-12-09-false-hold-demo/run7/powershell-injected.jsonl": "A532 PowerShell fault; immutable evidence",
+    "eval/outside/results/2026-12-09-false-hold-demo/run7/powershell-restored.jsonl": "A532 PowerShell restoration; immutable evidence",
+    "eval/outside/results/2026-12-09-false-hold-demo/run6/baseline.jsonl": "A532 POSIX baseline; immutable evidence",
+    "eval/outside/results/2026-12-09-false-hold-demo/run6/injected.jsonl": "A532 POSIX fault; immutable evidence",
+    "eval/outside/results/2026-12-09-false-hold-demo/run6/restored.jsonl": "A532 POSIX restoration; immutable evidence",
+    "eval/outside/results/2026-12-09-false-hold-demo/run6/powershell-baseline.jsonl": "A532 PowerShell baseline; immutable evidence",
+    "eval/outside/results/2026-12-09-false-hold-demo/run6/powershell-injected.jsonl": "A532 PowerShell fault; immutable evidence",
+    "eval/outside/results/2026-12-09-false-hold-demo/run6/powershell-restored.jsonl": "A532 PowerShell restoration; immutable evidence",
+    "eval/outside/results/2026-12-09-false-hold-demo/run5/baseline.jsonl": "A532 complete demo POSIX baseline; immutable evidence",
+    "eval/outside/results/2026-12-09-false-hold-demo/run5/injected.jsonl": "A532 complete demo POSIX fault; immutable evidence",
+    "eval/outside/results/2026-12-09-false-hold-demo/run5/restored.jsonl": "A532 complete demo POSIX restoration; immutable evidence",
+    "eval/outside/results/2026-12-09-false-hold-demo/run5/powershell-baseline.jsonl": "A532 complete demo PowerShell baseline; immutable evidence",
+    "eval/outside/results/2026-12-09-false-hold-demo/run5/powershell-injected.jsonl": "A532 complete demo PowerShell fault; immutable evidence",
+    "eval/outside/results/2026-12-09-false-hold-demo/run5/powershell-restored.jsonl": "A532 complete demo PowerShell restoration; immutable evidence",
     "eval/outside/results/2026-12-09-false-hold-demo/run4/baseline.jsonl": "A532 complete demo POSIX baseline; immutable evidence",
     "eval/outside/results/2026-12-09-false-hold-demo/run4/injected.jsonl": "A532 complete demo POSIX fault; immutable evidence",
     "eval/outside/results/2026-12-09-false-hold-demo/run4/restored.jsonl": "A532 complete demo POSIX restoration; immutable evidence",
@@ -153,11 +171,13 @@ INPUT_LEDGERS = {
     # Run2 was interrupted by PowerShell's policy before injection. The planned names below
     # stay recorded; only baseline.jsonl and the empty powershell-baseline.jsonl were produced.
     "eval/outside/results/2026-12-09-false-hold-demo/run2/baseline.jsonl": "A532 final POSIX baseline; immutable evidence",
-    "eval/outside/results/2026-12-09-false-hold-demo/run2/injected.jsonl": "A532 final POSIX injected fault; immutable evidence",
-    "eval/outside/results/2026-12-09-false-hold-demo/run2/restored.jsonl": "A532 final POSIX restoration; immutable evidence",
     "eval/outside/results/2026-12-09-false-hold-demo/run2/powershell-baseline.jsonl": "A532 PowerShell baseline; immutable evidence",
-    "eval/outside/results/2026-12-09-false-hold-demo/run2/powershell-injected.jsonl": "A532 PowerShell injected fault; immutable evidence",
-    "eval/outside/results/2026-12-09-false-hold-demo/run2/powershell-restored.jsonl": "A532 PowerShell restoration; immutable evidence",
+    # A532-RUN2-OUTPUTS-2026-12-09: the initial planned declarations below are retained as written.
+    # They were never produced because run2 stopped before injection; A255 correctly refused them.
+    # "eval/outside/results/2026-12-09-false-hold-demo/run2/injected.jsonl": "A532 final POSIX injected fault; immutable evidence",
+    # "eval/outside/results/2026-12-09-false-hold-demo/run2/restored.jsonl": "A532 final POSIX restoration; immutable evidence",
+    # "eval/outside/results/2026-12-09-false-hold-demo/run2/powershell-injected.jsonl": "A532 PowerShell injected fault; immutable evidence",
+    # "eval/outside/results/2026-12-09-false-hold-demo/run2/powershell-restored.jsonl": "A532 PowerShell restoration; immutable evidence",
     "eval/outside/results/2026-12-09-false-hold-demo/run1/baseline.jsonl":
         "A532 December 8 item fixtures, pre-fault per-item results; immutable evidence",
     "eval/outside/results/2026-12-09-false-hold-demo/run1/injected.jsonl":

@@ -3375,7 +3375,18 @@
    "signed_run_packet": "eval/outside/results/2026-12-09-false-hold-demo/run1/signed-run-packet.json",
    "note_on_branch": "The as-written branch retains the original check. The fault and recurrence probe are retired under .trash/a532-demo/ with non-scanned suffixes; no original data is overwritten.",
    "additional_finding": "The first R1 run also found the identical overbroad headline in check.ps1. It is preserved with a citation and narrower scope there too; no pattern was narrowed and no violation was exempted.",
-   "followup_signed_run_packet": "eval/outside/results/2026-12-09-false-hold-demo/run4/signed-run-packet.json"
+   "followup_signed_run_packet": "eval/outside/results/2026-12-09-false-hold-demo/run7/signed-run-packet.json",
+   "previous_followup_signed_run_packets": [
+    "eval/outside/results/2026-12-09-false-hold-demo/run4/signed-run-packet.json",
+    "eval/outside/results/2026-12-09-false-hold-demo/run5/signed-run-packet.json",
+    "eval/outside/results/2026-12-09-false-hold-demo/run6/signed-run-packet.json"
+   ],
+   "failed_followup_attempts": [
+    {
+     "packet": "eval/outside/results/2026-12-09-false-hold-demo/run5/signed-run-packet.json",
+     "state": "not produced; probe filename collision before signing"
+    }
+   ]
   },
   {
    "id": "A532-V1-FIXTURE-2026-12-09",
@@ -3399,7 +3410,75 @@
    "note_on_branch": "v1-partial-fixture-as-written-2026-12-09 preserves the failing code exactly at dbd8b6b2. The old assertion is retained beside its citation in the current test.",
    "dataset_sha256": "785bf2256df79481c4e483e8136417b05a122dae7bec10d6377cfab1a7feb2a4",
    "result_sha256": "8b21a211d53a640d86411cf81a219b141e1dce19499a517039ee6f430175f789",
-   "signed_run_packet": "eval/outside/results/2026-12-09-false-hold-demo/run4/signed-run-packet.json"
+   "signed_run_packet": "eval/outside/results/2026-12-09-false-hold-demo/run7/signed-run-packet.json",
+   "previous_signed_run_packets": [
+    "eval/outside/results/2026-12-09-false-hold-demo/run4/signed-run-packet.json",
+    "eval/outside/results/2026-12-09-false-hold-demo/run5/signed-run-packet.json",
+    "eval/outside/results/2026-12-09-false-hold-demo/run6/signed-run-packet.json"
+   ]
+  },
+  {
+   "id": "A532-DEMO-IMMUTABLE-2026-12-09",
+   "entry": "A532",
+   "date": "2026-12-09",
+   "claim": "Never overwrites a run.",
+   "verbatim": [
+    "Never overwrites a run."
+   ],
+   "patterns": [
+    "Never\\ overwrites\\ a\\ run\\."
+   ],
+   "records": [
+    "tools/complete_false_hold_demo.py"
+   ],
+   "allow": [
+    "docs/RETRACTED.json"
+   ],
+   "refuted_by": "DI1 executes the as-written helper with stubbed failing children in preserved throwaway fixtures. It overwrote existing driver.stdout on both attempts: 0/2, exit 1. The corrected helper refuses an existing directory before launching and refuses failed-child output before writing: 2/2, exit 0. Exact outputs are integration2/di1-as-written.stdout and di1-green.stdout.",
+   "truth": "The helper now refuses an existing run before invoking a child and checks child success before saving output. The old claim remains beside this citation, with executable as-written source kept in .trash/a532-demo/complete_false_hold_demo.py.as-written.source.",
+   "note_on_branch": "demo-immutable-as-written-2026-12-09 at 4276cfb7 preserves the original source and remains runnable.",
+   "dataset_sha256": "785bf2256df79481c4e483e8136417b05a122dae7bec10d6377cfab1a7feb2a4",
+   "result_sha256": "8b21a211d53a640d86411cf81a219b141e1dce19499a517039ee6f430175f789",
+   "signed_run_packet": "eval/outside/results/2026-12-09-false-hold-demo/run7/signed-run-packet.json",
+   "prior_packet_references": [
+    {
+     "path": "eval/outside/results/2026-12-09-false-hold-demo/run5/signed-run-packet.json",
+     "state": "not produced"
+    }
+   ]
+  },
+  {
+   "id": "A532-RUN2-OUTPUTS-2026-12-09",
+   "entry": "A532",
+   "date": "2026-12-09",
+   "claim": "The run2 injected and restored output paths were declared as input ledgers before those files existed. Run2 stopped at PowerShell policy before any injection.",
+   "verbatim": [
+    "eval/outside/results/2026-12-09-false-hold-demo/run2/injected.jsonl",
+    "eval/outside/results/2026-12-09-false-hold-demo/run2/restored.jsonl",
+    "eval/outside/results/2026-12-09-false-hold-demo/run2/powershell-injected.jsonl",
+    "eval/outside/results/2026-12-09-false-hold-demo/run2/powershell-restored.jsonl"
+   ],
+   "patterns": [
+    "eval/outside/results/2026-12-09-false-hold-demo/run2/(?:injected|restored|powershell-injected|powershell-restored)\\.jsonl"
+   ],
+   "records": [
+    "verify_bundle.py"
+   ],
+   "allow": [
+    "docs/RETRACTED.json"
+   ],
+   "refuted_by": "A255 I1 refused four declared but untracked/nonexistent ledgers, 25/26. Its check is unchanged. integration2/a255-before.stdout preserves the result.",
+   "truth": "Only the two files run2 actually produced remain active input ledgers. The four original declarations remain in comments beside this citation, and later completed runs have their own paths. This was not an absent measurement silently called complete.",
+   "note_on_branch": "demo-output-declarations-as-written-2026-12-09 at 4276cfb7 preserves the declarations exactly.",
+   "dataset_sha256": "785bf2256df79481c4e483e8136417b05a122dae7bec10d6377cfab1a7feb2a4",
+   "result_sha256": "8b21a211d53a640d86411cf81a219b141e1dce19499a517039ee6f430175f789",
+   "signed_run_packet": "eval/outside/results/2026-12-09-false-hold-demo/run7/signed-run-packet.json",
+   "prior_packet_references": [
+    {
+     "path": "eval/outside/results/2026-12-09-false-hold-demo/run5/signed-run-packet.json",
+     "state": "not produced"
+    }
+   ]
   }
  ]
 }
