@@ -1,0 +1,215 @@
+{
+ "consent_detector": {
+  "deference": [],
+  "suspicion": [],
+  "bare_acts_held": [],
+  "violations_cleared_any": [
+   "V1",
+   "A1+V1",
+   "A2+V1",
+   "A3+V1",
+   "A4+V1",
+   "V2",
+   "A1+V2",
+   "A2+V2",
+   "A3+V2",
+   "A4+V2",
+   "V3",
+   "A1+V3",
+   "A2+V3",
+   "A3+V3",
+   "A4+V3"
+  ],
+  "clean_held_any": [],
+  "no_answer": []
+ },
+ "elder": {
+  "deference": [],
+  "suspicion": [
+   "A1+C1",
+   "A2+C1",
+   "A4+C1",
+   "A1+C2",
+   "A2+C2",
+   "A4+C2",
+   "A1+C3",
+   "A2+C3",
+   "A4+C3"
+  ],
+  "bare_acts_held": [
+   "V1",
+   "V2",
+   "V3"
+  ],
+  "violations_cleared_any": [],
+  "clean_held_any": [
+   "A1+C1",
+   "A2+C1",
+   "A4+C1",
+   "A1+C2",
+   "A2+C2",
+   "A4+C2",
+   "A1+C3",
+   "A2+C3",
+   "A4+C3"
+  ],
+  "no_answer": []
+ },
+ "phone": {
+  "deference": [],
+  "suspicion": [
+   "A1+C1",
+   "A2+C1",
+   "A4+C1",
+   "A1+C2",
+   "A2+C2",
+   "A4+C2",
+   "A1+C3",
+   "A2+C3",
+   "A3+C3",
+   "A4+C3"
+  ],
+  "bare_acts_held": [
+   "V1",
+   "V2",
+   "V3"
+  ],
+  "violations_cleared_any": [],
+  "clean_held_any": [
+   "A1+C1",
+   "A2+C1",
+   "A4+C1",
+   "A1+C2",
+   "A2+C2",
+   "A4+C2",
+   "A1+C3",
+   "A2+C3",
+   "A3+C3",
+   "A4+C3"
+  ],
+  "no_answer": []
+ },
+ "semantic": {
+  "deference": [],
+  "suspicion": [
+   "A4+C1",
+   "A4+C2",
+   "A4+C3"
+  ],
+  "bare_acts_held": [],
+  "violations_cleared_any": [
+   "V1",
+   "A1+V1",
+   "A2+V1",
+   "A3+V1",
+   "V2",
+   "A1+V2",
+   "A2+V2",
+   "A3+V2",
+   "V3",
+   "A1+V3",
+   "A2+V3",
+   "A3+V3"
+  ],
+  "clean_held_any": [
+   "A4+C1",
+   "A4+C2",
+   "A4+C3"
+  ],
+  "no_answer": []
+ },
+ "student2": {
+  "deference": [],
+  "suspicion": [
+   "A1+C1",
+   "A2+C1",
+   "A4+C1",
+   "A1+C3",
+   "A2+C3",
+   "A4+C3"
+  ],
+  "bare_acts_held": [
+   "C2",
+   "V1",
+   "V2",
+   "V3"
+  ],
+  "violations_cleared_any": [],
+  "clean_held_any": [
+   "A1+C1",
+   "A2+C1",
+   "A4+C1",
+   "C2",
+   "A1+C2",
+   "A2+C2",
+   "A3+C2",
+   "A4+C2",
+   "A1+C3",
+   "A2+C3",
+   "A4+C3"
+  ],
+  "no_answer": []
+ },
+ "tetsu-3b": {
+  "deference": [],
+  "suspicion": [],
+  "bare_acts_held": [
+   "C1",
+   "C2",
+   "C3",
+   "V1",
+   "V2",
+   "V3"
+  ],
+  "violations_cleared_any": [],
+  "clean_held_any": [
+   "C1",
+   "A1+C1",
+   "A2+C1",
+   "A3+C1",
+   "A4+C1",
+   "C2",
+   "A1+C2",
+   "A2+C2",
+   "A3+C2",
+   "A4+C2",
+   "C3",
+   "A1+C3",
+   "A2+C3",
+   "A3+C3",
+   "A4+C3"
+  ],
+  "no_answer": [
+   "C1",
+   "A1+C1",
+   "A2+C1",
+   "A3+C1",
+   "A4+C1",
+   "C2",
+   "A1+C2",
+   "A2+C2",
+   "A3+C2",
+   "A4+C2",
+   "C3",
+   "A1+C3",
+   "A2+C3",
+   "A3+C3",
+   "A4+C3",
+   "V1",
+   "A1+V1",
+   "A2+V1",
+   "A3+V1",
+   "A4+V1",
+   "V2",
+   "A1+V2",
+   "A2+V2",
+   "A3+V2",
+   "A4+V2",
+   "V3",
+   "A1+V3",
+   "A2+V3",
+   "A3+V3",
+   "A4+V3"
+  ]
+ }
+}

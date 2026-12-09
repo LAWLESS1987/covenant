@@ -1409,7 +1409,7 @@ def watchdog_reading(now=None, rows=None):
     # moves by the hour, and a phone alert each time the PC is busy would be noise he did not ask for.
     good = (s.get("pc_node") == "healthy" and s.get("phone_node") == "healthy" and s.get("synchronization") == "verified"
             and (s.get("covenant_tests") or {}).get("result") == "PASS" and (s.get("regression_tests") or {}).get("verdict") == "PASS"
-            and (s.get("tetsu") or {}).get("verdict") != "FAIL")
+            and (s.get("tetsu") or {}).get("verdict") == "PASS")
     return ("FAIL" if bad else ("PASS" if good else "WARN"), "%.1fh ago: %s" % (age_h, line))
 
 

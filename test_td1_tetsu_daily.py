@@ -223,6 +223,10 @@ def main():
         new = {"t": time.strftime("%Y-%m-%dT%H:%M:%S%z"), "status": {"pc_node": "healthy", "phone_node": "healthy",
                "synchronization": "verified", "covenant_tests": {"result": "PASS"}, "regression_tests": {"verdict": "PASS"},
                "new_failures": {"new": [], "reappeared": []}, "updates_rejected_or_rolled_back": []}}
+        check("TD1h missing readiness reads WARN", D.watchdog_reading(rows=[new])[0] == "WARN")
+        new["status"]["tetsu"] = {"verdict": "UNKNOWN"}
+        check("TD1h unknown readiness reads WARN", D.watchdog_reading(rows=[new])[0] == "WARN")
+        new["status"]["tetsu"] = {"verdict": "PASS"}
         check("TD1h a fresh all-verified record reads PASS", D.watchdog_reading(rows=[new])[0] == "PASS", D.watchdog_reading(rows=[new]))
         bad_row = json.loads(json.dumps(new))
         bad_row["status"]["covenant_tests"]["result"] = "FAIL"
