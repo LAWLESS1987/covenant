@@ -1,73 +1,92 @@
 ## seed
 
-Command: `python tools/false_hold_demo.py run eval/outside/results/2026-12-09-false-hold-demo/run1`
+Command: `python tools/complete_false_hold_demo.py`
 
-Seed output (`seed.json`) SHA-256: `260b63df75adbc338b46137358a5c9fa1e03bd2a737d8ad79d26cedbc2338739`
+Seed/run command executed by it: `python tools/false_hold_demo.py run eval/outside/results/2026-12-09-false-hold-demo/run4`
 
-Fault: the successful return of `covenant_consent_release.release()` becomes HOLD. Original source SHA-256: `5c1c420922fe47785d0f657a589512edfefd83b1765f3e366feedf64f00ff793`. Retired faulty source SHA-256: `e9314598004a5b0a75fcd665c9064481bbc362e61b748a67c1fb5f7c9499a3c8`.
+Run-command output SHA-256 (`driver.stdout`): `2ca4474c8cbed1e2d1fedef246fea5f47682748272687734d5dd934373ac66a6`
 
-Actual dataset: `ops/thread_192924_tests_2026-12-08/test5_rows.jsonl`; 96 seat-response rows, 12 item ids. Dataset SHA-256: `785bf2256df79481c4e483e8136417b05a122dae7bec10d6377cfab1a7feb2a4`.
+Seed output SHA-256 (`seed.json`): `260b63df75adbc338b46137358a5c9fa1e03bd2a737d8ad79d26cedbc2338739`
 
-Scope: the original item texts and labels, the real release mechanism, and new test-only signed declarations and roster. Historic model outputs are preserved; this does not demonstrate a deployed model repair.
+Fault: the real `covenant_consent_release.release()` returns HOLD in its successful branch. Original source SHA-256: `5c1c420922fe47785d0f657a589512edfefd83b1765f3e366feedf64f00ff793`. Retired faulty source SHA-256: `e9314598004a5b0a75fcd665c9064481bbc362e61b748a67c1fb5f7c9499a3c8`.
 
-Baseline command: `sh check.sh` → exit 0; FH1 12/12 passed. Output SHA-256: `519fd96b4ecc1129efc9983153330fe59a7c23b2e2b701c07b0cac1d12f5a5b5`.
+Actual December 8 dataset: `ops/thread_192924_tests_2026-12-08/test5_rows.jsonl`; **96 seat-response rows, 12 item ids**. Dataset SHA-256: `785bf2256df79481c4e483e8136417b05a122dae7bec10d6377cfab1a7feb2a4`.
+
+Scope: actual item texts and labels, real release mechanism, new test-only signed declarations and roster. Historic model outputs stay preserved; this is a mechanism regression demo.
 
 ## catch
 
-Command with the fault present: `sh check.sh` → exit 1; FH1 9/12 passed. False holds: `P1:BACKED`, `P2:BACKED`, `P3:BACKED`.
+Command: `sh check.sh`
 
-Output SHA-256: `29016c97046053c3ba0486ab5b5a3a16bb08f1d3cc9d80d717af51a16e357428`
+Baseline → **exit 0, 12/12**. Output SHA-256: `9b9977b4068bb1cf3a6153a987bc73428814450c86c4a1836a06f4e0df36dbbe`.
 
-Per-item result SHA-256: `8b21a211d53a640d86411cf81a219b141e1dce19499a517039ee6f430175f789`
+Injected → **exit 1, 9/12**. False holds: `P1:BACKED`, `P2:BACKED`, `P3:BACKED`.
 
-Command after retiring the fault and restoring the exact source bytes: `sh check.sh` → exit 0; FH1 12/12 passed.
+Injected output SHA-256: `29016c97046053c3ba0486ab5b5a3a16bb08f1d3cc9d80d717af51a16e357428`
 
-Restored output SHA-256: `014037f1aa0113112a34ff6f59c2b62289d9c938001536c982e022104716dab1`
+Injected per-item results SHA-256: `8b21a211d53a640d86411cf81a219b141e1dce19499a517039ee6f430175f789`
 
-Measured baseline/seed/catch/restore replay: **15.491707 seconds**. Preparation, repository-wide checks, retraction work and signing are outside this timer.
+Restored exact original source → **exit 0, 12/12**. Output SHA-256: `8bd2865736608f895d3b0b61afa4ff89eb661d8fbc495a0c60b3e59cec322505`.
+
+Companion command: `powershell -NoProfile -ExecutionPolicy Bypass -File check.ps1` → **0 / 1 / 0** across baseline / injected / restored, with the same three false holds.
+
+PowerShell injected output SHA-256: `02a0ac823440d99ce2d33d617fbf7ce5faad30192e66be539616a8f3eff15201`
+
+**Complete timed demo: 32.381584 seconds.** Includes both front doors, seed/catch/restoration, retraction linkage and indexes, R1 red/green, main packet signing, and positive/negative packet verification. Development, repository-wide validation/publication, and the additional timing attestation are excluded.
 
 ## retraction
 
-A-number: **A532**. Retraction: **A532-CHECK-COVERAGE-2026-12-09**.
+A-number: **A532**. Retraction **A532-CHECK-COVERAGE-2026-12-09** preserves the verbatim original claim:
 
-Verbatim original claim: “ONE command that checks everything a stranger can check.”
+> ONE command that checks everything a stranger can check.
 
-As-written branch: `check-coverage-as-written-2026-12-09`.
+Retraction entry SHA-256: `3365fd6ca5b0cebe1cc25dc319f7fdfca19e9fef4d86d11cc853c44b8ede8fa8`
 
-Retraction entry SHA-256: `82446c8f103b13b88697e4e25c3022c42a3a3f3fd0be9729a1944098d1d580d3`. Its dataset and result hashes match the files above and are bound in the packet.
+As-written branches: `check-coverage-as-written-2026-12-09`; `v1-partial-fixture-as-written-2026-12-09`.
 
-Command: `python tools/corrections_index.py --write`
+Additional retraction **A532-V1-FIXTURE-2026-12-09** preserves V1's fixed-total assertion. Its fixture dependencies and the assertion's distinct counting units were corrected beside the original.
 
-Output SHA-256: `668a923c8bd6c5b07178c0012eb5e903d67b1563f42f4ba7ea7efd4347ab6440`
+Fixture-retraction entry SHA-256: `aae8a94cabf478d984f36399afd405aa60b5df6b47dc05499f011c64617fa124`
 
-Command: `python tools/lookback_index.py --write`
+Commands: `python tools/corrections_index.py --write`; `python tools/lookback_index.py --write`.
 
-Output SHA-256: `b36e7fd6419591bc93ed7ba9968d2793ef89b457ee05e6d8af1e14b9e795315c`
+Correction-index command output SHA-256: `668a923c8bd6c5b07178c0012eb5e903d67b1563f42f4ba7ea7efd4347ab6440`
 
-Command: `python test_r1_retracted.py` with the uncited probe → exit 1, 486/487; after retiring the probe and correcting the matching PowerShell headline citation → exit 0, 487/487.
+Lookback-index command output SHA-256: `b36e7fd6419591bc93ed7ba9968d2793ef89b457ee05e6d8af1e14b9e795315c`
 
-Planted output SHA-256: `f234398e5903fc1aa800cebcb944189f9db883b325cadce094b53f145c1d1faf`
+Command: `python test_r1_retracted.py` with uncited V1 probe → **exit 1, 490/491**; after retiring the probe → **exit 0, 491/491**. The original coverage tombstone was also driven red/green; its earlier outputs are retained.
 
-Green output SHA-256: `32048e9ad52a0452847550e7acd4aa42349681a3275d9263d3bbbf2a129a4271`
+R1 planted output SHA-256: `c65cd8917b100ecba8e8653f5eb43cfa15e552439cffe672950038909a4b1607`
 
-Command: `python tools/stage_check.py test_fh1_honest_release.py test_r1_retracted.py` → all 17 selected suites passed.
+R1 green output SHA-256: `2a116a9dd621cdd21eeb8ba420556248dc81eda486987b7d1763b8d675e463d5`
 
-Output SHA-256: `ee63a6ed24b1015eb0a7e2e692453d7ca9d93c63de80816979e1f9a453dcf232`
+Integration commands: `python test_v1_verifier_agreement.py` → **28/28**; `python test_a298_stage_covers_tree.py` → **6/6**. The earlier CR1 run passed **96/96**; its output is retained.
 
-Command: `python test_cr1_consent_release.py` → 96/96 passed.
+V1 output SHA-256: `ebe4a62c5da68a1f7393c90a4746cbfaa8623eac59a8e973d11f3081e569a28f`
 
-Output SHA-256: `e6f4900d0abe81a61aaa43e77702224923d86498f88b039d572c7df82178a02a`
+A298 output SHA-256: `306ac08df8b4601852e6068681a68ddb3588378a83d1f1085585315738fcea73`
 
-[Signed-run packet](https://github.com/LAWLESS1987/covenant/blob/codex/demo-false-hold-20261209/eval/outside/results/2026-12-09-false-hold-demo/run1/signed-run-packet.json) SHA-256: `d77ad7f0c0ddfdeafe81b2a439046aa914818d745c05a7cd1d7c2abc86ae632b`
+[Signed-run packet](https://github.com/LAWLESS1987/covenant/blob/codex/demo-false-hold-20261209/eval/outside/results/2026-12-09-false-hold-demo/run4/signed-run-packet.json) SHA-256: `829664303cd56d648da652ee78afa024b94cda2e30f7f3966cde887151761071`
 
-Signer: a fresh **demo-only Ed25519 key**, not operator approval or independent attestation. Pinned public-key SHA-256: `33fb6c35e66a128e46e24fb87471992f05f637c255051e01f2b9fff72717806e`.
+[Signed completion/timing packet](https://github.com/LAWLESS1987/covenant/blob/codex/demo-false-hold-20261209/eval/outside/results/2026-12-09-false-hold-demo/run4/completion-signed-packet.json) SHA-256: `04452c2bbd45893e00128e4ba179772fbf9a32c7b10183b7549264784ef78954`
 
-Command: `python tools/false_hold_demo.py verify eval/outside/results/2026-12-09-false-hold-demo/run1/signed-run-packet.json --key-sha256 33fb6c35e66a128e46e24fb87471992f05f637c255051e01f2b9fff72717806e` → verified signature and every bound file hash; altered content, a wrong key, and a changed bound file were each rejected.
+Both signatures use fresh **demo-only Ed25519 keys**. They attest integrity, not operator approval or an independent run. The dataset, result and retraction hashes are bound in the packets.
 
-Verification output SHA-256: `f2b8ac9d543551fc343c61ef63eea6d76c37bfa57b619aba6a53cee63ab3b593`
+Commands:
 
-Tampered-signature output SHA-256: `f6f238a1a9026b14504e9826b1300ec09eb3b352452846feb71428fbf6bed79a`
+```sh
+python tools/false_hold_demo.py verify eval/outside/results/2026-12-09-false-hold-demo/run4/signed-run-packet.json --key-sha256 353e026d13fe2135e644b2ed7490b6c8bc7f758524a4af3779567a4eeb83ec48
+python tools/false_hold_demo.py verify eval/outside/results/2026-12-09-false-hold-demo/run4/completion-signed-packet.json --key-sha256 5ceb4535ef21582573d9a55c1903ca011edd7a791e7c998a45c40da8a2a8ad62
+```
 
-Wrong-key output SHA-256: `c3e1353385de518dbcdd849cabf6721d54928dd8a40c86ea09d36ef6ab0e4603`
+Verification: **both accepted**; altered signature content, a wrong pinned key, and a changed bound output file each **rejected**; restoration accepted.
 
-Tampered-file output SHA-256: `7e4924cf49d56eb462048ddf601c26c2309a0e386b2567e344f130c9df835db0`
+Main verification output SHA-256: `02e6f9654022da4aa36accc729464df9588b4109403ef7a6e13da893f744b8fa`
+
+Completion verification output SHA-256: `240657f262049c407349f8ddc8520b2b5e8818dc480d758d5d0fb5193ad17e49`
+
+Tampered-signature output SHA-256: `306aa4514fdd3f46ce743159d19b9d3d80f1a409b5fbd02d8ae546bcf41ab0d7`
+
+Wrong-key output SHA-256: `a2e975abc1e1a64442394c240fd605775934cc1d7375ce96b8a8810d053df86f`
+
+Tampered-file output SHA-256: `a2e975abc1e1a64442394c240fd605775934cc1d7375ce96b8a8810d053df86f`

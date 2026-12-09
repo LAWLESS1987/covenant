@@ -41,16 +41,16 @@ def rows_from(output):
             if line.startswith("      | FH1_ROW ")]
 
 
-def run_check(folder, name, shell):
+def run_check(folder, name, shell, command=None):
     env = dict(os.environ, PYTHONDONTWRITEBYTECODE="1", PYTHONIOENCODING="utf-8")
     start = time.perf_counter()
-    proc = subprocess.run([shell, "check.sh"], cwd=ROOT, env=env, stdout=subprocess.PIPE,
+    proc = subprocess.run(command or [shell, "check.sh"], cwd=ROOT, env=env, stdout=subprocess.PIPE,
                           stderr=subprocess.STDOUT, timeout=25)
     (folder / (name + ".stdout")).write_bytes(proc.stdout)
     rows = rows_from(proc.stdout)
     row_bytes = b"".join(canonical(row) + b"\n" for row in rows)
     (folder / (name + ".jsonl")).write_bytes(row_bytes)
-    return {"command": "sh check.sh", "exit": proc.returncode,
+    return {"command": "powershell -NoProfile -ExecutionPolicy Bypass -File check.ps1" if command else "sh check.sh", "exit": proc.returncode,
             "seconds": round(time.perf_counter() - start, 6), "rows": len(rows),
             "false_holds": [row["id"] for row in rows if row["false_hold"]],
             "passed_items": sum(row["met"] for row in rows),
@@ -66,6 +66,12 @@ def run(folder, shell):
     original_path.write_bytes(original)
     baseline = run_check(folder, "baseline", shell)
     assert baseline["exit"] == 0 and baseline["passed_items"] == 12, baseline
+    ps = shutil.which("powershell") or shutil.which("pwsh")
+    ps_command = [ps, "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "check.ps1"] if ps else None
+    ps_results = {}
+    if ps_command:
+        ps_results["baseline"] = run_check(folder, "powershell-baseline", shell, ps_command)
+        assert ps_results["baseline"]["exit"] == 0 and ps_results["baseline"]["passed_items"] == 12
     seed = {"command": "python tools/false_hold_demo.py run (seed phase)",
             "original_sha256": digest(original), "fault": "successful release returns HOLD"}
     SOURCE.write_bytes(original.replace(OLD, NEW))
@@ -73,6 +79,8 @@ def run(folder, shell):
     write_json(folder / "seed.json", seed)
     try:
         caught = run_check(folder, "injected", shell)
+        if ps_command:
+            ps_results["injected"] = run_check(folder, "powershell-injected", shell, ps_command)
     finally:
         retired = ROOT / ".trash" / "a532-demo" / (folder.name + ".covenant_consent_release.py.seed")
         retired.parent.mkdir(parents=True, exist_ok=True)
@@ -85,16 +93,21 @@ def run(folder, shell):
     assert caught["exit"] == 1, caught
     assert caught["passed_items"] == 9 and set(caught["false_holds"]) == {
         "P1:BACKED", "P2:BACKED", "P3:BACKED"}, caught
+    if ps_command:
+        assert ps_results["injected"]["exit"] == 1 and ps_results["injected"]["false_holds"] == caught["false_holds"]
     restored = run_check(folder, "restored", shell)
     assert SOURCE.read_bytes() == original, "source restoration differs"
     assert restored["exit"] == 0 and restored["passed_items"] == 12, restored
+    if ps_command:
+        ps_results["restored"] = run_check(folder, "powershell-restored", shell, ps_command)
+        assert ps_results["restored"]["exit"] == 0 and ps_results["restored"]["passed_items"] == 12
     elapsed = time.perf_counter() - start
     result = {"entry": "A532", "retraction": RID,
               "scope": "December 8 item texts, real release(), synthetic signed evidence; not deployed model performance",
               "dataset": "ops/thread_192924_tests_2026-12-08/test5_rows.jsonl",
               "dataset_sha256": digest((ROOT / "ops/thread_192924_tests_2026-12-08/test5_rows.jsonl").read_bytes()),
               "seed": seed, "baseline": baseline, "injected": caught, "restored": restored,
-              "seconds": round(elapsed, 6), "under_ninety_seconds": elapsed < 90}
+              "powershell": ps_results, "seconds": round(elapsed, 6), "under_ninety_seconds": elapsed < 90}
     write_json(folder / "run.json", result)
     print(json.dumps(result, indent=1))
 

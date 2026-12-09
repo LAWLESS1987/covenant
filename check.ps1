@@ -228,6 +228,34 @@ if ($py -and (Test-Path 'redundancy.py')) {
     $skip++
 }
 
+# ------------------------------------------- 6. honest-side release regression
+if ($py) {
+    if (-not (Test-Path 'test_fh1_honest_release.py')) {
+        "  [6] honest-side release regression FAIL -- missing test_fh1_honest_release.py"
+        $fail++
+    } else {
+        & $py -c 'import cryptography' 2>$null
+        if ($LASTEXITCODE -ne 0) {
+            "  [6] honest-side release regression SKIPPED -- missing cryptography"
+            $skip++
+        } else {
+            $honest = @(& $py test_fh1_honest_release.py 2>&1)
+            $honestRc = $LASTEXITCODE
+            foreach ($line in $honest) { "      | " + $line }
+            if ($honestRc -eq 0 -and ($honest -contains 'FH1: 12/12 passed')) {
+                "  [6] honest-side release regression PASS (12 item fixtures)"
+                $pass++
+            } else {
+                "  [6] honest-side release regression FAIL (exit $honestRc)"
+                $fail++
+            }
+        }
+    }
+} else {
+    "  [6] honest-side release regression SKIPPED -- no python found"
+    $skip++
+}
+
 # ------------------------------------------------------------------ verdict
 ""
 "  ------------------------------------------------------------------"
