@@ -42,8 +42,16 @@ def next_free(text):
     return highest(text) + 1
 
 
+GRANDFATHERED_COPIES = 2      # each grandfathered number heads exactly two entries; that pair is what was accepted
+
+
 def ungrandfathered_dups(text):
-    return duplicates(primaries(text)) - GRANDFATHERED
+    """Numbers that head more than one entry, beyond the accepted pairs. A528 (2026-12-05, Codex): this subtracted
+    the grandfathered NUMBERS, so a third, unrelated `### A222.` was allowed too (3 copies, nothing flagged). The
+    allowance is for the two entries already on the record, not for the number."""
+    nums = primaries(text)
+    over = {n for n in GRANDFATHERED if nums.count(n) > GRANDFATHERED_COPIES}
+    return (duplicates(nums) - GRANDFATHERED) | over
 
 
 REGISTRY = os.path.join(HERE, "docs", "ANUMBER_GAPS.json")

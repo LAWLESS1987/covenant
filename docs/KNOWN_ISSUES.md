@@ -21419,6 +21419,11 @@ opened as a file, so the check ended in a traceback, not an answer. Reproduced; 
 same. `..` is now refused as NOT A CANONICAL PATH, and a row naming a folder is reported CHANGED/MISSING. VB3 is
 12/14 on the code as it was and 14/14 with the fix. The copy in covenant-satc had the same hole and the same fix.
 
+*Dated note, 2026-12-05, third review.* Codex again: on Windows two rows naming one file in different capitals
+(`verify_bundle.py` and `VERIFY_BUNDLE.PY`) were two pins for it and both were accepted, exit 0. Reproduced on the
+laptop. Rows are now compared without regard to capitals; no two tracked paths here differ only by capitals
+(counted: 0). VB3 is 14/15 on the code as it was and 15/15 with the fix. Not carried to covenant-satc yet.
+
 **Held, not done.** Codex also noted the plain check exits 0 when a tracked file is missing from the manifest. That
 case is read by covenant_selfaudit's C4, which sorts the NOT IN MANIFEST lines into tracked and untracked. Making
 the verifier itself exit 1 changes what covenant_one, run_all_tests.sh, the pre-commit hook and the highway see,
@@ -21499,6 +21504,60 @@ code, 20/20 with the fix.
 
 ---
 
+### A528. [auto-update / a class, not one bug] Same id, different content: the gate said GO on a merge that left two entries under one A-number -- FIXED 2026-12-05 for KNOWN_ISSUES; the class named for every agent
+
+**His ask, 2026-12-05** (a pasted proposal, "check this and fix if needed"): pressure-test the claim that A526 is
+the first seen instance of a class -- conflicts of identity that a line merge cannot see -- and put three questions
+to the quorum.
+
+**Counted first, on main dc1b5452.** UNIT: tracked files holding three or more id-keyed records: 25 of 1479.
+- `docs/KNOWN_ISSUES.md`: 510 lettered headings; A222, A223 and A224 each head two entries, dated 2026-09-25/26,
+  and the file's own numbering note says a parallel session committed the second.
+- `docs/RETRACTED.json`: no id twice.
+- Four tracked `ops/seat_candidates_2026-11-29/answers.*.jsonl` files hold 53 ids twice each. Not opened: whether
+  that is by design (one item asked more than once) is UNDETERMINED.
+
+**So the claim is half right.** It IS a class. A526 was NOT its first instance: the same thing happened to
+A-numbers ten weeks earlier, and `test_an1_anumbers.py` (2026-10-22) was written for it. What A526 was first at is
+being caught at the adopt gate.
+
+**The hole, measured.** AN1 runs in the sweep and in CI. The adopt gate does not run the sweep on a candidate; it
+runs `covenant_one.py --check`. Seeded on the laptop (a local commit on the live head, never pushed): a second,
+different `### A526.` in the middle of the file. Git: no conflict. AN1 on that tree: 9/10, names 526. Main's gate
+pointed at it: **GO**, exit 0. Written beforehand that GO would mean the A526 hole exists for this record type too.
+
+**Fixed.** `tools/ledger_merge.py` `ledger_problems()` now also reads the merged `docs/KNOWN_ISSUES.md` with the code
+AN1 uses, so `regenerate()`, the gate's candidate and both updaters refuse a number that heads more than one entry.
+With it the same seed reads NO-GO: "A526 heads more than one entry". LM1 24/26 on main's code, 26/26 with the fix
+(LM1.21-25 for A-numbers; LM1.26 shows a file pinned twice with different hashes cannot outlive the manifest
+rebuild). My first version of the check returned early when no tombstone file was present and did not fire in its
+own test; found by running it.
+
+**Codex's objection to the fix, reproduced.** The grandfathering exempted the NUMBERS 222-224, so a third, unrelated
+`### A222.` passed (3 copies, nothing flagged) -- in AN1 as well as here. The allowance is now for the pair on the
+record: more than two copies is flagged. AN1 10/11 on main's code, 11/11 with the fix (AN1.3c).
+
+**The quorum's three questions** (asked once each, with the measurements above; Codex read the repository, Cipher
+and Cael were given the facts in words; verbatim in the mutual-benefit-collective record).
+1. Does R1.V3 already cover it? Codex NO, Cipher NO, Cael NO. R1.V3 is tombstones only and runs in the sweep; what
+   stops a duplicate tombstone at the gate is `ledger_problems`.
+2. Other record types unioned by id with no check after the merge? Codex: none found beyond KNOWN_ISSUES (it traced
+   `resolve`, `merge_retracted`, `merge_appended` and looked for merge drivers). Cipher: one id used in two
+   different record files. Not a collision here as far as read: tombstone ids and A-numbers are different kinds of
+   name, and nothing was found that treats them as one space. Not proven.
+3. Name the class in AGENTS.md? Codex YES, Cipher YES, Cael YES. Done, in this change.
+
+**A525 and A526, one principle?** Yes in what they protect (one identity, one record) and no in where it is
+enforced: the manifest is rebuilt after a merge, never unioned, so its check belongs in `verify_bundle` (A525); the
+two ledgers are unioned, so theirs belongs after the merge (A526, A528).
+
+**Not done.**
+- The three old doubled numbers stay as they are; resolving them is his call.
+- CLAUDE.md is not changed; whether the class belongs in the standing method is his.
+- The live line holds this fix only after it is merged and adopted. The updaters need no change: they already
+  read regenerate's result.
+- A collision between two entries with DIFFERENT numbers that are about the same thing is not an id collision and
+  is not seen by any of this.
 ### A531. [self-healing] Three repairs from Codex's healing review, tested and adopted: the guard's cooldown, the tower's status check, the improvement digest -- FIXED 2026-12-07
 
 **His words, 2026-12-07.** Shown Codex's branch `healing-review-2026-12-07` (a review packet: three defects with
