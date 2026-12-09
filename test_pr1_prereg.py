@@ -38,6 +38,17 @@ def refused(fn, word=""):
     return False
 
 
+# Run as a fresh CI runner does: no global or system git config, so no identity (2026-12-09: the Linux pre-push
+# failed "Author identity unknown"). The seal must still work; this suite's own plumbing passes an identity.
+_EMPTY = os.path.join(tempfile.mkdtemp(prefix="pr1cfg_"), "gitconfig")
+open(_EMPTY, "w").close()
+os.environ["GIT_CONFIG_GLOBAL"] = _EMPTY
+os.environ["GIT_CONFIG_NOSYSTEM"] = "1"
+for _k in ("GIT_AUTHOR_NAME", "GIT_AUTHOR_EMAIL", "GIT_COMMITTER_NAME", "GIT_COMMITTER_EMAIL"):
+    os.environ.pop(_k, None)
+TESTER = dict(os.environ, GIT_AUTHOR_NAME="pr1", GIT_AUTHOR_EMAIL="pr1@test.invalid",
+              GIT_COMMITTER_NAME="pr1", GIT_COMMITTER_EMAIL="pr1@test.invalid")
+
 T0 = dt.datetime(2026, 12, 9, 12, 0, 0, tzinfo=dt.timezone.utc)
 T1 = T0 + dt.timedelta(minutes=5)
 T2 = T0 + dt.timedelta(minutes=50)
@@ -91,6 +102,8 @@ try:
                              capture_output=True, text=True).stdout.split()[1:]
     cdate = subprocess.run(["git", "-C", repo, "log", "-1", "--format=%cI", s["seal_commit"]], capture_output=True, text=True).stdout.strip()
     check("PR1.5 ...holding one parentless commit, dated at the seal time", parents == [] and cdate.startswith("2026-12-09T12:00:00"), (parents, cdate))
+    who = subprocess.run(["git", "-C", repo, "log", "-1", "--format=%an <%ae>", s["seal_commit"]], capture_output=True, text=True).stdout.strip()
+    check("PR1.5b with no git identity configured, the seal is made under the plain fallback name", who == "covenant-prereg <prereg@covenant.invalid>", who)
     check("PR1.6 a second seal of the same id is refused (a sealed spec is never replaced)", refused(lambda: P.seal(spec, repo, T1), "already sealed"))
 
     st = P.start(repo, spec["id"], T1)
@@ -124,7 +137,7 @@ try:
     sb = subprocess.run(["git", "-C", repo, "hash-object", "-w", "--stdin"], input=sealblob, capture_output=True).stdout.decode().strip()
     tree = subprocess.run(["git", "-C", repo, "mktree"], input=("100644 blob %s\tseal.json\n100644 blob %s\tspec.json\n" % (sb, blob)).encode(),
                           capture_output=True).stdout.decode().strip()
-    newc = subprocess.run(["git", "-C", repo, "commit-tree", tree, "-m", "amended"], capture_output=True).stdout.decode().strip()
+    newc = subprocess.run(["git", "-C", repo, "commit-tree", tree, "-m", "amended"], capture_output=True, env=TESTER).stdout.decode().strip()
     subprocess.run(["git", "-C", repo, "update-ref", refs[0], newc], check=True)
     check("PR1.15 an amended seal is caught: the spec no longer hashes to the sealed value", refused(lambda: P.start(repo, spec["id"], T1), "no longer hashes"))
     check("PR1.16 ...and a result made before the amendment no longer verifies", P.verify(repo, r) != [], P.verify(repo, r))
@@ -133,7 +146,7 @@ try:
     # a commit stacked on the seal with the same files: the spec still hashes right, but the branch has history
     stree = subprocess.run(["git", "-C", repo, "rev-parse", s["seal_commit"] + "^{tree}"], capture_output=True).stdout.decode().strip()
     child = subprocess.run(["git", "-C", repo, "commit-tree", stree, "-p", s["seal_commit"], "-m", "later"],
-                           capture_output=True).stdout.decode().strip()
+                           capture_output=True, env=TESTER).stdout.decode().strip()
     subprocess.run(["git", "-C", repo, "update-ref", refs[0], child], check=True)
     check("PR1.20 a commit stacked on the seal is caught, even with the spec unchanged", refused(lambda: P.start(repo, spec["id"], T1), "history"))
     subprocess.run(["git", "-C", repo, "update-ref", refs[0], s["seal_commit"]], check=True)

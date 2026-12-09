@@ -129,6 +129,17 @@ def _git(repo, *args, data=None, env=None) -> str:
     return r.stdout.decode("utf-8", "replace").strip()
 
 
+FALLBACK_IDENT = {"GIT_AUTHOR_NAME": "covenant-prereg", "GIT_AUTHOR_EMAIL": "prereg@covenant.invalid",
+                  "GIT_COMMITTER_NAME": "covenant-prereg", "GIT_COMMITTER_EMAIL": "prereg@covenant.invalid"}
+
+
+def _ident_env(repo) -> dict:
+    """The repo's own git identity when one is configured; else a fixed, plainly-named one, so a seal can be made on
+    a fresh machine or CI runner (2026-12-09: Linux pre-push failed 'Author identity unknown')."""
+    r = subprocess.run(["git", "-C", repo, "config", "user.email"], capture_output=True)
+    return {} if r.returncode == 0 and r.stdout.strip() else dict(FALLBACK_IDENT)
+
+
 def _branches(repo, pid) -> list:
     out = _git(repo, "for-each-ref", "--format=%(refname)", "refs/heads/prereg/%s/" % pid)
     return [l for l in out.splitlines() if l.strip()]
@@ -153,7 +164,7 @@ def seal(spec, repo, now=None) -> dict:
                                       % (blob_seal, blob_spec)).encode())
     date = now.strftime("%Y-%m-%dT%H:%M:%S+0000")
     commit = _git(repo, "commit-tree", tree, "-m", "prereg: seal %s (%s)" % (pid, rec["prereg_sha256"]),
-                  env={"GIT_AUTHOR_DATE": date, "GIT_COMMITTER_DATE": date})
+                  env=dict(_ident_env(repo), GIT_AUTHOR_DATE=date, GIT_COMMITTER_DATE=date))
     _git(repo, "update-ref", "refs/heads/" + rec["branch"], commit, ZERO)   # ZERO: only if it does not exist
     rec["seal_commit"] = commit
     return rec

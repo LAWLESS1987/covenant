@@ -17,6 +17,7 @@ M = [
  ("missing metric counted met", "\"met\": \"UNDETERMINED\"", "\"met\": True"),
  ("no control arm allowed", "    elif not any(a[\"role\"] in (\"control\", \"placebo\") for a in arms):", "    elif False:"),
  ("unresolved folded allowed", "u.get(\"counted\") == \"separately\"", "True"),
+ ("no identity fallback", "    return {} if r.returncode == 0 and r.stdout.strip() else dict(FALLBACK_IDENT)", "    return {}"),
  ("packet without prereg anchored", "        raise PreregError(\"environment.json carries no expected_json_sha256", "        pass  # (\"environment.json carries no expected_json_sha256"),
 ]
 caught = 0
