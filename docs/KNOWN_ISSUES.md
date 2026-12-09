@@ -21542,3 +21542,11 @@ recorded ... BEFORE the attempt") was untrue while a failed save was swallowed a
 
 **Not adopted here.** The packet's partition-local improvement contract is a design with an unrun test plan; it
 stays on Codex's branch for his decision. Codex's branch itself is unchanged.
+
+### A534. [approval / retained authority] Source and custody audit, report only (2026-12-09)
+
+The static audit at main 596c7459722767351277c0f1d8d42e5487533d8d records whose authority releases each discovered approval family, whether agent/tool/forwarded channels can carry it, the credentials/capabilities retained in code, and what the lasting record actually establishes. Discovery counted 1524 tracked blob files, 847 scanned source files and 101 JSON files; 462 source and 21 JSON-policy files were literal search candidates, not counts of approval paths or defects. Full per-file Git-blob hashes/line hits and per-family findings are in eval/outside/results/2026-12-09-approval-audit/. The external installed merge helper was separately read and hash-pinned; its relevant numbered extracts are retained.
+
+Key use, address-based chat selection, caller-supplied go words and local flags/files establish different facts from authenticated human-input origin. Daily-plan ingress verifies signatures but the lasting decision row omits that request signature; Tetsu's live-order yes uses qualifying chat rows; --go records supplied words; proposal application stamps operator from code. The report distinguishes these from exact signed RUN binding, structured consent declarations and grid role tokens. Current private key custody, external permissions/hardware and a global freeze of agent-usable credentials remain UNDETERMINED. No live action or approval path was exercised, and no existing gate or policy was fixed.
+
+The unrun report's overbroad credential-use sentence was preserved on approval-audit-as-written-2026-12-09 and in A534-AUDIT-CREDENTIAL-SCOPE-2026-12-09. Informational repository API reads/publication use authentication; they are distinct from exercising the audited approval/action paths. Full report: docs/APPROVAL_PATH_AUDIT_2026-12-09.md. Task 1 is the separate shadow-only PR #185; its missing historical 343-row boundary is not resolved or silently substituted here.

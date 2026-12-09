@@ -3346,6 +3346,27 @@
     "docs/CORRECTIONS.md"
    ],
    "note_on_branch": "kept as written on healing-claims-as-written-2026-12-07 (main at d8cf3ecf)"
+  },
+  {
+   "id": "A534-AUDIT-CREDENTIAL-SCOPE-2026-12-09",
+   "entry": "A534",
+   "date": "2026-12-09",
+   "claim": "No credential was revoked, exported, exercised or enrolled.",
+   "verbatim": [
+    "No credential was revoked, exported, exercised or enrolled."
+   ],
+   "patterns": [
+    "No\\ credential\\ was\\ revoked,\\ exported,\\ exercised\\ or\\ enrolled\\."
+   ],
+   "allow": [
+    "docs/RETRACTED.json"
+   ],
+   "records": [
+    "docs/APPROVAL_PATH_AUDIT_2026-12-09.md"
+   ],
+   "refuted_by": "The unrun report described no credential as exercised, but informational GitHub API reads use connector authentication and publishing uses Git/GitHub credentials. The audited approval/action paths themselves were not exercised.",
+   "truth": "No audited approval/action path was exercised, and no credential was revoked, exported or enrolled. Read-only repository status/publication authentication is not a credential-free session.",
+   "note_on_branch": "Exact unrun report retained on approval-audit-as-written-2026-12-09 at a7388780b394ace590b2960df979734962e752d8"
   }
  ]
 }
