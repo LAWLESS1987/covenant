@@ -2417,9 +2417,11 @@
     "docs/KNOWN_ISSUES.md",
     "docs/CORRECTIONS.md",
     "ops/HF_PEER_REVIEW_v2_CONSENSUS_2026-10-30.md",
-    "ops/HF_PEER_REVIEW_CANDIDATES_2026-10-30.md"
+    "ops/HF_PEER_REVIEW_CANDIDATES_2026-10-30.md",
+    "private/hf_threads/183807.json"
    ],
-   "note_on_branch": "Published on Hugging Face, not in a tracked file: the post itself is the record as written, and the untracked ops drafts that carry it are allowed here unedited."
+   "note_on_branch": "Published on Hugging Face, not in a tracked file: the post itself is the record as written, and the untracked ops drafts that carry it are allowed here unedited.",
+   "snapshot_note_2026_12_09": "Exact verbatim archive of dated published HF posts, fetched by tools/hf_threads.py. Registered per ops/HF_REPLY_LEDGER.md; new live restatements remain prohibited. No pattern or check changed."
   },
   {
    "id": "CONSENT-NO-RELEASE-PATH-2026-10-31",
@@ -2443,9 +2445,11 @@
     "docs/CORRECTIONS.md",
     "ops/HF_JANGWOO_REPLY_DRAFT_2026-10-31.md",
     "ops/ESP_COMPARISON_2026-10-31.md",
-    "ops/CONSULT_CONSENT_CLAIM_2026-10-31.md"
+    "ops/CONSULT_CONSENT_CLAIM_2026-10-31.md",
+    "private/hf_threads/183807.json"
    ],
-   "note_on_branch": "Branch consent-no-release-as-written-2026-10-31 holds the code and docs as written (dcecc56). The KNOWN_ISSUES entry, the posted reply's drafts and the comparison are dated records of that day and are allowed here unedited; A394 restates beside them."
+   "note_on_branch": "Branch consent-no-release-as-written-2026-10-31 holds the code and docs as written (dcecc56). The KNOWN_ISSUES entry, the posted reply's drafts and the comparison are dated records of that day and are allowed here unedited; A394 restates beside them.",
+   "snapshot_note_2026_12_09": "Exact verbatim archive of dated published HF posts, fetched by tools/hf_threads.py. Registered per ops/HF_REPLY_LEDGER.md; new live restatements remain prohibited. No pattern or check changed."
   },
   {
    "id": "A394-ROSTER-FINISHED-MISREAD",

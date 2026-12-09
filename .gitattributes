@@ -52,3 +52,7 @@ eval/outside/results/2026-12-09-false-hold-demo/** -text
 .trash/a532-demo/** -text
 # 2026-09-12: the app's fixed debug-class signing key (mobile/app/signing)
 *.p12 binary
+
+# Preserve exact captured checker output and retired review evidence.
+ops/HF_FALSE_HOLD_REPLY_R1_CONTROLS_2026-12-09/** -text
+.trash/a532-hf-reply/** -text
