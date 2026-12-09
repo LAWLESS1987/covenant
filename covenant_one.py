@@ -410,8 +410,11 @@ SUITES = [
     # A510 (2026-12-01, the quorum's R5): a tower's node starts at boot and is
     # restarted after 3 missed /health checks, at most once per 10 minutes
     # (linux/tower_service.sh, tower F's hand-made units written down). Runs the
-    # shell suite and its seven mutants where bash and /proc exist.
+    # shell suite and its mutants (twelve since A531) where bash and /proc exist.
     ("test_a510_tower_service.py", 600, "IDENTITY"),
+    # A531 (2026-12-07): Codex's healing repairs, adopted -- the guard holds when its cooldown cannot be saved, and
+    # a weekly digest that never reached the contact line is no longer counted as sent.
+    ("test_a531_healing_repairs.py",      120, "IDENTITY"),
     # A515 (2026-12-01, quorum Z5's first pick): the fact of each gate refusal -- a coarse reason, the hour, a
     # sequence number, the path -- and nothing about the transaction; the gate's verdict never depends on it.
     ("test_a515_refusal_facts.py", 120, "JUDGE"),
@@ -721,6 +724,9 @@ SUITES = [
     ("test_tf1_tetsu_forum.py",           120,  "JUDGE"),
     ("test_sp1_security_probe.py",        120,  "JUDGE"),
     ("test_rc1_reconnect.py",             120,  "JUDGE"),
+    # 2026-12-06, registered in the change that created it: a summarize input over MAX_CHUNKS parts
+    # is refused before any part is sent (was: silently cut to the first 12 parts). No model is called.
+    ("test_rc1_route_chunk_cap.py",       60,   "JUDGE"),
     ("test_cc1_code_consensus.py",        180,  "JUDGE"),
     ("test_tm1_tetsu_money.py",           180,  "JUDGE"),
     ("test_tl1_tetsu_live.py",            120,  "JUDGE"),
