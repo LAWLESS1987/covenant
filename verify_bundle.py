@@ -138,6 +138,8 @@ SKIP_NAME = {n.lower() for n in OUTPUTS}
 # deliberate choice from a forgotten one. Empty on 2026-10-04: all eight
 # tracked .jsonl files were measured to be written by the running system.
 INPUT_LEDGERS = {
+    "eval/route_census/results/2026-12-09-rc1-fixture/archive-staging.jsonl":
+        "A298 before and after the RC1 archive staging declaration, with isolated copy controls",
     "eval/route_census/results/2026-12-09-rc1-fixture/observations.jsonl":
         "RC1 fixture replay and CI observations, published once for the A529 correction",
     # A409 (2026-11-04): the v1-vs-v2 improve-miner side-by-side, run once through Tetsu's door on 40 real replies

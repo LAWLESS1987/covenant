@@ -21600,6 +21600,12 @@ The repaired fixture holds a bound, non-listening socket until the suite's exist
 RC1.17 still requires a refusal or absence of a connection. The as-written fixture is preserved on
 `rc1-closed-port-as-written-2026-12-09` at `c3a951817`.
 
+Recording the retired probe in Git introduced the first tracked top-level `.trash/` folder. A298 caught the missing
+staging policy on the first fix push. The folder now has an explicit entry in `NOT_STAGED`. Its tracked evidence
+is hashed in place, and the local archive stays outside the runtime scratch copy. A298 passed 4/6 before that
+declaration and 6/6 afterward. A copy control carried an active document and left out an unrelated archived file,
+the example retirement receipt and a nested untracked neighbor. [Per-item records](../eval/route_census/results/2026-12-09-rc1-fixture/archive-staging.jsonl) and [suite output](../eval/route_census/results/2026-12-09-rc1-fixture/archive-staging.txt).
+
 ### A531. [self-healing] Three repairs from Codex's healing review, tested and adopted: the guard's cooldown, the tower's status check, the improvement digest -- FIXED 2026-12-07
 
 **His words, 2026-12-07.** Shown Codex's branch `healing-review-2026-12-07` (a review packet: three defects with
