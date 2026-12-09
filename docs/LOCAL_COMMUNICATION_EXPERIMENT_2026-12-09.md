@@ -158,6 +158,15 @@ either model would consume the protected live slot or break headroom, the pilot
 does not start. These few episodes establish mechanics/cost feasibility only;
 they cannot establish an efficacy or universal-language claim.
 
+Before Phase B, distill the learned codec into an explicit bounded protocol card
+using training/validation data only. A and B receive that frozen card and a few
+training examples within the same context cap; they generate/interpret symbols
+in context, with their base weights unchanged. If no faithful card fits, the LLM
+pilot does not start and compatibility stays UNDETERMINED. The translator's
+English rendering is an audit output, not extra uncounted model context. Any
+model-based substitution checks belong to the separately budgeted full evaluation;
+there are no hidden calls beyond the pilot's 32-call cap.
+
 A larger LLM evaluation is a separately preregistered decision after the pilot
 projects its actual cost. LLM adaptation requires verified source weights and
 licenses, a supported training environment, a finite new budget and separate
