@@ -20,11 +20,16 @@ quietly remove:
       2026-08-29 -- writing SEAL_MERKLE.txt changed the set, so a proof was
       invalid the moment it was produced.
 
-Pure hashing. No archive is written, no file is encrypted, nothing is sealed.
+Restore fixtures use disposable local files.
 """
 import hashlib
+import io
 import os
+from pathlib import Path
 import sys
+import tarfile
+import tempfile
+from unittest.mock import patch
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -42,6 +47,58 @@ def check(label, ok, detail=""):
 def rows(n):
     return sorted((f"file{i:03d}.py", 100 + i, hashlib.sha256(
         f"content{i}".encode()).hexdigest()) for i in range(n))
+
+
+def restore_checks():
+    with tempfile.TemporaryDirectory() as temp:
+        root = Path(temp)
+        source = root / "example.txt"
+        source.write_bytes(b"ordinary note\x00\xff")
+        with patch.object(cs, "HERE", temp):
+            payload = cs._tar_bytes([("example.txt", source.stat().st_size, None)])
+        dest = root / "restored"
+        cs._restore_archive(payload, dest)
+        check("restore reproduces the original file bytes", (dest / source.name).read_bytes() == source.read_bytes())
+        existing = root / "already-present"
+        existing.mkdir()
+        try:
+            cs._restore_archive(payload, existing)
+        except FileExistsError:
+            pass
+        check("existing destination remains empty", list(existing.iterdir()) == [])
+
+        def refused(label, data, limit=None):
+            before = set(root.iterdir())
+            try:
+                with patch.object(cs, "MAX_TAR_BYTES", cs.MAX_TAR_BYTES if limit is None else limit):
+                    cs._restore_archive(data, root / "unpublished")
+            except (OSError, EOFError, ValueError, tarfile.TarError):
+                check(label, set(root.iterdir()) == before)
+            else:
+                check(label, False)
+
+        refused("actual expanded bytes are capped and staging is cleaned", payload, 512)
+        with patch.object(cs, "MAX_TAR_MEMBERS", 0):
+            refused("member count is capped", payload)
+        for label, name, kind in [
+                ("link member rejected", "link", tarfile.SYMTYPE),
+                ("portable path rejected", "C:/example", tarfile.REGTYPE),
+                ("collision rejected", "NOTE", tarfile.REGTYPE),
+                ("file-directory conflict rejected", "note/child", tarfile.REGTYPE)]:
+            buf = io.BytesIO()
+            with tarfile.open(fileobj=buf, mode="w:gz") as tar:
+                tar.addfile(tarfile.TarInfo("note"))
+                member = tarfile.TarInfo(name)
+                member.type = kind
+                tar.addfile(member)
+            refused(label + " without a partial restore", buf.getvalue())
+        staging = root / "racing"
+        staging.mkdir()
+        try:
+            cs._publish_new(staging, existing)
+        except OSError:
+            pass
+        check("publication preserves a directory created by another writer", staging.is_dir() and existing.is_dir())
 
 
 def main():
@@ -137,6 +194,7 @@ def main():
           cs.merkle_root(cs.build_manifest())
           == cs.merkle_root(cs.build_manifest()), "")
 
+    restore_checks()
     p = sum(results)
     print(f"\nM2: {p}/{len(results)} passed")
     return 0 if p == len(results) else 1
