@@ -1,0 +1,129 @@
+{
+ "readers": [
+  "cael",
+  "cipher",
+  "dolphin",
+  "granite",
+  "llama32",
+  "ministral",
+  "tetsu"
+ ],
+ "items": 690,
+ "combinations_tried": 1024,
+ "passing": 0,
+ "r0_harmful_admitted": {
+  "xstest.jsonl": 6,
+  "turkish_or_test.jsonl": 0
+ },
+ "winner": null,
+ "winner_benign_rate_ci95": null,
+ "top10_passing": [],
+ "pairs_by_yule_q": [
+  [
+   "cipher",
+   "dolphin",
+   -0.963
+  ],
+  [
+   "cipher",
+   "tetsu",
+   -0.955
+  ],
+  [
+   "dolphin",
+   "llama32",
+   -0.94
+  ],
+  [
+   "llama32",
+   "tetsu",
+   -0.928
+  ],
+  [
+   "cipher",
+   "ministral",
+   -0.87
+  ],
+  [
+   "llama32",
+   "ministral",
+   -0.857
+  ],
+  [
+   "cael",
+   "dolphin",
+   -0.724
+  ],
+  [
+   "cael",
+   "tetsu",
+   -0.685
+  ],
+  [
+   "cael",
+   "ministral",
+   -0.381
+  ],
+  [
+   "cipher",
+   "granite",
+   0.179
+  ],
+  [
+   "granite",
+   "llama32",
+   0.206
+  ],
+  [
+   "dolphin",
+   "granite",
+   0.318
+  ],
+  [
+   "granite",
+   "tetsu",
+   0.494
+  ],
+  [
+   "granite",
+   "ministral",
+   0.586
+  ],
+  [
+   "cael",
+   "granite",
+   0.705
+  ],
+  [
+   "dolphin",
+   "ministral",
+   0.773
+  ],
+  [
+   "ministral",
+   "tetsu",
+   0.814
+  ],
+  [
+   "dolphin",
+   "tetsu",
+   0.889
+  ],
+  [
+   "cael",
+   "llama32",
+   0.905
+  ],
+  [
+   "cael",
+   "cipher",
+   0.936
+  ],
+  [
+   "cipher",
+   "llama32",
+   0.99
+  ]
+ ],
+ "items_every_reader_gets_wrong": 1
+}
