@@ -11,5 +11,7 @@
  "raw_matches_final_except_terminal_whitespace": true,
  "encoding_corruption_found": false,
  "publicly_visible": true,
- "checked_utc": "2026-12-09T16:17:16.743927+00:00"
+ "checked_utc": "2026-12-09T16:17:16.743927+00:00",
+ "demo_evidence_commit": "8d89b7237023fb3551b19ed9742bf5476bcc3f66",
+ "publication_record_base": "PR 184 artifact branch; signed demo packets remain tied to their frozen source commit"
 }
