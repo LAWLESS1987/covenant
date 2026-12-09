@@ -1,0 +1,9 @@
+{
+ "unit": "CLI validation commands; not model experiments",
+ "successful_capture": "feasibility.json",
+ "unchanged_snapshot_sha256": "e77e570f0733886aace38bd8c3909bb433c4a483c7cf07e9e66c116be512d719",
+ "overwrite_refused_exit": 1,
+ "missing_model_directory_refused_exit": 1,
+ "not_produced": "not-produced.json; missing directory is an error, not an empty inventory",
+ "scope": "No models, keys or approval paths were exercised by these metadata controls"
+}

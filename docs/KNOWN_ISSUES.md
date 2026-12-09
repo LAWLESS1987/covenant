@@ -21542,3 +21542,11 @@ recorded ... BEFORE the attempt") was untrue while a failed save was swallowed a
 
 **Not adopted here.** The packet's partition-local improvement contract is a design with an unrun test plan; it
 stays on Codex's branch for his decision. Codex's branch itself is unchanged.
+
+### A535. [communication / bounded study] Local protocol learning: design and feasibility before training (2026-12-09)
+
+A separate design defines a synthetic shared-utility task, partner checkpoints, English/JSON/fixed-code/learned-code/no-message arms, interpretation/substitution checks, per-participant benefit/cost criteria, finite budgets and preservation/regression requirements. The first learning phase is a small CPU codec experiment, not training the deployed LLMs or proving English-language performance. A four-episode LLM pilot would establish mechanics/cost only. No model inference or training experiment was run, no package or model was installed and no deployed model/gate/provider was changed.
+
+Read-only metadata in eval/outside/results/2026-12-09-communication-design/feasibility.json found two GGUF files, the runtime binary, CPU Torch 2.13.0+cpu with zero CUDA devices available in that interpreter, 15680 MiB total memory and 3741 MiB free at the captured instant. The model/adaptation packages listed in the snapshot were absent in that interpreter. These are scoped observations, not a claim about every environment or current reserved capacity. Weight-body hashes, provenance/licenses, inference latency, training peak memory/throughput and direct latent compatibility remain UNDETERMINED.
+
+Decision: isolated deterministic harness implementation is feasible; tiny CPU learning and a separate sequential LLM symbolic pilot are conditional. LLM weight training is not ready in the inspected environment, and the existing text wrapper does not establish a raw hidden-state/cache exchange path. Primary research includes early differentiable communication/translation and newer training-free LatentMAS; none of their reported gains is treated as our result or a universal protocol. Full proposed parameters are in experiment-spec.json, with the report at docs/LOCAL_COMMUNICATION_EXPERIMENT_2026-12-09.md. The original handoff remains the separate unmerged PRs #185 and #186.

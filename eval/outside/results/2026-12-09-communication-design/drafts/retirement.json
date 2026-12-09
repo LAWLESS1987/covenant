@@ -1,0 +1,4 @@
+{
+ "by": "Codex (AI)",
+ "why": "Retain the initial design before explicitly separating toy-codec tests from LLM English/efficacy tests; no experiment has run."
+}
