@@ -1,0 +1,8 @@
+as written:
+  Trickle reused the closed port: True
+  FAIL  RC1.17 a relay that is up in front of nothing is not a REPLY  -- LATE
+  RC1: 45/46 passed
+fixed checkout:
+  Trickle reused the closed port: False
+  ok    RC1.17 a relay that is up in front of nothing is not a REPLY
+  RC1: 46/46 passed

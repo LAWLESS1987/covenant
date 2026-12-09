@@ -3346,6 +3346,28 @@
     "docs/CORRECTIONS.md"
    ],
    "note_on_branch": "kept as written on healing-claims-as-written-2026-12-07 (main at d8cf3ecf)"
+  },
+  {
+   "id": "RC1-RELEASED-PORT-2026-12-09",
+   "date": "2026-12-09",
+   "by": "The A529 route census test fixture as written at c3a951817. Reviewed by Codex on 2026-12-09.",
+   "claim": "RC1 treated a released ephemeral port number as a reserved, non-listening destination for its later relay check.",
+   "verbatim": [
+    "    p_closed = closed_port()"
+   ],
+   "patterns": [
+    "\\bp_closed[ \\t]*=[ \\t]*closed_port\\(\\)"
+   ],
+   "refuted_by": "The scheduled Ubuntu 3.12 job 148681752634 at c3a951817 reported LATE for RC1.17 and passed 45/46 checks. The push job 148680762307 at the same commit passed 46/46. A controlled local reassignment to the fixture's trickle listener reproduced the named failure. See the A529 correction and tools/replay_rc1_port.py. The owner of that port on the failing GitHub runner is unknown.",
+   "truth": "The revised fixture keeps a socket bound without listening for the duration of the tests. It closes that socket at the existing teardown. The relay assertion still requires REFUSED or NO_ANSWER.",
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/KNOWN_ISSUES.md"
+   ],
+   "records": [
+    "docs/KNOWN_ISSUES.md"
+   ],
+   "note_on_branch": "rc1-closed-port-as-written-2026-12-09 at c3a951817 preserves the original fixture and assertion."
   }
  ]
 }

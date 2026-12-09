@@ -21576,6 +21576,30 @@ map; the other direction; whether two road names are really two roads. One try e
 - It is not a highway detector and triggers nothing. Whether a "single road" reading should become a sense, and
   what remedy if any, is a later decision.
 - A second road for tower G, H accepting inbound on our own mesh, and the firewalls are his.
+**RC1 fixture correction, 2026-12-09.** Tombstone `RC1-RELEASED-PORT-2026-12-09`.
+The original fixture obtained a port number using the following call:
+
+```python
+    p_closed = closed_port()
+```
+
+The helper released its socket immediately. Later fixture listeners could claim the number before RC1.17 checked
+the relay. A233 records a related test-port allocation race in W2.7. That repair changed a separate fixture.
+
+At commit `c3a951817`, the [scheduled Ubuntu 3.12 job](https://github.com/LAWLESS1987/covenant/actions/runs/48409741518/job/148681752634)
+reported `LATE` in RC1.17 and passed 45/46 checks. The [Ubuntu 3.12 push job](https://github.com/LAWLESS1987/covenant/actions/runs/48409469198/job/148680762307)
+at that commit passed 46/46. The scheduled run's log identifies the result but does not identify which listener owned the port.
+The local as-written suite passed 46/46 on its ordinary run. With the fixture's trickle listener deliberately
+assigned the released number, RC1.17 reported `LATE` and 45/46 checks passed. The reserved-port control passed 46/46.
+The replay and its conditions are recorded in [the RC1 fixture replay](../tools/replay_rc1_port.py).
+
+The [per-check observations](../eval/route_census/results/2026-12-09-rc1-fixture/observations.jsonl) preserve the ordinary run, the two initial allocation controls and both replay arms in suite order. They also include
+the two CI job summaries and the R1 probe results. The [replay stdout](../eval/route_census/results/2026-12-09-rc1-fixture/replay.txt) records whether the trickle listener obtained the requested port in each arm.
+
+The repaired fixture holds a bound, non-listening socket until the suite's existing teardown closes it.
+RC1.17 still requires a refusal or absence of a connection. The as-written fixture is preserved on
+`rc1-closed-port-as-written-2026-12-09` at `c3a951817`.
+
 ### A531. [self-healing] Three repairs from Codex's healing review, tested and adopted: the guard's cooldown, the tower's status check, the improvement digest -- FIXED 2026-12-07
 
 **His words, 2026-12-07.** Shown Codex's branch `healing-review-2026-12-07` (a review packet: three defects with
