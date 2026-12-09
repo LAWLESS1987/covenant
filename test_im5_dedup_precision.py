@@ -10,6 +10,7 @@ COMMENT via a case-insensitive SUBSTRING on the first keyword only (ops/consult_
 ways over a temp source tree; offline, no git, no network.
 """
 import os
+import re
 import sys
 import tempfile
 
@@ -71,9 +72,27 @@ def main():
           with_src({"bad.py": "def (:\n  this is not python\n"},
                    lambda d: CI._grep_repo(["joins"], root=d)) == "")
 
-    # the real regression: the candidate no longer matches on the comment word 'joins'
-    g = CI._grep_repo(["joins"])          # live tree: 'joins' now appears only in prose, not as an identifier
-    check("IM5.8 live: 'joins' alone no longer matches (it was a comment word, not code)", g == "", g)
+    # A real identifier can coexist with the original comment-only false positive.
+    g = with_src({"a.py": "# joins unrelated fragments\n",
+                  "b.py": "def count_joins():\n    return 0\n"},
+                 lambda d: CI._grep_repo(["joins"], root=d))
+    check("IM5.8 evidence identifies the code file and identifier when another file mentions the word",
+          "b.py" in g and "count_joins" in g and "a.py" not in g, g)
+
+    # IM5.8a -- the ORIGINAL false-kill, on the live tree (2026-12-04, tombstone IM5-8-LIVE-WHOLE-TREE-2026-12-04).
+    # Until #157, IM5.8 asserted that 'joins' matched NOTHING in the whole live tree. That was a statement about
+    # what the repo happened to contain, not about the matcher: #157 added a real identifier with 'joins' as a
+    # snake component (test_incomplete_and_invalid_joins), which the matcher is specified to match, and the check
+    # went red. IM5.8 was then replaced by the synthetic check above. This keeps the live regression, pinned to
+    # the site of the original false-kill instead of the whole tree: the prose word in build_semantic_model.py
+    # (ops/consult_dedup_precision_external_2026-10-28.md). The first half guards against a vacuous green: if
+    # the prose moves or the file goes, this goes red and asks for a new site, instead of passing on nothing.
+    site = "build_semantic_model.py"
+    with open(os.path.join(HERE, site), encoding="utf-8") as fh:
+        prose = [ln for ln in fh if re.search(r"\bjoins\b", ln)]
+    live = CI._grep_repo(["joins"])
+    check("IM5.8a live: the original false-kill site still holds 'joins' in prose, and the matcher does not cite it",
+          bool(prose) and ("@ %s " % site) not in live, "prose lines %d; matches: %s" % (len(prose), live))
 
     # ---- concept-COVERAGE downgrade (ChatGPT, 2026-10-28): a single lone match on a multi-concept candidate
     # is too weak to be a 'have' -> backlog (needs a human), evidence attached. Both ways, with injected grep. ----

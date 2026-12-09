@@ -111,10 +111,10 @@ which never go in this repository.
    restarts it after three misses, at most once every 10 minutes.
    `linux/tower_service.sh` now writes the same thing:
    ```sh
-   linux/tower_service.sh install   # writes tower-node.service, tower-health.service/.timer; enables nothing
-   linux/tower_service.sh enable    # node at boot + the 1-minute check
+   bash linux/tower_service.sh install   # writes tower-node.service, tower-health.service/.timer; enables nothing
+   bash linux/tower_service.sh enable    # node at boot + the 1-minute check
    loginctl enable-linger "$USER"   # or the node does not start after a reboot (it warns until this is on)
-   linux/tower_service.sh status
+   bash linux/tower_service.sh status
    ```
    - It refuses to install where `covenant_tower.sh` refuses (no letter, or
      A to D).

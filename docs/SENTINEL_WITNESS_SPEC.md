@@ -125,7 +125,8 @@ does not depend on parsing prose.**
 **E3.** A body that is not a JSON object, is empty, or exceeds 8192 bytes MUST
 be refused before any seal. `[VERIFIED by S7, S8]`
 **E4.** A malformed order MUST be refused before any seal — a bad `side`, a
-non-finite or non-positive `amountUsd`. `[VERIFIED by S5, S6]`
+missing `amountUsd`, a value of another JSON type, or a number outside the
+positive finite range supported by the service. `[VERIFIED by S5, S6 and test_sentinel_amount.py]`
 
 ### 4.2 Response
 

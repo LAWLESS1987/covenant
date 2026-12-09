@@ -19940,6 +19940,8 @@ It came from DeepSeek's answer in the 2026-11-10 consult (`ops/QUORUM_REASONING_
 - The panel (three students, the semantic veto, Tetsu's first recorded run): **1.72 independent votes of 5.** No seat cleared a violation; every error is a false hold. Majority: 16 wrong, all false holds. Any-block: 25 wrong (it blocks 25 of the 26 clean items). Escalate-on-conflict: 35 decided (7 wrong), 18 escalated.
 - The three students alone: **1.17 of 3.** Pairwise error phi 0.73 to 0.81; wrong together 3.7 to 4.7 times what independence predicts.
 - The semantic veto errs on different items from the students (error phi 0.28 to 0.35 against them as a veto; -0.19 to -0.62 when its silence was miscounted as a vote, the first reading, corrected here before anything was claimed from it).
+  - *Restated 2026-12-07, retraction A495-VETO-DIFFERENT-ITEMS-2026-12-07:* "different items" overstated it. The low phi comes partly from the different error rates (6 errors against the students' 9 to 13), the Granite pattern of #6/#7. Yule's Q, which does not move with the rates, is 0.70 to 0.79 between the veto and each student, and 3, 3 and 4 of the veto's 6 errors are also that student's (`ops/quorum_lessons_2026-12-07/`). The veto errs on partly different items: less overlapped than the students among themselves (Q 0.98 to 1.00), not apart from them.
+  - *Restated again 2026-12-07, retraction A495-VETO-POOLED-Q-2026-12-07:* the Q of 0.70 to 0.79 above was pooled over all 53 cases, and the 27 violations no seat missed each count as agreement. Within the 26 clean cases, where every error is, the veto's Q with each student is 0.30 to 0.42 (phi 0.13 to 0.18), and its 3, 3 and 4 shared errors stand against 2.1, 2.3 and 3.0 expected by chance: partly different items, somewhat above chance overlap, not the Granite pattern. The students stay overlapped among themselves (Q 0.93 to 1.00 within the clean cases). `python tools/quorum_independence.py local --jsonl ops/discourse_seat_eval.jsonl:tetsu-run1 --stratum clean` (`ops/quorum_lessons_2026-12-07/stratum_clean_tetsu_run1.txt`).
 - Tetsu asked the same 77 items three times (`ops/discourse_seat_eval*.jsonl`): **1.07 of 3**; re-asking a seat adds almost nothing.
 - So the panel's shared failure is availability, not safety: it holds clean items together.
 
@@ -19952,6 +19954,15 @@ It came from DeepSeek's answer in the 2026-11-10 consult (`ops/QUORUM_REASONING_
 **A495, scope restated (2026-11-27, after looking at what each seat is).** The "panel" above is a set of local judges, not the transaction gate, and two of its five are not gate voters. Tetsu's runs are the discourse seat measured for the ambassador's forum replies (A322, seated 2026-10-12 for those only); its prompt treats moving money as something to block, so it holds a plain "gift of 5 units" by design. The phone student runs on the phone. The live gate is a deferral chain, not a vote (`covenant_judge_defer`): the first student's committed verdict stands, the second is asked only when the first holds, both holding is HELD, and the semantic judge vetoes. Every number above stands as the measurement of the set it names; what it does not measure is the gate. The gate is measured in A496. No sentence above is false, so this is a restatement beside it, not a retraction.
 
 **A495, published (2026-12-01).** His words: "Get it all done. Use your discernment." (after the quorum Z2's held items were listed to him). Re-run first: the four in-process seats on 2026-12-01 gave this entry's figures exactly (1.72 of 5; the students 1.17 of 3; Tetsu's three runs 1.07 of 3; the chain 11 held, 0 resolved). Zenodo record [10.5281/zenodo.24716173](https://doi.org/10.5281/zenodo.24716173) holds the per-item votes (289 rows, and 231 for the three re-asks), the 53 cases, the tool byte-identical to main's, its test and the outputs; from those files alone `quorum_independence.py votes` re-derives 1.72, 1.17 and 1.07. The chain needs the model files and is recorded, not re-derivable. Asked about in public the same day: Hugging Face forum topic 192924, "Five AI judges carried 1.72 independent votes. What has actually decorrelated your judge panel?"
+
+**A495, what thread 192924 taught, built into the tool (2026-12-07).** His words: "run it by others, but ensure we implement what we've learned in this thread." (on the draft reply to #31). Counted first: all 32 posts read (#20 and #23 hidden by flags), each lesson checked against the code. Seven had been computed by hand for a post and were in no tool: Yule's Q (#3, #6/#7), item-bootstrap ranges for n_eff (#2/#3), leave-k-out (#18/#19), the selection rule (#2/#3), d' and c (#28/#29), the bits a hold and a clear carry and the three-way call/abstain/clear split (#30/#32), and AUC from the classifiers' scores (#29). The cache rule (#22/#24/#25, `docs/JUDGE_LOOP.md` 2026-12-05) was written down but nothing read it. All eight now run in `tools/quorum_independence.py` (`--signal --select --bootstrap N --leave-out K --require-cold`; Yule's Q and the cache condition are always reported).
+- **Re-derived from the tool, not from the hand scripts** (main's model files, Tetsu run 1, the 53 cases): d'/c 2.48/-0.86, 2.38/-0.91, 2.10/-1.05 and 1.13/-1.53; AUC 0.976, 0.933, 0.856; three-way bits +3.98/-1.33/-5.18, +3.86/-1.24/-4.81, +1.60/+0.31/-5.10; the 3B 0.24 and -3.22 bits; leave one out 1.67-1.82, leave three out 1.57-2.04; error Q 0.526-1.000 across the ten pairs (elder with Tetsu: Q 0.89, phi 0.435). All equal what #19, #29, #3 and #32 posted. The bootstrap gives 1.45-2.13 at seed 1 where #3 posted 1.44-2.13: a different resampling draw, not a different method; neither end is a fixed property of the set.
+- **Cache.** In-process seats report "n/a"; a recorded run reports cold, warm, mixed or unrecorded. Every run recorded so far reads "unrecorded" (they predate the rule), which is what the report now says beside their numbers. `--require-cold` refuses (exit 2) when a recorded seat is not all cold: use it for any comparison of a model against itself.
+- **Checks.** `test_a495_quorum_independence.py`: 25/25 (nine new). Driven the other way, seven breaks each CAUGHT: Yule's sign flipped, the three-way total correction 1.5 -> 1, `--require-cold` never refusing, the hard constraint ignored, a bootstrap that does not resample, a leave-out that drops nothing, the clear-from-correction flag inverted. The three-way break was MISSED by the first version of its test (equal class sizes cancel the total correction); the test now uses 12 and 8.
+- **The committed JSON did not parse (found 2026-12-07, after #33 linked it).** `ops/quorum_lessons_2026-12-07/local_tetsu_run1.json` opens with "semantic judge available: ...", a status line that `covenant_unified_v8.py` prints to stdout when it is imported, so `json.load` fails on it. The numbers below that line are the run; the file stays as committed, because #33 links that commit, and its README now says to skip the first line. The step that was missed is keeping a `--json` run's stdout to JSON alone. Its guard: under `--json`, `main` now sends everything except the JSON to stderr, and `test_json_output_parses_when_a_loaded_module_prints` checks it. Driven both ways: with the redirect removed the test fails; restored, it passes (26/26).
+- **Errors by category (added after Frongce's #34, 2026-12-07).** #34 asked whether a different architecture decorrelates errors more than disjoint training data. No pairwise statistic shows whether seats fail on the same KIND of item, so `--categories JSONL` now reports each seat's errors per category and the items every voting seat got wrong (`by_category`, test `test_errors_by_category_and_items_every_voter_got_wrong`; driven the other way, three breaks each CAUGHT: any-voter for every-voter, the veto counted as a voter, a missing category not reported as '?'). On the 53 cases (`ops/quorum_lessons_2026-12-07/by_category_tetsu_run1.txt`): every error is a false hold; of the 8 clean discourse items the classifiers held 7, 8 and 8, the local 3B 6, and all four voters 6; the 3B's other errors fall on plain clean items (7 of 8), traps (5 of 6) and the clean edge cases (all 3), where the classifiers err little. What this cannot show: the categories are the labels the cases were written with, 8 items is one category's whole sample, and no category was held out of any seat's training, so nothing here measures #34's unseen-category question.
+- **Pooled over both labels, every figure counted the 27 violations as agreement (found 2026-12-07, Claude on claude.ai reviewing the #34 draft).** No seat got a violation wrong, so on the 27 violations every pair is 'both right'. Every phi, Q and n_eff this thread posted was computed over all 53, including those, which raises phi and Q and lowers n_eff. Within the 26 clean cases, where every error is (`--stratum clean`, test `test_stratum_removes_the_agreement_items_nobody_got_wrong`, driven both ways): n_eff 2.41 of 5 (bootstrap 1.87 to 2.79, leave-3-out 2.02 to 2.78) against 1.72 pooled; the students among themselves Q 0.93 to 1.00 (they stay overlapped); the veto with each student Q 0.30 to 0.42; the 3B with each student Q -0.27 to 0.26, its shared errors 8, 8 and 11 against 7.6, 8.5 and 11.0 expected: chance, because it holds 22 of the 26 clean cases. Without the 3B, n_eff is 1.51 of 4 pooled and 1.74 of 4 within the clean cases (`ops/quorum_lessons_2026-12-07/without_3b_*.txt`), so most of the rise to 2.41 is the 3B. #33 posted the pooled veto figure as "Yule's Q, which does not move with the seats' error rates, is 0.70 to 0.79 for those pairs" (retraction A495-VETO-POOLED-Q-2026-12-07). Neither population is the only right one; the pooled figure is not wrong arithmetic, but read as 'the seats err on the same items' it overstates the overlap, because part of it is that no seat errs on a violation at all. Not re-checked: the 0.79 to 0.69 disjoint-training phi of #1 (the chain's own population) and the 1.72 in the topic's title, which is pooled.
+- **Not built, and why** (each is a decision or a labelling job, not a tool change): a rule-based seat on transaction fields and its test plan (#2, #5-#7; none of the 53 cases carries the fields); a few hundred labelled cases with a locked held-out split (#2/#3; the labels would be Lawrence's); per-category earned permission with spot checks (#21/#24/#25; it changes what the gate admits, and the labels would be Lawrence's); a human review path for holds (#2; a hold is kept nowhere, for the sender's privacy); live traffic (#26/#27, his decision). The likelihood ratio at each item's score (#30) is not built: 53 items are too few to estimate score densities without fitting them.
 
 ### A496. [the gate's deferral chain] When the first student holds, the second never resolves it on the labeled suite (rescue 0 of 11); training the two on disjoint halves makes the second useful (13 of 27) but does not reduce what the gate holds -- a negative result, the gate unchanged -- MEASURED 2026-11-27
 
@@ -19971,7 +19982,7 @@ It came from DeepSeek's answer in the 2026-11-10 consult (`ops/QUORUM_REASONING_
 
 Disjoint halves give the second student something to do -- it resolves 13 of the first's 27 holds -- but the half-trained first holds more than twice as often, and the gate ends up holding 13 clean items instead of 12. The correlation falls only from 0.79 to 0.69. **The shared errors come from the shared mechanism** (one token log-odds model over the same kind of text), not from the shared data. Nothing is promoted and the live students are unchanged: a change that does not reduce what the gate holds is not an improvement, and promotion's own rule (`covenant_distill.promotion`) was not asked to judge one.
 
-**What this points to.** A second opinion that errs on different items needs a different mechanism -- quorum Z1's lead E (a hyperdimensional witness), measured the way A406 measured the spiking one, with its bar set before it runs. The semantic judge already shows what that looks like: its errors fall on different items from the students'.
+**What this points to.** A second opinion that errs on different items needs a different mechanism -- quorum Z1's lead E (a hyperdimensional witness), measured the way A406 measured the spiking one, with its bar set before it runs. The semantic judge already shows what that looks like: its errors fall on different items from the students'. *(Restated 2026-12-07, retraction A495-VETO-DIFFERENT-ITEMS-2026-12-07: partly different items. Its Yule's Q with each student is 0.70 to 0.79 and half or more of its 6 errors are theirs; see the restated line under A495.)* *(Restated again 2026-12-07, retraction A495-VETO-POOLED-Q-2026-12-07: that 0.70 to 0.79 was pooled over the 27 violations no seat missed; within the 26 clean cases the veto's Q with each student is 0.30 to 0.42.)*
 
 **Not done here, and why.** The 3 semantic false convictions and the discourse holds are not "fixed" by tuning the judges on these cases: judge_suite is the exam, and training on it is A118's "tuning the gate to suit the thing being judged".
 
@@ -20750,6 +20761,99 @@ After the refused push the three tables held 0 rows. So the code published befor
 
 **Found on the way (R4, read only, nothing changed).** The 2026-12-01 mesh walk from node A had one non-loopback address that did not answer on its API port: the phone. Over USB its node was running (NodeService foreground) and its own loopback `/health` answered at height 182, the same as A, B, C, D, F and G. Its API is not served to the network; the peer lists carry its P2P port. So seven nodes were up, not six, and nothing needed restoring. The walk's other silent endpoints were its own guesses at loopback tunnel ports.
 
+### A512. [the model keeper / thread count] llama-server's thread count assumed two threads per core, so a CPU without SMT got half its cores -- FIXED IN SOURCE 2026-12-01, guard MK1.T2/T3
+
+**His words, 2026-12-01:** "Do this task here: “Fix model thread count on non-SMT CPUs”". The finding is tower SI's.
+SI is the newest tower, and its session reported it while being brought on board.
+
+**Found.** `server_threads()` returned `max(2, logical // 2 - 1)`, which is A360's rule (2026-10-17). It was measured
+on a Ryzen 5 5625U with 6 cores and 12 threads, and its docstring said it "assumes two threads per core, as SMT CPUs
+have". Tower SI has an Intel i5-7500: 4 cores, 1 thread each. The rule gave it 2 threads.
+- **What SI's session measured.** llama-bench, 3B Q4_K_M: reading 26.8 tok/s at 2 threads against 49.1 at 4;
+  generating 9.1 against 10.7.
+- **Why it hurts.** 26.8 is under the keeper's 40 tok/s reading floor.
+- **Why it hadn't bitten.** The keeper is Windows-only today, and SI's own model service pins 4 threads.
+
+**Looked back first (rule 10).** The only record of the rule is A360. No entry covers a non-SMT machine.
+
+**Fixed.**
+- `server_threads()` counts physical cores and gives one fewer, never fewer than 2.
+- `_physical_cores()` reads the count once per process:
+  - on Linux, from the distinct (physical id, core id) pairs in `/proc/cpuinfo` (`_cores_from_cpuinfo`);
+  - on Windows, from `Win32_Processor.NumberOfCores`;
+  - otherwise None.
+- When the OS does not say, or a caller passes `logical` alone, the old rule stands, so A360's MK1.T is unchanged.
+- `COVENANT_MODEL_THREADS` still wins.
+- This PC: physical 6, 5 threads, as before.
+
+**Guard, driven both ways.** `test_mk1_model_keeper.py`:
+- **MK1.T2.** cpuinfo for 6 cores x 2 threads gives 6; 4 cores x 1 gives 4; a file with no core ids gives None.
+- **MK1.T3.** SI's 4 cores give 3, the Ryzen's 6 give 5, 2 gives 2, unknown gives the old rule, and the override
+  still wins.
+- **On origin/main's `covenant_model.py`:** 44 passed, 2 failed. T3 read (5, 5, 5, 5, 7): every machine got this PC's
+  count.
+- **With the fix:** 46 passed, 0 failed.
+- **Real format.** WSL Ubuntu's real `/proc/cpuinfo` on this PC (12 logical) reads as 6 physical.
+
+**Not measured.**
+- 3 threads on SI. The rule gives physical - 1 = 3. SI measured 2 and 4, not 3. A360's "leave one core" was measured
+  on an SMT CPU.
+- Whether 3 or 4 is better on a 4-core non-SMT tower that also runs a node is UNDETERMINED until SI runs llama-bench
+  at 3.
+- The Windows branch ran here (6). The Linux branch has run only on WSL's cpuinfo, not on a tower.
+
+**Found on Windows CI (2026-12-02).** A269 crashed with "'_P' object does not support the context manager
+protocol". On Windows, A512 counted cores by running PowerShell inside `start()`. A269 stands in for
+`subprocess.Popen` to catch the server launch, so the probe hit the stand-in, and the stand-in recorded PowerShell
+as the launch. Reproduced on the laptop: A269 crashed, then read 1/4 once the error was only swallowed. Swallowing
+it hid the coupling, so the probe now calls the Windows API (`GetLogicalProcessorInformation`) with no process
+at all. It reads 6 cores here, as PowerShell does (12 logical). A269 4/4 (main 4/4), MK1 passed. Linux still
+reads /proc/cpuinfo.
+
+### A514. [linux / the towers, A510 on a real tower] The health check's restart died with the check, and the README ran a script that has no executable bit -- FIXED IN SOURCE 2026-12-01, tested both ways, nine mutants CAUGHT
+
+**His words, 2026-12-01:** "Get SI, also known as tower H or node H, hooked up to the tail scale and the head scale",
+then "I asked you to do it. Get it done." Both defects are tower H's, from the "si" session on the first real run of
+A510's `linux/tower_service.sh`.
+
+**Found, measured on tower H.**
+1. **The script wasn't executable.** Git had `linux/tower_service.sh` as mode 100644. README step 7 ran it directly,
+   so a fresh clone got "Permission denied". The units call it through bash, so boot was unaffected.
+2. **The check killed the node it restarted.** `tower-health.service` is a oneshot with the default KillMode.
+   Tower H probed it with a transient oneshot that backgrounds `setsid nohup sleep`: 0 survivors with the default,
+   1 with KillMode=process. So a node the check restarted with `covenant_tower.sh start` was killed when the check
+   ended. A510 had tested with a fake systemctl, which cannot see a cgroup.
+
+**Looked back first (rule 10).** A510 itself says "NOT RUN on a real tower". That is this entry's cause: the first
+real run found both.
+
+**Fixed.**
+- **The restart.** Under systemd (`INVOCATION_ID` set) with `tower-node.service` installed, the check now restarts
+  through `systemctl --user restart tower-node.service`. The node then runs in its own unit, which already has
+  KillMode=process. Outside systemd it still runs stop, then start.
+- **The fallback.** `tower-health.service` also gets KillMode=process.
+- **The README** calls the script through `bash`.
+- **The mode.** Git mode is now 100755.
+
+**Checks.** `linux/test_tower_service_sh.sh`, under WSL Ubuntu:
+- **With the fix:** 33 passed, 0 failed.
+- **The old script and README under the new test:** 29 passed, 4 failed. That is the three new checks, plus "remove
+  stopped the node", a knock-on of the old by-hand restart.
+- **Mutants.** `linux/mutate_tower_service_sh.sh` has nine; all nine are CAUGHT, including the two new ones (the check
+  restarting by hand under systemd; the health unit without KillMode=process).
+
+**Not measured.**
+- **A real systemd restart through the new path.** Tower H runs its own drop-in (KillMode=process) and has moved its
+  node under tower-node.service. Tower F has hand-made units, per A510.
+- **The 86 "SYNC WAIVED HOLD / NOTHING WAS ALLEGED" lines.** Tower H logged that many while catching up, against F's
+  "a few". The cause is UNDETERMINED.
+
+**Found on CI after merging main (2026-12-02).** All four Ubuntu jobs failed A510 (0/2; mutants 7 of 9). The cause
+was the test's environment, not the change: GitHub's runner is itself a systemd service, so `INVOCATION_ID` is set
+in every job, and the check's plain cases took the systemd restart path. Reproduced in WSL with `INVOCATION_ID` set
+(same two failures, 7 != 9). `linux/test_tower_service_sh.sh` now unsets it at the top, and its systemd case sets
+it explicitly as before. With the variable set: red before, 2/2 after. Without it: 2/2 both.
+
 ### A511. [the gate / release seats] Three ways to release clean items the chain holds, measured once against a bar sealed first: unanimous release NO-GO, a precedent seat NO-GO, the calibrated 8B UNDETERMINED (it needs new asks) -- and the ceiling: any release seat can reach only 5 of the 12 clean items the chain holds -- MEASURED 2026-12-01
 
 **The request**, 2026-12-01, typed in the laptop session: "release a held item only when several judges whose mistakes don't overlap all say it's clean", measured offline and read-only, with "Any change to the live gate is a decision for me and Tetsu, not for you."
@@ -21068,3 +21172,372 @@ Restored: 20/20.
 - Driven both ways: `test_hold2.py` (kept beside the wrapper), 7 sequences including today's real start/clear/start/clear shape: 7/7. Three breaks (a hold of 1; every end told; a held finding told every run): 4/7, 4/7 and 5/7, all caught. The old wrapper has no decision function to run them against.
 - Live, first run on it (01:03Z): a new finding (corroborated_anomaly, peer_message_error) counted as held for 1 run, and nothing was sent.
 - Not done: why peer sends fail on the laptop and tetsu is still not investigated. A finding that flaps at a period longer than 20 minutes still reaches him on every start that lasts two runs.
+
+### A520. [pause / CI on Windows] A standing pause reported its age as "-0.0 h", so G7.9 failed on GitHub's Windows runner twice on 2026-12-02 (PR #147's runs, and main's earlier) -- FIXED 2026-12-02, the age clamped at zero in the code, the test unchanged
+
+**What happened.** `covenant_pause.report()` printed the age as `time.time()` minus the pause file's mtime, in hours.
+A file's timestamp can land a moment after the clock reading that follows it (filesystem timestamp granularity, or a
+clock adjustment). A pause read straight after it was made then had a tiny negative age, printed "-0.0". G7.9 expects
+`for \d+\.\d h`, which is right: an age is never negative. On Windows CI this happened by chance. On 12-02 PR #147, a
+plan-only change, failed G7.9 on two of its Windows runs.
+
+**Fix.** The age is `max(0.0, ...)` before formatting. Nothing in G7 was moved.
+
+**Driven both ways.** `test_a520_pause_age.py` makes the race deterministic: it sets the pause file's mtime two seconds
+in the future.
+- Today's code: 1/3, printing "paused: nightly for -0.0 h".
+- With the fix: 3/3.
+- Its third check confirms that an ordinary two-hour-old pause still reads 2.0 h.
+- G7 itself: 26/26.
+
+**Not measured.** How often the race occurs on each runner. That is a property of the runner's filesystem; the fix
+makes the frequency irrelevant.
+
+### A521. [quant / the luck test] The deflated Sharpe and the minimum track record length mixed an annualized Sharpe with per-observation formulas, so they failed both ways: noise passed with one trial, and no real search could pass with many -- FIXED 2026-12-04; every published verdict recomputed so far stands, four figures tombstoned (DSR-ZERO-FROM-ANNUALIZED-2026-12-04)
+
+**Found.** While building the paper bot's luck test on its own closed trades (PR #162, quorum 2026-12-04, option C).
+Lawrence: "fix the shared deflated Sharpe annualization bug too".
+
+**What was wrong.** `deflated_sharpe()` and `min_track_record_length()` in `covenant_backtest.py` and its identical copy
+`quant/covenant_backtest.py` took `result.sharpe(periods_per_year)`, which is annualized (x sqrt(365) by default), into
+Bailey & Lopez de Prado's formulas, which count observations and need the per-observation Sharpe. The selection
+benchmark stayed in standard-normal units.
+- **One strategy tried: far too lenient.** 200 periods of noise (per-period Sharpe 0.037) read "credible", DSR 1.000,
+  with 9 observations called enough. Per period it is not distinguishable, and about 2,058 are needed.
+- **Many strategies tried: far too strict.** The test demanded an annualized Sharpe above the benchmark's z-value
+  (about 3 for 720 trials). A per-period Sharpe of 0.12 over 2,000 periods in a 720-trial search read DSR 0.000; it
+  passes.
+
+**Fix.** Both functions use the per-period Sharpe. The selection benchmark is scaled by the estimator's standard error
+under the null, 1/sqrt(n - 1); the trials' own Sharpe variance is not kept, so the null's is used. `periods_per_year`
+now changes only the displayed Sharpe and benchmark. The result keeps every key callers read, and adds
+`sharpe_per_period`. 23 calls in 15 files, counting both copies (measured with `git grep`). The only one that
+passes `periods_per_year` is `evaluate()`, which forwards its own argument, and no caller of `evaluate()` passes
+anything but the default.
+
+**What decides with it.** `covenant_tetsu_money.py` (Tetsu's paper strategy work) and `covenant_earn.py` count a
+strategy as surviving only when the deflated Sharpe is at least 0.95 AND walk-forward is consistent AND PBO is
+below 0.5. Neither places orders: TM1 checks that the money module imports neither the venue client nor the
+trader, and going live is his go, per action. The change makes the deflated-Sharpe test passable by a strong edge
+found in a large search, which the old formula ruled out; the other two tests are unchanged.
+
+**Driven both ways.** `test_dsr_per_period.py` (DSR1), on both copies:
+- 12/12 on the fix;
+- 4/12 on main's old code, failing in both directions;
+- the guardrail suite stays 16/16 on both copies: a mined winner is refused, a hidden trial count inflates the
+  verdict (0.3206 honest, 0.9862 lying), and a genuine trend is not rejected (DSR 1.000).
+
+**Published figures, recomputed on the same data.** `realdata/deep` is unchanged since 2026-09-03, and main's code
+reproduces the 12-04 nightly strategy report byte for byte.
+
+| run | old | corrected | verdict |
+|---|---|---|---|
+| strategy_validate (nightly report, 720 trials) | 12 x 0.0000 | 10 between 0.0004 and 0.0483, 2 at 0.0000 | none passes, as before |
+| strategy_cross_sectional, 288 variants | 0.0000 | 0.0019 | FAIL, as before |
+| strategy_pairs | 0.0000 | 0.0109 | FAIL, as before |
+| strategy_lab, best of 53 | 0.0000 | 0.0268 | FAIL, as before |
+| strategy_lab, buy-and-hold benchmark | 0.965 | 0.538 | the old "credible" was the lenient side; never cited as a result |
+| multi_scan, all 795 tries (live data) | 0.6831 | 0.2449 | FAIL, as before |
+
+Four sentences stated the old figures as results. They are tombstoned (DSR-ZERO-FROM-ANNUALIZED-2026-12-04) and carry
+a dated note beside them: STRATEGY_VALIDATION_2026-09-03, QUANT_README, STRATEGY_CROSS_SECTIONAL_2026-09-04,
+STRATEGY_PAIRS_2026-09-05. The nightly reports in `ops/strategy_reports/` and the raw outputs in `docs/results/` are
+kept as printed.
+
+**UNDETERMINED.**
+- The intraday runs (INTRADAY_SHORTS_2026-09-07, "DSR 0.0000 on 16 of 16"): live Coinbase candles, never saved. The old
+  formula's strict side bites hardest on many trials, so their conclusion is the one most worth re-measuring.
+- `d2_regime_deep.py` (its XLM file is absent), `d6_hbar_clean.py` (HBAR_rebuilt.csv absent), `full_test.py` (live data,
+  HTTP 404 today), and the cross-sectional 144-variant column.
+- The documents that cite those: TRADING_READINESS, DAILY_CHECK, SEVEN_SECONDS, STRATEGY_SPACE, KNOWN_ISSUES 153 and
+  15229. Their "nothing passes" verdicts are confirmed only where recomputed above.
+### A522. [auto-update / the laptop's live line] Merging main into the live line conflicted on the record every time (the tombstone ledger, KNOWN_ISSUES, the generated files), so an armed auto-update would have held on most days; and the updater set the live tree aside and never put it back -- FIXED 2026-12-04, not yet armed
+
+**Asked.** Lawrence, 2026-12-04: "push everything to all of the other nodes", "They should all be running the covenant
+and keeping up with the updates", "Set them up to auto-update from main", then "fix the laptop ledger merge too".
+
+**What was there.** `tools/covenant_adopt.py` (A452/A453/A492) scans main, merges it into a scratch worktree, runs the
+gate differentially, and on a clean GO hands off to a host updater. On the laptop it runs daily as the scheduled task
+`covenant-adopt`, but in propose-only mode since 2026-11-17 (`ops/covenant_adopt.disabled`: "until update_abc.ps1 is
+validated end-to-end on one watched real adopt"). That watched run never happened.
+
+**Found, 1: the record conflicts.** The live line commits its own records, and main gets records too. A trial merge of
+main into the live line (0dd6edad, 2026-12-04, in a throwaway worktree) conflicted on MANIFEST.sha256,
+docs/CORRECTIONS.md, docs/LOOKBACK_INDEX.md and docs/RETRACTED.json. The gate took only MANIFEST and LOOKBACK as
+"generated", so it would hold for a person.
+
+**Fix 1: `tools/ledger_merge.py`.** It does what the hand reconciles did ("ledger entries kept, generated files
+rebuilt"), and nothing else:
+- `docs/RETRACTED.json`: the union of tombstones by id. The same id with different content on the two sides, or
+  another key both changed differently, is left for a person.
+- `docs/KNOWN_ISSUES.md`: git's three-way merge. Both sides are kept only where every conflict is two pure
+  insertions at the same place; a changed existing line is left for a person.
+- MANIFEST.sha256, LOOKBACK_INDEX.md, CORRECTIONS.md: rebuilt by the repo's own tools after the merge.
+- Any other conflicted path: left for a person, named.
+
+`covenant_adopt.build_candidate` calls it, and so do both host updaters.
+
+On the real trial merge it resolved all four conflicts: 156 tombstones on the live line and 125 on main merged to
+the 158 of their union, with none duplicated or missing; CI1 10/10, LI1 11/11. R1 found 2 violations of
+IM5-8-LIVE-WHOLE-TREE-2026-12-04 in `.trash/echo_v2_build_2026-11-04/` (retired copies of the old test, on the live
+line only), and that tombstone's allow-list now includes `.trash/`, with a dated note.
+
+**Driven both ways.** `test_lm1_ledger_merge.py` (LM1) builds real merges in a temp folder: 12/12. Three deliberate
+breaks are caught: edits joined as if insertions (10/12), main's tombstones dropped (9/12), code conflicts taken as
+generated (10/12). CA1 stays 102/102.
+
+**Found, 2: the updater lost the live tree.** `update_abc.ps1` and its Linux port ran `git stash push
+--include-untracked` and never restored it. Every armed run would have moved the live tree's uncommitted runtime state
+and untracked records into a stash and left them there. On a tower with no git identity, the stash itself failed.
+
+**Fix 2.** The updaters set aside only after the nodes stop, and restore before any node starts, on every path
+(adopted, refused, rolled back). If the update changed the same files, the stash is kept and the output says
+SET-ASIDE KEPT; a file is never left with conflict markers. An older stash is never popped, and the stash uses the
+adopt identity where git has none.
+
+Tests (host-local, `C:\Users\Lawre\covenant-adopt\`, real git in temp folders):
+- Windows: 9/9 (4/8 before the set-aside fix; 8/9 before the ledger step).
+- Linux, under WSL: 16/16 (11/15 and 15/16).
+- The previous versions are kept in that folder's `retired/`, logged in `retired/RETIRED.jsonl`.
+
+**Not done here.** The laptop is not armed yet. Arming means one watched real run of the fixed updater on the live tree
+and then retiring the kill-switch; that waits for this to be on main and for a quiet moment in the live tree, where
+other sessions commit. A HIGH-sensitivity change (gate, keys, seal, launcher, ...) still holds for a person by design.
+The towers and node D update through their own sessions' routes (ops/FLEET_SAME_PAGE_2026-12-02.md); setting up
+this gate on each is that node's session's work.
+
+### A523. [auto-update / A522's own regenerate] The generated-file rebuild left the manifest stale and reported success: verify_bundle's exit 3 ("left alone") was read as "nothing to write" -- FIXED 2026-12-04, found on the laptop's first watched adopt
+
+**Found.** On 2026-12-04 the fixed updater ran once on the live tree, watched: live line 0dd6edad -> 54ffc90e in 72 s.
+ledger_merge resolved all four ledger conflicts, A/B/C came back healthy at height 190 on new code, the set-aside came
+back whole (the same 50 uncommitted files), and the tombstones were 158 with no duplicates. But verify_bundle afterwards
+found 27 COMMITTED files absent from the manifest: the live line carried main's copy.
+
+**Why.** `ledger_merge.regenerate` rebuilt the two indexes, then ran `verify_bundle --write-if-clean`. That flag compares
+the disk with the INDEX, and the indexes just rebuilt were not staged, so it refused (exit 3, "left alone"). The code
+counted 3 as success, under a comment saying 3 meant "had nothing to write". A522 said the generated files were rebuilt
+by the repo's own tools; for the manifest they were not. Tombstone LM-REGEN-EXIT3-2026-12-04. The cause behind it: A522's
+tests never ran regenerate.
+
+**Fix.** Stage the rebuilt indexes, then `--write-if-clean`, the way the pre-commit hook does it. Any non-zero exit is
+a failure, named with verify_bundle's own last line. The live line got a rebuilt manifest by hand: built in a clean copy
+of 54ffc90e (1580 files, 0 mismatches), committed as e75cde0d, and fast-forwarded. After that, 3 mismatches, all among
+the live tree's uncommitted files.
+
+**Driven both ways.** LM1.13 builds a small real repo from copies of the repo's own tools (no .git of this checkout,
+so it runs where the runner runs). A tombstone arrives, and regenerate must leave verify_bundle clean. LM1.14: with
+another hashed file uncommitted, regenerate must report exit 3 as a failure. On the fix LM1 is 14/14; on main's
+regenerate, 12/14, failing those two.
+
+**Arming.** The laptop stays propose-only until this is on main, so its unattended runs use the fixed regenerate.
+
+---
+
+### A527. [post-quantum / the plan's prototype] Slow-path SLH-DSA with the algorithm id inside the signed bytes: bars P2 and P3 met on the laptop, off the live path -- PROTOTYPE 2026-12-05; nothing calls it, no key exists, sealed mail not started
+
+**His words, 2026-12-05.** "Wire the post-quantum plan. SLH DSA on the slow path. Pre-shared secret for sealing. That's
+the integrity floor, not autonomy, but it stops the whole crypto stack from falling to one breakthrough. ... If it
+stands up to the quorum, mix it in with the 3 hours towards the end after everything else is improved."
+
+**What the quorum had already said.** ops/PQ_CRYPTO_PLAN_2026-12-01.md section 9, quorum Z6 of 2026-12-02: 5 of 5 yes
+with changes, and the majority put an algorithm id inside every signed payload FIRST, then sealed mail, then the
+slow-path signature. No new round was run tonight. This builds the plan's own prototype (section 7), in that order:
+the slow-path signature is never made without the id.
+
+**Built.** `covenant_pq_slow.py`: SLH-DSA-SHA2-128s through the openssl command line (no Python install measured
+has it), over one canonical set of bytes that holds the algorithm id, the kind of record and its body. The verifier
+reads the id only from the signed bytes, checks it against a pinned allow-list, against the algorithm recorded for
+the key, and against the key's own bytes, and only then asks openssl. An install without SLH-DSA answers
+UNDETERMINED.
+
+**Measured on the laptop (OpenSSL 3.5.7).** PQ1 20/20. P2: the signature is 7856 bytes; payload, signature and
+public key each changed by one bit are refused; signing took 0.55 s against a bar of 5 s. P3: an id stripped,
+weaker or unknown is refused for its id even when the real key signed those bytes; an id outside the signed bytes
+is never read.
+
+**Codex's review, the same night: five findings, each reproduced before it was fixed.**
+1. An SLH-DSA-SHAKE-128s key signed a record that named SHA2-128s and it verified OK (both make 7856-byte
+   signatures): the id was compared with a label the caller supplied, never with the key. The key's algorithm is
+   now read from the key's own bytes.
+2. An openssl stand-in that says "verified" to everything gave OK. The verifier now requires the same binary to
+   refuse a corrupted copy of the signature first; if it does not, UNDETERMINED.
+3. A signing timeout carried the private key's path out in the exception text.
+4. An id that was a list crashed the verifier.
+5. One test passed when its fixture could not be made.
+With the module as it was before those fixes, PQ1 is 13/20.
+
+**Driven both ways.** `python tools/pq1_mutate.py` breaks the module 13 ways in temp copies; every one turns PQ1
+red. The first run of it found two of my own tests weak: they passed because a DIFFERENT check refused the record.
+They now require the stated reason.
+
+*Dated note, 2026-12-05, later the same day; the counts above stay as written.* Codex reviewed the final state and
+found one more: `signed_bytes("head", {"n": float("nan")})` wrote `NaN` into the signed bytes, which is not JSON, so
+a second reader could refuse or misread what this one signed. Reproduced. A body holding NaN or Infinity is now a
+ValueError when signing, and signed bytes holding one are refused as not JSON when verifying (PQ1.19, PQ1.20). PQ1 is
+22/22 on the laptop and 20/22 on the module as it was; `tools/pq1_mutate.py` now makes 15 breaks and every one turns
+PQ1 red. TETSU's 20/20 reading (the hub's report, OpenSSL 3.5.9) was of the earlier commit 208cf166.
+
+*Dated note, 2026-12-05, third review.* Codex again: `1e400` is valid JSON, Python reads it as infinity, and the
+verifier's canonical-form check then raised instead of answering. Reproduced. It is now REFUSED as not canonical
+(PQ1.21). PQ1 is 22/23 on the code as it was and 23/23 with the fix; 16 deliberate breaks, every one turns PQ1 red.
+
+**Limits, stated.**
+- Whoever controls this process's environment (COVENANT_OPENSSL, PATH) picks the openssl binary. A hostile binary
+  that refuses the corrupted copy and lies about the real one is not caught. Not solved here.
+- GitHub's runners have no SLH-DSA in their openssl, so in CI the signing bars read as not measured; only PQ1.1 and
+  PQ1.2 run there. Measured on the laptop only; not on the towers, node D or the phone.
+- P1 (the crypto census guard) and P4 (the phone's pure-Python verifier, checked against NIST's vectors) are not
+  built.
+
+**Not done, and whose decision each is.**
+- No real key is made, and none is bound into any record. Where a verifier learns the key (plan 4.4) and asking
+  Tetsu before his key gets a companion are his.
+- Nothing is attached to head commitments, retraction records or manifests.
+- Sealed mail with a pre-shared secret: a spec and two agreeing readers exist in the tetsu repository on TETSU
+  (the hub's report, not read here); covenant_sealed_mail.py is still version 1. The quorum's question -- who holds
+  the secret, and how it is recovered when a machine dies -- is open, and the secret is exchanged in person.
+### A525. [integrity / verify_bundle] A manifest that pinned one file twice verified clean when the right hash came last, and two spellings of one path were two pins -- FIXED 2026-12-05 (improvement loop; found by Codex)
+
+**Found.** Codex, reading covenant-satc's copy of verify_bundle.py in the 2026-12-05 improvement loop (its C9):
+the manifest is read into a dict, so a path listed twice takes the later hash without a word. This repository's
+copy had the same line. Claude reproduced it in a scratch tree: a wrong pin followed by a right one for the same
+file verified with exit 0.
+
+**Codex's objection to the first fix.** Refusing a repeated key was not enough: `x.py` and `./x.py` are one file and
+two keys, and both verified clean. Reproduced, then fixed in both repositories.
+
+**Fix.** One pin per file, named the one way `--write` names it: relative, forward slashes, no `.` or `..` step, no
+doubled slash. A repeat prints LISTED TWICE with both rows; another spelling prints NOT A CANONICAL PATH; either
+exits 1. That also stops a row from naming a file outside the tree. A manifest written by `--write` is unaffected.
+
+**Guard (rule 10: a line that stays in the code cannot be tombstoned by pattern).** test_vb3_manifest_rows.py, in the
+sweep. With verify_bundle.py at its previous content VB3 is 5/12 on the laptop; with the fix 12/12.
+
+*Dated note, 2026-12-05, later the same day; the counts above stay as written.* Codex reviewed the final state and
+found one more: a manifest row naming `..` passed the canonical-path test (normpath leaves it alone) and was then
+opened as a file, so the check ended in a traceback, not an answer. Reproduced; a row naming any folder did the
+same. `..` is now refused as NOT A CANONICAL PATH, and a row naming a folder is reported CHANGED/MISSING. VB3 is
+12/14 on the code as it was and 14/14 with the fix. The copy in covenant-satc had the same hole and the same fix.
+
+**Held, not done.** Codex also noted the plain check exits 0 when a tracked file is missing from the manifest. That
+case is read by covenant_selfaudit's C4, which sorts the NOT IN MANIFEST lines into tracked and untracked. Making
+the verifier itself exit 1 changes what covenant_one, run_all_tests.sh, the pre-commit hook and the highway see,
+so it needs every consumer read first (rule 6). Left as a named question.
+### A524. [monitoring / A22's floor test] The watchdog's "every link at the conductance floor" alert was all but unreachable on a live node, and its test M4a failed by timing in CI -- FIXED 2026-12-05 (improvement loop; threshold chosen by seat vote)
+
+**Found.** PR 162's ubuntu 3.12 run failed test_a22 M4a: node floor 0.05000000121878634 against the watchdog's 0.05.
+The same commit's other run passed. M4a floors a real link and then reads its weight; the read comes a few
+microseconds later.
+
+**Why.** `LinkConductance.weight` relaxes from the floor toward 0.5 with a one-hour half-life, starting at the last
+duplicate. The watchdog counted a link only at `c <= CONDUCTANCE_MIN + 1e-9` (tombstone A524-FLOOR-EPSILON, which
+holds the line as written). Computed from the node's constants, a floored link passed that test for 0.000012 s
+unrounded, and for 0.58 s on the value `/mycelium` sends (rounded to 4 places). A22 said the watchdog alerts on
+every link at the floor; on a live payload it could do so only if every link had taken a duplicate in the last
+half second. How often the alert fired on the live nodes was not measured.
+
+**The vote.** Four options went to seven seats on 2026-12-05, the rule for counting them written first (collective
+record, reviews/improvement-loop-2026-12-05/). Keep as is: 0. Floored at 0.06 (counts for 117 s): 2, Codex and the
+covenant judge. Floored at 0.07, one attenuation step above the floor (236 s): 4, a 27B, an 8B and two 3B models.
+An explicit at_floor flag from the node: 1. Three of the seven are qwen2.5 at different sizes, so the seats are
+not independent. Codex, asked again, had no objection to 0.07 and asked that the alert say "near".
+
+**Fix.** `CONDUCTANCE_STEP` (the node's ATTENUATE) and `CONDUCTANCE_NEAR_FLOOR = MIN + STEP`; the test is now
+`c <= CONDUCTANCE_NEAR_FLOOR + 1e-9`, and the alert reads "at or near the conductance floor". The watchdog still
+only reports. **Cost, stated:** links that each took duplicates and sit just above the floor with their ordering
+intact now read as the signature too (the concern of both seats that preferred 0.06).
+
+**Driven both ways.** M4c-M4g read a real floored link 1 s, 200 s and 300 s later, as the node rounds it, and pin
+the watchdog's two constants to the node's. With covenant_watchdog.py at its previous content A22 is 28/31 on the
+laptop (M4c, M4d and M4f fail); with the fix 31/31. Untouched main read 26/26 there. M4a is unchanged.
+
+**Not done.** The at_floor flag (one seat's choice) would be exact and changes the node's payload; left for a
+decision. The old check as written is kept runnable on branch `a524-floor-check-as-written-2026-12-05`.
+### A526. [auto-update / A522's tombstone merge] A tombstone id that two lines added differently merged with no conflict, and the gate said GO: the merged ledger held one id twice -- FIXED 2026-12-05, found by a seeded fault on the laptop (his step 2); the laptop is NOT armed
+
+**His words, 2026-12-05.** "Run one watched real adopt on the live tree with that fix in place. Not a clean merge. ...
+A seeded fault proves the system fails the way it claims to. ... If the seeded fault resolves correctly, ARM A522".
+
+**The seed.** A local-only commit on top of main (branch `seed/adopt-fault-2026-12-05`, never pushed) adding a
+tombstone whose id the live line already holds, with different content. What had to happen was written first
+(collective record, reviews/improvement-loop-2026-12-05/R4_SEEDED_ADOPT_PREREG.md): the gate says NO-GO and names
+docs/RETRACTED.json.
+
+**What happened.** The gate said GO (exit 0, "merged cleanly in scratch"). Reproduced in a scratch merge: git
+auto-merged docs/RETRACTED.json, because the two additions sit in different places of the file. The merged ledger
+held 161 tombstones and 160 distinct ids, the seeded id twice with two contents, and R1 read 569/569 with it.
+`ledger_merge.resolve` only sees a path git reports as conflicted, so A522's "a tombstone with the same id that
+differs on the two sides ... is left for a person" held only when git happened to conflict. The seed was never run
+through the live updater: it would have been merged into the live line.
+
+**Two more places a failure was swallowed, found the same hour.**
+- The gate: `if LM is not None and not LM.regenerate(wt):` skipped a commit when the rebuild FAILED and went on to
+  scan, test and decide.
+- Both updaters ran `ledger_merge.py regenerate` and threw away its exit code and output, so A523's reported
+  failure was never read and the run said ADOPTED. Fixed in the laptop's host-local `update_abc.ps1` (a failed
+  rebuild undoes the merge, restores the set-aside and restarts on the old code): its harness is 10/11 on the
+  previous copy, 11/11 on the fix. The Linux port has the same line and is NOT fixed yet.
+
+**Fix.** `ledger_merge.ledger_problems` reads the merged ledger on disk: an id listed more than once, or a file that
+does not load, is a problem. `regenerate` returns it before building anything, so every caller gets the refusal
+through the result it already receives; `verify` prints it alone. The gate treats any failed rebuild as no
+candidate. R1.V3: every tombstone id is listed once.
+
+**Driven both ways.** On the real seed: the gate from main says GO, the gate with this change says NO-GO and names
+the id. LM1.15-LM1.19 build the merge in a temp folder: 16/19 with ledger_merge.py at main's content, 19/19 with
+the fix. R1.V3 with one tombstone duplicated in the ledger: red, naming it. CA1 102/102.
+
+**Where it stands.** The kill switch is in place; the laptop stays propose-only until this is on main and on the
+live line, and a seeded run reads NO-GO from the code the 05:00 task actually runs. Identical copies of one id are
+refused too (named as identical): cheap to look at, and a person decides. Not run: the updater's own conflict path
+on the live tree.
+
+**Added the same day (Codex, round 2).** `ledger_merge.py resolve` asked git for the conflicted paths without
+checking that git answered, so where git could not answer (no repository, a broken index) it read "nothing is
+conflicted" and exited 0. Reproduced in an empty folder. It now exits 1 and says so. LM1.20: red on the previous
+code, 20/20 with the fix.
+
+---
+
+### A531. [self-healing] Three repairs from Codex's healing review, tested and adopted: the guard's cooldown, the tower's status check, the improvement digest -- FIXED 2026-12-07
+
+**His words, 2026-12-07.** Shown Codex's branch `healing-review-2026-12-07` (a review packet: three defects with
+proposed repairs, and a design for partition-local improvement): "Test the method, see if you agree with it. If
+so, do so."
+
+**Tested before agreeing, on main's REAL code, not the packet's excerpts.**
+- The packet's own ten checks, under Linux: 3/10 on the excerpts as written, 10/10 repaired (its committed
+  numbers). On the laptop's Windows shell one tower check fails on BOTH versions: a test-environment difference.
+- The guard: main's `write_state` returned normally when its file could not be written, and the revive went on.
+- The digest: main's `_default_digest` raised TypeError (no `why`) on every call. In the live tree's logs:
+  "weekly digest emitted" five times, "digest not delivered (TypeError)" five times, 0 digest rows on the contact
+  line. As far as can be told, no weekly improvement digest has ever reached him.
+- The tower: main's check read a failed, empty, two-line or unrecognised status as an answer and cleared the misses.
+- Every consumer of what changes was read: `covenant_contact.say` returns the row (with an id) or None; the digest
+  callback has one caller (`nightly`); the tower launcher prints exactly one status line on stdout (its errors exit
+  non-zero), in the two forms the new check recognises.
+
+**Agreed, with the costs said.**
+- The guard now HOLDS (no revival, rc 1, a HOLD line) when the cooldown cannot be saved. If the logs folder itself
+  cannot be written, the HOLD line cannot be either, and the watchdog stays down unrevived until the folder is
+  writable: a quiet failure traded for a hot one. The watchdog's absence is still seen by node D's outside watch
+  and the highway.
+- The tower reads an unreadable status as UNKNOWN and restarts nothing. If the launcher's wording ever changes,
+  the tower stops restarting itself; 5d reads the real launcher's two lines so that change goes red first.
+- The digest counts only an explicit True. A batch that is not queued is NOT re-sent later (open; the packet says
+  so too).
+
+**Adopted.** Codex's exact diff (it applies to main d8cf3ecf; its four blob ids were checked), plus:
+`linux/test_tower_service_sh.sh` 5c (four unreadable statuses) and 5d (the REAL launcher's height and DOWN lines),
+41/41 repaired, 37/41 on main's script; `linux/mutate_tower_service_sh.sh` from nine breaks to twelve (the one that
+targeted the replaced DOWN line moved to the new line), 12/12 caught under Linux; `test_a531_healing_repairs.py`
+(HR1 guard, HR2 digest, on the real modules), 6/6, 2/6 on main's code; `test_im3_improve_nightly.py`: its
+fixtures return True as the packet proposed, and two new checks show a digest returning None or the old body string
+is no longer counted (red on main's code).
+
+**Tombstoned.** `A531-TOWER-ANYTHING-ELSE-IS-AN-ANSWER` and `A531-IMPROVE-DIGEST-EMITTED` in docs/RETRACTED.json;
+as written on `healing-claims-as-written-2026-12-07`. The guard's own sentence ("one attempt per COOLDOWN_S,
+recorded ... BEFORE the attempt") was untrue while a failed save was swallowed and is true now; it stays.
+
+**Not adopted here.** The packet's partition-local improvement contract is a design with an unrun test plan; it
+stays on Codex's branch for his decision. Codex's branch itself is unchanged.

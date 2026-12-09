@@ -3,6 +3,10 @@
 # replaced by loggers, so nothing is installed, enabled, started or stopped on this machine. systemd-analyze (when
 # present) checks the generated units. Usage: bash linux/test_tower_service_sh.sh <repo root>
 set -u
+# A514 on CI (2026-12-02): GitHub's runner is itself a systemd service, so INVOCATION_ID is set in every job and the
+# check took its systemd restart path in the PLAIN cases below. Each case sets its own environment: the plain ones
+# run without it, and the systemd case sets it explicitly (INVOCATION_ID=test).
+unset INVOCATION_ID
 SRC="$1"
 T="$(mktemp -d /tmp/covtsvc.XXXX)"
 pass=0; fail=0
@@ -25,7 +29,13 @@ cat > "$FT" <<EOF
 #!/usr/bin/env bash
 echo "\$*" >> "$TCALLS"
 if [ "\$1" = status ]; then
-    if [ "\$(cat "$T/node_state")" = DOWN ]; then echo "  node E on 127.0.0.1:5100: DOWN"; else echo "  node E on 127.0.0.1:5100: height 182 peers 3"; fi
+    case "\$(cat "$T/node_state")" in
+        DOWN)   echo "  node E on 127.0.0.1:5100: DOWN" ;;
+        EMPTY)  : ;;
+        DOUBLE) echo "  node E on 127.0.0.1:5100: height 182 peers 3"; echo "  node E on 127.0.0.1:5100: DOWN" ;;
+        ODD)    echo "  something that is not a node status line" ;;
+        *)      echo "  node E on 127.0.0.1:5100: height 182 peers 3" ;;
+    esac
     exit "\$(cat "$T/status_rc")"
 fi
 exit 0
@@ -94,9 +104,80 @@ grep -q "^start$" "$TCALLS" && ok "after 10 min, a further miss restarts again" 
 echo UP > "$T/node_state"; : > "$TCALLS"
 COVENANT_NOW=1860 bash "$S" check >/dev/null 2>&1
 grep -q "^0 1800$" "$T/logs/tower_watch.state" && ok "an answer clears the misses and keeps the last restart time" || bad "state after recovery: $(cat "$T/logs/tower_watch.state")"
+
+# 5b. A513 (2026-12-01, tower H's first real run): under systemd the restart goes through tower-node.service, so the
+# node is not left in the oneshot check's cgroup to be killed when the check ends; outside systemd, stop then start.
+rm -f "$T/logs/tower_watch.state"; : > "$TCALLS"; : > "$CALLS"
+echo DOWN > "$T/node_state"
+for s in 5000 5060 5120; do INVOCATION_ID=test COVENANT_NOW=$s bash "$S" check >/dev/null 2>&1; done
+grep -q -- "--user restart tower-node.service" "$CALLS" && ! grep -q "^start$" "$TCALLS" && ok "under systemd: restart through tower-node.service, not by hand" || bad "systemd restart path: systemctl [$(tr '\n' ' ' < "$CALLS")] tower [$(grep -v '^status$' "$TCALLS" | tr '\n' ' ')]"
+grep -q "^KillMode=process$" "$U/tower-health.service" && ok "health unit: a node it starts by hand outlives the check" || bad "health unit KillMode"
+grep -E -q '^ +linux/tower_service\.sh ' "$SRC/linux/README.md" && bad "README runs tower_service.sh without bash (no executable bit on a Windows-made clone)" || ok "README calls tower_service.sh through bash"
+echo UP > "$T/node_state"   # the checks below start from an answering node
 echo "garbage here" > "$T/logs/tower_watch.state"
 COVENANT_NOW=1900 bash "$S" check >/dev/null 2>&1; rc=$?
 [ "$rc" -eq 0 ] && grep -q "^0 0$" "$T/logs/tower_watch.state" && ok "a garbled state file is read as zero, not a crash" || bad "garbled state: rc $rc $(cat "$T/logs/tower_watch.state")"
+
+# 5c. A531 (2026-12-07, Codex's healing review, adopted): a status the check cannot read is UNKNOWN. It used to be
+# "anything else is an answer and clears the count", so a failed or empty status reset the misses and announced a
+# recovery. Now: misses and the last restart time are left as they were, nothing is stopped or started, rc 1.
+for case in "rcfail:UP:3" "empty:EMPTY:0" "double:DOUBLE:0" "odd:ODD:0"; do
+    name="${case%%:*}"; rest="${case#*:}"; st="${rest%%:*}"; rc_st="${rest#*:}"
+    printf '2 700\n' > "$T/logs/tower_watch.state"; : > "$TCALLS"; : > "$CALLS"
+    echo "$st" > "$T/node_state"; echo "$rc_st" > "$T/status_rc"
+    COVENANT_NOW=2000 bash "$S" check >/dev/null 2>&1; rc=$?
+    [ "$rc" -ne 0 ] && grep -q "^2 700$" "$T/logs/tower_watch.state" && ! grep -q "^st\(op\|art\)$" "$TCALLS" \
+        && ! grep -q "restart" "$CALLS" && grep -q "status UNKNOWN" "$T/logs/tower_watch.log" \
+        && ok "unreadable status ($name): UNKNOWN, misses kept, nothing restarted" \
+        || bad "unreadable status ($name): rc $rc, state $(cat "$T/logs/tower_watch.state"), calls $(tr '\n' ' ' < "$TCALLS")"
+done
+echo 0 > "$T/status_rc"; echo UP > "$T/node_state"
+printf '2 700\n' > "$T/logs/tower_watch.state"
+COVENANT_NOW=2060 bash "$S" check >/dev/null 2>&1
+grep -q "^0 700$" "$T/logs/tower_watch.state" && ok "a real height reply after UNKNOWNs still clears the misses" || bad "clear after unknown: $(cat "$T/logs/tower_watch.state")"
+echo DOWN > "$T/node_state"; printf '2 700\n' > "$T/logs/tower_watch.state"; : > "$TCALLS"
+COVENANT_NOW=2120 bash "$S" check >/dev/null 2>&1
+grep -q "^stop$" "$TCALLS" && ok "an explicit DOWN after two misses is still the third miss: stop, then start" || bad "third miss after unknown: $(tr '\n' ' ' < "$TCALLS")"
+echo UP > "$T/node_state"
+
+# 5d. A531: the REAL launcher's status lines, both kinds, read by the check. The check now recognises only the
+# launcher's own line formats, so if covenant_tower.sh ever words them differently this goes red instead of the
+# tower silently never restarting. Needs python3 for the real launcher's /health read.
+RL="$T/real"; mkdir -p "$RL/linux" "$RL/ops" "$RL/logs"
+cp "$SRC/linux/covenant_tower.sh" "$RL/linux/"
+FP="$(python3 -c 'import socket; s=socket.socket(); s.bind(("127.0.0.1",0)); print(s.getsockname()[1]); s.close()' 2>/dev/null)"
+if [ -n "$FP" ] && [ -f "$SRC/linux/covenant_tower.sh" ]; then
+    printf 'COVENANT_TOWER_ID=E\nCOVENANT_TOWER_BIND=127.0.0.1\nCOVENANT_TOWER_PORT=%s\n' "$FP" > "$RL/ops/tower.env"
+    down_line="$(bash "$RL/linux/covenant_tower.sh" status 2>&1)"
+    python3 -c '
+import http.server, json, sys, threading
+class H(http.server.BaseHTTPRequestHandler):
+    def do_GET(self):
+        b = json.dumps({"node_id": "E", "chain_height": 196, "peers": 3, "judge": "q", "judge_insecure": False}).encode()
+        self.send_response(200); self.send_header("Content-Length", str(len(b))); self.end_headers(); self.wfile.write(b)
+    def log_message(self, *a): pass
+s = http.server.HTTPServer(("127.0.0.1", int(sys.argv[1])), H); s.timeout = 1
+for _ in range(8): s.handle_request()
+' "$FP" & srv=$!
+    sleep 1
+    up_line="$(bash "$RL/linux/covenant_tower.sh" status 2>&1)"
+    kill "$srv" 2>/dev/null; wait "$srv" 2>/dev/null
+    for kind in up down; do
+        if [ "$kind" = up ]; then line="$up_line"; else line="$down_line"; fi
+        RT="$T/realcase_$kind"; mkdir -p "$RT"
+        printf '#!/usr/bin/env bash\n[ "$1" = status ] && printf %%s\\\\n %q\nexit 0\n' "$line" > "$RT/launcher"; chmod +x "$RT/launcher"
+        printf '1 0\n' > "$T/logs/tower_watch.state"; : > "$TCALLS"
+        COVENANT_TOWER_CMD="$RT/launcher" COVENANT_NOW=3000 bash "$S" check >/dev/null 2>&1; rc=$?
+        got="$(cat "$T/logs/tower_watch.state")"
+        if [ "$kind" = up ]; then
+            [ "$rc" -eq 0 ] && [ "$got" = "0 0" ] && ok "the real launcher's height line is read as an answer" || bad "real height line [$line] -> rc $rc state $got"
+        else
+            [ "$rc" -eq 0 ] && [ "$got" = "2 0" ] && ok "the real launcher's DOWN line is read as a miss" || bad "real DOWN line [$line] -> rc $rc state $got"
+        fi
+    done
+else
+    echo "NOTE  no python3: the real launcher's lines were not read (5d not run)"
+fi
 
 # 6. remove: disables, moves aside (deletes nothing), leaves other units alone
 echo "# not ours" > "$U/covenant-guard.service"

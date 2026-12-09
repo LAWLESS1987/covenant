@@ -110,6 +110,12 @@ SUITES = [
     # + scan-clean + no new failing gate; HIGH/scan-hit/conflict/new-failure each
     # hold. Reuses node D's safe_integrate design + covenant_one's differential gate.
     ("test_ca1_covenant_adopt.py",        300, "SECURITY"),
+    # A522 (2026-12-04): tools/ledger_merge.py finishes record-adding merges and leaves real disagreements.
+    ("test_lm1_ledger_merge.py",          120, "SECURITY"),
+    # A525 (2026-12-05): verify_bundle refuses a manifest that pins one file twice, in either spelling.
+    ("test_vb3_manifest_rows.py",         120, "SECURITY"),
+    # A527 (2026-12-05): the slow-path SLH-DSA PROTOTYPE (plan bars P2, P3); nothing calls it yet.
+    ("test_pq1_slow_path.py",             180, "SECURITY"),
     # A439 (2026-11-16): first catch of the A438 hunt, at /actuator_learn. The
     # shared operator-request gate (covenant_daily_plan.verify_signed) let a
     # NON-FINITE timestamp slip the freshness window (abs(now-nan) > WINDOW_S is
@@ -402,11 +408,15 @@ SUITES = [
     # A510 (2026-12-01, the quorum's R5): a tower's node starts at boot and is
     # restarted after 3 missed /health checks, at most once per 10 minutes
     # (linux/tower_service.sh, tower F's hand-made units written down). Runs the
-    # shell suite and its seven mutants where bash and /proc exist.
+    # shell suite and its mutants (twelve since A531) where bash and /proc exist.
     ("test_a510_tower_service.py", 600, "IDENTITY"),
+    # A531 (2026-12-07): Codex's healing repairs, adopted -- the guard holds when its cooldown cannot be saved, and
+    # a weekly digest that never reached the contact line is no longer counted as sent.
+    ("test_a531_healing_repairs.py",      120, "IDENTITY"),
     # A515 (2026-12-01, quorum Z5's first pick): the fact of each gate refusal -- a coarse reason, the hour, a
     # sequence number, the path -- and nothing about the transaction; the gate's verdict never depends on it.
     ("test_a515_refusal_facts.py", 120, "JUDGE"),
+    ("test_preverdict_audit.py", 60, "JUDGE"),
     # P23 (2026-09-16): the three second-operator security findings -- A31
     # (/propose_code RCE), A21 (implicit credential grab), A44 (key ACL).
     # Added because a back-door audit pointed out that all three fixes existed
@@ -596,6 +606,7 @@ SUITES = [
     ("test_purge_tool.py",                60,  "SECURITY"),
     ("test_gate_proxy.py",                90,  "SECURITY"),
     ("test_sentinel_gate.py",             60,  "SECURITY"),
+    ("test_sentinel_amount.py",           60,  "SECURITY"),
     # BOTH OF THESE WERE ORPHANS UNTIL 2026-09-10 -- on disk, in no runner and
     # on no off-record -- because I wrote them and did not register them. The
     # full sweep never ran either one, and covenant_one said so in the only way
@@ -711,6 +722,9 @@ SUITES = [
     ("test_tf1_tetsu_forum.py",           120,  "JUDGE"),
     ("test_sp1_security_probe.py",        120,  "JUDGE"),
     ("test_rc1_reconnect.py",             120,  "JUDGE"),
+    # 2026-12-06, registered in the change that created it: a summarize input over MAX_CHUNKS parts
+    # is refused before any part is sent (was: silently cut to the first 12 parts). No model is called.
+    ("test_rc1_route_chunk_cap.py",       60,   "JUDGE"),
     ("test_cc1_code_consensus.py",        180,  "JUDGE"),
     ("test_tm1_tetsu_money.py",           180,  "JUDGE"),
     ("test_tl1_tetsu_live.py",            120,  "JUDGE"),
@@ -793,6 +807,9 @@ SUITES = [
     ("test_a274_win_job_sandbox.py",     300,  "SECURITY"),
     ("test_d3_daily_guards.py",          180,  "DAILY + GUARDS"),
     ("test_backtest_guardrails.py",      180,  "DAILY + GUARDS"),
+    # DSR-ANNUALIZED-2026-12-04: the deflated Sharpe and minimum track record length in per-period units, both ways.
+    ("test_dsr_per_period.py",            60,  "DAILY + GUARDS"),
+    ("test_paper_bot_report.py",          60,  "DAILY + GUARDS"),
     ("test_3node_config.py",             120,  "DEPLOYMENT"),
     # A259 (2026-10-05), registered in the change that created it: the dashboard never writes
     # an address of his into a tracked file. Synthetic values only; runs anywhere.
@@ -995,6 +1012,7 @@ SUITES = [
     # restart action both ways with spies, so no node is launched and nothing
     # real is paused; the trader's switch is reported, never re-implemented.
     ("test_g7_pause.py", 120, "DEPLOYMENT"),
+    ("test_a520_pause_age.py", 60, "DEPLOYMENT"),   # A520 (2026-12-02): a pause age never prints "-0.0 h"
     # EA1 (2026-09-25, A222): covenant_earn -- verification for a price over x402, every
     # paid job through the node's gate before work and before settlement. Drives the whole
     # flow without a socket and with a stub facilitator; nothing is charged, nothing leaves.
