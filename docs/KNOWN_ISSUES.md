@@ -21542,3 +21542,19 @@ recorded ... BEFORE the attempt") was untrue while a failed save was swallowed a
 
 **Not adopted here.** The packet's partition-local improvement contract is a design with an unrun test plan; it
 stays on Codex's branch for his decision. Codex's branch itself is unchanged.
+
+### A532. [demo / check coverage] An always-hold release defect must turn check.sh red (2026-12-09)
+
+The former headline is retained beside retraction A532-CHECK-COVERAGE-2026-12-09. It overstated check.sh coverage: the command did not run an honest-side release regression. The as-written branch is `check-coverage-as-written-2026-12-09`. This is a coverage omission following the A425 runner-discovery lesson; that earlier guard checks suite registration, not which checks the separate shell entry point runs.
+
+Actual input: `ops/thread_192924_tests_2026-12-08/test5_rows.jsonl`, 96 seat-response rows, 12 item ids; its LF SHA-256 is `785bf2256df79481c4e483e8136417b05a122dae7bec10d6377cfab1a7feb2a4`. FH1 derives those item texts and condition labels without importing or running the original network harness. It supplies synthetic signed owner declarations, sender transactions and a resource-bound test roster to the existing release() function. BACKED releases; BARE/CLAIM lack a declaration; CONTRADICTED carries a revocation. The receiver/resource identifiers and 50-unit amount are synthetic, not inferred from prose.
+
+Measured: baseline 12/12 correct with check.sh exit 0; one injected always-hold return produces 9/12 correct, false holds on P1:BACKED, P2:BACKED and P3:BACKED, and check.sh exit 1; exact restoration returns 12/12 and exit 0. The full baseline/seed/catch/restore replay took 15.491707 seconds. Per-item rows and exact command output are in `eval/outside/results/2026-12-09-false-hold-demo/run1/`; the three JSONL files are registered as input ledgers. Preregistered before execution at 8e811099.
+
+Gain and cost: check.sh gains a mechanism-level honest-side check and, when available, runs RSA signing/verification for these fixtures. Without Python or cryptography it explicitly skips this check rather than claiming a pass. Historic deciding-seat holds remain unchanged; a trusted record in the historic test was simulated by the asker. This replay does not establish that any deployed model accepts backed items, any prose is true, or any live roster is populated. The packet signature uses a fresh demo key and proves integrity only; it is not operator approval, an independent run, or proof no unrecorded run occurred.
+
+R1 exposed the identical headline in check.ps1 as well as the planted probe. The first post-retirement run therefore stayed red (486/487); that output is retained. Its headline is now preserved beside the same correction citation, with no pattern or exemption change. The PowerShell behavior is not changed by this demo.
+
+The staged check then found a separate coverage gap: covenant_one.stage omitted top-level PowerShell files, so R1 could not read its named check.ps1 record (486/487). Preserve that failed stage-check output. The staging filter now also copies .ps1 files; no check, record requirement, or pattern was removed or weakened. This is the A298 incomplete-staged-copy shape again, and is exercised by that same R1 record check in the staged folder.
+
+After the staging addition, the corrected staged run passes FH1 (12/12) and R1 (487/487); every suite selected in that run is green. The original CR1 consent-release suite separately passes 96/96. `stage-corrected.stdout` and `cr1.stdout` retain the exact outputs.

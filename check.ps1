@@ -1,4 +1,6 @@
 # check.ps1 -- ONE command that checks everything a stranger can check.
+# A532-CHECK-COVERAGE-2026-12-09: original headline retained above.
+# Scope: the checks enumerated here; this is not the full covenant_one suite.
 #
 # The Windows twin of check.sh, and deliberately the same shape: same five
 # checks, same exit codes, same refusal to round a skipped check up to a

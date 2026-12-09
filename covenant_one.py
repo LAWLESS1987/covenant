@@ -482,6 +482,7 @@ SUITES = [
     ("test_ck1_checklist.py",             60,  "SECURITY"),
     ("test_dt1_determinism.py",           60,  "SECURITY"),
     ("test_eg1_exec_guard.py",            60,  "SECURITY"),
+    ("test_fh1_honest_release.py",        60,  "SECURITY"),
     ("test_lg1_leg.py",                   60,  "JUDGE"),
     ("test_lv1_leviathan.py",            120,  "SECURITY"),
     ("test_ps1_premise.py",               60,  "JUDGE"),
@@ -1564,6 +1565,8 @@ def stage(say):
                                   or name.endswith(".json")
                                   or name.endswith(".md")
                                   or name.endswith(".sh")
+                                  # A532: R1's named check.ps1 record must reach the staged scan too.
+                                  or name.endswith(".ps1")
                                   or name == "MANIFEST.sha256"):
             try:
                 shutil.copy2(p, work)

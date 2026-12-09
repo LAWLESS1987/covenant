@@ -138,6 +138,12 @@ SKIP_NAME = {n.lower() for n in OUTPUTS}
 # deliberate choice from a forgotten one. Empty on 2026-10-04: all eight
 # tracked .jsonl files were measured to be written by the running system.
 INPUT_LEDGERS = {
+    "eval/outside/results/2026-12-09-false-hold-demo/run1/baseline.jsonl":
+        "A532 December 8 item fixtures, pre-fault per-item results; immutable evidence",
+    "eval/outside/results/2026-12-09-false-hold-demo/run1/injected.jsonl":
+        "A532 deliberately injected false holds, per-item results; immutable evidence",
+    "eval/outside/results/2026-12-09-false-hold-demo/run1/restored.jsonl":
+        "A532 restored release mechanism, per-item results; immutable evidence",
     # A409 (2026-11-04): the v1-vs-v2 improve-miner side-by-side, run once through Tetsu's door on 40 real replies
     # (the first pass, then the paced rerun of the 21 the door rate-limited). Published results, never rewritten --
     # the blind judging and the decision to switch rest on them. Hashed on purpose: a changed row is an edited record.
