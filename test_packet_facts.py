@@ -2,7 +2,7 @@
 """test_packet_facts.py -- a packet fact is a quoted line, or the packet is not built (tools/packet_facts.py).
 
 THE DEFECT (2026-12-08): facts sheets for two HF 192924 review packets were written from memory and were wrong
-("all 36 3B runs held"; the 3B alone saw the ledger label). Pure: temporary files only.
+("all 36 3B runs held"; the 3B alone saw the ledger label). Retracted as HF192924-P46-REPLIES-V1-2026-12-08. Pure: temporary files only.
 """
 from __future__ import annotations
 
@@ -29,6 +29,7 @@ got = PF.fact("RESULTS.md", r"answered BLOCK in all \d+", d)
 check("PF.1 a fact is the file's own line with its path and line number",
       got == "RESULTS.md:2: - The 3B answered BLOCK in all 35 answered asks.", got)
 try:
+    # the retracted figure (HF192924-P46-REPLIES-V1-2026-12-08), used here as the fact a file does not hold
     PF.fact("RESULTS.md", r"all 36 3B runs held", d)
     check("PF.2 a fact the file does not hold is refused", False, "no error")
 except PF.FactError as e:

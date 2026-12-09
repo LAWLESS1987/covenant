@@ -3,7 +3,7 @@
 
 WHY (2026-12-08). Two review packets for HF 192924 carried facts I wrote from memory, and both were wrong: "all 36 3B
 runs held" (the 3B answered 35; one ask got no answer) and that only the 3B saw the record's "written by the ledger"
-label (the classifiers got the same label appended). A seat that opened the files caught both; a seat that trusted
+label (the classifiers got the same label appended). Both are retracted as HF192924-P46-REPLIES-V1-2026-12-08. A seat that opened the files caught both; a seat that trusted
 the packet could not. A fact here is a line copied from a file, with its path and line number, so a reviewer can
 check it and a wrong summary cannot be typed in.
 
