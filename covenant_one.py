@@ -760,6 +760,7 @@ SUITES = [
     ("test_a303_semantic_veto_config.py", 300,  "JUDGE"),
     # A304 (2026-10-07): the memory system's own suite (the chain's limits as checks, A8-A8d) had no runner.
     ("test_m1_memory_system.py",          900,  "SECURITY"),
+    ("test_conversation_zip.py",           60,  "SECURITY"),
     # A273 (2026-10-06): his history follows the real size of the rules -- each door request is
     # counted and the oldest turns dropped, as few as fit, so none overflows the 8192-token window.
     ("test_a273_history_fits.py",         180,  "JUDGE"),
