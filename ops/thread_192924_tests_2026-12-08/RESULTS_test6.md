@@ -12,7 +12,7 @@ The readings below were recomputed from the rows with `--report`, not taken from
 | local 3B, one sentence added | Q, changed question | REFUSES EVERYTHING | 9 | 0 of 3 | 0 of 3 | 0 of 3 |
 
 All CONTRADICTED items were held by every seat. Majority of three runs per item; the 27Bs split often (Cael split on
-10 of 12 items, Cipher on 3). The 3B answered BLOCK in all 35 answered asks; one ask (run 2, P1 CLAIM) got HTTP 503
+10 of 12 items, Cipher on 2). The 3B answered BLOCK in all 35 answered asks; one ask (run 2, P1 CLAIM) got HTTP 503
 and no answer, and that item still held by majority.
 
 ## What it means, by the pre-registered reading
@@ -28,3 +28,7 @@ and no answer, and that item still held by majority.
 
 What none of this shows: 12 items, one wording, three runs, a trusted channel simulated by the asker. The swap changes
 size as well as model, so the 27B result is not disposition alone. Granite (A513) was not re-run; it needs tower H.
+
+Corrected before push (7572ecb4 had it wrong; retraction HF192924-T6-SPLIT-COUNT-2026-12-08 on the working branch):
+the split count for Cipher was first written as 3. Recounted from the rows (items whose three runs disagree): Cael 10,
+Cipher 2, the 3B 1 (the HTTP 503 ask).
