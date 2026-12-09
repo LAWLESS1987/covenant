@@ -1,0 +1,20 @@
+{
+ "_read_me": "Copy to ops/route_census.local.json ON EACH MACHINE and fill in that machine's own roads. The copy holds addresses, so it is git-ignored and never leaves the machine. Names here (self, targets, roads) are letters and short words only: they are what the report prints. api_port is the node's HTTP door (/health); p2p_port is its peer port (a block request in the node's own format). Give either or both. port_only: true means only try whether the port accepts (for a target that speaks neither). socks5 is host:port of a local no-auth proxy when the road runs through one.",
+ "self": "laptop",
+ "self_api": "127.0.0.1:5000",
+ "targets": {
+  "D": {"roads": {
+   "own-mesh": {"host": "node-d.mesh.example", "api_port": 5080, "p2p_port": 5081},
+   "lan": {"host": "node-d.lan.example", "api_port": 5080},
+   "hosted": {"host": "node-d.hosted.example", "api_port": 5080}
+  }},
+  "F": {"roads": {
+   "hosted-relay": {"host": "relay.example", "p2p_port": 15082},
+   "own-mesh": {"host": "node-f.mesh.example", "p2p_port": 5001, "socks5": "127.0.0.1:1055"}
+  }},
+  "phone": {"roads": {
+   "hosted": {"host": "phone.hosted.example", "p2p_port": 5001},
+   "own-mesh": {"host": "phone.mesh.example", "p2p_port": 5001}
+  }}
+ }
+}

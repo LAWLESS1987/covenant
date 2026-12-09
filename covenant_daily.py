@@ -170,6 +170,13 @@ def history(path=None):
     return rows
 
 
+def commit_subjects(log):
+    """One-line git log -> whole lines, never cut (2026-12-08). They were cut at 120 characters, which dropped the
+    retraction id from the end of a subject that named retracted wording: the cut copy in tetsu_daily_latest.json
+    then restated the claim without its citation and R1 went red. A subject is one line, and the record keeps 8."""
+    return [l.rstrip() for l in (log or "").splitlines() if l.strip()]
+
+
 def _mask(text):
     """Addresses never enter the record: a tailnet or LAN address is the one identifying thing a
     reading can carry."""
@@ -1132,7 +1139,7 @@ def run_cycle(force=False, tell=None, skip_sweep=False):
                 rc, log = _run(["git", "log", "--oneline", "%s..HEAD" % (prev.get("state") or {}).get("git_head", "HEAD~1")], timeout=30)
                 # A348a: counted before any cut -- a list cut to 20 was counted, and 10-05, 10-07 and 10-08
                 # (29, 44 and 30 commits by git rev-list --count) each read 20
-                commits = [l[:120] for l in (log or "").splitlines()] if rc == 0 else []
+                commits = commit_subjects(log) if rc == 0 else []
                 changed.append({"what": "code: %d commit(s)" % len(commits), "why": commits[:8]})
             for s, d in students.items():
                 if ((prev.get("state") or {}).get("students") or {}).get(s) != d:

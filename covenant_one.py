@@ -116,6 +116,8 @@ SUITES = [
     ("test_vb3_manifest_rows.py",         120, "SECURITY"),
     # A527 (2026-12-05): the slow-path SLH-DSA PROTOTYPE (plan bars P2, P3); nothing calls it yet.
     ("test_pq1_slow_path.py",             180, "SECURITY"),
+    # A529 (2026-12-05): tools/route_census.py keeps the kinds of answer apart; a road counts only on a real reply.
+    ("test_rc1_route_census.py",          120, "SECURITY"),
     # A439 (2026-11-16): first catch of the A438 hunt, at /actuator_learn. The
     # shared operator-request gate (covenant_daily_plan.verify_signed) let a
     # NON-FINITE timestamp slip the freshness window (abs(now-nan) > WINDOW_S is
@@ -333,6 +335,13 @@ SUITES = [
     ("test_b6_balance_batching.py",      120,  "SECURITY"),
     ("test_adversarial_suite.py",        300,  "ADVERSARIAL"),
     ("test_e2e_gift.py",                 180,  "ADVERSARIAL"),
+    # TT1 (2026-12-07). A trust score whose updates sum to exactly 0.5 landed one
+    # float step below it (B G B B G B -> 0.49999999999999994), and the gift tier's
+    # `>= 0.5` vested that recipient in 14 days, not 3: v8.7 item Q's shape again,
+    # which had been fixed for the no-history case only. Both trust thresholds now
+    # go through _trust_at_least (tolerance 1e-12). Real signed gifts on a frozen
+    # clock; three mutations (vesting line, floor line, comparator) each turn it red.
+    ("test_tt1_trust_tier_rounding.py",  120,  "ADVERSARIAL"),
     # E2 (2026-08-30). /chain served the whole chain on every request via
     # asdict(), which deep-copies recursively. Measured: 10,000 blocks = 36.7 MB
     # and 378.7 ms, and public_ledger.py's 8 MB relay cap would have started
@@ -1217,6 +1226,9 @@ SUITES = [
     # HT (2026-11-09, 116094e): in a topic we opened, a reply to post #1 is addressed to us. It shipped
     # unregistered, so the sweep of 298bd10 read "orphaned on disk 1". Pure, no network; 4/4 by hand.
     ("test_hf_threads_own_topic.py", 30, "JUDGE"),
+    ("test_daily_commit_subjects.py", 60, "JUDGE"),
+    ("test_tetsu_window_cut.py", 30, "JUDGE"),
+    ("test_packet_facts.py", 30, "JUDGE"),
     ("test_pr1_prereg.py", 60, "JUDGE"),
     # A425 (2026-11-14), A419 a second time: the intent-provenance gate's own suite (d57ea70, 32 checks, every
     # guard driven both ways) sat beside M1 in the same folder and was in no runner, so CI never ran it. A419
