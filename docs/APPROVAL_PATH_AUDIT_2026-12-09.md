@@ -28,6 +28,14 @@ read separately; its exact raw-byte hash and numbered relevant extracts are in
 findings.json. Its surrounding permission configuration was not audited. The
 held core copy is included in discovery; it is a copy, not independent approval.
 
+The reader cannot open private runtime records or the complete installed merge
+helper through this public snapshot. Private runtime records were not read. The
+helper's raw-byte fingerprint and limited extracts identify what was inspected;
+live custody and outside permission enforcement remain UNDETERMINED. This
+explicit admission was added after C4 flagged the private/untracked category
+mention; the earlier report is retained on
+`approval-private-evidence-as-written-2026-12-09`. The C4 check was not changed.
+
 Task 1's separate shadow prototype is [PR #185](https://github.com/LAWLESS1987/covenant/pull/185),
 outside this audited main snapshot. It explicitly does not establish human
 participation or exclusive key custody. The separate false-hold demo is PR #184;
