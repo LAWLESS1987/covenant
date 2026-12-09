@@ -96,7 +96,7 @@ PORTS = sorted({p for b in BASE_PORTS for p in (b, b + 1, b + 11)} | set(EARN_PO
 LOOPBACK = {"127.0.0.1", "::1", "localhost"}
 
 
-def _run(cmd: List[str]) -> Optional[str]:
+def _run(cmd: List[str], run=None) -> Optional[str]:
     """The command's output, or None if it DID NOT RUN. A82 (2026-09-10).
 
     This returned "" for both, and every caller read "" as "measured, found
@@ -114,16 +114,15 @@ def _run(cmd: List[str]) -> Optional[str]:
     the program cannot be identified. _run defeated both.
     """
     try:
-        out = subprocess.run(cmd, capture_output=True, text=True, timeout=25)
+        out = (run or subprocess.run)(cmd, capture_output=True, text=True, timeout=25)
     except Exception:                                        # noqa: BLE001
         return None
-    text = (out.stdout or "") + (out.stderr or "")
-    # A non-zero exit with nothing to say is a command that did not do its job.
-    # Genuinely empty output from a SUCCESSFUL command stays "", which is a
-    # measurement, and callers may read it as one.
-    if out.returncode != 0 and not text.strip():
+    # Diagnostic text is not a measurement. Non-zero exits and stderr leave
+    # the answer unknown even if stdout happens to resemble valid data.
+    # Successful empty stdout remains "": measured and genuinely empty.
+    if out.returncode != 0 or (out.stderr or "").strip():
         return None
-    return text
+    return out.stdout or ""
 
 
 def listeners() -> Optional[List[Dict[str, object]]]:
@@ -155,12 +154,26 @@ def listeners() -> Optional[List[Dict[str, object]]]:
     return found
 
 
-def owner_name(pid: str) -> Optional[str]:
-    """The listening process's name, or None when it cannot be read."""
-    out = _run(["powershell", "-NoProfile", "-Command",
-                "(Get-Process -Id %s -ErrorAction SilentlyContinue).ProcessName" % pid])
-    out = (out or "").strip()
-    return out or None
+def owner_name(pid: str, run=None) -> Optional[str]:
+    """A successfully read process name, or None when ownership is unknown.
+
+    A command's error text is not a process name. Keep its return code and
+    stderr separate so a failed lookup cannot exclude a wildcard listener.
+    `run` is the structured subprocess seam for offline fixtures.
+    """
+    pid = str(pid)
+    if not pid.isdigit():
+        return None
+    try:
+        r = (run or subprocess.run)(["powershell", "-NoProfile", "-Command",
+                                    "(Get-Process -Id %s -ErrorAction SilentlyContinue).ProcessName" % pid],
+                                   capture_output=True, text=True, timeout=25)
+    except Exception:                                        # noqa: BLE001
+        return None
+    if r.returncode != 0 or (r.stderr or "").strip():
+        return None
+    out = (r.stdout or "").strip()
+    return out if out and len(out.splitlines()) == 1 else None
 
 
 def is_ours(name: Optional[str]) -> bool:
@@ -175,7 +188,7 @@ def is_ours(name: Optional[str]) -> bool:
 def program_for(pid: str) -> Optional[str]:
     out = _run(["powershell", "-NoProfile", "-Command",
                 "(Get-Process -Id %s -ErrorAction SilentlyContinue).Path" % pid])
-    out = out.strip()
+    out = (out or "").strip()
     return out or None
 
 
