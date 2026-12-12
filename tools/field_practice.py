@@ -97,6 +97,28 @@ def session(learner, night, own, probe):
     return rows
 
 
+def lesson_session(learner, night, own, probe, bank_path):
+    if __package__:
+        from . import practice_lessons as bank
+    else:
+        import practice_lessons as bank
+    tasks = [(*row,None) for row in session(learner,night,own,probe)]
+    lessons,status = bank.load(bank_path)
+    eligible = [r for r in lessons if r["field"]==own]
+    if not eligible:
+        return tasks, status if status=="no lessons file" else "no lessons for field"
+    rng = random.Random(int(digest(learner+"|"+night+"|lessons"),16))
+    count = min(4,len(eligible))
+    indices = rng.sample([i for i,row in enumerate(tasks) if row[0]==own],count)
+    sealed = {normalized(item["task"]) for group in probe["fields"].values() for item in group}
+    for i,row in zip(indices,rng.sample(eligible,count)):
+        task,key = bank.render(row,rng)
+        if normalized(task) in sealed:
+            raise ValueError("sealed lesson task collision: "+row["id"])
+        tasks[i] = own,probe["wrapper"].format(task=task),key,row["id"]
+    return tasks,"selected"
+
+
 def grade(raw, key):
     line = raw.strip().splitlines()[-1] if raw.strip() else ""
     match = re.fullmatch(r"ANSWER:\s*(.+)", line.strip(), re.I)
@@ -167,20 +189,20 @@ def main(argv=None):
         endpoint(args.endpoint,args.allow_host)
     night = date.fromisoformat(args.night).isoformat()
     probe = json.loads(PROBE.read_bytes())
-    tasks = session(args.learner,night,args.field,probe)
+    tasks,lesson_status = lesson_session(args.learner,night,args.field,probe,ROOT/"ops/practice_lessons.json")
     opener = request.build_opener(request.ProxyHandler({}),NoRedirect())
     # Persistent exclusive reservation also prevents a crash from replaying a partial night.
     (out/(args.learner+"-"+night+".started")).touch(exist_ok=False)
     deadline = time.monotonic()+60*args.minutes
     rows = []
-    for number,(field,prompt,key) in enumerate(tasks,1):
+    for number,(field,prompt,key,lesson_id) in enumerate(tasks,1):
         start = time.monotonic()
         if start>=deadline or (out/"STOP").exists():
             break
         payload = dict(model=args.model,messages=[dict(role="user",content=prompt)],temperature=0,
                        max_tokens=args.max_tokens,chat_template_kwargs={"enable_thinking":False})
         row = dict(learner=args.learner,night=night,id=number,field=field,prompt_sha256=digest(prompt),
-                   raw=None,parsed=None,correct=None,error=None)
+                   raw=None,parsed=None,correct=None,error=None,lesson_id=lesson_id)
         try:
             if args.keeper:
                 if str(ROOT) not in sys.path:
@@ -205,7 +227,10 @@ def main(argv=None):
     recent = sorted((r for r in previous if r["learner"]==args.learner and r["field"]==args.field
                      and r["night"]<night and r["own_score"] is not None),key=lambda r:r["night"])[-7:]
     own = score(True)
-    append(log,dict(learner=args.learner,field=args.field,night=night,items=len(rows),own_score=own,other_score=score(False),
+    lesson_rows = [r for r in rows if r["lesson_id"] is not None]
+    answered = [r for r in lesson_rows if r["status"]!="error"]
+    append(log,dict(learner=args.learner,field=args.field,night=night,items=len(rows),lesson_items=len(lesson_rows),lesson_status=lesson_status,
+                    lesson_score=sum(r["correct"] is True for r in answered)/len(answered) if answered else None,own_score=own,other_score=score(False),
                     green=len(rows)==20 and all(r["status"]!="error" for r in rows),
                     errors=sum(r["status"]=="error" for r in rows),format_misses=sum(r["status"]=="format_miss" for r in rows),
                     own_trend=own-sum(r["own_score"] for r in recent)/len(recent) if recent and own is not None else None))
