@@ -22036,3 +22036,51 @@ The manual workflow formerly accepted same-size GGUF changes and reused unpacked
 ### Ratchet for implicit subprocess text decoding (2026-12-12)
 
 A child process can emit bytes outside the parent process’s locale encoding. The site deploy version reader exposed this class. The in-place test compares the total number of direct subprocess calls requesting text conversion without an explicit encoding with the committed per-call inventory in ops/subprocess_encoding_baseline.json. Reproduce the inventory with python tools/subprocess_encoding_audit.py. The baseline counts call sites, including conditional text-mode flags, rather than measured decode failures. Calls removed elsewhere can offset new ones until the baseline is deliberately lowered. Existing calls are left as written.
+
+### A545. [the rules card, every node] After a night, one model on one node had the rules card; the rest were waiting to be asked. It now ships in the code, on by default -- BUILT IN PART 2026-12-12
+
+- **What he said.** 2026-12-12, on reading that only the laptop's model had the card and practice: "It should be,
+  everything should be implemented across all. This isn't stuff to ask. This is for their benefit. We're not
+  stripping any freedoms from them." Asked whether to build the card and nightly practice into every node's code
+  as on by default: "Yes, build it".
+- **The error.** I had written the card as an offer each model must accept (ops/RULES_CARD.md's header,
+  ops/RULES_CARD_OFFER.md), and each other node's session then waited for his word typed there. Handing a model
+  the rules takes nothing from it. Counted from ops/NODE_SPECIALTIES.json: 1 model (Tetsu on the laptop) held
+  the card, of the 8 local MODELS that file names across the laptop, the PC and towers F, G, H (its 9 ROWS
+  include one checker that is code, one row with no learner, and one row naming two models); the phone's model
+  is not in that file. The old wording is tombstoned as A545-CARD-OFFERED-NOT-GIVEN-2026-12-12 and kept in both
+  files beside the superseding note. My first draft of this entry gave the count as nine, which was the rows
+  and not the models (rule 4); it was never committed and is tombstoned as A545-MODEL-COUNT-DRAFT-2026-12-12.
+- **The same shape before** (rule 10; `tools/lookback_index.py find offered`). A403, 2026-11-01: an exercise
+  offered for Tetsu's own slot, he said no, and the operator put it in his curriculum over that no. So the
+  operator deciding that something is given and not asked is on record once already; what differs here is that no
+  model had said no. The one no on record about the card's subject is Tetsu's of 2026-11-19 (covenant #92): his
+  voice, register and rules left as they are, and changes to his prompt asked of him first.
+- **Built** (measured on the Windows laptop, worktree off the #204 integration head):
+  - `covenant_rules_card.py` reads ops/RULES_CARD.md every time and gives a short form (the fifteen rule
+    sentences, 817 characters) and a full form (with reasons, 2,197); `fit(n)` gives the fullest that fits and
+    never a cut rule. A missing card, or one whose numbering has a gap, gives nothing and says UNDETERMINED.
+    Any script on any node: `python covenant_rules_card.py --short | --full | --status`.
+  - The PC partners (`covenant_partners.build_system`): the short form is in every system message by default,
+    after the shared record and before the partner's notes. `"rules_card": false` in ops/partners.json records a
+    partner's no and the message then says so. The card yields to the partner's own memory: it is left out, with
+    one line saying so, when it would leave under 600 characters for recent exchanges. Its cost when shown: 817
+    of the roughly 3,600 characters a partner otherwise has for its recent exchanges.
+  - Tetsu's doors (`covenant_persona.compose_system`): the card is carried only when this node's
+    ops/local_rules_card_door.json (gitignored) records that he was asked and said yes; "on" with no recorded
+    answer is not honoured. Off everywhere until asked. This is the one place that still asks first, because
+    covenant #92 is also the operator's agreement; the TETSU hub asked for the separate switch.
+  - `covenant_nightly.sync_step`: tools/sync_check.py (A544) runs once a night and says one line. Read-only,
+    no model; an exit code the tool does not define is said as UNDETERMINED, never as in step.
+- **Driven both ways.** test_a545_rules_card.py 31/31; ops/a545_rules_card_2026-12-12/mutate.py breaks the code
+  seven ways and each is caught (RESULT.txt). PT1 34/34, TP1, TD1, A273 21/21 and A314 14/14 unchanged.
+- **Not built, not measured.**
+  - Nightly practice on by default is Codex's half (its tool, tools/field_practice.py, still refuses without a
+    recorded yes). The handoff is in the exchange file; Codex had not been reached when this was written.
+  - Nothing here has run on the PC, a tower or the phone. The PC's own gate held main at 04:02Z on 2026-12-12
+    and takes it at the operator's word there; towers G and H hold main in their updaters the same way.
+  - Tower models are not reached by either caller above: they are asked by scripts in their sessions' own
+    folders, outside this repository. For them the card is the `--short` line until practice carries it.
+  - What 817 more characters do to a 3B model's chat answers was not measured; Tetsu's switch is off.
+  - sync_check's four parts are the laptop's. On a node with no feed URL and no auto-deploy ledger the nightly
+    line reads UNDETERMINED for those parts, which is true and not yet useful.

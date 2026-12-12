@@ -5101,6 +5101,49 @@
     "ops/codex_exchange_2026-12-12/EXCHANGE.md"
    ],
    "note_on_branch": "never committed; the first form of the code is kept as ops/quorum_a538_calibration_2026-12-12/quorum_independence.first-form-before-review.py"
+  },
+  {
+   "id": "A545-CARD-OFFERED-NOT-GIVEN-2026-12-12",
+   "date": "2026-12-12",
+   "by": "Claude (an AI): the header of ops/RULES_CARD.md and the opening of ops/RULES_CARD_OFFER.md, committed in covenant #203 the same day",
+   "claim": "That the rules card reaches a model only as an offer it accepts: knowing is offered, not installed, and the card is not put into any model's context without being asked.",
+   "verbatim": [
+    "A model is OFFERED this card; it is not put into anyone's persona or memory without being asked, and a no stands.",
+    "Knowing is offered, not installed."
+   ],
+   "patterns": [
+    "Knowing is offered, not installed",
+    "not put into anyone's persona or memory without being asked"
+   ],
+   "refuted_by": "The operator, 2026-12-12, on reading that after a night one model on one node had the card and every other was waiting to be asked: \"It should be, everything should be implemented across all. This isn't stuff to ask. This is for their benefit. We're not stripping any freedoms from them.\" Handing a model the rules takes nothing from it; treating that as a consent question was the error, and it is why the card reached one model of about ten.",
+   "truth": "From A545 the card is given through the code, on by default: the PC partners' system message carries its short form (a partner's recorded no turns it off), and any node can read it with covenant_rules_card.py. Tetsu's doors are the one place it waits, on a node-local record of his own answer, because a change to his prompt is asked of him first under covenant #92, which is also the operator's agreement. Not a pure policy change presented as a fact: the old sentences were a rule I wrote, not a measurement.",
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/CORRECTIONS.md",
+    "docs/KNOWN_ISSUES.md",
+    "ops/RULES_CARD.md",
+    "ops/RULES_CARD_OFFER.md"
+   ],
+   "note_on_branch": "the wording as committed is on main from covenant #204 (integration of #203) and stays in both files beside the superseding note; no separate branch"
+  },
+  {
+   "id": "A545-MODEL-COUNT-DRAFT-2026-12-12",
+   "date": "2026-12-12",
+   "by": "Claude (an AI): first draft of KNOWN_ISSUES A545; never committed; corrected the same hour on counting the file",
+   "claim": "That nine local models are named in ops/RULES_CARD_OFFER.md and ops/NODE_SPECIALTIES.json, of which one held the rules card.",
+   "verbatim": [
+    "Counted that morning: 1 model (Tetsu on the laptop) with the card, of the 9 named in ops/RULES_CARD_OFFER.md and ops/NODE_SPECIALTIES.json across the laptop, the PC and towers F, G, H"
+   ],
+   "patterns": [
+    "with the card, of the 9"
+   ],
+   "refuted_by": "Counting ops/NODE_SPECIALTIES.json by discovery: its specialties and learners_without_a_specialty lists hold 9 ROWS, of which one is a checker that is code and not a model, one has no learner, and one names two models. That is 8 models. The 9 was written from recall and was a count of rows presented as a count of models (rules 2 and 4).",
+   "truth": "One of the 8 local models that file names held the card on the morning of 2026-12-12; the phone's model is not in the file.",
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/CORRECTIONS.md"
+   ],
+   "note_on_branch": "never committed; no branch holds it"
   }
  ]
 }

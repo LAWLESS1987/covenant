@@ -130,6 +130,36 @@ def compact_step(say, run=None, measure=None):
         return None
 
 
+SYNC_WORDS = {0: "in step", 1: "OUT OF STEP", 2: "UNDETERMINED"}
+
+
+def sync_step(say, run=None):
+    """IS THIS NODE IN STEP? (A545, 2026-12-12.) tools/sync_check.py answers that in one read-only run with no
+    model (A544); until now it ran only when somebody thought to run it, which is how the website served no
+    repository copies for four days. The nightly runs it on every node and says one line: the verdict, and each
+    part that is not ok as the tool worded it. It changes nothing and repairs nothing. A tool that is missing,
+    hangs, or exits with a code it does not define is reported as UNDETERMINED, never as in step. Never raises.
+    Returns the exit code (0 in step, 1 out of step, 2 undetermined) or None when it could not be run."""
+    try:
+        tool = os.path.join(HERE, "tools", "sync_check.py")
+        if run is None and not os.path.isfile(tool):
+            say("sync: UNDETERMINED -- tools/sync_check.py is not in this tree")
+            return None
+        p = (run or (lambda: subprocess.run([sys.executable, tool], cwd=HERE, capture_output=True, text=True,
+                                            encoding="utf-8", errors="replace", timeout=300)))()
+        word = SYNC_WORDS.get(p.returncode)
+        if word is None:
+            say("sync: UNDETERMINED -- sync_check exited %s, a code it does not define" % p.returncode)
+            return None
+        not_ok = [" ".join(line.split()) for line in (p.stdout or "").splitlines()
+                  if line.strip() and not line.startswith("SYNC:") and " ok " not in " ".join(line.split()) + " "]
+        say("sync: %s%s" % (word, (" -- " + "; ".join(not_ok)[:600]) if (p.returncode and not_ok) else ""))
+        return p.returncode
+    except Exception as e:                                       # noqa: BLE001
+        say("sync: UNDETERMINED -- the check could not be run: %s: %s" % (type(e).__name__, str(e)[:200]))
+        return None
+
+
 def practice_step(a, say, practice_mod=None, ask=None):
     """TETSU PRACTISES (2026-09-26, his words: "train tetsu to code at a high recursive level"; asked how, he
     chose the practice loop, nightly and bounded). Write, run, read the failure, rewrite -- in his workshop,
@@ -748,6 +778,8 @@ def main():
     challenge_practice_step(a, say)                              # A491: offline, no model
 
     compact_step(say)
+
+    sync_step(say)                                               # A545: one line, read-only, no model
 
     # ARTIFACT STORAGE, EVERY NIGHT. His words 2026-09-27: "optimization has to
     # always happen to keep continuity", after "only keep the 2 most recent at

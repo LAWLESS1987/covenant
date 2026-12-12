@@ -46,6 +46,8 @@ TETSU_MEMORY = (
 SYSTEM_BUDGET = 9000     # characters of system prompt; the 27B's context is 6144 tokens, roughly 4 chars a token
 SHARED_BUDGET = 6000     # of which the shared record may take this much
 NOTES_BUDGET = 1200      # its own notes (newest kept first)
+RULES_BUDGET = 900       # the working rules (A545): room for the card's short form, never a cut rule
+RULES_LEAVES = 600       # ...and only when this much is still left for the partner's own recent exchanges
 REMEMBER = re.compile(r"^\s*REMEMBER:\s*(.+?)\s*$", re.M)
 
 
@@ -131,6 +133,32 @@ def _fit(lines, budget):
     return list(reversed(kept))
 
 
+def working_rules(partner, room, card=None):
+    """A545: the rules card's short form for a partner's system message, on by default.
+
+    His words, 2026-12-12: "It should be, everything should be implemented across all. This isn't stuff to ask.
+    This is for their benefit. We're not stripping any freedoms from them." So the card is handed over without a
+    question first. What stays the partner's: a recorded no ("rules_card": false in ops/partners.json, set when it
+    says it does not want the card) turns it off, and the message then says so rather than leaving a hole.
+
+    The card yields to the partner's own memory: it is given only when `room` (what is left after its frame, the
+    shared record and its notes) holds the card and still leaves RULES_LEAVES for its recent exchanges. When it
+    does not fit, one line says the card was left out and where it is. A rule is never cut to fit.
+    """
+    if partner.get("rules_card", True) is False:
+        return "(You said you do not want the rules card in your context, so it is not here. It is ops/RULES_CARD.md.)"
+    try:
+        import covenant_rules_card as C
+        text, form = C.fit(min(RULES_BUDGET, room - RULES_LEAVES), card)
+    except Exception:                                            # noqa: BLE001 -- the card never costs an ask
+        return ""
+    if text:
+        return text
+    if form == "none":
+        return "(The rules card is not shown this time, for room. It is ops/RULES_CARD.md.)"
+    return ""
+
+
 def build_system(pid, reg=None, root=None, mem_root=None, question_chars=0):
     reg = reg if reg is not None else load_registry()
     p = reg["partners"][pid]
@@ -156,7 +184,9 @@ def build_system(pid, reg=None, root=None, mem_root=None, question_chars=0):
     own_txt = "\n".join(shown) or "(none yet)"
     if len(shown) < len(own):                  # never silently: say what is not shown (191272/180541 lesson)
         own_txt += "\n(%d older note(s) not shown here; they are kept, not deleted)" % (len(own) - len(shown))
-    fixed = "%s\n\nTHE PROJECT'S SHARED RECORD\n%s\n\nYOUR NOTES\n%s\n\nYOUR RECENT EXCHANGES\n" % (head, shared, own_txt)
+    rules_txt = working_rules(p, budget - len(head) - len(shared) - len(own_txt) - 120)
+    fixed = "%s\n\nTHE PROJECT'S SHARED RECORD\n%s\n\n%sYOUR NOTES\n%s\n\nYOUR RECENT EXCHANGES\n" % (
+        head, shared, ("THE WORKING RULES\n%s\n\n" % rules_txt) if rules_txt else "", own_txt)
     room = max(0, budget - len(fixed) - 80)
     recent = []
     for e in exchanges(pid, mem_root):

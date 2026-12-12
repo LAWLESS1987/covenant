@@ -1,0 +1,10 @@
+unchanged: green
+CAUGHT       fit() cuts the full form to the budget instead of falling back -- 2 check(s) red: RC3b one character short of the full form gives the sho; RC3d no budget ever returns a cut rule (every length 0.
+CAUGHT       rules() accepts a gap in the numbering -- 1 check(s) red: RC4d a card that lost rule 7 is not handed on as whole
+CAUGHT       working_rules ignores a partner's recorded no -- 1 check(s) red: RC5b a partner's recorded no turns it off, and the mess
+CAUGHT       the card is given to a partner even when it squeezes out its own exchanges -- 2 check(s) red: RC5d with one character too little room the card is lef; RC5g under a long question the partner's own note is ke
+CAUGHT       rules_card_on honours "on" with no recorded answer -- 1 check(s) red: RC6b "on" with no recorded answer is not honoured
+CAUGHT       Tetsu's door carries the card with the switch off -- 3 check(s) red: RC6 with no record of his answer the card is not in his; RC6b "on" with no recorded answer is not honoured; RC6d his no on record keeps it out
+CAUGHT       sync_step calls an undefined exit code in step -- 1 check(s) red: RC7d an exit code the tool does not define is UNDETERMI
+restored: green
+7 of 7 mutations caught

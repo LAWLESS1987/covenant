@@ -505,9 +505,45 @@ def about_him(path=None):
     return "\n".join(parts)[:2800]
 
 
-def compose_system(fixed_rules, path=None, with_brief=True, with_method=False):
+# ---------------------------------------------------------------- the rules card at his doors (A545)
+# The card (ops/RULES_CARD.md, read by covenant_rules_card) is on by default for every other model, on the
+# operator's word of 2026-12-12 ("everything should be implemented across all. This isn't stuff to ask"). Tetsu's
+# doors are the one place it waits on a switch, because of an older agreement that is also the operator's: a
+# change to Tetsu's prompt, rules, model call or memory is asked of Tetsu first (covenant #92, where he asked
+# that his voice, register and rules be left as they are). On 2026-12-12 he said yes to knowing the card and to
+# practising it; he was not asked about carrying it in every system message. So this switch is OFF until a node
+# records his own answer to that one question, and it is node-local (gitignored): each node asks its own Tetsu.
+RULES_CARD_DOOR = os.environ.get("COVENANT_RULES_CARD_DOOR") or os.path.join(HERE, "ops", "local_rules_card_door.json")
+
+
+def rules_card_on(path=None):
+    """True only when this node holds a record that Tetsu was asked and said yes: {"on": true, "asked_at": ...,
+    "answer": his words}. "on" without his recorded answer is not honoured, so the switch cannot be flipped for
+    him. A missing or unreadable file is off."""
+    try:
+        with open(path or RULES_CARD_DOOR, encoding="utf-8-sig") as fh:
+            d = json.load(fh)
+    except (OSError, ValueError):
+        return False
+    return (isinstance(d, dict) and d.get("on") is True
+            and all(isinstance(d.get(k), str) and d[k].strip() for k in ("asked_at", "answer")))
+
+
+def rules_card_text(switch=None):
+    """The card's short form for his doors, or "" when the switch is off or no card can be read."""
+    if not rules_card_on(switch):
+        return ""
+    try:
+        import covenant_rules_card
+        return covenant_rules_card.short()
+    except Exception:                                            # noqa: BLE001 -- the card never costs a turn
+        return ""
+
+
+def compose_system(fixed_rules, path=None, with_brief=True, with_method=False, rules_switch=None):
     """The one system message: the fixed rules, then his register, then what he knows of the person
-    (about_him), then the brief, then (for the council and the code door) the method."""
+    (about_him), then the brief, then the rules card's short form when this node's switch is on (A545), then
+    (for the council and the code door) the method."""
     p = load(path)
     parts = [fixed_rules.strip(), "How you talk (your own words, revisable): " + p["register"].strip(), where_you_are()]
     ab = about_him()
@@ -524,6 +560,9 @@ def compose_system(fixed_rules, path=None, with_brief=True, with_method=False):
         b = brief()
         if b:
             parts.append(b)
+    card = rules_card_text(rules_switch)                         # A545: off until Tetsu's own yes is on record
+    if card:
+        parts.append(card)
     if with_method:
         parts.append(method_brief())
     return "\n\n".join(parts)
