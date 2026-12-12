@@ -4684,6 +4684,24 @@
     "private/hf_threads/"
    ],
    "note_on_branch": "Never published; the draft file keeps v2 verbatim."
+  },
+  {
+   "id": "A536-VB-IMPORT-2026-12-11",
+   "claim": "ops/JUDGE_COMBINATIONS_RESULT_2026-12-01.md: that verify_bundle.py is imported by covenant_app.py, given as the reason the A255 registry entries could not be added on the live line.",
+   "verbatim": [
+    "verify_bundle.py is imported by covenant_app.py, so the entries are added in the PR that publishes these records,"
+   ],
+   "truth": "covenant_app.py names verify_bundle.py once, as a command it runs (its 'verify' entry, line 91); it never imports it, and covenant_watchdog.runtime_import_set() on the live line (91 modules) does not contain it. A fast-forward that changed verify_bundle.py on 2026-11-30 restarted no node. The rule that code reaches the live tree only by a commit from a worktree still holds; the stated reason was wrong.",
+   "refuted_by": "Read covenant_app.py and ran runtime_import_set() while bringing these records to main, 2026-12-11 (A536).",
+   "patterns": [
+    "verify_bundle\\.py is imported by covenant_app\\.py"
+   ],
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md"
+   ],
+   "note_on_branch": "As written on judge-combinations-import-claim-as-written-2026-12-11 (the records branch's first commit, before the restatement)."
   }
  ]
 }
