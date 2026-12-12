@@ -40,6 +40,8 @@ def mesh_targets():
     """
     spec = os.environ.get("COVENANT_MESH", "").strip()
     if not spec:
+        spec = _local_mesh_spec()
+    if not spec:
         return [("this PC", "127.0.0.1", p) for p in (5000, 5020, 5060)]
     out = []
     for part in spec.split(","):
@@ -48,6 +50,24 @@ def mesh_targets():
         if host and port.isdigit():
             out.append((machine or host, host, int(port)))
     return out
+
+
+LOCAL_MESH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "ops", "local_mesh.txt")
+
+
+def _local_mesh_spec(path=None):
+    """The node-local list of planets: ops/local_mesh.txt (gitignored), one "machine=host:port" per line or comma
+    separated, '#' starts a comment. 2026-12-12, Lawrence: "update the planets on the app. Locally." The laptop drew
+    only its own A, B and C, because COVENANT_MESH was set nowhere and the nodes' environment cannot be changed
+    without restarting the watchdog that launches them; the other machines' nodes and the phone were missing.
+    The addresses are the mesh's and stay on the machine, so they live in a file git never sees, not in the code.
+    "" when the file is absent or empty."""
+    try:
+        with open(path or LOCAL_MESH, encoding="utf-8-sig") as fh:
+            parts = [x.split("#", 1)[0].strip() for line in fh for x in line.split(",")]
+    except OSError:
+        return ""
+    return ",".join(x for x in parts if x)
 
 
 def symbol_svg():
