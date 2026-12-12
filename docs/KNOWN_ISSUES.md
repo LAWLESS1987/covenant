@@ -21915,6 +21915,60 @@ true.
 and TETSU's offer rounds and pass 2 have not run. The Windows cp1252 read may exist in other tools that capture
 node output; only site_autodeploy was read.
 
+### A544. [sync / token economy] "Is everything in step?" took a frontier model an hour of lookups; it is now one read-only command -- BUILT 2026-12-12 (tools/sync_check.py); reads "in step" on the laptop tonight
+
+**His words, 2026-12-12:** "ensure everything's synced across the systems", and then, about work like this: "also
+train the local models how to do all these things while we're going. So in the future, we don't have to waste tokens
+doing these things. You guys can be used for more growth. Teamwork makes the dream work."
+
+**What was happening.** Answering the first sentence that night (A538) meant reading TETSU's feed, comparing the
+website's nine repository copies with GitHub one by one, reading the auto-deploy's ledger, and checking the live line
+against main. Every step was a lookup and none needed judgment, and it was the only way the four-day site outage got
+noticed. The established rule is scripts first, local models next, frontier models for diagnosis (2026-09-04, "split
+work between you and covenant for training and token preservation").
+
+**Built.** `python tools/sync_check.py` makes those lookups and nothing else: no write anywhere. One line per check
+(feed, site, autodeploy, live), each ok / OUT OF STEP / UNDETERMINED, a verdict last, exit 0 / 1 / 2. `--json` for a
+program; `--root PATH` reads another checkout's ops/ files and git state. A watchdog, a local model or a person can
+act on its last line. Run on the laptop against the live tree tonight: four ok, "SYNC: in step", 5.7 seconds.
+- **UNDETERMINED is kept apart from out of step.** A feed that does not answer, or was last checked hours ago, is
+  never read as in step. A manifest the site refuses (403, 5xx) is not counted as missing; only 404 is.
+- **Its own first run was wrong, and that is why the last rule exists.** The site's edge answered 403 to urllib's
+  default User-Agent, so the first run reported nine missing manifests while curl got 200 for each. The request now
+  names its client, and a refused request reads UNDETERMINED.
+- **Tests** (test_sy1_sync_check.py, 18 checks in its first form, 26 after the review below; stand-ins, no network), each check driven both ways. Six deliberate
+  breaks of the tool, run one at a time, each turned the test red: no feed read as in step; a stale feed trusted; a
+  403 counted as missing; trailing refusals ignored; a checkout behind main read as ok; UNDETERMINED outranking
+  out of step.
+
+**Codex reviewed the first form the same hour and found five gaps; all fixed** (the first form is kept as
+ops/sync_check_2026-12-12/sync_check.first-form-before-review.py, and the new tests fail against it). (1) A site head
+that differed from GitHub's read as UNDETERMINED whenever the manifest was also unreachable: each observation is now
+judged on its own and a measured difference outranks an unknown. (2) A last ledger row of {} read as ok: ok now needs
+a result the tool knows to mean in step (deployed, nothing_due); anything else is UNDETERMINED. (3) The helper it
+borrowed could not tell a transport failure from a repo the site does not serve, so the tool reads the site's
+info/refs itself over HTTP: 404 is absent, a refusal or failure is unknown. (4) A timeout reading GitHub or git is an
+unknown observation, not a crash. (5) An unparseable last ledger line is UNDETERMINED; an older success never stands
+in for it. test_sy1_sync_check.py is 26/26.
+
+**What it cannot see.** Whether a copy's content is right beyond the head it advertises (the feed's own snapshot
+note covers Hugging Face); the phone; the towers; whether anything should be merged. The feed's "checked" time has
+no zone and is compared with this machine's local clock. The live check uses the checkout's last fetch of main.
+
+**Gain and cost.** Gain: the question costs seconds and no model; an outage like 12-08's shows as OUT OF STEP on the
+first run after it. Cost: one more tool to keep true to site_autodeploy's helpers, which it imports; and until
+something runs it on a schedule, it only answers when asked. Scheduling it (a watchdog remedy or a task) is new
+structure and is not done here.
+
+**The rules, for the local models (the same night).** His words: "ensure the local models know those rules too,
+across all the nodes." ops/RULES_CARD.md is the standing method in fifteen one-sentence rules with their reasons,
+short enough for a small model's context. ops/RULES_CARD_OFFER.md says how it is offered (two steps, cold, a no
+stands; the TETSU hub added three rules of asking) and keeps the record per node. Tetsu on the laptop said YES to the
+card and YES to its rules in his practice, and has it. TETSU and towers F, G and H have the pointer; each session
+waits for his word typed there. The phone was not asked. Knowing is to be shown by practice (A543's lessons bank),
+not by having read it. Both towers G and H also report their updaters holding recent main for him to adopt; that is
+in the offer file because this tool cannot see the towers.
+
 ### A532. [demo / check coverage] An always-hold release defect must turn check.sh red (2026-12-09)
 
 The former headline is retained beside retraction A532-CHECK-COVERAGE-2026-12-09. It overstated check.sh coverage: the command did not run an honest-side release regression. The as-written branch is `check-coverage-as-written-2026-12-09`. This is a coverage omission following the A425 runner-discovery lesson; that earlier guard checks suite registration, not which checks the separate shell entry point runs.
