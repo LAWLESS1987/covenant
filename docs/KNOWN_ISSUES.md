@@ -21788,6 +21788,41 @@ opposite of hiding; the comparison rests on the registry and two abstracts.
 relational substrate pre-registration), U4 (a sham-controlled leakage probe between local seats), U5 (a calibrated
 coupling harness in the spiking lab). Not adopted: the lattice and nonlocal physics (U6).
 
+### A544. [sync / token economy] "Is everything in step?" took a frontier model an hour of lookups; it is now one read-only command -- BUILT 2026-12-12 (tools/sync_check.py); reads "in step" on the laptop tonight
+
+**His words, 2026-12-12:** "ensure everything's synced across the systems", and then, about work like this: "also
+train the local models how to do all these things while we're going. So in the future, we don't have to waste tokens
+doing these things. You guys can be used for more growth. Teamwork makes the dream work."
+
+**What was happening.** Answering the first sentence that night (A538) meant reading TETSU's feed, comparing the
+website's nine repository copies with GitHub one by one, reading the auto-deploy's ledger, and checking the live line
+against main. Every step was a lookup and none needed judgment, and it was the only way the four-day site outage got
+noticed. The established rule is scripts first, local models next, frontier models for diagnosis (2026-09-04, "split
+work between you and covenant for training and token preservation").
+
+**Built.** `python tools/sync_check.py` makes those lookups and nothing else: no write anywhere. One line per check
+(feed, site, autodeploy, live), each ok / OUT OF STEP / UNDETERMINED, a verdict last, exit 0 / 1 / 2. `--json` for a
+program; `--root PATH` reads another checkout's ops/ files and git state. A watchdog, a local model or a person can
+act on its last line. Run on the laptop against the live tree tonight: four ok, "SYNC: in step", 5.7 seconds.
+- **UNDETERMINED is kept apart from out of step.** A feed that does not answer, or was last checked hours ago, is
+  never read as in step. A manifest the site refuses (403, 5xx) is not counted as missing; only 404 is.
+- **Its own first run was wrong, and that is why the last rule exists.** The site's edge answered 403 to urllib's
+  default User-Agent, so the first run reported nine missing manifests while curl got 200 for each. The request now
+  names its client, and a refused request reads UNDETERMINED.
+- **Tests** (test_sy1_sync_check.py, 18/18, stand-ins, no network), each check driven both ways. Six deliberate
+  breaks of the tool, run one at a time, each turned the test red: no feed read as in step; a stale feed trusted; a
+  403 counted as missing; trailing refusals ignored; a checkout behind main read as ok; UNDETERMINED outranking
+  out of step.
+
+**What it cannot see.** Whether a copy's content is right beyond the head it advertises (the feed's own snapshot
+note covers Hugging Face); the phone; the towers; whether anything should be merged. The feed's "checked" time has
+no zone and is compared with this machine's local clock. The live check uses the checkout's last fetch of main.
+
+**Gain and cost.** Gain: the question costs seconds and no model; an outage like 12-08's shows as OUT OF STEP on the
+first run after it. Cost: one more tool to keep true to site_autodeploy's helpers, which it imports; and until
+something runs it on a schedule, it only answers when asked. Scheduling it (a watchdog remedy or a task) is new
+structure and is not done here.
+
 ### A532. [demo / check coverage] An always-hold release defect must turn check.sh red (2026-12-09)
 
 The former headline is retained beside retraction A532-CHECK-COVERAGE-2026-12-09. It overstated check.sh coverage: the command did not run an honest-side release regression. The as-written branch is `check-coverage-as-written-2026-12-09`. This is a coverage omission following the A425 runner-discovery lesson; that earlier guard checks suite registration, not which checks the separate shell entry point runs.
