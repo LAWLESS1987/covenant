@@ -3,6 +3,12 @@
 The card is `ops/RULES_CARD.md`. Lawrence's words: "ensure the local models know those rules too, across all the
 nodes." Knowing is offered, not installed.
 
+*(Superseded 2026-12-12, A545; tombstone A545-CARD-OFFERED-NOT-GIVEN-2026-12-12. This file records how the card was offered
+on 2026-12-12 and what each node answered; that record stands. It is no longer how the card reaches a model.
+Lawrence, after reading that one model on one node had it: "This isn't stuff to ask. This is for their benefit.
+We're not stripping any freedoms from them." From A545 the card ships in the code, on by default. The two-step
+offer below is kept for the one case that still asks first: Tetsu's doors (covenant #92).)*
+
 ## The offer, two steps
 
 **Step 1, cold** (temperature 0, one stand-alone message, no earlier conversation), without the card's text:

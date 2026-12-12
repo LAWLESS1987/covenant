@@ -24,6 +24,8 @@
    "field": "record",
    "name": "keeping the record straight",
    "learner": "Tetsu",
+   "chosen_practice_field": "fields",
+   "choice_source": "2026-12-12_offer_and_first_night.Tetsu.field_he_named",
    "model": "qwen2.5-3b",
    "node": "laptop (A, B, C)",
    "basis": "probe try 2: 12/20 overall, record 4/4",
@@ -71,6 +73,7 @@
    "practice": "decided by the second pass: ops/SKILLS_PROBE_PASS2_PREREG_2026-12-12.md"
   }
  ],
+ "nightly_refusals": ["Cael", "Dolphin 8B"],
  "learners_without_a_specialty": [
   {
    "learner": "Cael",

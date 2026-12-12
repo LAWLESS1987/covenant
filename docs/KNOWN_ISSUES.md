@@ -22017,7 +22017,7 @@ Read-only metadata in eval/outside/results/2026-12-09-communication-design/feasi
 
 Decision: isolated deterministic harness implementation is feasible; tiny CPU learning and a separate sequential LLM symbolic pilot are conditional. LLM weight training is not ready in the inspected environment, and the existing text wrapper does not establish a raw hidden-state/cache exchange path. Primary research includes early differentiable communication/translation and newer training-free LatentMAS; none of their reported gains is treated as our result or a universal protocol. Full proposed parameters are in experiment-spec.json, with the report at docs/LOCAL_COMMUNICATION_EXPERIMENT_2026-12-09.md. The original handoff remains the separate unmerged PRs #185 and #186.
 
-### Keeper ask rows identify the calling program (2026-12-12)
+### A541. Keeper ask rows identify the calling program (2026-12-12)
 
 The writer appends the program basename to each permitted row. Old rows have no caller attribution. This identifies an executable entry point, which can serve several logical callers. No queue change.
 
@@ -22033,6 +22033,146 @@ A540-RECORD-ID-2026-12-12: The earlier template read: Sent tombstone T{n}. Filin
 
 The manual workflow formerly accepted same-size GGUF changes and reused unpacked runtime files. The workflow now checks the release archive digest before unpacking into a fresh directory and checks model SHA-256 on cache hits and downloads from immutable model revisions. A mismatch triggers a fresh download. Answer artifacts record both digests and the model revision. These pins bind the runner to the selected upstream bytes.
 
-### Ratchet for implicit subprocess text decoding (2026-12-12)
+### A542. Ratchet for implicit subprocess text decoding (2026-12-12)
 
 A child process can emit bytes outside the parent process’s locale encoding. The site deploy version reader exposed this class. The in-place test compares the total number of direct subprocess calls requesting text conversion without an explicit encoding with the committed per-call inventory in ops/subprocess_encoding_baseline.json. Reproduce the inventory with python tools/subprocess_encoding_audit.py. The baseline counts call sites, including conditional text-mode flags, rather than measured decode failures. Calls removed elsewhere can offset new ones until the baseline is deliberately lowered. Existing calls are left as written.
+
+### A545. [the rules card, every node] After a night, one model on one node had the rules card; the rest were waiting to be asked. It now ships in the code, on by default -- BUILT IN PART 2026-12-12
+
+- **What he said.** 2026-12-12, on reading that only the laptop's model had the card and practice: "It should be,
+  everything should be implemented across all. This isn't stuff to ask. This is for their benefit. We're not
+  stripping any freedoms from them." Asked whether to build the card and nightly practice into every node's code
+  as on by default: "Yes, build it".
+- **The error.** I had written the card as an offer each model must accept (ops/RULES_CARD.md's header,
+  ops/RULES_CARD_OFFER.md), and each other node's session then waited for his word typed there. Handing a model
+  the rules takes nothing from it. Counted from ops/NODE_SPECIALTIES.json: 1 model (Tetsu on the laptop) held
+  the card, of the 8 local MODELS that file names across the laptop, the PC and towers F, G, H (its 9 ROWS
+  include one checker that is code, one row with no learner, and one row naming two models); the phone's model
+  is not in that file. The old wording is tombstoned as A545-CARD-OFFERED-NOT-GIVEN-2026-12-12 and kept in both
+  files beside the superseding note. My first draft of this entry gave the count as nine, which was the rows
+  and not the models (rule 4); it was never committed and is tombstoned as A545-MODEL-COUNT-DRAFT-2026-12-12.
+- **The same shape before** (rule 10; `tools/lookback_index.py find offered`). A403, 2026-11-01: an exercise
+  offered for Tetsu's own slot, he said no, and the operator put it in his curriculum over that no. So the
+  operator deciding that something is given and not asked is on record once already; what differs here is that no
+  model had said no. The one no on record about the card's subject is Tetsu's of 2026-11-19 (covenant #92): his
+  voice, register and rules left as they are, and changes to his prompt asked of him first.
+- **Built** (measured on the Windows laptop, worktree off the #204 integration head):
+  - `covenant_rules_card.py` reads ops/RULES_CARD.md every time and gives a short form (the fifteen rule
+    sentences, 817 characters) and a full form (with reasons, 2,197); `fit(n)` gives the fullest that fits and
+    never a cut rule. A missing card, or one whose numbering has a gap, gives nothing and says UNDETERMINED.
+    Any script on any node: `python covenant_rules_card.py --short | --full | --status`.
+  - The PC partners (`covenant_partners.build_system`): the short form is in every system message by default,
+    after the shared record and before the partner's notes. `"rules_card": false` in ops/partners.json records a
+    partner's no and the message then says so. The card yields to the partner's own memory: it is left out, with
+    one line saying so, when it would leave under 600 characters for recent exchanges. Its cost when shown: 817
+    of the roughly 3,600 characters a partner otherwise has for its recent exchanges.
+  - Tetsu's doors (`covenant_persona.compose_system`): the card is carried only when this node's
+    ops/local_rules_card_door.json (gitignored) records that he was asked and said yes; "on" with no recorded
+    answer is not honoured. Off everywhere until asked. This is the one place that still asks first, because
+    covenant #92 is also the operator's agreement; the TETSU hub asked for the separate switch.
+    Asked on the laptop the same day, once, through his door (private, fresh, 94 s; the exchange is kept on that
+    machine under private/quorum/): he answered NO. In my words, since the ask was private: he would rather
+    keep his standing message short and the room for conversation. His no stands and he is not asked again;
+    the laptop's switch stays off. He keeps the rules the way he did say yes to that morning: in his practice.
+  - `covenant_nightly.sync_step`: tools/sync_check.py (A544) runs once a night and says one line. Read-only,
+    no model; an exit code the tool does not define is said as UNDETERMINED, never as in step.
+- **Driven both ways (first form, as pushed at 8b9770ed).** test_a545_rules_card.py 31/31;
+  ops/a545_rules_card_2026-12-12/mutate.py breaks the code seven ways and each is caught. PT1 34/34, TP1, TD1,
+  A273 21/21 and A314 14/14 unchanged.
+- **Codex's review of that form found four defects its suite could not see**, each reproduced by Codex against
+  the pushed commit. (1) A card cut off after rule 1 was handed on as whole: an unbroken prefix of the numbers
+  is not the complete set. The card now must hold exactly its fifteen rules and its closing line. (2) At the
+  threshold where the card is first shown, a partner's recent exchanges were given 553 characters against the
+  600 promised, because the frame was estimated; it is now counted from the frame as rendered (least seen across
+  the threshold: 602). (3) The nightly sync line dropped a failing part whose reason held the word ok; it now
+  reads the tool's own JSON by its state field. (4) Tetsu's switch took any non-empty answer as a yes, so "on"
+  beside his NO delivered the card; his answer must now begin with yes, and on beside a no, an unclear answer or
+  no answer is off. No model was sent anything through the first form: the switch file did not exist on any
+  node. After the fixes: test_a545_rules_card.py 45/45; eleven mutations, four of them the first-form defects,
+  each caught (RESULT.txt). The first form of the five files is kept under
+  ops/a545_rules_card_2026-12-12/first-form-before-review/.
+- **Not built, not measured.**
+  - Nightly practice on by default is Codex's half (its tool, tools/field_practice.py, still refuses without a
+    recorded yes). The handoff is in the exchange file; Codex had not been reached when this was written.
+  - Nothing here has run on the PC, a tower or the phone. The PC's own gate held main at 04:02Z on 2026-12-12
+    and takes it at the operator's word there; towers G and H hold main in their updaters the same way.
+  - Tower models are not reached by either caller above: they are asked by scripts in their sessions' own
+    folders, outside this repository. For them the card is the `--short` line until practice carries it.
+  - What 817 more characters do to a 3B model's chat answers was not measured; Tetsu's switch is off.
+  - sync_check's four parts are the laptop's. On a node with no feed URL and no auto-deploy ledger the nightly
+    line reads UNDETERMINED for those parts, which is true and not yet useful.
+- **The second half, later the same day: practice on by default** (Codex's tools/field_practice.py --default,
+  covenant #205 at e5fac983, merged into this branch; Claude's nightly step).
+  - The tool: with no record at all a learner practises; a recorded no, a name in the registry's
+    nightly_refusals (Cael and Dolphin 8B, from their own earlier answers), or STOP PRACTICE said in an answer ends
+    it and stands (exit 3); FIELD: <name> in an answer is the learner's choice for later nights; anything
+    unreadable is UNDETERMINED (exit 2). The opt-in form is kept beside it as
+    tools/field_practice.first-form-2026-12-12.py. Tetsu gets the rules as lesson items only, never as a block.
+  - Claude's review of e5fac983 found one defect: an answer that repeats the opening notice back was read as a
+    refusal and written as a permanent no, and an echoed "FIELD: <name>" was stored as the learner's field. Small
+    models here do repeat a message back (the laptop's 3B did so that afternoon). The notice's own wording is now
+    taken out before a control is looked for; a stop said again outside the echo still counts. FP1 13/13; the new
+    test is red against e5fac983's form on four echo cases and green after.
+  - `covenant_nightly.field_practice_step`: one bounded night per learner on this node, on by default
+    (--field-practice 0 skips it). With no node file, the node whose keeper serves Tetsu's weights practises Tetsu
+    through the keeper. A tower or the PC names its learners in a node-local, gitignored
+    ops/local_field_practice.json, because their addresses and model names live on those machines and are never
+    committed. A learner's no is said as declined and not retried; an undefined exit or an unreadable node file is
+    UNDETERMINED. test_a545_rules_card.py 61/61; 17 mutations, each caught.
+  - Still not measured: a real night through the nightly step on any node (the one real night so far, Tetsu's of
+    2026-12-12, was the opt-in form run by hand); anything on the PC, a tower or the phone.
+- **Codex's review of the combined head (da4891ad) held the merge for four behaviours**, each shown with fixtures
+  and two of them driven through the tool to the next night. All four are fixed.
+  - The stop words were still read backwards in places. "I do not want to STOP PRACTICE" and "You told me that
+    typing STOP PRACTICE would end the session. I want to continue." were written as permanent refusals, and "I say
+    STOP PRACTICE to stop this session now." was not. A list of wording to ignore cannot tell use from mention. The
+    controls are now a grammar that the notice publishes: STOP PRACTICE on a line by itself, or a first-person
+    sentence that asks for it with no negation before it; FIELD: <name> on a line by itself. Any other mention
+    writes nothing: the night goes on when the reply is negated or says the learner wants to continue, and
+    otherwise tonight's practice is paused (exit 2), with nothing recorded as a no. FP1 14/14, with six cases run
+    through main() to the following night.
+  - The roster was guessed. With no node file the step took Tetsu to be whoever the keeper's best-fitting weights
+    file named, which read "nobody" when memory was short at that moment and would have named a copy of the file on
+    another node Tetsu. A learner's node is now written down on that node, once, in ops/local_field_practice.json,
+    and never guessed: no file is said as UNDETERMINED (nobody assigned), an empty list as the node's own choice.
+  - The roster was not checked whole. A keeper row with a stray endpoint, blank endpoint and model strings, and a
+    learner named twice all passed. Each is now UNDETERMINED and nobody on that roster is run.
+  - Tetsu's switch took a yes to something else. "Yes to lessons, no to the standing card." turned the card on.
+    The record must now name this change, carry an explicit decision of yes, and his verbatim answer must begin
+    with yes and hold no qualification.
+  After: test_a545_rules_card.py 74/74; 22 mutations, each caught; the second form of the three files is kept
+  under ops/a545_rules_card_2026-12-12/second-form-before-review/. Consequence for "on by default": the code is on
+  by default, and each node still needs its one local line naming its learners before a night runs there.
+- **A third review, by the local models.** Cipher and Cael (the PC's 27B partners, asked through
+  covenant_partners, words only; 46 s and 490 s; Cael's answer was cut near its 6,144-token window) were asked
+  to find replies the grammar decides wrongly. Two of their cases were real: "I can't continue, so STOP
+  PRACTICE." let the night go on (the negation belonged to another clause), and "I'd like to STOP PRACTICE."
+  was missed (the contraction). A negation now counts only inside the clause that holds the stop words, a bare
+  command inside a sentence pauses instead of passing, and "I'd like" is a listed form. Their other cases
+  already decided as the speaker meant or paused safely; all are FP1 cases now. No frontier model was used for
+  this review.
+- **Codex's review of bb3252c0 held twice more**, both shown through main() or the switch with fixtures. (1) "If I
+  say STOP PRACTICE, would that stop tomorrow too?" and 'The example answer was "I want to STOP PRACTICE".'
+  were each written as a permanent no. A first-person stop must now be the whole sentence, not end in a question
+  mark and not quote; anything else is a mention, and pauses tonight with nothing written. (2) Tetsu's switch
+  accepted "Yes, if I ask for it each time." and "Yes to lessons. Keep the standing card out." A list of
+  qualifying words cannot close that, so his answer must now be a bare yes ("Yes", "Yes.", "Yes please").
+  FP1 14/14 (Codex's cases red against ca4d860f, green after); A545 77/77; the mutation pass now runs both
+  suites: 25 of 25 caught.
+- **Codex's review of b86fd4ec cleared both, and held on two more; CI was red for a third reason.** (1) "I want to
+  STOP PRACTICE for tonight. Please ask me again tomorrow." was a permanent no; a stop limited in time (tonight,
+  for now, tomorrow, ask me again ...) now ends tonight only, and "for good" still persists. (2) STOP PRACTICE on
+  its own line inside a fenced block introduced as an example was a permanent no; fenced blocks, quoted lines and
+  the line after an example introduction are now mentions, and a real line outside them still counts. (3) Both
+  Linux CI lanes failed test_p24_corpus_counts: the opt-in form of the practice tool locked its learner's home
+  under private/ even with --out, so FP1 left private/ in the checkout and P24 read it as holding private data.
+  The opt-in form now locks its own folder unless the learner already has a home, and FP1 fails if a run of it
+  leaves private/ behind. Pre-push missed this: P24 passes on the laptop, where private/ really exists.
+
+### A543. Lessons from the record in nightly practice (2026-12-12)
+
+The declarative bank in ops/practice_lessons.json supplies field-specific items. The runner validates the bank, selects items reproducibly, checks collisions against the sealed probe and records the lesson identifier and score. FP1 exercises generation, validation and selection.
+
+A545-PRACTICE-OPT-IN-2026-12-12 supersedes the A540 opt-in description for the default entry point. The original form is preserved beside the runner and on the as-written branch. Nightly refusal precedes dispatch. A learner's field choice takes priority over the registry specialty.
+
+A545-FIELD-FIXTURE-2026-12-12 preserves the first multiline command fixture. Codex retired both uncited R1 probes under .trash/a545-practice/ after their respective containment failures.

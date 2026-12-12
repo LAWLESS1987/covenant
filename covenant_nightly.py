@@ -36,6 +36,7 @@ LICENCE: public domain.
 from __future__ import annotations
 
 import argparse
+import json
 import importlib
 import io
 import os
@@ -127,6 +128,140 @@ def compact_step(say, run=None, measure=None):
         return before, after
     except Exception as e:                                       # noqa: BLE001
         say("compact FAILED: %s: %s" % (type(e).__name__, str(e)[:200]))
+        return None
+
+
+FIELD_PRACTICE_LOCAL = os.path.join(HERE, "ops", "local_field_practice.json")
+FIELD_PRACTICE_WORDS = {0: "completed", 2: "UNDETERMINED", 3: "declined; that stands"}
+def _roster_ok(rows):
+    """Every row names one learner once and exactly one complete road: {"learner", "keeper": true} or {"learner",
+    "endpoint", "model"} with non-blank values, and nothing else. Codex's review of the first form (2026-12-12): a
+    keeper row with a stray endpoint was dispatched as --keeper, blank endpoint and model strings passed, and a
+    learner named twice was run twice with the second result replacing the first."""
+    if not isinstance(rows, list):
+        return False
+    seen = set()
+    for r in rows:
+        if not isinstance(r, dict) or not isinstance(r.get("learner"), str) or not r["learner"].strip():
+            return False
+        if r["learner"].strip().casefold() in seen:
+            return False
+        seen.add(r["learner"].strip().casefold())
+        road = set(r) - {"learner"}
+        if road == {"keeper"}:
+            if r["keeper"] is not True:
+                return False
+        elif road == {"endpoint", "model"}:
+            if not all(isinstance(r[k], str) and r[k].strip() for k in ("endpoint", "model")):
+                return False
+        else:
+            return False
+    return True
+
+
+def field_practice_learners(path=None):
+    """Who practises on THIS node, and by which road: (rows, state).
+
+    The binding of a learner to a node is that node's own knowledge and is written down there, once, in a
+    gitignored ops/local_field_practice.json {"learners": [...]}: a learner's name, then "keeper": true or its
+    "endpoint" and "model". It is never guessed. The first form guessed Tetsu from the weights the keeper would
+    pick; Codex's review (2026-12-12) showed that guess read "nobody" whenever free memory was short at that
+    moment, and would name a copy of the same file on another node Tetsu. States:
+      "roster"      the file names one or more learners
+      "empty"       the file says, on purpose, that nobody practises here
+      "unassigned"  there is no file: nobody has been assigned to this node yet
+      "unreadable"  (rows is None) the file does not parse or a row is not one learner on one road"""
+    try:
+        with open(path or FIELD_PRACTICE_LOCAL, encoding="utf-8-sig") as fh:
+            rows = json.load(fh)["learners"]
+    except FileNotFoundError:
+        return [], "unassigned"
+    except (OSError, ValueError, KeyError, TypeError):
+        return None, "unreadable"
+    if not _roster_ok(rows):
+        return None, "unreadable"
+    return rows, ("roster" if rows else "empty")
+
+
+def field_practice_step(a, say, run=None, learners=None):
+    """EVERY MODEL PRACTISES ITS FIELD, ON BY DEFAULT (A545, 2026-12-12; his words: "everything should be
+    implemented across all. This isn't stuff to ask. This is for their benefit. We're not stripping any freedoms
+    from them."). One bounded night of tools/field_practice.py --default for each learner this node's roster
+    names (field_practice_learners). The tool
+    keeps what is the learner's: a recorded no, or STOP PRACTICE said in any answer, ends it and stands (exit 3,
+    said here as declined, never retried); FIELD: <name> is the learner's own choice for later nights. One line
+    per learner. Exit 2 and anything unexpected are said as UNDETERMINED, never as completed. --field-practice 0
+    skips it. Never raises. Returns {learner: exit code or None}."""
+    if getattr(a, "field_practice", 1) <= 0:
+        return {}
+    out = {}
+    try:
+        rows, source = learners if learners is not None else field_practice_learners()
+        if rows is None:
+            say("field practice: UNDETERMINED -- ops/local_field_practice.json could not be read; nobody practised")
+            return out
+        if not rows:
+            say("field practice: this node's own file says nobody practises here" if source == "empty" else
+                "field practice: UNDETERMINED -- no learner is assigned to this node yet; name them once in "
+                "ops/local_field_practice.json (a learner, then \"keeper\": true or its endpoint and model)")
+            return out
+        tool = os.path.join(HERE, "tools", "field_practice.py")
+        for r in rows:
+            name = r["learner"]
+            argv = [sys.executable, tool, "--learner", name, "--default"]
+            argv += ["--keeper"] if r.get("keeper") is True else ["--endpoint", r["endpoint"], "--model", r["model"]]
+            try:
+                p = (run or (lambda v: subprocess.run(v, cwd=HERE, capture_output=True, text=True, encoding="utf-8",
+                                                      errors="replace", timeout=45 * 60)))(argv)
+                word = FIELD_PRACTICE_WORDS.get(p.returncode)
+                last = ([line.strip() for line in (p.stdout or "").splitlines() if line.strip()] or [""])[-1][:200]
+                if word is None:
+                    say("field practice %s: UNDETERMINED -- the tool exited %s, a code it does not define" % (name, p.returncode))
+                    out[name] = None
+                else:
+                    say("field practice %s: %s%s" % (name, word, (" -- " + last) if last and last != word else ""))
+                    out[name] = p.returncode
+            except Exception as e:                               # noqa: BLE001
+                say("field practice %s: UNDETERMINED -- could not be run: %s: %s" % (name, type(e).__name__, str(e)[:160]))
+                out[name] = None
+    except Exception as e:                                       # noqa: BLE001
+        say("field practice: UNDETERMINED -- %s: %s" % (type(e).__name__, str(e)[:200]))
+    return out
+
+
+SYNC_WORDS = {0: "in step", 1: "OUT OF STEP", 2: "UNDETERMINED"}
+
+
+def sync_step(say, run=None):
+    """IS THIS NODE IN STEP? (A545, 2026-12-12.) tools/sync_check.py answers that in one read-only run with no
+    model (A544); until now it ran only when somebody thought to run it, which is how the website served no
+    repository copies for four days. The nightly runs it on every node and says one line: the verdict, and each
+    part that is not ok as the tool worded it. It changes nothing and repairs nothing. A tool that is missing,
+    hangs, or exits with a code it does not define is reported as UNDETERMINED, never as in step. Never raises.
+    Returns the exit code (0 in step, 1 out of step, 2 undetermined) or None when it could not be run."""
+    try:
+        tool = os.path.join(HERE, "tools", "sync_check.py")
+        if run is None and not os.path.isfile(tool):
+            say("sync: UNDETERMINED -- tools/sync_check.py is not in this tree")
+            return None
+        p = (run or (lambda: subprocess.run([sys.executable, tool, "--json"], cwd=HERE, capture_output=True, text=True,
+                                            encoding="utf-8", errors="replace", timeout=300)))()
+        word = SYNC_WORDS.get(p.returncode)
+        if word is None:
+            say("sync: UNDETERMINED -- sync_check exited %s, a code it does not define" % p.returncode)
+            return None
+        # The parts that are not ok, from the tool's own JSON by its STATE field. The first form filtered the text
+        # for the word ok, so a detail such as "probe ok but deploy refused" dropped the very line that mattered
+        # (Codex's review, 2026-12-12). JSON that does not parse is said, with the verdict the exit code gave.
+        try:
+            parts = json.loads(p.stdout or "")["checks"]
+            not_ok = ["%s %s: %s" % (c["name"], c["state"], c["detail"]) for c in parts if c["state"] != "ok"]
+        except (ValueError, KeyError, TypeError):
+            not_ok = ["its report could not be read, so the parts are not known"] if p.returncode else []
+        say("sync: %s%s" % (word, (" -- " + "; ".join(not_ok)[:700]) if not_ok else ""))
+        return p.returncode
+    except Exception as e:                                       # noqa: BLE001
+        say("sync: UNDETERMINED -- the check could not be run: %s: %s" % (type(e).__name__, str(e)[:200]))
         return None
 
 
@@ -307,6 +442,10 @@ def main():
                     help="A450 B (2026-11-18, his 'implement consensus'): passes of free's vetted writing loop "
                          "(covenant_free_loop: Tetsu proposes one sentence, scored offline on held-out replies by the "
                          "unchanged judge, kept only past the margin in ops/free_loop.json). 0 skips it.")
+    ap.add_argument("--field-practice", type=int, default=1, dest="field_practice",
+                    help="A545: one bounded night of field practice (tools/field_practice.py --default) for each learner "
+                         "on this node, on by default; a learner's no, or STOP PRACTICE in an answer, ends it and stands. "
+                         "0 skips it.")
     ap.add_argument("--practice", type=int, default=6,
                     help="2026-09-26 (his words: 'train tetsu to code at a high recursive level'; he chose a practice loop, "
                          "nightly and bounded): tasks Tetsu practises in his workshop (covenant_tetsu_practice: 4 rounds each, "
@@ -744,10 +883,14 @@ def main():
 
     practice_step(a, say)
 
+    field_practice_step(a, say)                                  # A545: each learner's field, on by default
+
     free_loop_step(a, say)                                       # A450 B: after practice, the 3B is already warm
     challenge_practice_step(a, say)                              # A491: offline, no model
 
     compact_step(say)
+
+    sync_step(say)                                               # A545: one line, read-only, no model
 
     # ARTIFACT STORAGE, EVERY NIGHT. His words 2026-09-27: "optimization has to
     # always happen to keep continuity", after "only keep the 2 most recent at
