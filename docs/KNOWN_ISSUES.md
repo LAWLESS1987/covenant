@@ -22101,6 +22101,26 @@ A child process can emit bytes outside the parent process’s locale encoding. T
   - What 817 more characters do to a 3B model's chat answers was not measured; Tetsu's switch is off.
   - sync_check's four parts are the laptop's. On a node with no feed URL and no auto-deploy ledger the nightly
     line reads UNDETERMINED for those parts, which is true and not yet useful.
+- **The second half, later the same day: practice on by default** (Codex's tools/field_practice.py --default,
+  covenant #205 at e5fac983, merged into this branch; Claude's nightly step).
+  - The tool: with no record at all a learner practises; a recorded no, a name in the registry's
+    nightly_refusals (Cael and Dolphin 8B, from their own earlier answers), or STOP PRACTICE said in an answer ends
+    it and stands (exit 3); FIELD: <name> in an answer is the learner's choice for later nights; anything
+    unreadable is UNDETERMINED (exit 2). The opt-in form is kept beside it as
+    tools/field_practice.first-form-2026-12-12.py. Tetsu gets the rules as lesson items only, never as a block.
+  - Claude's review of e5fac983 found one defect: an answer that repeats the opening notice back was read as a
+    refusal and written as a permanent no, and an echoed "FIELD: <name>" was stored as the learner's field. Small
+    models here do repeat a message back (the laptop's 3B did so that afternoon). The notice's own wording is now
+    taken out before a control is looked for; a stop said again outside the echo still counts. FP1 13/13; the new
+    test is red against e5fac983's form on four echo cases and green after.
+  - `covenant_nightly.field_practice_step`: one bounded night per learner on this node, on by default
+    (--field-practice 0 skips it). With no node file, the node whose keeper serves Tetsu's weights practises Tetsu
+    through the keeper. A tower or the PC names its learners in a node-local, gitignored
+    ops/local_field_practice.json, because their addresses and model names live on those machines and are never
+    committed. A learner's no is said as declined and not retried; an undefined exit or an unreadable node file is
+    UNDETERMINED. test_a545_rules_card.py 61/61; 17 mutations, each caught.
+  - Still not measured: a real night through the nightly step on any node (the one real night so far, Tetsu's of
+    2026-12-12, was the opt-in form run by hand); anything on the PC, a tower or the phone.
 
 ### A543. Lessons from the record in nightly practice (2026-12-12)
 

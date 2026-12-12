@@ -10,5 +10,11 @@ CAUGHT       rules_card_on finds yes anywhere in the answer -- 1 check(s) red: R
 CAUGHT       Tetsu's door carries the card with the switch off -- 8 check(s) red: RC6 with no record of his answer the card is not in his; RC6b "on" with no recorded answer is not honoured; RC6c on beside his NO is off (Codex's crossed case)
 CAUGHT       sync_step calls an undefined exit code in step -- 1 check(s) red: RC7d an exit code the tool does not define is UNDETERMI
 CAUGHT       sync_step drops a part whose reason holds the word ok (the first form; Codex's finding 3) -- 1 check(s) red: RC7b exit 1 names the part that is out of step with its
+CAUGHT       field practice: an undefined exit code is said as completed -- 1 check(s) red: RC8i an exit code the tool does not define is UNDETERMI
+CAUGHT       field practice: a learner's no is said as completed -- 1 check(s) red: RC8g a learner's no is said as declined and is not retr
+CAUGHT       field practice: any node practises Tetsu by default, whatever its keeper serves -- 1 check(s) red: RC8b ...and a node serving anything else has nobody by 
+CAUGHT       field practice: an unreadable node file is treated as nobody (silently) -- 3 check(s) red: RC8d a node file that is unreadable or names no single ; RC8d a node file that is unreadable or names no single ; RC8d a node file that is unreadable or names no single 
+CAUGHT       field practice: --field-practice 0 is ignored -- 1 check(s) red: RC8l --field-practice 0 runs nothing
+CAUGHT       field practice: the endpoint road is run through the keeper -- 0 check(s) red: 
 restored: green
-11 of 11 mutations caught
+17 of 17 mutations caught

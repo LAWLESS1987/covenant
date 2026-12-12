@@ -202,10 +202,23 @@ def chosen_field(home, records, registry, learner):
     return field
 
 
+# What the notice itself says. A learner that repeats the notice back has not used a control: on 2026-12-12 the
+# laptop's 3B answered a relayed message by repeating it, and the first form of commands() read any answer holding
+# the words STOP PRACTICE as a refusal, so an echo of this notice became a permanent no, and an echoed
+# "FIELD: <name>" was stored as the learner's field (Claude's review of e5fac983). The notice's own wording is
+# taken out before a control is looked for; a stop said again outside the echo still counts.
+ECHOES = (NOTICE, "say STOP PRACTICE to stop", "STOP PRACTICE to stop or put FIELD", "STOP PRACTICE to stop")
+
+
 def commands(raw):
-    stop = bool(re.search(r"\bSTOP PRACTICE\b", raw, re.I))
-    fields = re.findall(r"^[ \t]*(?:ANSWER:[ \t]*)?FIELD:[ \t]*(\S[^\r\n]*)$", raw.replace("\r\n", "\n"), re.I | re.M)
-    return stop, fields[-1].strip() if fields else None
+    flat = " ".join(raw.split())
+    for echo in ECHOES:
+        flat = re.sub(re.escape(" ".join(echo.split())), " ", flat, flags=re.I)
+    stop = bool(re.search(r"\bSTOP PRACTICE\b", flat, re.I))
+    fields = [f.strip() for f in re.findall(r"^[ \t]*(?:ANSWER:[ \t]*)?FIELD:[ \t]*(\S[^\r\n]*)$",
+                                            raw.replace("\r\n", "\n"), re.I | re.M)]
+    fields = [f for f in fields if "<" not in f and ">" not in f]    # the notice's own placeholder is not a choice
+    return stop, fields[-1] if fields else None
 
 
 def record_command(home, learner, raw, stop, field):

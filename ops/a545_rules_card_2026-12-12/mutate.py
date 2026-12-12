@@ -36,6 +36,20 @@ MUTATIONS = [
      "        word = SYNC_WORDS.get(p.returncode)\n", "        word = SYNC_WORDS.get(p.returncode, \"in step\")\n"),
     ("sync_step drops a part whose reason holds the word ok (the first form; Codex's finding 3)", "covenant_nightly.py",
      "for c in parts if c[\"state\"] != \"ok\"]", "for c in parts if c[\"state\"] != \"ok\" and \" ok \" not in \" \" + c[\"detail\"] + \" \"]"),
+    ("field practice: an undefined exit code is said as completed", "covenant_nightly.py",
+     "                word = FIELD_PRACTICE_WORDS.get(p.returncode)\n", "                word = FIELD_PRACTICE_WORDS.get(p.returncode, \"completed\")\n"),
+    ("field practice: a learner's no is said as completed", "covenant_nightly.py",
+     "FIELD_PRACTICE_WORDS = {0: \"completed\", 2: \"UNDETERMINED\", 3: \"declined; that stands\"}",
+     "FIELD_PRACTICE_WORDS = {0: \"completed\", 2: \"UNDETERMINED\", 3: \"completed\"}"),
+    ("field practice: any node practises Tetsu by default, whatever its keeper serves", "covenant_nightly.py",
+     "if TETSU_WEIGHTS in keeper_model.lower() else []), \"default\"", "if True else []), \"default\""),
+    ("field practice: an unreadable node file is treated as nobody (silently)", "covenant_nightly.py",
+     "        return (rows, \"ops/local_field_practice.json\") if ok else (None, \"unreadable\")\n",
+     "        return (rows, \"ops/local_field_practice.json\") if ok else ([], \"default\")\n"),
+    ("field practice: --field-practice 0 is ignored", "covenant_nightly.py",
+     "    if getattr(a, \"field_practice\", 1) <= 0:\n        return {}\n    out = {}\n", "    out = {}\n"),
+    ("field practice: the endpoint road is run through the keeper", "covenant_nightly.py",
+     "argv += [\"--keeper\"] if r.get(\"keeper\") is True else", "argv += [\"--keeper\"] if True else"),
 ]
 
 

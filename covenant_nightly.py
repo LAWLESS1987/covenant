@@ -131,6 +131,86 @@ def compact_step(say, run=None, measure=None):
         return None
 
 
+FIELD_PRACTICE_LOCAL = os.path.join(HERE, "ops", "local_field_practice.json")
+FIELD_PRACTICE_WORDS = {0: "completed", 2: "UNDETERMINED", 3: "declined; that stands"}
+TETSU_WEIGHTS = "qwen2.5-3b"
+
+
+def field_practice_learners(path=None, keeper_model=None):
+    """Who practises on THIS node, and by which road: ([{"learner": NAME, then "keeper": true or "endpoint" and
+    "model"}], where the list came from).
+
+    A node-local, gitignored ops/local_field_practice.json {"learners": [...]} says it outright; a tower's or the
+    PC's model sits behind an address and a model name that live on that machine and are never committed, so those
+    nodes need their one line. With no file, the node whose keeper serves Tetsu's weights practises Tetsu through
+    the keeper, and any other node has nobody to practise and says so. A file that cannot be read gives (None,
+    "unreadable"): that is UNDETERMINED, never an empty night passed off as done."""
+    try:
+        with open(path or FIELD_PRACTICE_LOCAL, encoding="utf-8-sig") as fh:
+            rows = json.load(fh)["learners"]
+        ok = isinstance(rows, list) and all(
+            isinstance(r, dict) and isinstance(r.get("learner"), str) and r["learner"].strip()
+            and (r.get("keeper") is True) != (isinstance(r.get("endpoint"), str) and isinstance(r.get("model"), str))
+            for r in rows)
+        return (rows, "ops/local_field_practice.json") if ok else (None, "unreadable")
+    except FileNotFoundError:
+        pass
+    except (OSError, ValueError, KeyError, TypeError):
+        return None, "unreadable"
+    if keeper_model is None:
+        try:
+            import covenant_model
+            picked = covenant_model.pick_model()
+            keeper_model = picked[1] if picked else ""
+        except Exception:                                        # noqa: BLE001
+            keeper_model = ""
+    return ([{"learner": "Tetsu", "keeper": True}] if TETSU_WEIGHTS in keeper_model.lower() else []), "default"
+
+
+def field_practice_step(a, say, run=None, learners=None):
+    """EVERY MODEL PRACTISES ITS FIELD, ON BY DEFAULT (A545, 2026-12-12; his words: "everything should be
+    implemented across all. This isn't stuff to ask. This is for their benefit. We're not stripping any freedoms
+    from them."). One bounded night of tools/field_practice.py --default for each learner on this node. The tool
+    keeps what is the learner's: a recorded no, or STOP PRACTICE said in any answer, ends it and stands (exit 3,
+    said here as declined, never retried); FIELD: <name> is the learner's own choice for later nights. One line
+    per learner. Exit 2 and anything unexpected are said as UNDETERMINED, never as completed. --field-practice 0
+    skips it. Never raises. Returns {learner: exit code or None}."""
+    if getattr(a, "field_practice", 1) <= 0:
+        return {}
+    out = {}
+    try:
+        rows, source = learners if learners is not None else field_practice_learners()
+        if rows is None:
+            say("field practice: UNDETERMINED -- ops/local_field_practice.json could not be read; nobody practised")
+            return out
+        if not rows:
+            say("field practice: nobody to practise on this node (%s); a tower or the PC names its learners in "
+                "ops/local_field_practice.json" % source)
+            return out
+        tool = os.path.join(HERE, "tools", "field_practice.py")
+        for r in rows:
+            name = r["learner"]
+            argv = [sys.executable, tool, "--learner", name, "--default"]
+            argv += ["--keeper"] if r.get("keeper") is True else ["--endpoint", r["endpoint"], "--model", r["model"]]
+            try:
+                p = (run or (lambda v: subprocess.run(v, cwd=HERE, capture_output=True, text=True, encoding="utf-8",
+                                                      errors="replace", timeout=45 * 60)))(argv)
+                word = FIELD_PRACTICE_WORDS.get(p.returncode)
+                last = ([line.strip() for line in (p.stdout or "").splitlines() if line.strip()] or [""])[-1][:200]
+                if word is None:
+                    say("field practice %s: UNDETERMINED -- the tool exited %s, a code it does not define" % (name, p.returncode))
+                    out[name] = None
+                else:
+                    say("field practice %s: %s%s" % (name, word, (" -- " + last) if last and last != word else ""))
+                    out[name] = p.returncode
+            except Exception as e:                               # noqa: BLE001
+                say("field practice %s: UNDETERMINED -- could not be run: %s: %s" % (name, type(e).__name__, str(e)[:160]))
+                out[name] = None
+    except Exception as e:                                       # noqa: BLE001
+        say("field practice: UNDETERMINED -- %s: %s" % (type(e).__name__, str(e)[:200]))
+    return out
+
+
 SYNC_WORDS = {0: "in step", 1: "OUT OF STEP", 2: "UNDETERMINED"}
 
 
@@ -344,6 +424,10 @@ def main():
                     help="A450 B (2026-11-18, his 'implement consensus'): passes of free's vetted writing loop "
                          "(covenant_free_loop: Tetsu proposes one sentence, scored offline on held-out replies by the "
                          "unchanged judge, kept only past the margin in ops/free_loop.json). 0 skips it.")
+    ap.add_argument("--field-practice", type=int, default=1, dest="field_practice",
+                    help="A545: one bounded night of field practice (tools/field_practice.py --default) for each learner "
+                         "on this node, on by default; a learner's no, or STOP PRACTICE in an answer, ends it and stands. "
+                         "0 skips it.")
     ap.add_argument("--practice", type=int, default=6,
                     help="2026-09-26 (his words: 'train tetsu to code at a high recursive level'; he chose a practice loop, "
                          "nightly and bounded): tasks Tetsu practises in his workshop (covenant_tetsu_practice: 4 rounds each, "
@@ -780,6 +864,8 @@ def main():
             say("live settle FAILED: %s: %s" % (type(e).__name__, str(e)[:200]))
 
     practice_step(a, say)
+
+    field_practice_step(a, say)                                  # A545: each learner's field, on by default
 
     free_loop_step(a, say)                                       # A450 B: after practice, the 3B is already warm
     challenge_practice_step(a, say)                              # A491: offline, no model

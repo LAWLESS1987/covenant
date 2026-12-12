@@ -10,6 +10,8 @@ What is pinned here, by running the code (never by reading its text):
        leaves it out, says so, and keeps the partner's own notes
   RC6  Tetsu's doors carry the card only when this node records his own yes; "on" with no recorded answer is off
   RC7  the nightly sync step says the verdict in one line, never calls an undefined exit "in step", never raises
+  RC8  nightly field practice runs for each learner on this node by default, by its own road; a learner's no
+       is said as declined and not retried; an unreadable node file or an undefined exit is UNDETERMINED
 
 Eleven mutations turn it red (ops/a545_rules_card_2026-12-12/mutate.py and RESULT.txt). Four of them are the
 defects Codex's review found in the first form, which that form's 31 checks could not see: an unbroken prefix of
@@ -194,6 +196,62 @@ try:
     said = []
     rc = N.sync_step(said.append, run=boom)
     check("RC7f a check that cannot be run is said as UNDETERMINED and does not raise", rc is None and "UNDETERMINED" in said[0])
+
+    # ---- RC8: nightly field practice, on by default
+    cfg = os.path.join(tmp, "local_field_practice.json")
+    check("RC8 with no node file, the node whose keeper serves Tetsu's weights practises Tetsu through the keeper",
+          N.field_practice_learners(cfg, keeper_model="qwen2.5-3b-instruct-q4_k_m.gguf") == ([{"learner": "Tetsu", "keeper": True}], "default"))
+    check("RC8b ...and a node serving anything else has nobody by default", N.field_practice_learners(cfg, keeper_model="granite.gguf") == ([], "default"))
+    with open(cfg, "w", encoding="utf-8") as fh:
+        json.dump({"learners": [{"learner": "Granite 3B", "endpoint": "http://127.0.0.1:11434", "model": "granite"}]}, fh)
+    check("RC8c a node file names its learners and their road", N.field_practice_learners(cfg)[0][0]["learner"] == "Granite 3B")
+    for bad in ('{"learners": [{"learner": "X"}]}', '{"learners": [{"learner": "X", "keeper": true, "endpoint": "e", "model": "m"}]}',
+                '{"learners": "Tetsu"}', "{not json"):
+        with open(cfg, "w", encoding="utf-8") as fh:
+            fh.write(bad)
+        check("RC8d a node file that is unreadable or names no single road is UNDETERMINED: %s" % bad[:40],
+              N.field_practice_learners(cfg) == (None, "unreadable"))
+    args = types.SimpleNamespace(field_practice=1)
+    calls = []
+
+    def tool(rc, out=""):
+        def go(argv):
+            calls.append(argv)
+            return types.SimpleNamespace(returncode=rc, stdout=out)
+        return go
+    two = ([{"learner": "Tetsu", "keeper": True}, {"learner": "Granite 3B", "endpoint": "http://127.0.0.1:11434", "model": "granite"}], "test")
+    said = []
+    res = N.field_practice_step(args, said.append, run=tool(0, "completed fields practice: 20/20 items\n"), learners=two)
+    check("RC8e each learner is run once with --default, by its own road",
+          len(calls) == 2 and all("--default" in c for c in calls) and "--keeper" in calls[0]
+          and calls[1][calls[1].index("--endpoint") + 1] == "http://127.0.0.1:11434" and calls[1][calls[1].index("--model") + 1] == "granite"
+          and calls[1][calls[1].index("--learner") + 1] == "Granite 3B")
+    check("RC8f a completed night is one line per learner", res == {"Tetsu": 0, "Granite 3B": 0} and len(said) == 2 and "completed" in said[0])
+    said = []
+    res = N.field_practice_step(args, said.append, run=tool(3, "declined; that stands\n"), learners=(two[0][:1], "test"))
+    check("RC8g a learner's no is said as declined and is not retried", res == {"Tetsu": 3} and said == ["field practice Tetsu: declined; that stands"])
+    said = []
+    res = N.field_practice_step(args, said.append, run=tool(2, "UNDETERMINED: night already reserved; inspect its practice log\n"), learners=(two[0][:1], "test"))
+    check("RC8h exit 2 is UNDETERMINED with the tool's reason", res == {"Tetsu": 2} and "UNDETERMINED" in said[0] and "already reserved" in said[0])
+    said = []
+    res = N.field_practice_step(args, said.append, run=tool(1, "completed\n"), learners=(two[0][:1], "test"))
+    check("RC8i an exit code the tool does not define is UNDETERMINED, whatever it printed",
+          res == {"Tetsu": None} and "UNDETERMINED" in said[0] and "completed" not in said[0])
+    said = []
+    res = N.field_practice_step(args, said.append, run=tool(0), learners=(None, "unreadable"))
+    check("RC8j an unreadable node file means nobody practised and the line says UNDETERMINED", res == {} and "UNDETERMINED" in said[0])
+    said = []
+    res = N.field_practice_step(args, said.append, run=tool(0), learners=([], "default"))
+    check("RC8k a node with nobody to practise says so in a line", res == {} and "nobody to practise" in said[0])
+    n_before = len(calls)
+    res = N.field_practice_step(types.SimpleNamespace(field_practice=0), said.append, run=tool(0), learners=two)
+    check("RC8l --field-practice 0 runs nothing", res == {} and len(calls) == n_before)
+
+    def crash(argv):
+        raise OSError("gone")
+    said = []
+    res = N.field_practice_step(args, said.append, run=crash, learners=(two[0][:1], "test"))
+    check("RC8m a tool that cannot be run is UNDETERMINED and does not raise", res == {"Tetsu": None} and "UNDETERMINED" in said[0])
 finally:
     shutil.rmtree(tmp, ignore_errors=True)
 

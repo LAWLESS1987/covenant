@@ -57,6 +57,25 @@ class Practice(unittest.TestCase):
                 self.assertNotIn("How work is done here", ask.call_args.args[0][0]["content"])
                 self.assertEqual(json.loads(next(home.glob("consent-*.previous.json")).read_bytes()), consent)
 
+    def test_echo_of_the_notice_is_not_a_control(self):
+        """A learner that repeats the notice back has not refused and has not chosen a field (A545 review)."""
+        notice = fp.NOTICE
+        for label, raw, want in [
+            ("exact echo", notice, (False, None)),
+            ("echo re-wrapped across lines", notice.replace(". ", ".\n").replace(" to stop", "\nto stop"), (False, None)),
+            ("echo then an answer", notice + "\n\nANSWER: T3", (False, None)),
+            ("paraphrased echo", "You said I can say STOP PRACTICE to stop. My answer is T3.", (False, None)),
+            ("the field hint echoed on its own line", "Practice is on.\nFIELD: <name>\nANSWER: T3", (False, None)),
+            ("a real stop", "STOP PRACTICE", (True, None)),
+            ("a real stop in a sentence", "I choose to STOP PRACTICE now.", (True, None)),
+            ("an echo followed by a real stop", notice + "\nSTOP PRACTICE", (True, None)),
+            ("a real field choice", "My choice follows.\nFIELD: holes", (False, "holes")),
+            ("an echo and a real field choice", notice + "\nFIELD: holes", (False, "holes")),
+            ("an ordinary answer", "ANSWER: T3", (False, None)),
+        ]:
+            with self.subTest(label):
+                self.assertEqual(fp.commands(raw), want)
+
     def test_published_field_choice(self):
         registry = json.loads((fp.ROOT / "ops/NODE_SPECIALTIES.json").read_bytes())
         with tempfile.TemporaryDirectory() as tmp:
