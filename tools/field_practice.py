@@ -189,7 +189,7 @@ def chosen_field(home, records, registry, learner):
         field = next((r[key] for r in records for key in ("field", "field_he_named") if r.get(key)), None)
     rows = registry["specialties"]
     if field is None:
-        field = next((r["field"] for r in rows if r["learner"] and
+        field = next((r.get("chosen_practice_field", r["field"]) for r in rows if r["learner"] and
                       r["learner"].casefold() == learner.casefold() and r["model"] != "code, not a model"), None)
     names = {r["name"].casefold(): r["field"] for r in rows}
     for row in rows:

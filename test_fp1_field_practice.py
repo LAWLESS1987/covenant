@@ -57,6 +57,13 @@ class Practice(unittest.TestCase):
                 self.assertNotIn("How work is done here", ask.call_args.args[0][0]["content"])
                 self.assertEqual(json.loads(next(home.glob("consent-*.previous.json")).read_bytes()), consent)
 
+    def test_published_field_choice(self):
+        registry = json.loads((fp.ROOT / "ops/NODE_SPECIALTIES.json").read_bytes())
+        with tempfile.TemporaryDirectory() as tmp:
+            home = Path(tmp)
+            self.assertEqual(fp.chosen_field(home, [], registry, "Tetsu"), "fields")
+            self.assertEqual(fp.chosen_field(home, [{"field": "meaning"}], registry, "Tetsu"), "meaning")
+
     def test_panel(self):
         probe=json.loads(fp.PROBE.read_bytes())
         others=set()
