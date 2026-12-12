@@ -5014,6 +5014,49 @@
    "refuted_by": "An otherwise unchanged no-timings row gained the requested caller field and Q5 failed.",
    "truth": "The legacy projection excludes prog, which has its own behavioral assertion.",
    "note_on_branch": "keeper-q5-before-caller-as-written-2026-12-12"
+  },
+  {
+   "id": "FP1-STRICT-SCORE-2026-12-12",
+   "entry": "FP1",
+   "date": "2026-12-12",
+   "claim": "self.assertIsNone(night[\"own_score\"])",
+   "verbatim": [
+    "self.assertIsNone(night[\"own_score\"])"
+   ],
+   "patterns": [
+    "self\\.assertIsNone\\(night\\[\"own_score\"\\]\\)"
+   ],
+   "allow": [
+    "docs/RETRACTED.json"
+   ],
+   "records": [
+    "test_fp1_field_practice.py"
+   ],
+   "refuted_by": "The stub answered with format misses. These are answered items and their strict score is zero.",
+   "truth": "A format miss scores zero in the answered-item denominator. A healthy completed night can have imperfect scores.",
+   "note_on_branch": "Preserved on field-practice-scoring-as-written-2026-12-12."
+  },
+  {
+   "id": "A540-RECORD-ID-2026-12-12",
+   "entry": "A540",
+   "date": "2026-12-12",
+   "claim": "Sent tombstone T{n}. Filing lists only T{m}.",
+   "verbatim": [
+    "Sent tombstone T{n}. Filing lists only T{m}."
+   ],
+   "patterns": [
+    "Sent\\ tombstone\\ T\\{n\\}\\.\\ Filing\\ lists\\ only\\ T\\{m\\}\\."
+   ],
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/KNOWN_ISSUES.md"
+   ],
+   "records": [
+    "docs/KNOWN_ISSUES.md"
+   ],
+   "refuted_by": "First keeper practice night: filing an identifier permitted a different reading from filing the tombstone.",
+   "truth": "Sent tombstone id T{n}. Filed tombstone id T{m}.",
+   "note_on_branch": "field-practice-record-id-as-written-2026-12-12 preserves the previous template."
   }
  ]
 }
