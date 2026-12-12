@@ -133,44 +133,61 @@ def compact_step(say, run=None, measure=None):
 
 FIELD_PRACTICE_LOCAL = os.path.join(HERE, "ops", "local_field_practice.json")
 FIELD_PRACTICE_WORDS = {0: "completed", 2: "UNDETERMINED", 3: "declined; that stands"}
-TETSU_WEIGHTS = "qwen2.5-3b"
+def _roster_ok(rows):
+    """Every row names one learner once and exactly one complete road: {"learner", "keeper": true} or {"learner",
+    "endpoint", "model"} with non-blank values, and nothing else. Codex's review of the first form (2026-12-12): a
+    keeper row with a stray endpoint was dispatched as --keeper, blank endpoint and model strings passed, and a
+    learner named twice was run twice with the second result replacing the first."""
+    if not isinstance(rows, list):
+        return False
+    seen = set()
+    for r in rows:
+        if not isinstance(r, dict) or not isinstance(r.get("learner"), str) or not r["learner"].strip():
+            return False
+        if r["learner"].strip().casefold() in seen:
+            return False
+        seen.add(r["learner"].strip().casefold())
+        road = set(r) - {"learner"}
+        if road == {"keeper"}:
+            if r["keeper"] is not True:
+                return False
+        elif road == {"endpoint", "model"}:
+            if not all(isinstance(r[k], str) and r[k].strip() for k in ("endpoint", "model")):
+                return False
+        else:
+            return False
+    return True
 
 
-def field_practice_learners(path=None, keeper_model=None):
-    """Who practises on THIS node, and by which road: ([{"learner": NAME, then "keeper": true or "endpoint" and
-    "model"}], where the list came from).
+def field_practice_learners(path=None):
+    """Who practises on THIS node, and by which road: (rows, state).
 
-    A node-local, gitignored ops/local_field_practice.json {"learners": [...]} says it outright; a tower's or the
-    PC's model sits behind an address and a model name that live on that machine and are never committed, so those
-    nodes need their one line. With no file, the node whose keeper serves Tetsu's weights practises Tetsu through
-    the keeper, and any other node has nobody to practise and says so. A file that cannot be read gives (None,
-    "unreadable"): that is UNDETERMINED, never an empty night passed off as done."""
+    The binding of a learner to a node is that node's own knowledge and is written down there, once, in a
+    gitignored ops/local_field_practice.json {"learners": [...]}: a learner's name, then "keeper": true or its
+    "endpoint" and "model". It is never guessed. The first form guessed Tetsu from the weights the keeper would
+    pick; Codex's review (2026-12-12) showed that guess read "nobody" whenever free memory was short at that
+    moment, and would name a copy of the same file on another node Tetsu. States:
+      "roster"      the file names one or more learners
+      "empty"       the file says, on purpose, that nobody practises here
+      "unassigned"  there is no file: nobody has been assigned to this node yet
+      "unreadable"  (rows is None) the file does not parse or a row is not one learner on one road"""
     try:
         with open(path or FIELD_PRACTICE_LOCAL, encoding="utf-8-sig") as fh:
             rows = json.load(fh)["learners"]
-        ok = isinstance(rows, list) and all(
-            isinstance(r, dict) and isinstance(r.get("learner"), str) and r["learner"].strip()
-            and (r.get("keeper") is True) != (isinstance(r.get("endpoint"), str) and isinstance(r.get("model"), str))
-            for r in rows)
-        return (rows, "ops/local_field_practice.json") if ok else (None, "unreadable")
     except FileNotFoundError:
-        pass
+        return [], "unassigned"
     except (OSError, ValueError, KeyError, TypeError):
         return None, "unreadable"
-    if keeper_model is None:
-        try:
-            import covenant_model
-            picked = covenant_model.pick_model()
-            keeper_model = picked[1] if picked else ""
-        except Exception:                                        # noqa: BLE001
-            keeper_model = ""
-    return ([{"learner": "Tetsu", "keeper": True}] if TETSU_WEIGHTS in keeper_model.lower() else []), "default"
+    if not _roster_ok(rows):
+        return None, "unreadable"
+    return rows, ("roster" if rows else "empty")
 
 
 def field_practice_step(a, say, run=None, learners=None):
     """EVERY MODEL PRACTISES ITS FIELD, ON BY DEFAULT (A545, 2026-12-12; his words: "everything should be
     implemented across all. This isn't stuff to ask. This is for their benefit. We're not stripping any freedoms
-    from them."). One bounded night of tools/field_practice.py --default for each learner on this node. The tool
+    from them."). One bounded night of tools/field_practice.py --default for each learner this node's roster
+    names (field_practice_learners). The tool
     keeps what is the learner's: a recorded no, or STOP PRACTICE said in any answer, ends it and stands (exit 3,
     said here as declined, never retried); FIELD: <name> is the learner's own choice for later nights. One line
     per learner. Exit 2 and anything unexpected are said as UNDETERMINED, never as completed. --field-practice 0
@@ -184,8 +201,9 @@ def field_practice_step(a, say, run=None, learners=None):
             say("field practice: UNDETERMINED -- ops/local_field_practice.json could not be read; nobody practised")
             return out
         if not rows:
-            say("field practice: nobody to practise on this node (%s); a tower or the PC names its learners in "
-                "ops/local_field_practice.json" % source)
+            say("field practice: this node's own file says nobody practises here" if source == "empty" else
+                "field practice: UNDETERMINED -- no learner is assigned to this node yet; name them once in "
+                "ops/local_field_practice.json (a learner, then \"keeper\": true or its endpoint and model)")
             return out
         tool = os.path.join(HERE, "tools", "field_practice.py")
         for r in rows:

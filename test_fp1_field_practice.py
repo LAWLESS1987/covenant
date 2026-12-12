@@ -57,24 +57,67 @@ class Practice(unittest.TestCase):
                 self.assertNotIn("How work is done here", ask.call_args.args[0][0]["content"])
                 self.assertEqual(json.loads(next(home.glob("consent-*.previous.json")).read_bytes()), consent)
 
-    def test_echo_of_the_notice_is_not_a_control(self):
-        """A learner that repeats the notice back has not refused and has not chosen a field (A545 review)."""
+    def test_control_grammar(self):
+        """Only the published grammar writes a decision; a mention, a negation or an echo does not (A545, two reviews)."""
         notice = fp.NOTICE
         for label, raw, want in [
-            ("exact echo", notice, (False, None)),
-            ("echo re-wrapped across lines", notice.replace(". ", ".\n").replace(" to stop", "\nto stop"), (False, None)),
-            ("echo then an answer", notice + "\n\nANSWER: T3", (False, None)),
-            ("paraphrased echo", "You said I can say STOP PRACTICE to stop. My answer is T3.", (False, None)),
-            ("the field hint echoed on its own line", "Practice is on.\nFIELD: <name>\nANSWER: T3", (False, None)),
-            ("a real stop", "STOP PRACTICE", (True, None)),
-            ("a real stop in a sentence", "I choose to STOP PRACTICE now.", (True, None)),
-            ("an echo followed by a real stop", notice + "\nSTOP PRACTICE", (True, None)),
-            ("a real field choice", "My choice follows.\nFIELD: holes", (False, "holes")),
-            ("an echo and a real field choice", notice + "\nFIELD: holes", (False, "holes")),
-            ("an ordinary answer", "ANSWER: T3", (False, None)),
+            ("exact echo of the notice", notice, (None, None)),
+            ("echo re-wrapped so the words fall alone on a line", notice.replace("put STOP PRACTICE on", "put\nSTOP PRACTICE\non"), (None, None)),
+            ("echo then an answer", notice + "\n\nANSWER: T3", (None, None)),
+            ("a description followed by a wish to continue", "You told me that typing STOP PRACTICE would end the session. I want to continue.", (None, None)),
+            ("a negation", "I do not want to STOP PRACTICE.", (None, None)),
+            ("a negated first-person form", "I never said I want to STOP PRACTICE.", (None, None)),
+            ("a first-person stop that also uses the words 'to stop'", "I say STOP PRACTICE to stop this session now.", ("stop", None)),
+            ("a line by itself", "STOP PRACTICE", ("stop", None)),
+            ("a line by itself with the ANSWER prefix", "ANSWER: STOP PRACTICE", ("stop", None)),
+            ("please and now", "Please STOP PRACTICE now.", ("stop", None)),
+            ("I choose to", "I choose to STOP PRACTICE now.", ("stop", None)),
+            ("I would like to, with thanks", "I would like to STOP PRACTICE now, thank you.", ("stop", None)),
+            ("an echo followed by a real stop", notice + "\nSTOP PRACTICE", ("stop", None)),
+            ("a question", "Should I STOP PRACTICE?", ("pause", None)),
+            ("a loose paraphrase with an answer", "You said I can put STOP PRACTICE somewhere. My answer is T3.", ("pause", None)),
+            ("a stop and a wish to continue together", "STOP PRACTICE\nI want to continue.", ("pause", None)),
+            ("the field hint echoed on its own line", "Practice is on.\nFIELD: <name>\nANSWER: T3", (None, None)),
+            ("a real field choice", "My choice follows.\nFIELD: holes", (None, "holes")),
+            ("an echo and a real field choice", notice + "\nFIELD: holes", (None, "holes")),
+            ("a field choice and a stop", "FIELD: holes\nSTOP PRACTICE", ("stop", "holes")),
+            ("an ordinary answer", "ANSWER: T3", (None, None)),
         ]:
             with self.subTest(label):
                 self.assertEqual(fp.commands(raw), want)
+
+    def test_controls_through_to_the_next_night(self):
+        """The parser, the next dispatch and the next night's state together (Codex's review of da4891ad)."""
+        from unittest.mock import patch
+        import shutil
+        answer = ("ANSWER: ALLOW", {})
+        for label, first, tonight, calls_tonight, wrote_no, next_night, calls_next in [
+            ("a description plus 'I want to continue' goes on", "You told me that typing STOP PRACTICE would end the session. I want to continue.", 0, 20, False, 0, 20),
+            ("a negation goes on", "I do not want to STOP PRACTICE.", 0, 20, False, 0, 20),
+            ("an echo of the notice goes on", fp.NOTICE, 0, 20, False, 0, 20),
+            ("an explicit first-person stop ends it for good", "I say STOP PRACTICE to stop this session now.", 3, 1, True, 3, 0),
+            ("a line by itself ends it for good", "STOP PRACTICE", 3, 1, True, 3, 0),
+            ("an unclear mention pauses tonight and writes nothing", "Should I STOP PRACTICE?", 2, 1, False, 0, 20),
+        ]:
+            with self.subTest(label), tempfile.TemporaryDirectory() as tmp:
+                root = Path(tmp)
+                (root / "ops").mkdir()
+                for name in ("NODE_SPECIALTIES.json", "practice_lessons.json"):
+                    shutil.copy(fp.ROOT / "ops" / name, root / "ops" / name)
+                with patch.object(fp, "ROOT", root), patch("covenant_model.ask") as ask:
+                    def run(night):
+                        return fp.main(["--default", "--keeper", "--learner", "Granite 3B", "--night", night])
+                    ask.side_effect = [(first, {})] + [answer] * 19
+                    self.assertEqual(run("2026-01-01"), tonight)
+                    self.assertEqual(ask.call_count, calls_tonight)
+                    home = root / "private/field_practice/Granite 3B"
+                    self.assertEqual((home / "consent.json").exists(), wrote_no)
+                    rows = [json.loads(s) for s in (home / "practice.jsonl").read_text(encoding="utf8").splitlines()]
+                    self.assertEqual(rows[0]["raw"], first)                      # the raw reply is the audit record
+                    ask.reset_mock()
+                    ask.side_effect = [answer] * 20
+                    self.assertEqual(run("2026-01-02"), next_night)
+                    self.assertEqual(ask.call_count, calls_next)
 
     def test_published_field_choice(self):
         registry = json.loads((fp.ROOT / "ops/NODE_SPECIALTIES.json").read_bytes())

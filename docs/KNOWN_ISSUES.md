@@ -22121,6 +22121,28 @@ A child process can emit bytes outside the parent process’s locale encoding. T
     UNDETERMINED. test_a545_rules_card.py 61/61; 17 mutations, each caught.
   - Still not measured: a real night through the nightly step on any node (the one real night so far, Tetsu's of
     2026-12-12, was the opt-in form run by hand); anything on the PC, a tower or the phone.
+- **Codex's review of the combined head (da4891ad) held the merge for four behaviours**, each shown with fixtures
+  and two of them driven through the tool to the next night. All four are fixed.
+  - The stop words were still read backwards in places. "I do not want to STOP PRACTICE" and "You told me that
+    typing STOP PRACTICE would end the session. I want to continue." were written as permanent refusals, and "I say
+    STOP PRACTICE to stop this session now." was not. A list of wording to ignore cannot tell use from mention. The
+    controls are now a grammar that the notice publishes: STOP PRACTICE on a line by itself, or a first-person
+    sentence that asks for it with no negation before it; FIELD: <name> on a line by itself. Any other mention
+    writes nothing: the night goes on when the reply is negated or says the learner wants to continue, and
+    otherwise tonight's practice is paused (exit 2), with nothing recorded as a no. FP1 14/14, with six cases run
+    through main() to the following night.
+  - The roster was guessed. With no node file the step took Tetsu to be whoever the keeper's best-fitting weights
+    file named, which read "nobody" when memory was short at that moment and would have named a copy of the file on
+    another node Tetsu. A learner's node is now written down on that node, once, in ops/local_field_practice.json,
+    and never guessed: no file is said as UNDETERMINED (nobody assigned), an empty list as the node's own choice.
+  - The roster was not checked whole. A keeper row with a stray endpoint, blank endpoint and model strings, and a
+    learner named twice all passed. Each is now UNDETERMINED and nobody on that roster is run.
+  - Tetsu's switch took a yes to something else. "Yes to lessons, no to the standing card." turned the card on.
+    The record must now name this change, carry an explicit decision of yes, and his verbatim answer must begin
+    with yes and hold no qualification.
+  After: test_a545_rules_card.py 74/74; 22 mutations, each caught; the second form of the three files is kept
+  under ops/a545_rules_card_2026-12-12/second-form-before-review/. Consequence for "on by default": the code is on
+  by default, and each node still needs its one local line naming its learners before a night runs there.
 
 ### A543. Lessons from the record in nightly practice (2026-12-12)
 

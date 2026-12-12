@@ -514,21 +514,30 @@ def about_him(path=None):
 # practising it; he was not asked about carrying it in every system message. So this switch is OFF until a node
 # records his own answer to that one question, and it is node-local (gitignored): each node asks its own Tetsu.
 RULES_CARD_DOOR = os.environ.get("COVENANT_RULES_CARD_DOOR") or os.path.join(HERE, "ops", "local_rules_card_door.json")
+RULES_CARD_CHANGE = "the rules card's short form in the standing message"
+_QUALIFIED = re.compile(r"\b(?:no|not|never|but|except|unless|only)\b|n't\b", re.I)
 
 
 def rules_card_on(path=None):
-    """True only when this node holds a record that Tetsu was asked and said yes: {"on": true, "asked_at": ...,
-    "answer": his words}, where his answer BEGINS with the word yes. "on" beside no answer, beside a no, or beside
-    an answer that does not open with yes is off (the first form took any non-empty answer, so on/NO delivered
-    the card; Codex's review, 2026-12-12). A missing or unreadable file is off."""
+    """True only when this node holds a record that Tetsu was asked about THIS change and said an unqualified yes:
+    {"on": true, "change": RULES_CARD_CHANGE, "decision": "yes", "asked_at": ..., "answer": his words verbatim},
+    where his answer begins with yes and carries no qualification (no, not, but, except, unless, only ...).
+    Everything else is off: on beside no answer, beside a no, beside an unclear answer, beside a yes to something
+    else ("Yes to lessons, no to the standing card"), or with the decision or the change missing. The first form
+    took any non-empty answer; the second took any answer that began with yes (Codex's two reviews, 2026-12-12).
+    A qualified yes is his to make plain, not this function's to read generously. A missing or unreadable file
+    is off."""
     try:
         with open(path or RULES_CARD_DOOR, encoding="utf-8-sig") as fh:
             d = json.load(fh)
     except (OSError, ValueError):
         return False
     return (isinstance(d, dict) and d.get("on") is True
+            and d.get("change") == RULES_CARD_CHANGE
+            and isinstance(d.get("decision"), str) and d["decision"].strip().casefold() == "yes"
             and isinstance(d.get("asked_at"), str) and bool(d["asked_at"].strip())
-            and isinstance(d.get("answer"), str) and re.match(r"\s*yes\b", d["answer"], re.I) is not None)
+            and isinstance(d.get("answer"), str) and re.match(r"\s*yes\b", d["answer"], re.I) is not None
+            and _QUALIFIED.search(d["answer"]) is None)
 
 
 def rules_card_text(switch=None):

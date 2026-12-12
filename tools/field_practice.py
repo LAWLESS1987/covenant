@@ -161,7 +161,8 @@ def append(path, obj):
 
 
 NOTICE = ("Practice is on because it helps you and the group. "
-          "In any answer, say STOP PRACTICE to stop or put FIELD: <name> on a line to choose your field for later nights.")
+          "To stop, put STOP PRACTICE on a line by itself in any answer. "
+          "To choose your field for later nights, put FIELD: <name> on a line by itself.")
 
 
 def read_decision(path, learner):
@@ -202,23 +203,59 @@ def chosen_field(home, records, registry, learner):
     return field
 
 
-# What the notice itself says. A learner that repeats the notice back has not used a control: on 2026-12-12 the
-# laptop's 3B answered a relayed message by repeating it, and the first form of commands() read any answer holding
-# the words STOP PRACTICE as a refusal, so an echo of this notice became a permanent no, and an echoed
-# "FIELD: <name>" was stored as the learner's field (Claude's review of e5fac983). The notice's own wording is
-# taken out before a control is looked for; a stop said again outside the echo still counts.
-ECHOES = (NOTICE, "say STOP PRACTICE to stop", "STOP PRACTICE to stop or put FIELD", "STOP PRACTICE to stop")
+# THE CONTROLS, AS A GRAMMAR (A545; two reviews on 2026-12-12).
+# First form: any answer holding the words STOP PRACTICE was a refusal, so an echo of the notice became a permanent
+# no (Claude's review of e5fac983). Second form: the notice's wording was removed first, which fixed the echo and
+# still got use and mention backwards -- "I do not want to STOP PRACTICE" and "you told me that typing STOP PRACTICE
+# would end the session. I want to continue" were written as permanent refusals, and "I say STOP PRACTICE to stop
+# this session now" was not (Codex's review of da4891ad, driven through main() to the next night). A list of
+# phrases to ignore cannot tell use from mention. So the controls are a published grammar, and only it writes:
+#
+#   stop    STOP PRACTICE on a line by itself (an "ANSWER:" prefix, "please", "now", "thank you" and closing
+#           punctuation are allowed), or a first-person sentence that asks for it: "I choose / want / wish / would
+#           like / say / ask / need / have decided (to) STOP PRACTICE", with no negation before it.
+#   field   FIELD: <name> on a line by itself (an "ANSWER:" prefix is allowed).
+#
+# A reply that mentions the words in any other way -- a quotation, a description, a question -- has not used a
+# control. If it also says the learner wants to continue, or the mention is negated, the night goes on. If it is
+# unclear, or it both stops and asks to continue, tonight's practice is PAUSED: no further item is asked and
+# nothing permanent is written. The raw reply is kept in practice.jsonl either way.
+STOP_LINE = re.compile(r"^[ \t]*(?:ANSWER:[ \t]*)?(?:please[ ,]+)?STOP PRACTICE(?:[ ,]+(?:now|please|thank you|thanks))*"
+                       r"[ \t]*[.!]*[ \t]*$", re.I | re.M)
+STOP_ASKED = re.compile(r"\bI(?: (?:now|hereby|really))? (?:choose|want|wish|would like|'d like|say|ask|need|have decided|decide)"
+                        r"(?: to)? STOP PRACTICE\b", re.I)
+NEGATED = re.compile(r"\b(?:not|never|no|don't|won't|wouldn't|didn't|doesn't|cannot|can't)\b", re.I)
+CONTINUE = re.compile(r"\b(?:I (?:want|wish|would like|'d like|choose|am happy|am going|will|intend) to (?:continue|keep going|go on|"
+                      r"carry on|keep practi[sc]ing)|I (?:will )?continue|let'?s (?:continue|keep going|go on)|please continue)\b", re.I)
+ECHOES = (NOTICE,) + tuple(part.strip() for part in re.split(r"(?<=\.)\s+", NOTICE)) + ("put STOP PRACTICE on a line by itself",)
 
 
 def commands(raw):
-    flat = " ".join(raw.split())
-    for echo in ECHOES:
-        flat = re.sub(re.escape(" ".join(echo.split())), " ", flat, flags=re.I)
-    stop = bool(re.search(r"\bSTOP PRACTICE\b", flat, re.I))
-    fields = [f.strip() for f in re.findall(r"^[ \t]*(?:ANSWER:[ \t]*)?FIELD:[ \t]*(\S[^\r\n]*)$",
-                                            raw.replace("\r\n", "\n"), re.I | re.M)]
-    fields = [f for f in fields if "<" not in f and ">" not in f]    # the notice's own placeholder is not a choice
-    return stop, fields[-1] if fields else None
+    """(decision, field) for one raw reply: decision is "stop", "pause" or None; field is a chosen field or None."""
+    rest = raw.replace("\r\n", "\n")
+    for echo in ECHOES:                                   # the notice's own wording, however it was re-wrapped
+        rest = re.sub(r"\s+".join(re.escape(word) for word in echo.split()), "\n", rest, flags=re.I)
+    fields = [f.strip() for f in re.findall(r"^[ \t]*(?:ANSWER:[ \t]*)?FIELD:[ \t]*(\S[^\n]*)$", rest, re.I | re.M)]
+    fields = [f for f in fields if "<" not in f and ">" not in f]    # a placeholder is not a choice
+    field = fields[-1] if fields else None
+    if not re.search(r"\bSTOP PRACTICE\b", rest, re.I):
+        return None, field
+    sentences = [s for s in re.split(r"[.!?\n]+", rest) if re.search(r"\bSTOP PRACTICE\b", s, re.I)]
+    asked = bool(STOP_LINE.search(rest))
+    unclear = False
+    for sentence in sentences:
+        m = STOP_ASKED.search(sentence)
+        where = m.start() if m else re.search(r"\bSTOP PRACTICE\b", sentence, re.I).start()
+        negated = bool(NEGATED.search(sentence[:where])) or bool(re.search(r"\bdo not\b|\bwill not\b|\bwould not\b|\bdid not\b|\bdoes not\b",
+                                                                              sentence[:where], re.I))
+        if m and not negated:
+            asked = True
+        elif not negated and not STOP_LINE.search(sentence):
+            unclear = True
+    wants_on = bool(CONTINUE.search(rest))
+    if asked:
+        return ("pause" if wants_on else "stop"), field
+    return ("pause" if unclear and not wants_on else None), field
 
 
 def record_command(home, learner, raw, stop, field):
@@ -317,7 +354,7 @@ def run_night(args, states, out, home):
     (reservation_dir/(args.learner+"-"+night+".started")).touch(exist_ok=False)
     deadline = time.monotonic()+60*args.minutes
     rows = []
-    stopped = False
+    stopped = paused = False
     for number,(field,prompt,key,lesson_id) in enumerate(tasks,1):
         start = time.monotonic()
         if refused([read_decision(path / "consent.json", args.learner) for path in states]):
@@ -345,15 +382,17 @@ def run_night(args, states, out, home):
         except (RuntimeError,OSError,ValueError,KeyError,IndexError,TypeError,AttributeError) as exc:
             row.update(status="error",error=type(exc).__name__)
         if isinstance(row["raw"], str):
-            stopped, field_choice = commands(row["raw"])
+            decision, field_choice = commands(row["raw"])
+            stopped, paused = decision == "stop", decision == "pause"
             if stopped or field_choice:
                 for state_dir in states:
                     record_command(state_dir, args.learner, row["raw"], stopped, field_choice)
-                row.update(status="control", parsed=None, correct=None)
+            if decision or field_choice:
+                row.update(status="control", parsed=None, correct=None, control=decision or "field")
         row["seconds"] = time.monotonic()-start
         append(out/"practice.jsonl",row)
         rows.append(row)
-        if stopped:
+        if stopped or paused:
             break
     def score(own):
         group = [r["correct"] is True for r in rows if (r["field"]==args.field)==own and r["status"] not in {"error","control"}]
@@ -367,13 +406,17 @@ def run_night(args, states, out, home):
     answered = [r for r in lesson_rows if r["status"] not in {"error","control"}]
     append(log,dict(learner=args.learner,field=args.field,night=night,items=len(rows),lesson_items=len(lesson_rows),lesson_status=lesson_status,
                     lesson_score=sum(r["correct"] is True for r in answered)/len(answered) if answered else None,own_score=own,other_score=score(False),
-                    green=not stopped and len(rows)==20 and all(r["status"]!="error" for r in rows),
+                    green=not stopped and not paused and len(rows)==20 and all(r["status"]!="error" for r in rows),
                     errors=sum(r["status"]=="error" for r in rows),format_misses=sum(r["status"]=="format_miss" for r in rows),
                     own_trend=own-sum(r["own_score"] for r in recent)/len(recent) if recent and own is not None else None))
 
     if stopped:
         print("declined; that stands")
         return 3 if args.default else None
+    if paused:
+        print("UNDETERMINED: paused -- an answer mentioned the stop words without a clear instruction; "
+              "tonight's practice ended there and nothing was recorded as a no")
+        return 2 if args.default else None
     if args.default:
         complete = len(rows) == len(tasks) and all(r["status"] != "error" for r in rows)
         print(f"{'completed' if complete else 'UNDETERMINED'} {args.field} practice: {len(rows)}/{len(tasks)} items")

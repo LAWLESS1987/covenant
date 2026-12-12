@@ -8,10 +8,11 @@ What is pinned here, by running the code (never by reading its text):
   RC4  a missing card, or one that lost a rule, yields nothing (no invented card) and status() says so
   RC5  the PC partners get the card by default; a partner's recorded no turns it off and says so; a tight budget
        leaves it out, says so, and keeps the partner's own notes
-  RC6  Tetsu's doors carry the card only when this node records his own yes; "on" with no recorded answer is off
+  RC6  Tetsu's doors carry the card only when this node records his unqualified yes to this one change; on beside a
+       no, an unclear answer, a yes to something else, or a missing decision is off
   RC7  the nightly sync step says the verdict in one line, never calls an undefined exit "in step", never raises
-  RC8  nightly field practice runs for each learner on this node by default, by its own road; a learner's no
-       is said as declined and not retried; an unreadable node file or an undefined exit is UNDETERMINED
+  RC8  nightly field practice runs for each learner this node's own roster names, by its road; nobody is guessed;
+       a roster with a stray, blank or doubled row is UNDETERMINED; a learner's no is said and not retried
 
 Eleven mutations turn it red (ops/a545_rules_card_2026-12-12/mutate.py and RESULT.txt). Four of them are the
 defects Codex's review found in the first form, which that form's 31 checks could not see: an unbroken prefix of
@@ -156,14 +157,30 @@ try:
     check("RC6 with no record of his answer the card is not in his system message", sh not in off)
     check("RC6b \"on\" with no recorded answer is not honoured", door({"on": True}) == (False, False))
     at = "2026-12-12T15:00:00Z"
-    check("RC6c on beside his NO is off (Codex's crossed case)", door({"on": True, "asked_at": at, "answer": "NO"}) == (False, False))
-    check("RC6d on beside an unclear answer is off", door({"on": True, "asked_at": at, "answer": "maybe, I am not sure"}) == (False, False))
-    check("RC6e on beside an answer that says no and then mentions yes is off",
-          door({"on": True, "asked_at": at, "answer": "No. I would say yes to the long form."}) == (False, False))
-    check("RC6f his yes with no asked_at is off", door({"on": True, "answer": "YES"}) == (False, False))
-    check("RC6g his recorded no keeps it out", door({"on": False, "asked_at": at, "answer": "NO"}) == (False, False))
+    rec = {"on": True, "change": S.RULES_CARD_CHANGE, "decision": "yes", "asked_at": at, "answer": "Yes. Keep it short."}
+
+    def but(**kw):
+        d = dict(rec)
+        for k, v in kw.items():
+            if v is None:
+                d.pop(k, None)
+            else:
+                d[k] = v
+        return d
+    check("RC6c on beside his NO is off (Codex's crossed case)", door(but(answer="NO", decision="no")) == (False, False))
+    check("RC6c2 on and decision yes beside a verbatim NO is off", door(but(answer="NO")) == (False, False))
+    check("RC6d on beside an unclear answer is off", door(but(answer="maybe, I am not sure")) == (False, False))
+    check("RC6e an answer that says no and then mentions yes is off", door(but(answer="No. I would say yes to the long form.")) == (False, False))
+    check("RC6e2 a yes to something else is off (Codex: \"Yes to lessons, no to the standing card.\")",
+          door(but(answer="Yes to lessons, no to the standing card.")) == (False, False))
+    check("RC6e3 a qualified yes is off", door(but(answer="Yes, but only for the work doors.")) == (False, False))
+    check("RC6f his yes with no asked_at is off", door(but(asked_at=None)) == (False, False))
+    check("RC6f2 his yes with no recorded decision is off", door(but(decision=None)) == (False, False))
+    check("RC6f3 his yes recorded for a different change is off", door(but(change="practice")) == (False, False))
+    check("RC6f4 the record without on is off", door(but(on=None)) == (False, False))
+    check("RC6g his recorded no keeps it out", door(but(on=False, decision="no", answer="NO")) == (False, False))
     check("RC6h an unreadable switch is off", door("{not json") == (False, False))
-    check("RC6i his yes on record turns it on", door({"on": True, "asked_at": at, "answer": "Yes. Keep it short."}) == (True, True))
+    check("RC6i his unqualified yes to this change, on record, turns it on", door(rec) == (True, True))
     on = S.compose_system("FIXED", path=persona, with_brief=False, with_method=True, rules_switch=switch)
     check("RC6j ...and the card sits before the method", sh in on and on.index(sh) < on.index("How you work"))
 
@@ -199,18 +216,29 @@ try:
 
     # ---- RC8: nightly field practice, on by default
     cfg = os.path.join(tmp, "local_field_practice.json")
-    check("RC8 with no node file, the node whose keeper serves Tetsu's weights practises Tetsu through the keeper",
-          N.field_practice_learners(cfg, keeper_model="qwen2.5-3b-instruct-q4_k_m.gguf") == ([{"learner": "Tetsu", "keeper": True}], "default"))
-    check("RC8b ...and a node serving anything else has nobody by default", N.field_practice_learners(cfg, keeper_model="granite.gguf") == ([], "default"))
-    with open(cfg, "w", encoding="utf-8") as fh:
-        json.dump({"learners": [{"learner": "Granite 3B", "endpoint": "http://127.0.0.1:11434", "model": "granite"}]}, fh)
-    check("RC8c a node file names its learners and their road", N.field_practice_learners(cfg)[0][0]["learner"] == "Granite 3B")
-    for bad in ('{"learners": [{"learner": "X"}]}', '{"learners": [{"learner": "X", "keeper": true, "endpoint": "e", "model": "m"}]}',
-                '{"learners": "Tetsu"}', "{not json"):
+
+    def roster(text):
         with open(cfg, "w", encoding="utf-8") as fh:
-            fh.write(bad)
-        check("RC8d a node file that is unreadable or names no single road is UNDETERMINED: %s" % bad[:40],
-              N.field_practice_learners(cfg) == (None, "unreadable"))
+            fh.write(text if isinstance(text, str) else json.dumps(text))
+        return N.field_practice_learners(cfg)
+    check("RC8 with no node file nobody is assigned, and that is not guessed from the keeper's weights",
+          N.field_practice_learners(cfg) == ([], "unassigned"))
+    check("RC8b a file that says nobody practises here is an explicit empty roster", roster({"learners": []}) == ([], "empty"))
+    good = [{"learner": "Tetsu", "keeper": True}, {"learner": "Granite 3B", "endpoint": "http://127.0.0.1:11434", "model": "granite"}]
+    check("RC8c a node file names its learners and their road", roster({"learners": good}) == (good, "roster"))
+    for label, bad in [
+        ("no road", [{"learner": "X"}]),
+        ("a keeper row with a stray endpoint (Codex)", [{"learner": "X", "keeper": True, "endpoint": "http://e"}]),
+        ("both roads", [{"learner": "X", "keeper": True, "endpoint": "e", "model": "m"}]),
+        ("blank endpoint and model (Codex)", [{"learner": "X", "endpoint": "", "model": ""}]),
+        ("blank learner", [{"learner": " ", "keeper": True}]),
+        ("keeper false", [{"learner": "X", "keeper": False}]),
+        ("the same learner twice (Codex)", [{"learner": "X", "keeper": True}, {"learner": "x", "endpoint": "e", "model": "m"}]),
+        ("an unknown key", [{"learner": "X", "keeper": True, "notes": "hi"}]),
+        ("learners is not a list", "Tetsu"),
+    ]:
+        check("RC8d a roster with %s is UNDETERMINED, and nobody on it is run" % label, roster({"learners": bad}) == (None, "unreadable"))
+    check("RC8d2 a file that does not parse is UNDETERMINED", roster("{not json") == (None, "unreadable"))
     args = types.SimpleNamespace(field_practice=1)
     calls = []
 
@@ -219,7 +247,7 @@ try:
             calls.append(argv)
             return types.SimpleNamespace(returncode=rc, stdout=out)
         return go
-    two = ([{"learner": "Tetsu", "keeper": True}, {"learner": "Granite 3B", "endpoint": "http://127.0.0.1:11434", "model": "granite"}], "test")
+    two = (good, "roster")
     said = []
     res = N.field_practice_step(args, said.append, run=tool(0, "completed fields practice: 20/20 items\n"), learners=two)
     check("RC8e each learner is run once with --default, by its own road",
@@ -241,8 +269,13 @@ try:
     res = N.field_practice_step(args, said.append, run=tool(0), learners=(None, "unreadable"))
     check("RC8j an unreadable node file means nobody practised and the line says UNDETERMINED", res == {} and "UNDETERMINED" in said[0])
     said = []
-    res = N.field_practice_step(args, said.append, run=tool(0), learners=([], "default"))
-    check("RC8k a node with nobody to practise says so in a line", res == {} and "nobody to practise" in said[0])
+    res = N.field_practice_step(args, said.append, run=tool(0), learners=([], "unassigned"))
+    check("RC8k a node nobody is assigned to says UNDETERMINED and where to name them",
+          res == {} and "UNDETERMINED" in said[0] and "local_field_practice.json" in said[0])
+    said = []
+    res = N.field_practice_step(args, said.append, run=tool(0), learners=([], "empty"))
+    check("RC8k2 an explicit empty roster is said as the node's own choice, not as UNDETERMINED",
+          res == {} and "UNDETERMINED" not in said[0] and "nobody practises here" in said[0])
     n_before = len(calls)
     res = N.field_practice_step(types.SimpleNamespace(field_practice=0), said.append, run=tool(0), learners=two)
     check("RC8l --field-practice 0 runs nothing", res == {} and len(calls) == n_before)
