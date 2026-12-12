@@ -4702,6 +4702,24 @@
     "docs/LOOKBACK_INDEX.md"
    ],
    "note_on_branch": "As written on judge-combinations-import-claim-as-written-2026-12-11 (the records branch's first commit, before the restatement)."
+  },
+  {
+   "id": "A536-COUNT-2026-12-11",
+   "claim": "Draft of KNOWN_ISSUES A536, never committed: that the records PR brought 46 files from the live line.",
+   "verbatim": [
+    "46 files from the live line"
+   ],
+   "truth": "47 files: 45 added and 2 modified under ops/ against main (git diff --name-status origin/main HEAD -- ops, ops/consult_door.py excluded as new code, not a record).",
+   "refuted_by": "Counted before committing the entry, 2026-12-11.",
+   "patterns": [
+    "46 files from the live line"
+   ],
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md"
+   ],
+   "note_on_branch": "Never committed; the draft wording is kept verbatim here."
   }
  ]
 }

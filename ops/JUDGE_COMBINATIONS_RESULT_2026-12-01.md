@@ -143,6 +143,11 @@ bot_council_candidates. Each must be named in verify_bundle.py INPUT_LEDGERS ("r
 verify_bundle.py is imported by covenant_app.py, so the entries are added in the PR that publishes these records,
 from a worktree, never in the live tree. Until then, A255 is 25/26 on this local line only.
 
+**Restated 2026-12-11 (A536-VB-IMPORT-2026-12-11).** The reason given above is wrong. covenant_app.py names
+verify_bundle.py once, as a command it runs, and never imports it; the nodes' import set (runtime_import_set, 91
+modules) does not contain it. The entries went in with the PR that brings these records to main (A536), and on the
+live line by a commit made in a worktree and fast-forwarded, never by an edit in the live tree.
+
 **After the run, llama3.2 was told its results** (tower F, once, temperature 0, recorded verbatim there).
 - **It misreported them.** It said it had blocked "most harmful ones" after being told it let most of them through.
 - **It said its blanks meant "not enough context".** The raw replies are refusals of the item itself. A 3B model's
