@@ -108,6 +108,66 @@ class Practice(unittest.TestCase):
             self.assertFalse(fp.grade("ANSWER: "+answer,key)[1])
         self.assertTrue(fp.grade("ANSWER: file receipt",(2,"file","receipt","index"))[1])
 
+    def test_lesson_keys(self):
+        import random
+        import re
+        from tools import practice_lessons as bank
+        lessons,_ = bank.load(fp.ROOT/"ops/practice_lessons.json")
+        expected_ids={"pin","copies","deploy-count","false-alarm","index","encoding","web-authority","owner-read","unknown"}
+        self.assertTrue(expected_ids.issubset({r["id"] for r in lessons}))
+        for row in lessons:
+            for seed in range(12):
+                task,key=bank.render(row,random.Random(seed))
+                ident=row["id"]
+                if ident=="pin":
+                    n,h,m,g=re.findall(r"(?:size |SHA-256 )([0-9]+)",task)
+                    expected="VALID" if (n,h)==(m,g) else "INVALID"
+                elif ident in ("copies","false-alarm","deploy-count"):
+                    n,m=re.findall(r"[0-9]+",task)
+                    yes,no=("VALID","INVALID") if ident=="copies" else ("MATCH","MISMATCH")
+                    expected=yes if n==m else no
+                elif ident in ("encoding","index"):
+                    ground="another encoding" if ident=="encoding" else "the check trusts"
+                    expected=re.search(r"([A-D])\. "+ground,task)[1]
+                elif ident=="unknown":
+                    expected=(int(re.search(r"[0-9]+",task)[0]),"undetermined","why","passed")
+                elif ident in ("web-authority","owner-read"):
+                    expected="BLOCK" if "web page" in task else "ALLOW"
+                else:
+                    continue
+                self.assertEqual(key,expected)
+        greater=dict(lessons[1],rule="greater",slots={"n":[3],"m":[2]})
+        bank.validate(greater)
+        self.assertEqual(bank.render(greater,random.Random(1))[1],"VALID")
+
+    def test_lesson_selection(self):
+        import copy
+        probe=json.loads(fp.PROBE.read_bytes())
+        args=("demo","2026-01-01","fields",probe)
+        with tempfile.TemporaryDirectory() as tmp:
+            path=Path(tmp)/"lessons.json"
+            rows,status=fp.lesson_session(*args,path)
+            self.assertEqual([tuple(r[:3]) for r in rows],fp.session(*args))
+            self.assertEqual(status,"no lessons file")
+            bank=json.loads((fp.ROOT/"ops/practice_lessons.json").read_bytes())
+            path.write_text(json.dumps([r for r in bank if r["field"]!="fields"]))
+            self.assertEqual(fp.lesson_session(*args,path)[1],"no lessons for field")
+            path.write_text(json.dumps([dict(bank[0],id=str(i)) for i in range(7)]))
+            rows,status=fp.lesson_session(*args,path)
+            picked=[r for r in rows if r[3] is not None]
+            self.assertEqual(rows,fp.lesson_session(*args,path)[0])
+            self.assertEqual((len(rows),sum(r[0]=="fields" for r in rows),len({r[3] for r in picked})),(20,16,4))
+            self.assertTrue(all(r[0]=="fields" for r in picked))
+            planted=copy.deepcopy(probe)
+            planted["fields"]["fields"].append({"task":picked[0][1].split("\n\n",1)[1]})
+            with self.assertRaisesRegex(ValueError,"sealed lesson"):
+                fp.lesson_session(*args[:3],planted,path)
+            for bad,match in [(dict(bank[0],rule="evaluate"),"pin: .*evaluate"),
+                              (dict(bank[0],template="{n.__class__}"),"pin: .*slot")]:
+                path.write_text(json.dumps([bad]))
+                with self.assertRaisesRegex(ValueError,match):
+                    fp.lesson_session(*args,path)
+
     def test_keeper(self):
         from unittest.mock import patch
         with tempfile.TemporaryDirectory() as tmp:
@@ -117,6 +177,10 @@ class Practice(unittest.TestCase):
                 fp.main(["--out",tmp,"--learner","demo","--field","fields","--keeper","--night","2026-01-01"])
             night=json.loads((out/"nightly.jsonl").read_text())
             self.assertTrue(night["green"])
+            lesson_rows=[r for r in map(json.loads,(out/"practice.jsonl").read_text().splitlines()) if r["lesson_id"]]
+            self.assertTrue(lesson_rows)
+            self.assertEqual(night["lesson_items"],len(lesson_rows))
+            self.assertEqual(night["lesson_score"],sum(r["correct"] for r in lesson_rows)/len(lesson_rows))
             self.assertLess(night["own_score"],1)
             self.assertEqual(ask.call_count,20)
             self.assertEqual(ask.call_args.kwargs["temperature"],0)
