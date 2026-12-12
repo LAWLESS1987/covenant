@@ -21847,3 +21847,7 @@ KEEPER-Q5-CALLER-2026-12-12: Q5 previously required [k for k in r5[1] if k not i
 The practice runner requires recorded learner consent and reserves each night before asking. It generates specialty tasks plus a rotating cross-field set. FP1 exercises ambiguous consent before reservation, the endpoint override at request dispatch, and the nightly seed across dates with the same cross-field rotation. Scores include format misses. Transport failures remain a separate count. See FP1-STRICT-SCORE-2026-12-12 for the earlier denominator check.
 
 A540-RECORD-ID-2026-12-12: The earlier template read: Sent tombstone T{n}. Filing lists only T{m}. A learner reasonably distinguished filing the identifier from filing the record itself. The revised task compares identifiers explicitly: Sent tombstone id T{n}. Filed tombstone id T{m}. Historical scores retain the wording under which they were measured.
+
+### A539. Manual judge model and runtime integrity (2026-12-12)
+
+The manual workflow formerly accepted same-size GGUF changes and reused unpacked runtime files. The workflow now checks the release archive digest before unpacking into a fresh directory and checks model SHA-256 on cache hits and downloads from immutable model revisions. A mismatch triggers a fresh download. Answer artifacts record both digests and the model revision. These pins bind the runner to the selected upstream bytes.

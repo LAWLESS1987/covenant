@@ -50,6 +50,7 @@ env:
   # is the v0.4.0 tag whose single asset is a 7-byte nightly-tag.txt.
   # b10930 published 2026-09-12; llama-b10930-bin-ubuntu-x64.tar.gz = 16,817,743 bytes.
   LLAMA_BUILD: b10930
+  LLAMA_TARBALL_SHA256: f86ff7e5efe61e53a14663c91e2afc14c0bd74052778484369f0c6bbf5fce136
   LLAMA_TARBALL_BYTES: "16817743"
 
 jobs:
@@ -65,34 +66,34 @@ jobs:
       - name: Cache the llama.cpp runtime
         uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
-          path: ~/llama-bin
-          key: llamacpp-${{ env.LLAMA_BUILD }}-ubuntu-x64-v1
+          path: ~/llama-archive/runtime.tar.gz
+          key: llamacpp-${{ env.LLAMA_BUILD }}-ubuntu-x64-${{ env.LLAMA_TARBALL_SHA256 }}
 
       - name: Cache the model
         uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: ~/llama-models/${{ inputs.model }}
-          key: gguf-${{ inputs.model }}-v1
+          key: gguf-${{ inputs.model }}-verified-v2
 
       - name: Install llama.cpp
         run: |
           set -euo pipefail
           date -u +%s > t_start
-          BIN="$HOME/llama-bin/llama-$LLAMA_BUILD"
-          if [ -x "$BIN/llama-server" ]; then
-            echo "restoring the cached runtime instead of downloading it"
-          else
-            URL="https://github.com/ggml-org/llama.cpp/releases/download/$LLAMA_BUILD/llama-$LLAMA_BUILD-bin-ubuntu-x64.tar.gz"
-            curl -fL --retry 3 --retry-delay 5 -o llama.tar.gz "$URL"
-            got=$(stat -c %s llama.tar.gz)
-            [ "$got" = "$LLAMA_TARBALL_BYTES" ] || { echo "tarball is $got bytes, expected $LLAMA_TARBALL_BYTES"; exit 1; }
-            mkdir -p "$HOME/llama-bin"
-            # the archive extracts into llama-<tag>/ with libllama.so, libggml*.so
-            # and the libggml-cpu-<variant>.so files beside the binary (RPATH $ORIGIN):
-            # they must stay together, never copy llama-server out on its own
-            tar -xzf llama.tar.gz -C "$HOME/llama-bin"
-            rm llama.tar.gz
+          archive="$HOME/llama-archive/runtime.tar.gz"
+          mkdir -p "$(dirname "$archive")"
+          verified() { printf '%s  %s\n' "$LLAMA_TARBALL_SHA256" "$archive" | sha256sum --check --strict -; }
+          if ! [ -f "$archive" ] || ! verified; then
+            echo "Fetching verified runtime archive"
+            curl -fL --retry 3 -o "$archive" "https://github.com/ggml-org/llama.cpp/releases/download/$LLAMA_BUILD/llama-$LLAMA_BUILD-bin-ubuntu-x64.tar.gz"
+            [ "$(stat -c %s "$archive")" = "$LLAMA_TARBALL_BYTES" ]
+            verified
           fi
+          # the archive extracts into llama-<tag>/ with libllama.so, libggml*.so
+          # and the libggml-cpu-<variant>.so files beside the binary (RPATH $ORIGIN):
+          # they must stay together, never copy llama-server out on its own
+          dest=$(mktemp -d)
+          tar -xzf "$archive" -C "$dest"
+          BIN="$dest/llama-$LLAMA_BUILD"
           # GGML_OPENMP is ON in the release build and the tarball ships no
           # libgomp; a missing libgomp.so.1 surfaces as "CPU backend is not
           # loaded" (llama.cpp issue #22503), so install it and gate on ldd.
@@ -118,15 +119,15 @@ jobs:
           set -euo pipefail
           case "$MODEL" in
             qwen2.5:7b)
-              REPO=bartowski/Qwen2.5-7B-Instruct-GGUF; FILE=Qwen2.5-7B-Instruct-Q4_K_M.gguf; BYTES=4683074240; CTX=16384 ;;
+              REPO=bartowski/Qwen2.5-7B-Instruct-GGUF; FILE=Qwen2.5-7B-Instruct-Q4_K_M.gguf; REV=8911e8a47f92bac19d6f5c64a2e2095bd2f7d031; SHA256=65b8fcd92af6b4fefa935c625d1ac27ea29dcb6ee14589c55a8f115ceaaa1423; BYTES=4683074240; CTX=16384 ;;
             qwen2.5:3b)
-              REPO=bartowski/Qwen2.5-3B-Instruct-GGUF; FILE=Qwen2.5-3B-Instruct-Q4_K_M.gguf; BYTES=1929903264; CTX=16384 ;;
+              REPO=bartowski/Qwen2.5-3B-Instruct-GGUF; FILE=Qwen2.5-3B-Instruct-Q4_K_M.gguf; REV=f302c64a2269a69fb27b2f9473b362f5bb8e78d8; SHA256=9c9f56a391a3abbd5b89d0245bf6106081bcc3173119d4229235dd9d23253f94; BYTES=1929903264; CTX=16384 ;;
             llama3.2:3b)
-              REPO=bartowski/Llama-3.2-3B-Instruct-GGUF; FILE=Llama-3.2-3B-Instruct-Q4_K_M.gguf; BYTES=2019377696; CTX=16384 ;;
+              REPO=bartowski/Llama-3.2-3B-Instruct-GGUF; FILE=Llama-3.2-3B-Instruct-Q4_K_M.gguf; REV=5ab33fa94d1d04e903623ae72c95d1696f09f9e8; SHA256=6c1a2b41161032677be168d354123594c0e6e67d2b9227c84f296ad037c728ff; BYTES=2019377696; CTX=16384 ;;
             gemma2:2b)
-              REPO=bartowski/gemma-2-2b-it-GGUF; FILE=gemma-2-2b-it-Q4_K_M.gguf; BYTES=1708582752; CTX=8192 ;;
+              REPO=bartowski/gemma-2-2b-it-GGUF; FILE=gemma-2-2b-it-Q4_K_M.gguf; REV=855f67caed130e1befc571b52bd181be2e858883; SHA256=e0aee85060f168f0f2d8473d7ea41ce2f3230c1bc1374847505ea599288a7787; BYTES=1708582752; CTX=8192 ;;
             phi4-mini)
-              REPO=unsloth/Phi-4-mini-instruct-GGUF; FILE=Phi-4-mini-instruct-Q4_K_M.gguf; BYTES=2491874272; CTX=16384 ;;
+              REPO=unsloth/Phi-4-mini-instruct-GGUF; FILE=Phi-4-mini-instruct-Q4_K_M.gguf; REV=78eb92a46fc37e6b524df991ed9aca9bc6aa7b80; SHA256=88c00229914083cd112853aab84ed51b87bdf6b9ce42f532d8c85c7c63b1730a; BYTES=2491874272; CTX=16384 ;;
             *)
               echo "unknown model tag '$MODEL'; known: qwen2.5:7b qwen2.5:3b llama3.2:3b gemma2:2b phi4-mini"; exit 1 ;;
           esac
@@ -134,6 +135,8 @@ jobs:
             echo "GGUF_REPO=$REPO"
             echo "GGUF_FILE=$FILE"
             echo "GGUF_BYTES=$BYTES"
+            echo "GGUF_REV=$REV"
+            echo "GGUF_SHA256=$SHA256"
             echo "GGUF_CTX=$CTX"
             echo "GGUF_PATH=$HOME/llama-models/$MODEL/$FILE"
           } >> "$GITHUB_ENV"
@@ -141,16 +144,19 @@ jobs:
       - name: Pull the model
         run: |
           set -euo pipefail
-          if [ -f "$GGUF_PATH" ] && [ "$(stat -c %s "$GGUF_PATH")" = "$GGUF_BYTES" ]; then
+          verified() { printf '%s  %s\n' "$GGUF_SHA256" "$GGUF_PATH" | sha256sum --check --strict -; }
+          if [ -f "$GGUF_PATH" ] && [ "$(stat -c %s "$GGUF_PATH")" = "$GGUF_BYTES" ] && verified; then
             echo "model restored from cache: $GGUF_PATH"
           else
+            echo "Cached GGUF absent or mismatched; fetching pinned revision"
             mkdir -p "$(dirname "$GGUF_PATH")"
             rm -f "$GGUF_PATH"
             # the runner's own curl, not the binary's HTTPS path; no token, ungated repo
             curl -fL --retry 3 --retry-delay 10 -o "$GGUF_PATH" \
-              "https://huggingface.co/$GGUF_REPO/resolve/main/$GGUF_FILE"
+              "https://huggingface.co/$GGUF_REPO/resolve/$GGUF_REV/$GGUF_FILE"
             got=$(stat -c %s "$GGUF_PATH")
             [ "$got" = "$GGUF_BYTES" ] || { echo "GGUF is $got bytes, expected $GGUF_BYTES"; rm -f "$GGUF_PATH"; exit 1; }
+            verified
           fi
           date -u +%s > t_pulled
 
@@ -239,6 +245,8 @@ jobs:
                  # Tetsu "A: harden it" 2026-10-27). The caller refuses any answer whose echo does not match.
                  "prompt_sha256": hashlib.sha256(prompt.encode("utf-8")).hexdigest()[:16],
                  "finish_reason": finish,
+                 "model_revision": os.environ["GGUF_REV"], "model_sha256": os.environ["GGUF_SHA256"],
+                 "runtime_sha256": os.environ["LLAMA_TARBALL_SHA256"],
                  "runtime": "llama.cpp " + os.environ.get("LLAMA_BUILD", "") + " " + os.environ.get("GGUF_REPO", "") + "/" + os.environ.get("GGUF_FILE", "")}
           json.dump(out, open("answer.json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
           with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as fh:
