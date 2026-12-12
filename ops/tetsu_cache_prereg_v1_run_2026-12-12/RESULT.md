@@ -6,7 +6,7 @@ Codex's preregistration (PREREG.md, workload.json; SHA256SUMS manifest 534b1a21.
 
 Every comparison fails `baseline_targets_all_correct`. The registered correctness rule is an exact match after stripping whitespace. The model answered "Opening code 1110C1." where "1110C1" was expected, and did so in every arm. By the frozen rule the workload does not qualify a promotion comparison, and the decision is **neither qualifies**. That stands. The rule is not changed after the fact.
 
-## What was measured (all rows in runs/; scored by score.py; full print in SCORE.txt)
+## What was measured (all rows in runs_2026-12-12.tar.gz, hash in RUNS_ARCHIVE.sha256; `tar -xzf` it here and run score.py; full print in SCORE.txt)
 
 | | A (256 MiB) | B (512 MiB) | C (256 MiB + slot snapshot) |
 |---|---|---|---|

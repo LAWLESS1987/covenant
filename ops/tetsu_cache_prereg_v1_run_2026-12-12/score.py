@@ -8,7 +8,7 @@ import os
 import statistics
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-RUNS = os.path.join(HERE, "runs")
+RUNS = os.path.join(HERE, "runs")  # committed as runs_2026-12-12.tar.gz; `tar -xzf runs_2026-12-12.tar.gz` here to re-score
 WORK = json.load(open(os.path.join(HERE, "workload.json"), encoding="utf-8"))
 TARGETS = {2: "warm control (alpha.opening, same prefix)", 4: "interrupted prefix (alpha.closing after short)",
            5: "process restart (alpha.opening)", 6: "changed scope (beta.opening)"}

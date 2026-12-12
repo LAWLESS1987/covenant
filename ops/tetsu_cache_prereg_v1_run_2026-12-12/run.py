@@ -30,7 +30,7 @@ THREADS, CTX, SEED, NPREDICT = 5, 8192, 545, 24        # threads = covenant_mode
 CACHE = {"A": 256, "B": 512, "C": 256}
 REQUEST_TIMEOUT, RUN_CAP_S = 180, 3 * 3600
 RAM_FLOOR, RAM_FLOOR_SAMPLES = 1 << 30, 5
-RUNS = os.path.join(HERE, "runs")
+RUNS = os.path.join(HERE, "runs")  # committed as runs_2026-12-12.tar.gz; `tar -xzf runs_2026-12-12.tar.gz` here to re-score
 _RAM_SAFETY_TRIPPED = threading.Event()
 
 
