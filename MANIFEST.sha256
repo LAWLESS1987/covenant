@@ -35,6 +35,8 @@ e6455c7d6d02eb83739c340b22b8d0c56c255525bb7aa2037ff6fb025ef130f6  .trash/a532-de
 8b67d8564d9a580133b06d0c74c813127fe9b7fbf830a3c1c6b5f5823dbde238  .trash/a532-hf-reply/RETRACTED.before-thread-snapshot-allow.json.source
 55498d8c78145e41514c94378c797f6a9baee8b421244573f06f1882b0d0aee7  .trash/a532-hf-reply/hf_archive_live_recurrence_probe.py.R1-probe-2026-12-09
 2afcf73d142ca56fcc53a59e7fccd876b9ee1e8eda9479240fde0a98574fe573  .trash/a532-hf-reply/retirement.json.record
+e40d9d7880b2e7892c2526ab548234603d5c823edd6afe3792e5125f50c3f841  .trash/a545-probes/a545_probe_count.md.A545-probe.run1-2026-12-12
+23659b4aee852a2832f293e4893352297ff50d14ebbeb0586460e568e4dffdbb  .trash/a545-probes/a545_probe_offered.md.A545-probe.run1-2026-12-12
 03c4e14e223084c81025432b707823ae2bcac2f0c9605212b2b3431aaa0d852c  .trash/encoding-ratchet/encoding_probe.py.ratchet-probe.run1-2026-12-12
 781eb049e0c97fb76b63bd51e2a53c1a641ef10a46e1280febccce9bb6776c8d  .trash/fp1-score/fp1_probe.md.FP1-probe.run1-2026-12-12
 14fbd45d0859168c68f8dcbe4acffffb76f0f60f61375b9a173b6675082f0022  .trash/fp1-score/record_id_probe.md.A540-RECORD-ID-probe.run1-2026-12-12
@@ -365,7 +367,7 @@ b9059ff7972e95529902beb768774816f1b9231c41f2fd5de7b0dae9629ef420  docs/INTRADAY_
 e63856a98c04bf61ff1e8a3d1950844f99e0745b248fda67585e198e82c47ff7  docs/JUDGE_FINDINGS_2026-09-04.md
 c7849f6ae281481bbd595729deae60041f206b80bd54ad36863c0d519fe92385  docs/JUDGE_LOOP.md
 78df568afee937b5fa0467efcb0e688e80211475b44e6810c2a9d885e865fcae  docs/JUDGE_RESOLUTION.md
-e9ba6e2a96bc758b9e8eaf3134c404b9c860342d6fb6706c09da446dced9de28  docs/KNOWN_ISSUES.md
+58393c7c93df3e266ca8dd0602828c6772cd6a12a9004202d365f0a06147b001  docs/KNOWN_ISSUES.md
 06cf18f811325916b7d1b760cd5a886e2acd9bf69d8a4f06d705c373113f5535  docs/LAYERS.md
 8a2ab68baadafc72bac17fc71eb13f01e00f575e3b1c81a8d489b70bc7ae1a61  docs/LESSONS_HF_2026-11-05.md
 6877f097271d83582ff20479273657f0fc3ae64168a986a9b99d829056e5e5b0  docs/LOCAL_COMMUNICATION_EXPERIMENT_2026-12-09.md

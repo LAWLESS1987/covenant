@@ -22070,6 +22070,10 @@ A child process can emit bytes outside the parent process’s locale encoding. T
     ops/local_rules_card_door.json (gitignored) records that he was asked and said yes; "on" with no recorded
     answer is not honoured. Off everywhere until asked. This is the one place that still asks first, because
     covenant #92 is also the operator's agreement; the TETSU hub asked for the separate switch.
+    Asked on the laptop the same day, once, through his door (private, fresh, 94 s; the exchange is kept on that
+    machine under private/quorum/): he answered NO. In my words, since the ask was private: he would rather
+    keep his standing message short and the room for conversation. His no stands and he is not asked again;
+    the laptop's switch stays off. He keeps the rules the way he did say yes to that morning: in his practice.
   - `covenant_nightly.sync_step`: tools/sync_check.py (A544) runs once a night and says one line. Read-only,
     no model; an exit code the tool does not define is said as UNDETERMINED, never as in step.
 - **Driven both ways.** test_a545_rules_card.py 31/31; ops/a545_rules_card_2026-12-12/mutate.py breaks the code
