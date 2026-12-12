@@ -424,7 +424,6 @@ SUITES = [
     ("test_a531_healing_repairs.py",      120, "IDENTITY"),
     # A537 (2026-12-11, quorum Grinberg round U1): the difficulty-matched null in quorum_independence, on synthetic
     # panels; a one-stratum mutation rejects the independent pair, so the stratification is what passes it.
-    ("test_judge_digest_pin.py", 60, "JUDGE"),
     ("test_a537_difficulty_null.py", 300, "JUDGE"),
     # A536 (2026-12-11): the niche-study loop's tolerant reply parser and its whole raw record, driven through one
     # stubbed cycle of main(); two mutations (raw cut to 2,000 characters, the earlier strict parser) each turn it red;
@@ -1906,6 +1905,7 @@ def staged_env(base=None):
 
 
 IN_PLACE = [
+    ("test_judge_digest_pin.py", 60, "the workflow under .github is only present in the checkout"),
     # (file, seconds, why it may not be run from a scratch copy)
     ("verify_bundle.py", 120,
      "hashes the DELIVERY against MANIFEST.sha256 -- a copy is not the delivery"),
