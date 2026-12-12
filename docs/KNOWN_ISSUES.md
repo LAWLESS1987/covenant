@@ -21836,6 +21836,6 @@ Read-only metadata in eval/outside/results/2026-12-09-communication-design/feasi
 
 Decision: isolated deterministic harness implementation is feasible; tiny CPU learning and a separate sequential LLM symbolic pilot are conditional. LLM weight training is not ready in the inspected environment, and the existing text wrapper does not establish a raw hidden-state/cache exchange path. Primary research includes early differentiable communication/translation and newer training-free LatentMAS; none of their reported gains is treated as our result or a universal protocol. Full proposed parameters are in experiment-spec.json, with the report at docs/LOCAL_COMMUNICATION_EXPERIMENT_2026-12-09.md. The original handoff remains the separate unmerged PRs #185 and #186.
 
-### Manual judge model and runtime integrity (2026-12-12, number pending coordination)
+### A539. Manual judge model and runtime integrity (2026-12-12)
 
 The manual workflow formerly accepted same-size GGUF changes and reused unpacked runtime files. The workflow now checks the release archive digest before unpacking into a fresh directory and checks model SHA-256 on cache hits and downloads from immutable model revisions. A mismatch triggers a fresh download. Answer artifacts record both digests and the model revision. These pins bind the runner to the selected upstream bytes.
