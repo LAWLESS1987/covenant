@@ -54,3 +54,6 @@ eval/outside/results/2026-12-09-false-hold-demo/** -text
 eval/outside/results/2026-12-09-exec-provenance/** -text
 # 2026-09-12: the app's fixed debug-class signing key (mobile/app/signing)
 *.p12 binary
+
+# A534 immutable audit inventories and captured validation outputs.
+eval/outside/results/2026-12-09-approval-audit/** -text

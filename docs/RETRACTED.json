@@ -4949,6 +4949,27 @@
    "refuted_by": "Inspection before any PX1 run: refusal returns False, so these hold assertions needed negation. Altering the result list after printing also concealed a failed check.",
    "truth": "Each hold assertion directly checks refusal; the result list is never altered after the check records/prints it. The original complete draft is preserved on px1-hold-assertions-as-written-2026-12-09.",
    "note_on_branch": "The branch is an archival snapshot of the unrun draft, not a validated implementation."
+  },
+  {
+   "id": "A534-AUDIT-CREDENTIAL-SCOPE-2026-12-09",
+   "entry": "A534",
+   "date": "2026-12-09",
+   "claim": "No credential was revoked, exported, exercised or enrolled.",
+   "verbatim": [
+    "No credential was revoked, exported, exercised or enrolled."
+   ],
+   "patterns": [
+    "No\\ credential\\ was\\ revoked,\\ exported,\\ exercised\\ or\\ enrolled\\."
+   ],
+   "allow": [
+    "docs/RETRACTED.json"
+   ],
+   "records": [
+    "docs/APPROVAL_PATH_AUDIT_2026-12-09.md"
+   ],
+   "refuted_by": "The unrun report described no credential as exercised, but informational GitHub API reads use connector authentication and publishing uses Git/GitHub credentials. The audited approval/action paths themselves were not exercised.",
+   "truth": "No audited approval/action path was exercised, and no credential was revoked, exported or enrolled. Read-only repository status/publication authentication is not a credential-free session.",
+   "note_on_branch": "Exact unrun report retained on approval-audit-as-written-2026-12-09 at a7388780b394ace590b2960df979734962e752d8"
   }
  ]
 }
