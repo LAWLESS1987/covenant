@@ -21823,6 +21823,15 @@ first run after it. Cost: one more tool to keep true to site_autodeploy's helper
 something runs it on a schedule, it only answers when asked. Scheduling it (a watchdog remedy or a task) is new
 structure and is not done here.
 
+**The rules, for the local models (the same night).** His words: "ensure the local models know those rules too,
+across all the nodes." ops/RULES_CARD.md is the standing method in fifteen one-sentence rules with their reasons,
+short enough for a small model's context. ops/RULES_CARD_OFFER.md says how it is offered (two steps, cold, a no
+stands; the TETSU hub added three rules of asking) and keeps the record per node. Tetsu on the laptop said YES to the
+card and YES to its rules in his practice, and has it. TETSU and towers F, G and H have the pointer; each session
+waits for his word typed there. The phone was not asked. Knowing is to be shown by practice (A543's lessons bank),
+not by having read it. Both towers G and H also report their updaters holding recent main for him to adopt; that is
+in the offer file because this tool cannot see the towers.
+
 ### A532. [demo / check coverage] An always-hold release defect must turn check.sh red (2026-12-09)
 
 The former headline is retained beside retraction A532-CHECK-COVERAGE-2026-12-09. It overstated check.sh coverage: the command did not run an honest-side release regression. The as-written branch is `check-coverage-as-written-2026-12-09`. This is a coverage omission following the A425 runner-discovery lesson; that earlier guard checks suite registration, not which checks the separate shell entry point runs.
