@@ -1,0 +1,8 @@
+{"rep": 1, "cond": "FRESH", "wall_s": 182.69, "evaluated_turns_2_8": 1942, "failed_turns": 0}
+{"rep": 1, "cond": "HELD", "wall_s": 121.67, "evaluated_turns_2_8": 123, "failed_turns": 0}
+{"rep": 2, "cond": "HELD", "wall_s": 106.95, "evaluated_turns_2_8": 123, "failed_turns": 0}
+{"rep": 2, "cond": "FRESH", "wall_s": 156.97, "evaluated_turns_2_8": 1942, "failed_turns": 0}
+{"rep": 3, "cond": "FRESH", "wall_s": 161.05, "evaluated_turns_2_8": 1942, "failed_turns": 0}
+{"rep": 3, "cond": "HELD", "wall_s": 118.12, "evaluated_turns_2_8": 123, "failed_turns": 0}
+{"rep": 4, "cond": "HELD", "wall_s": 114.38, "evaluated_turns_2_8": 123, "failed_turns": 0}
+{"rep": 4, "cond": "FRESH", "wall_s": 186.56, "evaluated_turns_2_8": 1942, "failed_turns": 0}
