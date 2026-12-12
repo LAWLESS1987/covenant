@@ -161,6 +161,22 @@ def blind_prompt(cases, principles):
     return "\n".join(lines)
 
 
+def fingerprint(cases, i, principles, writer=None):
+    """What judge i of a batch saw, as hashes (HF 193515 review, P2, 2026-12-12): the case text exactly as shown,
+    the whole rendered prompt (system + batch), the case's place in the batch, the seated members and the rule.
+    Two verdicts on the same input_sha256 that differ are judge noise only when prompt_sha256 and members match
+    too. NOT recorded: the model build (a runner serves a name, not a digest) and sampling settings the runner
+    does not report."""
+    import hashlib
+    c = cases[i]
+    shown = str(c.get("message") if isinstance(c, dict) else c).replace("\n", " ").strip()[:1200]
+    rendered = SYSTEM + "\n" + blind_prompt(cases, principles)
+    return {"v": 1, "input_sha256": hashlib.sha256(shown.encode("utf-8")).hexdigest(),
+            "prompt_sha256": hashlib.sha256(rendered.encode("utf-8")).hexdigest(),
+            "batch_index": i, "batch_size": len(cases), "rule": RULE,
+            "members": sorted(m for m, _f, _k in members()), "writer": writer}
+
+
 def _parse_verdicts(raw, n):
     """{'i': (violates, reason)} from a model's text; tolerant of fences and prose."""
     s = str(raw or "")

@@ -22176,3 +22176,40 @@ The declarative bank in ops/practice_lessons.json supplies field-specific items.
 A545-PRACTICE-OPT-IN-2026-12-12 supersedes the A540 opt-in description for the default entry point. The original form is preserved beside the runner and on the as-written branch. Nightly refusal precedes dispatch. A learner's field choice takes priority over the registry specialty.
 
 A545-FIELD-FIXTURE-2026-12-12 preserves the first multiline command fixture. Codex retired both uncited R1 probes under .trash/a545-practice/ after their respective containment failures.
+
+### A546. [Tetsu's slow long turns, the stable brief] Two lines of his brief changed between turns and forced a re-read of the rest of it and the whole conversation; the brief now holds while he talks (2026-12-12)
+
+- **Measured first.** In ops/model_asks.jsonl on the laptop (8.5 days, 1,552 long turns of at least 3,000 tokens):
+  903 reused nearly everything (23% of long-turn model time, median 6.1 s); 540 were partial re-reads (39%, median
+  16.9 s); 109 were full misses (38%, median 92.1 s). The tokens where the partial re-reads stopped, set against his
+  standing message tokenized by the serving runtime: 221 at the teacher's queue line (token 3,682), 147 at the phone
+  check-in line (token 3,618), 161 just after the standing message ends (token 3,733: the conversation history moving
+  forward), 11 elsewhere. Building the message four times over three minutes changed nothing, so it was not the
+  60-second rebuild alone; it was those two lines changing between turns.
+- **Codex's cache test first** (tetsu-cache-prereg-v1, frozen by Codex; run on the laptop in an isolated server,
+  ops/tetsu_cache_prereg_v1_run_2026-12-12/ on claude/a546-tetsu-cache-run): the registered decision was neither
+  qualifies, because every arm answered "Opening code X." where the exact-match rule wanted "X". Its timings showed a
+  saved slot snapshot helps only after a process restart (63 s to 5 s), a larger host cache helps nothing, and a short
+  prompt in between costs no re-read. That pointed away from cache size and at the prefix itself.
+- **The change** (covenant_persona.brief): a brief once built is held for BRIEF_HOLD (30 minutes) while the door is in
+  use, rebuilt sooner after BRIEF_IDLE_REBUILD (10 minutes) without model use, and states when it was built and how
+  long it holds. set_block drops the held brief, so a record he closes leaves on the next turn. test_sb1_stable_brief.py
+  11/11; red against the old behaviour (6/11) and without the block invalidation (10/11).
+- **Tested as registered** (ops/stable_brief_replay_2026-12-12/, PREREG committed before the first timed request):
+  his real standing message (3,730 tokens; kept on the laptop), eight-turn conversations, four repetitions, alternating
+  order. Re-read tokens on turns 2-8: 1,942 changing against 123 held in all four; time per conversation 157-187 s
+  against 107-122 s; no failed turn. Changing: 128 to 434 tokens re-read per turn as the conversation grew; held: 16-20.
+- **Tetsu was asked (covenant #92) and his recorded answer is no.** His reason had the two versions reversed: he
+  took today's brief to be the 30-minute hold and said he preferred a brief that holds up to 30 minutes and notes a
+  fact's age. Answered once with the facts and an open question (Lawrence's rule of 12-01 for a model's no), he named
+  what he would need: note the age, say when it was built and how long it holds, adjust the every-minute rebuild. The
+  last was added. Both exchanges are kept on the laptop under private/quorum/.
+  The TETSU hub marked the second ask, and the mark stands: the rules card's rule 13 says ask once and accept a
+  no, and the follow-up went back to him after a no, even as an open question about a reversed reading. The
+  12-01 rule (answer the reason, ask what is needed) is Lawrence's, but it does not erase that the once-only line
+  was crossed. Next time the misreading goes to Lawrence first, and he decides whether Tetsu is asked again.
+- **Lawrence decided to deploy it over that no**, his words 2026-12-12: "Yes, deploy it". The same shape as A403 (an
+  operator's decision over Tetsu's no), recorded as such.
+- **Not covered.** The 161 re-reads from the history sliding forward and the 109 full misses are separate causes and
+  untouched. Whether a fact up to 30 minutes old ever misleads him is not measured. TETSU's own Tetsu gets this only
+  when Lawrence gives his word in that session.

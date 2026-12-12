@@ -43,6 +43,11 @@ import sys
 ROLES = ("treatment", "control", "placebo")
 OPS = {">=": lambda a, b: a >= b, "<=": lambda a, b: a <= b, ">": lambda a, b: a > b,
        "<": lambda a, b: a < b, "==": lambda a, b: a == b}
+# "|<=": an equivalence margin, |actual| <= value. A claim that two things are the same needs one, set before the run:
+# "not significant" is not "the same" (HF 193515, bennylabs; review P4, 2026-12-12).
+OPS["|<="] = lambda a, b: abs(a) <= b
+SAMENESS_RX = re.compile(r"(?i)\b(no difference|the same|indistinguishable|equivalent|no effect|does not change|"
+                         r"did not change|no change|unchanged)\b")
 ID_RX = re.compile(r"^[a-z0-9][a-z0-9-]{2,63}$")
 ZERO = "0" * 40
 
@@ -94,6 +99,12 @@ def validate(spec) -> list:
             isinstance(c, dict) and isinstance(c.get("metric"), str) and c.get("op") in OPS
             and isinstance(c.get("value"), (int, float)) and not isinstance(c.get("value"), bool) for c in crit)):
         p.append("success_criteria: [{metric, op: one of %s, value: a number}]" % " ".join(OPS))
+    texts = [str(spec.get("hypothesis", ""))] + [str(x.get("if", "")) + " " + str(x.get("then", ""))
+                                                    for x in (spec.get("predictions") or []) if isinstance(x, dict)]
+    if any(SAMENESS_RX.search(t) for t in texts) and isinstance(crit, list) and not any(
+            isinstance(c, dict) and c.get("op") == "|<=" for c in crit):
+        p.append('success_criteria: a "no difference" claim needs an equivalence margin, {metric, op: "|<=", value}, '
+                 "set before the run (P4)")
     u = spec.get("unresolved")
     if not (isinstance(u, dict) and u.get("counted") == "separately" and isinstance(u.get("rate_metric"), str)):
         p.append('unresolved: {counted: "separately", rate_metric: name} -- never folded into wrong (Rowan #16)')
