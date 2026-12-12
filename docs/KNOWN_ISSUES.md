@@ -21817,6 +21817,10 @@ and ops/site_autodeploy.jsonl showed every pass refused since 2026-12-09T04:22Z 
   scripts/check-repos-present.mjs first. Every repository in mirror-repos.py's PUBLIC must be in index.json and on
   disk. Driven both ways. Codex's review of its first form found two gaps (it trusted the generated index; it also
   blocked `pnpm test` on a fresh checkout); both fixed. Website branch site-live-restore-2026-12-12, not merged.
+  Later the same day the guard was renamed scripts/guard-repos-present.mjs (website 49b7d0e): the site's CI runs
+  every scripts/check-*.mjs, so it ran the deploy guard on a fresh checkout, where the guard must refuse, and
+  website pull request #8 went red. scripts/check-repos-guard.mjs is now the source check; it drives the guard
+  both ways on a fixture (9 present pass; 6 ways of missing refuse; the guard reading only the index turns it red).
 - **A second defect, found on the way.** tools/site_autodeploy.py read wrangler's UTF-8 output as cp1252; one byte
   killed the reader thread, stdout came back None, and deploy() wrote "(no version line)" on every deploy it ever
   made (220 ledger lines). So which Cloudflare version a pass published was never on record, which is why the cause
@@ -21840,7 +21844,7 @@ panel both sit there.
   now, and nonpositive counts are refused. (4) My draft said the calibration "errs toward calling less", inferred
   from one shape's raw-p rate. That is A537-NULL-DIRECTION again in new words (rule 10: the earlier tombstone's
   pattern was the word "conservative", and it did not stop a different sentence making the same unmeasured claim).
-  Retracted as A538-CALIBRATION-DIRECTION-2026-12-12 and replaced by the measurement below. The first form is kept
+  It is retracted as A538-CALIBRATION-DIRECTION-2026-12-12 and replaced by the measurement below. The first form is kept
   as ops/quorum_a538_calibration_2026-12-12/quorum_independence.first-form-before-review.py.
 - **Measured directly** (ops/quorum_a538_calibration_2026-12-12/measure.py and RESULT.txt; settings fixed in the
   file before the run: 5 seats, 200 items, 24 fresh independent panels per condition, 40 simulated panels x 100
