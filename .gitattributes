@@ -57,3 +57,5 @@ eval/outside/results/2026-12-09-exec-provenance/** -text
 
 # A534 immutable audit inventories and captured validation outputs.
 eval/outside/results/2026-12-09-approval-audit/** -text
+# A535 feasibility metadata, planned specification and validation evidence.
+eval/outside/results/2026-12-09-communication-design/** -text

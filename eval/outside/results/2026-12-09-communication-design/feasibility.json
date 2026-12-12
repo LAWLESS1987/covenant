@@ -1,0 +1,50 @@
+{
+ "captured_utc": "2026-12-09T15:05:22.309006+00:00",
+ "scope": "this interpreter, supplied model directory and runtime path; not all environments or machines",
+ "python_version": "3.12.10",
+ "packages": {
+  "torch": "2.13.0",
+  "numpy": "2.5.1",
+  "transformers": null,
+  "peft": null,
+  "accelerate": null,
+  "trl": null,
+  "llama-cpp-python": null,
+  "safetensors": "0.8.0"
+ },
+ "memory": {
+  "free_mib": 3741,
+  "total_mib": 15680,
+  "status": "observed point-in-time"
+ },
+ "torch": {
+  "version": "2.13.0+cpu",
+  "cuda_build": null,
+  "cuda_available": false,
+  "cuda_device_count": 0
+ },
+ "runtime_binary_present": true,
+ "gguf_file_count": 2,
+ "gguf_files": [
+  {
+   "filename": "qwen2.5-3b-instruct-q4_k_m.gguf",
+   "bytes": 2104932768,
+   "weight_body_sha256": "UNDETERMINED; no weight bodies read"
+  },
+  {
+   "filename": "Qwen3.5-2B-Qwensploit-UNCENSORED-Q4_K_M.gguf",
+   "bytes": 1274396608,
+   "weight_body_sha256": "UNDETERMINED; no weight bodies read"
+  }
+ ],
+ "not_measured": [
+  "inference latency",
+  "training throughput/peak memory",
+  "checkpoint identity hashes",
+  "model license/provenance",
+  "live slot availability",
+  "other environments/hosts",
+  "cross-model latent/cache compatibility"
+ ],
+ "actions_performed": "filesystem metadata, package metadata, memory query and Torch capability query only"
+}

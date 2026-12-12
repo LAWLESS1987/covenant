@@ -1,0 +1,16 @@
+{
+ "commit": "596c7459722767351277c0f1d8d42e5487533d8d",
+ "path": "covenant_model.py",
+ "sha256_git_blob_bytes": "8bb8248099f22f43b53d56b7d2742ad01cabc28b4bc50acd750cb9c6e5602027",
+ "opened_sections": [
+  [
+   42,
+   98
+  ],
+  [
+   825,
+   875
+  ]
+ ],
+ "scope": "source interface, not live server behavior"
+}
