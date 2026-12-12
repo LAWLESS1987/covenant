@@ -5144,6 +5144,47 @@
     "docs/CORRECTIONS.md"
    ],
    "note_on_branch": "never committed; no branch holds it"
+  },
+  {
+   "id": "A545-PRACTICE-OPT-IN-2026-12-12",
+   "date": "2026-12-12",
+   "by": "Codex",
+   "claim": "Give a consenting learner bounded nightly practice in its chosen field.",
+   "verbatim": [
+    "Give a consenting learner bounded nightly practice in its chosen field."
+   ],
+   "patterns": [
+    "Give a consenting learner bounded nightly practice"
+   ],
+   "refuted_by": "Lawrence authorized nightly practice by default with a standing refusal.",
+   "truth": "The explicit opt-in form is available alongside --default. A learner's no stands in either form.",
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/KNOWN_ISSUES.md",
+    "docs/CORRECTIONS.md",
+    "tools/field_practice.first-form-2026-12-12.py"
+   ],
+   "note_on_branch": "a545-practice-as-written-2026-12-12"
+  },
+  {
+   "id": "A545-FIELD-FIXTURE-2026-12-12",
+   "date": "2026-12-12",
+   "by": "Codex",
+   "claim": "The first fixture put the FIELD command on a separate line.",
+   "verbatim": [
+    "choose = \"My choice follows.\\\\nFIELD: holes\""
+   ],
+   "patterns": [
+    "choose\\ =\\ \"My\\ choice\\ follows\\.\\\\\\\\nFIELD:\\ holes\""
+   ],
+   "refuted_by": "FP1 read no field.json. The fixture sent a literal backslash and n, so the second line did not exist.",
+   "truth": "The multiline fixture uses a Python newline escape and checks that the whole reply is retained.",
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/KNOWN_ISSUES.md",
+    "docs/CORRECTIONS.md"
+   ],
+   "note_on_branch": "a545-field-fixture-as-written-2026-12-12"
   }
  ]
 }
