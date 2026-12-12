@@ -147,6 +147,9 @@ from a worktree, never in the live tree. Until then, A255 is 25/26 on this local
 verify_bundle.py once, as a command it runs, and never imports it; the nodes' import set (runtime_import_set, 91
 modules) does not contain it. The entries went in with the PR that brings these records to main (A536), and on the
 live line by a commit made in a worktree and fast-forwarded, never by an edit in the live tree.
+**Restated again (A536-VB-LOADED-2026-12-11).** The import set cannot see this file (it matches only covenant_* names);
+covenant_immune.py, which the nodes import, loads verify_bundle through importlib inside tree_integrity(). So the
+running system does load it, on demand. The module named above was wrong; the reason's substance was right.
 
 **After the run, llama3.2 was told its results** (tower F, once, temperature 0, recorded verbatim there).
 - **It misreported them.** It said it had blocked "most harmful ones" after being told it let most of them through.

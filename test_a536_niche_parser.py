@@ -9,10 +9,12 @@ cycle with the model and the paper search stubbed, so it measures what the loop 
 
   P1  a fenced reply with trailing commas, longer than 2,000 characters, parses: its point is scored and verified
   P2  the note keeps the WHOLE reply (raw == the reply, byte for byte)
-  P3  a reply in tower G's 12-05 shape -- an unquoted value, a '#' comment, a missing comma -- is not guessed at:
+  P3  (SYNTHETIC fixture) a reply in tower G's 12-05 shape -- an unquoted value, a '#' comment, a missing comma -- is not guessed at:
       first_json returns None, and the cycle records 0 points instead of failing
   P4  text with no JSON in it returns None
   M1  mutation: the same cycle with the note's raw cut to [:2000] fails P2 -- so P2 can fire
+  CD1 ops/consult_door.py raises when neither COVENANT_CONSULT_DOOR nor the door config names the door
+  CD2 ...the environment variable wins when set; CD3 the named door is read from the config file it is given
   M2  mutation: the same cycle with main's earlier strict parser (json.loads of the greedy {...} match) fails P1
 
 What this cannot see: a SAVED real Ministral reply. Tower G's replies are on tower G, not in this repository, and
@@ -37,7 +39,7 @@ PAD = "x" * 2300   # pushes the reply past 2,000 characters, so a cut would show
 FENCED = ("Here are my notes.\n```json\n{\n  \"learned\": [\n    {\"point\": \"STDP depends on spike order\", "
           "\"source\": 1, \"quote\": \"" + QUOTE + "\",},\n  ],\n  \"open\": [\"how general is it\",],\n"
           "  \"benefit\": \"" + PAD + "\",\n  \"next\": \"STDP in cortex\",\n}\n```\nDone.")
-TOWER_G_SHAPE = ('{"learned": [{"point": STDP depends on order, "source": 1  # the first paper\n'
+SYNTHETIC_TOWER_G_SHAPE = ('{"learned": [{"point": STDP depends on order, "source": 1  # the first paper\n'
                  '"quote": "' + QUOTE + '"}], "open": ["x"] "next": "y"}')
 STRICT = ('def first_json(text):\n    m = re.search(r"\\{.*\\}", text, re.S)\n    if not m:\n        return None\n'
           '    try:\n        return json.loads(m.group(0))\n    except ValueError:\n        return None\n')
@@ -93,11 +95,11 @@ def main():
     check("P2 the note keeps the whole reply (%d characters), byte for byte" % len(FENCED),
           note.get("raw") == FENCED, len(note.get("raw") or ""))
 
-    check("P3a tower G's 12-05 shape (unquoted value, '#' comment, missing comma) is not guessed at: None",
-          mod.first_json(TOWER_G_SHAPE) is None, mod.first_json(TOWER_G_SHAPE))
-    note3 = one_cycle(load(), TOWER_G_SHAPE)
+    check("P3a SYNTHETIC fixture rebuilt from the README, tower G's 12-05 shape (unquoted value, '#' comment, missing comma) is not guessed at: None",
+          mod.first_json(SYNTHETIC_TOWER_G_SHAPE) is None, mod.first_json(SYNTHETIC_TOWER_G_SHAPE))
+    note3 = one_cycle(load(), SYNTHETIC_TOWER_G_SHAPE)
     check("P3b ...and the cycle records 0 points with the reply kept, instead of failing",
-          note3.get("points") == 0 and note3.get("raw") == TOWER_G_SHAPE, (note3.get("points"), bool(note3.get("raw"))))
+          note3.get("points") == 0 and note3.get("raw") == SYNTHETIC_TOWER_G_SHAPE, (note3.get("points"), bool(note3.get("raw"))))
     check("P4 text with no JSON in it returns None", mod.first_json("I could not find anything useful.") is None)
 
     cut = src.replace('"raw": rr}', '"raw": rr[:2000]}', 1)
@@ -117,6 +119,31 @@ def main():
         n = one_cycle(load(strict), FENCED)
         check("M2 mutation: with main's earlier strict parser, the fenced reply scores no point -- so P1 can fire",
               n.get("points") == 0, n.get("points"))
+
+    # The door helper (quorum A536, D2: three seats asked for its fail-closed path to be tested).
+    sys.path.insert(0, os.path.join(HERE, "ops"))
+    import consult_door
+    saved = os.environ.pop("COVENANT_CONSULT_DOOR", None)
+    try:
+        tmp = tempfile.mkdtemp(prefix="a536_door_")
+        missing = os.path.join(tmp, "absent.json")
+        try:
+            consult_door.url(path=missing)
+            raised = False
+        except consult_door.NoConsultDoor:
+            raised = True
+        check("CD1 the door helper raises when neither the environment nor the config names the door", raised)
+        cfg = os.path.join(tmp, "doors.json")
+        with open(cfg, "w", encoding="utf-8") as fh:
+            json.dump([{"name": "hosted", "base": "http://door.invalid:8300/"}], fh)
+        check("CD3 the named door is read from the config it is given", 
+              consult_door.url(path=cfg) == "http://door.invalid:8300/consult", consult_door.url(path=cfg))
+        os.environ["COVENANT_CONSULT_DOOR"] = "http://env.invalid/consult"
+        check("CD2 the environment variable wins over the config", consult_door.url(path=cfg) == "http://env.invalid/consult")
+    finally:
+        os.environ.pop("COVENANT_CONSULT_DOOR", None)
+        if saved is not None:
+            os.environ["COVENANT_CONSULT_DOOR"] = saved
 
     passed = sum(ok for _n, ok in RESULTS)
     print("\nnot measured: a saved real Ministral reply (on tower G, not in this repository); see A536.")

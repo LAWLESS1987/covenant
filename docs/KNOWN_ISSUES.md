@@ -21657,6 +21657,9 @@ there without taking away anything ... Use the tombstone method we've always use
    place, plus main's own #179 seat entry at main's position; A255 26/26 in the live folder. No module the nodes import
    was touched; the three nodes answered /health after each landing. History is not rewritten: the values stay in the
    line's earlier commits, so it is still never pushed whole, and its records reach main as here.
+   *Restated (A536-VB-LOADED-2026-12-11):* the second landing did change a file the nodes load. covenant_immune.py, in the
+   nodes' import set, loads verify_bundle with importlib.import_module inside tree_integrity(). The node PIDs
+   (started 12:32) did not change; a node that had already loaded it keeps the old copy until it restarts.
 5. **mutual-benefit-collective #62 was 5 commits behind main.** Its green checks ran 110 checks, without #53's four
    SELF.R1 checks. main merged into its branch (293b079): 114/114, every check line identical to main's, 28.8 s -> 17 s.
    collective-intelligence-study #3 was current: 58/58, identical lines, 2.3 s -> 0.7 s. The patch is behaviour-
@@ -21674,6 +21677,14 @@ does not contain it. As written on `judge-combinations-import-claim-as-written-2
 restated beside the original. Driven both ways: a probe with the sentence turned R1 to 659/660; retired, 660/660. My
 first retirement kept the probe's `.md` suffix, which R1 scans, and R1 stayed red: the A349 probe-suffix shape again,
 caught by the guard; retired with a non-scanned suffix.
+
+**Restated after the quorum (A536-VB-LOADED-2026-12-11).** Claude on claude.ai asked whether "not imported" had been checked
+against importlib, runpy and imports built from strings. It had not. covenant_immune.py (in runtime_import_set) loads
+verify_bundle through importlib.import_module, and runtime_import_set matches only `covenant_*` names, so it could
+never have seen verify_bundle either way: the evidence I gave was a check that cannot see the thing. The 12-01
+record named the wrong module; its substance, that the running system loads verify_bundle, was right. The
+as-written branch was rebuilt green (main plus the record as written, b6eba0f2); the red pointer is kept as
+`retired/a536-as-written-red-by-design-2026-12-11`.
 
 **Corrected before commit (A536-COUNT-2026-12-11).** The first draft of item 1 said 46 files; `git diff --name-status`
 against main counts 47 (45 added, 2 modified). Counted from the diff, not recalled.
@@ -21699,3 +21710,15 @@ reason now tombstoned.
 
 **Not measured.** A test on a SAVED real Ministral reply (tower G's replies are on tower G); Codex's remaining
 coverage of its chat histories and archives; the inter-AI language experiment beyond its design (#187, green, open).
+
+**Quorum A536, the same day (his words: "Use the quorum to come with a consensus, and once you figure it out, push
+across the systems").** Nine seats on one packet; record in ops/quorum_a536_2026-12-11/ (RESULT.md, the packet, the
+local answers). D1, D2, D3 and D8 9/9; D6 and D7 8/9; D4 and D9 7/9; D5 4/9. Acted on: the door helper's fail-closed
+path tested (CD1-CD3, a mutant turns CD1 red); the rebuilt fixture marked SYNTHETIC; the import question checked
+against importlib, which found covenant_immune's dynamic load and the tombstone A536-VB-LOADED-2026-12-11; threefold #9
+refuses any audit line beyond metadata (the chain stays whole, so the lines are not filtered); SELF.T1/T2 and
+five-run timings in both optimization PRs; the security items ranked. Not followed: D5's majority (retire now), because
+that is an edit in the live tree and would take reviewed hardening out of the running tree before the reconcile; the
+diffs, copies and hashes are kept in the live folder's .trash/A536-D5-DRAFT-EDITS-2026-12-11 and the decision is his.
+The as-written branch is rebuilt green (b6eba0f2); the red pointer stays as retired/a536-as-written-red-by-design-2026-12-11.
+A536-QUORUM-D7-DRAFT-2026-12-11 tombstones a draft line of the record that described the unbuilt filter.

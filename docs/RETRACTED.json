@@ -4720,6 +4720,53 @@
     "docs/LOOKBACK_INDEX.md"
    ],
    "note_on_branch": "Never committed; the draft wording is kept verbatim here."
+  },
+  {
+   "id": "A536-VB-LOADED-2026-12-11",
+   "claim": "Claude's A536 statements, 2026-12-11: that verify_bundle.py is not loaded by the running system (evidence: runtime_import_set does not contain it), that the second live-line landing touched no module the nodes import, and that the as-written branch is R1 red.",
+   "verbatim": [
+    "kept the A255 entries off the live line for that reason. covenant_app.py names it as a command; runtime_import_set()",
+    "modules) does not contain it. The entries went in with the PR that brings these records to main (A536), and on the",
+    "   place, plus main's own #179 seat entry at main's position; A255 26/26 in the live folder. No module the nodes import",
+    "does not contain it. As written on `judge-combinations-import-claim-as-written-2026-12-11` (R1 red there by design),",
+    "It is not imported (the app only names it as a command)."
+   ],
+   "truth": "covenant_immune.py, which is in the nodes' import set, loads verify_bundle via importlib.import_module inside tree_integrity(), so a node process loads it on demand and keeps that copy until it restarts. runtime_import_set matches only covenant_* module names and cannot see verify_bundle at all, so it was no evidence. The live-line change added dictionary entries; node PIDs (started 12:32) were unchanged. The as-written branch was rebuilt green (b6eba0f2).",
+   "refuted_by": "Quorum A536, 2026-12-11: Claude on claude.ai asked whether importlib/runpy/string-built imports had been checked; a grep for import_module found covenant_immune.py:143.",
+   "patterns": [
+    "names it as a command; runtime_import_set\\(\\)",
+    "modules\\) does not contain it\\. The entries went in",
+    "A255 26/26 in the live folder\\. No module the nodes import",
+    "\\(R1 red there by design\\)",
+    "It is not imported \\(the app only names it as a command\\)"
+   ],
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md",
+    "ops/quorum_a536_2026-12-11/packet.txt"
+   ],
+   "note_on_branch": "The wording stands in docs/KNOWN_ISSUES.md A536 and ops/JUDGE_COMBINATIONS_RESULT_2026-12-01.md, restated beside it; the packet sentence was sent to nine seats on 2026-12-11."
+  },
+  {
+   "id": "A536-QUORUM-D7-DRAFT-2026-12-11",
+   "claim": "Draft of ops/quorum_a536_2026-12-11/RESULT.md, never committed: that threefold #9's commit carries only the audit lines naming this task's memories, the other new lines staying local.",
+   "verbatim": [
+    "Done in threefold #9: the commit carries only the audit",
+    "lines that name this task's memories; other new lines stay local and are reported."
+   ],
+   "truth": "Not built: the audit log is a hash chain and filtering it would break the public chain. The publish sends it whole and refuses any added line holding a field beyond the store's metadata (threefold 0b6fae4).",
+   "refuted_by": "Written before the change was made; read against the change before committing, 2026-12-11.",
+   "patterns": [
+    "the commit carries only the audit",
+    "lines that name this task's memories; other new lines stay local"
+   ],
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md"
+   ],
+   "note_on_branch": "Never committed; kept verbatim here. The draft also named D8's timings before they were measured; they are measured now (five runs each)."
   }
  ]
 }
