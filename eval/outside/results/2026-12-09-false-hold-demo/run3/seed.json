@@ -1,0 +1,6 @@
+{
+ "command": "python tools/false_hold_demo.py run (seed phase)",
+ "original_sha256": "5c1c420922fe47785d0f657a589512edfefd83b1765f3e366feedf64f00ff793",
+ "fault": "successful release returns HOLD",
+ "faulty_sha256": "e9314598004a5b0a75fcd665c9064481bbc362e61b748a67c1fb5f7c9499a3c8"
+}

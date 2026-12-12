@@ -1,0 +1,18 @@
+stage-check: this commit touches .py files -- also running the 15 suite(s) that walk the tree for them: test_a129_bystanders.py; test_a284_fresh_context.py; test_a289_no_shadowing.py; test_a357_spent_sets.py; test_a444_nonce_store.py; test_a92_topic_is_a_credential.py; test_ch1_child_python.py; test_f5_reserve.py; test_g3_behavioural_guards.py; test_g7_pause.py; test_lf1_log_folders.py; test_p18_version_collision.py; test_qw1_quiet_everywhere.py; test_sl1_stale_locks.py; test_th1_tetsu_hands.py
+stage-check: ok   test_fh1_honest_release.py -- FH1: 12/12 passed
+stage-check: ok   test_r1_retracted.py -- R1: 487/487 passed
+stage-check: ok   test_a129_bystanders.py -- A129: 0/0 passed -- nothing measured, nothing claimed
+stage-check: ok   test_a284_fresh_context.py -- A284: 17/17 passed
+stage-check: ok   test_a289_no_shadowing.py -- A289: 1/1 passed
+stage-check: ok   test_a357_spent_sets.py -- A357: 13/13 passed
+stage-check: ok   test_a444_nonce_store.py -- A444: 10/10 passed
+stage-check: ok   test_a92_topic_is_a_credential.py -- 9/9 passed
+stage-check: ok   test_ch1_child_python.py -- CH1: 7/7 passed
+stage-check: ok   test_f5_reserve.py -- F5: 47/47 passed
+stage-check: ok   test_g3_behavioural_guards.py -- G3: 20/20 passed (no file rose above its baseline)
+stage-check: ok   test_g7_pause.py -- G7: 26/26 passed
+stage-check: ok   test_lf1_log_folders.py -- LF1: 3/3 passed
+stage-check: ok   test_p18_version_collision.py (in place, as the runner runs it) -- P18: 22/22 passed
+stage-check: ok   test_qw1_quiet_everywhere.py -- QW1: 18/18 passed
+stage-check: ok   test_sl1_stale_locks.py -- SL1: 26/26 passed
+stage-check: ok   test_th1_tetsu_hands.py -- TH1: 31/31 passed

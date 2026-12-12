@@ -47,5 +47,8 @@ pc_report.txt     -text
 *.bin  binary
 *.db   binary
 *.zip  binary
+# A532 captured command output is evidence; preserve its exact bytes across clones.
+eval/outside/results/2026-12-09-false-hold-demo/** -text
+.trash/a532-demo/** -text
 # 2026-09-12: the app's fixed debug-class signing key (mobile/app/signing)
 *.p12 binary

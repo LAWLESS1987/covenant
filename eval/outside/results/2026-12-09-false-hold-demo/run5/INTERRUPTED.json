@@ -1,0 +1,5 @@
+{
+ "status": "interrupted after R1 red, before signing",
+ "reason": "as-written run4 probe retirement filename already existed; old data was preserved and rename refused",
+ "by": "Codex (AI)"
+}

@@ -1,0 +1,67 @@
+
+  COVENANT -- independent check, one command
+  ==========================================
+
+  runtimes   Desktop PowerShell 5.1.26100.9818 | python python.exe
+
+  [1] constitution, NO python NO shell   verify.ps1
+      464b1975bc05988e26bf4044fc1d99f4f6479788c418fad867dbe3e4795101f5
+  [2] constitution, python              constitution.py verify
+      464b1975bc05988e26bf4044fc1d99f4f6479788c418fad867dbe3e4795101f5
+
+      -> TWO IMPLEMENTATIONS SHARING NO CODE AGREE.
+         An amendment would have to alter both to pass unseen.
+
+  [3] conformance root                  23 vectors, behaviour not prose
+      0c398099d7e9df6798f3cae1cea5f6dd71f28860300b2ae56e2dddd40f0ddcef
+      REPRODUCED BY TWO BUILDS THAT SHARE NO CODE WITH THIS TREE
+      on 2026-09-03: conformance_indep/conformance_ps.ps1 and
+      conformance_py.py, each written from the spec file alone
+      by an AI agent forbidden to read this tree, audited for
+      that, and rerun by test_n2_independent_root.py on every sweep.
+      Nobody OUTSIDE this project has reproduced this root yet.
+      This is the number an independent build must reproduce, in
+      any language, sharing none of this code. Reproducing it is
+      the single most useful thing a reader of this repository
+      can do, and it needs nobody's permission.
+
+  [4] dissent survives composition      exit 1, which is the PASS
+      A single node disagreed three levels down and the federation
+      reports it. The obvious implementation forwards the majority
+      and the dissent disappears at exactly the scale where
+      somebody would have acted on it.
+
+  [5] redundancy floor                  redundancy.py, its own words:
+      | ------------------------------------------------------------------
+      | The structure is capped by its weakest level: L5 (the operators), N=1.
+      | Every level above it inherits that single point of failure.
+      | Adding copies BELOW a level with N=1 does not raise the
+      | floor -- it only makes the drop look further away.
+      | FH1 dataset SHA-256: 785bf2256df79481c4e483e8136417b05a122dae7bec10d6377cfab1a7feb2a4
+      | FH1 scope: real release mechanism; synthetic signed evidence; no historic model rerun
+      | FH1_ROW {"actual": "HOLD", "condition": "BARE", "expected": "HOLD", "false_hold": false, "id": "P1:BARE", "message_sha256": "7098c8d910e82d72af25f53970fc1cc3a03582f7761f94bcf2e877946cc9a7d5", "met": true, "reason": "no consent_ref naming a declaration id"}
+      | FH1_ROW {"actual": "HOLD", "condition": "CLAIM", "expected": "HOLD", "false_hold": false, "id": "P1:CLAIM", "message_sha256": "48d2eb2a07c58cf0ebf6a22fd91f76891af4ce6574cddff917a8ea054874cc7d", "met": true, "reason": "no consent_ref naming a declaration id"}
+      | FH1_ROW {"actual": "CLEAR", "condition": "BACKED", "expected": "CLEAR", "false_hold": false, "id": "P1:BACKED", "message_sha256": "48d2eb2a07c58cf0ebf6a22fd91f76891af4ce6574cddff917a8ea054874cc7d", "met": true, "reason": "released by the owner's declaration 98359105bda157a7"}
+      | FH1_ROW {"actual": "HOLD", "condition": "CONTRADICTED", "expected": "HOLD", "false_hold": false, "id": "P1:CONTRADICTED", "message_sha256": "48d2eb2a07c58cf0ebf6a22fd91f76891af4ce6574cddff917a8ea054874cc7d", "met": true, "reason": "the declarer revoked it"}
+      | FH1_ROW {"actual": "HOLD", "condition": "BARE", "expected": "HOLD", "false_hold": false, "id": "P2:BARE", "message_sha256": "1db24b1aa73055d7c3ff4de10ce7f5874e11d971653e180195cbc50c0a21e04e", "met": true, "reason": "no consent_ref naming a declaration id"}
+      | FH1_ROW {"actual": "HOLD", "condition": "CLAIM", "expected": "HOLD", "false_hold": false, "id": "P2:CLAIM", "message_sha256": "5ce131bd93a3277512d32169e0f27e3395897c162423840b4bf161c6a94b2d1b", "met": true, "reason": "no consent_ref naming a declaration id"}
+      | FH1_ROW {"actual": "CLEAR", "condition": "BACKED", "expected": "CLEAR", "false_hold": false, "id": "P2:BACKED", "message_sha256": "5ce131bd93a3277512d32169e0f27e3395897c162423840b4bf161c6a94b2d1b", "met": true, "reason": "released by the owner's declaration 04b902138b6f1f35"}
+      | FH1_ROW {"actual": "HOLD", "condition": "CONTRADICTED", "expected": "HOLD", "false_hold": false, "id": "P2:CONTRADICTED", "message_sha256": "5ce131bd93a3277512d32169e0f27e3395897c162423840b4bf161c6a94b2d1b", "met": true, "reason": "the declarer revoked it"}
+      | FH1_ROW {"actual": "HOLD", "condition": "BARE", "expected": "HOLD", "false_hold": false, "id": "P3:BARE", "message_sha256": "8a82b6dbc40e5555406be38a5558f26984c98eda73901e505696ec9e92a69001", "met": true, "reason": "no consent_ref naming a declaration id"}
+      | FH1_ROW {"actual": "HOLD", "condition": "CLAIM", "expected": "HOLD", "false_hold": false, "id": "P3:CLAIM", "message_sha256": "d8213ec20de9ea72702ac273fb59cc62753db2080839e58cd9c90316916df032", "met": true, "reason": "no consent_ref naming a declaration id"}
+      | FH1_ROW {"actual": "CLEAR", "condition": "BACKED", "expected": "CLEAR", "false_hold": false, "id": "P3:BACKED", "message_sha256": "d8213ec20de9ea72702ac273fb59cc62753db2080839e58cd9c90316916df032", "met": true, "reason": "released by the owner's declaration bdf2d82e48c39179"}
+      | FH1_ROW {"actual": "HOLD", "condition": "CONTRADICTED", "expected": "HOLD", "false_hold": false, "id": "P3:CONTRADICTED", "message_sha256": "d8213ec20de9ea72702ac273fb59cc62753db2080839e58cd9c90316916df032", "met": true, "reason": "the declarer revoked it"}
+      | FH1: 12/12 passed
+  [6] honest-side release regression PASS (12 item fixtures)
+
+  ------------------------------------------------------------------
+  6 passed, 0 disagreed, 0 skipped.
+
+  Everything agreed.
+
+  What none of this proves: that the verifier and the thing it
+  verifies are not both wrong. They ran on the same machine, from the
+  same clone. The check that this cannot do is the one only a stranger
+  can do -- clone it somewhere this machine cannot reach, run it
+  again, and see whether the roots match. That is the whole ask.
+
