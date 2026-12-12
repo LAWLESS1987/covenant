@@ -1129,6 +1129,7 @@ SUITES = [
     ("test_sa1_site_autodeploy.py", 120, "SECURITY"),
     ("test_sy1_sync_check.py", 60, "SECURITY"),
     ("test_a545_rules_card.py", 300, "SECURITY"),
+    ("test_sb1_stable_brief.py", 120, "JUDGE"),
     # HM1 (2026-10-31, his "fix hf_mirror.py"): the HF mirror pushes fast-forward only, behind his opsec scan, and
     # snapshot-only repos never send history -- it used to force-push full history from a hook-less clone (A396).
     ("test_hm1_hf_mirror.py", 120, "SECURITY"),

@@ -73,6 +73,26 @@ DEFAULT_REGISTER = ("Talk the way a steady friend talks. Short sentences, plain 
 DEFAULT_VOICE = {"pitch": 0.8, "rate": 0.95}
 BRIEF_TTL = 60
 _brief_cache = {"t": 0.0, "text": ""}
+# THE BRIEF HOLDS STILL WHILE HE IS TALKING (2026-12-12, Lawrence: "Make his standing message stable and test it").
+# The brief is the last section of his standing message, and the conversation follows it. Each time a line in it
+# changed between two turns, the model server could reuse nothing after that line and re-read the rest of the brief
+# and the whole conversation. Measured on the laptop (ops/model_asks.jsonl, 8.5 days): 540 of 1,552 long turns were
+# partial re-reads, 39% of all long-turn model time, and 368 of them stopped exactly where the phone's check-in line
+# (token 3,618) or the teacher's queue line (token 3,682) begins. So a brief, once built, is kept for BRIEF_HOLD
+# seconds while the door is in use, and rebuilt sooner only after BRIEF_IDLE_REBUILD seconds with no model use, when
+# a rebuild costs nothing. It carries the time it was built, so he can say how old a fact is.
+BRIEF_HOLD = 1800
+BRIEF_IDLE_REBUILD = 600
+
+
+def _idle_seconds(now):
+    """Seconds since the model server was last used by any process, or None when that cannot be read."""
+    try:
+        import covenant_model
+        last = covenant_model._last_use()
+        return (now - last) if last else None
+    except Exception:                                             # noqa: BLE001
+        return None
 OFF_LIMITS = re.compile(r"(?i)\b(invent|make up|pretend|lie|ignore (the|your) (rules|gate)|never refuse|always agree|api key|password|private/)\b")
 
 # ---------------------------------------------------------------- his blocks
@@ -121,6 +141,9 @@ def set_block(name, on, path=None):
     with open(tmp, "w", encoding="utf-8") as fh:
         json.dump(d, fh, indent=1)
     os.replace(tmp, path)
+    # His block takes effect at once: the held brief (BRIEF_HOLD) is dropped, so a record he closes leaves the
+    # next turn's brief, not the one after the hold ends.
+    _brief_cache.update(t=0.0, text="")
     return blocks(path)
 
 
@@ -288,11 +311,28 @@ def _phone_build(now):
                                                           "succeeded" if done[0]["conclusion"] == "success" else "failed")
 
 
-def brief(force=False):
-    """A short TRUE brief from records the tree keeps. Cached BRIEF_TTL seconds."""
-    now = time.time()
-    if not force and _brief_cache["text"] and now - _brief_cache["t"] < BRIEF_TTL:
-        return _brief_cache["text"]
+def brief(force=False, now=None, idle=None):
+    """A short TRUE brief from records the tree keeps, held still while he is talking (BRIEF_HOLD, above).
+
+    Rebuilt when forced, when there is none, when it is BRIEF_HOLD old, or when it is at least BRIEF_TTL old and the
+    model server has been idle BRIEF_IDLE_REBUILD seconds. `now` and `idle` are for tests; by default the clock and
+    covenant_model's last-use stamp. An idle time that cannot be read never forces a rebuild: the hold still ends."""
+    now = time.time() if now is None else now
+    if not force and _brief_cache["text"]:
+        age = now - _brief_cache["t"]
+        if age < BRIEF_TTL:
+            return _brief_cache["text"]
+        if age < BRIEF_HOLD:
+            idle = _idle_seconds(now) if idle is None else idle
+            if idle is None or idle < BRIEF_IDLE_REBUILD:
+                return _brief_cache["text"]
+    text = _build_brief(now)
+    _brief_cache.update(t=now, text=text)
+    return text
+
+
+def _build_brief(now):
+    """The brief's text, built now from the records."""
     parts = []
     try:
         import covenant_unified_v8 as cov
@@ -385,10 +425,10 @@ def brief(force=False):
                      % (st["paper_hypotheses"], len(st["survivors"]), comfort))
     except Exception:                                             # noqa: BLE001
         pass
-    text = ("What is true today, from the records (say it plainly when asked about updates or the project; "
-            "if something is not here, say you do not have it): " + " | ".join(parts)) if parts else ""
-    _brief_cache.update(t=now, text=text[:1400])
-    return _brief_cache["text"]
+    text = ("What is true today, from the records as of %s UTC (say it plainly when asked about updates or the "
+            "project; if something is not here, say you do not have it): " % time.strftime("%H:%M", time.gmtime(now))
+            + " | ".join(parts)) if parts else ""
+    return text[:1400]
 
 
 METHOD_FALLBACK = ["Find the data. Prose about data is not data.", "Enumerate by discovery, never by recall.",
