@@ -518,15 +518,17 @@ RULES_CARD_DOOR = os.environ.get("COVENANT_RULES_CARD_DOOR") or os.path.join(HER
 
 def rules_card_on(path=None):
     """True only when this node holds a record that Tetsu was asked and said yes: {"on": true, "asked_at": ...,
-    "answer": his words}. "on" without his recorded answer is not honoured, so the switch cannot be flipped for
-    him. A missing or unreadable file is off."""
+    "answer": his words}, where his answer BEGINS with the word yes. "on" beside no answer, beside a no, or beside
+    an answer that does not open with yes is off (the first form took any non-empty answer, so on/NO delivered
+    the card; Codex's review, 2026-12-12). A missing or unreadable file is off."""
     try:
         with open(path or RULES_CARD_DOOR, encoding="utf-8-sig") as fh:
             d = json.load(fh)
     except (OSError, ValueError):
         return False
     return (isinstance(d, dict) and d.get("on") is True
-            and all(isinstance(d.get(k), str) and d[k].strip() for k in ("asked_at", "answer")))
+            and isinstance(d.get("asked_at"), str) and bool(d["asked_at"].strip())
+            and isinstance(d.get("answer"), str) and re.match(r"\s*yes\b", d["answer"], re.I) is not None)
 
 
 def rules_card_text(switch=None):

@@ -1,10 +1,14 @@
 unchanged: green
 CAUGHT       fit() cuts the full form to the budget instead of falling back -- 2 check(s) red: RC3b one character short of the full form gives the sho; RC3d no budget ever returns a cut rule (every length 0.
-CAUGHT       rules() accepts a gap in the numbering -- 1 check(s) red: RC4d a card that lost rule 7 is not handed on as whole
+CAUGHT       rules() accepts any unbroken prefix of the rules (the first form; Codex's finding 1) -- 4 check(s) red: RC4e a card cut off after rule 1 is not handed on (an u; RC4f a card that lost only its last rule is not handed ; RC4g a card with all rules but no closing line (cut mid
+CAUGHT       rules() does not require the closing line -- 1 check(s) red: RC4g a card with all rules but no closing line (cut mid
 CAUGHT       working_rules ignores a partner's recorded no -- 1 check(s) red: RC5b a partner's recorded no turns it off, and the mess
-CAUGHT       the card is given to a partner even when it squeezes out its own exchanges -- 2 check(s) red: RC5d with one character too little room the card is lef; RC5g under a long question the partner's own note is ke
-CAUGHT       rules_card_on honours "on" with no recorded answer -- 1 check(s) red: RC6b "on" with no recorded answer is not honoured
-CAUGHT       Tetsu's door carries the card with the switch off -- 3 check(s) red: RC6 with no record of his answer the card is not in his; RC6b "on" with no recorded answer is not honoured; RC6d his no on record keeps it out
+CAUGHT       the card's room is estimated without its own heading (the first form; Codex's finding 2) -- 2 check(s) red: RC5d with one character too little room the card is lef; RC5i wherever the card is shown, the recent exchanges a
+CAUGHT       the card is given to a partner whatever room is left -- 5 check(s) red: RC5d with one character too little room the card is lef; RC5f2 with no room even for the one line, nothing is ad; RC5g under a long question the partner's own note is ke
+CAUGHT       rules_card_on takes any non-empty answer as a yes (the first form; Codex's finding 4) -- 3 check(s) red: RC6c on beside his NO is off (Codex's crossed case); RC6d on beside an unclear answer is off; RC6e on beside an answer that says no and then mentions
+CAUGHT       rules_card_on finds yes anywhere in the answer -- 1 check(s) red: RC6e on beside an answer that says no and then mentions
+CAUGHT       Tetsu's door carries the card with the switch off -- 8 check(s) red: RC6 with no record of his answer the card is not in his; RC6b "on" with no recorded answer is not honoured; RC6c on beside his NO is off (Codex's crossed case)
 CAUGHT       sync_step calls an undefined exit code in step -- 1 check(s) red: RC7d an exit code the tool does not define is UNDETERMI
+CAUGHT       sync_step drops a part whose reason holds the word ok (the first form; Codex's finding 3) -- 1 check(s) red: RC7b exit 1 names the part that is out of step with its
 restored: green
-7 of 7 mutations caught
+11 of 11 mutations caught

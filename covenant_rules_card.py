@@ -31,21 +31,30 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 CARD = os.environ.get("COVENANT_RULES_CARD") or os.path.join(HERE, "ops", "RULES_CARD.md")
 
 _RULE = re.compile(r"^(\d+)\.\s+\*\*(.+?)\*\*\s*(.*)$")
+# How many rules the card has, and the line that follows the last one. Codex's review of this file's first form
+# (2026-12-12): a card cut off after rule 1 still numbered 1, 2, 3 ... without a gap, so it was handed on as whole.
+# An unbroken prefix is not the complete set. Both are pinned here on purpose: adding a rule means changing this
+# number with it, and until then the card is withheld and test_a545_rules_card.py is red -- the safe way to fail.
+RULE_COUNT = 15
+CLOSING = "What this card is for:"
 SHORT_LEAD = ("How work is done here (the rules card, short form; the reasons are in ops/RULES_CARD.md, and "
               "you may disagree with a rule and say so): ")
 FULL_LEAD = "How work is done here (the rules card; each rule with its reason, and you may disagree and say so):\n"
 
 
 def rules(path=None):
-    """[(number, sentence, reason)] read from the card, in file order. [] when the file is absent, unreadable, or
-    its numbered rules do not run 1, 2, 3 ... without a gap (a card that lost a rule is not handed on as whole)."""
+    """[(number, sentence, reason)] read from the card, in file order. [] when the file is absent or unreadable,
+    when its numbered rules are not exactly 1 .. RULE_COUNT, when a rule has no sentence or no reason, or when the
+    closing line is not after the last rule (a card that lost a rule, its tail, or its end is not handed on)."""
     try:
         with open(path or CARD, encoding="utf-8") as fh:
             lines = fh.read().splitlines()
     except (OSError, UnicodeDecodeError):
         return []
-    out, cur = [], None
+    out, cur, closed = [], None, False
     for line in lines:
+        if out and line.startswith(CLOSING):
+            closed = True
         m = _RULE.match(line)
         if m:
             cur = [int(m.group(1)), m.group(2).strip(), m.group(3).strip()]
@@ -54,7 +63,7 @@ def rules(path=None):
             cur[2] = (cur[2] + " " + line.strip()).strip()
         else:
             cur = None
-    if [r[0] for r in out] != list(range(1, len(out) + 1)):
+    if [r[0] for r in out] != list(range(1, RULE_COUNT + 1)) or not closed or not all(r[1] and r[2] for r in out):
         return []
     return [tuple(r) for r in out]
 

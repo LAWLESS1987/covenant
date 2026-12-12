@@ -36,6 +36,7 @@ LICENCE: public domain.
 from __future__ import annotations
 
 import argparse
+import json
 import importlib
 import io
 import os
@@ -145,15 +146,21 @@ def sync_step(say, run=None):
         if run is None and not os.path.isfile(tool):
             say("sync: UNDETERMINED -- tools/sync_check.py is not in this tree")
             return None
-        p = (run or (lambda: subprocess.run([sys.executable, tool], cwd=HERE, capture_output=True, text=True,
+        p = (run or (lambda: subprocess.run([sys.executable, tool, "--json"], cwd=HERE, capture_output=True, text=True,
                                             encoding="utf-8", errors="replace", timeout=300)))()
         word = SYNC_WORDS.get(p.returncode)
         if word is None:
             say("sync: UNDETERMINED -- sync_check exited %s, a code it does not define" % p.returncode)
             return None
-        not_ok = [" ".join(line.split()) for line in (p.stdout or "").splitlines()
-                  if line.strip() and not line.startswith("SYNC:") and " ok " not in " ".join(line.split()) + " "]
-        say("sync: %s%s" % (word, (" -- " + "; ".join(not_ok)[:600]) if (p.returncode and not_ok) else ""))
+        # The parts that are not ok, from the tool's own JSON by its STATE field. The first form filtered the text
+        # for the word ok, so a detail such as "probe ok but deploy refused" dropped the very line that mattered
+        # (Codex's review, 2026-12-12). JSON that does not parse is said, with the verdict the exit code gave.
+        try:
+            parts = json.loads(p.stdout or "")["checks"]
+            not_ok = ["%s %s: %s" % (c["name"], c["state"], c["detail"]) for c in parts if c["state"] != "ok"]
+        except (ValueError, KeyError, TypeError):
+            not_ok = ["its report could not be read, so the parts are not known"] if p.returncode else []
+        say("sync: %s%s" % (word, (" -- " + "; ".join(not_ok)[:700]) if not_ok else ""))
         return p.returncode
     except Exception as e:                                       # noqa: BLE001
         say("sync: UNDETERMINED -- the check could not be run: %s: %s" % (type(e).__name__, str(e)[:200]))

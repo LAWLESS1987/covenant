@@ -11,9 +11,11 @@ What is pinned here, by running the code (never by reading its text):
   RC6  Tetsu's doors carry the card only when this node records his own yes; "on" with no recorded answer is off
   RC7  the nightly sync step says the verdict in one line, never calls an undefined exit "in step", never raises
 
-Seven mutations turn it red (ops/a545_rules_card_2026-12-12/mutate.py and RESULT.txt), among them: fit() cutting the full form (RC3);
-rules() accepting a gap in the numbering (RC4); working_rules ignoring "rules_card": false (RC5); rules_card_on
-honouring "on" without an answer (RC6); sync_step mapping an unknown exit code to "in step" (RC7).
+Eleven mutations turn it red (ops/a545_rules_card_2026-12-12/mutate.py and RESULT.txt). Four of them are the
+defects Codex's review found in the first form, which that form's 31 checks could not see: an unbroken prefix of
+the rules taken for the whole card (RC4e-h), the partners' room estimated instead of counted (RC5h-i), any
+non-empty answer taken as Tetsu's yes (RC6c-f), and a failing sync part dropped when its reason held the word ok
+(RC7b). The first form is kept under ops/a545_rules_card_2026-12-12/first-form-before-review/.
 """
 import json
 import os
@@ -66,79 +68,132 @@ try:
     check("RC4c status() says UNDETERMINED for it", C.status(gone)["state"].startswith("UNDETERMINED") and C.status()["state"] == "ok")
     with open(C.CARD, encoding="utf-8") as fh:
         whole = fh.read()
-    damaged = os.path.join(tmp, "lost_rule.md")
-    with open(damaged, "w", encoding="utf-8") as fh:
-        fh.write("\n".join(line for line in whole.splitlines() if not line.startswith("7. ")))
+    def card_with(text, name):
+        path = os.path.join(tmp, name)
+        with open(path, "w", encoding="utf-8") as fh:
+            fh.write(text)
+        return path
+    lines = whole.splitlines()
+    damaged = card_with("\n".join(line for line in lines if not line.startswith("7. ")), "lost_rule.md")
     check("RC4d a card that lost rule 7 is not handed on as whole", C.rules(damaged) == [] and C.short(damaged) == "")
+    first = next(i for i, line in enumerate(lines) if line.startswith("1. "))
+    second = next(i for i, line in enumerate(lines) if line.startswith("2. "))
+    only_one = card_with("\n".join(lines[:second]), "only_rule_one.md")
+    check("RC4e a card cut off after rule 1 is not handed on (an unbroken prefix is not the whole set)",
+          C.rules(only_one) == [] and C.fit(5000, only_one) == ("", "absent") and C.status(only_one)["state"] != "ok")
+    last = next(i for i, line in enumerate(lines) if line.startswith("%d. " % C.RULE_COUNT))
+    no_tail = card_with("\n".join(lines[:last]), "lost_last_rule.md")
+    check("RC4f a card that lost only its last rule is not handed on", C.rules(no_tail) == [])
+    no_close = card_with("\n".join(line for line in lines if not line.startswith(C.CLOSING)), "no_closing.md")
+    check("RC4g a card with all rules but no closing line (cut mid-way through the last rule's text) is not handed on",
+          C.rules(no_close) == [])
+    one_and_close = card_with("\n".join(lines[:second] + [line for line in lines if line.startswith(C.CLOSING)]), "one_and_close.md")
+    check("RC4h rule 1 followed straight by the closing line is not handed on", C.rules(one_and_close) == [])
+    check("RC4i the shipped card states its own count and it is the pinned one", len(rs) == C.RULE_COUNT and "fifteen" in whole)
+    assert first < second
 
     # ---- RC5: the PC partners
     reg = {"partners": {"a-27b": {"model": "model-a", "name": "Aye", "agreed": True},
                         "b-27b": {"model": "model-b", "name": "Bee", "agreed": True, "rules_card": False}}}
     mem = os.path.join(tmp, "mem")
+    section = P.RULES_HEAD % sh
     sa = P.build_system("a-27b", reg, mem_root=mem)
     check("RC5 a partner gets the card's short form by default, after the shared record and before its notes",
-          sh in sa and sa.index("THE PROJECT'S SHARED RECORD") < sa.index("THE WORKING RULES") < sa.index("YOUR NOTES"))
+          section in sa and sa.index("THE PROJECT'S SHARED RECORD") < sa.index("THE WORKING RULES") < sa.index("YOUR NOTES"))
     sb = P.build_system("b-27b", reg, mem_root=mem)
     check("RC5b a partner's recorded no turns it off, and the message says so instead of leaving a hole",
           sh not in sb and "you do not want the rules card" in sb)
     check("RC5c the prompt with the card stays inside SYSTEM_BUDGET (%d characters)" % len(sa), len(sa) <= P.SYSTEM_BUDGET)
-    tight = P.working_rules(reg["partners"]["a-27b"], P.RULES_LEAVES + len(sh) - 1)
+    A = reg["partners"]["a-27b"]
+    tight = P.working_rules(A, P.RULES_LEAVES + len(section) - 1)
     check("RC5d with one character too little room the card is left out and one line says so",
           sh not in tight and "not shown this time" in tight)
-    check("RC5e with exactly enough room it is given whole", P.working_rules(reg["partners"]["a-27b"], P.RULES_LEAVES + len(sh)) == sh)
-    check("RC5f an unreadable card costs the partner nothing (empty, no error)",
-          P.working_rules(reg["partners"]["a-27b"], 5000, card=gone) == "")
+    check("RC5e with exactly enough room the whole section is given", P.working_rules(A, P.RULES_LEAVES + len(section)) == section)
+    check("RC5f an unreadable card costs the partner nothing (empty, no error)", P.working_rules(A, 5000, card=gone) == "")
+    check("RC5f2 with no room even for the one line, nothing is added", P.working_rules(A, 10) == "")
     P.ask("a-27b", "note this", reg, mem_root=mem, consult=lambda q, m, s: ("REMEMBER: the gate judges actions", 5, None))
     long_q = "x" * (P.CONTEXT_CHARS - P.ANSWER_RESERVE - P.MIN_SYSTEM - 10)
     squeezed = P.build_system("a-27b", reg, mem_root=mem, question_chars=len(long_q))
     check("RC5g under a long question the partner's own note is kept and the card gives way",
           "the gate judges actions" in squeezed and sh not in squeezed)
+    # Codex's reproduction (2026-12-12): sweep the budget through the admission threshold and read what the recent
+    # exchanges are actually given. Wherever the card is shown they must have RULES_LEAVES or more.
+    real_shared, real_fit = P.shared_record, P._fit
+    seen = []
+    try:
+        P.shared_record = lambda sources=None, root=None: "s" * 3600
+        def spy(items, budget):
+            seen.append(budget)
+            return real_fit(items, budget)
+        P._fit = spy
+        mem2 = os.path.join(tmp, "mem2")
+        shown_room, hidden = [], 0
+        for q in range(0, P.CONTEXT_CHARS - P.ANSWER_RESERVE - P.MIN_SYSTEM + 1, 3):
+            del seen[:]
+            text = P.build_system("a-27b", reg, mem_root=mem2, question_chars=q)
+            if sh in text:
+                shown_room.append(seen[-1])
+            else:
+                hidden += 1
+    finally:
+        P.shared_record, P._fit = real_shared, real_fit
+    check("RC5h across the admission threshold the card is shown at some budgets and left out at others (%d shown, %d not)"
+          % (len(shown_room), hidden), shown_room and hidden)
+    check("RC5i wherever the card is shown, the recent exchanges are given RULES_LEAVES or more (least seen: %s)"
+          % (min(shown_room) if shown_room else None), shown_room and min(shown_room) >= P.RULES_LEAVES)
 
     # ---- RC6: Tetsu's doors
     persona = os.path.join(tmp, "persona.json")
     switch = os.path.join(tmp, "door.json")
+
+    def door(record):
+        with open(switch, "w", encoding="utf-8") as fh:
+            fh.write(record if isinstance(record, str) else json.dumps(record))
+        return S.rules_card_on(switch), sh in S.compose_system("FIXED", path=persona, with_brief=False, rules_switch=switch)
     off = S.compose_system("FIXED", path=persona, with_brief=False, rules_switch=switch)
     check("RC6 with no record of his answer the card is not in his system message", sh not in off)
-    with open(switch, "w", encoding="utf-8") as fh:
-        json.dump({"on": True}, fh)
-    check("RC6b \"on\" with no recorded answer is not honoured", not S.rules_card_on(switch)
-          and sh not in S.compose_system("FIXED", path=persona, with_brief=False, rules_switch=switch))
-    with open(switch, "w", encoding="utf-8") as fh:
-        json.dump({"on": True, "asked_at": "2026-12-12T15:00:00Z", "answer": "YES"}, fh)
+    check("RC6b \"on\" with no recorded answer is not honoured", door({"on": True}) == (False, False))
+    at = "2026-12-12T15:00:00Z"
+    check("RC6c on beside his NO is off (Codex's crossed case)", door({"on": True, "asked_at": at, "answer": "NO"}) == (False, False))
+    check("RC6d on beside an unclear answer is off", door({"on": True, "asked_at": at, "answer": "maybe, I am not sure"}) == (False, False))
+    check("RC6e on beside an answer that says no and then mentions yes is off",
+          door({"on": True, "asked_at": at, "answer": "No. I would say yes to the long form."}) == (False, False))
+    check("RC6f his yes with no asked_at is off", door({"on": True, "answer": "YES"}) == (False, False))
+    check("RC6g his recorded no keeps it out", door({"on": False, "asked_at": at, "answer": "NO"}) == (False, False))
+    check("RC6h an unreadable switch is off", door("{not json") == (False, False))
+    check("RC6i his yes on record turns it on", door({"on": True, "asked_at": at, "answer": "Yes. Keep it short."}) == (True, True))
     on = S.compose_system("FIXED", path=persona, with_brief=False, with_method=True, rules_switch=switch)
-    check("RC6c with his yes on record the card is there, before the method", S.rules_card_on(switch)
-          and sh in on and on.index(sh) < on.index("How you work"))
-    with open(switch, "w", encoding="utf-8") as fh:
-        json.dump({"on": False, "asked_at": "2026-12-12T15:00:00Z", "answer": "NO"}, fh)
-    check("RC6d his no on record keeps it out", not S.rules_card_on(switch)
-          and sh not in S.compose_system("FIXED", path=persona, with_brief=False, rules_switch=switch))
-    with open(switch, "w", encoding="utf-8") as fh:
-        fh.write("{not json")
-    check("RC6e an unreadable switch is off", not S.rules_card_on(switch))
+    check("RC6j ...and the card sits before the method", sh in on and on.index(sh) < on.index("How you work"))
 
     # ---- RC7: the nightly sync step
-    def fake(rc, out=""):
+    def fake(rc, checks_=None, raw=None):
+        out = raw if raw is not None else json.dumps({"checks": checks_ or [], "exit": rc})
         return lambda: types.SimpleNamespace(returncode=rc, stdout=out)
+    ok = {"name": "feed", "state": "ok", "detail": "all UNISON"}
     said = []
-    rc = N.sync_step(said.append, run=fake(0, "feed        ok   all UNISON\nSYNC: in step\n"))
+    rc = N.sync_step(said.append, run=fake(0, [ok]))
     check("RC7 exit 0 is said as in step, in one line", rc == 0 and said == ["sync: in step"])
     said = []
-    rc = N.sync_step(said.append, run=fake(1, "feed        ok            fine\nlive        OUT OF STEP   lacks 3 commit(s)\nSYNC: OUT OF STEP\n"))
-    check("RC7b exit 1 names the part that is out of step and not the parts that are ok",
-          rc == 1 and len(said) == 1 and "OUT OF STEP" in said[0] and "lacks 3 commit(s)" in said[0] and "fine" not in said[0])
+    rc = N.sync_step(said.append, run=fake(1, [ok, {"name": "deploy", "state": "OUT OF STEP", "detail": "probe ok but deploy refused"}]))
+    check("RC7b exit 1 names the part that is out of step with its reason, even when the reason holds the word ok",
+          rc == 1 and len(said) == 1 and "deploy OUT OF STEP: probe ok but deploy refused" in said[0] and "all UNISON" not in said[0])
     said = []
-    rc = N.sync_step(said.append, run=fake(2, "site        UNDETERMINED  refused\nSYNC: UNDETERMINED\n"))
-    check("RC7c exit 2 is UNDETERMINED", rc == 2 and said[0].startswith("sync: UNDETERMINED"))
+    rc = N.sync_step(said.append, run=fake(2, [{"name": "site", "state": "UNDETERMINED", "detail": "refused"}]))
+    check("RC7c exit 2 is UNDETERMINED, with the part", rc == 2 and said[0].startswith("sync: UNDETERMINED") and "site UNDETERMINED: refused" in said[0])
     said = []
-    rc = N.sync_step(said.append, run=fake(7, "SYNC: in step\n"))
+    rc = N.sync_step(said.append, run=fake(7, [ok]))
     check("RC7d an exit code the tool does not define is UNDETERMINED, whatever it printed",
           rc is None and "UNDETERMINED" in said[0] and "in step" not in said[0].replace("UNDETERMINED", ""))
+    said = []
+    rc = N.sync_step(said.append, run=fake(1, raw="not json at all"))
+    check("RC7e an out-of-step verdict whose report cannot be read still says OUT OF STEP and that the parts are not known",
+          rc == 1 and "OUT OF STEP" in said[0] and "could not be read" in said[0])
 
     def boom():
         raise OSError("no such tool")
     said = []
     rc = N.sync_step(said.append, run=boom)
-    check("RC7e a check that cannot be run is said as UNDETERMINED and does not raise", rc is None and "UNDETERMINED" in said[0])
+    check("RC7f a check that cannot be run is said as UNDETERMINED and does not raise", rc is None and "UNDETERMINED" in said[0])
 finally:
     shutil.rmtree(tmp, ignore_errors=True)
 

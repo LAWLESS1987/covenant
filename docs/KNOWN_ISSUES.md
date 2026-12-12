@@ -22076,8 +22076,21 @@ A child process can emit bytes outside the parent process’s locale encoding. T
     the laptop's switch stays off. He keeps the rules the way he did say yes to that morning: in his practice.
   - `covenant_nightly.sync_step`: tools/sync_check.py (A544) runs once a night and says one line. Read-only,
     no model; an exit code the tool does not define is said as UNDETERMINED, never as in step.
-- **Driven both ways.** test_a545_rules_card.py 31/31; ops/a545_rules_card_2026-12-12/mutate.py breaks the code
-  seven ways and each is caught (RESULT.txt). PT1 34/34, TP1, TD1, A273 21/21 and A314 14/14 unchanged.
+- **Driven both ways (first form, as pushed at 8b9770ed).** test_a545_rules_card.py 31/31;
+  ops/a545_rules_card_2026-12-12/mutate.py breaks the code seven ways and each is caught. PT1 34/34, TP1, TD1,
+  A273 21/21 and A314 14/14 unchanged.
+- **Codex's review of that form found four defects its suite could not see**, each reproduced by Codex against
+  the pushed commit. (1) A card cut off after rule 1 was handed on as whole: an unbroken prefix of the numbers
+  is not the complete set. The card now must hold exactly its fifteen rules and its closing line. (2) At the
+  threshold where the card is first shown, a partner's recent exchanges were given 553 characters against the
+  600 promised, because the frame was estimated; it is now counted from the frame as rendered (least seen across
+  the threshold: 602). (3) The nightly sync line dropped a failing part whose reason held the word ok; it now
+  reads the tool's own JSON by its state field. (4) Tetsu's switch took any non-empty answer as a yes, so "on"
+  beside his NO delivered the card; his answer must now begin with yes, and on beside a no, an unclear answer or
+  no answer is off. No model was sent anything through the first form: the switch file did not exist on any
+  node. After the fixes: test_a545_rules_card.py 45/45; eleven mutations, four of them the first-form defects,
+  each caught (RESULT.txt). The first form of the five files is kept under
+  ops/a545_rules_card_2026-12-12/first-form-before-review/.
 - **Not built, not measured.**
   - Nightly practice on by default is Codex's half (its tool, tools/field_practice.py, still refuses without a
     recorded yes). The handoff is in the exchange file; Codex had not been reached when this was written.

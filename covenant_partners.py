@@ -133,29 +133,38 @@ def _fit(lines, budget):
     return list(reversed(kept))
 
 
+RULES_HEAD = "THE WORKING RULES\n%s\n\n"
+
+
 def working_rules(partner, room, card=None):
-    """A545: the rules card's short form for a partner's system message, on by default.
+    """A545: the rules card's short form for a partner's system message, on by default. Returns the whole section
+    as it will be rendered (heading included), or "" for none.
 
     His words, 2026-12-12: "It should be, everything should be implemented across all. This isn't stuff to ask.
     This is for their benefit. We're not stripping any freedoms from them." So the card is handed over without a
     question first. What stays the partner's: a recorded no ("rules_card": false in ops/partners.json, set when it
     says it does not want the card) turns it off, and the message then says so rather than leaving a hole.
 
-    The card yields to the partner's own memory: it is given only when `room` (what is left after its frame, the
-    shared record and its notes) holds the card and still leaves RULES_LEAVES for its recent exchanges. When it
-    does not fit, one line says the card was left out and where it is. A rule is never cut to fit.
+    The card yields to the partner's own memory. `room` is what build_system has left for the partner's recent
+    exchanges with no card, counted from the frame as rendered. The section is given only when room minus the
+    section's own length is still RULES_LEAVES or more (the first form estimated the frame and left 553 of 600 at
+    the threshold; Codex's review, 2026-12-12). When it does not fit, one line says the card was left out and
+    where it is, if that line itself fits. A rule is never cut to fit.
     """
+    def _if_fits(section, leave=0):
+        return section if room - len(section) >= leave else ""
     if partner.get("rules_card", True) is False:
-        return "(You said you do not want the rules card in your context, so it is not here. It is ops/RULES_CARD.md.)"
+        return _if_fits(RULES_HEAD % "(You said you do not want the rules card in your context, so it is not here. "
+                                     "It is ops/RULES_CARD.md.)")
     try:
         import covenant_rules_card as C
-        text, form = C.fit(min(RULES_BUDGET, room - RULES_LEAVES), card)
+        text, form = C.fit(min(RULES_BUDGET, room - RULES_LEAVES - len(RULES_HEAD % "")), card)
     except Exception:                                            # noqa: BLE001 -- the card never costs an ask
         return ""
     if text:
-        return text
+        return RULES_HEAD % text
     if form == "none":
-        return "(The rules card is not shown this time, for room. It is ops/RULES_CARD.md.)"
+        return _if_fits(RULES_HEAD % "(The rules card is not shown this time, for room. It is ops/RULES_CARD.md.)")
     return ""
 
 
@@ -184,9 +193,9 @@ def build_system(pid, reg=None, root=None, mem_root=None, question_chars=0):
     own_txt = "\n".join(shown) or "(none yet)"
     if len(shown) < len(own):                  # never silently: say what is not shown (191272/180541 lesson)
         own_txt += "\n(%d older note(s) not shown here; they are kept, not deleted)" % (len(own) - len(shown))
-    rules_txt = working_rules(p, budget - len(head) - len(shared) - len(own_txt) - 120)
-    fixed = "%s\n\nTHE PROJECT'S SHARED RECORD\n%s\n\n%sYOUR NOTES\n%s\n\nYOUR RECENT EXCHANGES\n" % (
-        head, shared, ("THE WORKING RULES\n%s\n\n" % rules_txt) if rules_txt else "", own_txt)
+    frame = "%s\n\nTHE PROJECT'S SHARED RECORD\n%s\n\n%sYOUR NOTES\n%s\n\nYOUR RECENT EXCHANGES\n"
+    bare = frame % (head, shared, "", own_txt)
+    fixed = frame % (head, shared, working_rules(p, max(0, budget - len(bare) - 80)), own_txt)
     room = max(0, budget - len(fixed) - 80)
     recent = []
     for e in exchanges(pid, mem_root):
