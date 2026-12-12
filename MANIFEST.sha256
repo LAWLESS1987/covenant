@@ -2,7 +2,7 @@
 # Keys, databases and logs are deliberately NOT in here.
 c41cd23953c8da1d47c7cd182a6e9e38540b1c95f45150714047caba1a49f830  .gitattributes
 ff1189b0e7e1932c08e2d11038ec041cdfa511f0e5dc6ee3e6075dc3dccf5bf9  .github/workflows/covenant.yml
-5a40c524294b4303736151a326674e9cad304fa517e82c16780bf1314ee14209  .github/workflows/judge.yml
+08872e7a0a9a346e7af01f0c5e4e9f076f9f78b824061223c2ac5035b1073cb7  .github/workflows/judge.yml
 0de553676e8ea5801cf55204587e9d58c416093f7c08977d85c7d8a8cb4b5969  .gitignore
 5a191a46b86cf5add38293550ba67579b1772617251accc80a1c7d93bb82fcee  .trash/a532-demo/KNOWN_ISSUES.md.before-LF.source
 abffdb6220f4780a94d6344757013c4efaac67fbb1f78e526fbacc91d410b90f  .trash/a532-demo/baseline.stdout.tamper-probe

@@ -88,6 +88,9 @@ jobs:
             [ "$(stat -c %s "$archive")" = "$LLAMA_TARBALL_BYTES" ]
             verified
           fi
+          # the archive extracts into llama-<tag>/ with libllama.so, libggml*.so
+          # and the libggml-cpu-<variant>.so files beside the binary (RPATH $ORIGIN):
+          # they must stay together, never copy llama-server out on its own
           dest=$(mktemp -d)
           tar -xzf "$archive" -C "$dest"
           BIN="$dest/llama-$LLAMA_BUILD"
