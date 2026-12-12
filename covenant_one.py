@@ -1244,6 +1244,7 @@ SUITES = [
     ("test_tetsu_window_cut.py", 30, "JUDGE"),
     ("test_packet_facts.py", 30, "JUDGE"),
     ("test_pr1_prereg.py", 60, "JUDGE"),
+    ("test_vf1_verdict_fingerprint.py", 60, "JUDGE"),
     # A425 (2026-11-14), A419 a second time: the intent-provenance gate's own suite (d57ea70, 32 checks, every
     # guard driven both ways) sat beside M1 in the same folder and was in no runner, so CI never ran it. A419
     # listed the two suites it found and left the coverage phase reading the root only, so the next one was not
