@@ -13747,8 +13747,28 @@ def quorum_diversity_report(judge) -> Dict[str, Any]:
 
         # Independence = distinct (implementation, credential, model). Two
         # judges that differ only in their label fail together.
-        signatures = {(f["impl"], f["credential_env"], f["model"]) for f in operable}
+        #
+        # Null Epoch P5 (HF 193515 review, 2026-12-12): two judges that run the
+        # SAME MODEL through different implementations or keys are one set of
+        # weights, and they fail together too -- our own paired-error data put
+        # five seats at about 2.4 independent votes. So when the meter can name
+        # the model, the model is the signature; a duplicate is named. A model
+        # the meter could NOT name (`<provider default>`, or anything else in
+        # angle brackets, such as an object's repr) is unknown, never "the same":
+        # two unknowns are not a duplicate, and they keep the old signature.
+        def _model_key(m):
+            m = str(m or "").strip().lower()
+            if not m or m.startswith("<"):
+                return None
+            return m.split("/")[-1]
+        signatures = set()
+        for f in operable:
+            k = _model_key(f["model"])
+            signatures.add(("model", k) if k else (f["impl"], f["credential_env"], f["model"]))
         independent = len(signatures)
+        mkeys = [k for k in (_model_key(f["model"]) for f in sem) if k]
+        for name in sorted({k for k in mkeys if mkeys.count(k) > 1}):
+            degradations.append(f"duplicate_model:{name}")
 
         impls = [f["impl"] for f in sem]
         for name in sorted({i for i in impls if impls.count(i) > 1}):

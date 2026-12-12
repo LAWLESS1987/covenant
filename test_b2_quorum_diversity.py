@@ -200,6 +200,30 @@ def section_r():
     finally:
         cov.JudgeProviderRegistry._providers.pop("dead_b2", None)
 
+    # Null Epoch P5 (2026-12-12): the same model behind two implementations is one vote.
+    q = credential(cov.build_semantic_quorum(["claude", "openai"]), {"claude:0", "openai:1"})
+    for j in q.judges:
+        if j.judge_id in ("claude:0", "openai:1"):
+            j.model = "shared-model-x" if j.judge_id == "claude:0" else "Proxy/Shared-Model-X"
+    r = report(q)
+    check("R9 the same model through two implementations: independence 1, not 2",
+          r["independent_semantic_judges"] == 1 and r["diverse"] is False, str(r["degradations"]))
+    check("R9b and it is named (provider prefix and case ignored)",
+          "duplicate_model:shared-model-x" in r["degradations"], str(r["degradations"]))
+    q = credential(cov.build_semantic_quorum(["claude", "openai"]), {"claude:0", "openai:1"})
+    r = report(q)
+    check("R10 two different models through two implementations stay two",
+          r["independent_semantic_judges"] == 2
+          and not any(d.startswith("duplicate_model:") for d in r["degradations"]), str(r["degradations"]))
+    q = credential(cov.build_semantic_quorum(["claude", "openai"]), {"claude:0", "openai:1"})
+    for j in q.judges:
+        if j.judge_id in ("claude:0", "openai:1"):
+            j.model = "<object at 0x1>"
+    r = report(q)
+    check("R11 two models the meter cannot name are unknown, never a duplicate",
+          r["independent_semantic_judges"] == 2
+          and not any(d.startswith("duplicate_model:") for d in r["degradations"]), str(r["degradations"]))
+
     r = report(cov.QuorumJudge([cov.MockJudge(), cov.ClaudeReasoningJudge()]))
     check("R7 a hand-built QuorumJudge that names no semantic set still reports",
           r["is_quorum"] is True and r["semantic_judges"] == 2, str(r["degradations"]))
