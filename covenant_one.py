@@ -497,6 +497,7 @@ SUITES = [
     ("test_eg1_exec_guard.py",            60,  "SECURITY"),
     ("test_fh1_honest_release.py",        60,  "SECURITY"),
     ("test_di1_demo_immutable.py",        60,  "SECURITY"),
+    ("test_px1_exec_provenance.py",       60,  "SECURITY"),
     ("test_lg1_leg.py",                   60,  "JUDGE"),
     ("test_lv1_leviathan.py",            120,  "SECURITY"),
     ("test_ps1_premise.py",               60,  "JUDGE"),

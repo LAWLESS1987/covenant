@@ -50,5 +50,7 @@ pc_report.txt     -text
 # A532 captured command output is evidence; preserve its exact bytes across clones.
 eval/outside/results/2026-12-09-false-hold-demo/** -text
 .trash/a532-demo/** -text
+# A533 captured measurement/test outputs retain their exact bytes.
+eval/outside/results/2026-12-09-exec-provenance/** -text
 # 2026-09-12: the app's fixed debug-class signing key (mobile/app/signing)
 *.p12 binary
