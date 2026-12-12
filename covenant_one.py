@@ -1905,6 +1905,7 @@ def staged_env(base=None):
 
 
 IN_PLACE = [
+    ("test_subprocess_encoding_ratchet.py", 300, "inventory uses git ls-files in the tracked checkout"),
     # (file, seconds, why it may not be run from a scratch copy)
     ("verify_bundle.py", 120,
      "hashes the DELIVERY against MANIFEST.sha256 -- a copy is not the delivery"),
