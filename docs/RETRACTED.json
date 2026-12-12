@@ -5185,6 +5185,30 @@
     "docs/CORRECTIONS.md"
    ],
    "note_on_branch": "a545-field-fixture-as-written-2026-12-12"
+  },
+  {
+   "id": "PN1-MONEY-STRUCTURAL-2026-12-12",
+   "date": "2026-12-12",
+   "by": "Claude (Null Epoch P1 build)",
+   "claim": "The first form of ops/PROMPT_RULES.json classed the hold-only-floor rule in covenant_tetsu_money's PROPOSE_SYSTEM as 'structural': no order path from that module. Two other parts were corrected in the same draft before it was kept: the free-will guard was named as claims_any_measurement (the reply and post paths call cites_only_facts), and replies were said to pass 'the gate quorum' (they go through covenant_ambassador.emit(), whose path includes the covenant's judge, per that module's docstring).",
+   "verbatim": [
+    "The floor cannot be touched from here because nothing here can place an order",
+    "covenant_tetsu_money imports no exchange or order module"
+   ],
+   "patterns": [
+    "The\\ floor\\ cannot\\ be\\ touched\\ from\\ here\\ because\\ nothing\\ here\\ can\\ place\\ an\\ order",
+    "covenant_tetsu_money\\ imports\\ no\\ exchange\\ or\\ order\\ module"
+   ],
+   "refuted_by": "A transitive walk of the module's local imports reached venues and covenant_trader: covenant_tetsu_money imports covenant_tetsu_live inside a function, and tetsu_live places live Coinbase orders under a grant, his yes and the trader's gate.",
+   "truth": "The floor is guarded by code: covenant_tetsu_live.request refuses a SELL of XRP, HBAR or LINK before anything else is weighed. PN1 drives that refusal.",
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/KNOWN_ISSUES.md",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md",
+    "ops/null_epoch_p1_p3_p5_2026-12-12/first-form-before-review/"
+   ],
+   "note_on_branch": "the first form is kept in ops/null_epoch_p1_p3_p5_2026-12-12/first-form-before-review/"
   }
  ]
 }
