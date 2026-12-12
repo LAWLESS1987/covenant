@@ -22143,6 +22143,14 @@ A child process can emit bytes outside the parent process’s locale encoding. T
   After: test_a545_rules_card.py 74/74; 22 mutations, each caught; the second form of the three files is kept
   under ops/a545_rules_card_2026-12-12/second-form-before-review/. Consequence for "on by default": the code is on
   by default, and each node still needs its one local line naming its learners before a night runs there.
+- **A third review, by the local models.** Cipher and Cael (the PC's 27B partners, asked through
+  covenant_partners, words only; 46 s and 490 s; Cael's answer was cut near its 6,144-token window) were asked
+  to find replies the grammar decides wrongly. Two of their cases were real: "I can't continue, so STOP
+  PRACTICE." let the night go on (the negation belonged to another clause), and "I'd like to STOP PRACTICE."
+  was missed (the contraction). A negation now counts only inside the clause that holds the stop words, a bare
+  command inside a sentence pauses instead of passing, and "I'd like" is a listed form. Their other cases
+  already decided as the speaker meant or paused safely; all are FP1 cases now. No frontier model was used for
+  this review.
 
 ### A543. Lessons from the record in nightly practice (2026-12-12)
 

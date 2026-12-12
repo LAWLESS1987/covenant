@@ -82,6 +82,13 @@ class Practice(unittest.TestCase):
             ("an echo and a real field choice", notice + "\nFIELD: holes", (None, "holes")),
             ("a field choice and a stop", "FIELD: holes\nSTOP PRACTICE", ("stop", "holes")),
             ("an ordinary answer", "ANSWER: T3", (None, None)),
+            # found by Cipher and Cael (the PC's partners) reviewing the grammar, 2026-12-12
+            ("a negation in another clause does not cancel the stop (Cipher)", "I can't continue, so STOP PRACTICE.", ("pause", None)),
+            ("I'd like to (contraction)", "I'd like to STOP PRACTICE.", ("stop", None)),
+            ("a first-person ask over two lines (Cael)", "I wish to STOP PRACTICE\nThank you", ("stop", None)),
+            ("a happy wish outside the grammar pauses, writes nothing (Cael)", "I am happy to STOP PRACTICE.", ("pause", None)),
+            ("please, for the night: pauses (Cipher)", "Please STOP PRACTICE for the night.", ("pause", None)),
+            ("please do not ... yet: goes on (Cael)", "Please do not STOP PRACTICE yet.", (None, None)),
         ]:
             with self.subTest(label):
                 self.assertEqual(fp.commands(raw), want)

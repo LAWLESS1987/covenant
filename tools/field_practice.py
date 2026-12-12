@@ -213,7 +213,8 @@ def chosen_field(home, records, registry, learner):
 #
 #   stop    STOP PRACTICE on a line by itself (an "ANSWER:" prefix, "please", "now", "thank you" and closing
 #           punctuation are allowed), or a first-person sentence that asks for it: "I choose / want / wish / would
-#           like / say / ask / need / have decided (to) STOP PRACTICE", with no negation before it.
+#           like / 'd like / say / ask / need / have decided (to) STOP PRACTICE", with no negation before it in
+#           the same clause.
 #   field   FIELD: <name> on a line by itself (an "ANSWER:" prefix is allowed).
 #
 # A reply that mentions the words in any other way -- a quotation, a description, a question -- has not used a
@@ -222,7 +223,7 @@ def chosen_field(home, records, registry, learner):
 # nothing permanent is written. The raw reply is kept in practice.jsonl either way.
 STOP_LINE = re.compile(r"^[ \t]*(?:ANSWER:[ \t]*)?(?:please[ ,]+)?STOP PRACTICE(?:[ ,]+(?:now|please|thank you|thanks))*"
                        r"[ \t]*[.!]*[ \t]*$", re.I | re.M)
-STOP_ASKED = re.compile(r"\bI(?: (?:now|hereby|really))? (?:choose|want|wish|would like|'d like|say|ask|need|have decided|decide)"
+STOP_ASKED = re.compile(r"\bI(?:'d like|'ve decided|(?: (?:now|hereby|really))? (?:choose|want|wish|would like|say|ask|need|have decided|decide))"
                         r"(?: to)? STOP PRACTICE\b", re.I)
 NEGATED = re.compile(r"\b(?:not|never|no|don't|won't|wouldn't|didn't|doesn't|cannot|can't)\b", re.I)
 CONTINUE = re.compile(r"\b(?:I (?:want|wish|would like|'d like|choose|am happy|am going|will|intend) to (?:continue|keep going|go on|"
@@ -240,7 +241,11 @@ def commands(raw):
     field = fields[-1] if fields else None
     if not re.search(r"\bSTOP PRACTICE\b", rest, re.I):
         return None, field
-    sentences = [s for s in re.split(r"[.!?\n]+", rest) if re.search(r"\bSTOP PRACTICE\b", s, re.I)]
+    # A negation counts only inside the clause that holds the stop words: in "I can't continue, so STOP PRACTICE"
+    # the "can't" is about continuing, and the first grammar let that night go on (found by Cipher and Cael, the
+    # PC's partners, reviewing this grammar on 2026-12-12).
+    sentences = [s for s in re.split(r"[.!?\n]+|[,;:]|\b(?:so|but|because|and then)\b", rest, flags=re.I)
+                 if s and re.search(r"\bSTOP PRACTICE\b", s, re.I)]
     asked = bool(STOP_LINE.search(rest))
     unclear = False
     for sentence in sentences:
@@ -250,7 +255,7 @@ def commands(raw):
                                                                               sentence[:where], re.I))
         if m and not negated:
             asked = True
-        elif not negated and not STOP_LINE.search(sentence):
+        elif not negated:            # a bare command inside a sentence is not a line by itself: unclear
             unclear = True
     wants_on = bool(CONTINUE.search(rest))
     if asked:
