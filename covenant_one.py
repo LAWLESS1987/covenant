@@ -1632,6 +1632,7 @@ def _eval_ignore(src, names):
         out |= {n for n in names if n.endswith(".jsonl")}
     return out
 NOT_STAGED = {
+    ".trash": "retired evidence is kept in Git and verified in place by verify_bundle; the runtime scratch copy excludes the local archive",
     "mobile": "read in place by test_m3_mobile.py, test_m4_usb_link.py and test_a93_clone_seats_the_student.py",
     "conformance_indep": "read in place by test_n2_independent_root.py (the independent builds share no code with this tree)",
     "phone": "the phone's Termux shell scripts; no suite runs them (not measured whether a staged suite reads one)",

@@ -175,6 +175,10 @@ INPUT_LEDGERS = {
         "skills probe first run, kept though void (34962f29); recorded result, never rewritten",
     "ops/skills_probe_2026-12-01/answers.tetsu.try2.jsonl":
         "skills probe second run; recorded result, never rewritten",
+    "eval/route_census/results/2026-12-09-rc1-fixture/archive-staging.jsonl":
+        "A298 before and after the RC1 archive staging declaration, with isolated copy controls",
+    "eval/route_census/results/2026-12-09-rc1-fixture/observations.jsonl":
+        "RC1 fixture replay and CI observations, published once for the A529 correction",
     # A409 (2026-11-04): the v1-vs-v2 improve-miner side-by-side, run once through Tetsu's door on 40 real replies
     # (the first pass, then the paced rerun of the 21 the door rate-limited). Published results, never rewritten --
     # the blind judging and the decision to switch rest on them. Hashed on purpose: a changed row is an edited record.
