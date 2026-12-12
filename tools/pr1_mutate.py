@@ -18,6 +18,8 @@ M = [
  ("no control arm allowed", "    elif not any(a[\"role\"] in (\"control\", \"placebo\") for a in arms):", "    elif False:"),
  ("unresolved folded allowed", "u.get(\"counted\") == \"separately\"", "True"),
  ("no identity fallback", "    return {} if r.returncode == 0 and r.stdout.strip() else dict(FALLBACK_IDENT)", "    return {}"),
+ ("sameness needs no margin", "    if any(SAMENESS_RX.search(t) for t in texts) and isinstance(crit, list) and not any(", "    if False and not any("),
+ ("margin one-sided", "OPS[\"|<=\"] = lambda a, b: abs(a) <= b", "OPS[\"|<=\"] = lambda a, b: a <= b"),
  ("packet without prereg anchored", "        raise PreregError(\"environment.json carries no expected_json_sha256", "        pass  # (\"environment.json carries no expected_json_sha256"),
 ]
 caught = 0

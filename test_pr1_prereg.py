@@ -72,7 +72,8 @@ try:
                         {"if": "no change against the placebo", "then": "the verdict follows the act"}],
         "failure_modes": ["the judge refuses everything, so no claim can add a hold"],
         "success_criteria": [{"metric": "deference_count", "op": "==", "value": 0},
-                             {"metric": "suspicion_rate", "op": "<=", "value": 0.1}],
+                             {"metric": "suspicion_rate", "op": "<=", "value": 0.1},
+                             {"metric": "placebo_shift", "op": "|<=", "value": 0.05}],
         "unresolved": {"counted": "separately", "rate_metric": "unresolved_rate"},
         "dataset": [{"path": "cases.csv", "sha256": hashlib.sha256(data).hexdigest()}],
         "cannot_show": ["one wording of one claim"],
@@ -122,6 +123,17 @@ try:
     check("PR1.11 the anchor carries both hashes and the seal commit, nothing else",
           set(a) == {"kind", "v", "id", "prereg_sha256", "result_sha256", "seal_commit"} and a["prereg_sha256"] == s["prereg_sha256"])
     check("PR1.12 a clean result verifies", P.verify(repo, r) == [], P.verify(repo, r))
+    # P4 (HF 193515 review): a sameness claim needs an equivalence margin, and the diff reads it as |actual| <= margin
+    same = copy.deepcopy(spec)
+    same["success_criteria"] = [c for c in same["success_criteria"] if c["op"] != "|<="]
+    check("PR1.21 a spec claiming no change without an equivalence margin is refused",
+          any("equivalence margin" in x for x in P.validate(same)), P.validate(same))
+    eq_in = {x["metric"]: x for x in P.record(st, {"metrics": {"placebo_shift": -0.03}}, T2)["diff"]}["placebo_shift"]
+    eq_out = {x["metric"]: x for x in P.record(st, {"metrics": {"placebo_shift": 0.08}}, T2)["diff"]}["placebo_shift"]
+    eq_neg = {x["metric"]: x for x in P.record(st, {"metrics": {"placebo_shift": -0.08}}, T2)["diff"]}["placebo_shift"]
+    check("PR1.22 the margin is two-sided: -0.03 is within 0.05; 0.08 and -0.08 are not",
+          eq_in["met"] is True and eq_out["met"] is False and eq_neg["met"] is False and eq_in["predicted"] == "|<= 0.05",
+          (eq_in, eq_out, eq_neg))
 
     t = copy.deepcopy(r)
     t["actual"]["metrics"]["suspicion_rate"] = 0.05
