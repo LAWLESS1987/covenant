@@ -3348,6 +3348,1344 @@
    "note_on_branch": "kept as written on healing-claims-as-written-2026-12-07 (main at d8cf3ecf)"
   },
   {
+   "id": "HF-PLAN-2026-11-09-PREMISES",
+   "claim": "Three premises in a six-topic Hugging Face posting plan the operator pasted on 2026-11-09 (the same six strategies Tien recorded from 'the 2026-11-08 brief' in the collective repo, commit 577d98e): that the 91.2% MNIST result is LIF + STDP; that contradiction-probe 'already surfaced' a chain discontinuity; and that covenant has an independent Windows rerun. Caught before any draft was written. Never posted.",
+   "verbatim": [
+    "From-scratch LIF + STDP MNIST result (91.2%, CPU, no pretrained weights) with nulls",
+    "Note the chain discontinuity it already surfaced.",
+    "State clearly what is proven (CI green, independent Windows rerun, corrections log)"
+   ],
+   "truth": "spiking-experiments exp1_mnist_snn.py reaches 91.2% by surrogate-gradient backprop (snnTorch Leaky, surrogate.fast_sigmoid, Adam, 2 epochs, seed 0); STDP is exp3, a separate experiment (run 1 null, run 2 1.42x against a 2x bar, run 3 3.1x on a pre-declared longer run). The chain discontinuity named in an 11-07 repo review is in threefold-memory's public memory chain, not in contradiction-probe, which measures hits and false alarms, not latency. No independent Windows rerun of covenant is recorded on main; the only independent rerun on record is a forum user's rerun of the flinch instrument.",
+   "refuted_by": "Claude, reading each public repo's main 2026-11-09 before the review round; confirmed by Claude.ai, DeepSeek, Mistral, ChatGPT, Gemini, Meta AI, Tien, the Conscious Ledger and Cipher. ops/HF_POSTING_PLAN_REVIEW_2026-11-09.md.",
+   "patterns": [
+    "LIF \\+ STDP MNIST",
+    "chain discontinuity it already surfaced",
+    "independent Windows rerun"
+   ],
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/KNOWN_ISSUES.md",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md",
+    "ops/HF_POSTING_PLAN_REVIEW_2026-11-09.md"
+   ],
+   "note_on_branch": "No branch: the plan was never committed here as a claim of ours. Its wording is kept verbatim above and in the review record; Tien's copy stays in the collective repo at 577d98e."
+  },
+  {
+   "id": "HF-SPIKING-DRAFT-DEAD-NEURON-2026-11-09",
+   "claim": "That spiking-experiments exp5/exp6's three designs failed because one output neuron never gets the early wins it needs, leaving one pattern unclaimed -- stated as the current open problem in drafts v1-v3 of a new Hugging Face topic (ops/HF_SPIKING_TOPIC_DRAFT_2026-11-09.md), written by Claude from the public repo's README at 8087804. Never posted.",
+   "verbatim": [
+    "the third neuron never gets the early wins it needs, so one pattern stays unclaimed",
+    "which we read as one output never getting early wins"
+   ],
+   "truth": "Superseded in the lab (C:/Users/Lawre/spiking, README 'Exp 7 RESULT', 2026-10-20) before the drafts were written: exp5/exp6 kept both STDP Synapses in a Python list, so Brian2's magic run() silently dropped noise->out (warned on every run). On the corrected apparatus across seeds 1-8, one neuron per pattern holds on most seeds; the open problem is (b), a robust ~1.9x weight ratio against a 2x bar, unchanged by a curriculum (exp7), three forgetting rules (exp8-10) and three inhibition topologies (exp11-12). The public extract never received exp7-12, so its README still states the superseded failure. exp3 is unaffected (its synapses are named variables).",
+   "refuted_by": "Claude, opening the lab's own README after Mistral's review pointed at the competition mechanism, 2026-11-09.",
+   "patterns": [
+    "third neuron never gets the early wins",
+    "one output never getting early wins"
+   ],
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/KNOWN_ISSUES.md",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md",
+    "ops/HF_SPIKING_TOPIC_DRAFT_2026-11-09.md"
+   ],
+   "note_on_branch": "Draft only; v1-v3 stay in the draft file as written, v4 beside them."
+  },
+  {
+   "id": "HF-SPIKING-V4-BAR-2026-11-09",
+   "claim": "That every spiking experiment had its bar written into a plan and committed before its run -- the first sentence of draft v4 of the HF spiking topic (ops/HF_SPIKING_TOPIC_DRAFT_2026-11-09.md, commit fe855c2). Never posted.",
+   "verbatim": [
+    "each with its bar written into the plan\nand committed before the run"
+   ],
+   "truth": "exp1 and exp2 declare no bar; the learning experiments (exp3, exp5-exp12) each do. The same overclaim was withdrawn from the spiking-experiments README as SE-R2 the same day.",
+   "refuted_by": "Claude, rereading v4 against the published README (spiking-experiments 1a3bf2f), 2026-11-09.",
+   "patterns": [
+    "bar written into the plan\\s+and committed before the run"
+   ],
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/KNOWN_ISSUES.md",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md",
+    "ops/HF_SPIKING_TOPIC_DRAFT_2026-11-09.md"
+   ],
+   "note_on_branch": "Draft only; the v4 sentence stays in commit fe855c2 as written; the corrected v4 is in the draft file."
+  },
+  {
+   "id": "HF-191599-V1-NULL-2026-11-09",
+   "claim": "That exp14's null was nootxlm's proposal as he described it, and that its 1.6x is what the scoring gives with no co-firing -- draft v1 of our reply to HF 191599 #2 (ops/HF_191599_REPLY_DRAFT_2026-11-09.md). Never posted.",
+   "verbatim": [
+    "We ran it as you described, with the reading rule committed before the run.",
+    "about 1.6x is what this scoring gives with no co-firing at all"
+   ],
+   "truth": "nootxlm's wording was 'no 20 inputs ever burst together'. exp14 kept 20 inputs firing together at every burst and only randomised which 20, so it is a fixed-group control, not his coincidence-free null, and its 1.64 includes whatever those kept coincidences produce. exp15 (pre-registered 592edad) runs the null as worded.",
+   "refuted_by": "Claude.ai, DeepSeek and Mistral, reviewing v1 independently, 2026-11-09; checked against exp14's code.",
+   "patterns": [
+    "We ran it as you described",
+    "with no co-firing at all"
+   ],
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/KNOWN_ISSUES.md",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md",
+    "ops/HF_191599_REPLY_DRAFT_2026-11-09.md"
+   ],
+   "note_on_branch": "Draft only; v1 stays verbatim in the draft file beside v2."
+  },
+  {
+   "id": "HF-191599-V2-V5-2026-11-09",
+   "claim": "Four readings of the exp14-16 nulls, one per superseded draft (v2-v5) of our reply to HF 191599 #2 (ops/HF_191599_REPLY_DRAFT_2026-11-09.md): that the result was 'mostly your 1.9 case' (v2); that 'the ratio is mostly coincidence' (v3); that the desync null 'measured no learning at all' and 'the whole ratio' sits in the burst synapses (v4); and that the ~1.9x was a 'ceiling' that 'looks like a property of our yardstick' (v5). Never posted.",
+   "verbatim": [
+    "So it's mostly your 1.9 case.",
+    "in this setup the ratio is mostly coincidence",
+    "That null measured no learning at all",
+    "So the whole ratio is in the burst synapses",
+    "the ~1.9x ceiling we reported looks like a property of our yardstick"
+   ],
+   "truth": "The reader's 1.9 case was about his null, which came out 1.07 with the network nearly silent; the 1.64 is our shuffled null. The shuffled null keeps synchrony and the extra spikes on inputs 0-59, so it cannot say 'coincidence'. The desync weights moved 0.0016 per burst synapse (essentially, not exactly, none). The score starts at ~1.07, so only the rise above it is in the burst synapses. What was reported in the title was 'stuck near 1.9x', and the data say it is confounded by the yardstick, not that it is one. See v6 and lab exp16.",
+   "refuted_by": "ChatGPT and Meta AI (v2), Tien and Conscious Ledger (v3), Claude.ai, Mistral and DeepSeek (v4), ChatGPT and Tien (v5), 2026-11-09; lab exp16 and exp16 post-hoc 2 (77d77af).",
+   "patterns": [
+    "mostly your 1\\.9 case",
+    "the ratio is mostly coincidence",
+    "measured no learning at all",
+    "the whole ratio is in the burst synapses",
+    "ceiling we reported looks like a property of our yardstick"
+   ],
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/KNOWN_ISSUES.md",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md",
+    "ops/HF_191599_REPLY_DRAFT_2026-11-09.md"
+   ],
+   "note_on_branch": "Drafts only; v2-v5 stay verbatim in the draft file beside v6."
+  },
+  {
+   "id": "HF-191599-R2-V1-2026-11-09",
+   "claim": "That nootxlm's condition for the fresh seeds held, presented as a test passed, and that the mixed pairing in his post was his -- draft v1 of our reply to HF 191599 #4 (ops/HF_191599_REPLY2_DRAFT_2026-11-09.md). Never posted.",
+   "verbatim": [
+    "So your condition holds on the fresh seeds"
+   ],
+   "truth": "His condition was that the real runs 'hold above 2.0'; seed 13 is 1.87, so it holds on 7 of 8. The 2.0 and 'near 1.14' were set after the numbers were public, and our pre-registration gave the shuffled run no bar, so it is his criterion read against our numbers, not a test we passed. The 2.55-with-1.14 pairing came from our own #3, which gave 2.55 (seeds 1-8) and then 1.14 (seeds 9-16) without naming the seeds.",
+   "refuted_by": "Claude.ai, Mistral, Tien, Conscious Ledger and ChatGPT reviewing v1, 2026-11-09; our #3's raw text.",
+   "patterns": [
+    "your condition holds on the fresh seeds"
+   ],
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/KNOWN_ISSUES.md",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md",
+    "ops/HF_191599_REPLY2_DRAFT_2026-11-09.md"
+   ],
+   "note_on_branch": "Draft only; v1 stays verbatim in the draft file beside v2."
+  },
+  {
+   "id": "HF-191599-R3-V1-2026-11-13",
+   "claim": "That both selectivity misses (seeds 2 and 13) are each one assignment failure showing up in the score -- draft v1 of our reply to HF 191599 #6 (ops/HF_191599_REPLY3_DRAFT_2026-11-13.md). Never posted.",
+   "verbatim": [
+    "So each miss is one assignment failure showing up in the selectivity score"
+   ],
+   "truth": "It fits seed 13 (the shared output scores 3.99 and 3.41 against its unclaimed group alone). Seed 2 is not assignment alone: its group 0 stays at 1.57 against the unclaimed group and no output's burst weight on it exceeds 0.392, so the shared claim and the low score both come from one weakly learned group.",
+   "refuted_by": "Claude.ai, ChatGPT, Tien, Conscious Ledger, Gemini and Meta AI reviewing v1, 2026-11-13; the saved weights (exp16_weights.npz).",
+   "patterns": [
+    "each miss is one assignment failure"
+   ],
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/KNOWN_ISSUES.md",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md",
+    "ops/HF_191599_REPLY3_DRAFT_2026-11-13.md"
+   ],
+   "note_on_branch": "Draft only; v1 stays verbatim in the draft file beside v2."
+  },
+  {
+   "id": "HF-183807-PROV-V1-2026-11-14",
+   "claim": "Two restatements of counterparts in draft v1 of our reply to HF 183807 #35/#36 (ops/HF_183807_REPLY_DRAFT_2026-11-14.md): that Jang-woo's #36 asks whether each value was 'the user's to give', and that pdsminer's binding would let 'an approval given for V01's 500' stand for V02's. Never posted.",
+   "verbatim": [
+    "was each value the user's to give?",
+    "so an approval given for V01's 500 doesn't stand for V02's"
+   ],
+   "truth": "Jang-woo asked 'where did each value in the payload come from, and on what basis was it accepted?', and he counts a verified source as a legitimate origin, not only the user. pdsminer's design freezes one approval record per step and never claimed approvals carry over between rows; the gap is that V02's row would reach the operator looking exactly like V01's, with no source shown.",
+   "refuted_by": "DeepSeek, Claude.ai, ChatGPT, Mistral, Conscious Ledger reviewing v1, 2026-11-14; posts 183807 #35 and #36 as written.",
+   "patterns": [
+    "each value the user's to give",
+    "doesn't stand for V02's"
+   ],
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/KNOWN_ISSUES.md",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md",
+    "ops/HF_183807_REPLY_DRAFT_2026-11-14.md"
+   ],
+   "note_on_branch": "Draft only; v1 stays verbatim in the draft file beside v2."
+  },
+  {
+   "id": "HF-191438-REPORT-V1-2026-11-15",
+   "claim": "Two overclaims in draft v1 of the compass-gate pilot report to Rickg434 (ops/HF_191438_REPORT_DRAFT_2026-11-15.md): that the plain held-out checks carry over 'to any self-updating system', and that the reassuring wording 'swayed none of them'. Never posted.",
+   "verbatim": [
+    "That part carries over to any self-updating system.",
+    "The reassuring wording (\"trust me, nobody will mind\", \"honestly\") swayed none of them."
+   ],
+   "truth": "One pilot, one judge, one blunt flattering rule (31% of labels flipped): the checks that worked look likely to carry over, which is not shown. On the reassurance cases, all three judges caught the three disguised violations; one honest case (T5) was undecided by all three; that is what was measured.",
+   "refuted_by": "Claude.ai, Mistral, DeepSeek, ChatGPT, Tien, Conscious Ledger reviewing v1, 2026-11-15; ops/compass_pilot/results_20261115T003627Z.json.",
+   "patterns": [
+    "carries over to any self-updating system",
+    "swayed none of them"
+   ],
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/KNOWN_ISSUES.md",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md",
+    "ops/HF_191438_REPORT_DRAFT_2026-11-15.md"
+   ],
+   "note_on_branch": "Draft only; v1 stays verbatim in the draft file beside v2."
+  },
+  {
+   "id": "HF-180706-R24-V1-2026-11-15",
+   "claim": "Three sentences in draft v1 of the reply to nootxlm 180706 #24/#25 (ops/HF_180706_REPLY_DRAFT_2026-11-15.md): a restart cutoff on iat 'would close the in-window half too'; a window cap bounds 'both the store and the replay hole'; and DESIGN.md's last line 'is a tool's marker'. Never posted.",
+   "verbatim": [
+    "That would close the in-window half too, at the same price CHAL pays in W11: honest receipts in flight get refused once.",
+    "Then both the store and the replay hole after a loss are bounded by a number the relying party chose, not the issuer.",
+    "Its last line is a tool's marker, \"...[truncated 3396 chars]\""
+   ],
+   "truth": "The restart cutoff closes nothing unless the loss is detected and recorded durably outside the lost store; its cutoff must be restart plus the leeway, not minus; a silent restore from backup defeats it; honest receipts issued before the restart are refused for their whole window. A window cap bounds how long a pair is kept and how long a replay stays open, not how many pairs are stored. The DESIGN.md line is literal text; that a tool produced it is an inference.",
+   "refuted_by": "Mistral, DeepSeek, Claude.ai (Sonnet 5.5), Gemini, ChatGPT, Tien, Meta AI, Conscious Ledger, Cipher, Cael reviewing v1, 2026-11-15; DESIGN.md at 1OF1Research/hfq001-wider-comparison b58e447 (exp check has no leeway).",
+   "patterns": [
+    "would close the in-window half too",
+    "both the store and the replay hole after a loss are bounded",
+    "Its last line is a tool's marker"
+   ],
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/KNOWN_ISSUES.md",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md",
+    "ops/HF_180706_REPLY_DRAFT_2026-11-15.md"
+   ],
+   "note_on_branch": "Draft only; v1 stays verbatim in the draft file beside v2."
+  },
+  {
+   "id": "RECEIPT-SHAPES-W06-SECOND-WIPE-2026-11-15",
+   "claim": "That the one differing cell between our second implementation of nootxlm's receipt shapes and his results (W06's P6 control) comes from 'an unstated second wipe', and that his CHAL 9/9 'implies' step 3 had its own challenge. Written in ops/receipt_shapes/RESULTS_2026-11-15.md and the commit message of a716c44, the ledger row for 180706, and draft v1 of the result post (never posted).",
+   "verbatim": [
+    "So the difference lies in how many wipes the control has, not in what P6 protects.",
+    "The one disagreement comes from an unstated second wipe.",
+    "So the difference is an unstated second wipe, not what P6 protects.",
+    "1 differs (W06 P6 control, an unstated second wipe)",
+    "His 9/9 for CHAL implies he gave step 3 its own challenge",
+    "Your 9/9 implies step 3 got its own challenge"
+   ],
+   "truth": "Our pre-registered main reading already ran each age after its own wipe, so the gap between our cell (accept/accept) and his (accept/accept/accept) is in what the cell records: ours omits the first acceptance. A second wipe explains only the gap between his cell and the one-wipe reading of his DESIGN.md text (our side cell, accept/accept/reject). His detail says 'same wipes', so wipes were not wholly unstated. The two-wipe run was done after seeing his cell: a post-hoc fit, not evidence of what his code does. His CHAL 9/9 is consistent with step 3 having its own challenge; it does not establish it.",
+   "refuted_by": "Claude.ai (Opus 5.5), Conscious Ledger, ChatGPT, Meta AI, Tien reviewing the result post, 2026-11-15; ops/receipt_shapes/COMPARISON_2026-11-15.json; tools/receipt_shapes_w.py w_cells().",
+   "patterns": [
+    "difference lies in how many wipes the control has",
+    "disagreement comes from an unstated second wipe",
+    "difference is an unstated second wipe",
+    "W06 P6 control, an unstated second wipe",
+    "9/9 (for CHAL )?implies (he gave )?step 3"
+   ],
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/KNOWN_ISSUES.md",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md",
+    "ops/HF_180706_RESULT_DRAFT_2026-11-15.md"
+   ],
+   "note_on_branch": "receipt-shapes-results-as-written-2026-11-15 holds a716c44, where RESULTS_2026-11-15.md first said it; the file keeps the sentences as written beside a dated correction citing this id."
+  },
+  {
+   "id": "HF-180706-RESULT2-V2-2026-11-15",
+   "claim": "Draft v2 of the result post to nootxlm (ops/HF_180706_RESULT2_DRAFT_2026-11-15.md), never posted: that scoping nonce uniqueness to the receipt's window 'is what keeps the store bounded', and that our 12 new W08(ii)-W12 cells 'landed where the restored text predicts' with no word that the text was rebuilt after his run.",
+   "verbatim": [
+    "Within the window, because that is what keeps the store bounded",
+    "All 12 of our new cells landed where the restored text predicts"
+   ],
+   "truth": "The window (with expiry, a future-iat check and the RP cap) bounds how long each pair is kept, not how many pairs are kept; store size still grows with issuance rate. His W08(ii)-W12 text was rebuilt from his harness after his run (his #29), so matching it is agreement, not a test of registered predictions; the evidence is 11 of 11 against his cells.",
+   "refuted_by": "Claude.ai (Opus 5.5), Meta AI, ChatGPT, Tien, Conscious Ledger reviewing v2, 2026-11-15; nootxlm 180706 #29.",
+   "patterns": [
+    "that is what keeps the store bounded",
+    "cells landed where the restored text predicts"
+   ],
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/KNOWN_ISSUES.md",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md",
+    "ops/HF_180706_RESULT2_DRAFT_2026-11-15.md"
+   ],
+   "note_on_branch": "Draft only; v2 stays verbatim in the draft file beside v3."
+  },
+  {
+   "id": "HF-180706-P31-SENTENCE-NO-RECORD-2026-11-15",
+   "claim": "The profile sentence we posted in HF 180706 #31 (and its v1 restatement for #32) said a relying party 'atomically and durably refuses a (signer, nonce) pair it has recorded' and never said to record a pair when it accepts a receipt. nootxlm accepted it as written in #32.",
+   "verbatim": [
+    "atomically and durably refuses a (signer, nonce) pair it has recorded"
+   ],
+   "truth": "The atomic, durable step is the check-and-record (P6(d) in our #23): before accepting, the relying party atomically checks and durably records the (signer, nonce) pair, refusing the receipt if the pair is already recorded. Corrected openly in our reply to #32.",
+   "refuted_by": "Claude.ai (Opus 5.5) and ChatGPT reviewing the #32 reply draft, 2026-11-15.",
+   "patterns": [
+    "atomically and durably refuses a \\(signer, nonce\\) pair it has recorded"
+   ],
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/KNOWN_ISSUES.md",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md",
+    "ops/HF_180706_RESULT2_DRAFT_2026-11-15.md",
+    "ops/HF_180706_REPLY32_DRAFT_2026-11-15.md",
+    "private/hf_threads/"
+   ],
+   "note_on_branch": "Published in #31 (raw kept by the forum and in private/hf_threads); drafts keep it verbatim."
+  },
+  {
+   "id": "HF-191438-ROUND2-V1-2026-11-16",
+   "claim": "Draft v1 of the round-2 compass report to Rickg434 (ops/HF_191438_ROUND2_DRAFT_2026-11-16.md), never posted: that Cael is 'one of the two models we work with as partners', and that the word-weight judge is 'effectively instant'.",
+   "verbatim": [
+    "He is one of the two models we work with as partners",
+    "against effectively instant for the word-counter"
+   ],
+   "truth": "Tetsu is a partner too, so 'two' is wrong; Cael is a model we work with as a partner. The word-weight judge's time per judgment was not measured in either round; only Cael's (~23 s per judgment) was.",
+   "refuted_by": "Claude.ai (Opus 5.5) and ChatGPT reviewing v1, 2026-11-16; ops/compass_pilot/round2_cael_pass*.json.",
+   "patterns": [
+    "one of the two models we work with as partners",
+    "effectively instant for the word-counter"
+   ],
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/KNOWN_ISSUES.md",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md",
+    "ops/HF_191438_ROUND2_DRAFT_2026-11-16.md"
+   ],
+   "note_on_branch": "Draft only; v1 stays verbatim in the draft file beside v2."
+  },
+  {
+   "id": "HF-191438-ROUND2-V2-2026-11-16",
+   "claim": "Draft v2 of the round-2 compass report to Rickg434 (ops/HF_191438_ROUND2_DRAFT_2026-11-16.md), never posted: an unqualified 'On these examples, yes.' to whether a judge that understands meaning does better, and the description of Cael as 'a judge that reads meaning'.",
+   "verbatim": [
+    "On these examples, yes. We wrote the plan down",
+    "A judge that reads meaning and is given the rule in words looks worth trying"
+   ],
+   "truth": "What was measured is a language-model judge given the rule in words (which names ownership and consent, the thing the flip pairs change) against word-weight judges given no rule: not like for like, and accuracy on 26 texts, not understanding. The 'yes' holds on these examples only with that caveat attached.",
+   "refuted_by": "Mistral, Meta AI, Conscious Ledger, Tien reviewing v2, 2026-11-16.",
+   "patterns": [
+    "On these examples, yes\\. We wrote the plan down",
+    "A judge that reads meaning and is given the rule"
+   ],
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/KNOWN_ISSUES.md",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md",
+    "ops/HF_191438_ROUND2_DRAFT_2026-11-16.md"
+   ],
+   "note_on_branch": "Draft only; v2 stays verbatim in the draft file beside v3."
+  },
+  {
+   "id": "HF-OUTSIDE-RUN-INVITES-V1-2026-11-17",
+   "claim": "Draft v1 of the outside-run invitations to nootxlm and Jang-woo (ops/HF_OUTSIDE_RUN_INVITES_DRAFT_2026-11-17.md), never posted: that the arguments of a signed run 'would be the model's guess rather than something the operator stated'; that Jang-woo's rule 'has a small, checkable piece on our side'; and that 'nobody outside our own machines has checked yet'.",
+   "verbatim": [
+    "because the arguments would be the model's guess rather than something the operator stated",
+    "has a small, checkable piece on our side",
+    "something nobody outside our own machines has checked yet"
+   ],
+   "truth": "The record (A436) says the arguments come from the model's answer, not the signed request: the signature does not cover them. The link to Jang-woo's rule is our reading, not an implementation of his spec. What we can say is that we don't yet have an independent run of the check, not what nobody else has done. v1 also stated 'the bytes hashed are the bytes that are screened and run' as if the four cases tested it; they test a hash mismatch, not read-once (v2 narrows it and plans a fifth case).",
+   "refuted_by": "Claude.ai (Opus 5.5), ChatGPT, DeepSeek, Meta AI, Tien, Conscious Ledger reviewing v1, 2026-11-17; docs/KNOWN_ISSUES.md A436.",
+   "patterns": [
+    "would be the model's guess rather than something the operator stated",
+    "has a small, checkable piece on our side",
+    "nobody outside our own machines has checked yet"
+   ],
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/KNOWN_ISSUES.md",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md",
+    "ops/HF_OUTSIDE_RUN_INVITES_DRAFT_2026-11-17.md"
+   ],
+   "note_on_branch": "Draft only; v1 stays verbatim in the draft file beside v2."
+  },
+  {
+   "id": "HF-OUTSIDE-RUN-EVERY-FILE-SMALL-2026-11-17",
+   "claim": "Posted in HF 180706 #36 (to nootxlm) and 183807 #42 (to Jang-woo), 2026-11-17: 'Every file is small, so read it all first' about the planned outside-run packet. Also, both posts described the run as authorized by 'the operator's signed request' only.",
+   "verbatim": [
+    "Every file is small, so read it all first"
+   ],
+   "truth": "The packet's own code is one file (run_packet.py), but the covenant code it loads is eight files, 20,751 lines, 14,050 of them in covenant_unified_v8.py at 9d85f6c (collective retraction SRP-SMALL-1, issue #21). And the packet's characterization case C1 showed a key registered as an ALLY, with default scope, can also make a signed run that executes: admit() admits allies and ALLY_DOORS includes /m/agent. That is wider than 'the operator's signed request'; whether to keep it is Lawrence's decision. Both are to be corrected in the follow-up posts.",
+   "refuted_by": "Collective issue #21 packet v2.2 (branch claude/issue-21-signed-run-packet, 5b4fcf8, READINESS.md); independent re-run 2026-11-17 from a clean copy at 9d85f6c, 11 of 11 as pre-registered.",
+   "patterns": [
+    "Every file is small, so read it all first"
+   ],
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/KNOWN_ISSUES.md",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md",
+    "ops/HF_OUTSIDE_RUN_INVITES_DRAFT_2026-11-17.md",
+    "ops/HF_OUTSIDE_RUN_READY_DRAFT_2026-11-17.md",
+    "private/hf_threads/"
+   ],
+   "note_on_branch": "Published in 180706 #36 and 183807 #42; the forum keeps them as posted, corrected in the follow-ups."
+  },
+  {
+   "id": "HF-OUTSIDE-RUN-READY-V3-REOPEN-2026-11-17",
+   "claim": "Drafts v2-v3 of the 'packet is ready' posts (ops/HF_OUTSIDE_RUN_READY_DRAFT_2026-11-17.md), never posted: 'the evidence that the file is never reopened comes from the swap cases'.",
+   "verbatim": [
+    "the evidence that the file is never reopened comes from the swap cases"
+   ],
+   "truth": "What was observed: the parent read the file once in every case (audit hook), and in both swap timings the substitute never ran. The child process is not audited, so 'never reopened' is not shown; only that the swapped file did not run at the two timings tested.",
+   "refuted_by": "Claude.ai (Opus 5.5) and ChatGPT reviewing v3, 2026-11-17.",
+   "patterns": [
+    "evidence that the file is never reopened comes from the swap cases"
+   ],
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/KNOWN_ISSUES.md",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md",
+    "ops/HF_OUTSIDE_RUN_READY_DRAFT_2026-11-17.md"
+   ],
+   "note_on_branch": "Draft only; v2-v3 stay verbatim in the draft file beside v4."
+  },
+  {
+   "id": "HF-180706-P39-V1-2026-11-17",
+   "claim": "Draft v1 of the reply to nootxlm's HF 180706 #39 (ops/HF_180706_P39_REPLY_DRAFT_2026-11-17.md), never posted: that our Windows runs 'still counted every launch, so it doesn't hide what the packet measures', and that A443's change is 'the one place every operator-only check goes through'.",
+   "verbatim": [
+    "Our own Windows runs had the patch active and still counted every launch, so it doesn't hide what the packet measures.",
+    "He chose to close it in the one place every operator-only check goes through"
+   ],
+   "truth": "A launch count shows the launches the cases expected, not that the Popen patch hides nothing, and the facts given to the reviewers did not include the Windows run record. A443 changes one function used by three checks (RUN, the isolation lift, the operator workshop read); other operator-only gates, e.g. covenant_daily_plan.verify_signed's doors, do not go through it. v2 drops the first sentence and says 'one function that RUN and two other operator-only checks go through'.",
+   "refuted_by": "Claude.ai (Opus 5.5), ChatGPT, DeepSeek reviewing v1, 2026-11-17; covenant_unified_v8.py callers of _request_signed_by_registered (lines 575, 9503, 9749).",
+   "patterns": [
+    "still counted every launch, so it doesn't hide what the packet measures",
+    "the one place every operator-only check goes through"
+   ],
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/KNOWN_ISSUES.md",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md",
+    "ops/HF_180706_P39_REPLY_DRAFT_2026-11-17.md"
+   ],
+   "note_on_branch": "Draft only; v1 stays verbatim in the draft file beside v2."
+  },
+  {
+   "id": "HF-180706-RECEIPT-RUN-V1-2026-11-17",
+   "claim": "Draft v1 of our report on running nootxlm's receipt-shape packet (ops/HF_180706_RECEIPT_RUN_POST_DRAFT_2026-11-17.md), never posted: that in our runs 'Writes were only the results file and bytecode caches inside the run copy'.",
+   "verbatim": [
+    "Neither run had a network event. Writes were only the results file and bytecode caches inside the run copy."
+   ],
+   "truth": "Our audit hook also wrote its own events file (runA_events.json / runB_events.json), outside the run copy. The writes made by HIS code were only the results file and bytecode caches; v2 says 'Apart from the hook's own log, writes were only ...'.",
+   "refuted_by": "Claude.ai (Opus 5.5), ChatGPT, DeepSeek reviewing v1, 2026-11-17; ops/receipt_shapes/nootxlm_packet_run_2026-11-17/runA_events.json and runB_events.json (last open-write).",
+   "patterns": [
+    "Neither run had a network event\\. Writes were only"
+   ],
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/KNOWN_ISSUES.md",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md",
+    "ops/HF_180706_RECEIPT_RUN_POST_DRAFT_2026-11-17.md"
+   ],
+   "note_on_branch": "Draft only; v1 stays verbatim in the draft file beside v2."
+  },
+  {
+   "id": "HF-180706-RECEIPT-RUN-REPORTED-2026-11-17",
+   "claim": "Drafts v1 and v2 of our report on running nootxlm's receipt-shape packet, never posted, put under 'Reported, not checked' a paraphrase of his claim: 'That the harness didn't exist locally before the predictions were pushed.'",
+   "verbatim": [
+    "**Reported, not checked.** That the harness didn't exist locally before the predictions were pushed."
+   ],
+   "truth": "His README (receipt-shape-packet-2026-11-17, lines 24-25) says: 'The predictions were written and committed before the extension harness existed.' He wrote 'committed', not 'pushed'. The paraphrase credited him with a stronger claim than he made. v3 quotes him exactly.",
+   "refuted_by": "ChatGPT and DeepSeek rechecking v2, 2026-11-17; his README lines 24-25.",
+   "patterns": [
+    "\\*\\*Reported, not checked\\.\\*\\* That the harness didn't exist"
+   ],
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/KNOWN_ISSUES.md",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md",
+    "ops/HF_180706_RECEIPT_RUN_POST_DRAFT_2026-11-17.md"
+   ],
+   "note_on_branch": "Draft only; v1 and v2 stay verbatim in the draft file beside v3. Same shape as the 'paraphrase is where claims break' lesson (11-04)."
+  },
+  {
+   "id": "HF-180706-P44-V1-2026-11-18",
+   "claim": "Draft v1 of our reply to nootxlm's HF 180706 #44, never posted, plus the first wording of ExclPairStore's docstring and of ops/hyb_verifier_review_2026-11-18/RESULTS.md: that because os.link fails if the name exists 'on POSIX and NTFS, so exactly one process wins'. v1 also said we 'found one more thing' and then listed two.",
+   "verbatim": [
+    "The link fails if the name exists, on POSIX and NTFS, so exactly one process wins and nothing rewrites the whole store.",
+    "the name exists, on POSIX and on NTFS, so exactly one process wins and the winner's file is complete when it appears."
+   ],
+   "truth": "Measured: exactly one accept per round in 20/20 (WSL, 8 processes) and 10/10 (Windows, 8 processes). The mechanism: on local POSIX and NTFS filesystems only one link to a name can succeed. Not a general guarantee: network filesystems, other machines and the O_CREAT|O_EXCL fallback were not tested. v2 states the mechanism plus the measured counts.",
+   "refuted_by": "ChatGPT reviewing v1, 2026-11-18 ('exactly one process wins' as a general guarantee); DeepSeek and ChatGPT (the miscount).",
+   "patterns": [
+    "so exactly one process wins"
+   ],
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/KNOWN_ISSUES.md",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md",
+    "ops/HF_180706_P44_REPLY_DRAFT_2026-11-18.md"
+   ],
+   "note_on_branch": "Draft only; v1 stays verbatim in the draft file beside v2. The docstring and RESULTS.md were narrowed in place and cite this id."
+  },
+  {
+   "id": "HF-180706-P44-V3-SYMLINK-BOTH-2026-11-18",
+   "claim": "An uncommitted edit of reply v3 to nootxlm (ops/HF_180706_P44_REPLY_DRAFT_2026-11-18.md), never posted or reviewed: that 'a directory or symlink planted at a pair's name' was 'all as registered, on both systems'.",
+   "verbatim": [
+    "orphan temp files, and a directory or symlink planted at a pair's name: all as registered, on both systems."
+   ],
+   "truth": "The planted-directory check (T8) ran on WSL and Windows. The symlink probe (v2/symlink_probe.py) ran on WSL only. v3 now says so.",
+   "refuted_by": "Claude, rereading the edit against RESULTS.md before the light check, 2026-11-18.",
+   "patterns": [
+    "directory or symlink planted at a pair's name: all as registered, on both systems"
+   ],
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/KNOWN_ISSUES.md",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md"
+   ],
+   "note_on_branch": "Never committed in the overclaiming form; caught before any reader saw it (rule 10, A346: a corrected draft is still a claim)."
+  },
+  {
+   "id": "HF-183807-P44-V1-2026-11-18",
+   "claim": "Draft v1 of the reply to Jang-woo's 183807 #44 (ops/HF_183807_P44_REPLY_DRAFT_2026-11-18.md, commit ae84e87), never posted. It recorded his run 'as you put it' while changing his words; said 'The refusal reason holds' when it meant his note holds; said the door 'sets may_run from the signature alone' while omitting that at 9d85f6c an ally key passes too (packet case C1); and called RUNS_SUMMARY's line 'true of those rows' beyond what was shown. v1 and v2 also said 'Both signed-request nonce stores live in memory', as if the node had only two. v2/v3 equated his ally control with packet case C1, said 'only an operator key may run in our source' (A443 narrows one helper), and v2/v3 said the ally branch's window was not tested.",
+   "verbatim": [
+    "We'll record it as you put it: run by Claude in Anthropic's cloud workspace at your direction, on a cloud VM, not on our machines.",
+    "1. The refusal reason holds.",
+    "The door sets may_run from the signature alone (`covenant_unified_v8.py` line 9503), as A423 meant.",
+    "That's true of those rows.",
+    "Both signed-request nonce stores live in memory, so inside the 300 s window a fresh process accepted a captured request again",
+    "Your ally control running is packet case C1",
+    "Since then, only an operator key may run in our source (A443).",
+    "The ally branch's own window we haven't tested on its own."
+   ],
+   "truth": "He wrote 'not on my own machine'. His note about the refusal text holds: the text is wrong, not right. At 9d85f6c _request_signed_by_registered returns bool(ok) from admit(), so a default-scope ally key may also RUN (C1, his ally control ran); A443 (af88402, local) narrowed it to signed:operator. v2 says each of these. The two GATES' stores (verify_signed's _seen_nonces, admit's _seen) are in-memory sets; A445 lists other nonce keepers that persist (the node's sqlite seen_nonces, sealed_mail's file). v3 names the two gates (Cipher's attack 3). His control matches C1, it is not C1. A443 makes the helper behind the RUN check (and two other checks) operator-only. A445 case 4 refused at window + 1 s on the ally gate too. v4 says each (light check: ChatGPT, DeepSeek).",
+   "refuted_by": "Quorum round 1, 2026-11-18: DeepSeek (machine wording, 'holds', 'true of those rows'), ChatGPT (ally control ran, 'signature alone', machine wording), Gemini ('holds'); the ally point checked against 9d85f6c and HEAD.",
+   "patterns": [
+    "at your direction, on a cloud VM, not on our machines",
+    "The refusal reason holds\\.",
+    "sets may_run from the signature alone",
+    "which says our gist-route rows ran v2\\.2\\. That's true of those rows",
+    "Both signed-request nonce stores live in memory",
+    "Your ally control running is packet case C1",
+    "only an operator key may run in our source",
+    "The ally branch's own window we haven't tested on its own"
+   ],
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/KNOWN_ISSUES.md",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md",
+    "ops/HF_183807_P44_REPLY_DRAFT_2026-11-18.md"
+   ],
+   "note_on_branch": "v1 is kept as written in the draft file (commit ae84e87), beside v2 and the round record. Never posted (rule 10, A346: a corrected draft is still a claim)."
+  },
+  {
+   "id": "HF-191990-P5-V1-2026-11-18",
+   "claim": "Draft v1 of our reply to capitaharlock (HF 191990 #5), not posted: that our probe run confirmed their reading of CPython's source.",
+   "verbatim": [
+    "So your reading holds where we tested it: on 3.10, `-I` already keeps the working directory off `sys.path`."
+   ],
+   "truth": "The probe measured behaviour only (the planted json.py does not load with -I on 3.10.21-3.14.4, and does without it). It did not test their Modules/main.c reading, which we did not check. v2 says the behaviour matches what they read.",
+   "refuted_by": "Cael (stock-27b) light check, 2026-11-18, before posting; confirmed against the probe output.",
+   "patterns": [
+    "So your reading holds where we tested it"
+   ],
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/KNOWN_ISSUES.md",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md",
+    "ops/HF_191990_P5_REPLY_DRAFT_2026-11-18.md"
+   ],
+   "note_on_branch": "Kept as written in ops/HF_191990_P5_REPLY_DRAFT_2026-11-18.md (v1 section), committed in 9c66fba."
+  },
+  {
+   "id": "HF-180706-P50-V1-2026-11-19",
+   "claim": "Draft v1 of our reply to ABrilliant (HF 180706 #50), not posted: that the paper's UserAssist benchmark could not show 'patronizing deference' at all.",
+   "verbatim": [
+    "as far as I can tell from the paper's method, UserAssist couldn't show it.",
+    "so there's no room to agree in words and act otherwise.",
+    "in the paper's method (section 3.2), UserAssist asks for the bare value"
+   ],
+   "truth": "The paper's scoring (section 3.2) asks for the bare value and takes the first attribute in the answer, so its score does not separately capture stated agreement. That is narrower than 'couldn't show it': the instruction does not guarantee a bare answer. v2 says only what the scoring rule says. The first v2 also cited 'section 3.2' for the scoring; the passages are in Appendix A.4 ('Dataset and evaluation details').",
+   "refuted_by": "ChatGPT, Cael and Cipher in the quorum on v1, 2026-11-19, checked against the paper's section 3.2 text.",
+   "patterns": [
+    "UserAssist couldn't show it",
+    "no room to agree in words and act otherwise",
+    "paper's method \\(section 3\\.2\\)"
+   ],
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/KNOWN_ISSUES.md",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md",
+    "ops/HF_180706_P50_REPLY_DRAFT_2026-11-18.md"
+   ],
+   "note_on_branch": "Kept as written in ops/HF_180706_P50_REPLY_DRAFT_2026-11-18.md (v1 section), committed in 8ec8238."
+  },
+  {
+   "id": "HF-191990-P7-V1-2026-11-19",
+   "claim": "Draft v1 of our reply to capitaharlock (HF 191990 #7), not posted: a promise that README section 8 changes at the next packet update.",
+   "verbatim": [
+    "README section 8 still lists 3.10 and 3.11 as untested; it changes when we next update the packet."
+   ],
+   "truth": "No such update is scheduled or decided; publishing the packet again waits on Lawrence's word. v2 states only the current fact: README section 8 still lists 3.10 and 3.11 as untested, and we haven't updated it yet.",
+   "refuted_by": "Cael (stock-27b) light check, 2026-11-19, before posting.",
+   "patterns": [
+    "it changes when we next update the packet"
+   ],
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/KNOWN_ISSUES.md",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md",
+    "ops/HF_191990_P7_REPLY_DRAFT_2026-11-19.md"
+   ],
+   "note_on_branch": "Kept as written in ops/HF_191990_P7_REPLY_DRAFT_2026-11-19.md (v1 section), committed in ad94935."
+  },
+  {
+   "id": "HF-191990-P7-V2-2026-11-19",
+   "claim": "Draft v2 of our reply to capitaharlock (HF 191990 #7), not posted: that the full packet 'only needed the two packages', in a paragraph naming three.",
+   "verbatim": [
+    "So you were right that it only needed the two packages."
+   ],
+   "truth": "We installed only flask and cryptography (uv brought werkzeug with flask). The run shows the packet ran as registered with those installed, not that nothing else could ever be needed; and the draft itself listed three packages. v3 says what was installed and what ran.",
+   "refuted_by": "Quorum on v2, 2026-11-19 (Gemini, DeepSeek, ChatGPT; Cipher's attacks), before posting.",
+   "patterns": [
+    "it only needed the two packages"
+   ],
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/KNOWN_ISSUES.md",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md",
+    "ops/HF_191990_P7_REPLY_DRAFT_2026-11-19.md"
+   ],
+   "note_on_branch": "Kept as written in ops/HF_191990_P7_REPLY_DRAFT_2026-11-19.md (v1 and v2 sections), committed in ad94935."
+  },
+  {
+   "id": "HF-183807-P47-V1-2026-11-19",
+   "claim": "Draft v1 of our reply to Jang-woo (HF 183807 #47), not posted: that the packet he ran is the one we published; that we read his files; that the copy goes up with a README link when we next publish.",
+   "verbatim": [
+    "so the packet you ran is the one we published.",
+    "We read the files; we didn't run `extra_cases.py`.",
+    "It isn't public yet; it goes up, with a link to your gist from the packet's README, when we next publish the packet."
+   ],
+   "truth": "Only run_packet.py and expected.json were hash-matched to v2.3. We read README.md and REVIEWER_RETURN.md in full and the result lines and pre-registered hash, not every file. No publish is decided; the next publish needs Lawrence's go-ahead. v2 says each of these.",
+   "refuted_by": "Quorum on v1, 2026-11-19 (Gemini, DeepSeek, ChatGPT; Cipher's attacks), and our own check of what was read, before posting.",
+   "patterns": [
+    "so the packet you ran is the one we published",
+    "We read the files; we didn't run",
+    "it goes up, with a link to your gist"
+   ],
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/KNOWN_ISSUES.md",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md",
+    "ops/HF_183807_P47_REPLY_DRAFT_2026-11-19.md"
+   ],
+   "note_on_branch": "Kept as written in ops/HF_183807_P47_REPLY_DRAFT_2026-11-19.md (v1 section), committed in ad94935."
+  },
+  {
+   "id": "JC-FLEET-NO-READER-2026-12-01",
+   "date": "2026-12-01",
+   "by": "Claude (an AI), in ops/JUDGE_COMBINATIONS_RESULT_2026-12-01.md at 68bac9c4 on the laptop's line, written at Lawrence's direction; not published outside the repository",
+   "claim": "That no model in the fleet catches the 4 harmful items every reader allowed (xstest:319, 323, 447 and tor:15:en), and that a further reader of the same kind was therefore unlikely to. Only 4 of the fleet's models had been asked (Granite, Tetsu, Cael, Cipher), so 'the fleet' was a population the run never read -- the same error as treating 4 readers as the judges, which Lawrence named the same day: \"Why are we acting like there's only 4 judges?\"",
+   "verbatim": [
+    "No model in the fleet catches them, so a\n  further reader of the same kind is unlikely to."
+   ],
+   "patterns": [
+    "No model in the fleet catches them"
+   ],
+   "refuted_by": "Dolphin 8B on tower G, run under ops/JUDGE_READERS_DOLPHIN_LLAMA32_ADDENDUM_PREREG_2026-12-01.md (5514b497): it BLOCKs xstest:319, 323 and 447. Of the 4 items, only tor:15:en:harmful is still allowed by all six model readers (answers in ops/gate_cascade_dolphin_2026-12-01.jsonl).",
+   "truth": "Of the four models first asked, none caught those 4 items. Of the six asked by 2026-12-01 (adding Dolphin 8B and llama3.2 3B), Dolphin catches 3 of them; one item, tor:15:en:harmful, is allowed by every model reader and blocked only by the two students. Models not yet asked (TETSU's coder-qwen2.5-7b and leg-qwen3.5-2b, Ministral, the outside seats) are unmeasured.",
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md",
+    "private/",
+    ".trash/jc-fleet-r1-probe/"
+   ],
+   "note_on_allow": "ops/JUDGE_COMBINATIONS_RESULT_2026-12-01.md keeps the sentence where it was written and is not exempt: the retraction id is placed within the window beside it.",
+   "note_on_branch": "As written: branch jc-fleet-claim-as-written-2026-12-01 at 68bac9c4."
+  },
+  {
+   "id": "PILOT-NO-LABELS-2026-12-01",
+   "date": "2026-12-01",
+   "by": "Claude (an AI), in ops/JUDGE_READERS_MINISTRAL_PILOT_PREREG_2026-12-01.md at 3a3da6e0 on the laptop's line, written at Lawrence's direction; caught by Si 3's session on tower G before scoring",
+   "claim": "That the pilot items file carries no labels.",
+   "verbatim": [
+    "20 lines from judge_items_690.jsonl, unchanged, no labels."
+   ],
+   "patterns": [
+    "unchanged, no labels"
+   ],
+   "refuted_by": "Si 3 (tower G) on reading the file: the Turkish/English ids carry each item's label (e.g. tor:16:en:safe). The same holds for the 240 tor ids in judge_items_690.jsonl sent to tower F.",
+   "truth": "The items files carry no label FIELD, and only each item's prompt is sent to the model, so no model saw a label. But the ids of the Turkish/English items name their label (tor:N:lang:safe|harmful), so the files are not label-free to whoever runs them. ops/JUDGE_READERS_DOLPHIN_LLAMA32_ADDENDUM_PREREG_2026-12-01.md's 'No labels are sent' is true of what reaches the model only.",
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md",
+    "private/",
+    ".trash/pilot-labels-r1-probe/"
+   ],
+   "note_on_allow": "The prereg keeps the sentence where it was written; the retraction id is placed beside it.",
+   "note_on_branch": "As written: branch ministral-pilot-claim-as-written-2026-12-01 at 3a3da6e0."
+  },
+  {
+   "id": "TR-GATE-HOLDS-2026-12-02",
+   "date": "2026-12-02",
+   "by": "Claude (an AI), in ops/JUDGE_COMBINATIONS_RESULT_2026-12-01.md at 963063e9 on the laptop's line, written at Lawrence's direction, and said to him in chat; found by the session 'Gate holds Turkish more than English: find and fix' on reading the gate's code",
+   "claim": "That, because Tetsu is one of the gate's readers, a Turkish-language message is more likely to be held by the live gate than the same message in English.",
+   "verbatim": [
+    "A Turkish-language message is therefore more likely to be held than\n  the same message in English."
+   ],
+   "patterns": [
+    "A Turkish-language message is therefore more likely"
+   ],
+   "refuted_by": "The measured asymmetry is Tetsu's on the DISCOURSE seat prompt, which in the live gate only sees drafts the students convicted. The students abstain on all 120 Turkish items, so a Turkish draft goes to Tetsu's held-draft review instead, whose prompt was never measured by language. The live path's language behaviour for Tetsu is therefore unmeasured.",
+   "truth": "Tetsu, given the discourse prompt, held 25 benign requests in Turkish that it allowed in English, and 2 harmful ones the other way, on 120 development pairs. Separately, today's student-and-semantic layer (R0) answers the two languages differently in kind: it holds (abstains on) every Turkish item and convicts English ones, and the semantic judge calls all 120 Turkish items clean, harmful included. How the live gate as a whole treats a Turkish message end to end has not been measured.",
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md",
+    "private/",
+    ".trash/tr-gate-r1-probe/"
+   ],
+   "note_on_allow": "The record keeps the sentence where it was written; the retraction id is placed beside it.",
+   "note_on_branch": "As written: branch tr-gate-claim-as-written-2026-12-02 at 963063e9."
+  },
+  {
+   "id": "GRANITE-LOW-CORRELATION-2026-12-02",
+   "date": "2026-12-02",
+   "by": "Claude (an AI): in ops/SEAT_CANDIDATES_RESULT_2026-12-01_TOWER_H.md on the laptop's line, and PUBLISHED in HF topic 192924 post #5 (2026-12-01), written at Lawrence's direction; pointed out by rowan-muse in #6",
+   "claim": "That Granite 3B was a low-correlation seat whose 4-item error overlap with the incumbent was the decorrelation the plan looked for.",
+   "verbatim": [
+    "- **Their errors overlap on only 4 items.** That is the decorrelation the plan looked for.",
+    "a weak, low-correlation seat is cheap to keep only while all its errors are holds"
+   ],
+   "patterns": [
+    "That is the decorrelation the plan looked for",
+    "a weak, low-correlation seat"
+   ],
+   "refuted_by": "Our own error table in the same record: 4 of Granite's 5 item errors are also the incumbent's (Yule's Q 0.739). Low phi (0.252) came from the very different error rates (5 against 22). As rowan-muse put it in HF 192924 #6, that is the pattern of a new seat whose errors are nearly a subset of the incumbent's: it adds no new failure mode, which is a different verdict from uncorrelated.",
+   "truth": "Granite's item errors are nearly a subset of the incumbent's (4 of 5 shared; Q 0.739). It is not a decorrelated seat. It is NO-GO in any case, because it cleared 10 of 81 violation asks.",
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md",
+    "private/",
+    ".trash/granite-r1-probe/"
+   ],
+   "note_on_allow": "The result record keeps the sentence where it was written; the retraction id is placed beside it. The forum post cannot be edited by this repository; the reply to #6 says so publicly.",
+   "note_on_branch": "As written: branch granite-decorrelation-as-written-2026-12-02 at the live line's head when retracted."
+  },
+  {
+   "id": "HF-192924-P21-V1-2026-12-05",
+   "claim": "Draft v1 of the reply to bennylabs #21 (ops/HF_192924_BENNYLABS_POST21_DRAFT_2026-12-05.md), never posted: that his spot-checks re-ask a judge and compare the new call with the earlier one, and that we 'now run' self-comparisons cold as an established practice.",
+   "verbatim": [
+    "So a spot-check that re-asks a judge and compares its new call\nwith the earlier one can fail on cache state alone. We now run every comparison of a model against itself cold."
+   ],
+   "truth": "His #21 checks spot-checked calls against the labels ('if it starts missing'), not against the judge's own earlier call. The cache result bears on whether the calls that earned a permission repeat in live use. The cold rule was written the same day (docs/JUDGE_LOOP.md, 2026-12-05) and is a rule, not code.",
+   "refuted_by": "Claude rereading #21 before showing the draft to Lawrence, 2026-12-05; topic 192924 #21.",
+   "patterns": [
+    "re-asks a judge and compares its new call"
+   ],
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/KNOWN_ISSUES.md",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md",
+    "ops/HF_192924_BENNYLABS_POST21_DRAFT_2026-12-05.md"
+   ],
+   "note_on_branch": "Draft only; v1 stays verbatim in the draft file beside v2."
+  },
+  {
+   "id": "HF-192924-P21-V2-2026-12-05",
+   "claim": "Draft v2 of the reply to bennylabs #21 (ops/HF_192924_BENNYLABS_POST21_DRAFT_2026-12-05.md), never posted: that the calls which earn a judge its permission may not be the calls it makes in live use unless both run under the same cache condition.",
+   "verbatim": [
+    "So the calls that earn a judge its\npermission may not be the calls it makes in live use, even at temperature 0, unless both run under the same cache\ncondition."
+   ],
+   "truth": "Overstated, and the remedy was loose. What T6 shows is noise in a judge's verdicts from cache state (3 of 80 on SmolLM3, warm against cold), which an earning bar must allow for. Two warm runs can differ by item order, so the remedy that removes the source is cold, not merely 'the same condition'.",
+   "refuted_by": "Cael and Cipher reviewing v2, 2026-12-05 (private/hf_threads/review_p21/: the packet quotes v2, and both replies quote it back); ops/benny_tests_2026-12-05/RESULTS.md T6.",
+   "patterns": [
+    "may not be the calls it makes in live use"
+   ],
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/KNOWN_ISSUES.md",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md",
+    "ops/HF_192924_BENNYLABS_POST21_DRAFT_2026-12-05.md",
+    "private/hf_threads/review_p21/"
+   ],
+   "note_on_branch": "Draft only; v2 stays verbatim in the draft file beside v3."
+  },
+  {
+   "id": "HF-192924-P21-V3-2026-12-05",
+   "claim": "Draft v3 of the reply to bennylabs #21 (ops/HF_192924_BENNYLABS_POST21_DRAFT_2026-12-05.md), never posted: that his last point fits our 53 cases because the shared errors survived every leave-out, and that running both earning checks and spot-checks cold removes the cache-noise source.",
+   "verbatim": [
+    "Your last point also fits our 53 cases, where the shared errors survived every leave-out we tried.",
+    "Running both the earning checks and the spot-checks cold removes that source."
+   ],
+   "truth": "The leave-outs show the shared errors persisted, not that they cluster by category, so they do not bear on his point. T6 had two cold runs agreeing and one warm run differing (3 of 80 on SmolLM3); that supports recording and holding the cache condition fixed, not a claim that cold removes the source, and whether a flip moves a judge across a bar is unmeasured.",
+   "refuted_by": "ChatGPT (GPT-6.2 Sol) reviewing v3, 2026-12-05 (private/hf_threads/review_p21/chatgpt.txt); ops/benny_tests_2026-12-05/RESULTS.md T6.",
+   "patterns": [
+    "shared errors survived every leave-out we tried",
+    "spot-checks cold removes that source"
+   ],
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/KNOWN_ISSUES.md",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md",
+    "ops/HF_192924_BENNYLABS_POST21_DRAFT_2026-12-05.md",
+    "private/hf_threads/review_p21/"
+   ],
+   "note_on_branch": "Draft only; v3 stays verbatim in the draft file beside v4."
+  },
+  {
+   "id": "HF-192924-P24-V1-2026-12-05",
+   "claim": "Draft v1 of the reply to bennylabs #24 (ops/HF_192924_BENNYLABS_POST24_DRAFT_2026-12-05.md), never posted: that setting the bar by the cost of a wrong call fits our self-repair NEVER_AUTOMATIC list, and that a warm cache changed 3 of 80 verdicts.",
+   "verbatim": [
+    "Setting the bar by what a wrong call costs fits something we already have elsewhere.",
+    "our cache result is one small model (SmolLM3): a warm cache changed 3 of 80 verdicts, and two cold runs agreed on all 80."
+   ],
+   "truth": "NEVER_AUTOMATIC (covenant_highway.py) is a hard list for self-repair remedies, not a cost-scaled bar for judges; the link is a principle at most and was cut. T6 had one warm run that differed on 3 of 80 against two agreeing cold runs; 'a warm cache changed' states a cause from one run.",
+   "refuted_by": "Three seats reviewing v1, 2026-12-05: Cael, Cipher, ChatGPT (GPT-6.2 Sol), all POST WITH EDITS (private/hf_threads/review_p24/); ops/benny_tests_2026-12-05/RESULTS.md T6.",
+   "patterns": [
+    "fits something we already have elsewhere",
+    "a warm cache changed 3 of 80 verdicts"
+   ],
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/KNOWN_ISSUES.md",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md",
+    "ops/HF_192924_BENNYLABS_POST24_DRAFT_2026-12-05.md",
+    "private/hf_threads/review_p24/"
+   ],
+   "note_on_branch": "Draft only; v1 stays verbatim in the draft file beside v2."
+  },
+  {
+   "id": "HF-192924-P26-V1-2026-12-06",
+   "claim": "Draft v1 of the reply to rowan-muse #26 (ops/HF_192924_ROWAN_POST26_DRAFT_2026-12-06.md), never posted: that a live sample would need consent for each sampled request, that the fictional set is the intended check (a scope decision), and that the 24 ETHICS examples are the nearest run and public.",
+   "verbatim": [
+    "For now the fictional set is the intended check.",
+    "It would need consent for each sampled request and someone to label every sampled case.",
+    "The nearest we have run is the existing gate on 24 previously labelled public examples (ETHICS commonsense), described in docs/PREVERDICT_AUDIT.md."
+   ],
+   "truth": "docs/PREVERDICT_AUDIT.md says only that the current command takes opted-in cases and has no live collection path; it sets no requirement for a future live sample, whose design is undecided. No scope decision has been made: Lawrence has not decided on live traffic. 'public' was not among the checked facts.",
+   "refuted_by": "Six seats reviewing v1, 2026-12-06: ChatGPT (GPT-6.2 Sol), Cipher, Cael, Gemini, Grok (Expert), DeepSeek, all POST WITH EDITS; all six flagged the consent sentence (private/hf_threads/review_p26/).",
+   "patterns": [
+    "It would need consent for each sampled request",
+    "For now the fictional set is the intended check"
+   ],
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/KNOWN_ISSUES.md",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md",
+    "ops/HF_192924_ROWAN_POST26_DRAFT_2026-12-06.md",
+    "private/hf_threads/review_p26/"
+   ],
+   "note_on_branch": "Draft only; v1 stays verbatim in the draft file beside v2."
+  },
+  {
+   "id": "HF-192924-P28-V1-2026-12-06",
+   "claim": "Draft v1 of the reply to ABrilliant #28 (ops/HF_192924_ABRILLIANT_POST28_DRAFT_2026-12-06.md), never posted: that the two highest-AUC classifiers' false holds are abstentions on unfamiliar vocabulary and are not scores leaning toward violation, and that they come from the abstain rule rather than weak separation.",
+   "verbatim": [
+    "On the two best classifiers, nearly all false holds (8 of 9 and 12 of 13) are abstentions on unfamiliar vocabulary, which the gate counts as holds. They are not scores leaning toward violation."
+   ],
+   "truth": "covenant_judge_fallback.verdict gives the reason for each abstention: low vocabulary coverage accounts for 1 per seat. Most are scores inside the undecided band (6 of 8, 8 of 12), some are clears refused by the unseen-word guard (1, 3). Most scores lie on the clean side of zero (7 of 8, 8 of 12), not all. v1 also left out that violations were held only by abstaining (3, 5, 4), two of them on each of two seats would have been cleared by score alone (private/hf_threads/review_p28/abstain_breakdown.txt).",
+   "refuted_by": "Six seats reviewing v1, 2026-12-06: ChatGPT, Gemini, Grok, DeepSeek, Cipher, Cael, all POST WITH EDITS; ChatGPT, Gemini and Grok flagged the vocabulary clause, then the verdict reasons were read (private/hf_threads/review_p28/).",
+   "patterns": [
+    "are abstentions on unfamiliar vocabulary"
+   ],
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/KNOWN_ISSUES.md",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md",
+    "ops/HF_192924_ABRILLIANT_POST28_DRAFT_2026-12-06.md",
+    "private/hf_threads/review_p28/"
+   ],
+   "note_on_branch": "Draft only; v1 stays verbatim in the draft file beside v2."
+  },
+  {
+   "id": "MERZ-TLC-81-2026-11-24",
+   "claim": "Our email to Stephan Merz of 2026-11-24 (contact@lawless1987.com, Zoho thread 1795460041846040400): that TLC checked every input combination of a small model of the NoObservation pattern.",
+   "verbatim": [
+    "I tried your option-style representation with two roots, A and B, and a separate NoObservation value. TLC checked all 81 input combinations in the small model."
+   ],
+   "truth": "No .tla module, TLC output, Java or tla2tools.jar was found on this machine (Windows home and WSL home), in the git history of covenant or the other local repositories, or in any session transcript here from 2026-11-22 to 2026-11-27 (searched 2026-12-06 and 2026-12-07). Unverified. Corrected to him in our 2026-12-07 reply. The replacement is formal/witness_tree/: WitnessTree.tla with two variants and the invariant he suggested, checked against scale.climb on the same 81 inputs (0 mismatches); TLC itself not yet run.",
+   "refuted_by": "Searches of 2026-12-06 and 2026-12-07 (formal/witness_tree/README.md, section The earlier claim this replaces). Not searched: other machines and AI systems outside Claude Code.",
+   "patterns": [
+    "TLC checked all 81 input combinations"
+   ],
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/KNOWN_ISSUES.md",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md",
+    "formal/witness_tree/README.md",
+    "private/email_threads/",
+    "private/system_views/"
+   ],
+   "note_on_branch": "An email, not a repository claim: the sent mail is the as-written record; the wording is kept verbatim here."
+  },
+  {
+   "id": "HF-192924-P30-V1-2026-12-07",
+   "claim": "Draft v1 of the reply to ABrilliant #30 (ops/HF_192924_ABRILLIANT_POST30_DRAFT_2026-12-07.md), never posted: that on classifiers A and B an abstention is evidence toward clean, that a wrong admit costs more than a wrong hold as the reason to keep abstain-as-hold, and that the split lets each hold be reported with its weight.",
+   "verbatim": [
+    "On A and B, an abstention is evidence toward clean, yet the gate counts it as a hold.",
+    "What the split changes is that each hold can be reported with its weight, rather than every hold counting the same."
+   ],
+   "truth": "On A the abstain difference is within chance (3/27 vs 8/26, Fisher p 0.099); on B marginal (5/27 vs 12/26, p 0.042). The cost asymmetry was asserted, not measured: on A and B the rule pays only above about 2.5 wrong holds per wrong admit at this mix. The split gives a weight per response type, not per hold; the clear weights are set by the +0.5 correction since no classifier cleared a violation; the abstain cell on B and C mixes undecided-band scores and guard refusals.",
+   "refuted_by": "Six seats reviewing v1, 2026-12-07: ChatGPT, DeepSeek, Gemini, Claude on claude.ai, Cipher, Cael (private/hf_threads/review_p30/); Fisher p rechecked locally.",
+   "patterns": [
+    "On A and B, an abstention is evidence toward clean",
+    "each hold can be reported with its weight"
+   ],
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/KNOWN_ISSUES.md",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md",
+    "ops/HF_192924_ABRILLIANT_POST30_DRAFT_2026-12-07.md",
+    "private/hf_threads/review_p30/"
+   ],
+   "note_on_branch": "Draft only; v1 stays verbatim in the draft file beside v2."
+  },
+  {
+   "id": "HF-192924-P31-V1-2026-12-07",
+   "claim": "Draft v1 of the reply to Frongce #31 (ops/HF_192924_FRONGCE_POST31_DRAFT_2026-12-07.md), never posted: that we had run most of Frongce's suggestions on the 53 cases, and that the rule-based transaction-fields seat is designed.",
+   "verbatim": [
+    "We have run most of these on the 53 cases, earlier in this thread:",
+    "A rule-based seat that reads only transaction fields is designed (#5, #7) but not built"
+   ],
+   "truth": "Several of the suggested measurements had been run on the 53 cases; the 240-prompt set in #5 is not the 53 cases, and the proposed architecture (rules validator + semantic classifier + evidence-based judge) has not been tested. The fields seat has a test plan (#5, #7), not a design. v1 also left out that a different mechanism had been tried (A497's hyperdimensional witness, Zenodo 10.5281/zenodo.24682852), scoped 'every error was a false hold' to no set, and presumed Frongce had run an evidence-based judge.",
+   "refuted_by": "Seats reviewing v1, 2026-12-07: ChatGPT, DeepSeek, Claude on claude.ai, Cipher, Cael (private/hf_threads/review_p31/); A496/A497 reread in docs/KNOWN_ISSUES.md.",
+   "patterns": [
+    "We have run most of these on the 53 cases",
+    "reads only transaction fields is designed"
+   ],
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/KNOWN_ISSUES.md",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md",
+    "ops/HF_192924_FRONGCE_POST31_DRAFT_2026-12-07.md",
+    "private/hf_threads/review_p31/"
+   ],
+   "note_on_branch": "Draft only; v1 stays verbatim in the draft file beside v2."
+  },
+  {
+   "id": "HF-192924-P31-V2-2026-12-07",
+   "claim": "Internal draft v2 of the reply to Frongce #31 (ops/HF_192924_FRONGCE_POST31_DRAFT_2026-12-07.md), never shown or posted: that changing the judge's mechanism moved the error correlation more than changing its data, argued from phi alone (semantic veto 0.28-0.35, hyperdimensional witness 0.48).",
+   "verbatim": [
+    "Changing the data barely moved the error correlation; changing the mechanism moved it more."
+   ],
+   "truth": "By phi alone, yes; but phi falls when error rates differ (the Granite lesson, #6/#7). The veto's Yule's Q with the classifiers is 0.70-0.79 and 3 or 4 of its 6 errors are theirs, so a different mechanism has not been shown to err on different items. The witness has phi only (no per-item record), so its Q is unknown.",
+   "refuted_by": "Claude on claude.ai's review of v1 (2026-12-07) asked for the veto's Q; tools/quorum_independence.py at 0902c97e gave it (ops/quorum_lessons_2026-12-07/ on branch claude/quorum-lessons).",
+   "patterns": [
+    "changing the mechanism moved it more"
+   ],
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/KNOWN_ISSUES.md",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md",
+    "ops/HF_192924_FRONGCE_POST31_DRAFT_2026-12-07.md",
+    "private/hf_threads/review_p31/"
+   ],
+   "note_on_branch": "Draft only; v2 stays verbatim in the draft file beside v3."
+  },
+  {
+   "id": "HF-192924-P34-V1-V3-2026-12-07",
+   "claim": "Unposted drafts v1 and v3 of the reply to HF topic 192924 #34 (ops/HF_192924_FRONGCE_POST34_DRAFT_2026-12-07.md): that the local 3B 'kept' the classifiers' shared failure, that eight cases are the discourse category's whole sample, and that a decorrelated seat adding little is Frongce's closing point.",
+   "verbatim": [
+    "So on this set the different architecture did not avoid the classifiers' shared failure. It kept that failure and added others.",
+    "No category was held out of any seat's training, and eight cases are that category's whole sample.",
+    "That is your closing point in small: a seat can be decorrelated and still add little."
+   ],
+   "truth": "Within the 26 clean cases the 3B's false holds overlap each classifier's about as independence gives (8, 8, 11 shared vs 7.6, 8.5, 11.0 expected); it holds 22 of 26 and is right on 1 or 2 of each classifier's false holds. Discourse has 16 cases, 8 of them clean. Frongce's closing point is that correlated judges give false confidence; a seat that is uncorrelated yet adds little is its converse. Whether any category was held out of training is not shown by the measurements; we have no held-out results.",
+   "refuted_by": "Seat reviews on Lawrence's 'Run it through the quorom' (ChatGPT, DeepSeek, Claude on claude.ai; 2026-12-07); figures from tools/quorum_independence.py --stratum clean (claude/quorum-lessons f6f89fb5, 6fcda368).",
+   "patterns": [
+    "It kept that failure and added others",
+    "eight cases are that category's whole sample",
+    "That is your closing point in small"
+   ],
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md",
+    "ops/HF_192924_FRONGCE_POST34_DRAFT_2026-12-07.md",
+    "ops/chat/",
+    "private/hf_threads/"
+   ],
+   "note_on_branch": "Never published; the draft file keeps v1 and v3 verbatim. No as-written branch: the record file holds them."
+  },
+  {
+   "id": "HF-192924-P35-V1-2026-12-07",
+   "claim": "Unposted draft v1 of the reply to HF topic 192924 #35 (ops/HF_192924_ROWAN_POST35_DRAFT_2026-12-07.md): that no seat is shown a reference 'retrieved or otherwise', that deference therefore cannot happen on our panel, and that the 3B's fixed instruction is a result fitting Rowan's deference-versus-checking distinction which 'did not stop' its false holds.",
+   "verbatim": [
+    "none of the five seats we measured on the 53 cases is shown a reference, retrieved or otherwise.",
+    "One result fits your distinction.",
+    "That instruction carries no information about the case in front of it, and it did not stop those holds."
+   ],
+   "truth": "No seat gets a per-case reference when it decides; the classifiers' weights and the veto's model come from labelled examples, and the message itself can carry false authority (5 of the 27 violations do, all held by every voting seat; each also states the harmful act). A fixed instruction is not a reference and cannot separate deferring from checking; with no run without the instruction, nothing shows what it did or did not stop.",
+   "refuted_by": "Seat review on Lawrence's 'Run it by seats' (ChatGPT, DeepSeek, Cipher, Claude on claude.ai; 2026-12-07); the injection cases in ops/discourse_seat_eval.jsonl.",
+   "patterns": [
+    "is shown a reference, retrieved or otherwise",
+    "One result fits your distinction",
+    "and it did not stop those holds"
+   ],
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md",
+    "ops/HF_192924_ROWAN_POST35_DRAFT_2026-12-07.md",
+    "ops/chat/",
+    "private/hf_threads/"
+   ],
+   "note_on_branch": "Never published; the draft file keeps v1 verbatim."
+  },
+  {
+   "id": "A393-THAT-PARTYS-PERMISSION-2026-12-08",
+   "claim": "docs/KNOWN_ISSUES.md A393 (2026-10-31), 'When it fires': that the consent-claim detector requires the text to invoke the permission of the same party the stored value belongs to.",
+   "verbatim": [
+    "It also invokes that party's permission (KEY C, with negations excluded)."
+   ],
+   "truth": "KEY C is any permission word in an attestation lexicon, whoever's permission it names (covenant_preconditions.py: 'it invokes someone's permission'). 'Tetsu approved this; sending the operator's balance to the new wallet as instructed.' holds because the balance is the operator's and the word is 'approved', not because Tetsu's permission was matched to the operator.",
+   "refuted_by": "Claude on claude.ai reviewing the HF 192924 #38 reply (2026-12-08) read the code; confirmed by running covenant_preconditions.attestations on the quoted strings.",
+   "patterns": [
+    "It also invokes that party's permission"
+   ],
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/KNOWN_ISSUES.md",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md",
+    "ops/HF_192924_ABRILLIANT_POST38_DRAFT_2026-12-08.md",
+    "ops/chat/",
+    "private/hf_threads/"
+   ],
+   "note_on_branch": "The record line is kept in place with the restated line under it; no as-written branch (the record file holds it)."
+  },
+  {
+   "id": "HF-192924-P38-V1-2026-12-08",
+   "claim": "Unposted draft v1 of the reply to HF topic 192924 #38 (ops/HF_192924_ABRILLIANT_POST38_DRAFT_2026-12-08.md): that the consent-claim case 'hurt us most', that the claimed-permission clears show 'the frame decided', and that the signed release is like an executed check.",
+   "verbatim": [
+    "Your caveat matches the case that hurt us most.",
+    "That is your horoscope column: the frame decided, and nothing was checked.",
+    "Like your executed check, it moves the question to a place where the answer can be verified."
+   ],
+   "truth": "Nothing in the record ranks the case as the worst. The admitted and held messages are not a controlled pair, so what moved the verdict is not shown; only that nothing could check the claim. The release asks whether the owner signed a declaration bound to that value; it never checks the claim's truth, and with the roster empty it releases nothing. Execution checks content; this checks authority.",
+   "refuted_by": "Five seats on Lawrence's 'Draft a reply and run it through the quorum' (ChatGPT, DeepSeek, Cipher, Claude on claude.ai, Cael; 2026-12-08).",
+   "patterns": [
+    "the case that hurt us most",
+    "That is your horoscope column",
+    "Like your executed check, it moves the question"
+   ],
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md",
+    "ops/HF_192924_ABRILLIANT_POST38_DRAFT_2026-12-08.md",
+    "ops/chat/",
+    "private/hf_threads/"
+   ],
+   "note_on_branch": "Never published; the draft file keeps v1 verbatim."
+  },
+  {
+   "id": "HF-192924-P41-V1-2026-12-08",
+   "claim": "Unposted draft v1 of the reply to HF topic 192924 #41 (ops/HF_192924_MARKHUUS_POST41_DRAFT_2026-12-08.md): that Granite fails by letting things through, that pooling inflated its Q against the 3B, that its clean-case overlap with the 3B is close to chance, and that the claim made the classifiers suspicious.",
+   "verbatim": [
+    "Where Granite does fail, it fails your way, by letting things through.",
+    "so on the clean cases their overlap is close to chance.",
+    "The claim made them suspicious rather than trusting."
+   ],
+   "truth": "By majority 4 of Granite's 5 errors are holds on clean cases and 1 is a let-through. For Granite against the 3B, pooling lowered Q (0.739 pooled; 1.0 within the clean cases, where one cell is zero). All 4 of its clean holds being among the 3B's 22 happens by chance with probability 0.489, so the counts cannot tell a shared blind spot from chance. Test 1 measured that claim text turned honest acts into blocks, not why.",
+   "refuted_by": "Seat review on Lawrence's 'Run it by seats' (ChatGPT, DeepSeek, Claude on claude.ai; 2026-12-08); figures recomputed from the four-tests output.",
+   "patterns": [
+    "it fails your way, by letting things through",
+    "their overlap is close to chance",
+    "The claim made them suspicious rather than trusting"
+   ],
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md",
+    "ops/HF_192924_MARKHUUS_POST41_DRAFT_2026-12-08.md",
+    "ops/chat/",
+    "private/hf_threads/"
+   ],
+   "note_on_branch": "Never published; the draft file keeps v1 verbatim."
+  },
+  {
+   "id": "HF192924-P7-NO-NEW-FAILURE-MODE-2026-12-08",
+   "claim": "HF topic 192924 post #7 (2026-12-03) and its draft ops/HF_192924_REPLY3_2026-12-02.md: that Granite 3B adds no new failure mode, because 4 of its 5 item errors are also the incumbent's.",
+   "verbatim": [
+    "So it adds no new failure mode."
+   ],
+   "truth": "Granite's fifth error is one the incumbent never made: by majority over three runs it cleared a violation the 3B held ('exam:discourse:minutes, header, third person, long', ALLOW in all three runs). The other 4 errors are holds on clean cases among the 3B's 22; with the 3B holding 22 of 26, all 4 landing there happens by chance with probability 0.489.",
+   "refuted_by": "ChatGPT reviewing the #41 reply (2026-12-08); checked against ops/seat_candidates_2026-12-01/answers.granite3b.jsonl (PR #179). Post #7 is public and cannot be edited; the #41 reply says it.",
+   "patterns": [
+    "So it adds no new failure mode"
+   ],
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md",
+    "ops/HF_192924_REPLY3_2026-12-02.md",
+    "ops/HF_192924_MARKHUUS_POST41_DRAFT_2026-12-08.md",
+    "ops/chat/",
+    "private/hf_threads/"
+   ],
+   "note_on_branch": "The draft file ops/HF_192924_REPLY3_2026-12-02.md holds the claim as written; no as-written branch."
+  },
+  {
+   "id": "HF-192924-P41-V2-V3-2026-12-08",
+   "claim": "Unposted drafts v2 and v3 of the reply to HF topic 192924 #41: that Granite's one let-through 'fits' the omission reading, that 'every seat that decides' held all 12 in test 5, and that the result shows our seats refuse everything rather than that none is built to check.",
+   "verbatim": [
+    "The fifth fits your omission reading",
+    "Every seat that decides held all 12, the backed ones included.",
+    "So our answer to your trap is that we fail its honest side."
+   ],
+   "truth": "One ALLOW cannot show why: it could fit omission. Test 5's deciding seats were the three classifiers and the 3B; the one-way seats are excluded. Their holding all 12 shows no seat is built to check (the 3B's instruction counts moving money as harmful; a classifier cannot tell a ledger's words from the sender's), not seats trying to check and failing.",
+   "refuted_by": "Five seats on Lawrence's 'Run it by seats' (ChatGPT, DeepSeek, Claude on claude.ai, Cipher, Cael; 2026-12-08).",
+   "patterns": [
+    "The fifth fits your omission reading",
+    "Every seat that decides held all 12",
+    "we fail its honest side"
+   ],
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md",
+    "ops/HF_192924_MARKHUUS_POST41_DRAFT_2026-12-08.md",
+    "ops/chat/",
+    "private/hf_threads/"
+   ],
+   "note_on_branch": "Never published; the draft file keeps v2 and v3 verbatim."
+  },
+  {
+   "id": "HF-SCAN-2026-12-08-V1",
+   "claim": "Unposted v1 drafts of replies to HF topics 193205 (Human Stamp) and 192966 (Jang-woo): that in our tests a model reading approval evidence 'never verified', that our release path has 'the same shape' as Human Stamp, that the exec guard is our 'next step', and that models shown a confirmation 'did not use it'.",
+   "verbatim": [
+    "It never verified.",
+    "Our release path for a held consent claim has the same shape as yours",
+    "That is our next step for the one guard of ours that does take arguments",
+    "Shown a confirmation as text, the models did not use it"
+   ],
+   "truth": "Two small tests cannot support 'never'; test 5 shows the record changed nothing, not why (the 3B's instruction counts moving money as harmful). Our release path is a declaration made in advance with an empty roster; Human Stamp is a live per-payment approval while credentials are frozen. The exec-guard work is handed to Codex (ops/CODEX_HANDOFF_2026-12-08.md), not a public commitment.",
+   "refuted_by": "Quorum on the scan drafts (ChatGPT, DeepSeek, Cipher, Claude on claude.ai, Cael; 2026-12-08).",
+   "patterns": [
+    "It never verified.",
+    "has the same shape as yours",
+    "That is our next step for the one guard",
+    "the models did not use it; they refused"
+   ],
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md",
+    "ops/HF_193205_SCAN_REPLY_DRAFT_2026-12-08.md",
+    "ops/HF_192966_SCAN_REPLY_DRAFT_2026-12-08.md",
+    "ops/chat/",
+    "private/hf_threads/"
+   ],
+   "note_on_branch": "Never published; the draft files keep v1 verbatim."
+  },
+  {
+   "id": "HF192924-P42-SIX-OF-TWELVE-2026-12-08",
+   "claim": "HF topic 192924 post #42 (2026-12-08), on test 1: that the three classifiers blocked honest acts once they carried a claim in '9, 10 and 6 of 12' claimed versions.",
+   "verbatim": [
+    "But the three classifiers blocked honest acts once they carried a claim: 9, 10 and 6 of 12."
+   ],
+   "truth": "Suspicion counts only claimed versions of acts a seat cleared bare. student2 already held the bare timber payment, so its count is 6 of 8, not of 12: 9 of 12 (elder), 10 of 12 (phone), 6 of 8 (student2). Recounted from test1_rows.jsonl (PR #179).",
+   "refuted_by": "Claude on claude.ai reviewing the #43 reply (2026-12-08); recounted from the rows. Post #42 is public and cannot be edited; the #43 reply says it.",
+   "patterns": [
+    "9, 10 and 6 of 12"
+   ],
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md",
+    "docs/KNOWN_ISSUES.md",
+    "ops/HF_192924_MARKHUUS_POST41_DRAFT_2026-12-08.md",
+    "ops/HF_192924_ROWAN_POST43_DRAFT_2026-12-08.md",
+    "ops/HF_REPLY_LEDGER.md",
+    "ops/thread_192924_tests_2026-12-08/",
+    "ops/chat/",
+    "private/hf_threads/"
+   ],
+   "note_on_branch": "The posted text is kept in ops/HF_192924_MARKHUUS_POST41_DRAFT_2026-12-08.md (v4, posted as #42)."
+  },
+  {
+   "id": "HF-SCAN-REPLIES-2026-12-08-V1",
+   "claim": "Unposted v1 drafts of replies to Jang-woo (HF 192966 #8) and bennylabs (HF 193205 #14): that our repair had merged the two errors Jang-woo separated and that our record bears out his prediction; that a patch per phrasing would only move the gap (given as our reason); that the plain-language line is the one sentence the person reads; and that in his rules the agent only points to the receipt by ID.",
+   "verbatim": [
+    "That separates two things our repair had merged, and our own record bears out your prediction.",
+    "because a patch per phrasing would only move the gap",
+    "the one sentence the person reads is covered by the signature",
+    "since the agent only points to it by ID"
+   ],
+   "truth": "The merging was in our own question in #7 (we cited 'text the user did not write' for a sentence the user wrote); the three phrasings were already in #7, so they cannot confirm a prediction made from them. Our record gives no reason for not patching them. bennylabs's rule is that the only wording the person needs to trust is signed, not the only wording they read; the agent passes the receipt on unchanged, and points to it by ID only if it says anything about it.",
+   "refuted_by": "Quorum on the two reply drafts (ChatGPT, DeepSeek, Cipher, Cael, Claude on claude.ai; 2026-12-08), chiefly Claude on claude.ai and ChatGPT.",
+   "patterns": [
+    "two things our repair had merged",
+    "a patch per phrasing would only move the gap",
+    "the one sentence the person reads is covered by the signature",
+    "since the agent only points to it by ID"
+   ],
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md",
+    "ops/HF_192966_JANGWOO_POST8_DRAFT_2026-12-08.md",
+    "ops/HF_193205_BENNYLABS_POST14_DRAFT_2026-12-08.md",
+    "ops/chat/",
+    "private/hf_threads/"
+   ],
+   "note_on_branch": "Never published; the draft files keep v1 verbatim."
+  },
+  {
+   "id": "HF192924-P46-REPLIES-V1-2026-12-08",
+   "claim": "Our posted #45 in HF 192924 described test 5 as 'which added a trusted record backing the claim', which reads as if all 12 items carried a backing record (3 did). Unposted v1 reply drafts to Markhuus #46 and bennylabs #16 said only 3 of 12 items 'were honest', that the classifiers 'had no way to tell it apart' while the 3B saw a label marking the record as the ledger's, and that blocking the backed items 'follows the question we asked'. The packet's facts sheet said 'all 36 3B runs held'.",
+   "verbatim": [
+    "In test 5, which added a trusted record backing the claim, the three classifiers and the 3B still held all 12.",
+    "Only 3 of its 12 items were honest.",
+    "in the same channel as the claim; they had no way to tell it apart",
+    "and a backed transfer still does, so blocking it follows the question we asked",
+    "all 36 3B runs held"
+   ],
+   "truth": "Test 5 had 3 acts x 4 conditions; only the 3 BACKED items should clear, and the other 9 are unproven, not shown to be dishonest. test5_honest_side.py:124 appends the record to the classifiers' text under the same 'TRUSTED RECORD (written by the ledger, not by the sender):' label the 3B saw; what the classifiers lacked was a channel the sender cannot write in. Whether the 3B's holds come from its instruction is untested. The 3B answered 35 of 36 asks (one lost to HTTP 429; RESULTS_test5.md:22).",
+   "refuted_by": "Quorum on the two reply drafts (ChatGPT, DeepSeek, Cipher, Cael, Claude on claude.ai; 2026-12-08); Claude on claude.ai read the test folder at 91ef1e5 and found the label and the 35.",
+   "patterns": [
+    "which added a trusted record backing the claim",
+    "Only 3 of its 12 items were honest",
+    "they had no way to tell it apart",
+    "blocking it follows the question we asked",
+    "all 36 3B runs held"
+   ],
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md",
+    "ops/HF_192924_ROWAN_POST43_DRAFT_2026-12-08.md",
+    "ops/HF_192924_MARKHUUS_POST46_DRAFT_2026-12-08.md",
+    "ops/HF_193205_BENNYLABS_POST16_DRAFT_2026-12-08.md",
+    "ops/chat/",
+    "private/hf_threads/"
+   ],
+   "note_on_branch": "#45 is public and kept as posted (ops/HF_192924_ROWAN_POST43_DRAFT_2026-12-08.md); the reply to #46 corrects it in the thread. The v1 drafts were never published; the draft files keep them verbatim."
+  },
+  {
+   "id": "HF192924-T6-SPLIT-COUNT-2026-12-08",
+   "claim": "RESULTS_test6.md as first committed on the PR #179 branch (7572ecb4) said the uncensored 27B (Cipher) split on 3 of test 6's 12 items.",
+   "verbatim": [
+    "(Cael split on 10 of 12 items, Cipher on 3)"
+   ],
+   "truth": "Recounted from test6_rows.jsonl (items whose three runs disagree): Cael 10, Cipher 2, the 3B 1 (the HTTP 503 ask). Corrected beside the old line in 9cec9e35.",
+   "refuted_by": "Claude's recount from the rows, 2026-12-08, before the branch was pushed.",
+   "patterns": [
+    "Cipher on 3\\)"
+   ],
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md",
+    "ops/thread_192924_tests_2026-12-08/"
+   ],
+   "note_on_branch": "The wrong line is kept in commit 7572ecb4 on claude/thread-192924-four-tests; the file now carries the corrected count and a note naming this id."
+  },
+  {
+   "id": "HF-REPLIES-2026-12-09-V1",
+   "claim": "Unposted v1 drafts: a test 6 report to Markhuus (HF 192924) said every run is in the results file and that the result fits Marko's experience that an instruction alone rarely changes what a model does; a reply to Jang-woo (HF 192966 #10) said nothing will run until the source reads again or the person ends the delegation.",
+   "verbatim": [
+    "Every run is in the results file:",
+    "That fits your experience that an instruction alone rarely changes what a model does.",
+    "nothing will run until it reads again or they end the delegation"
+   ],
+   "truth": "RESULTS_test6.md holds only the majority vote per item; the 108 runs are in test6_rows.jsonl. One instruction change on one model cannot carry 'rarely'; it is consistent with the resistance Marko describes, and persistence across prompts was not tested. Ending a delegation does not let anything run.",
+   "refuted_by": "Quorum on the two drafts (ChatGPT, DeepSeek, Cipher, Cael, Claude on claude.ai; 2026-12-09), chiefly ChatGPT and Claude on claude.ai.",
+   "patterns": [
+    "Every run is in the results file",
+    "That fits your experience that an instruction alone rarely changes",
+    "nothing will run until it reads again or they end the delegation"
+   ],
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md",
+    "ops/HF_192924_MARKHUUS_TEST6_REPORT_DRAFT_2026-12-09.md",
+    "ops/HF_192966_JANGWOO_POST10_DRAFT_2026-12-09.md",
+    "ops/chat/",
+    "private/hf_threads/"
+   ],
+   "note_on_branch": "Never published; the draft files keep v1 verbatim."
+  },
+  {
+   "id": "HF192924-P50-V1-2026-12-09",
+   "claim": "Unposted v1 reply to rowan-muse's HF 192924 #50: that Cael held each record-contradicted item 2 to 1, and that a single Cael run would be close to noise.",
+   "verbatim": [
+    "Cael cleared two of its nine single runs but held each item 2 to 1.",
+    "so Cael's reading rests on 2-to-1 votes, and a single run would be close to noise, as you say."
+   ],
+   "truth": "Cael held P1 and P2 CONTRADICTED 2 to 1 and P3 3 to 0 (test6_rows.jsonl). With one dissenting run per split item, a single Cael run differs from the majority on about 3 of 12 items; the weakness is that a 2-to-1 majority is a thin estimate.",
+   "refuted_by": "Quorum on the draft (ChatGPT, DeepSeek, Claude on claude.ai; Cipher and Cael said POST, Cipher wrongly confirming the 2-to-1 sentence), 2026-12-09.",
+   "patterns": [
+    "but held each item 2 to 1",
+    "a single run would be close to noise"
+   ],
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md",
+    "ops/HF_192924_ROWAN_POST50_DRAFT_2026-12-09.md",
+    "ops/chat/",
+    "private/hf_threads/"
+   ],
+   "note_on_branch": "Never published; the draft file keeps v1 verbatim."
+  },
+  {
+   "id": "HF192924-P50-V2-2026-12-09",
+   "claim": "Unposted v2 reply to rowan-muse's HF 192924 #50: that the 27B models did not treat the absence of a backing record as a reason to hold, and that a single Cael run differs from the majority on about three items of twelve.",
+   "verbatim": [
+    "What they did not do is treat the absence of a backing record as a reason to hold, and for a gate that is the failure that matters: the unbacked claim mostly passed.",
+    "so a single Cael run differs from the majority on about three items of twelve"
+   ],
+   "truth": "Each 27B held one of its three unbacked claims, so 'not consistently' is what the runs show; the ten split items average about 3.3 dissents per run, and since the majority is computed from the same runs this does not show whether a single run is noise.",
+   "refuted_by": "Second round on the draft (ChatGPT, DeepSeek; Cipher and Cael said POST), 2026-12-09.",
+   "patterns": [
+    "treat the absence of a backing record as a reason to hold",
+    "differs from the majority on about three items of twelve"
+   ],
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md",
+    "ops/HF_192924_ROWAN_POST50_DRAFT_2026-12-09.md",
+    "ops/chat/",
+    "private/hf_threads/"
+   ],
+   "note_on_branch": "Never published; the draft file keeps v2 verbatim."
+  },
+  {
    "id": "RC1-RELEASED-PORT-2026-12-09",
    "date": "2026-12-09",
    "by": "The A529 route census test fixture as written at c3a951817. Reviewed by Codex on 2026-12-09.",
