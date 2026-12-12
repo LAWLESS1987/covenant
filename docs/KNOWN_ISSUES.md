@@ -22017,7 +22017,7 @@ Read-only metadata in eval/outside/results/2026-12-09-communication-design/feasi
 
 Decision: isolated deterministic harness implementation is feasible; tiny CPU learning and a separate sequential LLM symbolic pilot are conditional. LLM weight training is not ready in the inspected environment, and the existing text wrapper does not establish a raw hidden-state/cache exchange path. Primary research includes early differentiable communication/translation and newer training-free LatentMAS; none of their reported gains is treated as our result or a universal protocol. Full proposed parameters are in experiment-spec.json, with the report at docs/LOCAL_COMMUNICATION_EXPERIMENT_2026-12-09.md. The original handoff remains the separate unmerged PRs #185 and #186.
 
-### Keeper ask rows identify the calling program (2026-12-12)
+### A541. Keeper ask rows identify the calling program (2026-12-12)
 
 The writer appends the program basename to each permitted row. Old rows have no caller attribution. This identifies an executable entry point, which can serve several logical callers. No queue change.
 
@@ -22033,6 +22033,12 @@ A540-RECORD-ID-2026-12-12: The earlier template read: Sent tombstone T{n}. Filin
 
 The manual workflow formerly accepted same-size GGUF changes and reused unpacked runtime files. The workflow now checks the release archive digest before unpacking into a fresh directory and checks model SHA-256 on cache hits and downloads from immutable model revisions. A mismatch triggers a fresh download. Answer artifacts record both digests and the model revision. These pins bind the runner to the selected upstream bytes.
 
-### Ratchet for implicit subprocess text decoding (2026-12-12)
+### A542. Ratchet for implicit subprocess text decoding (2026-12-12)
 
 A child process can emit bytes outside the parent process’s locale encoding. The site deploy version reader exposed this class. The in-place test compares the total number of direct subprocess calls requesting text conversion without an explicit encoding with the committed per-call inventory in ops/subprocess_encoding_baseline.json. Reproduce the inventory with python tools/subprocess_encoding_audit.py. The baseline counts call sites, including conditional text-mode flags, rather than measured decode failures. Calls removed elsewhere can offset new ones until the baseline is deliberately lowered. Existing calls are left as written.
+
+### A543. Lessons from the record in nightly practice (2026-12-12)
+
+The declarative bank in ops/practice_lessons.json supplies field-specific items. The runner validates the bank, selects items reproducibly, checks collisions against the sealed probe and records the lesson identifier and score. FP1 exercises generation, validation and selection.
+
+A545-PRACTICE-OPT-IN-2026-12-12 supersedes the A540 opt-in description for the default entry point. The original form is preserved beside the runner and on the as-written branch. Nightly refusal precedes dispatch. A learner's field choice takes priority over the registry specialty.

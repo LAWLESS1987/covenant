@@ -5101,6 +5101,27 @@
     "ops/codex_exchange_2026-12-12/EXCHANGE.md"
    ],
    "note_on_branch": "never committed; the first form of the code is kept as ops/quorum_a538_calibration_2026-12-12/quorum_independence.first-form-before-review.py"
+  },
+  {
+   "id": "A545-PRACTICE-OPT-IN-2026-12-12",
+   "date": "2026-12-12",
+   "by": "Codex",
+   "claim": "Give a consenting learner bounded nightly practice in its chosen field.",
+   "verbatim": [
+    "Give a consenting learner bounded nightly practice in its chosen field."
+   ],
+   "patterns": [
+    "Give a consenting learner bounded nightly practice"
+   ],
+   "refuted_by": "Lawrence authorized nightly practice by default with a standing refusal.",
+   "truth": "The explicit opt-in form is available alongside --default. A learner's no stands in either form.",
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/KNOWN_ISSUES.md",
+    "docs/CORRECTIONS.md",
+    "tools/field_practice.first-form-2026-12-12.py"
+   ],
+   "note_on_branch": "a545-practice-as-written-2026-12-12"
   }
  ]
 }

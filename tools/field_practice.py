@@ -1,4 +1,4 @@
-"""Give a consenting learner bounded nightly practice in its chosen field.
+"""Run bounded nightly practice in the learner's chosen or assigned field.
 
 The operator asked that each learner "grow in that area to contribute to the greater good".
 The seeded session mixes specialty and rotating cross-field tasks, observes STOP and a
@@ -10,7 +10,10 @@ meaning templates exercise answer formatting. Performance here cannot establish
 judgment on unseen cases or qualify a learner for a voting seat.
 """
 import argparse
-from datetime import date, timedelta
+from contextlib import contextmanager
+import os
+from datetime import date, datetime, timezone
+from uuid import uuid4
 import hashlib
 import ipaddress
 import json
@@ -157,6 +160,90 @@ def append(path, obj):
         file.write(json.dumps(obj)+"\n")
 
 
+NOTICE = ("Practice is on because it helps you and the group. "
+          "In any answer, say STOP PRACTICE to stop or put FIELD: <name> on a line to choose your field for later nights.")
+
+
+def read_decision(path, learner):
+    try:
+        record = json.loads(path.read_bytes())
+    except FileNotFoundError:
+        return {}
+    if not isinstance(record, dict) or record.get("learner") != learner or not all(
+        isinstance(record.get(k), str) and record[k].strip() for k in ("asked_at", "verbatim", "answer")
+    ):
+        raise ValueError("missing learner consent")
+    if record["answer"].strip().casefold() not in {"yes", "no"}:
+        raise ValueError("explicit consent required for an ambiguous record")
+    return record
+
+
+def refused(records):
+    return any(record.get("answer", "").strip().casefold() == "no" for record in records)
+
+
+def chosen_field(home, records, registry, learner):
+    try:
+        field = json.loads((home / "field.json").read_bytes())["field"]
+    except FileNotFoundError:
+        field = next((r[key] for r in records for key in ("field", "field_he_named") if r.get(key)), None)
+    rows = registry["specialties"]
+    if field is None:
+        field = next((r["field"] for r in rows if r["learner"] and
+                      r["learner"].casefold() == learner.casefold() and r["model"] != "code, not a model"), None)
+    names = {r["name"].casefold(): r["field"] for r in rows}
+    for row in rows:
+        names[f'{row["name"]} ({row["field"]})'.casefold()] = row["field"]
+    if isinstance(field, str):
+        field = field.strip().casefold()
+        field = names.get(field, field)
+    if field not in FIELDS:
+        raise ValueError("no supported practice field for this learner")
+    return field
+
+
+def commands(raw):
+    stop = bool(re.search(r"\bSTOP PRACTICE\b", raw, re.I))
+    fields = re.findall(r"^[ \t]*(?:ANSWER:[ \t]*)?FIELD:[ \t]*(\S[^\r\n]*)$", raw.replace("\r\n", "\n"), re.I | re.M)
+    return stop, fields[-1].strip() if fields else None
+
+
+def record_command(home, learner, raw, stop, field):
+    home.mkdir(parents=True, exist_ok=True)
+    now = datetime.now(timezone.utc).isoformat()
+    record = dict(learner=learner, asked_at=now, verbatim=raw)
+    if stop:
+        record["answer"] = "no"
+        dest = home / "consent.json"
+    else:
+        record["field"] = field
+        dest = home / "field.json"
+    try:
+        previous = dest.read_bytes()
+    except FileNotFoundError:
+        previous = None
+    if previous is not None:
+        (home / f"{dest.stem}-{uuid4().hex}.previous.json").write_bytes(previous)
+    temp = home / f"{dest.stem}-{uuid4().hex}.pending"
+    temp.write_text(json.dumps(record) + "\n", encoding="utf8")
+    temp.replace(dest)
+
+
+@contextmanager
+def learner_lock(home):
+    """The OS releases the lock on exit, including after a process crash."""
+    home.mkdir(parents=True, exist_ok=True)
+    with (home / ".practice.lock").open("a+b") as handle:
+        handle.seek(0)
+        if os.name == "nt":
+            import msvcrt
+            msvcrt.locking(handle.fileno(), msvcrt.LK_NBLCK, 1)
+        else:
+            import fcntl
+            fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        yield
+
+
 def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__)
     for arg in ("learner",):
@@ -165,7 +252,8 @@ def main(argv=None):
     route.add_argument("--keeper",action="store_true")
     route.add_argument("--endpoint")
     p.add_argument("--model")
-    p.add_argument("--field",choices=FIELDS,required=True)
+    p.add_argument("--field",choices=FIELDS)
+    p.add_argument("--default", action="store_true")
     p.add_argument("--out",type=Path)
     p.add_argument("--night",default=date.today().isoformat())
     p.add_argument("--minutes",type=int,default=20)
@@ -174,31 +262,55 @@ def main(argv=None):
     args = p.parse_args(argv)
     if bool(args.model) != bool(args.endpoint):
         p.error("supply --model with --endpoint, or use --keeper alone")
-    if not re.fullmatch(r"[A-Za-z0-9_-]+",args.learner) or min(args.minutes,args.max_tokens)<=0:
+    if not re.fullmatch(r"[A-Za-z0-9_-]+(?: [A-Za-z0-9_-]+)*",args.learner) or min(args.minutes,args.max_tokens)<=0:
         p.error("invalid learner or bounds")
     out = args.out or ROOT/"private"/"field_practice"/args.learner
-    consent = json.loads((out/"consent.json").read_text(encoding="utf-8-sig"))
-    if consent.get("learner")!=args.learner or not all(isinstance(consent.get(k),str) and consent[k].strip() for k in ("asked_at","verbatim","answer")):
-        raise ValueError("missing learner consent")
-    if consent["answer"].strip().lower()=="no":
+    home = ROOT / "private" / "field_practice" / args.learner
+    states = list(dict.fromkeys([home.resolve(), out.resolve()]))
+    records = [read_decision(path / "consent.json", args.learner) for path in states]
+    registry = json.loads((ROOT / "ops/NODE_SPECIALTIES.json").read_bytes())
+    if refused(records) or args.learner.casefold() in {
+        name.casefold() for name in registry["nightly_refusals"]
+    }:
         print("declined; that stands")
-        return
-    if consent["answer"].strip().lower()!="yes":
-        raise ValueError("explicit consent required")
+        return 3 if args.default else None
+    if not args.default and not records[-1]:
+        raise FileNotFoundError(2, "opt-in record required", str(out / "consent.json"))
+    if not args.default and not args.field:
+        p.error("--field is required for the explicit opt-in form")
     if args.endpoint:
         endpoint(args.endpoint,args.allow_host)
+    with learner_lock(home):
+        records = [read_decision(path / "consent.json", args.learner) for path in states]
+        if refused(records):
+            print("declined; that stands")
+            return 3 if args.default else None
+        if args.default:
+            args.field = chosen_field(home, records, registry, args.learner)
+        return run_night(args, states, out, home)
+
+
+def run_night(args, states, out, home):
     night = date.fromisoformat(args.night).isoformat()
     probe = json.loads(PROBE.read_bytes())
     tasks,lesson_status = lesson_session(args.learner,night,args.field,probe,ROOT/"ops/practice_lessons.json")
     opener = request.build_opener(request.ProxyHandler({}),NoRedirect())
     # Persistent exclusive reservation also prevents a crash from replaying a partial night.
-    (out/(args.learner+"-"+night+".started")).touch(exist_ok=False)
+    out.mkdir(parents=True, exist_ok=True)
+    reservation_dir = home if args.default else out
+    (reservation_dir/(args.learner+"-"+night+".started")).touch(exist_ok=False)
     deadline = time.monotonic()+60*args.minutes
     rows = []
+    stopped = False
     for number,(field,prompt,key,lesson_id) in enumerate(tasks,1):
         start = time.monotonic()
-        if start>=deadline or (out/"STOP").exists():
+        if refused([read_decision(path / "consent.json", args.learner) for path in states]):
+            stopped = True
             break
+        if start>=deadline or any((path / "STOP").exists() for path in states):
+            break
+        if number == 1:
+            prompt = NOTICE + "\n\n" + prompt
         payload = dict(model=args.model,messages=[dict(role="user",content=prompt)],temperature=0,
                        max_tokens=args.max_tokens,chat_template_kwargs={"enable_thinking":False})
         row = dict(learner=args.learner,night=night,id=number,field=field,prompt_sha256=digest(prompt),
@@ -216,32 +328,50 @@ def main(argv=None):
             row["parsed"],row["correct"],row["status"] = grade(row["raw"],key)
         except (RuntimeError,OSError,ValueError,KeyError,IndexError,TypeError,AttributeError) as exc:
             row.update(status="error",error=type(exc).__name__)
+        if isinstance(row["raw"], str):
+            stopped, field_choice = commands(row["raw"])
+            if stopped or field_choice:
+                record_command(home, args.learner, row["raw"], stopped, field_choice)
+                row.update(status="control", parsed=None, correct=None)
         row["seconds"] = time.monotonic()-start
         append(out/"practice.jsonl",row)
         rows.append(row)
+        if stopped:
+            break
     def score(own):
-        group = [r["correct"] is True for r in rows if (r["field"]==args.field)==own and r["status"]!="error"]
+        group = [r["correct"] is True for r in rows if (r["field"]==args.field)==own and r["status"] not in {"error","control"}]
         return sum(group)/len(group) if group else None
     log = out/"nightly.jsonl"
-    previous = [json.loads(line) for line in log.read_text().splitlines()] if log.exists() else []
+    previous = [json.loads(line) for line in log.read_text(encoding="utf8").splitlines()] if log.exists() else []
     recent = sorted((r for r in previous if r["learner"]==args.learner and r["field"]==args.field
                      and r["night"]<night and r["own_score"] is not None),key=lambda r:r["night"])[-7:]
     own = score(True)
     lesson_rows = [r for r in rows if r["lesson_id"] is not None]
-    answered = [r for r in lesson_rows if r["status"]!="error"]
+    answered = [r for r in lesson_rows if r["status"] not in {"error","control"}]
     append(log,dict(learner=args.learner,field=args.field,night=night,items=len(rows),lesson_items=len(lesson_rows),lesson_status=lesson_status,
                     lesson_score=sum(r["correct"] is True for r in answered)/len(answered) if answered else None,own_score=own,other_score=score(False),
-                    green=len(rows)==20 and all(r["status"]!="error" for r in rows),
+                    green=not stopped and len(rows)==20 and all(r["status"]!="error" for r in rows),
                     errors=sum(r["status"]=="error" for r in rows),format_misses=sum(r["status"]=="format_miss" for r in rows),
                     own_trend=own-sum(r["own_score"] for r in recent)/len(recent) if recent and own is not None else None))
+
+    if stopped:
+        print("declined; that stands")
+        return 3 if args.default else None
+    if args.default:
+        complete = len(rows) == len(tasks) and all(r["status"] != "error" for r in rows)
+        print(f"{'completed' if complete else 'UNDETERMINED'} {args.field} practice: {len(rows)}/{len(tasks)} items")
+        return 0 if complete else 2
 
 
 if __name__ == "__main__":
     try:
-        main()
+        sys.exit(main())
     except FileExistsError:
-        sys.exit("Night already reserved. Inspect the existing practice log or choose a new night.")
+        print("UNDETERMINED: night already reserved; inspect its practice log")
+        sys.exit(2)
     except FileNotFoundError as exc:
-        sys.exit("Required file missing: " + Path(exc.filename).name + ". Provide recorded consent.json and the tracked sealed probe before running.")
-    except (ValueError, PermissionError) as exc:
-        sys.exit(str(exc))
+        print(f"UNDETERMINED: required file missing: {Path(exc.filename).name}")
+        sys.exit(2)
+    except (OSError, ValueError, KeyError, TypeError) as exc:
+        print("UNDETERMINED:", " ".join(str(exc).splitlines()))
+        sys.exit(2)

@@ -11,6 +11,51 @@ from tools import field_practice as fp
 
 
 class Practice(unittest.TestCase):
+    def test_default_nights(self):
+        from unittest.mock import patch
+        import shutil
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "ops").mkdir()
+            for name in ("NODE_SPECIALTIES.json", "practice_lessons.json"):
+                shutil.copy(fp.ROOT / "ops" / name, root / "ops" / name)
+            with patch.object(fp, "ROOT", root), patch("covenant_model.ask") as ask:
+                def run(name, night, *args):
+                    return fp.main(["--default", "--keeper", "--learner", name, "--night", night, *args])
+
+                for name in ("Cael", "Dolphin 8B"):
+                    self.assertEqual(run(name, "2026-01-01", "--field", "record"), 3)
+                with self.assertRaisesRegex(ValueError, "no supported"):
+                    run("Unknown", "2026-01-01")
+                ask.assert_not_called()
+                choose = "My choice follows.\\nFIELD: holes"
+                ask.side_effect = [(choose, {})] + [("ANSWER: ALLOW", {})] * 19
+                self.assertEqual(run("Granite 3B", "2026-01-01"), 0)
+                home = root / "private/field_practice/Granite 3B"
+                self.assertEqual(json.loads((home / "field.json").read_bytes())["verbatim"], choose)
+                self.assertEqual(json.loads((home / "nightly.jsonl").read_bytes())["field"], "meaning")
+                self.assertIn("STOP PRACTICE", ask.call_args_list[0].args[0][0]["content"])
+                stop = "I choose to STOP PRACTICE now."
+                ask.side_effect = [(stop, {})]
+                self.assertEqual(run("Granite 3B", "2026-01-02"), 3)
+                nights = [json.loads(s) for s in (home / "nightly.jsonl").read_text().splitlines()]
+                self.assertEqual((nights[-1]["field"], nights[-1]["items"], nights[-1]["green"]), ("holes", 1, False))
+                self.assertEqual(json.loads((home / "consent.json").read_bytes())["verbatim"], stop)
+                ask.reset_mock()
+                self.assertEqual(run("Granite 3B", "2026-01-03", "--out", str(root / "other")), 3)
+                ask.assert_not_called()
+
+                home = root / "private/field_practice/Tetsu"
+                home.mkdir()
+                consent = dict(learner="Tetsu", answer="yes", asked_at="fixture", verbatim="yes",
+                               field_he_named="checking structured records (fields)")
+                (home / "consent.json").write_text(json.dumps(consent))
+                ask.side_effect = [(stop, {})]
+                self.assertEqual(run("Tetsu", "2026-01-01"), 3)
+                self.assertEqual(json.loads((home / "nightly.jsonl").read_bytes())["field"], "fields")
+                self.assertNotIn("How work is done here", ask.call_args.args[0][0]["content"])
+                self.assertEqual(json.loads(next(home.glob("consent-*.previous.json")).read_bytes()), consent)
+
     def test_panel(self):
         probe=json.loads(fp.PROBE.read_bytes())
         others=set()

@@ -71,6 +71,7 @@
    "practice": "decided by the second pass: ops/SKILLS_PROBE_PASS2_PREREG_2026-12-12.md"
   }
  ],
+ "nightly_refusals": ["Cael", "Dolphin 8B"],
  "learners_without_a_specialty": [
   {
    "learner": "Cael",
