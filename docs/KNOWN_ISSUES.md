@@ -21618,3 +21618,107 @@ recorded ... BEFORE the attempt") was untrue while a failed save was swallowed a
 
 **Not adopted here.** The packet's partition-local improvement contract is a design with an unrun test plan; it
 stays on Codex's branch for his decision. Codex's branch itself is unchanged.
+
+### A536. [integration / the live line] Codex's 12-11 handoff, re-run and carried out: the 12-01..12-03 experiment records reach main with their A255 entries, the live line's tip is cleared of private values, the niche-study parser gets a committed test -- FIXED 2026-12-11 on a PR and on the live line; the merge waits on his PR-named go
+
+**His words, 2026-12-11.** Shown Codex's handoff (`CLAUDE_REVIEW_HANDOFF_2026-12-11.md` and its private addendum, in
+Codex's own workspace) and asked to check it, then: "use discernment towards mutual benefit to implement everything
+there without taking away anything ... Use the tombstone method we've always used."
+
+**Codex's claims, re-run before acting (all held).**
+- Heads: remote main 205b0cce, the live line 49a541f8, 712 commits ahead of its remote copy (4809e897, 2026-11-07).
+- A255 on a clean copy of the live commit: 25/26, the same 17 unclassified .jsonl files; with Codex's patch, 26/26.
+  The patch file has CRLF line endings, so a plain `git apply` refuses it; with `--ignore-whitespace` it applies and its
+  added lines equal Codex's worktree diff.
+- The pre-push privacy guard, read-only, counts only printed: rc 1, 57 tokens gathered, 0 unreadable sources, 77 hits
+  in the objects a push of the live line would send. Units differ: tokens are sources, hits are matches.
+- The tolerant `first_json` is on the live line only; main still has the strict one.
+- collective-intelligence-study #3 and mutual-benefit-collective #62 open drafts with green checks; covenant-satc #7 merged.
+
+**Done.**
+1. **Records to main (this PR).** 47 files from the live line, 45 new and 2 updated: the eight gate_cascade readers, judge_combinations.py and
+   its result, door_reader.py, ops/judge_readers_2026-12-01/, ops/relational_dry_run_2026-12-03/, the skills probe and
+   its runner, the bot council and its candidates, and the niche study's v5 with its five earlier versions kept. The 16
+   of the 17 not yet on main get INPUT_LEDGERS entries in verify_bundle.py (the seat answers were already there, #179).
+   A255 here: 25/26 with 16 unclassified without them, 26/26 with them. The guard on this branch's push is the check
+   that it carries no private value.
+2. **The door address out of the scripts.** door_reader.py and the two relational_dry_run ask scripts carried the consult
+   door's tailnet address as a literal. They now read it through the new ops/consult_door.py, from
+   COVENANT_CONSULT_DOOR or the door named "hosted" in the gitignored ops/tetsu_doors.json, and raise where neither
+   exists. Checked on the laptop to give the same address as the literal.
+3. **The parser's test.** test_a536_niche_parser.py drives one stubbed cycle of main(): a fenced reply with trailing
+   commas over 2,000 characters parses and verifies; the note keeps the whole reply; tower G's 12-05 shape (unquoted
+   value, `#` comment, missing comma) returns None and records 0 points; two mutations (raw cut to [:2000], main's
+   strict parser) each turn it red. 7/7. Registered in covenant_one.
+4. **The live line, by two commits made in a worktree and fast-forwarded** (b49b49fe, d752efdd; the head before is kept
+   as `backup/live-before-a536-2026-12-11`). First: eight private values in seven files at the tip replaced (the same
+   three scripts; device names in FLEET_SAME_PAGE and the tower F spec draft; a private name in HF_REPLY_LEDGER; an
+   address in .trash/RETIRED.jsonl), opsec_scan's labels in the documents. Second: the same 16 entries at the same
+   place, plus main's own #179 seat entry at main's position; A255 26/26 in the live folder. No module the nodes import
+   was touched; the three nodes answered /health after each landing. History is not rewritten: the values stay in the
+   line's earlier commits, so it is still never pushed whole, and its records reach main as here.
+   *Restated (A536-VB-LOADED-2026-12-11):* the second landing did change a file the nodes load. covenant_immune.py, in the
+   nodes' import set, loads verify_bundle with importlib.import_module inside tree_integrity(). The node PIDs
+   (started 12:32) did not change; a node that had already loaded it keeps the old copy until it restarts.
+5. **mutual-benefit-collective #62 was 5 commits behind main.** Its green checks ran 110 checks, without #53's four
+   SELF.R1 checks. main merged into its branch (293b079): 114/114, every check line identical to main's, 28.8 s -> 17 s.
+   collective-intelligence-study #3 was current: 58/58, identical lines, 2.3 s -> 0.7 s. The patch is behaviour-
+   preserving because a fresh temp directory is never inside a repository, so the skipped `git ls-files` always fell
+   through to the walk. Both wait on his go.
+6. **threefold #9.** The memory publisher ran `git add -A` before pushing to the public threefold-memory repository; it
+   now commits only the task's own memories and audit.jsonl. Its test runs the real script against a local bare remote
+   and is driven both ways (the earlier script sends the unrelated staged and untracked files; the new one neither).
+7. **covenant #189 had gone dirty.** main merged into it: RETRACTED.json takes both sides (main's 190 and its one), the
+   generated files rebuilt; Linux prepush green.
+
+**Tombstoned.** A536-VB-IMPORT-2026-12-11: the 12-01 result said verify_bundle.py "is imported by covenant_app.py" and
+kept the A255 entries off the live line for that reason. covenant_app.py names it as a command; runtime_import_set()
+does not contain it. As written on `judge-combinations-import-claim-as-written-2026-12-11` (R1 red there by design),
+restated beside the original. Driven both ways: a probe with the sentence turned R1 to 659/660; retired, 660/660. My
+first retirement kept the probe's `.md` suffix, which R1 scans, and R1 stayed red: the A349 probe-suffix shape again,
+caught by the guard; retired with a non-scanned suffix.
+
+**Restated after the quorum (A536-VB-LOADED-2026-12-11).** Claude on claude.ai asked whether "not imported" had been checked
+against importlib, runpy and imports built from strings. It had not. covenant_immune.py (in runtime_import_set) loads
+verify_bundle through importlib.import_module, and runtime_import_set matches only `covenant_*` names, so it could
+never have seen verify_bundle either way: the evidence I gave was a check that cannot see the thing. The 12-01
+record named the wrong module; its substance, that the running system loads verify_bundle, was right. The
+as-written branch was rebuilt green (main plus the record as written, b6eba0f2); the red pointer is kept as
+`retired/a536-as-written-red-by-design-2026-12-11`.
+
+**Corrected before commit (A536-COUNT-2026-12-11).** The first draft of item 1 said 46 files; `git diff --name-status`
+against main counts 47 (45 added, 2 modified). Counted from the diff, not recalled.
+
+**A recurrence, and why the earlier guard did not prevent it.** Unclassified record ledgers are A255's shape (itself a
+recurrence of A56 and de33671). A255 did its job: it went red on the live line on 2026-12-01 and the daily self-eval
+reported "tests FAIL" from 12-04. The fix waited because the entries were meant to land with the records' PR, for the
+reason now tombstoned.
+
+**Found, not mine to change.**
+- **The live line's manifest was stale for 66 commits** (since e1f7f9ba, 12-05). Two hashed files there carry
+  uncommitted edits dated 12-05 06:30, covenant_seal.py and ai_memory_system/import_conversations.py: an earlier form
+  of the #153/#154 hardening that matches no branch. While they are dirty, A255's hook rule leaves the manifest alone on
+  every commit made in that folder. b49b49fe, made in a clean worktree, regenerated it (0 changed). They will block the
+  hook again for commits made in place, and a reconcile that touches them will stop on them. WAITS ON whoever wrote
+  them, or his word to retire them to .trash/.
+- **Codex's security audit (12-09), items that are his to decide:** a separate production signing identity for the
+  phone app before the next release (the published APK is signed with the debug certificate whose material the private
+  repo holds); the live services' broad binding and firewall rule; secret scanning, push protection and required checks
+  on public covenant; pinning the manual judge's model revision and digests; the filelock alerts in two repositories;
+  the website-backup repository's billing-blocked CI run.
+- **Hugging Face:** the drafted replies stay drafts until he approves their exact text.
+
+**Not measured.** A test on a SAVED real Ministral reply (tower G's replies are on tower G); Codex's remaining
+coverage of its chat histories and archives; the inter-AI language experiment beyond its design (#187, green, open).
+
+**Quorum A536, the same day (his words: "Use the quorum to come with a consensus, and once you figure it out, push
+across the systems").** Nine seats on one packet; record in ops/quorum_a536_2026-12-11/ (RESULT.md, the packet, the
+local answers). D1, D2, D3 and D8 9/9; D6 and D7 8/9; D4 and D9 7/9; D5 4/9. Acted on: the door helper's fail-closed
+path tested (CD1-CD3, a mutant turns CD1 red); the rebuilt fixture marked SYNTHETIC; the import question checked
+against importlib, which found covenant_immune's dynamic load and the tombstone A536-VB-LOADED-2026-12-11; threefold #9
+refuses any audit line beyond metadata (the chain stays whole, so the lines are not filtered); SELF.T1/T2 and
+five-run timings in both optimization PRs; the security items ranked. Not followed: D5's majority (retire now), because
+that is an edit in the live tree and would take reviewed hardening out of the running tree before the reconcile; the
+diffs, copies and hashes are kept in the live folder's .trash/A536-D5-DRAFT-EDITS-2026-12-11 and the decision is his.
+The as-written branch is rebuilt green (b6eba0f2); the red pointer stays as retired/a536-as-written-red-by-design-2026-12-11.
+A536-QUORUM-D7-DRAFT-2026-12-11 tombstones a draft line of the record that described the unbuilt filter.

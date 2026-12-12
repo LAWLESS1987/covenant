@@ -422,6 +422,10 @@ SUITES = [
     # A531 (2026-12-07): Codex's healing repairs, adopted -- the guard holds when its cooldown cannot be saved, and
     # a weekly digest that never reached the contact line is no longer counted as sent.
     ("test_a531_healing_repairs.py",      120, "IDENTITY"),
+    # A536 (2026-12-11): the niche-study loop's tolerant reply parser and its whole raw record, driven through one
+    # stubbed cycle of main(); two mutations (raw cut to 2,000 characters, the earlier strict parser) each turn it red;
+    # CD1-CD3 drive ops/consult_door.py's fail-closed path (quorum A536).
+    ("test_a536_niche_parser.py", 120, "JUDGE"),
     # A515 (2026-12-01, quorum Z5's first pick): the fact of each gate refusal -- a coarse reason, the hour, a
     # sequence number, the path -- and nothing about the transaction; the gate's verdict never depends on it.
     ("test_a515_refusal_facts.py", 120, "JUDGE"),

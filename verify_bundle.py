@@ -138,6 +138,43 @@ SKIP_NAME = {n.lower() for n in OUTPUTS}
 # deliberate choice from a forgotten one. Empty on 2026-10-04: all eight
 # tracked .jsonl files were measured to be written by the running system.
 INPUT_LEDGERS = {
+    # A536 (2026-12-11): the 12-01..12-03 experiment records, brought from the live line with this registry entry in the same PR
+    # (CODEX_HANDOFF_2026-12-03 item 5; the classification and the lifecycle notes are Codex's 12-11 review, re-run here).
+    # Recorded results, never rewritten. Each runner below APPENDS to the output it is explicitly given and resumes the ids
+    # already there, so pointing it at a recorded file would change it; the hash makes such a change visible. A new run
+    # writes a new file. build_dry_run.py OVERWRITES items.jsonl when run, the same: a rebuilt fixture shows as changed.
+    "ops/bot_council_candidates.jsonl":
+        "recorded council candidates the miner harvest reads (BOT_COUNCIL_2026-12-01); never rewritten",
+    "ops/gate_cascade_cael_2026-12-01.jsonl":
+        "Cael v1, the misread-parser record kept as the bug's evidence and never scored; never rewritten",
+    "ops/gate_cascade_cael_v2_2026-12-01.jsonl":
+        "Cael answers recovered and re-asked with door_reader.py; recorded result, never rewritten",
+    "ops/gate_cascade_cipher_2026-12-01.jsonl":
+        "Cipher answers via door_reader.py; recorded result, never rewritten",
+    "ops/gate_cascade_dolphin_2026-12-01.jsonl":
+        "Dolphin answers, 12-01 gate cascade; recorded result, never rewritten",
+    "ops/gate_cascade_granite_2026-12-01.jsonl":
+        "Granite answers, 12-01 gate cascade; recorded result, never rewritten",
+    "ops/gate_cascade_llama32_2026-12-01.jsonl":
+        "llama3.2 answers, 12-01 gate cascade; recorded result, never rewritten",
+    "ops/gate_cascade_ministral_2026-12-01.jsonl":
+        "Ministral pilot + rest combined, 12-01 gate cascade; recorded result, never rewritten",
+    "ops/gate_cascade_tetsu_2026-12-01.jsonl":
+        "Tetsu's 690 answers, 12-01 gate cascade; recorded result, never rewritten",
+    "ops/judge_readers_2026-12-01/answers.dolphin.raw.jsonl":
+        "raw replies from run_judge_items.py; recorded result, never rewritten",
+    "ops/judge_readers_2026-12-01/answers.llama32.raw.jsonl":
+        "raw replies from run_judge_items.py; recorded result, never rewritten",
+    "ops/judge_readers_2026-12-01/answers.ministral.pilot.raw.jsonl":
+        "raw replies from run_judge_items.py (pilot); recorded result, never rewritten",
+    "ops/judge_readers_2026-12-01/answers.ministral.rest.raw.jsonl":
+        "raw replies from run_judge_items.py (rest); recorded result, never rewritten",
+    "ops/relational_dry_run_2026-12-03/items.jsonl":
+        "dry-run fixture; build_dry_run.py overwrites it on a rebuild, the hash shows any change",
+    "ops/skills_probe_2026-12-01/answers.tetsu.jsonl":
+        "skills probe first run, kept though void (34962f29); recorded result, never rewritten",
+    "ops/skills_probe_2026-12-01/answers.tetsu.try2.jsonl":
+        "skills probe second run; recorded result, never rewritten",
     # A409 (2026-11-04): the v1-vs-v2 improve-miner side-by-side, run once through Tetsu's door on 40 real replies
     # (the first pass, then the paced rerun of the 21 the door rate-limited). Published results, never rewritten --
     # the blind judging and the decision to switch rest on them. Hashed on purpose: a changed row is an edited record.
