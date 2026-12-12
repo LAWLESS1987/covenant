@@ -3,7 +3,9 @@
 The operator asked that each learner "grow in that area to contribute to the greater good".
 The seeded session mixes specialty and rotating cross-field tasks, observes STOP and a
 time budget, and keeps answers in a private output directory. Use --keeper for the
-managed local learner or --endpoint and --model for a direct service. Generated
+managed local learner. The keeper imports covenant_model from this checkout unless
+already loaded. Use a checkout with the learner's model assets; fresh worktrees lack
+the local models directory. Use --endpoint and --model for a direct service. Generated
 meaning templates exercise answer formatting. Performance here cannot establish
 judgment on unseen cases or qualify a learner for a voting seat.
 """

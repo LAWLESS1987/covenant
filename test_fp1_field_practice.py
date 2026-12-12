@@ -29,6 +29,48 @@ class Practice(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,"collision"):
             fp.session("demo",day,"fields",probe)
 
+    def test_nightly_seed(self):
+        probe = json.loads(fp.PROBE.read_bytes())
+        def prompts(night):
+            return [prompt for _, prompt, _ in fp.session("demo", night, "fields", probe)]
+        first = prompts("2026-01-01")
+        self.assertEqual(first, prompts("2026-01-01"))
+        # Four days later the cross-field rotation repeats, isolating the seed.
+        self.assertNotEqual(first, prompts("2026-01-05"))
+
+    def test_ambiguous_consent(self):
+        from unittest.mock import patch
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp)
+            consent = out / "consent.json"
+            consent.write_text(json.dumps(dict(learner="demo", asked_at="now", verbatim="maybe", answer="maybe")))
+            with patch("covenant_model.ask") as ask:
+                with self.assertRaisesRegex(ValueError, "explicit consent"):
+                    fp.main(["--out", tmp, "--learner", "demo", "--field", "fields", "--keeper"])
+                ask.assert_not_called()
+            self.assertEqual(list(out.iterdir()), [consent])
+
+    def test_public_endpoint_override(self):
+        from unittest.mock import patch
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp)
+            (out / "consent.json").write_text(json.dumps(dict(learner="demo", asked_at="now", verbatim="yes", answer="yes")))
+            base = ["--out", tmp, "--learner", "demo", "--field", "fields", "--model", "stub", "--endpoint"]
+            url = "https://192.0.2.1/v1/chat/completions"
+            with patch.object(fp.request, "build_opener") as build:
+                for target in (url, "https://example.invalid"):
+                    with self.subTest(target=target), self.assertRaises(ValueError):
+                        fp.main(base + [target])
+                build.assert_not_called()
+                opener = build.return_value
+                def stop_after_request(req, **kwargs):
+                    self.assertEqual(req.full_url, url)
+                    (out / "STOP").touch()
+                    raise OSError("fixture")
+                opener.open.side_effect = stop_after_request
+                fp.main(base + [url, "--allow-host"])
+                opener.open.assert_called_once()
+
     def test_keys_from_prompts(self):
         import random
         import re
