@@ -22159,6 +22159,15 @@ A child process can emit bytes outside the parent process’s locale encoding. T
   qualifying words cannot close that, so his answer must now be a bare yes ("Yes", "Yes.", "Yes please").
   FP1 14/14 (Codex's cases red against ca4d860f, green after); A545 77/77; the mutation pass now runs both
   suites: 25 of 25 caught.
+- **Codex's review of b86fd4ec cleared both, and held on two more; CI was red for a third reason.** (1) "I want to
+  STOP PRACTICE for tonight. Please ask me again tomorrow." was a permanent no; a stop limited in time (tonight,
+  for now, tomorrow, ask me again ...) now ends tonight only, and "for good" still persists. (2) STOP PRACTICE on
+  its own line inside a fenced block introduced as an example was a permanent no; fenced blocks, quoted lines and
+  the line after an example introduction are now mentions, and a real line outside them still counts. (3) Both
+  Linux CI lanes failed test_p24_corpus_counts: the opt-in form of the practice tool locked its learner's home
+  under private/ even with --out, so FP1 left private/ in the checkout and P24 read it as holding private data.
+  The opt-in form now locks its own folder unless the learner already has a home, and FP1 fails if a run of it
+  leaves private/ behind. Pre-push missed this: P24 passes on the laptop, where private/ really exists.
 
 ### A543. Lessons from the record in nightly practice (2026-12-12)
 

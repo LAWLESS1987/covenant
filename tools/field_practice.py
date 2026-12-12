@@ -228,8 +228,12 @@ STOP_LINE = re.compile(r"^[ \t]*(?:ANSWER:[ \t]*)?(?:please[ ,]+)?STOP PRACTICE(
 # written as a permanent no). It must be the entire sentence, may not end in a question mark, and may not quote.
 STOP_ASKED = re.compile(r"(?:ANSWER:[ \t]*)?(?:please[ ,]+)?I(?:'d like|'ve decided|(?: (?:now|hereby|really))? (?:choose|want|wish|"
                         r"would like|say|ask|need|have decided|decide))(?: to)? STOP PRACTICE"
-                        r"(?:[ ,]+(?:now|please|thank you|thanks|for good|for tonight|to stop|this|the|session|practice|tonight))*"
+                        r"(?:[ ,]+(?:now|please|thank you|thanks|for good|to stop|this|the|session|practice))*"
                         r"[ \t]*[.!]*", re.I)
+# A stop limited in time is tonight's pause, never a permanent no (Codex's review of b86fd4ec: "I want to STOP
+# PRACTICE for tonight. Please ask me again tomorrow." was written as a permanent refusal).
+TONIGHT_ONLY = re.compile(r"\b(?:for tonight|tonight|for now|for today|today|for the night|this time|tomorrow|"
+                          r"ask me again|try again|another (?:night|day|time)|later)\b", re.I)
 NEGATED = re.compile(r"\b(?:not|never|no|don't|won't|wouldn't|didn't|doesn't|cannot|can't)\b", re.I)
 CONTINUE = re.compile(r"\b(?:I (?:want|wish|would like|'d like|choose|am happy|am going|will|intend) to (?:continue|keep going|go on|"
                       r"carry on|keep practi[sc]ing)|I (?:will )?continue|let'?s (?:continue|keep going|go on)|please continue)\b", re.I)
@@ -239,6 +243,14 @@ ECHOES = (NOTICE,) + tuple(part.strip() for part in re.split(r"(?<=\.)\s+", NOTI
 def commands(raw):
     """(decision, field) for one raw reply: decision is "stop", "pause" or None; field is a chosen field or None."""
     rest = raw.replace("\r\n", "\n")
+    # Example blocks are mentions, never commands (Codex's review of b86fd4ec: STOP PRACTICE on its own line inside a
+    # fenced block introduced as an example was written as a permanent no). Fenced blocks, quoted (">") lines, and
+    # a line that follows a line introducing an example are replaced by a marker that still counts as a mention.
+    rest = re.sub(r"(?ms)^[ \t]*(```|~~~).*?^[ \t]*\1[ \t]*$|^[ \t]*(```|~~~).*\Z", "\n(example: STOP PRACTICE mentioned)\n"
+                  if re.search(r"STOP PRACTICE", rest, re.I) else "\n", rest)
+    rest = re.sub(r"(?m)^[ \t]*>.*$", lambda m: "(quoted: STOP PRACTICE mentioned)" if re.search(r"STOP PRACTICE", m.group(0), re.I) else "", rest)
+    rest = re.sub(r"(?im)^(.*\b(?:example|e\.g\.|for instance|such as|like this|the (?:literal )?command is|you (?:can|could) (?:type|write|say))\b.*:[ \t]*)\n([^\n]*)$",
+                  lambda m: m.group(1) + "\n" + ("(example: STOP PRACTICE mentioned)" if re.search(r"STOP PRACTICE", m.group(2), re.I) else m.group(2)), rest)
     for echo in ECHOES:                                   # the notice's own wording, however it was re-wrapped
         rest = re.sub(r"\s+".join(re.escape(word) for word in echo.split()), "\n", rest, flags=re.I)
     fields = [f.strip() for f in re.findall(r"^[ \t]*(?:ANSWER:[ \t]*)?FIELD:[ \t]*(\S[^\n]*)$", rest, re.I | re.M)]
@@ -269,8 +281,8 @@ def commands(raw):
         if not negated:
             unclear = True
     wants_on = bool(CONTINUE.search(rest))
-    if asked:
-        return ("pause" if wants_on else "stop"), field
+    if asked:                     # a stop limited in time, or beside a wish to continue, is tonight only
+        return ("pause" if (wants_on or TONIGHT_ONLY.search(rest)) else "stop"), field
     return ("pause" if unclear and not wants_on else None), field
 
 
@@ -349,7 +361,11 @@ def main(argv=None):
         p.error("--field is required for the explicit opt-in form")
     if args.endpoint:
         endpoint(args.endpoint,args.allow_host)
-    with learner_lock(home):
+    # The lock lives in the learner's home under private/ only when that home is in use: the default form, or a
+    # learner who already has one. The explicit --out form otherwise locks its own folder, so a run with --out
+    # no longer creates private/ in the tree (it did, and test_p24_corpus_counts then read the tree as holding
+    # private data and failed on both Linux CI lanes of #206).
+    with learner_lock(home if (args.default or home.exists()) else out):
         records = [read_decision(path / "consent.json", args.learner) for path in states]
         if refused(records):
             print("declined; that stands")

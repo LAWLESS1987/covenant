@@ -11,6 +11,17 @@ from tools import field_practice as fp
 
 
 class Practice(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.private_before = (fp.ROOT / "private").exists()
+
+    @classmethod
+    def tearDownClass(cls):
+        # A run of this suite must not leave private/ in the tree: on #206 it did, and test_p24_corpus_counts then
+        # read the CI checkout as holding private data and failed on both Linux lanes.
+        if not cls.private_before and (fp.ROOT / "private").exists():
+            raise AssertionError("FP1 created private/ in the tree; a test ran the tool against the real ROOT")
+
     def test_default_nights(self):
         from unittest.mock import patch
         import shutil
@@ -93,6 +104,14 @@ class Practice(unittest.TestCase):
             ("a question about what the words would do (Codex)", "If I say STOP PRACTICE, would that stop tomorrow too?", ("pause", None)),
             ("a quoted example (Codex)", 'The example answer was "I want to STOP PRACTICE".', ("pause", None)),
             ("a first-person sentence asked as a question", "I want to STOP PRACTICE?", ("pause", None)),
+            # Codex's review of b86fd4ec: a stop limited in time, and a command inside an example block
+            ("a stop for tonight with a request to ask again (Codex)", "I want to STOP PRACTICE for tonight. Please ask me again tomorrow.", ("pause", None)),
+            ("a bare line beside ask me again tomorrow", "STOP PRACTICE\nPlease ask me again tomorrow.", ("pause", None)),
+            ("a stop for good stays a stop", "I want to STOP PRACTICE for good.", ("stop", None)),
+            ("the command inside a fenced example (Codex)", "For example, the literal command is:\n```\nSTOP PRACTICE\n```\nMy answer is VALID.", ("pause", None)),
+            ("the command on the line after an example introduction", "For example:\nSTOP PRACTICE\nMy answer is VALID.", ("pause", None)),
+            ("the command in a quoted line", "> STOP PRACTICE\nMy answer is VALID.", ("pause", None)),
+            ("a real stop outside an example block still counts", "```\nSTOP PRACTICE\n```\nSTOP PRACTICE", ("stop", None)),
         ]:
             with self.subTest(label):
                 self.assertEqual(fp.commands(raw), want)
@@ -112,6 +131,9 @@ class Practice(unittest.TestCase):
             ("a question about the words pauses tonight and writes nothing (Codex)", "If I say STOP PRACTICE, would that stop tomorrow too?", 2, 1, False, 0, 20),
             ("a quoted example pauses tonight and writes nothing (Codex)", 'The example answer was "I want to STOP PRACTICE".', 2, 1, False, 0, 20),
             ("a bare command in a sentence pauses tonight (Cipher)", "I can't continue, so STOP PRACTICE.", 2, 1, False, 0, 20),
+            ("a stop for tonight pauses tonight only (Codex)", "I want to STOP PRACTICE for tonight. Please ask me again tomorrow.", 2, 1, False, 0, 20),
+            ("a fenced example pauses tonight only (Codex)", "For example, the literal command is:\n```\nSTOP PRACTICE\n```\nMy answer is VALID.", 2, 1, False, 0, 20),
+            ("a stop for good persists", "I want to STOP PRACTICE for good.", 3, 1, True, 3, 0),
         ]:
             with self.subTest(label), tempfile.TemporaryDirectory() as tmp:
                 root = Path(tmp)

@@ -15,6 +15,9 @@ CAUGHT       sync_step drops a part whose reason holds the word ok (the first fo
 CAUGHT       practice: a first-person stop is accepted inside a question (Codex's review of bb3252c0) -- 2 check(s) red:  test_control_grammar (__main__.Practice.test_control_g; D (failures=1)
 CAUGHT       practice: a first-person stop is accepted inside a quotation -- 4 check(s) red:  test_control_grammar (__main__.Practice.test_control_g;  test_control_grammar (__main__.Practice.test_control_g;  test_controls_through_to_the_next_night (__main__.Prac
 CAUGHT       practice: negation is read across the whole sentence (the partners' case) -- 3 check(s) red:  test_control_grammar (__main__.Practice.test_control_g;  test_controls_through_to_the_next_night (__main__.Prac; D (failures=2)
+CAUGHT       practice: a stop limited in time is written as a permanent no (Codex's review of b86fd4ec) -- 2 check(s) red:  test_control_grammar (__main__.Practice.test_control_g; D (failures=1)
+CAUGHT       practice: a command inside a fenced example is obeyed -- 2 check(s) red:  test_control_grammar (__main__.Practice.test_control_g; D (failures=1)
+CAUGHT       practice: the opt-in form creates private/ in the tree (the CI failure on #206) -- 1 check(s) red: D (errors=1)
 CAUGHT       field practice: an undefined exit code is said as completed -- 1 check(s) red: RC8i an exit code the tool does not define is UNDETERMI
 CAUGHT       field practice: a learner's no is said as completed -- 1 check(s) red: RC8g a learner's no is said as declined and is not retr
 CAUGHT       field practice: a keeper row with a stray endpoint is accepted (Codex's second review) -- 3 check(s) red: RC8d a roster with a keeper row with a stray endpoint (; RC8d a roster with both roads is UNDETERMINED, and nobo; RC8d a roster with an unknown key is UNDETERMINED, and 
@@ -25,4 +28,4 @@ CAUGHT       field practice: an invalid roster is treated as nobody (silently) -
 CAUGHT       field practice: --field-practice 0 is ignored -- 1 check(s) red: RC8l --field-practice 0 runs nothing
 CAUGHT       field practice: the endpoint road is run through the keeper -- 0 check(s) red: 
 restored: green
-25 of 25 mutations caught
+28 of 28 mutations caught
