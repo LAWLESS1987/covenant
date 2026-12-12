@@ -21753,6 +21753,41 @@ diffs, copies and hashes are kept in the live folder's .trash/A536-D5-DRAFT-EDIT
 The as-written branch is rebuilt green (b6eba0f2); the red pointer stays as retired/a536-as-written-red-by-design-2026-12-11.
 A536-QUORUM-D7-DRAFT-2026-12-11 tombstones a draft line of the record that described the unbuilt filter.
 
+### A537. [the quorum / independence] Independence was the wrong null: seats that find the same items hard look dependent. A difficulty-matched null, from the Grinberg round -- BUILT 2026-12-11; on the local judges most measured dependence is shared difficulty; the null is not calibrated (25% false "dependent" at p < .05 in synthetic panels)
+
+**His words, 2026-12-11:** "do a deep dive of his work and see anything that we could use, any overlap. Run it by the
+quorum, see if we can use any of the stuff he theorized. There's sayings that some of his work was replicated and they
+hid it." The review, with every source by DOI, is docs/GRINBERG_REVIEW_2026-12-11.md; the quorum is in
+ops/quorum_grinberg_2026-12-11/ (8 seats; 7 valid per item, all agreeing on every item).
+
+**Looked back first.** A495 built tools/quorum_independence.py: per-pair both-wrong against independence, phi, Yule's Q,
+n_eff. Its own docstring says items are treated as independent; nothing compared seats on items of equal difficulty.
+
+**Built: `--difficulty-null N`.** For each pair of voting seats, an item's difficulty is how many OTHER voting seats erred
+on it (the pair left out); the second seat's errors are shuffled N times within each difficulty, and both-wrong is
+reported against that null (mean, 95% range, one-sided p). This is Burgess 2013's pseudo-pair lesson
+(doi:10.3389/fnhum.2013.00881) applied to judges instead of brains.
+
+**Measured on the local judges (judge_suite, 53 items, 2,000 shuffles):** elder|phone both wrong 8, independence 1.7,
+difficulty null 6.21 (p 0.045); elder|student2 9 vs 2.21 vs 7.28 (p 0.0145); phone|student2 9 vs 2.45 vs 8.18 (p 0.17).
+Only three voting seats, so difficulty comes from one other seat (two strata): a coarse measure.
+
+**test_a537_difficulty_null.py, 6/6:** an independent-given-difficulty pair is called dependent by plain independence
+(50 vs 22.3) and not by the null (p 0.026); a copying seat is caught (p 0.0005); a two-seat panel falls back to plain
+independence and says so; a one-stratum mutation rejects the independent pair (p 0.0005).
+
+**Limits, measured, not assumed.** Over 40 synthetic panels with no real dependence the null called the pair dependent
+in 25% at p < .05 (12% at p < .01); plain independence in 100%. The draft docstring said the opposite and is tombstoned
+(A537-NULL-DIRECTION-2026-12-11). A cause shared with the other seats is absorbed as difficulty.
+
+**The "replicated and hidden" question,** answered from the record. The registered NIH-funded replication (NCT00029978)
+was published, under looser criteria than it registered and with its unit changed from pairs to subjects. That is the
+opposite of hiding; the comparison rests on the registry and two abstracts.
+
+**Queued, not built:** U2 (shared-history seats against this null), U3 (pseudo-pair and lag controls in a v3 of the
+relational substrate pre-registration), U4 (a sham-controlled leakage probe between local seats), U5 (a calibrated
+coupling harness in the spiking lab). Not adopted: the lattice and nonlocal physics (U6).
+
 ### A532. [demo / check coverage] An always-hold release defect must turn check.sh red (2026-12-09)
 
 The former headline is retained beside retraction A532-CHECK-COVERAGE-2026-12-09. It overstated check.sh coverage: the command did not run an honest-side release regression. The as-written branch is `check-coverage-as-written-2026-12-09`. This is a coverage omission following the A425 runner-discovery lesson; that earlier guard checks suite registration, not which checks the separate shell entry point runs.
