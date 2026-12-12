@@ -28,7 +28,8 @@ class Practice(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, "no supported"):
                     run("Unknown", "2026-01-01")
                 ask.assert_not_called()
-                choose = "My choice follows.\\nFIELD: holes"
+                # A545-FIELD-FIXTURE-2026-12-12: the original used a literal backslash-n.
+                choose = "My choice follows.\nFIELD: holes"
                 ask.side_effect = [(choose, {})] + [("ANSWER: ALLOW", {})] * 19
                 self.assertEqual(run("Granite 3B", "2026-01-01"), 0)
                 home = root / "private/field_practice/Granite 3B"

@@ -274,6 +274,9 @@ def main(argv=None):
     }:
         print("declined; that stands")
         return 3 if args.default else None
+    known_names = [r["learner"] for r in registry["specialties"] if r["learner"]]
+    if any(args.learner.casefold() == name.casefold() and args.learner != name for name in known_names):
+        raise ValueError("use the learner name exactly as recorded in NODE_SPECIALTIES.json")
     if not args.default and not records[-1]:
         raise FileNotFoundError(2, "opt-in record required", str(out / "consent.json"))
     if not args.default and not args.field:
@@ -331,7 +334,8 @@ def run_night(args, states, out, home):
         if isinstance(row["raw"], str):
             stopped, field_choice = commands(row["raw"])
             if stopped or field_choice:
-                record_command(home, args.learner, row["raw"], stopped, field_choice)
+                for state_dir in states:
+                    record_command(state_dir, args.learner, row["raw"], stopped, field_choice)
                 row.update(status="control", parsed=None, correct=None)
         row["seconds"] = time.monotonic()-start
         append(out/"practice.jsonl",row)

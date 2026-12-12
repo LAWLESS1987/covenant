@@ -22042,3 +22042,5 @@ A child process can emit bytes outside the parent process’s locale encoding. T
 The declarative bank in ops/practice_lessons.json supplies field-specific items. The runner validates the bank, selects items reproducibly, checks collisions against the sealed probe and records the lesson identifier and score. FP1 exercises generation, validation and selection.
 
 A545-PRACTICE-OPT-IN-2026-12-12 supersedes the A540 opt-in description for the default entry point. The original form is preserved beside the runner and on the as-written branch. Nightly refusal precedes dispatch. A learner's field choice takes priority over the registry specialty.
+
+A545-FIELD-FIXTURE-2026-12-12 preserves the first multiline command fixture. Codex retired both uncited R1 probes under .trash/a545-practice/ after their respective containment failures.
