@@ -1,0 +1,6 @@
+A538 calibration measured directly: 5 seats, 200 items, 24 panels per condition, 40 sims x 100 shuffles, alpha 0.05
+independent, equal rates: raw p < .05 in 97 of 240 pairs (40.4%); CALIBRATED p < .05 in 14 of 240 (5.8%); panels with any calibrated hit: 13 of 24; hits per panel [1, 1, 1, 0, 0, 1, 0, 0, 0, 1, 0, 1, 2, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1]
+independent, unequal rates: raw p < .05 in 100 of 240 pairs (41.7%); CALIBRATED p < .05 in 16 of 240 (6.7%); panels with any calibrated hit: 13 of 24; hits per panel [1, 1, 0, 1, 0, 1, 0, 0, 1, 0, 1, 0, 1, 0, 0, 1, 2, 0, 2, 2, 1, 1, 0, 0]
+planted copier (seat 4 repeats seat 3 on 30% of items, unequal rates): caught in 12 of 12 panels
+planted copier (seat 4 repeats seat 3 on 60% of items, unequal rates): caught in 12 of 12 panels
+seconds: 399

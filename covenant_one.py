@@ -425,6 +425,7 @@ SUITES = [
     # A537 (2026-12-11, quorum Grinberg round U1): the difficulty-matched null in quorum_independence, on synthetic
     # panels; a one-stratum mutation rejects the independent pair, so the stratification is what passes it.
     ("test_a537_difficulty_null.py", 300, "JUDGE"),
+    ("test_a538_calibrate_null.py", 600, "JUDGE"),
     # A536 (2026-12-11): the niche-study loop's tolerant reply parser and its whole raw record, driven through one
     # stubbed cycle of main(); two mutations (raw cut to 2,000 characters, the earlier strict parser) each turn it red;
     # CD1-CD3 drive ops/consult_door.py's fail-closed path (quorum A536).
