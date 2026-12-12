@@ -1,0 +1,4 @@
+watchdog.log, lines stamped 2026-12-11 (UTC): 13216
+distinct messages: 1595 exact, 125 with numbers masked
+lines repeating an earlier line of that day: 11621 exact (88%), 13091 with numbers masked (99%)
+messages seen most often: [1212, 1212, 1209, 1202, 319]
