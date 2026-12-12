@@ -1,0 +1,14 @@
+{
+ "green": {
+  "exit": 0,
+  "source_sha256": "bfcf65dbe4c068239c65f53f7b81a7b44f7d26dd5106319cc7800d0f88f2de9b",
+  "output_sha256": "9d363c134c8651e2d132b3ddf3c20dc9d3f15cae475240e67d5f24cc692d0394",
+  "last_line": "PX1: 43/43 passed"
+ },
+ "bypass": {
+  "exit": 1,
+  "source_sha256": "8ee4a26a7518409b9f99677693a8f6459698999b1311a70ebd75a40cca5ca4dc",
+  "output_sha256": "d916988f8437fe658c995dd66b8e4540d1a2d24ab490ecca6d2bf86b98464477",
+  "last_line": "PX1: 36/43 passed"
+ }
+}

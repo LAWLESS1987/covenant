@@ -1,0 +1,4 @@
+check("missing recorded source holds", evaluate(changes={"record_ref": None}))
+check("unrecorded signed blob holds", evaluate(changes={"records": {}}))
+check("unregistered issuer holds", evaluate(changes={"operator_pubkeys": [stranger_pem]}))
+passed[-2] = not passed[-2]

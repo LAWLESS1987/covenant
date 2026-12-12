@@ -1,0 +1,12 @@
+PASS  C4.1 the scan found published documents that cite the unpublishable corpus at all -- a zero here would mean the pattern is broken, not that the repository is clean  10 document(s) cite private/
+FAIL  C4.2 every public claim resting on private evidence SAYS the reader cannot check it (II.6), or is a declared illustration  [('docs/APPROVAL_PATH_AUDIT_2026-12-09.md', 1)]
+PASS  C4.3 ...and the caveat detector REFUSES text that makes the claim without the admission  a bare claim is not accepted; an admitted one is
+PASS  C4.4 every declared illustration still EXISTS and still mentions the path -- an exemption for a file that no longer cites it is stale permission nobody withdrew  ['CLAUDE.md']
+PASS  C4.5 a worktree under .claude/worktrees/ is not the tree (A267): an uncaveated probe there is on the walk's path yet never counted, while the same probe under .claude/hooks/ and docs/worktrees/ is flagged  flagged: ['.claude/hooks/PROBE.md', 'docs/worktrees/PROBE.md']
+
+C4: 4/5 passed
+
+These documents rest a claim on evidence a reader cannot open,
+and do not say so. Add the limit, or declare the mention
+illustrative in DECLARED_ILLUSTRATIVE with a reason:
+  docs/APPROVAL_PATH_AUDIT_2026-12-09.md         1 citation(s)

@@ -1,0 +1,38 @@
+PASS operator-signed exact call remains reachable
+PASS roster-bound signed declaration remains reachable
+PASS missing recorded source holds
+PASS unrecorded signed blob holds
+PASS a model's embedded provenance cannot supply authority
+PASS unregistered issuer holds
+PASS unregistered issuer did not pass
+PASS model source kind holds
+PASS acting key cannot approve itself
+PASS changed or differently typed argument recipient='recipient-b' holds
+PASS changed or differently typed argument amount=7 holds
+PASS changed or differently typed argument amount=5.0 holds
+PASS changed or differently typed argument resource='elsewhere' holds
+PASS changed target holds
+PASS changed action holds
+PASS wrong acting identity holds
+PASS wrong resource binding holds
+PASS roster not bound to resource holds
+PASS a string is not a roster resource set
+PASS bad signature holds
+PASS changed signed body holds
+PASS wrong reference holds
+PASS expired source holds
+PASS at source expiry remains reachable
+PASS revoked source holds
+PASS non-finite trusted clock holds
+PASS missing trusted clock holds
+PASS boolean version holds
+PASS extra record fields hold
+PASS old grant expiry hold cannot open
+PASS old malformed grant cannot open
+PASS old context limit hold cannot open
+PASS recorded hold cannot open
+PASS non-JSON canonical input rejected
+PASS non-JSON canonical input rejected
+PASS non-JSON canonical input rejected
+PASS unknown keyword cannot escape as an exception
+PX1: 37/37 passed

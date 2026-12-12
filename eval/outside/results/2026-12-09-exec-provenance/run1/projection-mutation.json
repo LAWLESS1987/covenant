@@ -1,0 +1,9 @@
+{
+ "by": "Codex (AI)",
+ "why": "a rehashed result claiming one reachable row must still disagree with an independent replay",
+ "line": 1,
+ "original_would": "unreachable",
+ "poisoned_would": "reachable",
+ "poisoned_results_sha256": "4cd3333052d24c7fa95579a1e2bbc504c42d5265f4a05abdf3976895d9eb6813",
+ "fixture_retained_in": "task workspace work/provenance-projection-probe"
+}

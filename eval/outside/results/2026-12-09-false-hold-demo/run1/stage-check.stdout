@@ -1,0 +1,28 @@
+stage-check: published markdown in this commit (docs/CORRECTIONS.md, docs/KNOWN_ISSUES.md, docs/LOOKBACK_INDEX.md) -- also running the 10 suite(s) that read it: test_a129_bystanders.py (reads every published .md); test_a507_seat_results.py (names docs/KNOWN_ISSUES.md); test_a92_topic_is_a_credential.py (reads every published .md); test_c4_uncheckable_claims.py (reads every published .md); test_ca1_covenant_adopt.py (names docs/KNOWN_ISSUES.md); test_ci1_corrections_index.py (names docs/CORRECTIONS.md); test_lm1_ledger_merge.py (names docs/CORRECTIONS.md, docs/KNOWN_ISSUES.md, docs/LOOKBACK_INDEX.md); test_ow1_own_work.py (names docs/KNOWN_ISSUES.md); test_r1_retracted.py (reads every published .md); test_tp1_persona.py (names docs/KNOWN_ISSUES.md)
+stage-check: this commit touches .json, .jsonl, .ps1, .py, .record, .run1-2026-12-09, .seed, .sh, .source, .stdout files -- also running the 14 suite(s) that walk the tree for them: test_a255_runtime_outputs.py; test_a284_fresh_context.py; test_a289_no_shadowing.py; test_a357_spent_sets.py; test_a444_nonce_store.py; test_ch1_child_python.py; test_f5_reserve.py; test_g3_behavioural_guards.py; test_g7_pause.py; test_lf1_log_folders.py; test_p18_version_collision.py; test_qw1_quiet_everywhere.py; test_sl1_stale_locks.py; test_th1_tetsu_hands.py
+stage-check: ok   test_fh1_honest_release.py -- FH1: 12/12 passed
+stage-check: ok   test_a129_bystanders.py -- A129: 0/0 passed -- nothing measured, nothing claimed
+stage-check: ok   test_a507_seat_results.py -- A507: 14/14 passed
+stage-check: ok   test_a92_topic_is_a_credential.py -- 9/9 passed
+stage-check: ok   test_c4_uncheckable_claims.py -- C4: 5/5 passed
+stage-check: ok   test_ca1_covenant_adopt.py -- CA1: 102/102 passed
+stage-check: ok   test_ci1_corrections_index.py -- CI1: 10/10 passed
+stage-check: ok   test_lm1_ledger_merge.py -- LM1: 20/20 passed
+stage-check: ok   test_ow1_own_work.py -- OW1: 14/14 passed
+stage-check: FAIL test_r1_retracted.py -- R1: 486/487 passed
+stage-check: ok   test_tp1_persona.py -- TP1 result: PASSED
+stage-check: ok   test_a255_runtime_outputs.py (in place, as the runner runs it) -- A255: 26/26 passed
+stage-check: ok   test_a284_fresh_context.py -- A284: 17/17 passed
+stage-check: ok   test_a289_no_shadowing.py -- A289: 1/1 passed
+stage-check: ok   test_a357_spent_sets.py -- A357: 13/13 passed
+stage-check: ok   test_a444_nonce_store.py -- A444: 10/10 passed
+stage-check: ok   test_ch1_child_python.py -- CH1: 7/7 passed
+stage-check: ok   test_f5_reserve.py -- F5: 47/47 passed
+stage-check: ok   test_g3_behavioural_guards.py -- G3: 20/20 passed (no file rose above its baseline)
+stage-check: ok   test_g7_pause.py -- G7: 26/26 passed
+stage-check: ok   test_lf1_log_folders.py -- LF1: 3/3 passed
+stage-check: ok   test_p18_version_collision.py (in place, as the runner runs it) -- P18: 22/22 passed
+stage-check: ok   test_qw1_quiet_everywhere.py -- QW1: 18/18 passed
+stage-check: ok   test_sl1_stale_locks.py -- SL1: 26/26 passed
+stage-check: ok   test_th1_tetsu_hands.py -- TH1: 31/31 passed
+stage-check: a suite FAILS where the runner runs it (no .git, no databases). CI will be red on this push unless it is fixed. The commit is NOT blocked.

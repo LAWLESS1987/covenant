@@ -1,0 +1,4 @@
+PASS existing run preserves prior evidence
+PASS failed child preserves prior evidence
+PASS packet reference check accepts an existing file and refuses a missing one
+DI1: 3/3 passed

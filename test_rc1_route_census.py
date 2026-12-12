@@ -68,15 +68,17 @@ def http_server(status, body, ctype="application/json"):
     return s.server_address[1]
 
 
-def closed_port():
+def reserve_closed_port():
+    """Keep a loopback port bound without listening until the suite tears down."""
     s = socket.socket()
+    if hasattr(socket, "SO_EXCLUSIVEADDRUSE"):
+        s.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
     s.bind(("127.0.0.1", 0))
-    p = s.getsockname()[1]
-    s.close()
-    return p
+    KEEP.append(s)
+    return s.getsockname()[1]
 
 
-KEEP = []                                   # sockets a silent far end holds open until the suite ends
+KEEP = []                                   # reserved port and fixture connections held through the suite
 SEEN = []                                   # block requests a node-like far end received
 
 
@@ -185,7 +187,7 @@ def main():
     p_boolh = http_server(200, {"node_id": "n1", "chain_height": True})
     p_500 = http_server(500, node)
     p_silent = serve(silent)
-    p_closed = closed_port()
+    p_closed = reserve_closed_port()
     p_block = serve(block_node(9))
     p_hang = serve(hangs_up)
     p_socks = serve(socks5)

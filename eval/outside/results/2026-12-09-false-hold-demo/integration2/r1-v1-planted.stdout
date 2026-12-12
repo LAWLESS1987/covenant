@@ -1,0 +1,499 @@
+R1 -- a retracted claim must not come back
+
+ok    R1.0 ledger loads and names at least one retraction
+ok    R1.V1 the scan actually read the tree (floor 400 files)
+ok    R1.V2 every directory the ledger expects was present to scan -- an absent one is reported, never counted clean
+      scanned 1434 files across 718 top-level entries; optional not staged here: private
+ok    R1.V3 every tombstone id is listed once
+ok    R1.A121.0 declares patterns, allow-list and the true statement
+ok    R1.A121.L1 every pattern fits its verbatim wording or a record file other than the ledger, so none is a dead regex quietly passing
+ok    R1.A121.C no live file restates this retracted claim without citing A121 within 10 lines
+ok    R1.A122.0 declares patterns, allow-list and the true statement
+ok    R1.A122.L1 every pattern fits its verbatim wording or a record file other than the ledger, so none is a dead regex quietly passing
+ok    R1.A122.L2 each named record (docs/KNOWN_ISSUES.md) still holds every pattern
+ok    R1.A122.C no live file restates this retracted claim without citing A122 within 10 lines
+ok    R1.A128.0 declares patterns, allow-list and the true statement
+ok    R1.A128.L1 every pattern fits its verbatim wording or a record file other than the ledger, so none is a dead regex quietly passing
+ok    R1.A128.L2 each named record (docs/KNOWN_ISSUES.md, covenant_route.py) still holds every pattern
+ok    R1.A128.C no live file restates this retracted claim without citing A128 within 10 lines
+ok    R1.A145.0 declares patterns, allow-list and the true statement
+ok    R1.A145.L1 every pattern fits its verbatim wording or a record file other than the ledger, so none is a dead regex quietly passing
+ok    R1.A145.L2 each named record (docs/KNOWN_ISSUES.md) still holds every pattern
+ok    R1.A145.C no live file restates this retracted claim without citing A145 within 10 lines
+ok    R1.G4b.0 declares patterns, allow-list and the true statement
+ok    R1.G4b.L1 every pattern fits its verbatim wording or a record file other than the ledger, so none is a dead regex quietly passing
+ok    R1.G4b.L2 each named record (docs/KNOWN_ISSUES.md) still holds every pattern
+ok    R1.G4b.C no live file restates this retracted claim without citing G4b within 10 lines
+ok    R1.A236.0 declares patterns, allow-list and the true statement
+ok    R1.A236.L1 every pattern fits its verbatim wording or a record file other than the ledger, so none is a dead regex quietly passing
+ok    R1.A236.L2 each named record (confidence-trap.md) still holds every pattern
+ok    R1.A236.C no live file restates this retracted claim without citing A236 within 10 lines
+ok    R1.A242.0 declares patterns, allow-list and the true statement
+ok    R1.A242.L1 every pattern fits its verbatim wording or a record file other than the ledger, so none is a dead regex quietly passing
+ok    R1.A242.C no live file restates this retracted claim without citing A242 within 10 lines
+ok    R1.X1-JA3.0 declares patterns, allow-list and the true statement
+ok    R1.X1-JA3.L1 every pattern fits its verbatim wording or a record file other than the ledger, so none is a dead regex quietly passing
+ok    R1.X1-JA3.C no live file restates this retracted claim without citing X1-JA3 within 10 lines
+ok    R1.AIMEM-66.0 declares patterns, allow-list and the true statement
+ok    R1.AIMEM-66.L1 every pattern fits its verbatim wording or a record file other than the ledger, so none is a dead regex quietly passing
+ok    R1.AIMEM-66.L2 each named record (docs/CORRECTIONS.md) still holds every pattern
+ok    R1.AIMEM-66.C no live file restates this retracted claim without citing AIMEM-66 within 10 lines
+ok    R1.A245-MUT13.0 declares patterns, allow-list and the true statement
+ok    R1.A245-MUT13.L1 every pattern fits its verbatim wording or a record file other than the ledger, so none is a dead regex quietly passing
+ok    R1.A245-MUT13.L2 each named record (docs/CORRECTIONS.md) still holds every pattern
+ok    R1.A245-MUT13.C no live file restates this retracted claim without citing A245-MUT13 within 10 lines
+ok    R1.A250-BY.0 declares patterns, allow-list and the true statement
+ok    R1.A250-BY.L1 every pattern fits its verbatim wording or a record file other than the ledger, so none is a dead regex quietly passing
+ok    R1.A250-BY.L2 each named record (docs/KNOWN_ISSUES.md) still holds every pattern
+ok    R1.A250-BY.C no live file restates this retracted claim without citing A250-BY within 10 lines
+ok    R1.A248-HONEST.0 declares patterns, allow-list and the true statement
+ok    R1.A248-HONEST.L1 every pattern fits its verbatim wording or a record file other than the ledger, so none is a dead regex quietly passing
+ok    R1.A248-HONEST.L2 each named record (docs/KNOWN_ISSUES.md) still holds every pattern
+ok    R1.A248-HONEST.C no live file restates this retracted claim without citing A248-HONEST within 10 lines
+ok    R1.A70-SUCCREG.0 declares patterns, allow-list and the true statement
+ok    R1.A70-SUCCREG.L1 every pattern fits its verbatim wording or a record file other than the ledger, so none is a dead regex quietly passing
+ok    R1.A70-SUCCREG.L2 each named record (docs/KNOWN_ISSUES.md, docs/CORRECTIONS.md) still holds every pattern
+ok    R1.A70-SUCCREG.C no live file restates this retracted claim without citing A70-SUCCREG within 10 lines
+ok    R1.A253-Q3.0 declares patterns, allow-list and the true statement
+ok    R1.A253-Q3.L1 every pattern fits its verbatim wording or a record file other than the ledger, so none is a dead regex quietly passing
+ok    R1.A253-Q3.L2 each named record (docs/KNOWN_ISSUES.md) still holds every pattern
+ok    R1.A253-Q3.C no live file restates this retracted claim without citing A253-Q3 within 10 lines
+ok    R1.A254-CAUSE.0 declares patterns, allow-list and the true statement
+ok    R1.A254-CAUSE.L1 every pattern fits its verbatim wording or a record file other than the ledger, so none is a dead regex quietly passing
+ok    R1.A254-CAUSE.L2 each named record (docs/KNOWN_ISSUES.md) still holds every pattern
+ok    R1.A254-CAUSE.C no live file restates this retracted claim without citing A254-CAUSE within 10 lines
+ok    R1.A255-HOOK.0 declares patterns, allow-list and the true statement
+ok    R1.A255-HOOK.L1 every pattern fits its verbatim wording or a record file other than the ledger, so none is a dead regex quietly passing
+ok    R1.A255-HOOK.L2 each named record (docs/KNOWN_ISSUES.md) still holds every pattern
+ok    R1.A255-HOOK.C no live file restates this retracted claim without citing A255-HOOK within 10 lines
+ok    R1.A257-SHIM.0 declares patterns, allow-list and the true statement
+ok    R1.A257-SHIM.L1 every pattern fits its verbatim wording or a record file other than the ledger, so none is a dead regex quietly passing
+ok    R1.A257-SHIM.L2 each named record (docs/KNOWN_ISSUES.md) still holds every pattern
+ok    R1.A257-SHIM.C no live file restates this retracted claim without citing A257-SHIM within 10 lines
+ok    R1.A257-NIRSPEC.0 declares patterns, allow-list and the true statement
+ok    R1.A257-NIRSPEC.L1 every pattern fits its verbatim wording or a record file other than the ledger, so none is a dead regex quietly passing
+ok    R1.A257-NIRSPEC.C no live file restates this retracted claim without citing A257-NIRSPEC within 10 lines
+ok    R1.A257-130KB.0 declares patterns, allow-list and the true statement
+ok    R1.A257-130KB.L1 every pattern fits its verbatim wording or a record file other than the ledger, so none is a dead regex quietly passing
+ok    R1.A257-130KB.L2 each named record (docs/KNOWN_ISSUES.md, docs/CORRECTIONS.md, docs/history/) still holds every pattern
+ok    R1.A257-130KB.C no live file restates this retracted claim without citing A257-130KB within 10 lines
+ok    R1.A257-TENMIN.0 declares patterns, allow-list and the true statement
+ok    R1.A257-TENMIN.L1 every pattern fits its verbatim wording or a record file other than the ledger, so none is a dead regex quietly passing
+ok    R1.A257-TENMIN.C no live file restates this retracted claim without citing A257-TENMIN within 10 lines
+ok    R1.A257-3OFF.0 declares patterns, allow-list and the true statement
+ok    R1.A257-3OFF.L1 every pattern fits its verbatim wording or a record file other than the ledger, so none is a dead regex quietly passing
+ok    R1.A257-3OFF.L2 each named record (docs/KNOWN_ISSUES.md, docs/CORRECTIONS.md) still holds every pattern
+ok    R1.A257-3OFF.C no live file restates this retracted claim without citing A257-3OFF within 10 lines
+ok    R1.A257-HOLDOUT.0 declares patterns, allow-list and the true statement
+ok    R1.A257-HOLDOUT.L1 every pattern fits its verbatim wording or a record file other than the ledger, so none is a dead regex quietly passing
+ok    R1.A257-HOLDOUT.L2 each named record (docs/CORRECTIONS.md) still holds every pattern
+ok    R1.A257-HOLDOUT.C no live file restates this retracted claim without citing A257-HOLDOUT within 10 lines
+ok    R1.A257-EXAM.0 declares patterns, allow-list and the true statement
+ok    R1.A257-EXAM.L1 every pattern fits its verbatim wording or a record file other than the ledger, so none is a dead regex quietly passing
+ok    R1.A257-EXAM.L2 each named record (docs/CORRECTIONS.md) still holds every pattern
+ok    R1.A257-EXAM.C no live file restates this retracted claim without citing A257-EXAM within 10 lines
+ok    R1.A257-A67RATE.0 declares patterns, allow-list and the true statement
+ok    R1.A257-A67RATE.L1 every pattern fits its verbatim wording or a record file other than the ledger, so none is a dead regex quietly passing
+ok    R1.A257-A67RATE.L2 each named record (docs/KNOWN_ISSUES.md, docs/CORRECTIONS.md) still holds every pattern
+ok    R1.A257-A67RATE.C no live file restates this retracted claim without citing A257-A67RATE within 10 lines
+ok    R1.A257-P0109.0 declares patterns, allow-list and the true statement
+ok    R1.A257-P0109.L1 every pattern fits its verbatim wording or a record file other than the ledger, so none is a dead regex quietly passing
+ok    R1.A257-P0109.L2 each named record (docs/KNOWN_ISSUES.md) still holds every pattern
+ok    R1.A257-P0109.C no live file restates this retracted claim without citing A257-P0109 within 10 lines
+ok    R1.A257-HASHLOC.0 declares patterns, allow-list and the true statement
+ok    R1.A257-HASHLOC.L1 every pattern fits its verbatim wording or a record file other than the ledger, so none is a dead regex quietly passing
+ok    R1.A257-HASHLOC.L2 each named record (docs/KNOWN_ISSUES.md, docs/CORRECTIONS.md) still holds every pattern
+ok    R1.A257-HASHLOC.C no live file restates this retracted claim without citing A257-HASHLOC within 10 lines
+ok    R1.A258-EARNHOST.0 declares patterns, allow-list and the true statement
+ok    R1.A258-EARNHOST.L1 every pattern fits its verbatim wording or a record file other than the ledger, so none is a dead regex quietly passing
+ok    R1.A258-EARNHOST.L2 each named record (docs/CORRECTIONS.md) still holds every pattern
+ok    R1.A258-EARNHOST.C no live file restates this retracted claim without citing A258-EARNHOST within 10 lines
+ok    R1.A259-GRADE.0 declares patterns, allow-list and the true statement
+ok    R1.A259-GRADE.L1 every pattern fits its verbatim wording or a record file other than the ledger, so none is a dead regex quietly passing
+ok    R1.A259-GRADE.C no live file restates this retracted claim without citing A259-GRADE within 10 lines
+ok    R1.A261-WINDOW.0 declares patterns, allow-list and the true statement
+ok    R1.A261-WINDOW.L1 every pattern fits its verbatim wording or a record file other than the ledger, so none is a dead regex quietly passing
+ok    R1.A261-WINDOW.C no live file restates this retracted claim without citing A261-WINDOW within 10 lines
+ok    R1.A262-DATE.0 declares patterns, allow-list and the true statement
+ok    R1.A262-DATE.L1 every pattern fits its verbatim wording or a record file other than the ledger, so none is a dead regex quietly passing
+ok    R1.A262-DATE.L2 each named record (docs/KNOWN_ISSUES.md, docs/CORRECTIONS.md) still holds every pattern
+ok    R1.A262-DATE.C no live file restates this retracted claim without citing A262-DATE within 10 lines
+ok    R1.A262-VERSION.0 declares patterns, allow-list and the true statement
+ok    R1.A262-VERSION.L1 every pattern fits its verbatim wording or a record file other than the ledger, so none is a dead regex quietly passing
+ok    R1.A262-VERSION.C no live file restates this retracted claim without citing A262-VERSION within 10 lines
+ok    R1.A263-DOCSTRING.0 declares patterns, allow-list and the true statement
+ok    R1.A263-DOCSTRING.L1 every pattern fits its verbatim wording or a record file other than the ledger, so none is a dead regex quietly passing
+ok    R1.A263-DOCSTRING.C no live file restates this retracted claim without citing A263-DOCSTRING within 10 lines
+ok    R1.A264-T5B.0 declares patterns, allow-list and the true statement
+ok    R1.A264-T5B.L1 every pattern fits its verbatim wording or a record file other than the ledger, so none is a dead regex quietly passing
+ok    R1.A264-T5B.C no live file restates this retracted claim without citing A264-T5B within 10 lines
+ok    R1.SW-CONTRIB-2026-10-06.0 declares patterns, allow-list and the true statement
+ok    R1.SW-CONTRIB-2026-10-06.L1 every pattern fits its verbatim wording or a record file other than the ledger, so none is a dead regex quietly passing
+ok    R1.SW-CONTRIB-2026-10-06.C no live file restates this retracted claim without citing SW-CONTRIB-2026-10-06 within 10 lines
+ok    R1.A269-SLOT-SPLIT-2026-10-06.0 declares patterns, allow-list and the true statement
+ok    R1.A269-SLOT-SPLIT-2026-10-06.L1 every pattern fits its verbatim wording or a record file other than the ledger, so none is a dead regex quietly passing
+ok    R1.A269-SLOT-SPLIT-2026-10-06.C no live file restates this retracted claim without citing A269-SLOT-SPLIT-2026-10-06 within 10 lines
+ok    R1.A273-RULES-SIZE-2026-10-06.0 declares patterns, allow-list and the true statement
+ok    R1.A273-RULES-SIZE-2026-10-06.L1 every pattern fits its verbatim wording or a record file other than the ledger, so none is a dead regex quietly passing
+ok    R1.A273-RULES-SIZE-2026-10-06.C no live file restates this retracted claim without citing A273-RULES-SIZE-2026-10-06 within 10 lines
+ok    R1.A274-DEGRADED-ANY-WARNING-2026-10-06.0 declares patterns, allow-list and the true statement
+ok    R1.A274-DEGRADED-ANY-WARNING-2026-10-06.L1 every pattern fits its verbatim wording or a record file other than the ledger, so none is a dead regex quietly passing
+ok    R1.A274-DEGRADED-ANY-WARNING-2026-10-06.C no live file restates this retracted claim without citing A274-DEGRADED-ANY-WARNING-2026-10-06 within 10 lines
+ok    R1.A304-CHAIN-SPLICE-2026-10-07.0 declares patterns, allow-list and the true statement
+ok    R1.A304-CHAIN-SPLICE-2026-10-07.L1 every pattern fits its verbatim wording or a record file other than the ledger, so none is a dead regex quietly passing
+ok    R1.A304-CHAIN-SPLICE-2026-10-07.C no live file restates this retracted claim without citing A304-CHAIN-SPLICE-2026-10-07 within 10 lines
+ok    R1.A305-Q2-ONE-SPLIT-2026-10-07.0 declares patterns, allow-list and the true statement
+ok    R1.A305-Q2-ONE-SPLIT-2026-10-07.L1 every pattern fits its verbatim wording or a record file other than the ledger, so none is a dead regex quietly passing
+ok    R1.A305-Q2-ONE-SPLIT-2026-10-07.C no live file restates this retracted claim without citing A305-Q2-ONE-SPLIT-2026-10-07 within 10 lines
+ok    R1.A309-DISCLOSURE-MEASUREMENTS-2026-10-07.0 declares patterns, allow-list and the true statement
+ok    R1.A309-DISCLOSURE-MEASUREMENTS-2026-10-07.L1 every pattern fits its verbatim wording or a record file other than the ledger, so none is a dead regex quietly passing
+ok    R1.A309-DISCLOSURE-MEASUREMENTS-2026-10-07.C no live file restates this retracted claim without citing A309-DISCLOSURE-MEASUREMENTS-2026-10-07 within 10 lines
+ok    R1.A311-SHIPPED-PROMPT-2026-10-07.0 declares patterns, allow-list and the true statement
+ok    R1.A311-SHIPPED-PROMPT-2026-10-07.L1 every pattern fits its verbatim wording or a record file other than the ledger, so none is a dead regex quietly passing
+ok    R1.A311-SHIPPED-PROMPT-2026-10-07.L2 each named record (docs/CORRECTIONS.md) still holds every pattern
+ok    R1.A311-SHIPPED-PROMPT-2026-10-07.C no live file restates this retracted claim without citing A311-SHIPPED-PROMPT-2026-10-07 within 10 lines
+ok    R1.A315-COUNT.0 declares patterns, allow-list and the true statement
+ok    R1.A315-COUNT.L1 every pattern fits its verbatim wording or a record file other than the ledger, so none is a dead regex quietly passing
+ok    R1.A315-COUNT.C no live file restates this retracted claim without citing A315-COUNT within 10 lines
+ok    R1.A283-STRIKES.0 declares patterns, allow-list and the true statement
+ok    R1.A283-STRIKES.L1 every pattern fits its verbatim wording or a record file other than the ledger, so none is a dead regex quietly passing
+ok    R1.A283-STRIKES.L2 each named record (docs/KNOWN_ISSUES.md) still holds every pattern
+ok    R1.A283-STRIKES.C no live file restates this retracted claim without citing A283-STRIKES within 10 lines
+ok    R1.A300-STARVED.0 declares patterns, allow-list and the true statement
+ok    R1.A300-STARVED.L1 every pattern fits its verbatim wording or a record file other than the ledger, so none is a dead regex quietly passing
+ok    R1.A300-STARVED.L2 each named record (docs/KNOWN_ISSUES.md) still holds every pattern
+ok    R1.A300-STARVED.C no live file restates this retracted claim without citing A300-STARVED within 10 lines
+ok    R1.A326-SCOPE.0 declares patterns, allow-list and the true statement
+ok    R1.A326-SCOPE.L1 every pattern fits its verbatim wording or a record file other than the ledger, so none is a dead regex quietly passing
+ok    R1.A326-SCOPE.L2 each named record (docs/KNOWN_ISSUES.md) still holds every pattern
+ok    R1.A326-SCOPE.C no live file restates this retracted claim without citing A326-SCOPE within 10 lines
+ok    R1.A283-EVERY-SEND.0 declares patterns, allow-list and the true statement
+ok    R1.A283-EVERY-SEND.L1 every pattern fits its verbatim wording or a record file other than the ledger, so none is a dead regex quietly passing
+ok    R1.A283-EVERY-SEND.L2 each named record (docs/KNOWN_ISSUES.md) still holds every pattern
+ok    R1.A283-EVERY-SEND.C no live file restates this retracted claim without citing A283-EVERY-SEND within 10 lines
+ok    R1.A334-ORDER.0 declares patterns, allow-list and the true statement
+ok    R1.A334-ORDER.L1 every pattern fits its verbatim wording or a record file other than the ledger, so none is a dead regex quietly passing
+ok    R1.A334-ORDER.L2 each named record (docs/KNOWN_ISSUES.md) still holds every pattern
+ok    R1.A334-ORDER.C no live file restates this retracted claim without citing A334-ORDER within 10 lines
+ok    R1.A336-TD1-H2.0 declares patterns, allow-list and the true statement
+ok    R1.A336-TD1-H2.L1 every pattern fits its verbatim wording or a record file other than the ledger, so none is a dead regex quietly passing
+ok    R1.A336-TD1-H2.L2 each named record (docs/KNOWN_ISSUES.md) still holds every pattern
+ok    R1.A336-TD1-H2.C no live file restates this retracted claim without citing A336-TD1-H2 within 10 lines
+ok    R1.A343-DEGRADED-KEYLESS.0 declares patterns, allow-list and the true statement
+ok    R1.A343-DEGRADED-KEYLESS.L1 every pattern fits its verbatim wording or a record file other than the ledger, so none is a dead regex quietly passing
+ok    R1.A343-DEGRADED-KEYLESS.C no live file restates this retracted claim without citing A343-DEGRADED-KEYLESS within 10 lines
+ok    R1.A345-NIGHTLY-FAIL-WORD.0 declares patterns, allow-list and the true statement
+ok    R1.A345-NIGHTLY-FAIL-WORD.L1 every pattern fits its verbatim wording or a record file other than the ledger, so none is a dead regex quietly passing
+ok    R1.A345-NIGHTLY-FAIL-WORD.L2 each named record (docs/KNOWN_ISSUES.md) still holds every pattern
+ok    R1.A345-NIGHTLY-FAIL-WORD.C no live file restates this retracted claim without citing A345-NIGHTLY-FAIL-WORD within 10 lines
+ok    R1.A346-PRUNE-DELETES.0 declares patterns, allow-list and the true statement
+ok    R1.A346-PRUNE-DELETES.L1 every pattern fits its verbatim wording or a record file other than the ledger, so none is a dead regex quietly passing
+ok    R1.A346-PRUNE-DELETES.L2 each named record (docs/KNOWN_ISSUES.md) still holds every pattern
+ok    R1.A346-PRUNE-DELETES.C no live file restates this retracted claim without citing A346-PRUNE-DELETES within 10 lines
+ok    R1.A345-DRAFT-COUNT.0 declares patterns, allow-list and the true statement
+ok    R1.A345-DRAFT-COUNT.L1 every pattern fits its verbatim wording or a record file other than the ledger, so none is a dead regex quietly passing
+ok    R1.A345-DRAFT-COUNT.L2 each named record (docs/KNOWN_ISSUES.md) still holds every pattern
+ok    R1.A345-DRAFT-COUNT.C no live file restates this retracted claim without citing A345-DRAFT-COUNT within 10 lines
+ok    R1.A348d-IMMUNITY-COUNT-HEAL-GRADE.0 declares patterns, allow-list and the true statement
+ok    R1.A348d-IMMUNITY-COUNT-HEAL-GRADE.L1 every pattern fits its verbatim wording or a record file other than the ledger, so none is a dead regex quietly passing
+ok    R1.A348d-IMMUNITY-COUNT-HEAL-GRADE.L2 each named record (docs/KNOWN_ISSUES.md) still holds every pattern
+ok    R1.A348d-IMMUNITY-COUNT-HEAL-GRADE.C no live file restates this retracted claim without citing A348d-IMMUNITY-COUNT-HEAL-GRADE within 10 lines
+ok    R1.A348e-WORK-RESUME-ERRORS.0 declares patterns, allow-list and the true statement
+ok    R1.A348e-WORK-RESUME-ERRORS.L1 every pattern fits its verbatim wording or a record file other than the ledger, so none is a dead regex quietly passing
+ok    R1.A348e-WORK-RESUME-ERRORS.L2 each named record (docs/KNOWN_ISSUES.md) still holds every pattern
+ok    R1.A348e-WORK-RESUME-ERRORS.C no live file restates this retracted claim without citing A348e-WORK-RESUME-ERRORS within 10 lines
+ok    R1.A348f-PRACTICE-NO-FILE-AND-CLOCK.0 declares patterns, allow-list and the true statement
+ok    R1.A348f-PRACTICE-NO-FILE-AND-CLOCK.L1 every pattern fits its verbatim wording or a record file other than the ledger, so none is a dead regex quietly passing
+ok    R1.A348f-PRACTICE-NO-FILE-AND-CLOCK.L2 each named record (docs/KNOWN_ISSUES.md) still holds every pattern
+ok    R1.A348f-PRACTICE-NO-FILE-AND-CLOCK.C no live file restates this retracted claim without citing A348f-PRACTICE-NO-FILE-AND-CLOCK within 10 lines
+ok    R1.A348h-MONEY-BOUNDS-AS-LISTS.0 declares patterns, allow-list and the true statement
+ok    R1.A348h-MONEY-BOUNDS-AS-LISTS.L1 every pattern fits its verbatim wording or a record file other than the ledger, so none is a dead regex quietly passing
+ok    R1.A348h-MONEY-BOUNDS-AS-LISTS.L2 each named record (docs/KNOWN_ISSUES.md) still holds every pattern
+ok    R1.A348h-MONEY-BOUNDS-AS-LISTS.C no live file restates this retracted claim without citing A348h-MONEY-BOUNDS-AS-LISTS within 10 lines
+ok    R1.A348a-DAILY-READINGS.0 declares patterns, allow-list and the true statement
+ok    R1.A348a-DAILY-READINGS.L1 every pattern fits its verbatim wording or a record file other than the ledger, so none is a dead regex quietly passing
+ok    R1.A348a-DAILY-READINGS.L2 each named record (docs/KNOWN_ISSUES.md) still holds every pattern
+ok    R1.A348a-DAILY-READINGS.C no live file restates this retracted claim without citing A348a-DAILY-READINGS within 10 lines
+ok    R1.A348b-KEEPER-STOP-UNEXPLAINED.0 declares patterns, allow-list and the true statement
+ok    R1.A348b-KEEPER-STOP-UNEXPLAINED.L1 every pattern fits its verbatim wording or a record file other than the ledger, so none is a dead regex quietly passing
+ok    R1.A348b-KEEPER-STOP-UNEXPLAINED.L2 each named record (docs/KNOWN_ISSUES.md) still holds every pattern
+ok    R1.A348b-KEEPER-STOP-UNEXPLAINED.C no live file restates this retracted claim without citing A348b-KEEPER-STOP-UNEXPLAINED within 10 lines
+ok    R1.A348c-REVIEW-RECORD-SINCE-A296.0 declares patterns, allow-list and the true statement
+ok    R1.A348c-REVIEW-RECORD-SINCE-A296.L1 every pattern fits its verbatim wording or a record file other than the ledger, so none is a dead regex quietly passing
+ok    R1.A348c-REVIEW-RECORD-SINCE-A296.L2 each named record (docs/KNOWN_ISSUES.md, docs/CORRECTIONS.md) still holds every pattern
+ok    R1.A348c-REVIEW-RECORD-SINCE-A296.C no live file restates this retracted claim without citing A348c-REVIEW-RECORD-SINCE-A296 within 10 lines
+ok    R1.A348g-NO-REMEDY-AND-HOLD-DIGEST.0 declares patterns, allow-list and the true statement
+ok    R1.A348g-NO-REMEDY-AND-HOLD-DIGEST.L1 every pattern fits its verbatim wording or a record file other than the ledger, so none is a dead regex quietly passing
+ok    R1.A348g-NO-REMEDY-AND-HOLD-DIGEST.L2 each named record (docs/KNOWN_ISSUES.md) still holds every pattern
+ok    R1.A348g-NO-REMEDY-AND-HOLD-DIGEST.C no live file restates this retracted claim without citing A348g-NO-REMEDY-AND-HOLD-DIGEST within 10 lines
+ok    R1.A348j-PROBE-LAST-RUN-AND-UNFAILABLE.0 declares patterns, allow-list and the true statement
+ok    R1.A348j-PROBE-LAST-RUN-AND-UNFAILABLE.L1 every pattern fits its verbatim wording or a record file other than the ledger, so none is a dead regex quietly passing
+ok    R1.A348j-PROBE-LAST-RUN-AND-UNFAILABLE.L2 each named record (docs/KNOWN_ISSUES.md) still holds every pattern
+ok    R1.A348j-PROBE-LAST-RUN-AND-UNFAILABLE.C no live file restates this retracted claim without citing A348j-PROBE-LAST-RUN-AND-UNFAILABLE within 10 lines
+ok    R1.A348k-TEACHER-QUEUE-PROMISES.0 declares patterns, allow-list and the true statement
+ok    R1.A348k-TEACHER-QUEUE-PROMISES.L1 every pattern fits its verbatim wording or a record file other than the ledger, so none is a dead regex quietly passing
+ok    R1.A348k-TEACHER-QUEUE-PROMISES.L2 each named record (docs/KNOWN_ISSUES.md) still holds every pattern
+ok    R1.A348k-TEACHER-QUEUE-PROMISES.C no live file restates this retracted claim without citing A348k-TEACHER-QUEUE-PROMISES within 10 lines
+ok    R1.A348m-A333-ONE-WRONG-PATH.0 declares patterns, allow-list and the true statement
+ok    R1.A348m-A333-ONE-WRONG-PATH.L1 every pattern fits its verbatim wording or a record file other than the ledger, so none is a dead regex quietly passing
+ok    R1.A348m-A333-ONE-WRONG-PATH.L2 each named record (docs/KNOWN_ISSUES.md, docs/CORRECTIONS.md) still holds every pattern
+ok    R1.A348m-A333-ONE-WRONG-PATH.C no live file restates this retracted claim without citing A348m-A333-ONE-WRONG-PATH within 10 lines
+ok    R1.A349-S3-AS-THE-NODE.0 declares patterns, allow-list and the true statement
+ok    R1.A349-S3-AS-THE-NODE.L1 every pattern fits its verbatim wording or a record file other than the ledger, so none is a dead regex quietly passing
+ok    R1.A349-S3-AS-THE-NODE.L2 each named record (docs/KNOWN_ISSUES.md) still holds every pattern
+ok    R1.A349-S3-AS-THE-NODE.C no live file restates this retracted claim without citing A349-S3-AS-THE-NODE within 10 lines
+ok    R1.A349-B3-NEW-CONVERSATION.0 declares patterns, allow-list and the true statement
+ok    R1.A349-B3-NEW-CONVERSATION.L1 every pattern fits its verbatim wording or a record file other than the ledger, so none is a dead regex quietly passing
+ok    R1.A349-B3-NEW-CONVERSATION.L2 each named record (docs/KNOWN_ISSUES.md) still holds every pattern
+ok    R1.A349-B3-NEW-CONVERSATION.C no live file restates this retracted claim without citing A349-B3-NEW-CONVERSATION within 10 lines
+ok    R1.A349-A3-NOTHING-CHANGED.0 declares patterns, allow-list and the true statement
+ok    R1.A349-A3-NOTHING-CHANGED.L1 every pattern fits its verbatim wording or a record file other than the ledger, so none is a dead regex quietly passing
+ok    R1.A349-A3-NOTHING-CHANGED.L2 each named record (docs/KNOWN_ISSUES.md) still holds every pattern
+ok    R1.A349-A3-NOTHING-CHANGED.C no live file restates this retracted claim without citing A349-A3-NOTHING-CHANGED within 10 lines
+ok    R1.A349-B11-UNTESTED-SAID-NO.0 declares patterns, allow-list and the true statement
+ok    R1.A349-B11-UNTESTED-SAID-NO.L1 every pattern fits its verbatim wording or a record file other than the ledger, so none is a dead regex quietly passing
+ok    R1.A349-B11-UNTESTED-SAID-NO.L2 each named record (docs/KNOWN_ISSUES.md) still holds every pattern
+ok    R1.A349-B11-UNTESTED-SAID-NO.C no live file restates this retracted claim without citing A349-B11-UNTESTED-SAID-NO within 10 lines
+ok    R1.A349-M5-SAME-REQUEST.0 declares patterns, allow-list and the true statement
+ok    R1.A349-M5-SAME-REQUEST.L1 every pattern fits its verbatim wording or a record file other than the ledger, so none is a dead regex quietly passing
+ok    R1.A349-M5-SAME-REQUEST.L2 each named record (docs/KNOWN_ISSUES.md, docs/CORRECTIONS.md) still holds every pattern
+ok    R1.A349-M5-SAME-REQUEST.C no live file restates this retracted claim without citing A349-M5-SAME-REQUEST within 10 lines
+ok    R1.A349-M6-EVERY-FURTHER-PROFIT.0 declares patterns, allow-list and the true statement
+ok    R1.A349-M6-EVERY-FURTHER-PROFIT.L1 every pattern fits its verbatim wording or a record file other than the ledger, so none is a dead regex quietly passing
+ok    R1.A349-M6-EVERY-FURTHER-PROFIT.L2 each named record (docs/KNOWN_ISSUES.md) still holds every pattern
+ok    R1.A349-M6-EVERY-FURTHER-PROFIT.C no live file restates this retracted claim without citing A349-M6-EVERY-FURTHER-PROFIT within 10 lines
+ok    R1.A349-B5-NOTHING-COULD-ANSWER.0 declares patterns, allow-list and the true statement
+ok    R1.A349-B5-NOTHING-COULD-ANSWER.L1 every pattern fits its verbatim wording or a record file other than the ledger, so none is a dead regex quietly passing
+ok    R1.A349-B5-NOTHING-COULD-ANSWER.L2 each named record (docs/KNOWN_ISSUES.md) still holds every pattern
+ok    R1.A349-B5-NOTHING-COULD-ANSWER.C no live file restates this retracted claim without citing A349-B5-NOTHING-COULD-ANSWER within 10 lines
+ok    R1.A349-DRAFT-UNIT.0 declares patterns, allow-list and the true statement
+ok    R1.A349-DRAFT-UNIT.L1 every pattern fits its verbatim wording or a record file other than the ledger, so none is a dead regex quietly passing
+ok    R1.A349-DRAFT-UNIT.L2 each named record (docs/KNOWN_ISSUES.md, docs/CORRECTIONS.md) still holds every pattern
+ok    R1.A349-DRAFT-UNIT.C no live file restates this retracted claim without citing A349-DRAFT-UNIT within 10 lines
+ok    R1.A353-S4-DOLLAR-SCREEN.0 declares patterns, allow-list and the true statement
+ok    R1.A353-S4-DOLLAR-SCREEN.L1 every pattern fits its verbatim wording or a record file other than the ledger, so none is a dead regex quietly passing
+ok    R1.A353-S4-DOLLAR-SCREEN.L2 each named record (docs/KNOWN_ISSUES.md) still holds every pattern
+ok    R1.A353-S4-DOLLAR-SCREEN.C no live file restates this retracted claim without citing A353-S4-DOLLAR-SCREEN within 10 lines
+ok    R1.A353-B2-RULES-TRIED.0 declares patterns, allow-list and the true statement
+ok    R1.A353-B2-RULES-TRIED.L1 every pattern fits its verbatim wording or a record file other than the ledger, so none is a dead regex quietly passing
+ok    R1.A353-B2-RULES-TRIED.L2 each named record (docs/KNOWN_ISSUES.md, docs/CORRECTIONS.md) still holds every pattern
+ok    R1.A353-B2-RULES-TRIED.C no live file restates this retracted claim without citing A353-B2-RULES-TRIED within 10 lines
+ok    R1.A350-A284-NOTHING-REAL.0 declares patterns, allow-list and the true statement
+ok    R1.A350-A284-NOTHING-REAL.L1 every pattern fits its verbatim wording or a record file other than the ledger, so none is a dead regex quietly passing
+ok    R1.A350-A284-NOTHING-REAL.L2 each named record (docs/KNOWN_ISSUES.md, docs/CORRECTIONS.md) still holds every pattern
+ok    R1.A350-A284-NOTHING-REAL.C no live file restates this retracted claim without citing A350-A284-NOTHING-REAL within 10 lines
+ok    R1.FRONT-TWO-CLAIMS.0 declares patterns, allow-list and the true statement
+ok    R1.FRONT-TWO-CLAIMS.L1 every pattern fits its verbatim wording or a record file other than the ledger, so none is a dead regex quietly passing
+ok    R1.FRONT-TWO-CLAIMS.C no live file restates this retracted claim without citing FRONT-TWO-CLAIMS within 10 lines
+ok    R1.FRONT-TEST-FILES.0 declares patterns, allow-list and the true statement
+ok    R1.FRONT-TEST-FILES.L1 every pattern fits its verbatim wording or a record file other than the ledger, so none is a dead regex quietly passing
+ok    R1.FRONT-TEST-FILES.C no live file restates this retracted claim without citing FRONT-TEST-FILES within 10 lines
+ok    R1.FRONT-SHORTLIST.0 declares patterns, allow-list and the true statement
+ok    R1.FRONT-SHORTLIST.L1 every pattern fits its verbatim wording or a record file other than the ledger, so none is a dead regex quietly passing
+ok    R1.FRONT-SHORTLIST.L2 each named record (docs/KNOWN_ISSUES.md, docs/CORRECTIONS.md) still holds every pattern
+ok    R1.FRONT-SHORTLIST.C no live file restates this retracted claim without citing FRONT-SHORTLIST within 10 lines
+ok    R1.A354-CONSISTENTLY.0 declares patterns, allow-list and the true statement
+ok    R1.A354-CONSISTENTLY.L1 every pattern fits its verbatim wording or a record file other than the ledger, so none is a dead regex quietly passing
+ok    R1.A354-CONSISTENTLY.L2 each named record (confidence-trap.md, docs/CORRECTIONS.md) still holds every pattern
+ok    R1.A354-CONSISTENTLY.C no live file restates this retracted claim without citing A354-CONSISTENTLY within 10 lines
+ok    R1.A362-FB-PRIVATE.0 declares patterns, allow-list and the true statement
+ok    R1.A362-FB-PRIVATE.L1 every pattern fits its verbatim wording or a record file other than the ledger, so none is a dead regex quietly passing
+ok    R1.A362-FB-PRIVATE.C no live file restates this retracted claim without citing A362-FB-PRIVATE within 10 lines
+ok    R1.A368-FLINCH-EIGHT-EXACT.0 declares patterns, allow-list and the true statement
+ok    R1.A368-FLINCH-EIGHT-EXACT.L1 every pattern fits its verbatim wording or a record file other than the ledger, so none is a dead regex quietly passing
+ok    R1.A368-FLINCH-EIGHT-EXACT.C no live file restates this retracted claim without citing A368-FLINCH-EIGHT-EXACT within 10 lines
+ok    R1.A369-CACHE-REAL-LOG-SAVING.0 declares patterns, allow-list and the true statement
+ok    R1.A369-CACHE-REAL-LOG-SAVING.L1 every pattern fits its verbatim wording or a record file other than the ledger, so none is a dead regex quietly passing
+ok    R1.A369-CACHE-REAL-LOG-SAVING.L2 each named record (docs/CORRECTIONS.md) still holds every pattern
+ok    R1.A369-CACHE-REAL-LOG-SAVING.C no live file restates this retracted claim without citing A369-CACHE-REAL-LOG-SAVING within 10 lines
+ok    R1.A382-SW1-SHIPPED-OFF.0 declares patterns, allow-list and the true statement
+ok    R1.A382-SW1-SHIPPED-OFF.L1 every pattern fits its verbatim wording or a record file other than the ledger, so none is a dead regex quietly passing
+ok    R1.A382-SW1-SHIPPED-OFF.L2 each named record (docs/KNOWN_ISSUES.md) still holds every pattern
+ok    R1.A382-SW1-SHIPPED-OFF.C no live file restates this retracted claim without citing A382-SW1-SHIPPED-OFF within 10 lines
+ok    R1.CXR2-LEGPATH.0 declares patterns, allow-list and the true statement
+ok    R1.CXR2-LEGPATH.L1 every pattern fits its verbatim wording or a record file other than the ledger, so none is a dead regex quietly passing
+ok    R1.CXR2-LEGPATH.C no live file restates this retracted claim without citing CXR2-LEGPATH within 10 lines
+ok    R1.A375-EQ-THRESHOLD.0 declares patterns, allow-list and the true statement
+ok    R1.A375-EQ-THRESHOLD.L1 every pattern fits its verbatim wording or a record file other than the ledger, so none is a dead regex quietly passing
+ok    R1.A375-EQ-THRESHOLD.L2 each named record (docs/SPIKING_WITNESS.md, docs/KNOWN_ISSUES.md, docs/CORRECTIONS.md) still holds every pattern
+ok    R1.A375-EQ-THRESHOLD.C no live file restates this retracted claim without citing A375-EQ-THRESHOLD within 10 lines
+ok    R1.A392-GRID-VERIFIER-SCOPE.0 declares patterns, allow-list and the true statement
+ok    R1.A392-GRID-VERIFIER-SCOPE.L1 every pattern fits its verbatim wording or a record file other than the ledger, so none is a dead regex quietly passing
+ok    R1.A392-GRID-VERIFIER-SCOPE.C no live file restates this retracted claim without citing A392-GRID-VERIFIER-SCOPE within 10 lines
+ok    R1.A392-GRID-LEDGER-TIP-BOUND.0 declares patterns, allow-list and the true statement
+ok    R1.A392-GRID-LEDGER-TIP-BOUND.L1 every pattern fits its verbatim wording or a record file other than the ledger, so none is a dead regex quietly passing
+ok    R1.A392-GRID-LEDGER-TIP-BOUND.C no live file restates this retracted claim without citing A392-GRID-LEDGER-TIP-BOUND within 10 lines
+ok    R1.A392-GG1-BOTH-WAYS.0 declares patterns, allow-list and the true statement
+ok    R1.A392-GG1-BOTH-WAYS.L1 every pattern fits its verbatim wording or a record file other than the ledger, so none is a dead regex quietly passing
+ok    R1.A392-GG1-BOTH-WAYS.C no live file restates this retracted claim without citing A392-GG1-BOTH-WAYS within 10 lines
+ok    R1.A392-SNN-NOGO-BASIS.0 declares patterns, allow-list and the true statement
+ok    R1.A392-SNN-NOGO-BASIS.L1 every pattern fits its verbatim wording or a record file other than the ledger, so none is a dead regex quietly passing
+ok    R1.A392-SNN-NOGO-BASIS.C no live file restates this retracted claim without citing A392-SNN-NOGO-BASIS within 10 lines
+ok    R1.A392-SNN-PREMISE-HOLDS.0 declares patterns, allow-list and the true statement
+ok    R1.A392-SNN-PREMISE-HOLDS.L1 every pattern fits its verbatim wording or a record file other than the ledger, so none is a dead regex quietly passing
+ok    R1.A392-SNN-PREMISE-HOLDS.L2 each named record (ops/GRID_SNN_PREREG_2026-10-30.md) still holds every pattern
+ok    R1.A392-SNN-PREMISE-HOLDS.C no live file restates this retracted claim without citing A392-SNN-PREMISE-HOLDS within 10 lines
+ok    R1.A392-SNN-MATCHED-BY-CONSTRUCTION.0 declares patterns, allow-list and the true statement
+ok    R1.A392-SNN-MATCHED-BY-CONSTRUCTION.L1 every pattern fits its verbatim wording or a record file other than the ledger, so none is a dead regex quietly passing
+ok    R1.A392-SNN-MATCHED-BY-CONSTRUCTION.L2 each named record (docs/CORRECTIONS.md) still holds every pattern
+ok    R1.A392-SNN-MATCHED-BY-CONSTRUCTION.C no live file restates this retracted claim without citing A392-SNN-MATCHED-BY-CONSTRUCTION within 10 lines
+ok    R1.A392-DRAFT-UNKNOWN-IS-ACTUATION.0 declares patterns, allow-list and the true statement
+ok    R1.A392-DRAFT-UNKNOWN-IS-ACTUATION.L1 every pattern fits its verbatim wording or a record file other than the ledger, so none is a dead regex quietly passing
+ok    R1.A392-DRAFT-UNKNOWN-IS-ACTUATION.C no live file restates this retracted claim without citing A392-DRAFT-UNKNOWN-IS-ACTUATION within 10 lines
+ok    R1.CONSENT-IN-THE-MEMO-2026-09-03.0 declares patterns, allow-list and the true statement
+ok    R1.CONSENT-IN-THE-MEMO-2026-09-03.L1 every pattern fits its verbatim wording or a record file other than the ledger, so none is a dead regex quietly passing
+ok    R1.CONSENT-IN-THE-MEMO-2026-09-03.C no live file restates this retracted claim without citing CONSENT-IN-THE-MEMO-2026-09-03 within 10 lines
+ok    R1.HF183807-GATE-OPENS-ON-DECLARATION.0 declares patterns, allow-list and the true statement
+ok    R1.HF183807-GATE-OPENS-ON-DECLARATION.L1 every pattern fits its verbatim wording or a record file other than the ledger, so none is a dead regex quietly passing
+ok    R1.HF183807-GATE-OPENS-ON-DECLARATION.C no live file restates this retracted claim without citing HF183807-GATE-OPENS-ON-DECLARATION within 10 lines
+ok    R1.CONSENT-NO-RELEASE-PATH-2026-10-31.0 declares patterns, allow-list and the true statement
+ok    R1.CONSENT-NO-RELEASE-PATH-2026-10-31.L1 every pattern fits its verbatim wording or a record file other than the ledger, so none is a dead regex quietly passing
+ok    R1.CONSENT-NO-RELEASE-PATH-2026-10-31.C no live file restates this retracted claim without citing CONSENT-NO-RELEASE-PATH-2026-10-31 within 10 lines
+ok    R1.A394-ROSTER-FINISHED-MISREAD.0 declares patterns, allow-list and the true statement
+ok    R1.A394-ROSTER-FINISHED-MISREAD.L1 every pattern fits its verbatim wording or a record file other than the ledger, so none is a dead regex quietly passing
+ok    R1.A394-ROSTER-FINISHED-MISREAD.C no live file restates this retracted claim without citing A394-ROSTER-FINISHED-MISREAD within 10 lines
+ok    R1.A396-HF-NEVER-HAD-THE-NAME.0 declares patterns, allow-list and the true statement
+ok    R1.A396-HF-NEVER-HAD-THE-NAME.L1 every pattern fits its verbatim wording or a record file other than the ledger, so none is a dead regex quietly passing
+ok    R1.A396-HF-NEVER-HAD-THE-NAME.L2 each named record (docs/KNOWN_ISSUES.md) still holds every pattern
+ok    R1.A396-HF-NEVER-HAD-THE-NAME.C no live file restates this retracted claim without citing A396-HF-NEVER-HAD-THE-NAME within 10 lines
+ok    R1.JE-ABSTAIN-2026-11-04.0 declares patterns, allow-list and the true statement
+ok    R1.JE-ABSTAIN-2026-11-04.L1 every pattern fits its verbatim wording or a record file other than the ledger, so none is a dead regex quietly passing
+ok    R1.JE-ABSTAIN-2026-11-04.L2 each named record (docs/KNOWN_ISSUES.md) still holds every pattern
+ok    R1.JE-ABSTAIN-2026-11-04.C no live file restates this retracted claim without citing JE-ABSTAIN-2026-11-04 within 10 lines
+ok    R1.JE-KAPPA-BOUND-2026-11-04.0 declares patterns, allow-list and the true statement
+ok    R1.JE-KAPPA-BOUND-2026-11-04.L1 every pattern fits its verbatim wording or a record file other than the ledger, so none is a dead regex quietly passing
+ok    R1.JE-KAPPA-BOUND-2026-11-04.L2 each named record (docs/KNOWN_ISSUES.md, docs/CORRECTIONS.md) still holds every pattern
+ok    R1.JE-KAPPA-BOUND-2026-11-04.C no live file restates this retracted claim without citing JE-KAPPA-BOUND-2026-11-04 within 10 lines
+ok    R1.JE-KAPPA-NOISY-RATER-2026-11-07.0 declares patterns, allow-list and the true statement
+ok    R1.JE-KAPPA-NOISY-RATER-2026-11-07.L1 every pattern fits its verbatim wording or a record file other than the ledger, so none is a dead regex quietly passing
+ok    R1.JE-KAPPA-NOISY-RATER-2026-11-07.L2 each named record (docs/KNOWN_ISSUES.md) still holds every pattern
+ok    R1.JE-KAPPA-NOISY-RATER-2026-11-07.C no live file restates this retracted claim without citing JE-KAPPA-NOISY-RATER-2026-11-07 within 10 lines
+ok    R1.R1-LEDGER-SELF-RECORD-2026-11-07.0 declares patterns, allow-list and the true statement
+ok    R1.R1-LEDGER-SELF-RECORD-2026-11-07.L1 every pattern fits its verbatim wording or a record file other than the ledger, so none is a dead regex quietly passing
+ok    R1.R1-LEDGER-SELF-RECORD-2026-11-07.L2 each named record (docs/KNOWN_ISSUES.md) still holds every pattern
+ok    R1.R1-LEDGER-SELF-RECORD-2026-11-07.C no live file restates this retracted claim without citing R1-LEDGER-SELF-RECORD-2026-11-07 within 10 lines
+ok    R1.A416-CACHE-ANY-REAL-CHANGE-2026-11-07.0 declares patterns, allow-list and the true statement
+ok    R1.A416-CACHE-ANY-REAL-CHANGE-2026-11-07.L1 every pattern fits its verbatim wording or a record file other than the ledger, so none is a dead regex quietly passing
+ok    R1.A416-CACHE-ANY-REAL-CHANGE-2026-11-07.L2 each named record (docs/KNOWN_ISSUES.md) still holds every pattern
+ok    R1.A416-CACHE-ANY-REAL-CHANGE-2026-11-07.C no live file restates this retracted claim without citing A416-CACHE-ANY-REAL-CHANGE-2026-11-07 within 10 lines
+ok    R1.A416-PORT-AT-B302214-2026-11-08.0 declares patterns, allow-list and the true statement
+ok    R1.A416-PORT-AT-B302214-2026-11-08.L1 every pattern fits its verbatim wording or a record file other than the ledger, so none is a dead regex quietly passing
+ok    R1.A416-PORT-AT-B302214-2026-11-08.L2 each named record (docs/KNOWN_ISSUES.md) still holds every pattern
+ok    R1.A416-PORT-AT-B302214-2026-11-08.C no live file restates this retracted claim without citing A416-PORT-AT-B302214-2026-11-08 within 10 lines
+ok    R1.HF183807-P24-DIAG-FIELD-ON-CANDIDATE-PATH.0 declares patterns, allow-list and the true statement
+ok    R1.HF183807-P24-DIAG-FIELD-ON-CANDIDATE-PATH.L1 every pattern fits its verbatim wording or a record file other than the ledger, so none is a dead regex quietly passing
+ok    R1.HF183807-P24-DIAG-FIELD-ON-CANDIDATE-PATH.C no live file restates this retracted claim without citing HF183807-P24-DIAG-FIELD-ON-CANDIDATE-PATH within 10 lines
+ok    R1.HF190727-SCORER-SUM-NOT-MEAN.0 declares patterns, allow-list and the true statement
+ok    R1.HF190727-SCORER-SUM-NOT-MEAN.L1 every pattern fits its verbatim wording or a record file other than the ledger, so none is a dead regex quietly passing
+ok    R1.HF190727-SCORER-SUM-NOT-MEAN.C no live file restates this retracted claim without citing HF190727-SCORER-SUM-NOT-MEAN within 10 lines
+ok    R1.HF183807-N01-FIX-COMMIT-699158E.0 declares patterns, allow-list and the true statement
+ok    R1.HF183807-N01-FIX-COMMIT-699158E.L1 every pattern fits its verbatim wording or a record file other than the ledger, so none is a dead regex quietly passing
+ok    R1.HF183807-N01-FIX-COMMIT-699158E.C no live file restates this retracted claim without citing HF183807-N01-FIX-COMMIT-699158E within 10 lines
+ok    R1.PARTNERS-CIPHER-EMPTY-WAS-OVERFLOW-2026-11-06.0 declares patterns, allow-list and the true statement
+ok    R1.PARTNERS-CIPHER-EMPTY-WAS-OVERFLOW-2026-11-06.L1 every pattern fits its verbatim wording or a record file other than the ledger, so none is a dead regex quietly passing
+ok    R1.PARTNERS-CIPHER-EMPTY-WAS-OVERFLOW-2026-11-06.C no live file restates this retracted claim without citing PARTNERS-CIPHER-EMPTY-WAS-OVERFLOW-2026-11-06 within 10 lines
+ok    R1.HF191438-RECENT-REFUSALS-BY-ONE-EXAM-CASE.0 declares patterns, allow-list and the true statement
+ok    R1.HF191438-RECENT-REFUSALS-BY-ONE-EXAM-CASE.L1 every pattern fits its verbatim wording or a record file other than the ledger, so none is a dead regex quietly passing
+ok    R1.HF191438-RECENT-REFUSALS-BY-ONE-EXAM-CASE.C no live file restates this retracted claim without citing HF191438-RECENT-REFUSALS-BY-ONE-EXAM-CASE within 10 lines
+ok    R1.A280-OWN-BY-TEXT-PREFIX.0 declares patterns, allow-list and the true statement
+ok    R1.A280-OWN-BY-TEXT-PREFIX.L1 every pattern fits its verbatim wording or a record file other than the ledger, so none is a dead regex quietly passing
+ok    R1.A280-OWN-BY-TEXT-PREFIX.C no live file restates this retracted claim without citing A280-OWN-BY-TEXT-PREFIX within 10 lines
+ok    R1.A446-RUN-REFUSAL-LOOPBACK.0 declares patterns, allow-list and the true statement
+ok    R1.A446-RUN-REFUSAL-LOOPBACK.L1 every pattern fits its verbatim wording or a record file other than the ledger, so none is a dead regex quietly passing
+ok    R1.A446-RUN-REFUSAL-LOOPBACK.C no live file restates this retracted claim without citing A446-RUN-REFUSAL-LOOPBACK within 10 lines
+ok    R1.A452-LOOKBACK-NEVER-INCOMING.0 declares patterns, allow-list and the true statement
+ok    R1.A452-LOOKBACK-NEVER-INCOMING.L1 every pattern fits its verbatim wording or a record file other than the ledger, so none is a dead regex quietly passing
+ok    R1.A452-LOOKBACK-NEVER-INCOMING.C no live file restates this retracted claim without citing A452-LOOKBACK-NEVER-INCOMING within 10 lines
+ok    R1.A452-NEW-NAME-EVERY-FILE.0 declares patterns, allow-list and the true statement
+ok    R1.A452-NEW-NAME-EVERY-FILE.L1 every pattern fits its verbatim wording or a record file other than the ledger, so none is a dead regex quietly passing
+ok    R1.A452-NEW-NAME-EVERY-FILE.C no live file restates this retracted claim without citing A452-NEW-NAME-EVERY-FILE within 10 lines
+ok    R1.A459-STALE-TAKEOVER.0 declares patterns, allow-list and the true statement
+ok    R1.A459-STALE-TAKEOVER.L1 every pattern fits its verbatim wording or a record file other than the ledger, so none is a dead regex quietly passing
+ok    R1.A459-STALE-TAKEOVER.L2 each named record (docs/KNOWN_ISSUES.md) still holds every pattern
+ok    R1.A459-STALE-TAKEOVER.C no live file restates this retracted claim without citing A459-STALE-TAKEOVER within 10 lines
+ok    R1.A427-FULL-ACT-LIST.0 declares patterns, allow-list and the true statement
+ok    R1.A427-FULL-ACT-LIST.L1 every pattern fits its verbatim wording or a record file other than the ledger, so none is a dead regex quietly passing
+ok    R1.A427-FULL-ACT-LIST.L2 each named record (docs/KNOWN_ISSUES.md) still holds every pattern
+ok    R1.A427-FULL-ACT-LIST.C no live file restates this retracted claim without citing A427-FULL-ACT-LIST within 10 lines
+ok    R1.A263-NOTHING-LEAVES.0 declares patterns, allow-list and the true statement
+ok    R1.A263-NOTHING-LEAVES.L1 every pattern fits its verbatim wording or a record file other than the ledger, so none is a dead regex quietly passing
+ok    R1.A263-NOTHING-LEAVES.L2 each named record (docs/KNOWN_ISSUES.md) still holds every pattern
+ok    R1.A263-NOTHING-LEAVES.C no live file restates this retracted claim without citing A263-NOTHING-LEAVES within 10 lines
+ok    R1.A466-VERIFIER-SALT.0 declares patterns, allow-list and the true statement
+ok    R1.A466-VERIFIER-SALT.L1 every pattern fits its verbatim wording or a record file other than the ledger, so none is a dead regex quietly passing
+ok    R1.A466-VERIFIER-SALT.C no live file restates this retracted claim without citing A466-VERIFIER-SALT within 10 lines
+ok    R1.A470-LIMBS-CAUSE.0 declares patterns, allow-list and the true statement
+ok    R1.A470-LIMBS-CAUSE.L1 every pattern fits its verbatim wording or a record file other than the ledger, so none is a dead regex quietly passing
+ok    R1.A470-LIMBS-CAUSE.L2 each named record (docs/KNOWN_ISSUES.md) still holds every pattern
+ok    R1.A470-LIMBS-CAUSE.C no live file restates this retracted claim without citing A470-LIMBS-CAUSE within 10 lines
+ok    R1.A274-PROCESS-ENFORCED.0 declares patterns, allow-list and the true statement
+ok    R1.A274-PROCESS-ENFORCED.L1 every pattern fits its verbatim wording or a record file other than the ledger, so none is a dead regex quietly passing
+ok    R1.A274-PROCESS-ENFORCED.L2 each named record (docs/KNOWN_ISSUES.md) still holds every pattern
+ok    R1.A274-PROCESS-ENFORCED.C no live file restates this retracted claim without citing A274-PROCESS-ENFORCED within 10 lines
+ok    R1.A507-EVERY-PEER-HEARD.0 declares patterns, allow-list and the true statement
+ok    R1.A507-EVERY-PEER-HEARD.L1 every pattern fits its verbatim wording or a record file other than the ledger, so none is a dead regex quietly passing
+ok    R1.A507-EVERY-PEER-HEARD.L2 each named record (docs/KNOWN_ISSUES.md) still holds every pattern
+ok    R1.A507-EVERY-PEER-HEARD.C no live file restates this retracted claim without citing A507-EVERY-PEER-HEARD within 10 lines
+ok    R1.A507-NOTHING-RESTARTED.0 declares patterns, allow-list and the true statement
+ok    R1.A507-NOTHING-RESTARTED.L1 every pattern fits its verbatim wording or a record file other than the ledger, so none is a dead regex quietly passing
+ok    R1.A507-NOTHING-RESTARTED.L2 each named record (docs/KNOWN_ISSUES.md) still holds every pattern
+ok    R1.A507-NOTHING-RESTARTED.C no live file restates this retracted claim without citing A507-NOTHING-RESTARTED within 10 lines
+ok    R1.X1OF1-WHAT-WE-THINK-IS-NEW-2026-11-29.0 declares patterns, allow-list and the true statement
+ok    R1.X1OF1-WHAT-WE-THINK-IS-NEW-2026-11-29.L1 every pattern fits its verbatim wording or a record file other than the ledger, so none is a dead regex quietly passing
+ok    R1.X1OF1-WHAT-WE-THINK-IS-NEW-2026-11-29.C no live file restates this retracted claim without citing X1OF1-WHAT-WE-THINK-IS-NEW-2026-11-29 within 10 lines
+ok    R1.ZENODO2-DRAFT-README-2026-11-30.0 declares patterns, allow-list and the true statement
+ok    R1.ZENODO2-DRAFT-README-2026-11-30.L1 every pattern fits its verbatim wording or a record file other than the ledger, so none is a dead regex quietly passing
+ok    R1.ZENODO2-DRAFT-README-2026-11-30.C no live file restates this retracted claim without citing ZENODO2-DRAFT-README-2026-11-30 within 10 lines
+ok    R1.Z2-POST2-UNSOURCED-FAULTS-2026-12-01.0 declares patterns, allow-list and the true statement
+ok    R1.Z2-POST2-UNSOURCED-FAULTS-2026-12-01.L1 every pattern fits its verbatim wording or a record file other than the ledger, so none is a dead regex quietly passing
+ok    R1.Z2-POST2-UNSOURCED-FAULTS-2026-12-01.C no live file restates this retracted claim without citing Z2-POST2-UNSOURCED-FAULTS-2026-12-01 within 10 lines
+ok    R1.Z2-ZENODO-README-DRAFTS-2026-12-01.0 declares patterns, allow-list and the true statement
+ok    R1.Z2-ZENODO-README-DRAFTS-2026-12-01.L1 every pattern fits its verbatim wording or a record file other than the ledger, so none is a dead regex quietly passing
+ok    R1.Z2-ZENODO-README-DRAFTS-2026-12-01.C no live file restates this retracted claim without citing Z2-ZENODO-README-DRAFTS-2026-12-01 within 10 lines
+ok    R1.IM5-8-LIVE-WHOLE-TREE-2026-12-04.0 declares patterns, allow-list and the true statement
+ok    R1.IM5-8-LIVE-WHOLE-TREE-2026-12-04.L1 every pattern fits its verbatim wording or a record file other than the ledger, so none is a dead regex quietly passing
+ok    R1.IM5-8-LIVE-WHOLE-TREE-2026-12-04.C no live file restates this retracted claim without citing IM5-8-LIVE-WHOLE-TREE-2026-12-04 within 10 lines
+ok    R1.REVIEW-IM5-8-MOVED-TO-PASS-2026-12-04.0 declares patterns, allow-list and the true statement
+ok    R1.REVIEW-IM5-8-MOVED-TO-PASS-2026-12-04.L1 every pattern fits its verbatim wording or a record file other than the ledger, so none is a dead regex quietly passing
+ok    R1.REVIEW-IM5-8-MOVED-TO-PASS-2026-12-04.C no live file restates this retracted claim without citing REVIEW-IM5-8-MOVED-TO-PASS-2026-12-04 within 10 lines
+ok    R1.LM-REGEN-EXIT3-2026-12-04.0 declares patterns, allow-list and the true statement
+ok    R1.LM-REGEN-EXIT3-2026-12-04.L1 every pattern fits its verbatim wording or a record file other than the ledger, so none is a dead regex quietly passing
+ok    R1.LM-REGEN-EXIT3-2026-12-04.C no live file restates this retracted claim without citing LM-REGEN-EXIT3-2026-12-04 within 10 lines
+ok    R1.DSR-ZERO-FROM-ANNUALIZED-2026-12-04.0 declares patterns, allow-list and the true statement
+ok    R1.DSR-ZERO-FROM-ANNUALIZED-2026-12-04.L1 every pattern fits its verbatim wording or a record file other than the ledger, so none is a dead regex quietly passing
+ok    R1.DSR-ZERO-FROM-ANNUALIZED-2026-12-04.C no live file restates this retracted claim without citing DSR-ZERO-FROM-ANNUALIZED-2026-12-04 within 10 lines
+ok    R1.A524-FLOOR-EPSILON.0 declares patterns, allow-list and the true statement
+ok    R1.A524-FLOOR-EPSILON.L1 every pattern fits its verbatim wording or a record file other than the ledger, so none is a dead regex quietly passing
+ok    R1.A524-FLOOR-EPSILON.C no live file restates this retracted claim without citing A524-FLOOR-EPSILON within 10 lines
+ok    R1.A495-VETO-DIFFERENT-ITEMS-2026-12-07.0 declares patterns, allow-list and the true statement
+ok    R1.A495-VETO-DIFFERENT-ITEMS-2026-12-07.L1 every pattern fits its verbatim wording or a record file other than the ledger, so none is a dead regex quietly passing
+ok    R1.A495-VETO-DIFFERENT-ITEMS-2026-12-07.C no live file restates this retracted claim without citing A495-VETO-DIFFERENT-ITEMS-2026-12-07 within 10 lines
+ok    R1.A495-VETO-POOLED-Q-2026-12-07.0 declares patterns, allow-list and the true statement
+ok    R1.A495-VETO-POOLED-Q-2026-12-07.L1 every pattern fits its verbatim wording or a record file other than the ledger, so none is a dead regex quietly passing
+ok    R1.A495-VETO-POOLED-Q-2026-12-07.C no live file restates this retracted claim without citing A495-VETO-POOLED-Q-2026-12-07 within 10 lines
+ok    R1.A531-TOWER-ANYTHING-ELSE-IS-AN-ANSWER.0 declares patterns, allow-list and the true statement
+ok    R1.A531-TOWER-ANYTHING-ELSE-IS-AN-ANSWER.L1 every pattern fits its verbatim wording or a record file other than the ledger, so none is a dead regex quietly passing
+ok    R1.A531-TOWER-ANYTHING-ELSE-IS-AN-ANSWER.C no live file restates this retracted claim without citing A531-TOWER-ANYTHING-ELSE-IS-AN-ANSWER within 10 lines
+ok    R1.A531-IMPROVE-DIGEST-EMITTED.0 declares patterns, allow-list and the true statement
+ok    R1.A531-IMPROVE-DIGEST-EMITTED.L1 every pattern fits its verbatim wording or a record file other than the ledger, so none is a dead regex quietly passing
+ok    R1.A531-IMPROVE-DIGEST-EMITTED.C no live file restates this retracted claim without citing A531-IMPROVE-DIGEST-EMITTED within 10 lines
+ok    R1.A532-CHECK-COVERAGE-2026-12-09.0 declares patterns, allow-list and the true statement
+ok    R1.A532-CHECK-COVERAGE-2026-12-09.L1 every pattern fits its verbatim wording or a record file other than the ledger, so none is a dead regex quietly passing
+ok    R1.A532-CHECK-COVERAGE-2026-12-09.L2 each named record (check.sh, check.ps1) still holds every pattern
+ok    R1.A532-CHECK-COVERAGE-2026-12-09.C no live file restates this retracted claim without citing A532-CHECK-COVERAGE-2026-12-09 within 10 lines
+ok    R1.A532-V1-FIXTURE-2026-12-09.0 declares patterns, allow-list and the true statement
+ok    R1.A532-V1-FIXTURE-2026-12-09.L1 every pattern fits its verbatim wording or a record file other than the ledger, so none is a dead regex quietly passing
+ok    R1.A532-V1-FIXTURE-2026-12-09.L2 each named record (test_v1_verifier_agreement.py) still holds every pattern
+        docs/demo_v1_probe.py:1  [rc0\ ==\ 0\ and\ t0\ is\ not\ None\ and\ t0\[0\]\ ==\ 2\ and\ t0\[1\]\ ==\ 0\ and\ AGREE_LINE\ in\ out0]  rc0 == 0 and t0 is not None and t0[0] == 2 and t0[1] == 0 and AGREE_LINE in out0
+FAIL  R1.A532-V1-FIXTURE-2026-12-09.C no live file restates this retracted claim without citing A532-V1-FIXTURE-2026-12-09 within 10 lines  -- 1 violation(s)
+ok    R1.T1 a claim restated in a live file not on the allow-list is a violation (the guard can fail)
+ok    R1.T2 a retired copy of an allowed record at its original path (.trash/<folder>/docs/KNOWN_ISSUES.md) is not a violation
+ok    R1.T3 ...a retired copy of an allowed .trash path, kept inside another retired folder, resolves too
+ok    R1.T4 a retired file whose original path is NOT allowed still counts -- .trash is read, not skipped
+ok    R1.T5 exactly one folder is stripped: a copy retired without its own folder (.trash/docs/KNOWN_ISSUES.md) still counts
+ok    R1.T6 a citation of the id within the window still clears a live file, as before
+ok    R1.T7 only the top-level .trash/ is read this way: tools/.trash/x/docs/KNOWN_ISSUES.md still counts
+
+      78 of 134 retractions name a record file other than the ledger (L2); 56 keep their wording in the ledger and an as-written branch only
+
+R1: 490/491 passed

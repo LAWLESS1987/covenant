@@ -1,0 +1,8 @@
+Traceback (most recent call last):
+  File "C:\Users\Lawre\.codex\worktrees\demo-false-hold\covenant\tools\false_hold_demo.py", line 157, in <module>
+    main()
+  File "C:\Users\Lawre\.codex\worktrees\demo-false-hold\covenant\tools\false_hold_demo.py", line 153, in main
+    verify(folder, args.key_sha256)
+  File "C:\Users\Lawre\.codex\worktrees\demo-false-hold\covenant\tools\false_hold_demo.py", line 128, in verify
+    Ed25519PublicKey.from_public_bytes(public).verify(
+cryptography.exceptions.InvalidSignature

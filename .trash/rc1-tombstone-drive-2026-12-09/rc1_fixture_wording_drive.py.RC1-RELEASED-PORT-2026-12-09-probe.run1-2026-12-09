@@ -1,0 +1,3 @@
+def preserved_fixture_call():
+    p_closed = closed_port()
+    return p_closed
