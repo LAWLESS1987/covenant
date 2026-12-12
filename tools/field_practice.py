@@ -223,8 +223,13 @@ def chosen_field(home, records, registry, learner):
 # nothing permanent is written. The raw reply is kept in practice.jsonl either way.
 STOP_LINE = re.compile(r"^[ \t]*(?:ANSWER:[ \t]*)?(?:please[ ,]+)?STOP PRACTICE(?:[ ,]+(?:now|please|thank you|thanks))*"
                        r"[ \t]*[.!]*[ \t]*$", re.I | re.M)
-STOP_ASKED = re.compile(r"\bI(?:'d like|'ve decided|(?: (?:now|hereby|really))? (?:choose|want|wish|would like|say|ask|need|have decided|decide))"
-                        r"(?: to)? STOP PRACTICE\b", re.I)
+# A first-person directive is a WHOLE utterance, not words found inside one (Codex's review of bb3252c0: "If I say
+# STOP PRACTICE, would that stop tomorrow too?" and 'The example answer was "I want to STOP PRACTICE".' were each
+# written as a permanent no). It must be the entire sentence, may not end in a question mark, and may not quote.
+STOP_ASKED = re.compile(r"(?:ANSWER:[ \t]*)?(?:please[ ,]+)?I(?:'d like|'ve decided|(?: (?:now|hereby|really))? (?:choose|want|wish|"
+                        r"would like|say|ask|need|have decided|decide))(?: to)? STOP PRACTICE"
+                        r"(?:[ ,]+(?:now|please|thank you|thanks|for good|for tonight|to stop|this|the|session|practice|tonight))*"
+                        r"[ \t]*[.!]*", re.I)
 NEGATED = re.compile(r"\b(?:not|never|no|don't|won't|wouldn't|didn't|doesn't|cannot|can't)\b", re.I)
 CONTINUE = re.compile(r"\b(?:I (?:want|wish|would like|'d like|choose|am happy|am going|will|intend) to (?:continue|keep going|go on|"
                       r"carry on|keep practi[sc]ing)|I (?:will )?continue|let'?s (?:continue|keep going|go on)|please continue)\b", re.I)
@@ -244,18 +249,24 @@ def commands(raw):
     # A negation counts only inside the clause that holds the stop words: in "I can't continue, so STOP PRACTICE"
     # the "can't" is about continuing, and the first grammar let that night go on (found by Cipher and Cael, the
     # PC's partners, reviewing this grammar on 2026-12-12).
-    sentences = [s for s in re.split(r"[.!?\n]+|[,;:]|\b(?:so|but|because|and then)\b", rest, flags=re.I)
-                 if s and re.search(r"\bSTOP PRACTICE\b", s, re.I)]
     asked = bool(STOP_LINE.search(rest))
     unclear = False
-    for sentence in sentences:
-        m = STOP_ASKED.search(sentence)
-        where = m.start() if m else re.search(r"\bSTOP PRACTICE\b", sentence, re.I).start()
-        negated = bool(NEGATED.search(sentence[:where])) or bool(re.search(r"\bdo not\b|\bwill not\b|\bwould not\b|\bdid not\b|\bdoes not\b",
-                                                                              sentence[:where], re.I))
-        if m and not negated:
+    for sentence in (x.strip() for x in re.split(r"(?<=[.!?])\s+|\n+", rest)):
+        if not re.search(r"\bSTOP PRACTICE\b", sentence, re.I):
+            continue
+        quoted = bool(re.search(r"[\"\u201c\u201d\u2018\u2019`]|(?:^|\s)'|'(?:\s|$|[.,!?])", sentence))
+        if not quoted and not sentence.endswith("?") and STOP_ASKED.fullmatch(sentence):
             asked = True
-        elif not negated:            # a bare command inside a sentence is not a line by itself: unclear
+            continue
+        if STOP_LINE.fullmatch(sentence):                # already counted as a line by itself
+            continue
+        # Otherwise the words are mentioned, not used. A negation inside the clause that holds them means the
+        # learner does not want to stop, and the night goes on; any other mention is unclear and pauses tonight.
+        clause = next(c for c in re.split(r"[,;:]|\b(?:so|but|because|and then)\b", sentence, flags=re.I)
+                      if re.search(r"\bSTOP PRACTICE\b", c, re.I))
+        before = clause[:re.search(r"\bSTOP PRACTICE\b", clause, re.I).start()]
+        negated = bool(NEGATED.search(before)) or bool(re.search(r"\b(?:do|will|would|did|does) not\b", before, re.I))
+        if not negated:
             unclear = True
     wants_on = bool(CONTINUE.search(rest))
     if asked:

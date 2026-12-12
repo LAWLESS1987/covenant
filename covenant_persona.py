@@ -515,13 +515,16 @@ def about_him(path=None):
 # records his own answer to that one question, and it is node-local (gitignored): each node asks its own Tetsu.
 RULES_CARD_DOOR = os.environ.get("COVENANT_RULES_CARD_DOOR") or os.path.join(HERE, "ops", "local_rules_card_door.json")
 RULES_CARD_CHANGE = "the rules card's short form in the standing message"
-_QUALIFIED = re.compile(r"\b(?:no|not|never|but|except|unless|only)\b|n't\b", re.I)
+# His answer must be a bare yes to this one change: "Yes", "Yes.", "Yes please". A list of qualifying words to
+# refuse let "Yes, if I ask for it each time." and "Yes to lessons. Keep the standing card out." through (Codex's
+# review of bb3252c0), so the yes is now a small closed grammar and anything longer is off.
+_BARE_YES = re.compile(r"\s*yes(?:[ ,.!]*please)?[ .!]*", re.I)
 
 
 def rules_card_on(path=None):
     """True only when this node holds a record that Tetsu was asked about THIS change and said an unqualified yes:
     {"on": true, "change": RULES_CARD_CHANGE, "decision": "yes", "asked_at": ..., "answer": his words verbatim},
-    where his answer begins with yes and carries no qualification (no, not, but, except, unless, only ...).
+    where his verbatim answer is a bare yes ("Yes", "Yes.", "Yes please") and nothing more.
     Everything else is off: on beside no answer, beside a no, beside an unclear answer, beside a yes to something
     else ("Yes to lessons, no to the standing card"), or with the decision or the change missing. The first form
     took any non-empty answer; the second took any answer that began with yes (Codex's two reviews, 2026-12-12).
@@ -536,8 +539,7 @@ def rules_card_on(path=None):
             and d.get("change") == RULES_CARD_CHANGE
             and isinstance(d.get("decision"), str) and d["decision"].strip().casefold() == "yes"
             and isinstance(d.get("asked_at"), str) and bool(d["asked_at"].strip())
-            and isinstance(d.get("answer"), str) and re.match(r"\s*yes\b", d["answer"], re.I) is not None
-            and _QUALIFIED.search(d["answer"]) is None)
+            and isinstance(d.get("answer"), str) and _BARE_YES.fullmatch(d["answer"]) is not None)
 
 
 def rules_card_text(switch=None):

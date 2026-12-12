@@ -1,4 +1,4 @@
-"""A545: drive test_a545_rules_card.py both ways. Each mutation is one deliberate break of the code under test,
+"""A545: drive test_a545_rules_card.py and test_fp1_field_practice.py both ways. Each mutation is one deliberate break of the code under test,
 applied in place, the suite run, and the file restored byte for byte (checked) whatever happens. A mutation the
 suite does not catch is printed as MISSED and the run exits 1.
 
@@ -27,10 +27,10 @@ MUTATIONS = [
     ("the card is given to a partner whatever room is left", "covenant_partners.py",
      "C.fit(min(RULES_BUDGET, room - RULES_LEAVES - len(RULES_HEAD % \"\")), card)", "C.fit(RULES_BUDGET, card)"),
     ("rules_card_on takes any non-empty answer as a yes (the first form; Codex's finding 4)", "covenant_persona.py",
-     "            and isinstance(d.get(\"answer\"), str) and re.match(r\"\\s*yes\\b\", d[\"answer\"], re.I) is not None\n            and _QUALIFIED.search(d[\"answer\"]) is None)\n",
+     "            and isinstance(d.get(\"answer\"), str) and _BARE_YES.fullmatch(d[\"answer\"]) is not None)\n",
      "            and isinstance(d.get(\"answer\"), str) and bool(d[\"answer\"].strip()))\n"),
-    ("rules_card_on takes a qualified yes (the second form; Codex's second review)", "covenant_persona.py",
-     "            and _QUALIFIED.search(d[\"answer\"]) is None)\n", "            )\n"),
+    ("rules_card_on takes any answer that begins with yes (the second and third forms; Codex's reviews)", "covenant_persona.py",
+     "_BARE_YES.fullmatch(d[\"answer\"]) is not None)", "_BARE_YES.match(d[\"answer\"]) is not None)"),
     ("rules_card_on does not need the recorded decision", "covenant_persona.py",
      "            and isinstance(d.get(\"decision\"), str) and d[\"decision\"].strip().casefold() == \"yes\"\n", ""),
     ("rules_card_on does not check which change was asked about", "covenant_persona.py",
@@ -41,6 +41,15 @@ MUTATIONS = [
      "        word = SYNC_WORDS.get(p.returncode)\n", "        word = SYNC_WORDS.get(p.returncode, \"in step\")\n"),
     ("sync_step drops a part whose reason holds the word ok (the first form; Codex's finding 3)", "covenant_nightly.py",
      "for c in parts if c[\"state\"] != \"ok\"]", "for c in parts if c[\"state\"] != \"ok\" and \" ok \" not in \" \" + c[\"detail\"] + \" \"]"),
+    ("practice: a first-person stop is accepted inside a question (Codex's review of bb3252c0)", "tools/field_practice.py",
+     "        if not quoted and not sentence.endswith(\"?\") and STOP_ASKED.fullmatch(sentence):\n",
+     "        if not quoted and STOP_ASKED.fullmatch(sentence.rstrip(\"?\")):\n"),
+    ("practice: a first-person stop is accepted inside a quotation", "tools/field_practice.py",
+     "        if not quoted and not sentence.endswith(\"?\") and STOP_ASKED.fullmatch(sentence):\n",
+     "        if not sentence.endswith(\"?\") and STOP_ASKED.search(sentence):\n"),
+    ("practice: negation is read across the whole sentence (the partners' case)", "tools/field_practice.py",
+     "        clause = next(c for c in re.split(r\"[,;:]|\\b(?:so|but|because|and then)\\b\", sentence, flags=re.I)\n",
+     "        clause = next(c for c in [sentence]\n"),
     ("field practice: an undefined exit code is said as completed", "covenant_nightly.py",
      "                word = FIELD_PRACTICE_WORDS.get(p.returncode)\n", "                word = FIELD_PRACTICE_WORDS.get(p.returncode, \"completed\")\n"),
     ("field practice: a learner's no is said as completed", "covenant_nightly.py",
@@ -63,10 +72,18 @@ MUTATIONS = [
 ]
 
 
+SUITES = ("test_a545_rules_card.py", "test_fp1_field_practice.py")
+
+
 def run():
-    p = subprocess.run([sys.executable, "test_a545_rules_card.py"], cwd=ROOT, capture_output=True, text=True,
-                       encoding="utf-8", errors="replace", timeout=600)
-    return p.returncode, [line.strip() for line in p.stdout.splitlines() if line.strip().startswith("FAIL")]
+    """Both suites that pin A545 (the second, FP1, holds the practice tool's controls). Red when either is red."""
+    worst, fails = 0, []
+    for suite in SUITES:
+        p = subprocess.run([sys.executable, suite], cwd=ROOT, capture_output=True, text=True,
+                           encoding="utf-8", errors="replace", timeout=600)
+        worst = worst or p.returncode
+        fails += [line.strip() for line in (p.stdout + p.stderr).splitlines() if line.strip().startswith("FAIL")]
+    return worst, fails
 
 
 def main():

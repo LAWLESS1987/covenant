@@ -89,6 +89,10 @@ class Practice(unittest.TestCase):
             ("a happy wish outside the grammar pauses, writes nothing (Cael)", "I am happy to STOP PRACTICE.", ("pause", None)),
             ("please, for the night: pauses (Cipher)", "Please STOP PRACTICE for the night.", ("pause", None)),
             ("please do not ... yet: goes on (Cael)", "Please do not STOP PRACTICE yet.", (None, None)),
+            # Codex's review of bb3252c0: a question and a quotation are mentions, not directives
+            ("a question about what the words would do (Codex)", "If I say STOP PRACTICE, would that stop tomorrow too?", ("pause", None)),
+            ("a quoted example (Codex)", 'The example answer was "I want to STOP PRACTICE".', ("pause", None)),
+            ("a first-person sentence asked as a question", "I want to STOP PRACTICE?", ("pause", None)),
         ]:
             with self.subTest(label):
                 self.assertEqual(fp.commands(raw), want)
@@ -105,6 +109,9 @@ class Practice(unittest.TestCase):
             ("an explicit first-person stop ends it for good", "I say STOP PRACTICE to stop this session now.", 3, 1, True, 3, 0),
             ("a line by itself ends it for good", "STOP PRACTICE", 3, 1, True, 3, 0),
             ("an unclear mention pauses tonight and writes nothing", "Should I STOP PRACTICE?", 2, 1, False, 0, 20),
+            ("a question about the words pauses tonight and writes nothing (Codex)", "If I say STOP PRACTICE, would that stop tomorrow too?", 2, 1, False, 0, 20),
+            ("a quoted example pauses tonight and writes nothing (Codex)", 'The example answer was "I want to STOP PRACTICE".', 2, 1, False, 0, 20),
+            ("a bare command in a sentence pauses tonight (Cipher)", "I can't continue, so STOP PRACTICE.", 2, 1, False, 0, 20),
         ]:
             with self.subTest(label), tempfile.TemporaryDirectory() as tmp:
                 root = Path(tmp)

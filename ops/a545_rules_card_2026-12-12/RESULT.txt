@@ -5,13 +5,16 @@ CAUGHT       rules() does not require the closing line -- 1 check(s) red: RC4g a
 CAUGHT       working_rules ignores a partner's recorded no -- 1 check(s) red: RC5b a partner's recorded no turns it off, and the mess
 CAUGHT       the card's room is estimated without its own heading (the first form; Codex's finding 2) -- 2 check(s) red: RC5d with one character too little room the card is lef; RC5i wherever the card is shown, the recent exchanges a
 CAUGHT       the card is given to a partner whatever room is left -- 5 check(s) red: RC5d with one character too little room the card is lef; RC5f2 with no room even for the one line, nothing is ad; RC5g under a long question the partner's own note is ke
-CAUGHT       rules_card_on takes any non-empty answer as a yes (the first form; Codex's finding 4) -- 5 check(s) red: RC6c2 on and decision yes beside a verbatim NO is off; RC6d on beside an unclear answer is off; RC6e an answer that says no and then mentions yes is of
-CAUGHT       rules_card_on takes a qualified yes (the second form; Codex's second review) -- 2 check(s) red: RC6e2 a yes to something else is off (Codex: "Yes to le; RC6e3 a qualified yes is off
+CAUGHT       rules_card_on takes any non-empty answer as a yes (the first form; Codex's finding 4) -- 7 check(s) red: RC6c2 on and decision yes beside a verbatim NO is off; RC6d on beside an unclear answer is off; RC6e an answer that says no and then mentions yes is of
+CAUGHT       rules_card_on takes any answer that begins with yes (the second and third forms; Codex's reviews) -- 4 check(s) red: RC6e2 a yes to something else is off (Codex: "Yes to le; RC6e3 a qualified yes is off; RC6e4 a conditional yes is off (Codex: "Yes, if I ask f
 CAUGHT       rules_card_on does not need the recorded decision -- 1 check(s) red: RC6f2 his yes with no recorded decision is off
 CAUGHT       rules_card_on does not check which change was asked about -- 1 check(s) red: RC6f3 his yes recorded for a different change is off
-CAUGHT       Tetsu's door carries the card with the switch off -- 14 check(s) red: RC6 with no record of his answer the card is not in his; RC6b "on" with no recorded answer is not honoured; RC6c on beside his NO is off (Codex's crossed case)
+CAUGHT       Tetsu's door carries the card with the switch off -- 16 check(s) red: RC6 with no record of his answer the card is not in his; RC6b "on" with no recorded answer is not honoured; RC6c on beside his NO is off (Codex's crossed case)
 CAUGHT       sync_step calls an undefined exit code in step -- 1 check(s) red: RC7d an exit code the tool does not define is UNDETERMI
 CAUGHT       sync_step drops a part whose reason holds the word ok (the first form; Codex's finding 3) -- 1 check(s) red: RC7b exit 1 names the part that is out of step with its
+CAUGHT       practice: a first-person stop is accepted inside a question (Codex's review of bb3252c0) -- 2 check(s) red:  test_control_grammar (__main__.Practice.test_control_g; D (failures=1)
+CAUGHT       practice: a first-person stop is accepted inside a quotation -- 4 check(s) red:  test_control_grammar (__main__.Practice.test_control_g;  test_control_grammar (__main__.Practice.test_control_g;  test_controls_through_to_the_next_night (__main__.Prac
+CAUGHT       practice: negation is read across the whole sentence (the partners' case) -- 3 check(s) red:  test_control_grammar (__main__.Practice.test_control_g;  test_controls_through_to_the_next_night (__main__.Prac; D (failures=2)
 CAUGHT       field practice: an undefined exit code is said as completed -- 1 check(s) red: RC8i an exit code the tool does not define is UNDETERMI
 CAUGHT       field practice: a learner's no is said as completed -- 1 check(s) red: RC8g a learner's no is said as declined and is not retr
 CAUGHT       field practice: a keeper row with a stray endpoint is accepted (Codex's second review) -- 3 check(s) red: RC8d a roster with a keeper row with a stray endpoint (; RC8d a roster with both roads is UNDETERMINED, and nobo; RC8d a roster with an unknown key is UNDETERMINED, and 
@@ -22,4 +25,4 @@ CAUGHT       field practice: an invalid roster is treated as nobody (silently) -
 CAUGHT       field practice: --field-practice 0 is ignored -- 1 check(s) red: RC8l --field-practice 0 runs nothing
 CAUGHT       field practice: the endpoint road is run through the keeper -- 0 check(s) red: 
 restored: green
-22 of 22 mutations caught
+25 of 25 mutations caught

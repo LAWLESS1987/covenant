@@ -22151,6 +22151,14 @@ A child process can emit bytes outside the parent process’s locale encoding. T
   command inside a sentence pauses instead of passing, and "I'd like" is a listed form. Their other cases
   already decided as the speaker meant or paused safely; all are FP1 cases now. No frontier model was used for
   this review.
+- **Codex's review of bb3252c0 held twice more**, both shown through main() or the switch with fixtures. (1) "If I
+  say STOP PRACTICE, would that stop tomorrow too?" and 'The example answer was "I want to STOP PRACTICE".'
+  were each written as a permanent no. A first-person stop must now be the whole sentence, not end in a question
+  mark and not quote; anything else is a mention, and pauses tonight with nothing written. (2) Tetsu's switch
+  accepted "Yes, if I ask for it each time." and "Yes to lessons. Keep the standing card out." A list of
+  qualifying words cannot close that, so his answer must now be a bare yes ("Yes", "Yes.", "Yes please").
+  FP1 14/14 (Codex's cases red against ca4d860f, green after); A545 77/77; the mutation pass now runs both
+  suites: 25 of 25 caught.
 
 ### A543. Lessons from the record in nightly practice (2026-12-12)
 

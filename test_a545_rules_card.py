@@ -157,7 +157,7 @@ try:
     check("RC6 with no record of his answer the card is not in his system message", sh not in off)
     check("RC6b \"on\" with no recorded answer is not honoured", door({"on": True}) == (False, False))
     at = "2026-12-12T15:00:00Z"
-    rec = {"on": True, "change": S.RULES_CARD_CHANGE, "decision": "yes", "asked_at": at, "answer": "Yes. Keep it short."}
+    rec = {"on": True, "change": S.RULES_CARD_CHANGE, "decision": "yes", "asked_at": at, "answer": "Yes."}
 
     def but(**kw):
         d = dict(rec)
@@ -174,6 +174,11 @@ try:
     check("RC6e2 a yes to something else is off (Codex: \"Yes to lessons, no to the standing card.\")",
           door(but(answer="Yes to lessons, no to the standing card.")) == (False, False))
     check("RC6e3 a qualified yes is off", door(but(answer="Yes, but only for the work doors.")) == (False, False))
+    check("RC6e4 a conditional yes is off (Codex: \"Yes, if I ask for it each time.\")",
+          door(but(answer="Yes, if I ask for it each time.")) == (False, False))
+    check("RC6e5 a yes to lessons that keeps the card out is off (Codex)",
+          door(but(answer="Yes to lessons. Keep the standing card out.")) == (False, False))
+    check("RC6e6 \"Yes please\" is a bare yes", door(but(answer="Yes please")) == (True, True))
     check("RC6f his yes with no asked_at is off", door(but(asked_at=None)) == (False, False))
     check("RC6f2 his yes with no recorded decision is off", door(but(decision=None)) == (False, False))
     check("RC6f3 his yes recorded for a different change is off", door(but(change="practice")) == (False, False))
