@@ -138,6 +138,12 @@ SKIP_NAME = {n.lower() for n in OUTPUTS}
 # deliberate choice from a forgotten one. Empty on 2026-10-04: all eight
 # tracked .jsonl files were measured to be written by the running system.
 INPUT_LEDGERS = {
+    # 2026-12-12: the stable-brief replay's recorded rows (ops/stable_brief_replay_2026-12-12/replay.py refuses to run when
+    # rows.jsonl exists, so neither file is ever rewritten; a change would be a different measurement).
+    "ops/stable_brief_replay_2026-12-12/rows.jsonl":
+        "per-turn rows of the registered stable-brief replay; recorded result, never rewritten",
+    "ops/stable_brief_replay_2026-12-12/summary.jsonl":
+        "per-conversation totals of the same replay; recorded result, never rewritten",
     # A536 (2026-12-11): the 12-01..12-03 experiment records, brought from the live line with this registry entry in the same PR
     # (CODEX_HANDOFF_2026-12-03 item 5; the classification and the lifecycle notes are Codex's 12-11 review, re-run here).
     # Recorded results, never rewritten. Each runner below APPENDS to the output it is explicitly given and resumes the ids
