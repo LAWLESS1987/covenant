@@ -4992,6 +4992,28 @@
    "refuted_by": "The unrun report described no credential as exercised, but informational GitHub API reads use connector authentication and publishing uses Git/GitHub credentials. The audited approval/action paths themselves were not exercised.",
    "truth": "No audited approval/action path was exercised, and no credential was revoked, exported or enrolled. Read-only repository status/publication authentication is not a credential-free session.",
    "note_on_branch": "Exact unrun report retained on approval-audit-as-written-2026-12-09 at a7388780b394ace590b2960df979734962e752d8"
+  },
+  {
+   "id": "KEEPER-Q5-CALLER-2026-12-12",
+   "entry": "A282",
+   "date": "2026-12-12",
+   "claim": "[k for k in r5[1] if k not in A480_KEYS] == [\"at\", \"ok\", \"ms\", \"error\"]",
+   "verbatim": [
+    "[k for k in r5[1] if k not in A480_KEYS] == [\"at\", \"ok\", \"ms\", \"error\"]"
+   ],
+   "patterns": [
+    "\\[k\\ for\\ k\\ in\\ r5\\[1\\]\\ if\\ k\\ not\\ in\\ A480_KEYS\\]\\ ==\\ \\[\"at\",\\ \"ok\",\\ \"ms\",\\ \"error\"\\]"
+   ],
+   "allow": [
+    "docs/KNOWN_ISSUES.md",
+    "docs/RETRACTED.json"
+   ],
+   "records": [
+    "docs/KNOWN_ISSUES.md"
+   ],
+   "refuted_by": "An otherwise unchanged no-timings row gained the requested caller field and Q5 failed.",
+   "truth": "The legacy projection excludes prog, which has its own behavioral assertion.",
+   "note_on_branch": "keeper-q5-before-caller-as-written-2026-12-12"
   }
  ]
 }

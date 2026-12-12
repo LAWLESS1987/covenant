@@ -83,10 +83,12 @@ def main():
         sys.argv[0] = "test_something.py"
         M.ask([{"role": "user", "content": "hello"}])
         n_test = len(rows(live))
-        sys.argv[0] = "run_node.py"
+        sys.argv[0] = os.path.join(tmp, "run_node.py")
         M.ask([{"role": "user", "content": "hello"}])
         check("Q3 a test program never writes the live ledger; a node does", n_test == 0 and len(rows(live)) == 1,
               (n_test, rows(live)))
+        check("Q3b the keeper records the calling basename only",
+              len(rows(live)) == 1 and rows(live)[0].get("prog") == "run_node.py", rows(live))
         # A351: the server's own speeds ride the line. The timings below carry llama-server's field names; the writing
         # speed is the 6.27 a second measured 2026-10-14, the reading numbers A273's cold read (2,902 in 49.6 s).
         M.ASKS = os.path.join(tmp, "asks_a351.jsonl")
@@ -116,10 +118,10 @@ def main():
         # missed this suite). Q5 still asserts what it was written about, over the A351 fields only, unchanged;
         # Q5b pins A480's fields on the same rows, so neither contract can drift silently.
         A480_KEYS = ("cold", "gen_ms", "prompt_ms", "cache_n")
-        extra = [{k: v for k, v in x.items() if k not in ("at", "ok", "ms", "error") + A480_KEYS} for x in r5]
+        extra = [{k: v for k, v in x.items() if k not in ("at", "ok", "ms", "error") + A480_KEYS + ("prog",)} for x in r5]
         check("Q5 an answer without timings is the line it always was; a rate left out beside its count and time is "
               "worked from them, a part left out stays out, and without predicted_n the tokens written are usage's count",
-              len(r5) == 4 and [k for k in r5[1] if k not in A480_KEYS] == ["at", "ok", "ms", "error"]
+              len(r5) == 4 and [k for k in r5[1] if k not in A480_KEYS + ("prog",)] == ["at", "ok", "ms", "error"]
               and extra[2:] == [{"gen_n": 500, "gen_tps": 5.0}, {"gen_n": 120, "gen_tps": 6.0}], r5)
         a480 = [{k: x[k] for k in A480_KEYS if k in x} for x in r5]
         check("Q5b (A480) the no-timings row adds only cold; a row adds gen_ms only from predicted_ms the server gave, "
