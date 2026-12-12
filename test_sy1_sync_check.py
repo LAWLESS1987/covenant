@@ -12,6 +12,11 @@ Stand-ins for the feed, GitHub, the site and the ledger; no network. Each check 
   SY1g  the ledger ends in refusals -> OUT OF STEP with their count; ends in a deploy -> ok; no ledger -> UNDETERMINED
   SY1h  the checkout lacks commits of main -> OUT OF STEP; git cannot say -> UNDETERMINED
   SY1i  OUT OF STEP outranks UNDETERMINED in the verdict
+  SY1j  (Codex's review) heads that differ are OUT OF STEP even when the manifest cannot be read; a site that
+        answers 404 for a repo is OUT OF STEP; a site head that could not be read is UNDETERMINED
+  SY1k  (Codex's review) a last ledger row of {}, an unparseable last line, or a result the tool does not know
+        -> UNDETERMINED; an older success never stands in for the last line
+  SY1l  (Codex's review) a timeout while reading GitHub is an unknown observation, not a crash
 """
 import datetime
 import os
@@ -59,7 +64,8 @@ def main():
     check("SY1d a repo not UNISON -> OUT OF STEP", state(run(f=feed(state="FAST_FORWARD")), "feed") == S.OUT)
     check("SY1d something to push -> OUT OF STEP", state(run(f=feed(push=("website",))), "feed") == S.OUT)
     check("SY1e the site's main differs from GitHub's -> OUT OF STEP", state(run(site=B), "site") == S.OUT)
-    check("SY1e the site serves no main -> OUT OF STEP", state(run(site=None), "site") == S.OUT)
+    check("SY1e a caller that cannot say why the site gave no head -> UNDETERMINED, never out of step",
+          state(run(site=None), "site") == S.UND)
     check("SY1e GitHub could not be read -> UNDETERMINED, not out of step", state(run(gh=None), "site") == S.UND)
     check("SY1f manifest 404 -> OUT OF STEP", state(run(man=404), "site") == S.OUT)
     check("SY1f manifest 403 -> UNDETERMINED, not out of step", state(run(man=403), "site") == S.UND)
@@ -77,6 +83,38 @@ def main():
     check("SY1h git cannot say -> UNDETERMINED", state(run(behind=None), "live") == S.UND)
     r = run(f=feed(checked="2026-12-11T20:00:00"), site=B)
     check("SY1i OUT OF STEP outranks UNDETERMINED (exit 1)", r["verdict"] == S.OUT and r["exit"] == 1, r)
+    # From Codex's review of the first form (2026-12-12): each observation on its own, a measured difference first.
+    r = run(site=("ok", B), man=None)
+    check("SY1j heads differ AND the manifest is unreachable -> OUT OF STEP (the first form said UNDETERMINED)",
+          state(r, "site") == S.OUT, r["checks"][1])
+    check("SY1j the site answers 404 for the repo -> OUT OF STEP", state(run(site=("absent", None)), "site") == S.OUT)
+    check("SY1j the site head could not be read, manifest fine -> UNDETERMINED, not out of step",
+          state(run(site=("unknown", None)), "site") == S.UND)
+    check("SY1k a ledger whose last row is {} -> UNDETERMINED (the first form said ok)",
+          state(run(ledger=[{"result": "deployed"}, {}]), "autodeploy") == S.UND)
+    check("SY1k a last line that does not parse -> UNDETERMINED; the older success does not stand in",
+          state(run(ledger=[{"result": "deployed"}, None]), "autodeploy") == S.UND)
+    check("SY1k a last result the tool does not know (dry_run_ok) -> UNDETERMINED",
+          state(run(ledger=[{"result": "dry_run_ok"}]), "autodeploy") == S.UND)
+    import tempfile
+    with tempfile.TemporaryDirectory() as t:
+        lp = os.path.join(t, "l.jsonl")
+        with open(lp, "w", encoding="utf-8") as fh:
+            fh.write('{"result": "deployed"}\n{"result": "depl\n')
+        rows = S.read_ledger(lp)
+    check("SY1k read_ledger keeps a malformed last line as unreadable, in its place", rows[-1] is None and len(rows) == 2,
+          rows)
+
+    def boom(_n):
+        raise __import__("subprocess").TimeoutExpired("git", 1)
+    old = S.SA.github_main
+    S.SA.github_main = boom
+    try:
+        g = S.github_head("x")
+    finally:
+        S.SA.github_main = old
+    check("SY1l a timeout reading GitHub is an unknown observation, not a crash", g is None)
+
     passed, total = sum(_r), len(_r)
     print(f"\nSY1: {passed}/{total} checks passed")
     return 0 if passed == total else 1

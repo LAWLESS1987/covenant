@@ -45,6 +45,8 @@ import site_autodeploy as SA   # noqa: E402  -- the feed reader and the two ls-r
 LEDGER = os.path.join(HERE, "ops", "site_autodeploy.jsonl")
 FEED_STALE_S = 2 * 3600          # the feed checks every 15 minutes; two hours without a check is not "current"
 REFUSALS = ("refused_", "deploy_failed", "deployed_but_behind")
+IN_STEP_RESULTS = ("deployed", "nothing_due")     # every other result (a dry run, feed_not_ready, an unknown word) is
+                                                  # not evidence that the site is in step
 
 OK, OUT, UND = "ok", "OUT OF STEP", "UNDETERMINED"
 
@@ -64,16 +66,52 @@ def manifest_status(name, timeout=20):
         return None
 
 
+def site_head(name, timeout=20):
+    """("ok", sha) when the site serves refs/heads/main for this repo; ("absent", None) when it answers 404 or serves
+    refs without a main; ("unknown", None) when the request was refused or did not complete. Read over plain HTTP
+    (the dumb-HTTP info/refs file) so the three cases can be told apart: site_autodeploy.site_main returns None for a
+    transport failure and for a repo the site does not serve alike, and the first form of this tool called both OUT OF
+    STEP (Codex's review, 2026-12-12)."""
+    try:
+        req = urllib.request.Request("%s/%s.git/info/refs" % (SA.SITE_ORIGIN, name),
+                                     headers={"User-Agent": "covenant-sync-check"})
+        with urllib.request.urlopen(req, timeout=timeout) as r:
+            text = r.read().decode("utf-8", "replace")
+    except urllib.error.HTTPError as e:
+        return ("absent", None) if e.code == 404 else ("unknown", None)
+    except Exception:                                           # noqa: BLE001
+        return "unknown", None
+    for line in text.splitlines():
+        parts = line.split()
+        if len(parts) == 2 and parts[1] == "refs/heads/main":
+            return "ok", parts[0]
+    return "absent", None
+
+
+def github_head(name):
+    """GitHub's main for this repo, or None when it could not be read (a timeout included: an observation that did not
+    complete is unknown, it does not end the run)."""
+    try:
+        return SA.github_main(name)
+    except Exception:                                           # noqa: BLE001 -- subprocess.TimeoutExpired and the like
+        return None
+
+
 def read_ledger(path=None):
-    """The auto-deploy ledger's rows, oldest first; [] when there is none (a machine that does not run the job)."""
+    """The auto-deploy ledger's rows, oldest first; [] when there is none (a machine that does not run the job). A
+    line that does not parse is kept as None in its place: if the LAST line is unreadable, an older success must not
+    stand in for it (Codex's review)."""
     rows = []
     try:
-        with open(path or LEDGER, encoding="utf-8") as fh:
+        with open(path or LEDGER, encoding="utf-8", errors="replace") as fh:
             for line in fh:
+                if not line.strip():
+                    continue
                 try:
-                    rows.append(json.loads(line))
+                    row = json.loads(line)
+                    rows.append(row if isinstance(row, dict) else None)
                 except ValueError:
-                    pass
+                    rows.append(None)
     except OSError:
         pass
     return rows
@@ -82,11 +120,11 @@ def read_ledger(path=None):
 def live_behind(root=None):
     """(commits of origin/main the checkout lacks, or None when git could not say). Uses the checkout's own copy of
     origin/main, so it is only as fresh as the last fetch; the report says so."""
-    p = subprocess.run(["git", "-C", root or HERE, "rev-list", "--count", "HEAD..origin/main"],
-                       capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=60)
     try:
+        p = subprocess.run(["git", "-C", root or HERE, "rev-list", "--count", "HEAD..origin/main"],
+                           capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=60)
         return int(p.stdout.strip()) if p.returncode == 0 else None
-    except ValueError:
+    except (ValueError, OSError, subprocess.SubprocessError):
         return None
 
 
@@ -112,7 +150,12 @@ def check_feed(feed, now=None):
 
 
 def check_site(feed, gh=None, site=None, manifest=None):
-    gh, site, manifest = gh or SA.github_main, site or SA.site_main, manifest or manifest_status
+    """Each observation is judged on its own, and a measured difference outranks an unknown: the first form put
+    "could not read the manifest" ahead of the head comparison, so a site whose head differed from GitHub's read as
+    UNDETERMINED whenever its manifest was also unreachable (Codex's review).
+    site(name) -> ("ok", sha) | ("absent", None) | ("unknown", None); a bare sha or None is accepted from a caller
+    that cannot tell absent from unknown, and then None counts as unknown, never as out of step."""
+    gh, site, manifest = gh or github_head, site or site_head, manifest or manifest_status
     if not isinstance(feed, dict) or not isinstance(feed.get("repos"), dict):
         return UND, "no feed, so the list of repos with a website copy is not known"
     names = [k for k, v in feed["repos"].items() if "website" in (v.get("heads") or {})]
@@ -121,36 +164,51 @@ def check_site(feed, gh=None, site=None, manifest=None):
     out, unknown = [], []
     for n in names:
         g, s, m = gh(n), site(n), manifest(n)
-        if g is None or m is None:
-            unknown.append(n)
-        elif s != g:
-            out.append("%s site %s, GitHub %s" % (n, (s or "no main served")[:12], g[:12]))
-        elif m == 404:
+        if not isinstance(s, tuple):
+            s = ("ok", s) if s else ("unknown", None)
+        if s[0] == "absent":
+            out.append("%s: the site serves no main for it" % n)
+        elif s[0] == "unknown":
+            unknown.append("%s (site head not read)" % n)
+        elif g is None:
+            unknown.append("%s (GitHub not read)" % n)
+        elif s[1] != g:
+            out.append("%s site %s, GitHub %s" % (n, s[1][:12], g[:12]))
+        if m == 404:
             out.append("%s manifest 404 (the site does not serve it)" % n)
+        elif m is None:
+            unknown.append("%s (manifest not read)" % n)
         elif m != 200:
             unknown.append("%s (manifest answered %s: the request was not served, which is not the same as missing)"
                            % (n, m))
     if out:
-        return OUT, "; ".join(out)
+        return OUT, "; ".join(out) + ("; and not read: " + ", ".join(unknown) if unknown else "")
     if unknown:
-        return UND, "could not read GitHub or the site for: " + ", ".join(unknown)
+        return UND, "could not read: " + ", ".join(unknown)
     return OK, "%d of %d site copies equal GitHub main and serve their manifest" % (len(names), len(names))
 
 
 def check_autodeploy(rows):
+    """ok only for a last pass whose result is one this tool KNOWS means in step. The first form called anything that
+    was not a refusal ok, so a last row of {} read as ok (Codex's review)."""
     if not rows:
         return UND, "no auto-deploy ledger on this machine"
     last = rows[-1]
+    if last is None:
+        return UND, "the ledger's last line does not parse; an older line is not read in its place"
+    result = str(last.get("result", ""))
     run = 0
     for r in reversed(rows):
-        if str(r.get("result", "")).startswith(REFUSALS):
+        if r is not None and str(r.get("result", "")).startswith(REFUSALS):
             run += 1
         else:
             break
     if run:
         return OUT, "the last %d pass(es) did not deploy; latest %s: %s" % (
-            run, last.get("result"), str(last.get("why", ""))[:120])
-    return OK, "last pass %s at %s" % (last.get("result"), last.get("at"))
+            run, result, str(last.get("why", ""))[:120])
+    if result in IN_STEP_RESULTS:
+        return OK, "last pass %s at %s" % (result, last.get("at"))
+    return UND, "the last pass's result is %r, which this tool does not know to mean in step" % (result,)
 
 
 def check_live(behind):

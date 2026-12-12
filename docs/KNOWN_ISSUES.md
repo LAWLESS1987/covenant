@@ -21809,10 +21809,20 @@ act on its last line. Run on the laptop against the live tree tonight: four ok, 
 - **Its own first run was wrong, and that is why the last rule exists.** The site's edge answered 403 to urllib's
   default User-Agent, so the first run reported nine missing manifests while curl got 200 for each. The request now
   names its client, and a refused request reads UNDETERMINED.
-- **Tests** (test_sy1_sync_check.py, 18/18, stand-ins, no network), each check driven both ways. Six deliberate
+- **Tests** (test_sy1_sync_check.py, 18 checks in its first form, 26 after the review below; stand-ins, no network), each check driven both ways. Six deliberate
   breaks of the tool, run one at a time, each turned the test red: no feed read as in step; a stale feed trusted; a
   403 counted as missing; trailing refusals ignored; a checkout behind main read as ok; UNDETERMINED outranking
   out of step.
+
+**Codex reviewed the first form the same hour and found five gaps; all fixed** (the first form is kept as
+ops/sync_check_2026-12-12/sync_check.first-form-before-review.py, and the new tests fail against it). (1) A site head
+that differed from GitHub's read as UNDETERMINED whenever the manifest was also unreachable: each observation is now
+judged on its own and a measured difference outranks an unknown. (2) A last ledger row of {} read as ok: ok now needs
+a result the tool knows to mean in step (deployed, nothing_due); anything else is UNDETERMINED. (3) The helper it
+borrowed could not tell a transport failure from a repo the site does not serve, so the tool reads the site's
+info/refs itself over HTTP: 404 is absent, a refusal or failure is unknown. (4) A timeout reading GitHub or git is an
+unknown observation, not a crash. (5) An unparseable last ledger line is UNDETERMINED; an older success never stands
+in for it. test_sy1_sync_check.py is 26/26.
 
 **What it cannot see.** Whether a copy's content is right beyond the head it advertises (the feed's own snapshot
 note covers Hugging Face); the phone; the towers; whether anything should be merged. The feed's "checked" time has
