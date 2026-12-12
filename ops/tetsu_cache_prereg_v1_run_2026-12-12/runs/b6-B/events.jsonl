@@ -1,0 +1,6 @@
+{"event": "stopwatch_start", "t": 89064.531}
+{"event": "start", "launch": 1, "ms": 3125.0, "pid": 20084, "args": ["-m", "C:\\Users\\Lawre\\covenant\\models\\qwen2.5-3b-instruct-q4_k_m.gguf", "--host", "127.0.0.1", "--port", "8095", "-c", "8192", "-np", "1", "-t", "5", "--cache-ram", "512", "-s", "545", "--no-webui"]}
+{"event": "stop", "why": "step 4 restart", "ms": 391.0, "returncode": 1}
+{"event": "start", "launch": 2, "ms": 3172.0, "pid": 14576, "args": ["-m", "C:\\Users\\Lawre\\covenant\\models\\qwen2.5-3b-instruct-q4_k_m.gguf", "--host", "127.0.0.1", "--port", "8095", "-c", "8192", "-np", "1", "-t", "5", "--cache-ram", "512", "-s", "545", "--no-webui"]}
+{"event": "stopwatch_end", "t": 89299.859}
+{"event": "stop", "why": "episode end", "ms": 391.0, "returncode": 1}

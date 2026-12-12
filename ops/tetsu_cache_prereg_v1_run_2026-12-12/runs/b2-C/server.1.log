@@ -1,0 +1,40 @@
+0.00.000.936 I srv  llama_server: initializing ...
+0.00.023.517 I cmn  common_param: common_params_print_info: verbosity = 3 (adjust with the `-lv N` CLI arg)
+0.00.023.650 I srv          init: The UI is disabled
+0.00.023.654 I srv          init: Use --ui/--no-ui (or deprecated --webui/--no-webui) to enable/disable
+0.00.023.745 W srv  llama_server: security: no API key is set and CORS allows all origins (see https://github.com/ggml-org/llama.cpp/pull/25655)
+0.00.038.864 I srv    load_model: loading model 'C:\Users\Lawre\covenant\models\qwen2.5-3b-instruct-q4_k_m.gguf'
+0.04.996.519 W load: control-looking token: 128247 '</s>' was not control-type; this is probably a bug in the model. its type will be overridden
+0.06.594.798 I cmn          init: llama threadpool init, n_threads = 5
+0.06.858.095 I srv    load_model: initializing, n_slots = 1, n_ctx_slot = 8192, kv_unified = 'false'
+0.06.864.878 I srv  llama_server: model loaded
+0.06.864.881 I srv  llama_server: listening on http://127.0.0.1:8095
+0.07.460.356 I slot get_availabl: id  0 | task -1 | selected slot by id (0)
+0.07.460.415 I slot launch_slot_: id  0 | task 0 | processing task, is_child = 0
+0.40.000.702 I slot print_timing: id  0 | task 0 | prompt processing, n_tokens =   2048, progress = 0.74, t =  32.54 s / 62.94 tokens per second
+0.55.493.620 I slot print_timing: id  0 | task 0 | prompt eval time =   47936.25 ms /  2749 tokens (   17.44 ms per token,    57.35 tokens per second)
+0.55.493.628 I slot print_timing: id  0 | task 0 |        eval time =      97.96 ms /     2 tokens (   97.96 ms per token,    10.21 tokens per second)
+0.55.493.630 I slot print_timing: id  0 | task 0 |       total time =   48034.22 ms /  2751 tokens
+0.55.493.631 I slot print_timing: id  0 | task 0 |    graphs reused =          1
+0.55.493.741 I slot      release: id  0 | task 0 | stop processing: n_tokens = 2750, truncated = 0
+0.56.608.229 I slot get_availabl: id  0 | task -1 | selected slot by id (0)
+0.56.608.503 I slot launch_slot_: id  0 | task 5 | processing task, is_child = 0
+0.57.555.863 I slot print_timing: id  0 | task 5 | prompt eval time =     339.10 ms /    11 tokens (   30.83 ms per token,    32.44 tokens per second)
+0.57.555.872 I slot print_timing: id  0 | task 5 |        eval time =     608.24 ms /     9 tokens (   76.03 ms per token,    13.15 tokens per second)
+0.57.555.874 I slot print_timing: id  0 | task 5 |       total time =     947.34 ms /    20 tokens
+0.57.555.875 I slot print_timing: id  0 | task 5 |    graphs reused =          8
+0.57.555.970 I slot      release: id  0 | task 5 | stop processing: n_tokens = 2759, truncated = 0
+0.58.080.148 I slot get_availabl: id  0 | task -1 | selected slot by id (0)
+0.58.111.674 I slot launch_slot_: id  0 | task 15 | processing task, is_child = 0
+0.58.543.818 I slot print_timing: id  0 | task 15 | prompt eval time =     313.56 ms /    21 tokens (   14.93 ms per token,    66.97 tokens per second)
+0.58.543.828 I slot print_timing: id  0 | task 15 |        eval time =     118.55 ms /     3 tokens (   59.28 ms per token,    16.87 tokens per second)
+0.58.543.830 I slot print_timing: id  0 | task 15 |       total time =     432.11 ms /    24 tokens
+0.58.543.831 I slot print_timing: id  0 | task 15 |    graphs reused =          9
+0.58.543.851 I slot      release: id  0 | task 15 | stop processing: n_tokens = 26, truncated = 0
+0.59.114.497 I slot get_availabl: id  0 | task -1 | selected slot by id (0)
+0.59.114.812 I slot launch_slot_: id  0 | task 20 | processing task, is_child = 0
+1.00.390.596 I slot print_timing: id  0 | task 20 | prompt eval time =     446.40 ms /    11 tokens (   40.58 ms per token,    24.64 tokens per second)
+1.00.390.606 I slot print_timing: id  0 | task 20 |        eval time =     829.36 ms /     9 tokens (  103.67 ms per token,     9.65 tokens per second)
+1.00.390.608 I slot print_timing: id  0 | task 20 |       total time =    1275.76 ms /    20 tokens
+1.00.390.610 I slot print_timing: id  0 | task 20 |    graphs reused =         16
+1.00.390.722 I slot      release: id  0 | task 20 | stop processing: n_tokens = 2759, truncated = 0

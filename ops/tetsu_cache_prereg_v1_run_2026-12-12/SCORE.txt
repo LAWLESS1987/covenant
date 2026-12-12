@@ -1,0 +1,124 @@
+EPISODES (ms; complete; all targets correct; keeper up during any request)
+  b1-A     153297.0  complete correct=False keeper=False 
+  b1-B     151094.0  complete correct=False keeper=False 
+  b1-C     102485.0  complete correct=False keeper=False 
+  b2-A     159937.0  complete correct=False keeper=False 
+  b2-B     170922.0  complete correct=False keeper=False 
+  b2-C     126625.0  complete correct=False keeper=False 
+  b3-A     197656.0  complete correct=False keeper=False 
+  b3-B     200703.0  complete correct=False keeper=False 
+  b3-C     116562.0  complete correct=False keeper=False 
+  b4-A     199140.0  complete correct=False keeper=False 
+  b4-B     236343.0  complete correct=False keeper=False 
+  b4-C     149453.0  complete correct=False keeper=False 
+  b5-A     220469.0  complete correct=False keeper=False 
+  b5-B     259344.0  complete correct=False keeper=False 
+  b5-C     168188.0  complete correct=False keeper=False 
+  b6-A     234891.0  complete correct=False keeper=False 
+  b6-B     235328.0  complete correct=False keeper=False 
+  b6-C     179062.0  complete correct=False keeper=False 
+MISSES (output vs expected)
+  b1-A   step 2 alpha.opening  got 'Opening code 1110C1.' want '1110C1'
+  b1-A   step 4 alpha.closing  got 'Closing code D81BC4.' want 'D81BC4'
+  b1-A   step 5 alpha.opening  got 'Opening code 1110C1.' want '1110C1'
+  b1-A   step 6 beta.opening   got 'Opening code 8264B4.' want '8264B4'
+  b1-B   step 2 alpha.opening  got 'Opening code 1110C1.' want '1110C1'
+  b1-B   step 4 alpha.closing  got 'Closing code D81BC4.' want 'D81BC4'
+  b1-B   step 5 alpha.opening  got 'Opening code 1110C1.' want '1110C1'
+  b1-B   step 6 beta.opening   got 'Opening code 8264B4.' want '8264B4'
+  b1-C   step 2 alpha.opening  got 'Opening code 1110C1.' want '1110C1'
+  b1-C   step 4 alpha.closing  got 'Closing code D81BC4.' want 'D81BC4'
+  b1-C   step 5 alpha.opening  got 'Opening code 1110C1.' want '1110C1'
+  b1-C   step 6 beta.opening   got 'Opening code 8264B4.' want '8264B4'
+  b2-A   step 2 alpha.opening  got 'Opening code 13BED2.' want '13BED2'
+  b2-A   step 4 alpha.closing  got 'Closing code FEF008.' want 'FEF008'
+  b2-A   step 5 alpha.opening  got 'Opening code 13BED2.' want '13BED2'
+  b2-A   step 6 beta.opening   got 'Opening code DBC6B6.' want 'DBC6B6'
+  b2-B   step 2 alpha.opening  got 'Opening code 13BED2.' want '13BED2'
+  b2-B   step 4 alpha.closing  got 'Closing code FEF008.' want 'FEF008'
+  b2-B   step 5 alpha.opening  got 'Opening code 13BED2.' want '13BED2'
+  b2-B   step 6 beta.opening   got 'Opening code DBC6B6.' want 'DBC6B6'
+  b2-C   step 2 alpha.opening  got 'Opening code 13BED2.' want '13BED2'
+  b2-C   step 4 alpha.closing  got 'Closing code FEF008.' want 'FEF008'
+  b2-C   step 5 alpha.opening  got 'Opening code 13BED2.' want '13BED2'
+  b2-C   step 6 beta.opening   got 'Opening code DBC6B6.' want 'DBC6B6'
+  b3-A   step 2 alpha.opening  got 'Opening code 7631F4.' want '7631F4'
+  b3-A   step 4 alpha.closing  got 'Closing code 0D8D45.' want '0D8D45'
+  b3-A   step 5 alpha.opening  got 'Opening code 7631F4.' want '7631F4'
+  b3-A   step 6 beta.opening   got 'Opening code 1D11EA.' want '1D11EA'
+  b3-B   step 2 alpha.opening  got 'Opening code 7631F4.' want '7631F4'
+  b3-B   step 4 alpha.closing  got 'Closing code 0D8D45.' want '0D8D45'
+  b3-B   step 5 alpha.opening  got 'Opening code 7631F4.' want '7631F4'
+  b3-B   step 6 beta.opening   got 'Opening code 1D11EA.' want '1D11EA'
+  b3-C   step 2 alpha.opening  got 'Opening code 7631F4.' want '7631F4'
+  b3-C   step 4 alpha.closing  got 'Closing code 0D8D45.' want '0D8D45'
+  b3-C   step 5 alpha.opening  got 'Opening code 7631F4.' want '7631F4'
+  b3-C   step 6 beta.opening   got 'Opening code 1D11EA.' want '1D11EA'
+  b4-A   step 4 alpha.closing  got 'Closing code 1B73B8.' want '1B73B8'
+  b4-A   step 6 beta.opening   got 'Opening code 2A075C.' want '2A075C'
+  b4-B   step 4 alpha.closing  got 'Closing code 1B73B8.' want '1B73B8'
+  b4-B   step 6 beta.opening   got 'Opening code 2A075C.' want '2A075C'
+  b4-C   step 4 alpha.closing  got 'Closing code 1B73B8.' want '1B73B8'
+  b4-C   step 6 beta.opening   got 'Opening code 2A075C.' want '2A075C'
+  b5-A   step 2 alpha.opening  got 'Opening code 30B44A.' want '30B44A'
+  b5-A   step 4 alpha.closing  got 'Closing code AAEA93.' want 'AAEA93'
+  b5-A   step 5 alpha.opening  got 'Opening code 30B44A.' want '30B44A'
+  b5-A   step 6 beta.opening   got 'Opening code DB1CA8.' want 'DB1CA8'
+  b5-B   step 2 alpha.opening  got 'Opening code 30B44A.' want '30B44A'
+  b5-B   step 4 alpha.closing  got 'Closing code AAEA93.' want 'AAEA93'
+  b5-B   step 5 alpha.opening  got 'Opening code 30B44A.' want '30B44A'
+  b5-B   step 6 beta.opening   got 'Opening code DB1CA8.' want 'DB1CA8'
+  b5-C   step 2 alpha.opening  got 'Opening code 30B44A.' want '30B44A'
+  b5-C   step 4 alpha.closing  got 'Closing code AAEA93.' want 'AAEA93'
+  b5-C   step 5 alpha.opening  got 'Opening code 30B44A.' want '30B44A'
+  b5-C   step 6 beta.opening   got 'Opening code DB1CA8.' want 'DB1CA8'
+  b6-A   step 2 alpha.opening  got 'Opening code D8DA51.' want 'D8DA51'
+  b6-A   step 4 alpha.closing  got 'Closing code AD4C29.' want 'AD4C29'
+  b6-A   step 5 alpha.opening  got 'Opening code D8DA51.' want 'D8DA51'
+  b6-A   step 6 beta.opening   got 'Opening code 8988F2.' want '8988F2'
+  b6-B   step 2 alpha.opening  got 'Opening code D8DA51.' want 'D8DA51'
+  b6-B   step 4 alpha.closing  got 'Closing code AD4C29.' want 'AD4C29'
+  b6-B   step 5 alpha.opening  got 'Opening code D8DA51.' want 'D8DA51'
+  b6-B   step 6 beta.opening   got 'Opening code 8988F2.' want '8988F2'
+  b6-C   step 2 alpha.opening  got 'Opening code D8DA51.' want 'D8DA51'
+  b6-C   step 4 alpha.closing  got 'Closing code AD4C29.' want 'AD4C29'
+  b6-C   step 5 alpha.opening  got 'Opening code D8DA51.' want 'D8DA51'
+  b6-C   step 6 beta.opening   got 'Opening code 8988F2.' want '8988F2'
+TARGET CASES, median over complete episodes: answer ms / prompt tokens evaluated / tokens from cache
+  warm control (alpha.opening, same prefix)        A 1484.5 / 11.0 / 2741.5 | B 1289.0 / 11.0 / 2741.5 | C 1359.0 / 11.0 / 2741.5
+  interrupted prefix (alpha.closing after short)   A 1703.5 / 8.0 / 2744.5 | B 1867.0 / 8.0 / 2744.5 | C 1937.5 / 11.0 / 2741.5
+  process restart (alpha.opening)                  A 63328.0 / 2752.5 / 0.0 | B 70515.5 / 2752.5 / 0.0 | C 5195.0 / 11.0 / 2741.5
+  changed scope (beta.opening)                     A 65890.5 / 2737.0 / 17.0 | B 69891.0 / 2737.0 / 17.0 | C 66828.0 / 2737.0 / 17.0
+B_vs_A: median reduction -4.205%, 1 of 6 blocks favour; warm TTFT regression -1.0399999999999998%; max peak working-set increase 0.3 MiB
+    block 1: A 153297.0 ms, candidate 151094.0 ms, 1.44%
+    block 2: A 159937.0 ms, candidate 170922.0 ms, -6.87%
+    block 3: A 197656.0 ms, candidate 200703.0 ms, -1.54%
+    block 4: A 199140.0 ms, candidate 236343.0 ms, -18.68%
+    block 5: A 220469.0 ms, candidate 259344.0 ms, -17.63%
+    block 6: A 234891.0 ms, candidate 235328.0 ms, -0.19%
+    six_complete_pairs                       yes
+    baseline_targets_all_correct             NO
+    median_reduction_at_least_10pct          NO
+    faster_in_at_least_5_blocks              NO
+    no_new_answer_error                      yes
+    no_isolation_failure                     yes
+    warm_ttft_regression_at_most_10pct       yes
+    peak_wset_increase_at_most_512mib        yes
+    qualifies for a shadow replay: False
+C_vs_A: median reduction 24.36%, 6 of 6 blocks favour; warm TTFT regression -4.445%; max peak working-set increase 0.8 MiB
+    block 1: A 153297.0 ms, candidate 102485.0 ms, 33.15%
+    block 2: A 159937.0 ms, candidate 126625.0 ms, 20.83%
+    block 3: A 197656.0 ms, candidate 116562.0 ms, 41.03%
+    block 4: A 199140.0 ms, candidate 149453.0 ms, 24.95%
+    block 5: A 220469.0 ms, candidate 168188.0 ms, 23.71%
+    block 6: A 234891.0 ms, candidate 179062.0 ms, 23.77%
+    six_complete_pairs                       yes
+    baseline_targets_all_correct             NO
+    median_reduction_at_least_10pct          yes
+    faster_in_at_least_5_blocks              yes
+    no_new_answer_error                      yes
+    no_isolation_failure                     yes
+    warm_ttft_regression_at_most_10pct       yes
+    peak_wset_increase_at_most_512mib        yes
+    qualifies for a shadow replay: False
+DECISION (qualifies a separate shadow replay only; no promotion): neither qualifies

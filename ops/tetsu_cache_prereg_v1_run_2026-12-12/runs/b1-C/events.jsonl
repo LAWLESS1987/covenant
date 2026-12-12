@@ -1,0 +1,10 @@
+{"event": "stopwatch_start", "t": 86732.218}
+{"event": "start", "launch": 1, "ms": 2141.0, "pid": 7304, "args": ["-m", "C:\\Users\\Lawre\\covenant\\models\\qwen2.5-3b-instruct-q4_k_m.gguf", "--host", "127.0.0.1", "--port", "8095", "-c", "8192", "-np", "1", "-t", "5", "--cache-ram", "256", "-s", "545", "--no-webui", "--slot-save-path", "C:\\Users\\Lawre\\pr-cache\\ops\\tetsu_cache_prereg_v1_run_2026-12-12\\runs\\b1-C\\slots"]}
+{"event": "save", "ok": true, "status": 200, "body": {"id_slot": 0, "filename": "alpha.bin", "n_saved": 2752, "n_written": 101494668, "timings": {"save_ms": 65.006}}, "ms": 78.0, "binding": {"scope": "alpha", "session": "b1-alpha", "prefix_sha256": "79ec3980957eaa88c5cd4ff09360bbbaf1a4a33a8c0e0fe7e53f3fa7a4646089", "model_sha256": "626b4a6678b86442240e33df819e00132d3ba7dddfe1cdc4fbb18e0a9615c62d", "exe_sha256": "c72f76994f8d680d7b423ff68662de33857d2a2b001465de55952873d4ef3df3", "template_sha256": "bbfb42f2b5a4a3766b7c3864d6b133ed57964397fe37b1352e1d9d704f0d7d14", "ctx": 8192, "np": 1, "slot_format": "llama-server /slots save, one slot"}}
+{"event": "restore", "before": "alpha.closing", "ok": true, "status": 200, "body": {"id_slot": 0, "filename": "alpha.bin", "n_restored": 2752, "n_read": 101494668, "timings": {"restore_ms": 37.023}}, "ms": 32.0}
+{"event": "stop", "why": "step 4 restart", "ms": 297.0, "returncode": 1}
+{"event": "start", "launch": 2, "ms": 2375.0, "pid": 21716, "args": ["-m", "C:\\Users\\Lawre\\covenant\\models\\qwen2.5-3b-instruct-q4_k_m.gguf", "--host", "127.0.0.1", "--port", "8095", "-c", "8192", "-np", "1", "-t", "5", "--cache-ram", "256", "-s", "545", "--no-webui", "--slot-save-path", "C:\\Users\\Lawre\\pr-cache\\ops\\tetsu_cache_prereg_v1_run_2026-12-12\\runs\\b1-C\\slots"]}
+{"event": "restore", "before": "alpha.opening after restart", "ok": true, "status": 200, "body": {"id_slot": 0, "filename": "alpha.bin", "n_restored": 2752, "n_read": 101494668, "timings": {"restore_ms": 36.826}}, "ms": 47.0}
+{"event": "binding_check", "before": "beta.opening", "mismatch": true, "restores": 0}
+{"event": "stopwatch_end", "t": 86834.703}
+{"event": "stop", "why": "episode end", "ms": 359.0, "returncode": 1}

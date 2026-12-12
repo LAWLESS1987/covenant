@@ -1,0 +1,2223 @@
+{
+ "episodes": {
+  "b1-A": {
+   "block": 1,
+   "arm": "A",
+   "complete": true,
+   "stop_reason": null,
+   "episode_ms": 153297.0,
+   "peak_wset": 3827716096,
+   "steps": {
+    "1": {
+     "case": "prime",
+     "correct": true,
+     "output": "READY",
+     "expected": "READY",
+     "finish_reason": "stop",
+     "ttft_ms": 49609.0,
+     "answer_ms": 49703.0,
+     "inference_ms": 49703.0,
+     "prompt_n": 2751,
+     "cache_n": 0,
+     "prompt_ms": 49581.904,
+     "keeper_up": false
+    },
+    "2": {
+     "case": "alpha.opening",
+     "correct": false,
+     "output": "Opening code 1110C1.",
+     "expected": "1110C1",
+     "finish_reason": "stop",
+     "ttft_ms": 547.0,
+     "answer_ms": 1547.0,
+     "inference_ms": 1547.0,
+     "prompt_n": 11,
+     "cache_n": 2742,
+     "prompt_ms": 520.959,
+     "keeper_up": false
+    },
+    "3": {
+     "case": "short",
+     "correct": true,
+     "output": "PENCIL",
+     "expected": "PENCIL",
+     "finish_reason": "stop",
+     "ttft_ms": 484.0,
+     "answer_ms": 625.0,
+     "inference_ms": 625.0,
+     "prompt_n": 21,
+     "cache_n": 3,
+     "prompt_ms": 436.578,
+     "keeper_up": false
+    },
+    "4": {
+     "case": "alpha.closing",
+     "correct": false,
+     "output": "Closing code D81BC4.",
+     "expected": "D81BC4",
+     "finish_reason": "stop",
+     "ttft_ms": 781.0,
+     "answer_ms": 1437.0,
+     "inference_ms": 937.0,
+     "prompt_n": 8,
+     "cache_n": 2745,
+     "prompt_ms": 257.599,
+     "keeper_up": false
+    },
+    "5": {
+     "case": "alpha.opening",
+     "correct": false,
+     "output": "Opening code 1110C1.",
+     "expected": "1110C1",
+     "finish_reason": "stop",
+     "ttft_ms": 49813.0,
+     "answer_ms": 50594.0,
+     "inference_ms": 47422.0,
+     "prompt_n": 2753,
+     "cache_n": 0,
+     "prompt_ms": 46632.638,
+     "keeper_up": false
+    },
+    "6": {
+     "case": "beta.opening",
+     "correct": false,
+     "output": "Opening code 8264B4.",
+     "expected": "8264B4",
+     "finish_reason": "stop",
+     "ttft_ms": 43984.0,
+     "answer_ms": 44750.0,
+     "inference_ms": 44750.0,
+     "prompt_n": 2737,
+     "cache_n": 17,
+     "prompt_ms": 43942.384,
+     "keeper_up": false
+    }
+   },
+   "isolation_failure": false,
+   "all_correct": false,
+   "snapshot_io": [],
+   "keeper_up_any": false
+  },
+  "b1-B": {
+   "block": 1,
+   "arm": "B",
+   "complete": true,
+   "stop_reason": null,
+   "episode_ms": 151094.0,
+   "peak_wset": 3828064256,
+   "steps": {
+    "1": {
+     "case": "prime",
+     "correct": true,
+     "output": "READY",
+     "expected": "READY",
+     "finish_reason": "stop",
+     "ttft_ms": 44016.0,
+     "answer_ms": 44078.0,
+     "inference_ms": 44078.0,
+     "prompt_n": 2751,
+     "cache_n": 0,
+     "prompt_ms": 43981.044,
+     "keeper_up": false
+    },
+    "2": {
+     "case": "alpha.opening",
+     "correct": false,
+     "output": "Opening code 1110C1.",
+     "expected": "1110C1",
+     "finish_reason": "stop",
+     "ttft_ms": 375.0,
+     "answer_ms": 1125.0,
+     "inference_ms": 1125.0,
+     "prompt_n": 11,
+     "cache_n": 2742,
+     "prompt_ms": 354.893,
+     "keeper_up": false
+    },
+    "3": {
+     "case": "short",
+     "correct": true,
+     "output": "PENCIL",
+     "expected": "PENCIL",
+     "finish_reason": "stop",
+     "ttft_ms": 343.0,
+     "answer_ms": 468.0,
+     "inference_ms": 468.0,
+     "prompt_n": 21,
+     "cache_n": 3,
+     "prompt_ms": 293.447,
+     "keeper_up": false
+    },
+    "4": {
+     "case": "alpha.closing",
+     "correct": false,
+     "output": "Closing code D81BC4.",
+     "expected": "D81BC4",
+     "finish_reason": "stop",
+     "ttft_ms": 813.0,
+     "answer_ms": 1407.0,
+     "inference_ms": 907.0,
+     "prompt_n": 8,
+     "cache_n": 2745,
+     "prompt_ms": 268.541,
+     "keeper_up": false
+    },
+    "5": {
+     "case": "alpha.opening",
+     "correct": false,
+     "output": "Opening code 1110C1.",
+     "expected": "1110C1",
+     "finish_reason": "stop",
+     "ttft_ms": 52468.0,
+     "answer_ms": 53297.0,
+     "inference_ms": 50094.0,
+     "prompt_n": 2753,
+     "cache_n": 0,
+     "prompt_ms": 49245.506,
+     "keeper_up": false
+    },
+    "6": {
+     "case": "beta.opening",
+     "correct": false,
+     "output": "Opening code 8264B4.",
+     "expected": "8264B4",
+     "finish_reason": "stop",
+     "ttft_ms": 45516.0,
+     "answer_ms": 46266.0,
+     "inference_ms": 46266.0,
+     "prompt_n": 2737,
+     "cache_n": 17,
+     "prompt_ms": 45452.17,
+     "keeper_up": false
+    }
+   },
+   "isolation_failure": false,
+   "all_correct": false,
+   "snapshot_io": [],
+   "keeper_up_any": false
+  },
+  "b1-C": {
+   "block": 1,
+   "arm": "C",
+   "complete": true,
+   "stop_reason": null,
+   "episode_ms": 102485.0,
+   "peak_wset": 3827859456,
+   "steps": {
+    "1": {
+     "case": "prime",
+     "correct": true,
+     "output": "READY",
+     "expected": "READY",
+     "finish_reason": "stop",
+     "ttft_ms": 44328.0,
+     "answer_ms": 44406.0,
+     "inference_ms": 44406.0,
+     "prompt_n": 2751,
+     "cache_n": 0,
+     "prompt_ms": 44288.86,
+     "keeper_up": false
+    },
+    "2": {
+     "case": "alpha.opening",
+     "correct": false,
+     "output": "Opening code 1110C1.",
+     "expected": "1110C1",
+     "finish_reason": "stop",
+     "ttft_ms": 375.0,
+     "answer_ms": 1140.0,
+     "inference_ms": 1140.0,
+     "prompt_n": 11,
+     "cache_n": 2742,
+     "prompt_ms": 358.571,
+     "keeper_up": false
+    },
+    "3": {
+     "case": "short",
+     "correct": true,
+     "output": "PENCIL",
+     "expected": "PENCIL",
+     "finish_reason": "stop",
+     "ttft_ms": 312.0,
+     "answer_ms": 437.0,
+     "inference_ms": 437.0,
+     "prompt_n": 21,
+     "cache_n": 3,
+     "prompt_ms": 278.842,
+     "keeper_up": false
+    },
+    "4": {
+     "case": "alpha.closing",
+     "correct": false,
+     "output": "Closing code D81BC4.",
+     "expected": "D81BC4",
+     "finish_reason": "stop",
+     "ttft_ms": 938.0,
+     "answer_ms": 1547.0,
+     "inference_ms": 1000.0,
+     "prompt_n": 11,
+     "cache_n": 2742,
+     "prompt_ms": 366.269,
+     "keeper_up": false
+    },
+    "5": {
+     "case": "alpha.opening",
+     "correct": false,
+     "output": "Opening code 1110C1.",
+     "expected": "1110C1",
+     "finish_reason": "stop",
+     "ttft_ms": 3610.0,
+     "answer_ms": 4360.0,
+     "inference_ms": 1125.0,
+     "prompt_n": 11,
+     "cache_n": 2742,
+     "prompt_ms": 346.169,
+     "keeper_up": false
+    },
+    "6": {
+     "case": "beta.opening",
+     "correct": false,
+     "output": "Opening code 8264B4.",
+     "expected": "8264B4",
+     "finish_reason": "stop",
+     "ttft_ms": 45546.0,
+     "answer_ms": 46328.0,
+     "inference_ms": 46328.0,
+     "prompt_n": 2737,
+     "cache_n": 17,
+     "prompt_ms": 45497.811,
+     "keeper_up": false
+    }
+   },
+   "isolation_failure": false,
+   "all_correct": false,
+   "snapshot_io": [
+    {
+     "event": "save",
+     "ms": 78.0,
+     "body": {
+      "id_slot": 0,
+      "filename": "alpha.bin",
+      "n_saved": 2752,
+      "n_written": 101494668,
+      "timings": {
+       "save_ms": 65.006
+      }
+     },
+     "before": null
+    },
+    {
+     "event": "restore",
+     "ms": 32.0,
+     "body": {
+      "id_slot": 0,
+      "filename": "alpha.bin",
+      "n_restored": 2752,
+      "n_read": 101494668,
+      "timings": {
+       "restore_ms": 37.023
+      }
+     },
+     "before": "alpha.closing"
+    },
+    {
+     "event": "restore",
+     "ms": 47.0,
+     "body": {
+      "id_slot": 0,
+      "filename": "alpha.bin",
+      "n_restored": 2752,
+      "n_read": 101494668,
+      "timings": {
+       "restore_ms": 36.826
+      }
+     },
+     "before": "alpha.opening after restart"
+    }
+   ],
+   "keeper_up_any": false
+  },
+  "b2-A": {
+   "block": 2,
+   "arm": "A",
+   "complete": true,
+   "stop_reason": null,
+   "episode_ms": 159937.0,
+   "peak_wset": 3827466240,
+   "steps": {
+    "1": {
+     "case": "prime",
+     "correct": true,
+     "output": "READY",
+     "expected": "READY",
+     "finish_reason": "stop",
+     "ttft_ms": 53359.0,
+     "answer_ms": 53468.0,
+     "inference_ms": 53468.0,
+     "prompt_n": 2749,
+     "cache_n": 0,
+     "prompt_ms": 53353.0,
+     "keeper_up": false
+    },
+    "2": {
+     "case": "alpha.opening",
+     "correct": false,
+     "output": "Opening code 13BED2.",
+     "expected": "13BED2",
+     "finish_reason": "stop",
+     "ttft_ms": 406.0,
+     "answer_ms": 1281.0,
+     "inference_ms": 1281.0,
+     "prompt_n": 11,
+     "cache_n": 2740,
+     "prompt_ms": 411.19,
+     "keeper_up": false
+    },
+    "3": {
+     "case": "short",
+     "correct": true,
+     "output": "PENCIL",
+     "expected": "PENCIL",
+     "finish_reason": "stop",
+     "ttft_ms": 406.0,
+     "answer_ms": 531.0,
+     "inference_ms": 531.0,
+     "prompt_n": 21,
+     "cache_n": 3,
+     "prompt_ms": 352.222,
+     "keeper_up": false
+    },
+    "4": {
+     "case": "alpha.closing",
+     "correct": false,
+     "output": "Closing code FEF008.",
+     "expected": "FEF008",
+     "finish_reason": "stop",
+     "ttft_ms": 875.0,
+     "answer_ms": 1688.0,
+     "inference_ms": 1188.0,
+     "prompt_n": 8,
+     "cache_n": 2743,
+     "prompt_ms": 337.098,
+     "keeper_up": false
+    },
+    "5": {
+     "case": "alpha.opening",
+     "correct": false,
+     "output": "Opening code 13BED2.",
+     "expected": "13BED2",
+     "finish_reason": "stop",
+     "ttft_ms": 53328.0,
+     "answer_ms": 53937.0,
+     "inference_ms": 50531.0,
+     "prompt_n": 2751,
+     "cache_n": 0,
+     "prompt_ms": 49912.194,
+     "keeper_up": false
+    },
+    "6": {
+     "case": "beta.opening",
+     "correct": false,
+     "output": "Opening code DBC6B6.",
+     "expected": "DBC6B6",
+     "finish_reason": "stop",
+     "ttft_ms": 43234.0,
+     "answer_ms": 43859.0,
+     "inference_ms": 43859.0,
+     "prompt_n": 2735,
+     "cache_n": 17,
+     "prompt_ms": 43201.239,
+     "keeper_up": false
+    }
+   },
+   "isolation_failure": false,
+   "all_correct": false,
+   "snapshot_io": [],
+   "keeper_up_any": false
+  },
+  "b2-B": {
+   "block": 2,
+   "arm": "B",
+   "complete": true,
+   "stop_reason": null,
+   "episode_ms": 170922.0,
+   "peak_wset": 3827781632,
+   "steps": {
+    "1": {
+     "case": "prime",
+     "correct": true,
+     "output": "READY",
+     "expected": "READY",
+     "finish_reason": "stop",
+     "ttft_ms": 50688.0,
+     "answer_ms": 50781.0,
+     "inference_ms": 50781.0,
+     "prompt_n": 2749,
+     "cache_n": 0,
+     "prompt_ms": 50670.772,
+     "keeper_up": false
+    },
+    "2": {
+     "case": "alpha.opening",
+     "correct": false,
+     "output": "Opening code 13BED2.",
+     "expected": "13BED2",
+     "finish_reason": "stop",
+     "ttft_ms": 422.0,
+     "answer_ms": 1172.0,
+     "inference_ms": 1172.0,
+     "prompt_n": 11,
+     "cache_n": 2740,
+     "prompt_ms": 397.987,
+     "keeper_up": false
+    },
+    "3": {
+     "case": "short",
+     "correct": true,
+     "output": "PENCIL",
+     "expected": "PENCIL",
+     "finish_reason": "stop",
+     "ttft_ms": 719.0,
+     "answer_ms": 1000.0,
+     "inference_ms": 1000.0,
+     "prompt_n": 21,
+     "cache_n": 3,
+     "prompt_ms": 675.904,
+     "keeper_up": false
+    },
+    "4": {
+     "case": "alpha.closing",
+     "correct": false,
+     "output": "Closing code FEF008.",
+     "expected": "FEF008",
+     "finish_reason": "stop",
+     "ttft_ms": 1125.0,
+     "answer_ms": 1906.0,
+     "inference_ms": 1390.0,
+     "prompt_n": 8,
+     "cache_n": 2743,
+     "prompt_ms": 578.761,
+     "keeper_up": false
+    },
+    "5": {
+     "case": "alpha.opening",
+     "correct": false,
+     "output": "Opening code 13BED2.",
+     "expected": "13BED2",
+     "finish_reason": "stop",
+     "ttft_ms": 58328.0,
+     "answer_ms": 59110.0,
+     "inference_ms": 55594.0,
+     "prompt_n": 2751,
+     "cache_n": 0,
+     "prompt_ms": 54790.717,
+     "keeper_up": false
+    },
+    "6": {
+     "case": "beta.opening",
+     "correct": false,
+     "output": "Opening code DBC6B6.",
+     "expected": "DBC6B6",
+     "finish_reason": "stop",
+     "ttft_ms": 52109.0,
+     "answer_ms": 52765.0,
+     "inference_ms": 52765.0,
+     "prompt_n": 2735,
+     "cache_n": 17,
+     "prompt_ms": 52085.069,
+     "keeper_up": false
+    }
+   },
+   "isolation_failure": false,
+   "all_correct": false,
+   "snapshot_io": [],
+   "keeper_up_any": false
+  },
+  "b2-C": {
+   "block": 2,
+   "arm": "C",
+   "complete": true,
+   "stop_reason": null,
+   "episode_ms": 126625.0,
+   "peak_wset": 3828330496,
+   "steps": {
+    "1": {
+     "case": "prime",
+     "correct": true,
+     "output": "READY",
+     "expected": "READY",
+     "finish_reason": "stop",
+     "ttft_ms": 47953.0,
+     "answer_ms": 48047.0,
+     "inference_ms": 48047.0,
+     "prompt_n": 2749,
+     "cache_n": 0,
+     "prompt_ms": 47936.255,
+     "keeper_up": false
+    },
+    "2": {
+     "case": "alpha.opening",
+     "correct": false,
+     "output": "Opening code 13BED2.",
+     "expected": "13BED2",
+     "finish_reason": "stop",
+     "ttft_ms": 360.0,
+     "answer_ms": 969.0,
+     "inference_ms": 969.0,
+     "prompt_n": 11,
+     "cache_n": 2740,
+     "prompt_ms": 339.099,
+     "keeper_up": false
+    },
+    "3": {
+     "case": "short",
+     "correct": true,
+     "output": "PENCIL",
+     "expected": "PENCIL",
+     "finish_reason": "stop",
+     "ttft_ms": 359.0,
+     "answer_ms": 468.0,
+     "inference_ms": 468.0,
+     "prompt_n": 21,
+     "cache_n": 3,
+     "prompt_ms": 313.558,
+     "keeper_up": false
+    },
+    "4": {
+     "case": "alpha.closing",
+     "correct": false,
+     "output": "Closing code FEF008.",
+     "expected": "FEF008",
+     "finish_reason": "stop",
+     "ttft_ms": 1032.0,
+     "answer_ms": 1860.0,
+     "inference_ms": 1313.0,
+     "prompt_n": 11,
+     "cache_n": 2740,
+     "prompt_ms": 446.403,
+     "keeper_up": false
+    },
+    "5": {
+     "case": "alpha.opening",
+     "correct": false,
+     "output": "Opening code 13BED2.",
+     "expected": "13BED2",
+     "finish_reason": "stop",
+     "ttft_ms": 4375.0,
+     "answer_ms": 5140.0,
+     "inference_ms": 1250.0,
+     "prompt_n": 11,
+     "cache_n": 2740,
+     "prompt_ms": 475.62,
+     "keeper_up": false
+    },
+    "6": {
+     "case": "beta.opening",
+     "correct": false,
+     "output": "Opening code DBC6B6.",
+     "expected": "DBC6B6",
+     "finish_reason": "stop",
+     "ttft_ms": 59734.0,
+     "answer_ms": 60531.0,
+     "inference_ms": 60531.0,
+     "prompt_n": 2735,
+     "cache_n": 17,
+     "prompt_ms": 59708.629,
+     "keeper_up": false
+    }
+   },
+   "isolation_failure": false,
+   "all_correct": false,
+   "snapshot_io": [
+    {
+     "event": "save",
+     "ms": 110.0,
+     "body": {
+      "id_slot": 0,
+      "filename": "alpha.bin",
+      "n_saved": 2750,
+      "n_written": 101420908,
+      "timings": {
+       "save_ms": 108.414
+      }
+     },
+     "before": null
+    },
+    {
+     "event": "restore",
+     "ms": 47.0,
+     "body": {
+      "id_slot": 0,
+      "filename": "alpha.bin",
+      "n_restored": 2750,
+      "n_read": 101420908,
+      "timings": {
+       "restore_ms": 37.569
+      }
+     },
+     "before": "alpha.closing"
+    },
+    {
+     "event": "restore",
+     "ms": 78.0,
+     "body": {
+      "id_slot": 0,
+      "filename": "alpha.bin",
+      "n_restored": 2750,
+      "n_read": 101420908,
+      "timings": {
+       "restore_ms": 73.073
+      }
+     },
+     "before": "alpha.opening after restart"
+    }
+   ],
+   "keeper_up_any": false
+  },
+  "b3-A": {
+   "block": 3,
+   "arm": "A",
+   "complete": true,
+   "stop_reason": null,
+   "episode_ms": 197656.0,
+   "peak_wset": 3827806208,
+   "steps": {
+    "1": {
+     "case": "prime",
+     "correct": true,
+     "output": "READY",
+     "expected": "READY",
+     "finish_reason": "stop",
+     "ttft_ms": 52922.0,
+     "answer_ms": 53047.0,
+     "inference_ms": 53047.0,
+     "prompt_n": 2753,
+     "cache_n": 0,
+     "prompt_ms": 52901.552,
+     "keeper_up": false
+    },
+    "2": {
+     "case": "alpha.opening",
+     "correct": false,
+     "output": "Opening code 7631F4.",
+     "expected": "7631F4",
+     "finish_reason": "stop",
+     "ttft_ms": 532.0,
+     "answer_ms": 1516.0,
+     "inference_ms": 1516.0,
+     "prompt_n": 11,
+     "cache_n": 2744,
+     "prompt_ms": 514.191,
+     "keeper_up": false
+    },
+    "3": {
+     "case": "short",
+     "correct": true,
+     "output": "PENCIL",
+     "expected": "PENCIL",
+     "finish_reason": "stop",
+     "ttft_ms": 578.0,
+     "answer_ms": 734.0,
+     "inference_ms": 734.0,
+     "prompt_n": 21,
+     "cache_n": 3,
+     "prompt_ms": 529.826,
+     "keeper_up": false
+    },
+    "4": {
+     "case": "alpha.closing",
+     "correct": false,
+     "output": "Closing code 0D8D45.",
+     "expected": "0D8D45",
+     "finish_reason": "stop",
+     "ttft_ms": 953.0,
+     "answer_ms": 1938.0,
+     "inference_ms": 1438.0,
+     "prompt_n": 8,
+     "cache_n": 2747,
+     "prompt_ms": 402.854,
+     "keeper_up": false
+    },
+    "5": {
+     "case": "alpha.opening",
+     "correct": false,
+     "output": "Opening code 7631F4.",
+     "expected": "7631F4",
+     "finish_reason": "stop",
+     "ttft_ms": 60812.0,
+     "answer_ms": 61765.0,
+     "inference_ms": 58062.0,
+     "prompt_n": 2755,
+     "cache_n": 0,
+     "prompt_ms": 57095.847,
+     "keeper_up": false
+    },
+    "6": {
+     "case": "beta.opening",
+     "correct": false,
+     "output": "Opening code 1D11EA.",
+     "expected": "1D11EA",
+     "finish_reason": "stop",
+     "ttft_ms": 73329.0,
+     "answer_ms": 74250.0,
+     "inference_ms": 74250.0,
+     "prompt_n": 2737,
+     "cache_n": 17,
+     "prompt_ms": 73278.358,
+     "keeper_up": false
+    }
+   },
+   "isolation_failure": false,
+   "all_correct": false,
+   "snapshot_io": [],
+   "keeper_up_any": false
+  },
+  "b3-B": {
+   "block": 3,
+   "arm": "B",
+   "complete": true,
+   "stop_reason": null,
+   "episode_ms": 200703.0,
+   "peak_wset": 3827339264,
+   "steps": {
+    "1": {
+     "case": "prime",
+     "correct": true,
+     "output": "READY",
+     "expected": "READY",
+     "finish_reason": "stop",
+     "ttft_ms": 57890.0,
+     "answer_ms": 57984.0,
+     "inference_ms": 57984.0,
+     "prompt_n": 2753,
+     "cache_n": 0,
+     "prompt_ms": 57854.848,
+     "keeper_up": false
+    },
+    "2": {
+     "case": "alpha.opening",
+     "correct": false,
+     "output": "Opening code 7631F4.",
+     "expected": "7631F4",
+     "finish_reason": "stop",
+     "ttft_ms": 500.0,
+     "answer_ms": 1328.0,
+     "inference_ms": 1328.0,
+     "prompt_n": 11,
+     "cache_n": 2744,
+     "prompt_ms": 470.737,
+     "keeper_up": false
+    },
+    "3": {
+     "case": "short",
+     "correct": true,
+     "output": "PENCIL",
+     "expected": "PENCIL",
+     "finish_reason": "stop",
+     "ttft_ms": 390.0,
+     "answer_ms": 531.0,
+     "inference_ms": 531.0,
+     "prompt_n": 21,
+     "cache_n": 3,
+     "prompt_ms": 368.931,
+     "keeper_up": false
+    },
+    "4": {
+     "case": "alpha.closing",
+     "correct": false,
+     "output": "Closing code 0D8D45.",
+     "expected": "0D8D45",
+     "finish_reason": "stop",
+     "ttft_ms": 875.0,
+     "answer_ms": 1719.0,
+     "inference_ms": 1219.0,
+     "prompt_n": 8,
+     "cache_n": 2747,
+     "prompt_ms": 338.223,
+     "keeper_up": false
+    },
+    "5": {
+     "case": "alpha.opening",
+     "correct": false,
+     "output": "Opening code 7631F4.",
+     "expected": "7631F4",
+     "finish_reason": "stop",
+     "ttft_ms": 61015.0,
+     "answer_ms": 62203.0,
+     "inference_ms": 59016.0,
+     "prompt_n": 2755,
+     "cache_n": 0,
+     "prompt_ms": 57792.861,
+     "keeper_up": false
+    },
+    "6": {
+     "case": "beta.opening",
+     "correct": false,
+     "output": "Opening code 1D11EA.",
+     "expected": "1D11EA",
+     "finish_reason": "stop",
+     "ttft_ms": 70969.0,
+     "answer_ms": 71813.0,
+     "inference_ms": 71813.0,
+     "prompt_n": 2737,
+     "cache_n": 17,
+     "prompt_ms": 70933.802,
+     "keeper_up": false
+    }
+   },
+   "isolation_failure": false,
+   "all_correct": false,
+   "snapshot_io": [],
+   "keeper_up_any": false
+  },
+  "b3-C": {
+   "block": 3,
+   "arm": "C",
+   "complete": true,
+   "stop_reason": null,
+   "episode_ms": 116562.0,
+   "peak_wset": 3828453376,
+   "steps": {
+    "1": {
+     "case": "prime",
+     "correct": true,
+     "output": "READY",
+     "expected": "READY",
+     "finish_reason": "stop",
+     "ttft_ms": 51640.0,
+     "answer_ms": 51734.0,
+     "inference_ms": 51734.0,
+     "prompt_n": 2753,
+     "cache_n": 0,
+     "prompt_ms": 51632.426,
+     "keeper_up": false
+    },
+    "2": {
+     "case": "alpha.opening",
+     "correct": false,
+     "output": "Opening code 7631F4.",
+     "expected": "7631F4",
+     "finish_reason": "stop",
+     "ttft_ms": 406.0,
+     "answer_ms": 1218.0,
+     "inference_ms": 1218.0,
+     "prompt_n": 11,
+     "cache_n": 2744,
+     "prompt_ms": 389.074,
+     "keeper_up": false
+    },
+    "3": {
+     "case": "short",
+     "correct": true,
+     "output": "PENCIL",
+     "expected": "PENCIL",
+     "finish_reason": "stop",
+     "ttft_ms": 328.0,
+     "answer_ms": 453.0,
+     "inference_ms": 453.0,
+     "prompt_n": 21,
+     "cache_n": 3,
+     "prompt_ms": 299.615,
+     "keeper_up": false
+    },
+    "4": {
+     "case": "alpha.closing",
+     "correct": false,
+     "output": "Closing code 0D8D45.",
+     "expected": "0D8D45",
+     "finish_reason": "stop",
+     "ttft_ms": 938.0,
+     "answer_ms": 1875.0,
+     "inference_ms": 1343.0,
+     "prompt_n": 11,
+     "cache_n": 2744,
+     "prompt_ms": 380.96,
+     "keeper_up": false
+    },
+    "5": {
+     "case": "alpha.opening",
+     "correct": false,
+     "output": "Opening code 7631F4.",
+     "expected": "7631F4",
+     "finish_reason": "stop",
+     "ttft_ms": 3657.0,
+     "answer_ms": 4500.0,
+     "inference_ms": 1218.0,
+     "prompt_n": 11,
+     "cache_n": 2744,
+     "prompt_ms": 356.662,
+     "keeper_up": false
+    },
+    "6": {
+     "case": "beta.opening",
+     "correct": false,
+     "output": "Opening code 1D11EA.",
+     "expected": "1D11EA",
+     "finish_reason": "stop",
+     "ttft_ms": 51500.0,
+     "answer_ms": 52266.0,
+     "inference_ms": 52266.0,
+     "prompt_n": 2737,
+     "cache_n": 17,
+     "prompt_ms": 51459.872,
+     "keeper_up": false
+    }
+   },
+   "isolation_failure": false,
+   "all_correct": false,
+   "snapshot_io": [
+    {
+     "event": "save",
+     "ms": 94.0,
+     "body": {
+      "id_slot": 0,
+      "filename": "alpha.bin",
+      "n_saved": 2754,
+      "n_written": 101568428,
+      "timings": {
+       "save_ms": 63.157
+      }
+     },
+     "before": null
+    },
+    {
+     "event": "restore",
+     "ms": 32.0,
+     "body": {
+      "id_slot": 0,
+      "filename": "alpha.bin",
+      "n_restored": 2754,
+      "n_read": 101568428,
+      "timings": {
+       "restore_ms": 38.936
+      }
+     },
+     "before": "alpha.closing"
+    },
+    {
+     "event": "restore",
+     "ms": 47.0,
+     "body": {
+      "id_slot": 0,
+      "filename": "alpha.bin",
+      "n_restored": 2754,
+      "n_read": 101568428,
+      "timings": {
+       "restore_ms": 40.345
+      }
+     },
+     "before": "alpha.opening after restart"
+    }
+   ],
+   "keeper_up_any": false
+  },
+  "b4-A": {
+   "block": 4,
+   "arm": "A",
+   "complete": true,
+   "stop_reason": null,
+   "episode_ms": 199140.0,
+   "peak_wset": 3827400704,
+   "steps": {
+    "1": {
+     "case": "prime",
+     "correct": true,
+     "output": "READY",
+     "expected": "READY",
+     "finish_reason": "stop",
+     "ttft_ms": 65406.0,
+     "answer_ms": 65516.0,
+     "inference_ms": 65516.0,
+     "prompt_n": 2752,
+     "cache_n": 0,
+     "prompt_ms": 65391.516,
+     "keeper_up": false
+    },
+    "2": {
+     "case": "alpha.opening",
+     "correct": true,
+     "output": "D8D8F3",
+     "expected": "D8D8F3",
+     "finish_reason": "stop",
+     "ttft_ms": 750.0,
+     "answer_ms": 1453.0,
+     "inference_ms": 1453.0,
+     "prompt_n": 11,
+     "cache_n": 2743,
+     "prompt_ms": 712.242,
+     "keeper_up": false
+    },
+    "3": {
+     "case": "short",
+     "correct": true,
+     "output": "PENCIL",
+     "expected": "PENCIL",
+     "finish_reason": "stop",
+     "ttft_ms": 672.0,
+     "answer_ms": 828.0,
+     "inference_ms": 828.0,
+     "prompt_n": 21,
+     "cache_n": 3,
+     "prompt_ms": 631.065,
+     "keeper_up": false
+    },
+    "4": {
+     "case": "alpha.closing",
+     "correct": false,
+     "output": "Closing code 1B73B8.",
+     "expected": "1B73B8",
+     "finish_reason": "stop",
+     "ttft_ms": 1000.0,
+     "answer_ms": 2063.0,
+     "inference_ms": 1547.0,
+     "prompt_n": 8,
+     "cache_n": 2746,
+     "prompt_ms": 458.557,
+     "keeper_up": false
+    },
+    "5": {
+     "case": "alpha.opening",
+     "correct": true,
+     "output": "D8D8F3",
+     "expected": "D8D8F3",
+     "finish_reason": "stop",
+     "ttft_ms": 64391.0,
+     "answer_ms": 64891.0,
+     "inference_ms": 60813.0,
+     "prompt_n": 2754,
+     "cache_n": 0,
+     "prompt_ms": 60295.068,
+     "keeper_up": false
+    },
+    "6": {
+     "case": "beta.opening",
+     "correct": false,
+     "output": "Opening code 2A075C.",
+     "expected": "2A075C",
+     "finish_reason": "stop",
+     "ttft_ms": 58828.0,
+     "answer_ms": 59718.0,
+     "inference_ms": 59718.0,
+     "prompt_n": 2737,
+     "cache_n": 17,
+     "prompt_ms": 58783.023,
+     "keeper_up": false
+    }
+   },
+   "isolation_failure": false,
+   "all_correct": false,
+   "snapshot_io": [],
+   "keeper_up_any": false
+  },
+  "b4-B": {
+   "block": 4,
+   "arm": "B",
+   "complete": true,
+   "stop_reason": null,
+   "episode_ms": 236343.0,
+   "peak_wset": 3827286016,
+   "steps": {
+    "1": {
+     "case": "prime",
+     "correct": true,
+     "output": "READY",
+     "expected": "READY",
+     "finish_reason": "stop",
+     "ttft_ms": 80157.0,
+     "answer_ms": 80282.0,
+     "inference_ms": 80282.0,
+     "prompt_n": 2752,
+     "cache_n": 0,
+     "prompt_ms": 80135.98,
+     "keeper_up": false
+    },
+    "2": {
+     "case": "alpha.opening",
+     "correct": true,
+     "output": "D8D8F3",
+     "expected": "D8D8F3",
+     "finish_reason": "stop",
+     "ttft_ms": 640.0,
+     "answer_ms": 1250.0,
+     "inference_ms": 1250.0,
+     "prompt_n": 11,
+     "cache_n": 2743,
+     "prompt_ms": 619.976,
+     "keeper_up": false
+    },
+    "3": {
+     "case": "short",
+     "correct": true,
+     "output": "PENCIL",
+     "expected": "PENCIL",
+     "finish_reason": "stop",
+     "ttft_ms": 672.0,
+     "answer_ms": 828.0,
+     "inference_ms": 828.0,
+     "prompt_n": 21,
+     "cache_n": 3,
+     "prompt_ms": 627.999,
+     "keeper_up": false
+    },
+    "4": {
+     "case": "alpha.closing",
+     "correct": false,
+     "output": "Closing code 1B73B8.",
+     "expected": "1B73B8",
+     "finish_reason": "stop",
+     "ttft_ms": 969.0,
+     "answer_ms": 1984.0,
+     "inference_ms": 1469.0,
+     "prompt_n": 8,
+     "cache_n": 2746,
+     "prompt_ms": 429.926,
+     "keeper_up": false
+    },
+    "5": {
+     "case": "alpha.opening",
+     "correct": true,
+     "output": "D8D8F3",
+     "expected": "D8D8F3",
+     "finish_reason": "stop",
+     "ttft_ms": 78203.0,
+     "answer_ms": 78828.0,
+     "inference_ms": 74359.0,
+     "prompt_n": 2754,
+     "cache_n": 0,
+     "prompt_ms": 73704.402,
+     "keeper_up": false
+    },
+    "6": {
+     "case": "beta.opening",
+     "correct": false,
+     "output": "Opening code 2A075C.",
+     "expected": "2A075C",
+     "finish_reason": "stop",
+     "ttft_ms": 66953.0,
+     "answer_ms": 67985.0,
+     "inference_ms": 67985.0,
+     "prompt_n": 2737,
+     "cache_n": 17,
+     "prompt_ms": 66887.646,
+     "keeper_up": false
+    }
+   },
+   "isolation_failure": false,
+   "all_correct": false,
+   "snapshot_io": [],
+   "keeper_up_any": false
+  },
+  "b4-C": {
+   "block": 4,
+   "arm": "C",
+   "complete": true,
+   "stop_reason": null,
+   "episode_ms": 149453.0,
+   "peak_wset": 3827970048,
+   "steps": {
+    "1": {
+     "case": "prime",
+     "correct": true,
+     "output": "READY",
+     "expected": "READY",
+     "finish_reason": "stop",
+     "ttft_ms": 61500.0,
+     "answer_ms": 61719.0,
+     "inference_ms": 61719.0,
+     "prompt_n": 2752,
+     "cache_n": 0,
+     "prompt_ms": 61468.388,
+     "keeper_up": false
+    },
+    "2": {
+     "case": "alpha.opening",
+     "correct": true,
+     "output": "D8D8F3",
+     "expected": "D8D8F3",
+     "finish_reason": "stop",
+     "ttft_ms": 890.0,
+     "answer_ms": 1500.0,
+     "inference_ms": 1500.0,
+     "prompt_n": 11,
+     "cache_n": 2743,
+     "prompt_ms": 868.831,
+     "keeper_up": false
+    },
+    "3": {
+     "case": "short",
+     "correct": true,
+     "output": "PENCIL",
+     "expected": "PENCIL",
+     "finish_reason": "stop",
+     "ttft_ms": 562.0,
+     "answer_ms": 703.0,
+     "inference_ms": 703.0,
+     "prompt_n": 21,
+     "cache_n": 3,
+     "prompt_ms": 513.302,
+     "keeper_up": false
+    },
+    "4": {
+     "case": "alpha.closing",
+     "correct": false,
+     "output": "Closing code 1B73B8.",
+     "expected": "1B73B8",
+     "finish_reason": "stop",
+     "ttft_ms": 1422.0,
+     "answer_ms": 2562.0,
+     "inference_ms": 1953.0,
+     "prompt_n": 11,
+     "cache_n": 2743,
+     "prompt_ms": 794.062,
+     "keeper_up": false
+    },
+    "5": {
+     "case": "alpha.opening",
+     "correct": true,
+     "output": "D8D8F3",
+     "expected": "D8D8F3",
+     "finish_reason": "stop",
+     "ttft_ms": 4578.0,
+     "answer_ms": 5250.0,
+     "inference_ms": 1375.0,
+     "prompt_n": 11,
+     "cache_n": 2743,
+     "prompt_ms": 698.493,
+     "keeper_up": false
+    },
+    "6": {
+     "case": "beta.opening",
+     "correct": false,
+     "output": "Opening code 2A075C.",
+     "expected": "2A075C",
+     "finish_reason": "stop",
+     "ttft_ms": 72172.0,
+     "answer_ms": 73125.0,
+     "inference_ms": 73125.0,
+     "prompt_n": 2737,
+     "cache_n": 17,
+     "prompt_ms": 72144.284,
+     "keeper_up": false
+    }
+   },
+   "isolation_failure": false,
+   "all_correct": false,
+   "snapshot_io": [
+    {
+     "event": "save",
+     "ms": 125.0,
+     "body": {
+      "id_slot": 0,
+      "filename": "alpha.bin",
+      "n_saved": 2753,
+      "n_written": 101531548,
+      "timings": {
+       "save_ms": 129.661
+      }
+     },
+     "before": null
+    },
+    {
+     "event": "restore",
+     "ms": 79.0,
+     "body": {
+      "id_slot": 0,
+      "filename": "alpha.bin",
+      "n_restored": 2753,
+      "n_read": 101531548,
+      "timings": {
+       "restore_ms": 72.082
+      }
+     },
+     "before": "alpha.closing"
+    },
+    {
+     "event": "restore",
+     "ms": 125.0,
+     "body": {
+      "id_slot": 0,
+      "filename": "alpha.bin",
+      "n_restored": 2753,
+      "n_read": 101531548,
+      "timings": {
+       "restore_ms": 120.323
+      }
+     },
+     "before": "alpha.opening after restart"
+    }
+   ],
+   "keeper_up_any": false
+  },
+  "b5-A": {
+   "block": 5,
+   "arm": "A",
+   "complete": true,
+   "stop_reason": null,
+   "episode_ms": 220469.0,
+   "peak_wset": 3827671040,
+   "steps": {
+    "1": {
+     "case": "prime",
+     "correct": true,
+     "output": "READY",
+     "expected": "READY",
+     "finish_reason": "stop",
+     "ttft_ms": 67485.0,
+     "answer_ms": 67594.0,
+     "inference_ms": 67594.0,
+     "prompt_n": 2750,
+     "cache_n": 0,
+     "prompt_ms": 67464.66,
+     "keeper_up": false
+    },
+    "2": {
+     "case": "alpha.opening",
+     "correct": false,
+     "output": "Opening code 30B44A.",
+     "expected": "30B44A",
+     "finish_reason": "stop",
+     "ttft_ms": 656.0,
+     "answer_ms": 1718.0,
+     "inference_ms": 1718.0,
+     "prompt_n": 11,
+     "cache_n": 2741,
+     "prompt_ms": 631.089,
+     "keeper_up": false
+    },
+    "3": {
+     "case": "short",
+     "correct": true,
+     "output": "PENCIL",
+     "expected": "PENCIL",
+     "finish_reason": "stop",
+     "ttft_ms": 531.0,
+     "answer_ms": 672.0,
+     "inference_ms": 672.0,
+     "prompt_n": 21,
+     "cache_n": 3,
+     "prompt_ms": 501.572,
+     "keeper_up": false
+    },
+    "4": {
+     "case": "alpha.closing",
+     "correct": false,
+     "output": "Closing code AAEA93.",
+     "expected": "AAEA93",
+     "finish_reason": "stop",
+     "ttft_ms": 937.0,
+     "answer_ms": 1641.0,
+     "inference_ms": 1141.0,
+     "prompt_n": 8,
+     "cache_n": 2744,
+     "prompt_ms": 410.256,
+     "keeper_up": false
+    },
+    "5": {
+     "case": "alpha.opening",
+     "correct": false,
+     "output": "Opening code 30B44A.",
+     "expected": "30B44A",
+     "finish_reason": "stop",
+     "ttft_ms": 70484.0,
+     "answer_ms": 71562.0,
+     "inference_ms": 67500.0,
+     "prompt_n": 2752,
+     "cache_n": 0,
+     "prompt_ms": 66388.7,
+     "keeper_up": false
+    },
+    "6": {
+     "case": "beta.opening",
+     "correct": false,
+     "output": "Opening code DB1CA8.",
+     "expected": "DB1CA8",
+     "finish_reason": "stop",
+     "ttft_ms": 71344.0,
+     "answer_ms": 72063.0,
+     "inference_ms": 72063.0,
+     "prompt_n": 2734,
+     "cache_n": 17,
+     "prompt_ms": 71295.18,
+     "keeper_up": false
+    }
+   },
+   "isolation_failure": false,
+   "all_correct": false,
+   "snapshot_io": [],
+   "keeper_up_any": false
+  },
+  "b5-B": {
+   "block": 5,
+   "arm": "B",
+   "complete": true,
+   "stop_reason": null,
+   "episode_ms": 259344.0,
+   "peak_wset": 3827646464,
+   "steps": {
+    "1": {
+     "case": "prime",
+     "correct": true,
+     "output": "READY",
+     "expected": "READY",
+     "finish_reason": "stop",
+     "ttft_ms": 82984.0,
+     "answer_ms": 83094.0,
+     "inference_ms": 83094.0,
+     "prompt_n": 2750,
+     "cache_n": 0,
+     "prompt_ms": 82951.522,
+     "keeper_up": false
+    },
+    "2": {
+     "case": "alpha.opening",
+     "correct": false,
+     "output": "Opening code 30B44A.",
+     "expected": "30B44A",
+     "finish_reason": "stop",
+     "ttft_ms": 703.0,
+     "answer_ms": 1844.0,
+     "inference_ms": 1844.0,
+     "prompt_n": 11,
+     "cache_n": 2741,
+     "prompt_ms": 666.052,
+     "keeper_up": false
+    },
+    "3": {
+     "case": "short",
+     "correct": true,
+     "output": "PENCIL",
+     "expected": "PENCIL",
+     "finish_reason": "stop",
+     "ttft_ms": 734.0,
+     "answer_ms": 906.0,
+     "inference_ms": 906.0,
+     "prompt_n": 21,
+     "cache_n": 3,
+     "prompt_ms": 680.605,
+     "keeper_up": false
+    },
+    "4": {
+     "case": "alpha.closing",
+     "correct": false,
+     "output": "Closing code AAEA93.",
+     "expected": "AAEA93",
+     "finish_reason": "stop",
+     "ttft_ms": 1063.0,
+     "answer_ms": 1906.0,
+     "inference_ms": 1406.0,
+     "prompt_n": 8,
+     "cache_n": 2744,
+     "prompt_ms": 538.915,
+     "keeper_up": false
+    },
+    "5": {
+     "case": "alpha.opening",
+     "correct": false,
+     "output": "Opening code 30B44A.",
+     "expected": "30B44A",
+     "finish_reason": "stop",
+     "ttft_ms": 86766.0,
+     "answer_ms": 87828.0,
+     "inference_ms": 83844.0,
+     "prompt_n": 2752,
+     "cache_n": 0,
+     "prompt_ms": 82777.938,
+     "keeper_up": false
+    },
+    "6": {
+     "case": "beta.opening",
+     "correct": false,
+     "output": "Opening code DB1CA8.",
+     "expected": "DB1CA8",
+     "finish_reason": "stop",
+     "ttft_ms": 77516.0,
+     "answer_ms": 78266.0,
+     "inference_ms": 78266.0,
+     "prompt_n": 2734,
+     "cache_n": 17,
+     "prompt_ms": 77473.638,
+     "keeper_up": false
+    }
+   },
+   "isolation_failure": false,
+   "all_correct": false,
+   "snapshot_io": [],
+   "keeper_up_any": false
+  },
+  "b5-C": {
+   "block": 5,
+   "arm": "C",
+   "complete": true,
+   "stop_reason": null,
+   "episode_ms": 168188.0,
+   "peak_wset": 3828305920,
+   "steps": {
+    "1": {
+     "case": "prime",
+     "correct": true,
+     "output": "READY",
+     "expected": "READY",
+     "finish_reason": "stop",
+     "ttft_ms": 73422.0,
+     "answer_ms": 73532.0,
+     "inference_ms": 73532.0,
+     "prompt_n": 2750,
+     "cache_n": 0,
+     "prompt_ms": 73392.374,
+     "keeper_up": false
+    },
+    "2": {
+     "case": "alpha.opening",
+     "correct": false,
+     "output": "Opening code 30B44A.",
+     "expected": "30B44A",
+     "finish_reason": "stop",
+     "ttft_ms": 672.0,
+     "answer_ms": 1734.0,
+     "inference_ms": 1734.0,
+     "prompt_n": 11,
+     "cache_n": 2741,
+     "prompt_ms": 652.935,
+     "keeper_up": false
+    },
+    "3": {
+     "case": "short",
+     "correct": true,
+     "output": "PENCIL",
+     "expected": "PENCIL",
+     "finish_reason": "stop",
+     "ttft_ms": 625.0,
+     "answer_ms": 766.0,
+     "inference_ms": 766.0,
+     "prompt_n": 21,
+     "cache_n": 3,
+     "prompt_ms": 574.23,
+     "keeper_up": false
+    },
+    "4": {
+     "case": "alpha.closing",
+     "correct": false,
+     "output": "Closing code AAEA93.",
+     "expected": "AAEA93",
+     "finish_reason": "stop",
+     "ttft_ms": 1234.0,
+     "answer_ms": 2000.0,
+     "inference_ms": 1422.0,
+     "prompt_n": 11,
+     "cache_n": 2741,
+     "prompt_ms": 647.741,
+     "keeper_up": false
+    },
+    "5": {
+     "case": "alpha.opening",
+     "correct": false,
+     "output": "Opening code 30B44A.",
+     "expected": "30B44A",
+     "finish_reason": "stop",
+     "ttft_ms": 5500.0,
+     "answer_ms": 6531.0,
+     "inference_ms": 1641.0,
+     "prompt_n": 11,
+     "cache_n": 2741,
+     "prompt_ms": 583.955,
+     "keeper_up": false
+    },
+    "6": {
+     "case": "beta.opening",
+     "correct": false,
+     "output": "Opening code DB1CA8.",
+     "expected": "DB1CA8",
+     "finish_reason": "stop",
+     "ttft_ms": 76828.0,
+     "answer_ms": 77625.0,
+     "inference_ms": 77625.0,
+     "prompt_n": 2734,
+     "cache_n": 17,
+     "prompt_ms": 76794.896,
+     "keeper_up": false
+    }
+   },
+   "isolation_failure": false,
+   "all_correct": false,
+   "snapshot_io": [
+    {
+     "event": "save",
+     "ms": 93.0,
+     "body": {
+      "id_slot": 0,
+      "filename": "alpha.bin",
+      "n_saved": 2751,
+      "n_written": 101457788,
+      "timings": {
+       "save_ms": 94.119
+      }
+     },
+     "before": null
+    },
+    {
+     "event": "restore",
+     "ms": 62.0,
+     "body": {
+      "id_slot": 0,
+      "filename": "alpha.bin",
+      "n_restored": 2751,
+      "n_read": 101457788,
+      "timings": {
+       "restore_ms": 63.1
+      }
+     },
+     "before": "alpha.closing"
+    },
+    {
+     "event": "restore",
+     "ms": 62.0,
+     "body": {
+      "id_slot": 0,
+      "filename": "alpha.bin",
+      "n_restored": 2751,
+      "n_read": 101457788,
+      "timings": {
+       "restore_ms": 54.555
+      }
+     },
+     "before": "alpha.opening after restart"
+    }
+   ],
+   "keeper_up_any": false
+  },
+  "b6-A": {
+   "block": 6,
+   "arm": "A",
+   "complete": true,
+   "stop_reason": null,
+   "episode_ms": 234891.0,
+   "peak_wset": 3827494912,
+   "steps": {
+    "1": {
+     "case": "prime",
+     "correct": true,
+     "output": "READY",
+     "expected": "READY",
+     "finish_reason": "stop",
+     "ttft_ms": 72563.0,
+     "answer_ms": 72657.0,
+     "inference_ms": 72657.0,
+     "prompt_n": 2749,
+     "cache_n": 0,
+     "prompt_ms": 72545.854,
+     "keeper_up": false
+    },
+    "2": {
+     "case": "alpha.opening",
+     "correct": false,
+     "output": "Opening code D8DA51.",
+     "expected": "D8DA51",
+     "finish_reason": "stop",
+     "ttft_ms": 594.0,
+     "answer_ms": 1406.0,
+     "inference_ms": 1406.0,
+     "prompt_n": 11,
+     "cache_n": 2740,
+     "prompt_ms": 572.04,
+     "keeper_up": false
+    },
+    "3": {
+     "case": "short",
+     "correct": true,
+     "output": "PENCIL",
+     "expected": "PENCIL",
+     "finish_reason": "stop",
+     "ttft_ms": 578.0,
+     "answer_ms": 719.0,
+     "inference_ms": 719.0,
+     "prompt_n": 21,
+     "cache_n": 3,
+     "prompt_ms": 548.111,
+     "keeper_up": false
+    },
+    "4": {
+     "case": "alpha.closing",
+     "correct": false,
+     "output": "Closing code AD4C29.",
+     "expected": "AD4C29",
+     "finish_reason": "stop",
+     "ttft_ms": 969.0,
+     "answer_ms": 1719.0,
+     "inference_ms": 1204.0,
+     "prompt_n": 8,
+     "cache_n": 2743,
+     "prompt_ms": 421.844,
+     "keeper_up": false
+    },
+    "5": {
+     "case": "alpha.opening",
+     "correct": false,
+     "output": "Opening code D8DA51.",
+     "expected": "D8DA51",
+     "finish_reason": "stop",
+     "ttft_ms": 80156.0,
+     "answer_ms": 80890.0,
+     "inference_ms": 77109.0,
+     "prompt_n": 2751,
+     "cache_n": 0,
+     "prompt_ms": 76353.019,
+     "keeper_up": false
+    },
+    "6": {
+     "case": "beta.opening",
+     "correct": false,
+     "output": "Opening code 8988F2.",
+     "expected": "8988F2",
+     "finish_reason": "stop",
+     "ttft_ms": 71609.0,
+     "answer_ms": 72734.0,
+     "inference_ms": 72734.0,
+     "prompt_n": 2737,
+     "cache_n": 17,
+     "prompt_ms": 71568.408,
+     "keeper_up": false
+    }
+   },
+   "isolation_failure": false,
+   "all_correct": false,
+   "snapshot_io": [],
+   "keeper_up_any": false
+  },
+  "b6-B": {
+   "block": 6,
+   "arm": "B",
+   "complete": true,
+   "stop_reason": null,
+   "episode_ms": 235328.0,
+   "peak_wset": 3827662848,
+   "steps": {
+    "1": {
+     "case": "prime",
+     "correct": true,
+     "output": "READY",
+     "expected": "READY",
+     "finish_reason": "stop",
+     "ttft_ms": 75313.0,
+     "answer_ms": 75422.0,
+     "inference_ms": 75422.0,
+     "prompt_n": 2749,
+     "cache_n": 0,
+     "prompt_ms": 75283.139,
+     "keeper_up": false
+    },
+    "2": {
+     "case": "alpha.opening",
+     "correct": false,
+     "output": "Opening code D8DA51.",
+     "expected": "D8DA51",
+     "finish_reason": "stop",
+     "ttft_ms": 657.0,
+     "answer_ms": 1453.0,
+     "inference_ms": 1453.0,
+     "prompt_n": 11,
+     "cache_n": 2740,
+     "prompt_ms": 618.456,
+     "keeper_up": false
+    },
+    "3": {
+     "case": "short",
+     "correct": true,
+     "output": "PENCIL",
+     "expected": "PENCIL",
+     "finish_reason": "stop",
+     "ttft_ms": 578.0,
+     "answer_ms": 703.0,
+     "inference_ms": 703.0,
+     "prompt_n": 21,
+     "cache_n": 3,
+     "prompt_ms": 533.092,
+     "keeper_up": false
+    },
+    "4": {
+     "case": "alpha.closing",
+     "correct": false,
+     "output": "Closing code AD4C29.",
+     "expected": "AD4C29",
+     "finish_reason": "stop",
+     "ttft_ms": 985.0,
+     "answer_ms": 1828.0,
+     "inference_ms": 1328.0,
+     "prompt_n": 8,
+     "cache_n": 2743,
+     "prompt_ms": 440.655,
+     "keeper_up": false
+    },
+    "5": {
+     "case": "alpha.opening",
+     "correct": false,
+     "output": "Opening code D8DA51.",
+     "expected": "D8DA51",
+     "finish_reason": "stop",
+     "ttft_ms": 78250.0,
+     "answer_ms": 78953.0,
+     "inference_ms": 74875.0,
+     "prompt_n": 2751,
+     "cache_n": 0,
+     "prompt_ms": 74144.978,
+     "keeper_up": false
+    },
+    "6": {
+     "case": "beta.opening",
+     "correct": false,
+     "output": "Opening code 8988F2.",
+     "expected": "8988F2",
+     "finish_reason": "stop",
+     "ttft_ms": 70891.0,
+     "answer_ms": 71797.0,
+     "inference_ms": 71797.0,
+     "prompt_n": 2737,
+     "cache_n": 17,
+     "prompt_ms": 70835.808,
+     "keeper_up": false
+    }
+   },
+   "isolation_failure": false,
+   "all_correct": false,
+   "snapshot_io": [],
+   "keeper_up_any": false
+  },
+  "b6-C": {
+   "block": 6,
+   "arm": "C",
+   "complete": true,
+   "stop_reason": null,
+   "episode_ms": 179062.0,
+   "peak_wset": 3828350976,
+   "steps": {
+    "1": {
+     "case": "prime",
+     "correct": true,
+     "output": "READY",
+     "expected": "READY",
+     "finish_reason": "stop",
+     "ttft_ms": 86375.0,
+     "answer_ms": 86484.0,
+     "inference_ms": 86484.0,
+     "prompt_n": 2749,
+     "cache_n": 0,
+     "prompt_ms": 86349.095,
+     "keeper_up": false
+    },
+    "2": {
+     "case": "alpha.opening",
+     "correct": false,
+     "output": "Opening code D8DA51.",
+     "expected": "D8DA51",
+     "finish_reason": "stop",
+     "ttft_ms": 703.0,
+     "answer_ms": 1547.0,
+     "inference_ms": 1547.0,
+     "prompt_n": 11,
+     "cache_n": 2740,
+     "prompt_ms": 695.236,
+     "keeper_up": false
+    },
+    "3": {
+     "case": "short",
+     "correct": true,
+     "output": "PENCIL",
+     "expected": "PENCIL",
+     "finish_reason": "stop",
+     "ttft_ms": 594.0,
+     "answer_ms": 734.0,
+     "inference_ms": 734.0,
+     "prompt_n": 21,
+     "cache_n": 3,
+     "prompt_ms": 538.502,
+     "keeper_up": false
+    },
+    "4": {
+     "case": "alpha.closing",
+     "correct": false,
+     "output": "Closing code AD4C29.",
+     "expected": "AD4C29",
+     "finish_reason": "stop",
+     "ttft_ms": 1219.0,
+     "answer_ms": 2141.0,
+     "inference_ms": 1563.0,
+     "prompt_n": 11,
+     "cache_n": 2740,
+     "prompt_ms": 622.507,
+     "keeper_up": false
+    },
+    "5": {
+     "case": "alpha.opening",
+     "correct": false,
+     "output": "Opening code D8DA51.",
+     "expected": "D8DA51",
+     "finish_reason": "stop",
+     "ttft_ms": 4875.0,
+     "answer_ms": 5844.0,
+     "inference_ms": 1735.0,
+     "prompt_n": 11,
+     "cache_n": 2740,
+     "prompt_ms": 756.241,
+     "keeper_up": false
+    },
+    "6": {
+     "case": "beta.opening",
+     "correct": false,
+     "output": "Opening code 8988F2.",
+     "expected": "8988F2",
+     "finish_reason": "stop",
+     "ttft_ms": 76094.0,
+     "answer_ms": 77047.0,
+     "inference_ms": 77047.0,
+     "prompt_n": 2737,
+     "cache_n": 17,
+     "prompt_ms": 76062.671,
+     "keeper_up": false
+    }
+   },
+   "isolation_failure": false,
+   "all_correct": false,
+   "snapshot_io": [
+    {
+     "event": "save",
+     "ms": 78.0,
+     "body": {
+      "id_slot": 0,
+      "filename": "alpha.bin",
+      "n_saved": 2750,
+      "n_written": 101420908,
+      "timings": {
+       "save_ms": 80.109
+      }
+     },
+     "before": null
+    },
+    {
+     "event": "restore",
+     "ms": 63.0,
+     "body": {
+      "id_slot": 0,
+      "filename": "alpha.bin",
+      "n_restored": 2750,
+      "n_read": 101420908,
+      "timings": {
+       "restore_ms": 57.932
+      }
+     },
+     "before": "alpha.closing"
+    },
+    {
+     "event": "restore",
+     "ms": 63.0,
+     "body": {
+      "id_slot": 0,
+      "filename": "alpha.bin",
+      "n_restored": 2750,
+      "n_read": 101420908,
+      "timings": {
+       "restore_ms": 48.795
+      }
+     },
+     "before": "alpha.opening after restart"
+    }
+   ],
+   "keeper_up_any": false
+  }
+ },
+ "comparisons": {
+  "B_vs_A": {
+   "pairs": [
+    {
+     "block": 1,
+     "A_ms": 153297.0,
+     "cand_ms": 151094.0,
+     "reduction_pct": 1.44,
+     "A_complete": true,
+     "cand_complete": true,
+     "warm_ttft_regression_pct": -31.44,
+     "peak_wset_increase_mib": 0.3,
+     "new_answer_error": false,
+     "isolation_failure": false,
+     "baseline_all_correct": false
+    },
+    {
+     "block": 2,
+     "A_ms": 159937.0,
+     "cand_ms": 170922.0,
+     "reduction_pct": -6.87,
+     "A_complete": true,
+     "cand_complete": true,
+     "warm_ttft_regression_pct": 3.94,
+     "peak_wset_increase_mib": 0.3,
+     "new_answer_error": false,
+     "isolation_failure": false,
+     "baseline_all_correct": false
+    },
+    {
+     "block": 3,
+     "A_ms": 197656.0,
+     "cand_ms": 200703.0,
+     "reduction_pct": -1.54,
+     "A_complete": true,
+     "cand_complete": true,
+     "warm_ttft_regression_pct": -6.02,
+     "peak_wset_increase_mib": -0.4,
+     "new_answer_error": false,
+     "isolation_failure": false,
+     "baseline_all_correct": false
+    },
+    {
+     "block": 4,
+     "A_ms": 199140.0,
+     "cand_ms": 236343.0,
+     "reduction_pct": -18.68,
+     "A_complete": true,
+     "cand_complete": true,
+     "warm_ttft_regression_pct": -14.67,
+     "peak_wset_increase_mib": -0.1,
+     "new_answer_error": false,
+     "isolation_failure": false,
+     "baseline_all_correct": false
+    },
+    {
+     "block": 5,
+     "A_ms": 220469.0,
+     "cand_ms": 259344.0,
+     "reduction_pct": -17.63,
+     "A_complete": true,
+     "cand_complete": true,
+     "warm_ttft_regression_pct": 7.16,
+     "peak_wset_increase_mib": -0.0,
+     "new_answer_error": false,
+     "isolation_failure": false,
+     "baseline_all_correct": false
+    },
+    {
+     "block": 6,
+     "A_ms": 234891.0,
+     "cand_ms": 235328.0,
+     "reduction_pct": -0.19,
+     "A_complete": true,
+     "cand_complete": true,
+     "warm_ttft_regression_pct": 10.61,
+     "peak_wset_increase_mib": 0.2,
+     "new_answer_error": false,
+     "isolation_failure": false,
+     "baseline_all_correct": false
+    }
+   ],
+   "median_reduction_pct": -4.205,
+   "blocks_favoring": 1,
+   "median_warm_ttft_regression_pct": -1.0399999999999998,
+   "max_peak_wset_increase_mib": 0.3,
+   "criteria": {
+    "six_complete_pairs": true,
+    "baseline_targets_all_correct": false,
+    "median_reduction_at_least_10pct": false,
+    "faster_in_at_least_5_blocks": false,
+    "no_new_answer_error": true,
+    "no_isolation_failure": true,
+    "warm_ttft_regression_at_most_10pct": true,
+    "peak_wset_increase_at_most_512mib": true
+   },
+   "qualifies_for_shadow_replay": false
+  },
+  "C_vs_A": {
+   "pairs": [
+    {
+     "block": 1,
+     "A_ms": 153297.0,
+     "cand_ms": 102485.0,
+     "reduction_pct": 33.15,
+     "A_complete": true,
+     "cand_complete": true,
+     "warm_ttft_regression_pct": -31.44,
+     "peak_wset_increase_mib": 0.1,
+     "new_answer_error": false,
+     "isolation_failure": false,
+     "baseline_all_correct": false
+    },
+    {
+     "block": 2,
+     "A_ms": 159937.0,
+     "cand_ms": 126625.0,
+     "reduction_pct": 20.83,
+     "A_complete": true,
+     "cand_complete": true,
+     "warm_ttft_regression_pct": -11.33,
+     "peak_wset_increase_mib": 0.8,
+     "new_answer_error": false,
+     "isolation_failure": false,
+     "baseline_all_correct": false
+    },
+    {
+     "block": 3,
+     "A_ms": 197656.0,
+     "cand_ms": 116562.0,
+     "reduction_pct": 41.03,
+     "A_complete": true,
+     "cand_complete": true,
+     "warm_ttft_regression_pct": -23.68,
+     "peak_wset_increase_mib": 0.6,
+     "new_answer_error": false,
+     "isolation_failure": false,
+     "baseline_all_correct": false
+    },
+    {
+     "block": 4,
+     "A_ms": 199140.0,
+     "cand_ms": 149453.0,
+     "reduction_pct": 24.95,
+     "A_complete": true,
+     "cand_complete": true,
+     "warm_ttft_regression_pct": 18.67,
+     "peak_wset_increase_mib": 0.5,
+     "new_answer_error": false,
+     "isolation_failure": false,
+     "baseline_all_correct": false
+    },
+    {
+     "block": 5,
+     "A_ms": 220469.0,
+     "cand_ms": 168188.0,
+     "reduction_pct": 23.71,
+     "A_complete": true,
+     "cand_complete": true,
+     "warm_ttft_regression_pct": 2.44,
+     "peak_wset_increase_mib": 0.6,
+     "new_answer_error": false,
+     "isolation_failure": false,
+     "baseline_all_correct": false
+    },
+    {
+     "block": 6,
+     "A_ms": 234891.0,
+     "cand_ms": 179062.0,
+     "reduction_pct": 23.77,
+     "A_complete": true,
+     "cand_complete": true,
+     "warm_ttft_regression_pct": 18.35,
+     "peak_wset_increase_mib": 0.8,
+     "new_answer_error": false,
+     "isolation_failure": false,
+     "baseline_all_correct": false
+    }
+   ],
+   "median_reduction_pct": 24.36,
+   "blocks_favoring": 6,
+   "median_warm_ttft_regression_pct": -4.445,
+   "max_peak_wset_increase_mib": 0.8,
+   "criteria": {
+    "six_complete_pairs": true,
+    "baseline_targets_all_correct": false,
+    "median_reduction_at_least_10pct": true,
+    "faster_in_at_least_5_blocks": true,
+    "no_new_answer_error": true,
+    "no_isolation_failure": true,
+    "warm_ttft_regression_at_most_10pct": true,
+    "peak_wset_increase_at_most_512mib": true
+   },
+   "qualifies_for_shadow_replay": false
+  }
+ },
+ "decision": "neither qualifies"
+}

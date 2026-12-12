@@ -1,0 +1,27 @@
+0.00.001.060 I srv  llama_server: initializing ...
+0.00.027.480 I cmn  common_param: common_params_print_info: verbosity = 3 (adjust with the `-lv N` CLI arg)
+0.00.027.681 I srv          init: The UI is disabled
+0.00.027.686 I srv          init: Use --ui/--no-ui (or deprecated --webui/--no-webui) to enable/disable
+0.00.027.799 W srv  llama_server: security: no API key is set and CORS allows all origins (see https://github.com/ggml-org/llama.cpp/pull/25655)
+0.00.043.049 I srv    load_model: loading model 'C:\Users\Lawre\covenant\models\qwen2.5-3b-instruct-q4_k_m.gguf'
+0.00.513.051 W load: control-looking token: 128247 '</s>' was not control-type; this is probably a bug in the model. its type will be overridden
+0.01.855.657 I cmn          init: llama threadpool init, n_threads = 5
+0.02.151.162 I srv    load_model: initializing, n_slots = 1, n_ctx_slot = 8192, kv_unified = 'false'
+0.02.161.995 I srv  llama_server: model loaded
+0.02.162.006 I srv  llama_server: listening on http://127.0.0.1:8095
+0.02.897.795 I slot get_availabl: id  0 | task -1 | selected slot by id (0)
+0.02.897.858 I slot launch_slot_: id  0 | task 0 | processing task, is_child = 0
+0.42.833.408 I slot print_timing: id  0 | task 0 | prompt processing, n_tokens =   2048, progress = 0.74, t =  39.94 s / 51.28 tokens per second
+1.01.883.389 I slot print_timing: id  0 | task 0 | prompt eval time =   57792.86 ms /  2755 tokens (   20.98 ms per token,    47.67 tokens per second)
+1.01.883.403 I slot print_timing: id  0 | task 0 |        eval time =    1193.73 ms /    11 tokens (  119.37 ms per token,     8.38 tokens per second)
+1.01.883.406 I slot print_timing: id  0 | task 0 |       total time =   58986.59 ms /  2766 tokens
+1.01.883.408 I slot print_timing: id  0 | task 0 |    graphs reused =         10
+1.01.883.600 I slot      release: id  0 | task 0 | stop processing: n_tokens = 2765, truncated = 0
+1.02.405.044 I slot get_availabl: id  0 | task -1 | selected slot by id (0)
+1.02.447.094 I slot launch_slot_: id  0 | task 13 | processing task, is_child = 0
+1.51.254.269 I slot print_timing: id  0 | task 13 | prompt processing, n_tokens =   2048, progress = 0.75, t =  48.81 s / 41.96 tokens per second
+2.14.204.380 I slot print_timing: id  0 | task 13 | prompt eval time =   70933.80 ms /  2737 tokens (   25.92 ms per token,    38.59 tokens per second)
+2.14.204.392 I slot print_timing: id  0 | task 13 |        eval time =     824.77 ms /    10 tokens (   91.64 ms per token,    10.91 tokens per second)
+2.14.204.394 I slot print_timing: id  0 | task 13 |       total time =   71758.57 ms /  2747 tokens
+2.14.204.396 I slot print_timing: id  0 | task 13 |    graphs reused =         18
+2.14.204.564 I slot      release: id  0 | task 13 | stop processing: n_tokens = 2763, truncated = 0

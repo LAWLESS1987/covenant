@@ -1,0 +1,2 @@
+{"event": "start", "launch": 1, "ms": 2609.0, "pid": 28808, "args": ["-m", "C:\\Users\\Lawre\\covenant\\models\\qwen2.5-3b-instruct-q4_k_m.gguf", "--host", "127.0.0.1", "--port", "8095", "-c", "8192", "-np", "1", "-t", "5", "--cache-ram", "256", "-s", "545", "--no-webui", "--slot-save-path", "C:\\Users\\Lawre\\pr-cache\\ops\\tetsu_cache_prereg_v1_run_2026-12-12\\runs\\preflight\\slots"]}
+{"event": "stop", "why": "preflight end", "ms": 344.0, "returncode": 1}

@@ -1,0 +1,12 @@
+{
+ "episode": "b5-B",
+ "block": 5,
+ "arm": "B",
+ "order_position": 2,
+ "started_utc": "2026-12-12T18:06:01Z",
+ "cache_ram": 512,
+ "keeper_up_at_start": false,
+ "avail_bytes_at_start": 6676639744,
+ "cpu_percent_1s_at_start": 30.9,
+ "provenance_ref": "runs/provenance.json"
+}
