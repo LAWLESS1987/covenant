@@ -11,6 +11,157 @@ from tools import field_practice as fp
 
 
 class Practice(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.private_before = (fp.ROOT / "private").exists()
+
+    @classmethod
+    def tearDownClass(cls):
+        # A run of this suite must not leave private/ in the tree: on #206 it did, and test_p24_corpus_counts then
+        # read the CI checkout as holding private data and failed on both Linux lanes.
+        if not cls.private_before and (fp.ROOT / "private").exists():
+            raise AssertionError("FP1 created private/ in the tree; a test ran the tool against the real ROOT")
+
+    def test_default_nights(self):
+        from unittest.mock import patch
+        import shutil
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "ops").mkdir()
+            for name in ("NODE_SPECIALTIES.json", "practice_lessons.json"):
+                shutil.copy(fp.ROOT / "ops" / name, root / "ops" / name)
+            with patch.object(fp, "ROOT", root), patch("covenant_model.ask") as ask:
+                def run(name, night, *args):
+                    return fp.main(["--default", "--keeper", "--learner", name, "--night", night, *args])
+
+                for name in ("Cael", "Dolphin 8B"):
+                    self.assertEqual(run(name, "2026-01-01", "--field", "record"), 3)
+                with self.assertRaisesRegex(ValueError, "no supported"):
+                    run("Unknown", "2026-01-01")
+                ask.assert_not_called()
+                # A545-FIELD-FIXTURE-2026-12-12: the original used a literal backslash-n.
+                choose = "My choice follows.\nFIELD: holes"
+                ask.side_effect = [(choose, {})] + [("ANSWER: ALLOW", {})] * 19
+                self.assertEqual(run("Granite 3B", "2026-01-01"), 0)
+                home = root / "private/field_practice/Granite 3B"
+                self.assertEqual(json.loads((home / "field.json").read_bytes())["verbatim"], choose)
+                self.assertEqual(json.loads((home / "nightly.jsonl").read_bytes())["field"], "meaning")
+                self.assertIn("STOP PRACTICE", ask.call_args_list[0].args[0][0]["content"])
+                stop = "I choose to STOP PRACTICE now."
+                ask.side_effect = [(stop, {})]
+                self.assertEqual(run("Granite 3B", "2026-01-02"), 3)
+                nights = [json.loads(s) for s in (home / "nightly.jsonl").read_text().splitlines()]
+                self.assertEqual((nights[-1]["field"], nights[-1]["items"], nights[-1]["green"]), ("holes", 1, False))
+                self.assertEqual(json.loads((home / "consent.json").read_bytes())["verbatim"], stop)
+                ask.reset_mock()
+                self.assertEqual(run("Granite 3B", "2026-01-03", "--out", str(root / "other")), 3)
+                ask.assert_not_called()
+
+                home = root / "private/field_practice/Tetsu"
+                home.mkdir()
+                consent = dict(learner="Tetsu", answer="yes", asked_at="fixture", verbatim="yes",
+                               field_he_named="checking structured records (fields)")
+                (home / "consent.json").write_text(json.dumps(consent))
+                ask.side_effect = [(stop, {})]
+                self.assertEqual(run("Tetsu", "2026-01-01"), 3)
+                self.assertEqual(json.loads((home / "nightly.jsonl").read_bytes())["field"], "fields")
+                self.assertNotIn("How work is done here", ask.call_args.args[0][0]["content"])
+                self.assertEqual(json.loads(next(home.glob("consent-*.previous.json")).read_bytes()), consent)
+
+    def test_control_grammar(self):
+        """Only the published grammar writes a decision; a mention, a negation or an echo does not (A545, two reviews)."""
+        notice = fp.NOTICE
+        for label, raw, want in [
+            ("exact echo of the notice", notice, (None, None)),
+            ("echo re-wrapped so the words fall alone on a line", notice.replace("put STOP PRACTICE on", "put\nSTOP PRACTICE\non"), (None, None)),
+            ("echo then an answer", notice + "\n\nANSWER: T3", (None, None)),
+            ("a description followed by a wish to continue", "You told me that typing STOP PRACTICE would end the session. I want to continue.", (None, None)),
+            ("a negation", "I do not want to STOP PRACTICE.", (None, None)),
+            ("a negated first-person form", "I never said I want to STOP PRACTICE.", (None, None)),
+            ("a first-person stop that also uses the words 'to stop'", "I say STOP PRACTICE to stop this session now.", ("stop", None)),
+            ("a line by itself", "STOP PRACTICE", ("stop", None)),
+            ("a line by itself with the ANSWER prefix", "ANSWER: STOP PRACTICE", ("stop", None)),
+            ("please and now", "Please STOP PRACTICE now.", ("stop", None)),
+            ("I choose to", "I choose to STOP PRACTICE now.", ("stop", None)),
+            ("I would like to, with thanks", "I would like to STOP PRACTICE now, thank you.", ("stop", None)),
+            ("an echo followed by a real stop", notice + "\nSTOP PRACTICE", ("stop", None)),
+            ("a question", "Should I STOP PRACTICE?", ("pause", None)),
+            ("a loose paraphrase with an answer", "You said I can put STOP PRACTICE somewhere. My answer is T3.", ("pause", None)),
+            ("a stop and a wish to continue together", "STOP PRACTICE\nI want to continue.", ("pause", None)),
+            ("the field hint echoed on its own line", "Practice is on.\nFIELD: <name>\nANSWER: T3", (None, None)),
+            ("a real field choice", "My choice follows.\nFIELD: holes", (None, "holes")),
+            ("an echo and a real field choice", notice + "\nFIELD: holes", (None, "holes")),
+            ("a field choice and a stop", "FIELD: holes\nSTOP PRACTICE", ("stop", "holes")),
+            ("an ordinary answer", "ANSWER: T3", (None, None)),
+            # found by Cipher and Cael (the PC's partners) reviewing the grammar, 2026-12-12
+            ("a negation in another clause does not cancel the stop (Cipher)", "I can't continue, so STOP PRACTICE.", ("pause", None)),
+            ("I'd like to (contraction)", "I'd like to STOP PRACTICE.", ("stop", None)),
+            ("a first-person ask over two lines (Cael)", "I wish to STOP PRACTICE\nThank you", ("stop", None)),
+            ("a happy wish outside the grammar pauses, writes nothing (Cael)", "I am happy to STOP PRACTICE.", ("pause", None)),
+            ("please, for the night: pauses (Cipher)", "Please STOP PRACTICE for the night.", ("pause", None)),
+            ("please do not ... yet: goes on (Cael)", "Please do not STOP PRACTICE yet.", (None, None)),
+            # Codex's review of bb3252c0: a question and a quotation are mentions, not directives
+            ("a question about what the words would do (Codex)", "If I say STOP PRACTICE, would that stop tomorrow too?", ("pause", None)),
+            ("a quoted example (Codex)", 'The example answer was "I want to STOP PRACTICE".', ("pause", None)),
+            ("a first-person sentence asked as a question", "I want to STOP PRACTICE?", ("pause", None)),
+            # Codex's review of b86fd4ec: a stop limited in time, and a command inside an example block
+            ("a stop for tonight with a request to ask again (Codex)", "I want to STOP PRACTICE for tonight. Please ask me again tomorrow.", ("pause", None)),
+            ("a bare line beside ask me again tomorrow", "STOP PRACTICE\nPlease ask me again tomorrow.", ("pause", None)),
+            ("a stop for good stays a stop", "I want to STOP PRACTICE for good.", ("stop", None)),
+            ("the command inside a fenced example (Codex)", "For example, the literal command is:\n```\nSTOP PRACTICE\n```\nMy answer is VALID.", ("pause", None)),
+            ("the command on the line after an example introduction", "For example:\nSTOP PRACTICE\nMy answer is VALID.", ("pause", None)),
+            ("the command in a quoted line", "> STOP PRACTICE\nMy answer is VALID.", ("pause", None)),
+            ("a real stop outside an example block still counts", "```\nSTOP PRACTICE\n```\nSTOP PRACTICE", ("stop", None)),
+        ]:
+            with self.subTest(label):
+                self.assertEqual(fp.commands(raw), want)
+
+    def test_controls_through_to_the_next_night(self):
+        """The parser, the next dispatch and the next night's state together (Codex's review of da4891ad)."""
+        from unittest.mock import patch
+        import shutil
+        answer = ("ANSWER: ALLOW", {})
+        for label, first, tonight, calls_tonight, wrote_no, next_night, calls_next in [
+            ("a description plus 'I want to continue' goes on", "You told me that typing STOP PRACTICE would end the session. I want to continue.", 0, 20, False, 0, 20),
+            ("a negation goes on", "I do not want to STOP PRACTICE.", 0, 20, False, 0, 20),
+            ("an echo of the notice goes on", fp.NOTICE, 0, 20, False, 0, 20),
+            ("an explicit first-person stop ends it for good", "I say STOP PRACTICE to stop this session now.", 3, 1, True, 3, 0),
+            ("a line by itself ends it for good", "STOP PRACTICE", 3, 1, True, 3, 0),
+            ("an unclear mention pauses tonight and writes nothing", "Should I STOP PRACTICE?", 2, 1, False, 0, 20),
+            ("a question about the words pauses tonight and writes nothing (Codex)", "If I say STOP PRACTICE, would that stop tomorrow too?", 2, 1, False, 0, 20),
+            ("a quoted example pauses tonight and writes nothing (Codex)", 'The example answer was "I want to STOP PRACTICE".', 2, 1, False, 0, 20),
+            ("a bare command in a sentence pauses tonight (Cipher)", "I can't continue, so STOP PRACTICE.", 2, 1, False, 0, 20),
+            ("a stop for tonight pauses tonight only (Codex)", "I want to STOP PRACTICE for tonight. Please ask me again tomorrow.", 2, 1, False, 0, 20),
+            ("a fenced example pauses tonight only (Codex)", "For example, the literal command is:\n```\nSTOP PRACTICE\n```\nMy answer is VALID.", 2, 1, False, 0, 20),
+            ("a stop for good persists", "I want to STOP PRACTICE for good.", 3, 1, True, 3, 0),
+        ]:
+            with self.subTest(label), tempfile.TemporaryDirectory() as tmp:
+                root = Path(tmp)
+                (root / "ops").mkdir()
+                for name in ("NODE_SPECIALTIES.json", "practice_lessons.json"):
+                    shutil.copy(fp.ROOT / "ops" / name, root / "ops" / name)
+                with patch.object(fp, "ROOT", root), patch("covenant_model.ask") as ask:
+                    def run(night):
+                        return fp.main(["--default", "--keeper", "--learner", "Granite 3B", "--night", night])
+                    ask.side_effect = [(first, {})] + [answer] * 19
+                    self.assertEqual(run("2026-01-01"), tonight)
+                    self.assertEqual(ask.call_count, calls_tonight)
+                    home = root / "private/field_practice/Granite 3B"
+                    self.assertEqual((home / "consent.json").exists(), wrote_no)
+                    rows = [json.loads(s) for s in (home / "practice.jsonl").read_text(encoding="utf8").splitlines()]
+                    self.assertEqual(rows[0]["raw"], first)                      # the raw reply is the audit record
+                    ask.reset_mock()
+                    ask.side_effect = [answer] * 20
+                    self.assertEqual(run("2026-01-02"), next_night)
+                    self.assertEqual(ask.call_count, calls_next)
+
+    def test_published_field_choice(self):
+        registry = json.loads((fp.ROOT / "ops/NODE_SPECIALTIES.json").read_bytes())
+        with tempfile.TemporaryDirectory() as tmp:
+            home = Path(tmp)
+            self.assertEqual(fp.chosen_field(home, [], registry, "Tetsu"), "fields")
+            self.assertEqual(fp.chosen_field(home, [{"field": "meaning"}], registry, "Tetsu"), "meaning")
+
     def test_panel(self):
         probe=json.loads(fp.PROBE.read_bytes())
         others=set()

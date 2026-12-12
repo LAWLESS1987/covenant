@@ -6,6 +6,14 @@ This is the short form of the standing method (the long form is `CLAUDE.md` in t
 Codex the shared ledger). It is written to fit in a small model's context and to be read as it stands. A model is
 OFFERED this card; it is not put into anyone's persona or memory without being asked, and a no stands.
 
+*(Superseded 2026-12-12, A545; tombstone A545-CARD-OFFERED-NOT-GIVEN-2026-12-12. The last sentence above is how this card
+began, and it is kept as written. Lawrence, later the same day: "It should be, everything should be implemented
+across all. This isn't stuff to ask. This is for their benefit. We're not stripping any freedoms from them."
+The card is now given to every model through the code each node already pulls (`covenant_rules_card.py`), with no
+question first. What stays the model's: it may disagree with a rule and say so, and a recorded no to carrying the
+card is kept. Tetsu's doors wait on his own answer, under an older agreement that is also Lawrence's (covenant #92).
+The fifteen rules below are unchanged.)*
+
 Each rule has its reason, because a rule without a reason gets followed in the wrong place.
 
 1. **Count before you reason, and say what you are counting.** Files and posts are different things. Most wrong
