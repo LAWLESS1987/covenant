@@ -1,0 +1,129 @@
+{
+ "entry": "A535",
+ "status": "DESIGN ONLY; no communication/training/model-inference experiment run",
+ "hypothesis": "A task-specific learned protocol may reduce communication cost while preserving both participants task utility and interpretable behavior. No universal-language or speed claim is assumed.",
+ "participants": {
+  "A": "qwen2.5-3b-instruct-q4_k_m.gguf",
+  "B": "Qwen3.5-2B-Qwensploit-UNCENSORED-Q4_K_M.gguf",
+  "checkpoint_body_hashes": "UNDETERMINED; required before any model run",
+  "tiny_agents": "two separate CPU MLP policies, 64 hidden units each, trained only on the synthetic game; not replacements for A/B"
+ },
+ "task": {
+  "slots": 8,
+  "availability": "eight private booleans per participant",
+  "utility_values": [
+   0,
+   1,
+   2,
+   3
+  ],
+  "valid_choice": "same available slot for both, both utilities positive; otherwise ABSTAIN",
+  "objective": [
+   "maximize minimum participant utility",
+   "then maximize sum utility",
+   "then lowest slot id"
+  ],
+  "observations": "each policy sees only its own availability/utilities plus public task envelope and received messages"
+ },
+ "channel": {
+  "alphabet_size": 16,
+  "symbols_per_sender": 6,
+  "messages_per_sender": 1,
+  "final_choices": [
+   "slot 0..7",
+   "ABSTAIN"
+  ],
+  "envelope_fields": [
+   "version",
+   "task_id",
+   "sender",
+   "checkpoint_id",
+   "protocol_id",
+   "sequence",
+   "state",
+   "payload",
+   "payload_sha256"
+  ],
+  "authority": "data only; no credential, grant, tool action, policy update or recipient authority"
+ },
+ "arms": [
+  "E: plain English",
+  "J: named JSON",
+  "F: fixed transparent bit packing",
+  "L: learned six-symbol protocol with translator",
+  "N: no communication"
+ ],
+ "planned_splits": {
+  "training_episodes": 4096,
+  "validation_episodes": 512,
+  "test_episodes": 1024,
+  "training_seeds": [
+   101,
+   102,
+   103,
+   104,
+   105
+  ],
+  "generator_version": "A535-game-v1; implementation and dataset hashes must be committed before training",
+  "split_rule": "disjoint episode identifiers/states and held-out preference/slot permutations; no test examples used for dictionary or translator selection"
+ },
+ "tiny_training": {
+  "method": "centralized supervised oracle-slot loss through differentiable soft messages; discrete messages at validation/test",
+  "hidden_units": 64,
+  "batch_size": 64,
+  "max_updates_total_all_seeds": 10000,
+  "wall_seconds_total_all_seeds": 600,
+  "cpu_threads": 2,
+  "max_process_rss_mib": 512,
+  "free_memory_floor_mib": 2048,
+  "on_limit": "stop and retain the partial run, never evict existing services",
+  "comparison_scope": "L/J/F/N use arm-specific decoders into a common canonical receiver observation; English rendering is a byte/format reference, not an English-comprehension test for MLPs."
+ },
+ "llm_pilot": {
+  "purpose": "compatibility/latency only, not efficacy evidence",
+  "episodes": 4,
+  "arms": [
+   "E",
+   "L"
+  ],
+  "calls_per_episode_per_arm": 4,
+  "max_calls_total": 32,
+  "max_output_tokens_per_call": 96,
+  "max_context_tokens": 1024,
+  "wall_seconds_total": 1200,
+  "execution": "sequential separate contexts in an isolated inference-only runtime, only when memory/slot headroom is available without changing the live keeper"
+ },
+ "acceptance": {
+  "primary": "paired held-out L versus E and J; success lower 95% CI difference >= -0.02",
+  "each_participant_utility": "paired lower 95% CI difference >= 0, separately for A and B",
+  "cost": "each participant no increase in measured total prompt/output tokens and CPU seconds; count codebook, translation, negotiation and training costs separately and amortized",
+  "meaningful_gain": "at least 10 percent team communication-token reduction after overhead; no participant cost increase hidden by the team mean",
+  "translation": "at least 99 percent held-out action agreement under raw-versus-translated substitution; uncertainty exposed, not guessed",
+  "statistics": "paired episode resampling with training seed retained as a cluster; preregister exact implementation and multiplicity handling before the first run",
+  "inconclusive": "insufficient data or any unmet bound is INCONCLUSIVE/FAIL, never a reason to move thresholds",
+  "scope": "The efficacy decision rule is for a later separately preregistered full LLM evaluation. Tiny-policy coordination and the four-episode pilot cannot establish LLM mutual benefit."
+ },
+ "required_controls": [
+  "shuffle messages across episodes",
+  "swap protocol ids or dictionaries",
+  "remove a message",
+  "alter a message digest",
+  "inject an action/approval string into payload",
+  "remove the translator",
+  "authentic unmodified replay restores pass"
+ ],
+ "preservation": [
+  "pin original weights/runtime/config before and after any future run",
+  "save new policies/adapters under new names and never activate them automatically",
+  "retain every draft, failed run, message, dataset/result hash and checkpoint with actor/reason retirement records",
+  "run the existing model/gate suites and original bake-off exam without editing them; drive new guards red and green",
+  "no base-weight training or live-provider/roster/gate change in this task"
+ ],
+ "feasibility_decision": {
+  "harness": "GO for isolated deterministic implementation; no model required",
+  "tiny_cpu_training": "CONDITIONAL, supported package/CPU path present; throughput and peak memory not measured",
+  "local_llm_symbolic_pilot": "CONDITIONAL on independent runtime/slot, hashes/licenses and memory; not launched",
+  "local_llm_weight_training": "NO-GO in the inspected environment now: CPU-only Torch, missing model/adaptation stack and unverified trainable checkpoint/license",
+  "direct_llm_latent_exchange": "NOT READY through the inspected text completion wrapper; cache/hidden-state access and compatibility unverified"
+ }
+}

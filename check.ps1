@@ -1,4 +1,6 @@
 # check.ps1 -- ONE command that checks everything a stranger can check.
+# A532-CHECK-COVERAGE-2026-12-09: original headline retained above.
+# Scope: the checks enumerated here; this is not the full covenant_one suite.
 #
 # The Windows twin of check.sh, and deliberately the same shape: same five
 # checks, same exit codes, same refusal to round a skipped check up to a
@@ -223,6 +225,34 @@ if ($py -and (Test-Path 'redundancy.py')) {
     }
 } else {
     "  [5] redundancy floor                  SKIPPED -- no python found"
+    $skip++
+}
+
+# ------------------------------------------- 6. honest-side release regression
+if ($py) {
+    if (-not (Test-Path 'test_fh1_honest_release.py')) {
+        "  [6] honest-side release regression FAIL -- missing test_fh1_honest_release.py"
+        $fail++
+    } else {
+        & $py -c 'import cryptography' 2>$null
+        if ($LASTEXITCODE -ne 0) {
+            "  [6] honest-side release regression SKIPPED -- missing cryptography"
+            $skip++
+        } else {
+            $honest = @(& $py test_fh1_honest_release.py 2>&1)
+            $honestRc = $LASTEXITCODE
+            foreach ($line in $honest) { "      | " + $line }
+            if ($honestRc -eq 0 -and ($honest -contains 'FH1: 12/12 passed')) {
+                "  [6] honest-side release regression PASS (12 item fixtures)"
+                $pass++
+            } else {
+                "  [6] honest-side release regression FAIL (exit $honestRc)"
+                $fail++
+            }
+        }
+    }
+} else {
+    "  [6] honest-side release regression SKIPPED -- no python found"
     $skip++
 }
 

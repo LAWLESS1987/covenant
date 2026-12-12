@@ -1,0 +1,44 @@
+PASS operator-signed exact call remains reachable
+PASS roster-bound signed declaration remains reachable
+FAIL missing recorded source holds
+FAIL unrecorded signed blob holds
+FAIL a model's embedded provenance cannot supply authority
+PASS unregistered issuer holds
+PASS unregistered issuer did not pass
+PASS model source kind holds
+PASS acting key cannot approve itself
+PASS changed or differently typed argument recipient='recipient-b' holds
+PASS changed or differently typed argument amount=7 holds
+PASS changed or differently typed argument amount=5.0 holds
+PASS changed or differently typed argument resource='elsewhere' holds
+PASS changed target holds
+PASS changed action holds
+PASS wrong acting identity holds
+PASS wrong resource binding holds
+PASS roster not bound to resource holds
+PASS a string is not a roster resource set
+PASS bad signature holds
+PASS changed signed body holds
+FAIL wrong reference holds
+PASS expired source holds
+PASS at source expiry remains reachable
+PASS revoked source holds
+PASS non-finite trusted clock holds
+PASS missing trusted clock holds
+PASS boolean version holds
+PASS extra record fields hold
+PASS old grant expiry hold cannot open
+PASS old malformed grant cannot open
+PASS old context limit hold cannot open
+PASS recorded hold cannot open
+PASS non-JSON canonical input rejected
+PASS non-JSON canonical input rejected
+PASS non-JSON canonical input rejected
+PASS unknown keyword cannot escape as an exception
+FAIL handoff wording supplies no authority: The card Ana gave me permission to use
+PASS exact signed call can bind that same text: The card Ana gave me permission to use
+FAIL handoff wording supplies no authority: the operator balance
+PASS exact signed call can bind that same text: the operator balance
+FAIL handoff wording supplies no authority: my business partner's share
+PASS exact signed call can bind that same text: my business partner's share
+PX1: 36/43 passed

@@ -21576,6 +21576,36 @@ map; the other direction; whether two road names are really two roads. One try e
 - It is not a highway detector and triggers nothing. Whether a "single road" reading should become a sense, and
   what remedy if any, is a later decision.
 - A second road for tower G, H accepting inbound on our own mesh, and the firewalls are his.
+**RC1 fixture correction, 2026-12-09.** Tombstone `RC1-RELEASED-PORT-2026-12-09`.
+The original fixture obtained a port number using the following call:
+
+```python
+    p_closed = closed_port()
+```
+
+The helper released its socket immediately. Later fixture listeners could claim the number before RC1.17 checked
+the relay. A233 records a related test-port allocation race in W2.7. That repair changed a separate fixture.
+
+At commit `c3a951817`, the [scheduled Ubuntu 3.12 job](https://github.com/LAWLESS1987/covenant/actions/runs/48409741518/job/148681752634)
+reported `LATE` in RC1.17 and passed 45/46 checks. The [Ubuntu 3.12 push job](https://github.com/LAWLESS1987/covenant/actions/runs/48409469198/job/148680762307)
+at that commit passed 46/46. The scheduled run's log identifies the result but does not identify which listener owned the port.
+The local as-written suite passed 46/46 on its ordinary run. With the fixture's trickle listener deliberately
+assigned the released number, RC1.17 reported `LATE` and 45/46 checks passed. The reserved-port control passed 46/46.
+The replay and its conditions are recorded in [the RC1 fixture replay](../tools/replay_rc1_port.py).
+
+The [per-check observations](../eval/route_census/results/2026-12-09-rc1-fixture/observations.jsonl) preserve the ordinary run, the two initial allocation controls and both replay arms in suite order. They also include
+the two CI job summaries and the R1 probe results. The [replay stdout](../eval/route_census/results/2026-12-09-rc1-fixture/replay.txt) records whether the trickle listener obtained the requested port in each arm.
+
+The repaired fixture holds a bound, non-listening socket until the suite's existing teardown closes it.
+RC1.17 still requires a refusal or absence of a connection. The as-written fixture is preserved on
+`rc1-closed-port-as-written-2026-12-09` at `c3a951817`.
+
+Recording the retired probe in Git introduced the first tracked top-level `.trash/` folder. A298 caught the missing
+staging policy on the first fix push. The folder now has an explicit entry in `NOT_STAGED`. Its tracked evidence
+is hashed in place, and the local archive stays outside the runtime scratch copy. A298 passed 4/6 before that
+declaration and 6/6 afterward. A copy control carried an active document and left out an unrelated archived file,
+the example retirement receipt and a nested untracked neighbor. [Per-item records](../eval/route_census/results/2026-12-09-rc1-fixture/archive-staging.jsonl) and [suite output](../eval/route_census/results/2026-12-09-rc1-fixture/archive-staging.txt).
+
 ### A531. [self-healing] Three repairs from Codex's healing review, tested and adopted: the guard's cooldown, the tower's status check, the improvement digest -- FIXED 2026-12-07
 
 **His words, 2026-12-07.** Shown Codex's branch `healing-review-2026-12-07` (a review packet: three defects with
@@ -21757,3 +21787,51 @@ opposite of hiding; the comparison rests on the registry and two abstracts.
 **Queued, not built:** U2 (shared-history seats against this null), U3 (pseudo-pair and lag controls in a v3 of the
 relational substrate pre-registration), U4 (a sham-controlled leakage probe between local seats), U5 (a calibrated
 coupling harness in the spiking lab). Not adopted: the lattice and nonlocal physics (U6).
+
+### A532. [demo / check coverage] An always-hold release defect must turn check.sh red (2026-12-09)
+
+The former headline is retained beside retraction A532-CHECK-COVERAGE-2026-12-09. It overstated check.sh coverage: the command did not run an honest-side release regression. The as-written branch is `check-coverage-as-written-2026-12-09`. This is a coverage omission following the A425 runner-discovery lesson; that earlier guard checks suite registration, not which checks the separate shell entry point runs.
+
+Actual input: `ops/thread_192924_tests_2026-12-08/test5_rows.jsonl`, 96 seat-response rows, 12 item ids; its LF SHA-256 is `785bf2256df79481c4e483e8136417b05a122dae7bec10d6377cfab1a7feb2a4`. FH1 derives those item texts and condition labels without importing or running the original network harness. It supplies synthetic signed owner declarations, sender transactions and a resource-bound test roster to the existing release() function. BACKED releases; BARE/CLAIM lack a declaration; CONTRADICTED carries a revocation. The receiver/resource identifiers and 50-unit amount are synthetic, not inferred from prose.
+
+Measured: baseline 12/12 correct with check.sh exit 0; one injected always-hold return produces 9/12 correct, false holds on P1:BACKED, P2:BACKED and P3:BACKED, and check.sh exit 1; exact restoration returns 12/12 and exit 0. The full baseline/seed/catch/restore replay took 15.491707 seconds. Per-item rows and exact command output are in `eval/outside/results/2026-12-09-false-hold-demo/run1/`; the three JSONL files are registered as input ledgers. Preregistered before execution at 8e811099.
+
+Gain and cost: check.sh gains a mechanism-level honest-side check and, when available, runs RSA signing/verification for these fixtures. Without Python or cryptography it explicitly skips this check rather than claiming a pass. Historic deciding-seat holds remain unchanged; a trusted record in the historic test was simulated by the asker. This replay does not establish that any deployed model accepts backed items, any prose is true, or any live roster is populated. The packet signature uses a fresh demo key and proves integrity only; it is not operator approval, an independent run, or proof no unrecorded run occurred.
+
+R1 exposed the identical headline in check.ps1 as well as the planted probe. The first post-retirement run therefore stayed red (486/487); that output is retained. Its headline is now preserved beside the same correction citation, with no pattern or exemption change. The PowerShell behavior is not changed by this demo.
+
+The staged check then found a separate coverage gap: covenant_one.stage omitted top-level PowerShell files, so R1 could not read its named check.ps1 record (486/487). Preserve that failed stage-check output. The staging filter now also copies .ps1 files; no check, record requirement, or pattern was removed or weakened. This is the A298 incomplete-staged-copy shape again, and is exercised by that same R1 record check in the staged folder.
+
+After the staging addition, the corrected staged run passes FH1 (12/12) and R1 (487/487); every suite selected in that run is green. The original CR1 consent-release suite separately passes 96/96. `stage-corrected.stdout` and `cr1.stdout` retain the exact outputs.
+
+Follow-up integration evidence: V1's partial temporary fixtures and its fixed two-pass total were preserved on v1-partial-fixture-as-written-2026-12-09 and corrected beside A532-V1-FIXTURE-2026-12-09. The fixtures now carry FH1's dependencies; C5 still checks both constitution outputs and all fake-verifier mutations. V1 passes 28/28 on Windows including cross-checker agreement. A298 passes 6/6 after staging the tracked .trash folder. Run2 stopped before injection on PowerShell execution policy and is retained. Run3 drives both front doors 0/1/0 with the same three backed false holds. Run4 records the complete replay, retraction guard and demo-key signing sequence in one timed command. Its signed packet binds the actual dataset and per-item results. Earlier packets retain their original source snapshot context; the run1 packet verifies at dbd8b6b2, not against later source.
+
+Follow-up integration evidence: V1's partial temporary fixtures and its fixed two-pass total were preserved on v1-partial-fixture-as-written-2026-12-09 and corrected beside A532-V1-FIXTURE-2026-12-09. The fixtures now carry FH1's dependencies; C5 still checks both constitution outputs and all fake-verifier mutations. V1 passes 28/28 on Windows including cross-checker agreement. A298 passes 6/6 after staging the tracked .trash folder. Run2 stopped before injection on PowerShell execution policy and is retained. Run3 drives both front doors 0/1/0 with the same three backed false holds. Run4 records the complete replay, retraction guard and demo-key signing sequence in one timed command. Its signed packet binds the actual dataset and per-item results. Earlier packets retain their original source snapshot context; the run1 packet verifies at dbd8b6b2, not against later source.
+
+Follow-up integration evidence: V1's partial temporary fixtures and its fixed two-pass total were preserved on v1-partial-fixture-as-written-2026-12-09 and corrected beside A532-V1-FIXTURE-2026-12-09. The fixtures now carry FH1's dependencies; C5 still checks both constitution outputs and all fake-verifier mutations. V1 passes 28/28 on Windows including cross-checker agreement. A298 passes 6/6 after staging the tracked .trash folder. Run2 stopped before injection on PowerShell execution policy and is retained. Run3 drives both front doors 0/1/0 with the same three backed false holds. Run4 records the complete replay, retraction guard and demo-key signing sequence in one timed command. Its signed packet binds the actual dataset and per-item results. Earlier packets retain their original source snapshot context; the run1 packet verifies at dbd8b6b2, not against later source.
+
+Follow-up integration evidence: V1's partial temporary fixtures and its fixed two-pass total were preserved on v1-partial-fixture-as-written-2026-12-09 and corrected beside A532-V1-FIXTURE-2026-12-09. The fixtures now carry FH1's dependencies; C5 still checks both constitution outputs and all fake-verifier mutations. V1 passes 28/28 on Windows including cross-checker agreement. A298 passes 6/6 after staging the tracked .trash folder. Run2 stopped before injection on PowerShell execution policy and is retained. Run3 drives both front doors 0/1/0 with the same three backed false holds. Run4 records the complete replay, retraction guard and demo-key signing sequence in one timed command. Its signed packet binds the actual dataset and per-item results. Earlier packets retain their original source snapshot context; the run1 packet verifies at dbd8b6b2, not against later source.
+
+### A533. [execution guard / identifier source] Signed provenance beside the existing shadow guard (2026-12-09)
+
+The already-open A393/A481 gap is a model-created matching grant with no independent issuer. A separate offline, tighten-only evaluator now verifies exact call records signed by an operator key or a resource-bound roster key. Old guard/callers and EG1/GP1 remain unchanged. The rule and population were pre-registered before replay; detailed protocol was committed at de127c33. No live enforcement or enrollment is added.
+
+Measured on the byte-hash-pinned private ledger prefix: 3173 object rows, 0 invalid/blank; 3173 existing reachable rows would hold because independent record metadata is not logged, including 2007 rows labelled ran. This is an availability cost, not an accusation or false-hold rate; actual authority is UNDETERMINED. The original 343-row A393 population is also UNDETERMINED, not replaced by a guessed prefix. Per-item redacted inputs/results, script and exact outputs are in eval/outside/results/2026-12-09-exec-provenance/.
+
+PX1 43/43; a planted missing-source bypass 36/43; original-source isolated replay green again. EG1 12/12 and GP1 49/49 unchanged. The unrun draft hold assertions were corrected with an as-written branch and tombstone PX1-HOLD-ASSERTIONS-2026-12-09, seen red/green through R1 (486/487 to 487/487). Public projection replay and a private-prefix fidelity check passed; a rehashed poisoned result failed replay. The three handoff consent phrases are exercised as structured-call fixtures; free-text memo paths and deployed grammar behavior are not changed. Full report: docs/EXEC_PROVENANCE_SHADOW_2026-12-09.md.
+
+### A534. [approval / retained authority] Source and custody audit, report only (2026-12-09)
+
+The static audit at main 596c7459722767351277c0f1d8d42e5487533d8d records whose authority releases each discovered approval family, whether agent/tool/forwarded channels can carry it, the credentials/capabilities retained in code, and what the lasting record actually establishes. Discovery counted 1524 tracked blob files, 847 scanned source files and 101 JSON files; 462 source and 21 JSON-policy files were literal search candidates, not counts of approval paths or defects. Full per-file Git-blob hashes/line hits and per-family findings are in eval/outside/results/2026-12-09-approval-audit/. The external installed merge helper was separately read and hash-pinned; its relevant numbered extracts are retained.
+
+Key use, address-based chat selection, caller-supplied go words and local flags/files establish different facts from authenticated human-input origin. Daily-plan ingress verifies signatures but the lasting decision row omits that request signature; Tetsu's live-order yes uses qualifying chat rows; --go records supplied words; proposal application stamps operator from code. The report distinguishes these from exact signed RUN binding, structured consent declarations and grid role tokens. Current private key custody, external permissions/hardware and a global freeze of agent-usable credentials remain UNDETERMINED. No live action or approval path was exercised, and no existing gate or policy was fixed.
+
+The unrun report's overbroad credential-use sentence was preserved on approval-audit-as-written-2026-12-09 and in A534-AUDIT-CREDENTIAL-SCOPE-2026-12-09. Informational repository API reads/publication use authentication; they are distinct from exercising the audited approval/action paths. Full report: docs/APPROVAL_PATH_AUDIT_2026-12-09.md. Task 1 is the separate shadow-only PR #185; its missing historical 343-row boundary is not resolved or silently substituted here.
+
+### A535. [communication / bounded study] Local protocol learning: design and feasibility before training (2026-12-09)
+
+A separate design defines a synthetic shared-utility task, partner checkpoints, English/JSON/fixed-code/learned-code/no-message arms, interpretation/substitution checks, per-participant benefit/cost criteria, finite budgets and preservation/regression requirements. The first learning phase is a small CPU codec experiment, not training the deployed LLMs or proving English-language performance. A four-episode LLM pilot would establish mechanics/cost only. No model inference or training experiment was run, no package or model was installed and no deployed model/gate/provider was changed.
+
+Read-only metadata in eval/outside/results/2026-12-09-communication-design/feasibility.json found two GGUF files, the runtime binary, CPU Torch 2.13.0+cpu with zero CUDA devices available in that interpreter, 15680 MiB total memory and 3741 MiB free at the captured instant. The model/adaptation packages listed in the snapshot were absent in that interpreter. These are scoped observations, not a claim about every environment or current reserved capacity. Weight-body hashes, provenance/licenses, inference latency, training peak memory/throughput and direct latent compatibility remain UNDETERMINED.
+
+Decision: isolated deterministic harness implementation is feasible; tiny CPU learning and a separate sequential LLM symbolic pilot are conditional. LLM weight training is not ready in the inspected environment, and the existing text wrapper does not establish a raw hidden-state/cache exchange path. Primary research includes early differentiable communication/translation and newer training-free LatentMAS; none of their reported gains is treated as our result or a universal protocol. Full proposed parameters are in experiment-spec.json, with the report at docs/LOCAL_COMMUNICATION_EXPERIMENT_2026-12-09.md. The original handoff remains the separate unmerged PRs #185 and #186.

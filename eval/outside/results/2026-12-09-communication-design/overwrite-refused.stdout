@@ -1,0 +1,10 @@
+Traceback (most recent call last):
+  File "C:\Users\Lawre\.codex\worktrees\communication-design\covenant\tools\communication_feasibility.py", line 69, in <module>
+    main()
+  File "C:\Users\Lawre\.codex\worktrees\communication-design\covenant\tools\communication_feasibility.py", line 63, in main
+    with args.out.open("x", encoding="utf-8", newline="\n") as stream:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.12_3.12.2800.0_x64__qbz5n2kfra8p0\Lib\pathlib.py", line 1013, in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileExistsError: [Errno 17] File exists: 'eval\\outside\\results\\2026-12-09-communication-design\\feasibility.json'

@@ -498,6 +498,9 @@ SUITES = [
     ("test_ck1_checklist.py",             60,  "SECURITY"),
     ("test_dt1_determinism.py",           60,  "SECURITY"),
     ("test_eg1_exec_guard.py",            60,  "SECURITY"),
+    ("test_fh1_honest_release.py",        60,  "SECURITY"),
+    ("test_di1_demo_immutable.py",        60,  "SECURITY"),
+    ("test_px1_exec_provenance.py",       60,  "SECURITY"),
     ("test_lg1_leg.py",                   60,  "JUDGE"),
     ("test_lv1_leviathan.py",            120,  "SECURITY"),
     ("test_ps1_premise.py",               60,  "JUDGE"),
@@ -1585,6 +1588,8 @@ def stage(say):
                                   or name.endswith(".json")
                                   or name.endswith(".md")
                                   or name.endswith(".sh")
+                                  # A532: R1's named check.ps1 record must reach the staged scan too.
+                                  or name.endswith(".ps1")
                                   or name == "MANIFEST.sha256"):
             try:
                 shutil.copy2(p, work)
@@ -1617,7 +1622,7 @@ def _stage_ignore(d):
 # Each time the fix was one more name. test_a298_stage_covers_tree.py (in place, it needs git) now fails when
 # a TRACKED top-level folder is in neither list below -- a new folder is a decision, not a silent absence.
 STAGE_DIRS = ("realdata", "quant", "ops", "semantic", "pending-v8.38", "docs", "tools", "sentinel_witness",
-              "ai_memory_system", "eval",
+              "ai_memory_system", "eval", ".trash",  # A532: retired evidence is a tracked part of this tree.
               # A492 (2026-11-26): the Linux launchers and their README. Staged, not excused: the doc suites that
               # read linux/README.md in place (G1, G2, CA1 and others at commit time) must find it in the copy too.
               # The prepush sweep refused the first push of this folder on A298 S1, as this test intends.
@@ -1635,6 +1640,7 @@ def _eval_ignore(src, names):
         out |= {n for n in names if n.endswith(".jsonl")}
     return out
 NOT_STAGED = {
+    ".trash": "retired evidence is kept in Git and verified in place by verify_bundle; the runtime scratch copy excludes the local archive",
     "mobile": "read in place by test_m3_mobile.py, test_m4_usb_link.py and test_a93_clone_seats_the_student.py",
     "conformance_indep": "read in place by test_n2_independent_root.py (the independent builds share no code with this tree)",
     "phone": "the phone's Termux shell scripts; no suite runs them (not measured whether a staged suite reads one)",

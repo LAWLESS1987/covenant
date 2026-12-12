@@ -1,0 +1,24 @@
+{
+ "id": "A532-V1-FIXTURE-2026-12-09",
+ "entry": "A532",
+ "date": "2026-12-09",
+ "claim": "V1 C5 required a total of exactly two passed checks while describing the two constitution checks. Its partial temporary copy also omitted the new honest-side dependencies.",
+ "verbatim": [
+  "rc0 == 0 and t0 is not None and t0[0] == 2 and t0[1] == 0 and AGREE_LINE in out0"
+ ],
+ "patterns": [
+  "rc0\\ ==\\ 0\\ and\\ t0\\ is\\ not\\ None\\ and\\ t0\\[0\\]\\ ==\\ 2\\ and\\ t0\\[1\\]\\ ==\\ 0\\ and\\ AGREE_LINE\\ in\\ out0"
+ ],
+ "allow": [
+  "docs/RETRACTED.json"
+ ],
+ "records": [
+  "test_v1_verifier_agreement.py"
+ ],
+ "refuted_by": "The first Linux pre-push exposed C3/C5/C7/C8 failures in partial copies after honest-side checking was added. The total pass count and the number of constitution implementations are different units. Exact failed output is preserved in integration2/linux-first-failed.stdout.",
+ "truth": "The temporary copies include the new test, release module and actual dataset. C5 identifies the two successful constitution output lines, still requires exit 0, zero disagreements and the agreement line, and retains the fake-verifier mutations. POSIX and PowerShell both run the honest-side check.",
+ "note_on_branch": "v1-partial-fixture-as-written-2026-12-09 preserves the failing code exactly at dbd8b6b2. The old assertion is retained beside its citation in the current test.",
+ "dataset_sha256": "785bf2256df79481c4e483e8136417b05a122dae7bec10d6377cfab1a7feb2a4",
+ "result_sha256": "8b21a211d53a640d86411cf81a219b141e1dce19499a517039ee6f430175f789",
+ "signed_run_packet": "eval/outside/results/2026-12-09-false-hold-demo/run4/signed-run-packet.json"
+}

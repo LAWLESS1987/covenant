@@ -1,0 +1,30 @@
+ok    P1 git answers and tracks at least one .jsonl here (50 tracked .jsonl files)
+ok    C1 every tracked .jsonl the manifest would hash is classified as OUTPUT or INPUT_LEDGER (50 of 50 classified)
+FAIL  I1 every INPUT_LEDGERS entry names a tracked .jsonl (40 entries)  -- not tracked: eval/outside/results/2026-12-09-false-hold-demo/run2/injected.jsonl, eval/outside/results/2026-12-09-false-hold-demo/run2/restored.jsonl, eval/outside/results/2026-12-09-false-hold-demo/run2/powershell-injected.jsonl, eval/outside/results/2026-12-09-false-hold-demo/run2/powershell-resto
+ok    I2 every INPUT_LEDGERS entry gives its reason
+ok    E1 verify_bundle.py ran here and produced a comparison
+ok    E2 G1 cannot be BLOCKED by a ledger write: no CHANGED/MISSING line names a .jsonl (0 CHANGED/MISSING line(s) in all)
+ok    M1 with verdicts.jsonl removed from OUTPUTS the checker flags ops/verdicts.jsonl
+ok    M2 a planted unclassified ledger is flagged
+ok    M3 ...and a planted one under a never-shipped directory is not (no false alarm)
+ok    U1 a clean scratch tree has no uncommitted inputs
+ok    U2 a dirty OUTPUT and a dirty manifest do not count -- the manifest never hashes them
+ok    U3 an unstaged change to a hashed file counts, against the index and against HEAD
+ok    U4 once staged it is what the commit holds (index: clean) but still in flight (HEAD: a.py)
+ok    U5 THE A255 CASE: b.py staged, a.py modified and NOT staged -> a.py is named
+ok    K0 the installed hook actually ran -- its 'pre-commit:' lines are in the commit's output. Without it K2 and K4 would pass on a manifest nothing wrote
+ok    K1 the hook, committing b.py over an unstaged a.py, leaves the manifest alone and says why
+ok    K2 ...so the manifest that commit carries describes only committed bytes
+ok    K3 the other way: with everything staged the hook regenerates the manifest
+ok    K4 ...and it still describes only committed bytes, outputs and logs excluded
+ok    WIC1 a staged change to a hashed file: --write-if-clean=HEAD refuses (exit 3), leaves MANIFEST.sha256 untouched, and names the file -- it cannot mask tampering
+ok    WIC2 mutation: the index form (--write-if-clean) WRITES over the same staged change -- proving the remedy's =HEAD is what withholds the write, not the flag's mere presence
+ok    WIC3 a tree clean vs HEAD (only the manifest stale): --write-if-clean=HEAD writes (exit 0) -- the legitimate heal still happens, so WIC1 refuses, it does not merely block
+ok    L1 a scratch `git init` through _git() with a hook's linked-worktree GIT_DIR leaked leaves that repository non-bare
+ok    L2 mutation: the same init WITHOUT the scrub turns it bare -- the incident, so L1 can fire
+ok    S1 stage_check runs suites without GIT_DIR, GIT_INDEX_FILE or GIT_COMMON_DIR, and keeps the rest
+ok    S2 stage_check runs an IN_PLACE suite in the folder and an ordinary one in the staged copy
+
+  not measured: generated files that are not .jsonl (RUN_WITHOUT.json was one). They still need a hand entry in OUTPUTS; see the docstring.
+
+A255: 25/26 passed

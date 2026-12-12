@@ -1,0 +1,14 @@
+$ /usr/bin/python3 test_a298_stage_covers_tree.py
+   A298 -- the scratch copy carries every tracked folder, or says why not
+     ok   S1 git names the tracked folders (a population, not nothing)
+     FAIL S1 every tracked top-level folder is staged or excused with a reason (18 tracked)  -- in neither list: ['.trash'] -- stage it in covenant_one.STAGE_DIRS or say why in NOT_STAGED
+     ok   S1 ai_memory_system/ is staged (the threefold witness imports it)
+     FAIL S2 a planted folder in neither list is named; an excused one with an empty reason is named too  --
+     ok   S3 the staged copy carries every STAGE_DIRS folder that exists here (10)
+     ok   S3 in the staged copy the threefold witness's chain check runs (the path that failed on public CI)
+   
+   not measured here: whether a staged suite passes vacuously on a file inside an excused folder.
+   
+   A298: 4/6 passed
+   -> exit 1 in 0.4s
+
