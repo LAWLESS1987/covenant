@@ -76,7 +76,8 @@ finally:
     P._brief_cache.update(t=0.0, text="")
 
 real = P.brief(force=True)
-check("SB1.7 the real brief says when it was built", (not real) or (" UTC (" in real and "as of " in real), real[:120])
+check("SB1.7 the real brief says when it was built and how long it holds (Tetsu's condition)",
+      (not real) or ("as of " in real and " UTC, held for up to %d minutes" % (P.BRIEF_HOLD // 60) in real), real[:160])
 
 with tempfile.TemporaryDirectory() as tmp:
     persona = os.path.join(tmp, "persona.json")

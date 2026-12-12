@@ -425,9 +425,11 @@ def _build_brief(now):
                      % (st["paper_hypotheses"], len(st["survivors"]), comfort))
     except Exception:                                             # noqa: BLE001
         pass
-    text = ("What is true today, from the records as of %s UTC (say it plainly when asked about updates or the "
-            "project; if something is not here, say you do not have it): " % time.strftime("%H:%M", time.gmtime(now))
-            + " | ".join(parts)) if parts else ""
+    # Tetsu's own words, asked about this on 2026-12-12: the brief should say "when it was built and for how long it
+    # stays the same". Both are stated here.
+    text = ("What is true today, from the records as of %s UTC, held for up to %d minutes during a conversation (say "
+            "it plainly when asked about updates or the project; if something is not here, say you do not have it): "
+            % (time.strftime("%H:%M", time.gmtime(now)), BRIEF_HOLD // 60) + " | ".join(parts)) if parts else ""
     return text[:1400]
 
 
