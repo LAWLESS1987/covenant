@@ -424,7 +424,9 @@ SUITES = [
     ("test_a531_healing_repairs.py",      120, "IDENTITY"),
     # A537 (2026-12-11, quorum Grinberg round U1): the difficulty-matched null in quorum_independence, on synthetic
     # panels; a one-stratum mutation rejects the independent pair, so the stratification is what passes it.
+    ("test_fp1_field_practice.py", 60, "JUDGE"),
     ("test_a537_difficulty_null.py", 300, "JUDGE"),
+    ("test_a538_calibrate_null.py", 600, "JUDGE"),
     # A536 (2026-12-11): the niche-study loop's tolerant reply parser and its whole raw record, driven through one
     # stubbed cycle of main(); two mutations (raw cut to 2,000 characters, the earlier strict parser) each turn it red;
     # CD1-CD3 drive ops/consult_door.py's fail-closed path (quorum A536).
@@ -1125,6 +1127,7 @@ SUITES = [
     # SA1 (2026-10-31, his "the site should be synced auto too" / "Laptop job"): the site auto-deploy refuses at
     # every step -- feed down, half-sync, an opsec hit in anything new to the site, failing tests; mutation-checked.
     ("test_sa1_site_autodeploy.py", 120, "SECURITY"),
+    ("test_sy1_sync_check.py", 60, "SECURITY"),
     # HM1 (2026-10-31, his "fix hf_mirror.py"): the HF mirror pushes fast-forward only, behind his opsec scan, and
     # snapshot-only repos never send history -- it used to force-push full history from a hook-less clone (A396).
     ("test_hm1_hf_mirror.py", 120, "SECURITY"),
@@ -1905,6 +1908,8 @@ def staged_env(base=None):
 
 
 IN_PLACE = [
+    ("test_judge_digest_pin.py", 60, "the workflow under .github is only present in the checkout"),
+    ("test_subprocess_encoding_ratchet.py", 300, "inventory uses git ls-files in the tracked checkout"),
     # (file, seconds, why it may not be run from a scratch copy)
     ("verify_bundle.py", 120,
      "hashes the DELIVERY against MANIFEST.sha256 -- a copy is not the delivery"),

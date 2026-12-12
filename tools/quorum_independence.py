@@ -62,6 +62,26 @@ independence did in 100%. The other seats' errors are a noisy measure of difficu
 read a small p as an upper bound on the evidence for dependence, not a calibrated test. It errs the other way too:
 a cause the other seats share with the pair (one base model, one prompt cache) is absorbed as "difficulty".
 (A537-NULL-DIRECTION-2026-12-11 retracts this paragraph's first draft, which called it conservative.)
+
+CALIBRATION ON THE PANEL'S OWN SHAPE (A538, 2026-12-12; Burgess 2013's method, the Grinberg/Mahowald crossings round).
+The 25% above is one synthetic shape. --calibrate-null SIMS answers it for the panel being measured: fit each voting
+seat's error rate and each item's difficulty (the share of voting seats wrong on it, smoothed), simulate SIMS panels
+of that size in which seats err INDEPENDENTLY given difficulty, and run the same difficulty-matched null on each. Per
+pair it reports the share of simulated panels the null called dependent at p < .05 (what chance alone produces on this
+shape) and a calibrated p: the share of simulated panels whose excess (both wrong minus the null's mean, in the null's
+standard deviations) was at least the real one. It is taken on that excess and not on p, because p stops at
+1/(shuffles+1) and a copier and a chance panel can both sit there. What it cannot do: difficulty is
+fitted from the seats themselves, so a cause every seat shares is counted as difficulty here too, and the simulation's
+one-parameter difficulty model is an assumption, not a measurement. A calibrated p that stays small is evidence the
+pair errs together beyond shared difficulty of that form; one that does not is not evidence of independence.
+MEASURED (ops/quorum_a538_calibration_2026-12-12/, settings fixed before the run: 5 seats, 200 items, 24 fresh panels
+per condition, independent by construction, 40 simulated panels x 100 shuffles): the calibrated p was below .05 for
+5.8% of pairs with equal seat rates (14 of 240) and 6.7% with unequal rates (16 of 240), where raw p was below .05 for
+40% and 42%. So it is near its nominal rate and slightly over it, NOT conservative; and with ten pairs per panel, about
+half the independent panels (13 of 24, both conditions) had at least one pair flagged. A planted copier (30% and 60% of
+items) was caught in 12 of 12 panels each. Read one small calibrated p among several pairs accordingly.
+(A538-CALIBRATION-DIRECTION-2026-12-12 retracts a draft sentence that claimed a direction of error from one shape's
+raw-p rate, the A537-NULL-DIRECTION mistake again; Codex's review caught it.)
 """
 from __future__ import annotations
 
@@ -312,11 +332,71 @@ def difficulty_null(m, perms=2000, seed=1):
             counts.append(sum(x & y for x, y in zip(ea, shuffled)))
         counts.sort()
         mean = sum(counts) / perms
+        sd = (sum((c - mean) ** 2 for c in counts) / perms) ** 0.5
         out["pairs"]["%s|%s" % (a, b)] = {
-            "both_wrong": obs, "null_mean": round(mean, 2),
+            "both_wrong": obs, "null_mean": round(mean, 2), "null_sd": round(sd, 3),
+            # A538: the excess in null standard deviations. Unlike p, it has no floor at 1/(shuffles+1), so it
+            # still separates a copier from chance when both sit at the smallest p the shuffles can report.
+            # A null with no spread (every shuffle gave one count) is given half a count of spread: the value stays
+            # finite and keeps its sign. The first form returned +infinity for ANY difference there, so a deficit
+            # ranked as the largest excess and the JSON was not strict (Codex's review, 2026-12-12).
+            "z": round((obs - mean) / max(sd, 0.5), 3),
             "null_95": [counts[int(0.025 * (perms - 1))], counts[int(0.975 * (perms - 1))]],
             "p_at_least": round((1 + sum(1 for c in counts if c >= obs)) / (perms + 1), 4),
             "strata": len(strata), "plain_independence": not others}
+    return out
+
+
+def calibrate_null(m, sims=100, perms=200, seed=1, alpha=0.05, real=None):
+    """A538: the difficulty-matched null run on SIMS simulated panels of this panel's shape whose seats err
+    independently given item difficulty (see the module docstring). real: a difficulty_null() result for m, used
+    only to show its p beside the calibration. The z that is ranked against the simulated panels is always computed
+    here with the SAME `perms` as they are, so the two are comparable (Codex's review: with 2,000 shuffles requested,
+    the real z came from 2,000 and the simulated ones from 300)."""
+    if sims < 1 or perms < 1:
+        raise ValueError("calibrate_null needs at least one simulated panel and one shuffle (sims %r, perms %r)" % (sims, perms))
+    rng = random.Random(seed)
+    err = m["errors_by_seat"]
+    voters = [s for s in m["seats"] if s not in set(m["veto"])]
+    n = m["items"]
+    out = {"sims": sims, "perms": perms, "seed": seed, "alpha": alpha, "pairs": {},
+           "model": "P(seat errs on item) = seat rate x item difficulty / mean difficulty, capped at 0.95; "
+                    "difficulty = (seats wrong + 0.5) / (voting seats + 1)"}
+    if len(voters) < 3 or not n:
+        out["refused"] = "fewer than three voting seats: no other seat measures difficulty, nothing to calibrate"
+        return out
+    rate = {s: sum(err[s]) / n for s in voters}
+    diff = [(sum(err[s][i] for s in voters) + 0.5) / (len(voters) + 1) for i in range(n)]
+    dbar = sum(diff) / n
+    same = difficulty_null(m, perms, seed)                 # the real panel at the simulations' own shuffle budget
+    real = real or same
+    sim_p = {k: [] for k in same["pairs"]}
+    sim_z = {k: [] for k in same["pairs"]}
+    # What the simulation actually draws from, beside what was observed: the 0.95 cap can pull a seat's expected
+    # rate below its observed one, and the fit is only as good as that agreement.
+    prob = {s: [min(0.95, rate[s] * diff[i] / dbar) for i in range(n)] for s in voters}
+    out["seat_rates"] = {s: {"observed": round(rate[s], 4), "simulated_expectation": round(sum(prob[s]) / n, 4)}
+                         for s in voters}
+    out["cells_clipped"] = round(sum(1 for s in voters for i in range(n) if rate[s] * diff[i] / dbar > 0.95)
+                                 / (len(voters) * n), 4)
+    for _ in range(sims):
+        sim = {s: [1 if rng.random() < prob[s][i] else 0 for i in range(n)] for s in voters}
+        d = difficulty_null({"errors_by_seat": sim, "seats": voters, "veto": (), "items": n}, perms, rng.randrange(1 << 30))
+        for k, v in d["pairs"].items():
+            sim_p[k].append(v["p_at_least"])
+            sim_z[k].append(v["z"])
+    every = []
+    for k, ps in sim_p.items():
+        every += ps
+        obs, z = real["pairs"][k]["p_at_least"], same["pairs"][k]["z"]
+        out["pairs"][k] = {"p_at_least": obs, "z": z,
+                           "false_positive_rate": round(sum(1 for p in ps if p < alpha) / sims, 3),
+                           # calibrated on z, not on p: the share of chance panels whose excess was at least this
+                           "calibrated_p": round((1 + sum(1 for v in sim_z[k] if v >= z)) / (sims + 1), 4)}
+    out["false_positive_rate_all_pairs"] = round(sum(1 for p in every if p < alpha) / len(every), 3)
+    # The smallest p a simulation of this size can report: a calibrated p at this floor means "smaller than any of
+    # the SIMS chance panels gave", not a measured value.
+    out["calibrated_p_floor"] = round(1 / (sims + 1), 4)
     return out
 
 
@@ -582,6 +662,25 @@ def report_extra(x):
                                                          "%d-%d" % tuple(v["null_95"]), v["p_at_least"], v["strata"],
                                                          "   (no other seat: plain independence)"
                                                          if v["plain_independence"] else ""))
+    if "calibration" in x:
+        c = x["calibration"]
+        if c.get("refused"):
+            out += ["", "CALIBRATION (A538): not run -- " + c["refused"]]
+        else:
+            out += ["", "CALIBRATION ON THIS PANEL'S SHAPE (A538; %d simulated panels, seats independent given "
+                        "difficulty, %d shuffles each)" % (c["sims"], c["perms"]),
+                    "By chance alone the null calls a pair dependent at p < %s in %.0f%% of pairs on this shape."
+                    % (c["alpha"], 100 * c["false_positive_rate_all_pairs"]),
+                    "%-28s %8s %7s %14s %13s" % ("pair", "p (>=)", "z", "chance p<%s" % c["alpha"], "calibrated p")]
+            for k, v in c["pairs"].items():
+                out.append("%-28s %8s %7s %13.0f%% %13s%s" % (k, v["p_at_least"], v["z"], 100 * v["false_positive_rate"],
+                                                         v["calibrated_p"], "  (floor)" if v["calibrated_p"]
+                                                         <= c["calibrated_p_floor"] else ""))
+            out.append("simulated seat error rates (observed -> simulated expectation): " + ", ".join(
+                "%s %.3f -> %.3f" % (k, v["observed"], v["simulated_expectation"]) for k, v in c["seat_rates"].items())
+                + "; cells at the 0.95 cap: %.1f%%" % (100 * c["cells_clipped"]))
+            out.append("Difficulty is fitted from these seats, so a cause they all share counts as difficulty; "
+                       "a large calibrated p is not evidence of independence.")
     if x.get("stratum", "all") != "all":
         out += ["", "STRATUM: %s items only. Every figure above is within this label; pooled over both labels, items "
                     "no seat got wrong count as agreement." % x["stratum"]]
@@ -672,9 +771,18 @@ def main(argv=None):
                        help="rows with id and cat: report errors per category and items every voter got wrong")
         p.add_argument("--difficulty-null", type=int, default=0, metavar="N",
                        help="A537: both-wrong per pair against a difficulty-matched permutation null, N shuffles")
+        p.add_argument("--calibrate-null", type=int, default=0, metavar="SIMS",
+                       help="A538: with --difficulty-null, run the same null on SIMS simulated panels of this shape "
+                            "whose seats are independent given difficulty; prints the chance rate and a calibrated p")
         p.add_argument("--require-cold", action="store_true",
                        help="refuse when a recorded model seat is not all cold (any model-against-itself comparison)")
     a = ap.parse_args(argv)
+    # Checked here, before any data is read: _run has no parser to refuse with (the first form called ap.error there
+    # and would have died on a NameError instead of saying this; Codex's review, 2026-12-12).
+    if getattr(a, "calibrate_null", 0) and not getattr(a, "difficulty_null", 0):
+        ap.error("--calibrate-null needs --difficulty-null N (it calibrates that null)")
+    if getattr(a, "calibrate_null", 0) < 0 or getattr(a, "difficulty_null", 0) < 0:
+        ap.error("--calibrate-null and --difficulty-null take a positive count")
     out = sys.stdout
     if a.json:
         # --json output must parse. An imported module prints a status line to stdout ("semantic judge
@@ -727,6 +835,9 @@ def _run(a, out):
         x["by_category"] = by_category(m, load_categories(a.categories))
     if a.difficulty_null:
         x["difficulty_null"] = difficulty_null(m, a.difficulty_null, a.seed)
+    if getattr(a, "calibrate_null", 0):
+        x["calibration"] = calibrate_null(m, a.calibrate_null, min(a.difficulty_null, 300), a.seed,
+                                          real=x["difficulty_null"])
     if a.json:
         print(json.dumps(dict(m, **x), indent=1), file=out)
     else:

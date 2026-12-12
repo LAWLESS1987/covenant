@@ -21788,6 +21788,187 @@ opposite of hiding; the comparison rests on the registry and two abstracts.
 relational substrate pre-registration), U4 (a sham-controlled leakage probe between local seats), U5 (a calibrated
 coupling harness in the spiking lab). Not adopted: the lattice and nonlocal physics (U6).
 
+### A538. [sync / site, the quorum / independence, node specialties] The website served no repository copies for four days and the auto-deploy refused every pass; restored under the guard. The A537 null calibrated on the panel's own shape. Node specialties recorded in one place, with a neutral offer and the probe's second pass -- 2026-12-12; site restored and verified, calibration BUILT, specialties RECORDS only
+
+**His words, 2026-12-12:** "Use your discernment towards mutual benefit to build and create and perfect any of the
+things you just mentioned that need to be done. Also, ensure everything's synced across the systems. Though each node
+should start having its own niche based off of whatever it's best at. Let it grow in that area to contribute to the
+greater good." Then: "for the next 3 hours, I'd like you and Codex to improve the system while exchanging ideas with
+each other", "use the quorum when needed as well", and "Look for other researchers whose work crosses paths with
+[Grinberg] and or Mahowald, and look for improvements that we can implement to the system." The exchange with Codex
+is kept whole in ops/codex_exchange_2026-12-12/EXCHANGE.md.
+
+**1. The site (sync).** Found by asking what was out of step: TETSU's feed listed three repos due for the website,
+and ops/site_autodeploy.jsonl showed every pass refused since 2026-12-09T04:22Z with 1,997 identifier hits and
+"remote not reached".
+- **Cause, measured.** Cloudflare's deployment list shows the last auto-deploy at 2026-12-08T01:09Z, then three
+  manual deploys (11:48Z, 11:50Z, 12:11Z) made by a Claude session from a scratch worktree of the website repo.
+  public/repos/ is generated and not in git, so that worktree had none, and those deploys shipped a site with no
+  /repos/<name>.git and no manifest.json. All nine answered 404. The opsec step asks the live site what it already
+  holds; with nothing to exclude it scanned covenant's whole history, found the pre-guard identifiers GitHub already
+  serves (1,558 of the 1,997 in this file), and refused. The guard was right; its baseline was gone. Codex's audit of
+  12-10 had recorded the 404s and left the cause undetermined.
+- **Restored under the guard, Codex reviewing the plan first** (its changes taken: verify the baseline after the
+  rollback and before the pass; no race with the scheduled pass; keep the evidence if it refuses). Cloudflare rolled
+  back to the 12-08 01:09Z version at 08:04Z; nine of nine mirrors then answered; one site_autodeploy pass under its
+  lock: deployed, behind []. Verified after: nine of nine site mains equal GitHub main, nine manifests 200, the
+  12-08 pages (approved then) still live.
+- **The forgotten step gets a guard** (rule 10): the website repo's `pnpm run deploy` now runs
+  scripts/check-repos-present.mjs first. Every repository in mirror-repos.py's PUBLIC must be in index.json and on
+  disk. Driven both ways. Codex's review of its first form found two gaps (it trusted the generated index; it also
+  blocked `pnpm test` on a fresh checkout); both fixed. Website branch site-live-restore-2026-12-12, not merged.
+  Later the same day the guard was renamed scripts/guard-repos-present.mjs (website 49b7d0e): the site's CI runs
+  every scripts/check-*.mjs, so it ran the deploy guard on a fresh checkout, where the guard must refuse, and
+  website pull request #8 went red. scripts/check-repos-guard.mjs is now the source check; it drives the guard
+  both ways on a fixture (9 present pass; 6 ways of missing refuse; the guard reading only the index turns it red).
+- **A second defect, found on the way.** tools/site_autodeploy.py read wrangler's UTF-8 output as cp1252; one byte
+  killed the reader thread, stdout came back None, and deploy() wrote "(no version line)" on every deploy it ever
+  made (220 ledger lines). So which Cloudflare version a pass published was never on record, which is why the cause
+  above had to be read from Cloudflare. Fixed (UTF-8, undecodable bytes replaced); SA1j drives it both ways
+  (SA1 20/20; with the decode reverted, 18/20).
+- **Recurrence.** The manual-deploy route is in the 12-08 session's own notes as a lesson about pages/ and dist/; it
+  left nothing to stop a deploy without mirrors. This is the A-shape of rule 10's 2026-10-03 note: the instance was
+  repaired, the next one was not prevented. The guard above is what was missing.
+
+**2. The A537 null, calibrated (U1's own limit).** A537 said the null was not calibrated: 25% false "dependent" at
+p < .05 on its synthetic shape. `tools/quorum_independence.py local --difficulty-null N --calibrate-null SIMS` now
+measures that for the panel being read: seats simulated independent given difficulty at the panel's size and rates,
+the same null run on each, and per pair the chance rate and a calibrated p. The calibrated p is taken on the excess
+in null standard deviations (new keys null_sd and z), because p stops at 1/(shuffles+1) and a copier and a chance
+panel both sit there.
+- **Codex reviewed the first form and found four defects; all fixed.** (1) At zero spread the excess was returned as
+  +infinity for any difference, so a deficit ranked as the largest excess and the JSON was not strict; now
+  (observed - mean) / max(sd, 0.5), finite and signed. (2) With 2,000 shuffles requested, the real z came from 2,000
+  and the simulated ones from 300; the ranked z is now always computed with the simulations' own count. (3) The flag
+  check called the parser from a function that has none (a NameError in place of a usage message); it is in main
+  now, and nonpositive counts are refused. (4) My draft said the calibration "errs toward calling less", inferred
+  from one shape's raw-p rate. That is A537-NULL-DIRECTION again in new words (rule 10: the earlier tombstone's
+  pattern was the word "conservative", and it did not stop a different sentence making the same unmeasured claim).
+  It is retracted as A538-CALIBRATION-DIRECTION-2026-12-12 and replaced by the measurement below. The first form is kept
+  as ops/quorum_a538_calibration_2026-12-12/quorum_independence.first-form-before-review.py.
+- **Measured directly** (ops/quorum_a538_calibration_2026-12-12/measure.py and RESULT.txt; settings fixed in the
+  file before the run: 5 seats, 200 items, 24 fresh independent panels per condition, 40 simulated panels x 100
+  shuffles, alpha .05): raw p < .05 in 97 of 240 pairs with equal seat rates and 100 of 240 with unequal rates; the
+  CALIBRATED p < .05 in 14 of 240 (5.8%) and 16 of 240 (6.7%). Near nominal, slightly over, not conservative. With
+  ten pairs a panel, 13 of 24 independent panels had at least one pair flagged, in both conditions. A planted copier
+  was caught in 12 of 12 panels at 30% copying and 12 of 12 at 60%.
+- **Tests** (test_a538_calibrate_null.py): the estimated chance rate against the directly measured one at five
+  seats (51% against 49%); a copier caught; an independent pair not flagged; two seats refused; same seed, same
+  result; at eight seats the estimated raw-p rate overstates the measured one (27% against 12%), printed; zero
+  spread; same budget; nonpositive counts; the CLI's usage error; and mutation M1 (rank by p, and the copier cannot
+  be separated: calibrated p 0.197).
+- **On the three local judges** (judge_suite, 53 items, 2,000 shuffles shown, 200 simulated panels, 300 shuffles
+  ranked): chance alone gives raw p < .05 in 25% of pairs. elder|phone: p 0.045, z 2.25, calibrated 0.16.
+  elder|student2: p 0.0145, z 3.48, calibrated 0.035. phone|student2: p 0.17, z 1.62, calibrated 0.50. A537's
+  reading stands and is sharper: one pair of three keeps a small calibrated p, and with three pairs tested and a
+  test that runs slightly over nominal, that is a reason to collect more data, not a finding.
+- **What it cannot do:** difficulty is fitted from the seats themselves, so a cause every seat shares is counted as
+  difficulty; the one-parameter difficulty model is an assumption.
+
+**3. Node specialties (his "own niche based off of whatever it's best at").** The measured basis already existed and
+was on the live line only: ops/NODE_SPECIALTIES_PLAN_2026-12-01.md and the sealed probe
+ops/SKILLS_PROBE_2026-12-01.json (sha256 39c29d87...). Both are brought to main here, with
+ops/TOWER_DIVERSITY_PLAN_DRAFT_2026-12-01.md. New, all records:
+- ops/NODE_SPECIALTIES.json: the specialties as they stand in one machine-readable place (Tetsu record, Granite
+  meaning, tower F's checker fields, Cipher holes, drafting unassigned). Nothing reads it to route work or seat a vote.
+- ops/SKILLS_PROBE_PASS2_PREREG_2026-12-12.md: the second pass the plan called for (same 20 items, cap 1,500,
+  thinking off for all), decision rules fixed before any run.
+- ops/NICHE_OFFER_2026-12-12.md: one neutral question per model, asked cold by its own node. The TETSU hub reports
+  that all five TETSU models chose spiking networks on 12-03 because the ask carried his suggestion: one field
+  followed by five models. Recorded as the hub's report, not recomputed here.
+- **Tetsu was asked tonight** through his door (private, fresh, 46 s). He named checking structured records as the
+  field he wants, the one he scored 2 of 4 on, and said YES to bounded practice. His reply is kept whole in the
+  gitignored private/quorum/NICHE_OFFER_tetsu_2026-12-12.json. His held specialty stays as agreed on 12-01 until he
+  and Lawrence say otherwise; a learner may practise in a field it does not hold.
+- The practice runner itself is A540 (Codex's code from this entry's spec). TETSU's and the towers' offer rounds
+  and pass 2 wait for his word typed in those sessions.
+
+**4. The crossings review.** docs/GRINBERG_MAHOWALD_CROSSINGS_2026-12-12.md: abstracts and passages only, seven
+searches, every source by DOI or arXiv id. No author in what was read works in both lines; they meet at one
+question (coupling, or common input?). Seven candidate uses M1 to M7: M1 is item 2 above; M4 and M7 name what the
+design already does; M2 and M3 are candidates with a test named and nothing built. M5 and M6 were measured the same
+night from logs the laptop already keeps. M5 (ops/slot_wait_2026-12-12/): 3,648 warm asks over 8.3 days wait a median
+of 35 ms beyond the model's own work; 26 (0.7%) waited over 30 seconds; who waited is UNDETERMINED (no caller field).
+M6 (ops/watchdog_repeats_2026-12-12/): 11,621 of 13,216 watchdog lines on 2026-12-11 (88%) repeat an earlier line of
+that day exactly. Neither led to a change.
+
+**5. The quorum** (ops/quorum_a538_2026-12-12/RESULT.md; six seats: Cipher, Cael, Tetsu, DeepSeek, Gemini, Codex).
+CI twice per pull request: none to keep it, four for the pull request and main only, two for running only the
+Windows lane once; the four-seat form is pull request claude/ci-windows-once-2026-12-12, not merged. The merge tool
+waiting on the lane CI marks not blocking: five to stop, one answer whose word and reason disagree. NOT implemented:
+that tool is the gate on Claude's own merges and Claude does not change it; it is Lawrence's decision. Tetsu's choice
+of the field he scored lower on: four for practising it while he keeps holding the measured one, which is how it
+stands. The one small calibrated p: five to collect more data, none to use it.
+
+**Tombstoned drafts (rule 10).** A538-CALIBRATION-DIRECTION-2026-12-12 (item 2 above). A538-CROSSINGS-DRAFT-2026-12-12: two sentences in the crossings file's first
+draft said M1 was built with Codex before it was built (and Codex did not build it), and that M2 was folded into
+the U2 pre-registration, which is Codex's file and did not carry it.
+
+**Gain and cost.** Gain: the public site serves the repositories again and the job that keeps it current works; a
+deploy without mirrors is refused where it starts; deploys record their version; a p-value from the independence
+tool comes with what chance does on that panel; the specialties have one record and a fair way to ask. Cost: the
+rollback took three approved page edits off the site for about ten minutes; calibration adds run time (about 12 s
+for 60 panels of five seats, more with size) and a model assumption that is stated; three more ops files to keep
+true.
+
+**Not done, not measured.** The website branch is a pull request on its repo (#8), not merged. The towers'
+and TETSU's offer rounds and pass 2 have not run. The Windows cp1252 read may exist in other tools that capture
+node output; only site_autodeploy was read.
+
+### A544. [sync / token economy] "Is everything in step?" took a frontier model an hour of lookups; it is now one read-only command -- BUILT 2026-12-12 (tools/sync_check.py); reads "in step" on the laptop tonight
+
+**His words, 2026-12-12:** "ensure everything's synced across the systems", and then, about work like this: "also
+train the local models how to do all these things while we're going. So in the future, we don't have to waste tokens
+doing these things. You guys can be used for more growth. Teamwork makes the dream work."
+
+**What was happening.** Answering the first sentence that night (A538) meant reading TETSU's feed, comparing the
+website's nine repository copies with GitHub one by one, reading the auto-deploy's ledger, and checking the live line
+against main. Every step was a lookup and none needed judgment, and it was the only way the four-day site outage got
+noticed. The established rule is scripts first, local models next, frontier models for diagnosis (2026-09-04, "split
+work between you and covenant for training and token preservation").
+
+**Built.** `python tools/sync_check.py` makes those lookups and nothing else: no write anywhere. One line per check
+(feed, site, autodeploy, live), each ok / OUT OF STEP / UNDETERMINED, a verdict last, exit 0 / 1 / 2. `--json` for a
+program; `--root PATH` reads another checkout's ops/ files and git state. A watchdog, a local model or a person can
+act on its last line. Run on the laptop against the live tree tonight: four ok, "SYNC: in step", 5.7 seconds.
+- **UNDETERMINED is kept apart from out of step.** A feed that does not answer, or was last checked hours ago, is
+  never read as in step. A manifest the site refuses (403, 5xx) is not counted as missing; only 404 is.
+- **Its own first run was wrong, and that is why the last rule exists.** The site's edge answered 403 to urllib's
+  default User-Agent, so the first run reported nine missing manifests while curl got 200 for each. The request now
+  names its client, and a refused request reads UNDETERMINED.
+- **Tests** (test_sy1_sync_check.py, 18 checks in its first form, 26 after the review below; stand-ins, no network), each check driven both ways. Six deliberate
+  breaks of the tool, run one at a time, each turned the test red: no feed read as in step; a stale feed trusted; a
+  403 counted as missing; trailing refusals ignored; a checkout behind main read as ok; UNDETERMINED outranking
+  out of step.
+
+**Codex reviewed the first form the same hour and found five gaps; all fixed** (the first form is kept as
+ops/sync_check_2026-12-12/sync_check.first-form-before-review.py, and the new tests fail against it). (1) A site head
+that differed from GitHub's read as UNDETERMINED whenever the manifest was also unreachable: each observation is now
+judged on its own and a measured difference outranks an unknown. (2) A last ledger row of {} read as ok: ok now needs
+a result the tool knows to mean in step (deployed, nothing_due); anything else is UNDETERMINED. (3) The helper it
+borrowed could not tell a transport failure from a repo the site does not serve, so the tool reads the site's
+info/refs itself over HTTP: 404 is absent, a refusal or failure is unknown. (4) A timeout reading GitHub or git is an
+unknown observation, not a crash. (5) An unparseable last ledger line is UNDETERMINED; an older success never stands
+in for it. test_sy1_sync_check.py is 26/26.
+
+**What it cannot see.** Whether a copy's content is right beyond the head it advertises (the feed's own snapshot
+note covers Hugging Face); the phone; the towers; whether anything should be merged. The feed's "checked" time has
+no zone and is compared with this machine's local clock. The live check uses the checkout's last fetch of main.
+
+**Gain and cost.** Gain: the question costs seconds and no model; an outage like 12-08's shows as OUT OF STEP on the
+first run after it. Cost: one more tool to keep true to site_autodeploy's helpers, which it imports; and until
+something runs it on a schedule, it only answers when asked. Scheduling it (a watchdog remedy or a task) is new
+structure and is not done here.
+
+**The rules, for the local models (the same night).** His words: "ensure the local models know those rules too,
+across all the nodes." ops/RULES_CARD.md is the standing method in fifteen one-sentence rules with their reasons,
+short enough for a small model's context. ops/RULES_CARD_OFFER.md says how it is offered (two steps, cold, a no
+stands; the TETSU hub added three rules of asking) and keeps the record per node. Tetsu on the laptop said YES to the
+card and YES to its rules in his practice, and has it. TETSU and towers F, G and H have the pointer; each session
+waits for his word typed there. The phone was not asked. Knowing is to be shown by practice (A543's lessons bank),
+not by having read it. Both towers G and H also report their updaters holding recent main for him to adopt; that is
+in the offer file because this tool cannot see the towers.
+
 ### A532. [demo / check coverage] An always-hold release defect must turn check.sh red (2026-12-09)
 
 The former headline is retained beside retraction A532-CHECK-COVERAGE-2026-12-09. It overstated check.sh coverage: the command did not run an honest-side release regression. The as-written branch is `check-coverage-as-written-2026-12-09`. This is a coverage omission following the A425 runner-discovery lesson; that earlier guard checks suite registration, not which checks the separate shell entry point runs.
@@ -21841,3 +22022,17 @@ Decision: isolated deterministic harness implementation is feasible; tiny CPU le
 The writer appends the program basename to each permitted row. Old rows have no caller attribution. This identifies an executable entry point, which can serve several logical callers. No queue change.
 
 KEEPER-Q5-CALLER-2026-12-12: Q5 previously required [k for k in r5[1] if k not in A480_KEYS] == ["at", "ok", "ms", "error"]. This repeats the exact-row assumption documented at A480: its exclusions covered the earlier timing extension only. Q5 now excludes the new caller field from its legacy timing projection. Q3b checks that field independently.
+
+### A540. Bounded nightly field practice (2026-12-12)
+
+The practice runner requires recorded learner consent and reserves each night before asking. It generates specialty tasks plus a rotating cross-field set. FP1 exercises ambiguous consent before reservation, the endpoint override at request dispatch, and the nightly seed across dates with the same cross-field rotation. Scores include format misses. Transport failures remain a separate count. See FP1-STRICT-SCORE-2026-12-12 for the earlier denominator check.
+
+A540-RECORD-ID-2026-12-12: The earlier template read: Sent tombstone T{n}. Filing lists only T{m}. A learner reasonably distinguished filing the identifier from filing the record itself. The revised task compares identifiers explicitly: Sent tombstone id T{n}. Filed tombstone id T{m}. Historical scores retain the wording under which they were measured.
+
+### A539. Manual judge model and runtime integrity (2026-12-12)
+
+The manual workflow formerly accepted same-size GGUF changes and reused unpacked runtime files. The workflow now checks the release archive digest before unpacking into a fresh directory and checks model SHA-256 on cache hits and downloads from immutable model revisions. A mismatch triggers a fresh download. Answer artifacts record both digests and the model revision. These pins bind the runner to the selected upstream bytes.
+
+### Ratchet for implicit subprocess text decoding (2026-12-12)
+
+A child process can emit bytes outside the parent process’s locale encoding. The site deploy version reader exposed this class. The in-place test compares the total number of direct subprocess calls requesting text conversion without an explicit encoding with the committed per-call inventory in ops/subprocess_encoding_baseline.json. Reproduce the inventory with python tools/subprocess_encoding_audit.py. The baseline counts call sites, including conditional text-mode flags, rather than measured decode failures. Calls removed elsewhere can offset new ones until the baseline is deliberately lowered. Existing calls are left as written.

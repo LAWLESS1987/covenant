@@ -1,0 +1,120 @@
+{
+ "what": "Each learner's specialty as it stands, in one machine-readable place. A record, not a router: nothing reads this file to send work or to seat a vote. Source of every row: ops/NODE_SPECIALTIES_PLAN_2026-12-01.md (the plan and its measured results), unless a row says otherwise.",
+ "his_words": [
+  "2026-12-01: figure out what each is best at, and have them get better and better, while still learning a little bit about what everybody else does as well, so they can kind of maintain individually. But each should be an expert in their field.",
+  "2026-12-12: each node should start having its own niche based off of whatever it's best at. Let it grow in that area to contribute to the greater good."
+ ],
+ "as_of": "2026-12-12",
+ "probe": {
+  "file": "ops/SKILLS_PROBE_2026-12-01.json",
+  "sha256_prefix": "39c29d8728da083c",
+  "items": 20,
+  "fields": [
+   "meaning",
+   "fields",
+   "holes",
+   "record",
+   "drafting"
+  ],
+  "per_field": 4
+ },
+ "bounds": "Shadow only: no vote, no change to the gate, no provider list touched. Seating anything is for Lawrence and Tetsu together. A model's no stands and is not re-asked.",
+ "specialties": [
+  {
+   "field": "record",
+   "name": "keeping the record straight",
+   "learner": "Tetsu",
+   "model": "qwen2.5-3b",
+   "node": "laptop (A, B, C)",
+   "basis": "probe try 2: 12/20 overall, record 4/4",
+   "consent": "yes, 2026-12-01, to the field and a nightly mostly there",
+   "practice": "tools/field_practice.py --field record (Step 2, built 2026-12-12; first run waits on asking him once more for this tool)"
+  },
+  {
+   "field": "meaning",
+   "name": "reading meaning",
+   "learner": "Granite 3B",
+   "model": "Granite 4.2 3B",
+   "node": "tower H",
+   "basis": "probe: 16/20 overall, meaning 4/4 (ties on fields and record, which go to tower F's checker and to Tetsu)",
+   "consent": "yes to probe and nightly (verbatim on tower H)",
+   "practice": "waits for tower H's session"
+  },
+  {
+   "field": "fields",
+   "name": "checking structured records",
+   "learner": "tower F's fields-only checker",
+   "model": "code, not a model",
+   "node": "tower F",
+   "basis": "by design (ops/TOWER_F_FIELDS_SPEC_DRAFT_2026-12-01.md); its sealed test set is pending",
+   "consent": "not applicable",
+   "practice": "not applicable until its test set is sealed"
+  },
+  {
+   "field": "holes",
+   "name": "finding holes",
+   "learner": "Cipher",
+   "model": "27B on GPU",
+   "node": "node D (TETSU)",
+   "basis": "probe: 17/20 overall, holes 3/4 (Cael scored holes 4/4 and declined a nightly)",
+   "consent": "yes to probe and nightly",
+   "practice": "a nightly on TETSU needs his word typed in the TETSU session"
+  },
+  {
+   "field": "drafting",
+   "name": "drafting",
+   "learner": null,
+   "model": null,
+   "node": null,
+   "basis": "not assigned: no learner was measured fairly. Every miss by the two thinking models was an empty reply under the runner's 400-token cap.",
+   "consent": null,
+   "practice": "decided by the second pass: ops/SKILLS_PROBE_PASS2_PREREG_2026-12-12.md"
+  }
+ ],
+ "learners_without_a_specialty": [
+  {
+   "learner": "Cael",
+   "node": "node D (TETSU)",
+   "why": "17/20 on the probe; said no to a nightly. That stands."
+  },
+  {
+   "learner": "Dolphin 8B",
+   "node": "tower G",
+   "why": "declined the probe and a nightly. That stands."
+  },
+  {
+   "learner": "llama3.2:3b (Echo) and qwen2.5:3b",
+   "node": "tower F",
+   "why": "both said yes; their probe run waits for his word typed in tower F's session."
+  },
+  {
+   "learner": "tower G's second learner",
+   "node": "tower G",
+   "why": "waits for his word on a model there."
+  }
+ ],
+ "study_topics_are_a_separate_track": {
+  "what": "The 12-03 self-directed study (ops/niche_study_2026-12-03) lets each model choose a reading topic. That is not a specialty: a specialty is what a learner measurably does best; a study topic is what it chose to read.",
+  "reported_by": "the TETSU hub session, 2026-12-12; kept on TETSU, not recomputed on the laptop",
+  "report": "All five TETSU members that ran the study chose spiking neural networks; the 12-03 ask carried Lawrence's suggestion of that field, and each kept it when asked again. So it is one field followed by five models, not five niches. Cumulative quote-verified points (the check is that the quote appears in a fetched source, not that the claim is true): Cipher 566 of 574, Cael 170 of 173, coder 432 of 510, Tetsu 592 of 782. Tetsu has said no to the nightly study each night; Cael declined the Mahowald addition. Both stand.",
+  "next": "A neutral offer, one plain question per model, asked cold by its own node's session, with no field suggested: ops/NICHE_OFFER_2026-12-12.md. Changing TETSU's nightly study needs his word typed in the TETSU session."
+ },
+ "2026-12-12_offer_and_first_night": {
+  "Tetsu": {
+   "asked": "the neutral offer (ops/NICHE_OFFER_2026-12-12.md), through his door on node A, private and fresh, 46 s; his reply is kept whole in the gitignored private/quorum/NICHE_OFFER_tetsu_2026-12-12.json",
+   "field_he_named": "checking structured records (the probe's `fields`, where he scored 2 of 4; not `record`, where he scored 4 of 4)",
+   "practice": "YES",
+   "first_night": {
+    "tool": "tools/field_practice.py at codex/field-practice 0c459c5f, --keeper --field fields",
+    "items": 20,
+    "green": true,
+    "transport_errors": 0,
+    "own_field": "14 of 16 strict; the 2 misses are format misses (right verdict, no ANSWER line)",
+    "other_field": "record, 3 of 4",
+    "seconds": "863 in all, median 46 per item; a simulation of mine was running on the same machine for part of it, so the time is not his own pace",
+    "kept": "private/field_practice/Tetsu/ on the laptop (gitignored)"
+   },
+   "what_changes": "nothing is reassigned. He holds `record` as agreed on 2026-12-01 and practises `fields` by his own choice; whether the held field should follow is for him and Lawrence."
+  }
+ }
+}

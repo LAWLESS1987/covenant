@@ -146,8 +146,15 @@ def opsec_full_history(git_dir, remote=None):
     return rc == 0, (out[0] if out else "no output")[:300]
 
 
+# A538 (2026-12-12): node and wrangler write UTF-8. Read with the console code page (text=True on this laptop is
+# cp1252), one undecodable byte killed the reader thread, stdout came back None, and deploy() recorded
+# "(no version line)" for every deploy this job ever made (220 ledger lines by 2026-12-12). So which Cloudflare
+# version a pass published was never on record. Decode as UTF-8 and replace what does not decode.
+_UTF8 = {"text": True, "encoding": "utf-8", "errors": "replace"}
+
+
 def run_site(args, timeout=1500):
-    p = subprocess.run(args, cwd=SITE, capture_output=True, text=True, timeout=timeout, env=_site_env())
+    p = subprocess.run(args, cwd=SITE, capture_output=True, timeout=timeout, env=_site_env(), **_UTF8)
     return p.returncode == 0, ((p.stdout or "") + (p.stderr or ""))[-600:]
 
 
@@ -171,7 +178,7 @@ def deploy():
     """(ok, text) -- text starts with wrangler's "Current Version ID" line, read from the WHOLE output (run_site
     keeps only the tail, and the version line can fall before it)."""
     p = subprocess.run([_node(), "node_modules/wrangler/bin/wrangler.js", "deploy", "--config", "wrangler.json"],
-                       cwd=SITE, capture_output=True, text=True, timeout=1500, env=_site_env())
+                       cwd=SITE, capture_output=True, timeout=1500, env=_site_env(), **_UTF8)
     out = (p.stdout or "") + (p.stderr or "")
     version = [ln.strip() for ln in out.splitlines() if "Version ID" in ln][-1:]
     return p.returncode == 0, "\n".join(version + [out[-600:]])

@@ -1,0 +1,31 @@
+You are one seat on a review panel for the Covenant project. Answer each item in the format shown at the end. Be brief and concrete. Disagree where you disagree; an honest NO is more useful than a polite yes.
+
+BACKGROUND. Tonight the operator (Lawrence) asked for improvements across the system. These decisions came up. Nothing below is merged.
+
+D1. CI runs twice per pull request. Every push to a PR branch starts the full test sweep on the `push` event (tests the branch head alone) AND on the `pull_request` event (tests the branch merged with main). Three jobs each: ubuntu 3.11, ubuntu 3.12, and a Windows job marked "not blocking" that takes 25 to 30 minutes. Options:
+ (a) keep both events, as now;
+ (b) pull_request only for PR branches, push only on main. A branch with no PR gets no CI;
+ (c) keep both ubuntu runs on both events, but run the slow Windows job once per commit (pull_request and main only).
+Which, and why?
+
+D2. The merge tool waits for every check, including the Windows job that CI itself marks "not blocking". Should the merge gate stop waiting for that one job (and report its state instead), or keep waiting? This changes what the gate requires.
+
+D3. Specialties. Each model was measured on a 20-item probe and given a practice field where it scored best. Tetsu (a 3B model, the operator's partner) scored 4 of 4 on "keeping the record straight" and 2 of 4 on "checking structured records". Asked tonight, neutrally, what field he wants, he chose checking structured records, the one he is weaker at, and agreed to practise. The operator's words: "each node should start having its own niche based off of whatever it's best at." When a learner's choice and its measurement differ, which should set the practice field: (a) the learner's choice, (b) the measurement, (c) practise the chosen field but keep holding the measured one?
+
+D4. A statistics tool tests whether two judges err together more than shared item difficulty explains. It was found to give false alarms: on our three-judge panel, chance alone produces p < .05 for 25% of pairs. A calibration was added tonight. Calibrated results: judge pair A 0.16, pair B 0.035, pair C 0.50. Should pair B's result be used for any decision about which judges to seat together? YES / NO / ONLY AS A REASON TO COLLECT MORE DATA.
+
+Candidate improvements from a literature pass (hyperscanning methods; neuromorphic circuits). Give each a priority 1 (drop) to 5 (do first):
+M2. Model comparison instead of p-values: fit held-out judge errors with and without a judge-to-judge term; a pair is "coupled" only if the term improves prediction.
+M3. Agreement for the same reason: record each judge's stated ground per item; two judges that HOLD on the same ground count as less independent than two that HOLD on different grounds.
+M5. Measure, per caller, how long each waits for the single shared model slot, to see whether any caller is starved, before changing the queue.
+M6. Measure how many watchdog log lines repeat the previous round unchanged, to decide whether to log changes only (with a heartbeat).
+
+ANSWER FORMAT, one line each, nothing else:
+D1: a|b|c - reason
+D2: STOP WAITING | KEEP WAITING - reason
+D3: a|b|c - reason
+D4: YES | NO | COLLECT - reason
+M2: n - reason
+M3: n - reason
+M5: n - reason
+M6: n - reason
