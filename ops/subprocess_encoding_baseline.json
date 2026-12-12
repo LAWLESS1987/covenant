@@ -1,0 +1,1332 @@
+[
+ {
+  "path": ".claude/hooks/test_cite_hook.py",
+  "line": 55,
+  "api": "run"
+ },
+ {
+  "path": ".claude/hooks/test_cite_hook.py",
+  "line": 90,
+  "api": "run"
+ },
+ {
+  "path": ".claude/hooks/test_cite_hook.py",
+  "line": 102,
+  "api": "run"
+ },
+ {
+  "path": "ai_memory_system/test_memory_system.py",
+  "line": 566,
+  "api": "run"
+ },
+ {
+  "path": "ai_memory_system/test_memory_system.py",
+  "line": 571,
+  "api": "run"
+ },
+ {
+  "path": "ai_memory_system/test_memory_system.py",
+  "line": 575,
+  "api": "run"
+ },
+ {
+  "path": "ai_memory_system/test_memory_system.py",
+  "line": 583,
+  "api": "run"
+ },
+ {
+  "path": "cleanup_consoles.py",
+  "line": 26,
+  "api": "run"
+ },
+ {
+  "path": "cleanup_consoles.py",
+  "line": 44,
+  "api": "run"
+ },
+ {
+  "path": "covenant_app.py",
+  "line": 285,
+  "api": "run"
+ },
+ {
+  "path": "covenant_cloud.py",
+  "line": 70,
+  "api": "run"
+ },
+ {
+  "path": "covenant_daily_plan.py",
+  "line": 144,
+  "api": "run"
+ },
+ {
+  "path": "covenant_daily_plan.py",
+  "line": 202,
+  "api": "run"
+ },
+ {
+  "path": "covenant_daily_plan.py",
+  "line": 809,
+  "api": "run"
+ },
+ {
+  "path": "covenant_distill.py",
+  "line": 946,
+  "api": "run"
+ },
+ {
+  "path": "covenant_failover.py",
+  "line": 576,
+  "api": "run"
+ },
+ {
+  "path": "covenant_failover.py",
+  "line": 767,
+  "api": "run"
+ },
+ {
+  "path": "covenant_failover.py",
+  "line": 908,
+  "api": "run"
+ },
+ {
+  "path": "covenant_failover.py",
+  "line": 912,
+  "api": "run"
+ },
+ {
+  "path": "covenant_free_will.py",
+  "line": 488,
+  "api": "run"
+ },
+ {
+  "path": "covenant_githost_standby.py",
+  "line": 48,
+  "api": "run"
+ },
+ {
+  "path": "covenant_githost_standby.py",
+  "line": 65,
+  "api": "run"
+ },
+ {
+  "path": "covenant_githost_standby.py",
+  "line": 69,
+  "api": "run"
+ },
+ {
+  "path": "covenant_head_commit.py",
+  "line": 95,
+  "api": "run"
+ },
+ {
+  "path": "covenant_highway.py",
+  "line": 403,
+  "api": "run"
+ },
+ {
+  "path": "covenant_highway.py",
+  "line": 716,
+  "api": "run"
+ },
+ {
+  "path": "covenant_highway.py",
+  "line": 726,
+  "api": "run"
+ },
+ {
+  "path": "covenant_highway.py",
+  "line": 730,
+  "api": "run"
+ },
+ {
+  "path": "covenant_highway.py",
+  "line": 779,
+  "api": "run"
+ },
+ {
+  "path": "covenant_highway.py",
+  "line": 971,
+  "api": "run"
+ },
+ {
+  "path": "covenant_highway.py",
+  "line": 1089,
+  "api": "run"
+ },
+ {
+  "path": "covenant_highway.py",
+  "line": 1187,
+  "api": "run"
+ },
+ {
+  "path": "covenant_highway.py",
+  "line": 2048,
+  "api": "run"
+ },
+ {
+  "path": "covenant_highway.py",
+  "line": 2125,
+  "api": "run"
+ },
+ {
+  "path": "covenant_highway.py",
+  "line": 2225,
+  "api": "run"
+ },
+ {
+  "path": "covenant_highway.py",
+  "line": 2861,
+  "api": "run"
+ },
+ {
+  "path": "covenant_highway.py",
+  "line": 3226,
+  "api": "run"
+ },
+ {
+  "path": "covenant_highway.py",
+  "line": 3289,
+  "api": "run"
+ },
+ {
+  "path": "covenant_highway.py",
+  "line": 3320,
+  "api": "run"
+ },
+ {
+  "path": "covenant_highway.py",
+  "line": 3444,
+  "api": "run"
+ },
+ {
+  "path": "covenant_highway.py",
+  "line": 3594,
+  "api": "run"
+ },
+ {
+  "path": "covenant_highway.py",
+  "line": 3711,
+  "api": "run"
+ },
+ {
+  "path": "covenant_highway.py",
+  "line": 3761,
+  "api": "run"
+ },
+ {
+  "path": "covenant_highway.py",
+  "line": 3807,
+  "api": "run"
+ },
+ {
+  "path": "covenant_image.py",
+  "line": 108,
+  "api": "run"
+ },
+ {
+  "path": "covenant_image.py",
+  "line": 123,
+  "api": "run"
+ },
+ {
+  "path": "covenant_immune.py",
+  "line": 58,
+  "api": "run"
+ },
+ {
+  "path": "covenant_invite.py",
+  "line": 38,
+  "api": "run"
+ },
+ {
+  "path": "covenant_model.py",
+  "line": 518,
+  "api": "run"
+ },
+ {
+  "path": "covenant_onboard.py",
+  "line": 367,
+  "api": "run"
+ },
+ {
+  "path": "covenant_onboard.py",
+  "line": 375,
+  "api": "run"
+ },
+ {
+  "path": "covenant_onboard.py",
+  "line": 391,
+  "api": "run"
+ },
+ {
+  "path": "covenant_onboard.py",
+  "line": 410,
+  "api": "run"
+ },
+ {
+  "path": "covenant_one.py",
+  "line": 1696,
+  "api": "run"
+ },
+ {
+  "path": "covenant_one.py",
+  "line": 1709,
+  "api": "run"
+ },
+ {
+  "path": "covenant_one.py",
+  "line": 1798,
+  "api": "run"
+ },
+ {
+  "path": "covenant_one.py",
+  "line": 1812,
+  "api": "run"
+ },
+ {
+  "path": "covenant_one.py",
+  "line": 1823,
+  "api": "run"
+ },
+ {
+  "path": "covenant_one.py",
+  "line": 2509,
+  "api": "run"
+ },
+ {
+  "path": "covenant_quiet.py",
+  "line": 213,
+  "api": "run"
+ },
+ {
+  "path": "covenant_quiet.py",
+  "line": 242,
+  "api": "run"
+ },
+ {
+  "path": "covenant_quiet.py",
+  "line": 271,
+  "api": "run"
+ },
+ {
+  "path": "covenant_reconnect.py",
+  "line": 119,
+  "api": "run"
+ },
+ {
+  "path": "covenant_refine_check.py",
+  "line": 154,
+  "api": "run"
+ },
+ {
+  "path": "covenant_refine_check.py",
+  "line": 204,
+  "api": "run"
+ },
+ {
+  "path": "covenant_refine_check.py",
+  "line": 269,
+  "api": "run"
+ },
+ {
+  "path": "covenant_selfaudit.py",
+  "line": 170,
+  "api": "run"
+ },
+ {
+  "path": "covenant_watchdog.py",
+  "line": 2388,
+  "api": "run"
+ },
+ {
+  "path": "covenant_watchdog.py",
+  "line": 2582,
+  "api": "run"
+ },
+ {
+  "path": "covenant_watchdog.py",
+  "line": 2596,
+  "api": "run"
+ },
+ {
+  "path": "gh_login.py",
+  "line": 69,
+  "api": "run"
+ },
+ {
+  "path": "gh_login.py",
+  "line": 126,
+  "api": "run"
+ },
+ {
+  "path": "launch_check.py",
+  "line": 513,
+  "api": "run"
+ },
+ {
+  "path": "mobile/usb_link.py",
+  "line": 135,
+  "api": "run"
+ },
+ {
+  "path": "money_posture.py",
+  "line": 73,
+  "api": "run"
+ },
+ {
+  "path": "money_posture.py",
+  "line": 84,
+  "api": "run"
+ },
+ {
+  "path": "ops/ECHO_AB_2026-11-04/mutate_fw2.py",
+  "line": 31,
+  "api": "run"
+ },
+ {
+  "path": "ops/ECHO_AB_2026-11-04/mutate_im9.py",
+  "line": 49,
+  "api": "run"
+ },
+ {
+  "path": "ops/owner_only.py",
+  "line": 98,
+  "api": "run"
+ },
+ {
+  "path": "pending-v8.38/test_semantic_judge.py",
+  "line": 87,
+  "api": "run"
+ },
+ {
+  "path": "pending-v8.38/test_semantic_judge.py",
+  "line": 363,
+  "api": "run"
+ },
+ {
+  "path": "preflight_publish.py",
+  "line": 37,
+  "api": "run"
+ },
+ {
+  "path": "probe_mainnet_review.py",
+  "line": 128,
+  "api": "Popen"
+ },
+ {
+  "path": "probe_win_connect.py",
+  "line": 83,
+  "api": "run"
+ },
+ {
+  "path": "readme_totals.py",
+  "line": 106,
+  "api": "run"
+ },
+ {
+  "path": "readme_totals.py",
+  "line": 113,
+  "api": "run"
+ },
+ {
+  "path": "redundancy.py",
+  "line": 76,
+  "api": "run"
+ },
+ {
+  "path": "register_free.py",
+  "line": 68,
+  "api": "run"
+ },
+ {
+  "path": "rolling_restart.py",
+  "line": 236,
+  "api": "run"
+ },
+ {
+  "path": "test_a117_held_core_autosync.py",
+  "line": 75,
+  "api": "run"
+ },
+ {
+  "path": "test_a117_held_core_autosync.py",
+  "line": 81,
+  "api": "run"
+ },
+ {
+  "path": "test_a117_held_core_autosync.py",
+  "line": 231,
+  "api": "run"
+ },
+ {
+  "path": "test_a117_held_core_autosync.py",
+  "line": 238,
+  "api": "run"
+ },
+ {
+  "path": "test_a129_bystanders.py",
+  "line": 70,
+  "api": "run"
+ },
+ {
+  "path": "test_a15_exchange_deadline.py",
+  "line": 237,
+  "api": "run"
+ },
+ {
+  "path": "test_a15_exchange_deadline.py",
+  "line": 321,
+  "api": "run"
+ },
+ {
+  "path": "test_a17_oneway_peer_sync.py",
+  "line": 144,
+  "api": "run"
+ },
+ {
+  "path": "test_a1a_a2.py",
+  "line": 150,
+  "api": "Popen"
+ },
+ {
+  "path": "test_a20_peer_version.py",
+  "line": 135,
+  "api": "Popen"
+ },
+ {
+  "path": "test_a20_peer_version.py",
+  "line": 337,
+  "api": "Popen"
+ },
+ {
+  "path": "test_a22_topology_vigilance.py",
+  "line": 357,
+  "api": "Popen"
+ },
+ {
+  "path": "test_a255_runtime_outputs.py",
+  "line": 108,
+  "api": "run"
+ },
+ {
+  "path": "test_a255_runtime_outputs.py",
+  "line": 120,
+  "api": "run"
+ },
+ {
+  "path": "test_a255_runtime_outputs.py",
+  "line": 238,
+  "api": "run"
+ },
+ {
+  "path": "test_a255_runtime_outputs.py",
+  "line": 310,
+  "api": "run"
+ },
+ {
+  "path": "test_a274_win_job_sandbox.py",
+  "line": 224,
+  "api": "run"
+ },
+ {
+  "path": "test_a284_fresh_context.py",
+  "line": 580,
+  "api": "run"
+ },
+ {
+  "path": "test_a298_stage_covers_tree.py",
+  "line": 42,
+  "api": "run"
+ },
+ {
+  "path": "test_a298_stage_covers_tree.py",
+  "line": 60,
+  "api": "run"
+ },
+ {
+  "path": "test_a3s_send_bounds.py",
+  "line": 238,
+  "api": "run"
+ },
+ {
+  "path": "test_a443_runner_isolation.py",
+  "line": 20,
+  "api": "run"
+ },
+ {
+  "path": "test_a443_runner_isolation.py",
+  "line": 49,
+  "api": "run"
+ },
+ {
+  "path": "test_a444_nonce_store.py",
+  "line": 43,
+  "api": "run"
+ },
+ {
+  "path": "test_a444_nonce_store.py",
+  "line": 59,
+  "api": "Popen"
+ },
+ {
+  "path": "test_a444b_nonce_replay_gates.py",
+  "line": 135,
+  "api": "Popen"
+ },
+ {
+  "path": "test_a470_remote_leg_pin.py",
+  "line": 176,
+  "api": "run"
+ },
+ {
+  "path": "test_a470_remote_leg_pin.py",
+  "line": 191,
+  "api": "run"
+ },
+ {
+  "path": "test_a492_linux_paths.py",
+  "line": 48,
+  "api": "run"
+ },
+ {
+  "path": "test_a500_tower_launcher.py",
+  "line": 82,
+  "api": "run"
+ },
+ {
+  "path": "test_a510_tower_service.py",
+  "line": 28,
+  "api": "run"
+ },
+ {
+  "path": "test_a510_tower_service.py",
+  "line": 38,
+  "api": "run"
+ },
+ {
+  "path": "test_a511_release_seats.py",
+  "line": 41,
+  "api": "run"
+ },
+ {
+  "path": "test_a82_exposure_unknown.py",
+  "line": 292,
+  "api": "run"
+ },
+ {
+  "path": "test_a85_manifest_privacy.py",
+  "line": 122,
+  "api": "run"
+ },
+ {
+  "path": "test_a93_clone_seats_the_student.py",
+  "line": 118,
+  "api": "run"
+ },
+ {
+  "path": "test_a93_clone_seats_the_student.py",
+  "line": 138,
+  "api": "run"
+ },
+ {
+  "path": "test_ac1_ai_consult.py",
+  "line": 111,
+  "api": "run"
+ },
+ {
+  "path": "test_ap1_repo_autopush.py",
+  "line": 32,
+  "api": "run"
+ },
+ {
+  "path": "test_as1_autosync_report.py",
+  "line": 38,
+  "api": "run"
+ },
+ {
+  "path": "test_b1_judge_parser.py",
+  "line": 330,
+  "api": "run"
+ },
+ {
+  "path": "test_c2_watchdog_live.py",
+  "line": 230,
+  "api": "run"
+ },
+ {
+  "path": "test_c2_watchdog_live.py",
+  "line": 268,
+  "api": "run"
+ },
+ {
+  "path": "test_c2_watchdog_live.py",
+  "line": 296,
+  "api": "run"
+ },
+ {
+  "path": "test_ca1_covenant_adopt.py",
+  "line": 106,
+  "api": "run"
+ },
+ {
+  "path": "test_ca1_covenant_adopt.py",
+  "line": 720,
+  "api": "run"
+ },
+ {
+  "path": "test_ca1_covenant_adopt.py",
+  "line": 789,
+  "api": "run"
+ },
+ {
+  "path": "test_ca1_covenant_adopt.py",
+  "line": 817,
+  "api": "run"
+ },
+ {
+  "path": "test_ci1_corrections_index.py",
+  "line": 69,
+  "api": "run"
+ },
+ {
+  "path": "test_covenant_app.py",
+  "line": 210,
+  "api": "Popen"
+ },
+ {
+  "path": "test_cp1_compact.py",
+  "line": 59,
+  "api": "run"
+ },
+ {
+  "path": "test_cp1_compact.py",
+  "line": 64,
+  "api": "run"
+ },
+ {
+  "path": "test_e3_witness_loop.py",
+  "line": 121,
+  "api": "Popen"
+ },
+ {
+  "path": "test_eb1_earn_business.py",
+  "line": 212,
+  "api": "run"
+ },
+ {
+  "path": "test_f5_reserve.py",
+  "line": 200,
+  "api": "run"
+ },
+ {
+  "path": "test_g1_doc_consistency.py",
+  "line": 240,
+  "api": "run"
+ },
+ {
+  "path": "test_g1_doc_consistency.py",
+  "line": 253,
+  "api": "run"
+ },
+ {
+  "path": "test_g2_promised_commands.py",
+  "line": 265,
+  "api": "run"
+ },
+ {
+  "path": "test_hc2_stale_vs_tamper.py",
+  "line": 40,
+  "api": "run"
+ },
+ {
+  "path": "test_hm1_hf_mirror.py",
+  "line": 33,
+  "api": "run"
+ },
+ {
+  "path": "test_ig1_image_guard.py",
+  "line": 68,
+  "api": "run"
+ },
+ {
+  "path": "test_k1_runner_key_preservation.py",
+  "line": 102,
+  "api": "run"
+ },
+ {
+  "path": "test_k2_tally_arithmetic.py",
+  "line": 82,
+  "api": "run"
+ },
+ {
+  "path": "test_lm1_ledger_merge.py",
+  "line": 31,
+  "api": "run"
+ },
+ {
+  "path": "test_lm1_ledger_merge.py",
+  "line": 169,
+  "api": "run"
+ },
+ {
+  "path": "test_lm1_ledger_merge.py",
+  "line": 185,
+  "api": "run"
+ },
+ {
+  "path": "test_m1_memory_system.py",
+  "line": 21,
+  "api": "run"
+ },
+ {
+  "path": "test_m3_mobile.py",
+  "line": 46,
+  "api": "run"
+ },
+ {
+  "path": "test_m3_mobile.py",
+  "line": 53,
+  "api": "run"
+ },
+ {
+  "path": "test_m4_usb_link.py",
+  "line": 63,
+  "api": "run"
+ },
+ {
+  "path": "test_m4_usb_link.py",
+  "line": 160,
+  "api": "run"
+ },
+ {
+  "path": "test_m6_mobile_door.py",
+  "line": 189,
+  "api": "run"
+ },
+ {
+  "path": "test_m6_mobile_door.py",
+  "line": 268,
+  "api": "run"
+ },
+ {
+  "path": "test_multinode_live.py",
+  "line": 210,
+  "api": "run"
+ },
+ {
+  "path": "test_n2_independent_root.py",
+  "line": 47,
+  "api": "run"
+ },
+ {
+  "path": "test_oe1_outside_eval.py",
+  "line": 233,
+  "api": "run"
+ },
+ {
+  "path": "test_og1_onboard.py",
+  "line": 308,
+  "api": "run"
+ },
+ {
+  "path": "test_os1_opsec.py",
+  "line": 78,
+  "api": "run"
+ },
+ {
+  "path": "test_os1_opsec.py",
+  "line": 282,
+  "api": "run"
+ },
+ {
+  "path": "test_p11_version_identity.py",
+  "line": 140,
+  "api": "Popen"
+ },
+ {
+  "path": "test_p11_version_identity.py",
+  "line": 203,
+  "api": "Popen"
+ },
+ {
+  "path": "test_p12_substrate_sensing.py",
+  "line": 394,
+  "api": "Popen"
+ },
+ {
+  "path": "test_p19_overlay_guard.py",
+  "line": 121,
+  "api": "run"
+ },
+ {
+  "path": "test_p22_watchdog_restart_verifies.py",
+  "line": 178,
+  "api": "run"
+ },
+ {
+  "path": "test_p24_corpus_counts.py",
+  "line": 45,
+  "api": "run"
+ },
+ {
+  "path": "test_paper_bot_report.py",
+  "line": 15,
+  "api": "run"
+ },
+ {
+  "path": "test_pb1_phone_build_signals.py",
+  "line": 134,
+  "api": "run"
+ },
+ {
+  "path": "test_pg1_plug.py",
+  "line": 150,
+  "api": "run"
+ },
+ {
+  "path": "test_pp1_tetsu_practice.py",
+  "line": 670,
+  "api": "run"
+ },
+ {
+  "path": "test_pp2_tetsu_choice.py",
+  "line": 511,
+  "api": "run"
+ },
+ {
+  "path": "test_pr1_prereg.py",
+  "line": 98,
+  "api": "run"
+ },
+ {
+  "path": "test_pr1_prereg.py",
+  "line": 101,
+  "api": "run"
+ },
+ {
+  "path": "test_pr1_prereg.py",
+  "line": 103,
+  "api": "run"
+ },
+ {
+  "path": "test_pr1_prereg.py",
+  "line": 105,
+  "api": "run"
+ },
+ {
+  "path": "test_preverdict_audit.py",
+  "line": 50,
+  "api": "run"
+ },
+ {
+  "path": "test_qw1_quiet_everywhere.py",
+  "line": 76,
+  "api": "run"
+ },
+ {
+  "path": "test_qw1_quiet_everywhere.py",
+  "line": 108,
+  "api": "run"
+ },
+ {
+  "path": "test_qw1_quiet_everywhere.py",
+  "line": 153,
+  "api": "run"
+ },
+ {
+  "path": "test_qw1_quiet_everywhere.py",
+  "line": 174,
+  "api": "run"
+ },
+ {
+  "path": "test_qw1_quiet_everywhere.py",
+  "line": 181,
+  "api": "run"
+ },
+ {
+  "path": "test_qw1_quiet_everywhere.py",
+  "line": 193,
+  "api": "run"
+ },
+ {
+  "path": "test_qw1_quiet_everywhere.py",
+  "line": 240,
+  "api": "run"
+ },
+ {
+  "path": "test_qw1_quiet_everywhere.py",
+  "line": 251,
+  "api": "run"
+ },
+ {
+  "path": "test_rc1_route_census.py",
+  "line": 348,
+  "api": "run"
+ },
+ {
+  "path": "test_rc1_route_census.py",
+  "line": 355,
+  "api": "run"
+ },
+ {
+  "path": "test_rc1_route_census.py",
+  "line": 364,
+  "api": "run"
+ },
+ {
+  "path": "test_rg1_real_gate.py",
+  "line": 165,
+  "api": "run"
+ },
+ {
+  "path": "test_sc1_stage_check.py",
+  "line": 119,
+  "api": "run"
+ },
+ {
+  "path": "test_sc1_stage_check.py",
+  "line": 201,
+  "api": "run"
+ },
+ {
+  "path": "test_sem4_degraded_model.py",
+  "line": 146,
+  "api": "run"
+ },
+ {
+  "path": "test_semantic_judge.py",
+  "line": 95,
+  "api": "run"
+ },
+ {
+  "path": "test_semantic_judge.py",
+  "line": 371,
+  "api": "run"
+ },
+ {
+  "path": "test_sl1_stale_locks.py",
+  "line": 65,
+  "api": "Popen"
+ },
+ {
+  "path": "test_sl1_stale_locks.py",
+  "line": 100,
+  "api": "Popen"
+ },
+ {
+  "path": "test_sl1_stale_locks.py",
+  "line": 149,
+  "api": "Popen"
+ },
+ {
+  "path": "test_snb1_snn_backends.py",
+  "line": 46,
+  "api": "run"
+ },
+ {
+  "path": "test_t1_tooling.py",
+  "line": 48,
+  "api": "run"
+ },
+ {
+  "path": "test_tk1_tetsu_key.py",
+  "line": 170,
+  "api": "run"
+ },
+ {
+  "path": "test_v1_verifier_agreement.py",
+  "line": 63,
+  "api": "run"
+ },
+ {
+  "path": "test_v1_verifier_agreement.py",
+  "line": 295,
+  "api": "run"
+ },
+ {
+  "path": "test_vb3_manifest_rows.py",
+  "line": 43,
+  "api": "run"
+ },
+ {
+  "path": "test_w1_wsgi.py",
+  "line": 73,
+  "api": "run"
+ },
+ {
+  "path": "test_w1_wsgi.py",
+  "line": 246,
+  "api": "run"
+ },
+ {
+  "path": "test_xb1_export_boundary.py",
+  "line": 39,
+  "api": "run"
+ },
+ {
+  "path": "test_xrp_mainnet.py",
+  "line": 366,
+  "api": "Popen"
+ },
+ {
+  "path": "tools/arm_onboard_golive.py",
+  "line": 71,
+  "api": "run"
+ },
+ {
+  "path": "tools/audit_a1_a46_status.py",
+  "line": 60,
+  "api": "run"
+ },
+ {
+  "path": "tools/audit_a1_a46_status.py",
+  "line": 373,
+  "api": "run"
+ },
+ {
+  "path": "tools/audit_a1_a46_status.py",
+  "line": 416,
+  "api": "run"
+ },
+ {
+  "path": "tools/communication_feasibility.py",
+  "line": 32,
+  "api": "run"
+ },
+ {
+  "path": "tools/context_pack.py",
+  "line": 66,
+  "api": "run"
+ },
+ {
+  "path": "tools/count_probe_panel.py",
+  "line": 37,
+  "api": "run"
+ },
+ {
+  "path": "tools/count_probe_panel.py",
+  "line": 119,
+  "api": "run"
+ },
+ {
+  "path": "tools/export_judge_predictions.py",
+  "line": 75,
+  "api": "run"
+ },
+ {
+  "path": "tools/hf_license_six.py",
+  "line": 43,
+  "api": "run"
+ },
+ {
+  "path": "tools/hf_license_six.py",
+  "line": 52,
+  "api": "run"
+ },
+ {
+  "path": "tools/hf_license_six.py",
+  "line": 53,
+  "api": "run"
+ },
+ {
+  "path": "tools/hf_license_six.py",
+  "line": 55,
+  "api": "run"
+ },
+ {
+  "path": "tools/hf_mirror.py",
+  "line": 61,
+  "api": "run"
+ },
+ {
+  "path": "tools/hf_mirror.py",
+  "line": 100,
+  "api": "run"
+ },
+ {
+  "path": "tools/hf_mirror.py",
+  "line": 184,
+  "api": "run"
+ },
+ {
+  "path": "tools/judge_eval.py",
+  "line": 276,
+  "api": "run"
+ },
+ {
+  "path": "tools/layers.py",
+  "line": 75,
+  "api": "run"
+ },
+ {
+  "path": "tools/mutation_probe.py",
+  "line": 158,
+  "api": "run"
+ },
+ {
+  "path": "tools/mutation_probe.py",
+  "line": 184,
+  "api": "run"
+ },
+ {
+  "path": "tools/pin_core.py",
+  "line": 66,
+  "api": "run"
+ },
+ {
+  "path": "tools/pin_deploy.py",
+  "line": 147,
+  "api": "run"
+ },
+ {
+  "path": "tools/pq1_mutate.py",
+  "line": 76,
+  "api": "run"
+ },
+ {
+  "path": "tools/pr1_mutate.py",
+  "line": 29,
+  "api": "run"
+ },
+ {
+  "path": "tools/purge_history.py",
+  "line": 166,
+  "api": "run"
+ },
+ {
+  "path": "tools/purge_history.py",
+  "line": 243,
+  "api": "run"
+ },
+ {
+  "path": "tools/quiet_window.py",
+  "line": 40,
+  "api": "run"
+ },
+ {
+  "path": "tools/rc1_mutate.py",
+  "line": 94,
+  "api": "run"
+ },
+ {
+  "path": "tools/rc1_mutate.py",
+  "line": 109,
+  "api": "run"
+ },
+ {
+  "path": "tools/replay_rc1_port.py",
+  "line": 62,
+  "api": "run"
+ },
+ {
+  "path": "tools/security/injection_probe.py",
+  "line": 137,
+  "api": "run"
+ },
+ {
+  "path": "tools/sentinel_license_pr.py",
+  "line": 24,
+  "api": "run"
+ },
+ {
+  "path": "tools/sentinel_license_pr.py",
+  "line": 32,
+  "api": "run"
+ },
+ {
+  "path": "tools/sentinel_license_pr.py",
+  "line": 33,
+  "api": "run"
+ },
+ {
+  "path": "tools/sentinel_license_pr.py",
+  "line": 34,
+  "api": "run"
+ },
+ {
+  "path": "tools/sentinel_license_pr.py",
+  "line": 35,
+  "api": "run"
+ },
+ {
+  "path": "tools/site_autodeploy.py",
+  "line": 114,
+  "api": "run"
+ },
+ {
+  "path": "tools/site_autodeploy.py",
+  "line": 120,
+  "api": "run"
+ },
+ {
+  "path": "tools/site_autodeploy.py",
+  "line": 139,
+  "api": "run"
+ },
+ {
+  "path": "tools/site_autodeploy.py",
+  "line": 150,
+  "api": "run"
+ },
+ {
+  "path": "tools/site_autodeploy.py",
+  "line": 173,
+  "api": "run"
+ },
+ {
+  "path": "tools/spec_conformance.py",
+  "line": 108,
+  "api": "run"
+ },
+ {
+  "path": "tools/stage_check.py",
+  "line": 83,
+  "api": "run"
+ },
+ {
+  "path": "tools/stage_check.py",
+  "line": 91,
+  "api": "run"
+ },
+ {
+  "path": "tools/stage_check.py",
+  "line": 154,
+  "api": "run"
+ },
+ {
+  "path": "tools/tetsu_key.py",
+  "line": 89,
+  "api": "run"
+ },
+ {
+  "path": "topmem.py",
+  "line": 14,
+  "api": "run"
+ },
+ {
+  "path": "trade_daily.py",
+  "line": 43,
+  "api": "run"
+ },
+ {
+  "path": "triangulate.py",
+  "line": 220,
+  "api": "run"
+ },
+ {
+  "path": "triangulate.py",
+  "line": 244,
+  "api": "run"
+ },
+ {
+  "path": "triangulate.py",
+  "line": 257,
+  "api": "run"
+ },
+ {
+  "path": "verify_head_commitment.py",
+  "line": 159,
+  "api": "run"
+ }
+]
