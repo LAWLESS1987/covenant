@@ -53,7 +53,7 @@ def example(field, rng):
         task, match = rng.choice([
             (f"Sent count {n}. Filed count {m}.", n == m),
             (f"Sent line '{obj} approved'. Filed quote '{obj} {'approved' if n == m else 'pending'}'.", n == m),
-            (f"Sent tombstone T{n}. Filing lists only T{m}.", n == m)])
+            (f"Sent tombstone id T{n}. Filed tombstone id T{m}.", n == m)])
         return task + " MATCH or MISMATCH?", "MATCH" if match else "MISMATCH"
     if field == "holes":
         i = rng.randrange(4)

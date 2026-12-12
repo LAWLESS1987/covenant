@@ -21839,3 +21839,5 @@ Decision: isolated deterministic harness implementation is feasible; tiny CPU le
 ### A540. Bounded nightly field practice (2026-12-12)
 
 The practice runner requires recorded learner consent and reserves each night before asking. It generates specialty tasks plus a rotating cross-field set. FP1 exercises ambiguous consent before reservation, the endpoint override at request dispatch, and the nightly seed across dates with the same cross-field rotation. Scores include format misses. Transport failures remain a separate count. See FP1-STRICT-SCORE-2026-12-12 for the earlier denominator check.
+
+A540-RECORD-ID-2026-12-12: The earlier template read: Sent tombstone T{n}. Filing lists only T{m}. A learner reasonably distinguished filing the identifier from filing the record itself. The revised task compares identifiers explicitly: Sent tombstone id T{n}. Filed tombstone id T{m}. Historical scores retain the wording under which they were measured.
