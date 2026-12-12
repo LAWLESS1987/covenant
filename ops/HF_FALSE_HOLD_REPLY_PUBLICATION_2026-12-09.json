@@ -1,0 +1,17 @@
+{
+ "url": "https://discuss.huggingface.co/t/192924/49",
+ "post_number": 49,
+ "post_id": 281088,
+ "topic_id": 192924,
+ "reply_to_post_number": 38,
+ "username": "Lawless1987",
+ "created_at": "2026-12-09T16:16:13.107Z",
+ "raw_sha256": "491f2c2a89f2861e126d7dc26e897422155fe29f19e5ca6342d3c31cb7cbdec5",
+ "prepared_file_sha256": "9890ebfc79b5e5d260fee4b5172bc0b4c295a8436130af19deb4149d5ca18c94",
+ "raw_matches_final_except_terminal_whitespace": true,
+ "encoding_corruption_found": false,
+ "publicly_visible": true,
+ "checked_utc": "2026-12-09T16:17:16.743927+00:00",
+ "demo_evidence_commit": "8d89b7237023fb3551b19ed9742bf5476bcc3f66",
+ "publication_record_base": "PR 184 artifact branch; signed demo packets remain tied to their frozen source commit"
+}

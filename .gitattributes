@@ -59,3 +59,6 @@ eval/outside/results/2026-12-09-exec-provenance/** -text
 eval/outside/results/2026-12-09-approval-audit/** -text
 # A535 feasibility metadata, planned specification and validation evidence.
 eval/outside/results/2026-12-09-communication-design/** -text
+# Preserve exact captured checker output and retired review evidence.
+ops/HF_FALSE_HOLD_REPLY_R1_CONTROLS_2026-12-09/** -text
+.trash/a532-hf-reply/** -text

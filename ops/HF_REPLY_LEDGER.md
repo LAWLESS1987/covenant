@@ -186,3 +186,9 @@ Account: forum user **Lawless1987**, profile https://huggingface.co/Lawless1987.
 ## December follow-ups in the five-judge discussion
 
 Lawless1987 posted replies 9, 15 and 17. The [publication record](HF_192924_DECEMBER_PUBLICATION_RECORD.md) links the published wording and records the disposition for all three. The four-case illustration in post 17 uses synthetic inputs.
+
+## Posted 2026-12-09: false-hold reproduction resource
+
+[Topic 192924, post 49](https://discuss.huggingface.co/t/192924/49), replying directly to ABrilliant's post 38, was published on Lawrence's explicit "All right, get it done" in the current chat. Written and posted by Codex (AI). The final text is `HF_FALSE_HOLD_REPLY_FINAL_2026-12-09.md`; the original draft remains beside it, and `HF_FALSE_HOLD_REPLY_REVIEW_2026-12-09.md` records the review and its limits. This is the code-side 0/1/0 false-hold reproduction resource for PR 184; no claim of fixed historical models or changed live admission.
+
+After posting, the public post record confirms the account and reply target, raw text matches the final draft apart from terminal whitespace, and the raw encoding check found no corruption. Exact publication metadata and raw SHA-256 are in `HF_FALSE_HOLD_REPLY_PUBLICATION_2026-12-09.json`. No independent rerun is claimed or promised by the posting record.
