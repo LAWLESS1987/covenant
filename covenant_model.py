@@ -685,6 +685,7 @@ def _note_ask(ok, ms, err="", rates=None):
             os.replace(ASKS, ASKS + ".prev")
         row = {"at": round(time.time(), 1), "ok": bool(ok), "ms": int(ms), "error": str(err)[:160]}
         row.update(rates or {})
+        row["prog"] = prog
         with open(ASKS, "a", encoding="utf-8") as fh:
             fh.write(json.dumps(row) + "\n")
     except Exception:                                            # noqa: BLE001
