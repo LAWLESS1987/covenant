@@ -78,14 +78,20 @@ with a test driven both ways; nothing here is merged or seated.
   pre-registration's rule 2 (a holder keeps its field unless it scores 2 of 4 or less, and then it is a question for
   Lawrence and Tetsu) is that margin. The registry keeps every learner's graded scores beside the holder: selection
   is digital, the record stays analogue (Hahnloser and others).
-- **M5, measure first: who waits for the one model slot** (randomized arbitration; Vogelstein and others; Wang and
-  others). The nodes share one model slot (A273). A fixed-order arbiter can starve the last caller; the chips use
-  random priority so no source always loses. UNDETERMINED whether our callers starve: nothing measured. The
-  measurement is the wait per caller from the keeper's own log, a week of it. No change proposed before that.
-- **M6, measure first: report changes, not states** (the event-driven array; Mahowald's address-events, which the
-  covenant already credits). The watchdog writes a line every round for a condition that has not changed. A count of
-  lines identical to the previous round's, over one day, says whether a change-only log with a heartbeat would
-  matter. Not measured tonight; a change to the watchdog is a live-code change and waits either way.
+- **M5, measured tonight: who waits for the one model slot** (randomized arbitration; Vogelstein and others; Wang
+  and others). The nodes share one model slot (A273). A fixed-order arbiter can starve the last caller; the chips use
+  random priority so no source always loses. Measured from the keeper's own ask log
+  (ops/slot_wait_2026-12-12/): 3,733 rows over 8.3 days; for 3,648 warm asks the wall time beyond the model's own
+  work is 35 ms at the median and 70 ms at the 90th percentile; 68 asks (1.9%) waited over a second, 26 (0.7%) over
+  30 seconds, 5 over a minute; 6 timed out. Nothing here says the queue needs changing. WHO waited is UNDETERMINED:
+  the log has no caller field. Adding one is a one-line change to a module the nodes run, so it waits for a reason.
+- **M6, measured tonight: report changes, not states** (the event-driven array; Mahowald's address-events, which the
+  covenant already credits). Measured on the watchdog's log for 2026-12-11 (ops/watchdog_repeats_2026-12-12/): 13,216
+  lines; 11,621 (88%) repeat an earlier line of that day exactly, and 13,091 (99%) once numbers are masked; 125
+  message shapes in all. That is an upper bound on what a change-only log would drop (a message that recurs after a
+  real change is counted too). The seats ranked this last (mean 2.7 of 5): the log is noisy, and nothing is known to
+  have been missed because of it. A change-only log with a heartbeat and repeat counts is a candidate; it is a change
+  to the watchdog, which the nodes run, and is not built.
 - **M7, already there: a reset between rounds** (phase scattering, in Varela's line). A seat round that carries the
   last round's context is an echo. The door's `fresh` marker (A284) is that reset; the seat rounds use it.
 
@@ -97,5 +103,6 @@ named and measured. That was U6 on 12-11 and it stands.
 - Abstracts and passages only; six abstracts cut short. A claim in a table row is the abstract's, in its words where
   quoted, and has not been checked against the paper's data.
 - Seven searches are not a survey. Researchers closer to both lines may exist and not have surfaced.
-- M1 is the only candidate with code. M2 to M6 are ideas with a test named, not results. M2 is written into
+- M1 is the only candidate with code. M5 and M6 were measured from logs the laptop already keeps; M2 and M3 are
+  ideas with a test named, not results. M2 is written into
   Codex's U2 pre-registration only if Codex takes it; that file is Codex's.

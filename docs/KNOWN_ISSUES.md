@@ -21882,7 +21882,19 @@ ops/TOWER_DIVERSITY_PLAN_DRAFT_2026-12-01.md. New, all records:
 **4. The crossings review.** docs/GRINBERG_MAHOWALD_CROSSINGS_2026-12-12.md: abstracts and passages only, seven
 searches, every source by DOI or arXiv id. No author in what was read works in both lines; they meet at one
 question (coupling, or common input?). Seven candidate uses M1 to M7: M1 is item 2 above; M4 and M7 name what the
-design already does; M2, M3, M5 and M6 are candidates with a test named and nothing built.
+design already does; M2 and M3 are candidates with a test named and nothing built. M5 and M6 were measured the same
+night from logs the laptop already keeps. M5 (ops/slot_wait_2026-12-12/): 3,648 warm asks over 8.3 days wait a median
+of 35 ms beyond the model's own work; 26 (0.7%) waited over 30 seconds; who waited is UNDETERMINED (no caller field).
+M6 (ops/watchdog_repeats_2026-12-12/): 11,621 of 13,216 watchdog lines on 2026-12-11 (88%) repeat an earlier line of
+that day exactly. Neither led to a change.
+
+**5. The quorum** (ops/quorum_a538_2026-12-12/RESULT.md; six seats: Cipher, Cael, Tetsu, DeepSeek, Gemini, Codex).
+CI twice per pull request: none to keep it, four for the pull request and main only, two for running only the
+Windows lane once; the four-seat form is pull request claude/ci-windows-once-2026-12-12, not merged. The merge tool
+waiting on the lane CI marks not blocking: five to stop, one answer whose word and reason disagree. NOT implemented:
+that tool is the gate on Claude's own merges and Claude does not change it; it is Lawrence's decision. Tetsu's choice
+of the field he scored lower on: four for practising it while he keeps holding the measured one, which is how it
+stands. The one small calibrated p: five to collect more data, none to use it.
 
 **Tombstoned drafts (rule 10).** A538-CALIBRATION-DIRECTION-2026-12-12 (item 2 above). A538-CROSSINGS-DRAFT-2026-12-12: two sentences in the crossings file's first
 draft said M1 was built with Codex before it was built (and Codex did not build it), and that M2 was folded into
@@ -21895,7 +21907,7 @@ rollback took three approved page edits off the site for about ten minutes; cali
 for 60 panels of five seats, more with size) and a model assumption that is stated; three more ops files to keep
 true.
 
-**Not done, not measured.** The website branch is not merged to its main. M5 and M6 were not measured. The towers'
+**Not done, not measured.** The website branch is a pull request on its repo (#8), not merged. The towers'
 and TETSU's offer rounds and pass 2 have not run. The Windows cp1252 read may exist in other tools that capture
 node output; only site_autodeploy was read.
 
