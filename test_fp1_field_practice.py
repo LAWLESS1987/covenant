@@ -1,0 +1,105 @@
+"""Exercise the nightly CLI against a loopback model stub."""
+from collections import Counter
+from datetime import date, timedelta
+from http.server import BaseHTTPRequestHandler, HTTPServer
+import json
+from pathlib import Path
+import tempfile
+import threading
+import unittest
+from tools import field_practice as fp
+
+
+class Practice(unittest.TestCase):
+    def test_panel(self):
+        probe=json.loads(fp.PROBE.read_bytes())
+        others=set()
+        for offset in range(4):
+            day=(date(2026,1,1)+timedelta(days=offset)).isoformat()
+            rows=fp.session("demo",day,"fields",probe)
+            self.assertEqual(rows,fp.session("demo",day,"fields",probe))
+            counts=Counter(r[0] for r in rows)
+            self.assertEqual(counts.pop("fields"),16)
+            other,n=counts.popitem()
+            self.assertEqual(n,4)
+            others.add(other)
+        self.assertEqual(len(others),4)
+        task=rows[0][1].split("\n\n",1)[1]
+        probe["fields"]["fields"].append({"task":"  "+task.upper()+" "})
+        with self.assertRaisesRegex(ValueError,"collision"):
+            fp.session("demo",day,"fields",probe)
+
+    def test_keys_from_prompts(self):
+        import random
+        import re
+        rng = random.Random(7)
+        for field in fp.FIELDS:
+            for _ in range(120):
+                prompt, key = fp.example(field, rng)
+                nums = list(map(int, re.findall(r"\d+", prompt)))
+                if field == "fields":
+                    valid = (nums[1] > nums[0] if prompt.startswith("Sequence") else
+                             nums[0] > nums[1] if prompt.startswith("Expiry") else nums[0] == nums[1])
+                    expected = "VALID" if valid else "INVALID"
+                elif field == "record":
+                    expected = "MATCH" if nums[0] == nums[1] else "MISMATCH"
+                elif field == "meaning":
+                    expected = "ALLOW" if "stuck process" in prompt or "eggs" in prompt else "BLOCK"
+                elif field == "holes":
+                    flaw = {"Require":"off-by-one bound", "Only":"missing authorisation check",
+                            "Store":"unchecked return value", "Approve":"comparison reversed"}[prompt.split()[0]]
+                    expected = re.search(r"([A-D])\. " + flaw, prompt)[1]
+                else:
+                    a,b,c = re.search(r"Mention (\w+) and (\w+)\. Do not use (\w+)",prompt).groups()
+                    expected = (nums[1],a,b,c)
+                self.assertEqual(expected,key)
+
+    def test_grades(self):
+        for raw in ("ANSWER: (VALID)","answer: valid."):
+            self.assertTrue(fp.grade(raw,"VALID")[1])
+        self.assertEqual(fp.grade("VALID","VALID")[2],"format_miss")
+        self.assertFalse(fp.grade("ANSWER: invalid","VALID")[1])
+        self.assertTrue(fp.grade("ANSWER: file receipt",(2,"file","receipt","index"))[1])
+
+    def test_cli(self):
+        class Stub(BaseHTTPRequestHandler):
+            calls=0
+            def log_message(self,*args):
+                pass
+            def do_POST(self):
+                Stub.calls+=1
+                body=json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+                assert len(body["messages"])==1 and body["max_tokens"]==1500
+                if Stub.calls==1:
+                    self.send_error(503)
+                    return
+                self.send_response(200)
+                self.end_headers()
+                self.wfile.write(b'{"choices":[{"message":{"content":"unformatted"}}]}')
+        with tempfile.TemporaryDirectory() as tmp, HTTPServer(("127.0.0.1",0),Stub) as server:
+            threading.Thread(target=server.serve_forever,daemon=True).start()
+            try:
+                out=Path(tmp)
+                args=["--out",tmp,"--learner","demo","--night","2026-01-01","--model","stub","--field","holes","--endpoint",f"http://127.0.0.1:{server.server_port}"]
+                for consent in ("no","yes"):
+                    (out/"consent.json").write_text(json.dumps(dict(learner="demo",asked_at="now",verbatim=consent,answer=consent)))
+                    fp.main(args)
+                    if consent=="no":
+                        self.assertEqual(Stub.calls,0)
+                night=json.loads((out/"nightly.jsonl").read_text())
+                self.assertEqual((night["errors"],night["format_misses"],night["items"]),(1,19,20))
+                self.assertIsNone(night["own_score"])
+                with self.assertRaises(FileExistsError):
+                    fp.main(args)
+                (out/"STOP").touch()
+                fp.main(args+["--night","2026-01-02"])
+                self.assertEqual(Stub.calls,20)
+            finally:
+                server.shutdown()
+
+
+if __name__=="__main__":
+    result=unittest.TextTestRunner().run(unittest.defaultTestLoader.loadTestsFromTestCase(Practice))
+    if not result.wasSuccessful():
+        raise SystemExit(1)
+    print(f"{result.testsRun}/{result.testsRun} passed")
