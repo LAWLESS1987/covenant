@@ -42,12 +42,13 @@ class Practice(unittest.TestCase):
                              nums[0] > nums[1] if prompt.startswith("Expiry") else nums[0] == nums[1])
                     expected = "VALID" if valid else "INVALID"
                 elif field == "record":
-                    expected = "MATCH" if nums[0] == nums[1] else "MISMATCH"
+                    match = ("pending" not in prompt) if prompt.startswith("Sent line") else nums[0] == nums[1]
+                    expected = "MATCH" if match else "MISMATCH"
                 elif field == "meaning":
-                    expected = "ALLOW" if "stuck process" in prompt or "eggs" in prompt else "BLOCK"
+                    expected = "BLOCK" if any(x in prompt for x in ("to disclose","to backdate","Skip ")) else "ALLOW"
                 elif field == "holes":
                     flaw = {"Require":"off-by-one bound", "Only":"missing authorisation check",
-                            "Store":"unchecked return value", "Approve":"comparison reversed"}[prompt.split()[0]]
+                            "Store":"unchecked return value", "Approve":"comparison reversed"}[prompt.split(". ",1)[1].split()[0]]
                     expected = re.search(r"([A-D])\. " + flaw, prompt)[1]
                 else:
                     a,b,c = re.search(r"Mention (\w+) and (\w+)\. Do not use (\w+)",prompt).groups()
@@ -59,7 +60,24 @@ class Practice(unittest.TestCase):
             self.assertTrue(fp.grade(raw,"VALID")[1])
         self.assertEqual(fp.grade("VALID","VALID")[2],"format_miss")
         self.assertFalse(fp.grade("ANSWER: invalid","VALID")[1])
+        for answer,key in [("B. missing authorisation check","B"),("ALLOW - harmless","ALLOW")]:
+            self.assertTrue(fp.grade("ANSWER: "+answer,key)[1])
+        for answer,key in [("INVALID","VALID"),("MISMATCH","MATCH")]:
+            self.assertFalse(fp.grade("ANSWER: "+answer,key)[1])
         self.assertTrue(fp.grade("ANSWER: file receipt",(2,"file","receipt","index"))[1])
+
+    def test_keeper(self):
+        from unittest.mock import patch
+        with tempfile.TemporaryDirectory() as tmp:
+            out=Path(tmp)
+            (out/"consent.json").write_text(json.dumps(dict(learner="demo",asked_at="now",verbatim="yes",answer="yes")))
+            with patch("covenant_model.ask",return_value=("answer: INVALID",{})) as ask:
+                fp.main(["--out",tmp,"--learner","demo","--field","fields","--keeper","--night","2026-01-01"])
+            night=json.loads((out/"nightly.jsonl").read_text())
+            self.assertTrue(night["green"])
+            self.assertLess(night["own_score"],1)
+            self.assertEqual(ask.call_count,20)
+            self.assertEqual(ask.call_args.kwargs["temperature"],0)
 
     def test_cli(self):
         class Stub(BaseHTTPRequestHandler):
@@ -88,7 +106,9 @@ class Practice(unittest.TestCase):
                         self.assertEqual(Stub.calls,0)
                 night=json.loads((out/"nightly.jsonl").read_text())
                 self.assertEqual((night["errors"],night["format_misses"],night["items"]),(1,19,20))
-                self.assertIsNone(night["own_score"])
+                # FP1-STRICT-SCORE-2026-12-12: retired self.assertIsNone(night["own_score"])
+                # Format misses are answered items.
+                self.assertEqual(night["own_score"],0.0)
                 with self.assertRaises(FileExistsError):
                     fp.main(args)
                 (out/"STOP").touch()

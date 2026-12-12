@@ -4992,6 +4992,27 @@
    "refuted_by": "The unrun report described no credential as exercised, but informational GitHub API reads use connector authentication and publishing uses Git/GitHub credentials. The audited approval/action paths themselves were not exercised.",
    "truth": "No audited approval/action path was exercised, and no credential was revoked, exported or enrolled. Read-only repository status/publication authentication is not a credential-free session.",
    "note_on_branch": "Exact unrun report retained on approval-audit-as-written-2026-12-09 at a7388780b394ace590b2960df979734962e752d8"
+  },
+  {
+   "id": "FP1-STRICT-SCORE-2026-12-12",
+   "entry": "FP1",
+   "date": "2026-12-12",
+   "claim": "self.assertIsNone(night[\"own_score\"])",
+   "verbatim": [
+    "self.assertIsNone(night[\"own_score\"])"
+   ],
+   "patterns": [
+    "self\\.assertIsNone\\(night\\[\"own_score\"\\]\\)"
+   ],
+   "allow": [
+    "docs/RETRACTED.json"
+   ],
+   "records": [
+    "test_fp1_field_practice.py"
+   ],
+   "refuted_by": "The stub answered with format misses. These are answered items and their strict score is zero.",
+   "truth": "A format miss scores zero in the answered-item denominator. A healthy completed night can have imperfect scores.",
+   "note_on_branch": "Preserved on field-practice-scoring-as-written-2026-12-12."
   }
  ]
 }
