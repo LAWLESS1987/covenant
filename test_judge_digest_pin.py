@@ -15,10 +15,12 @@ assert len(pins) == workflow.count("REPO=") - 1 and pins
 assert "/resolve/$GGUF_REV/$GGUF_FILE" in script
 with tempfile.TemporaryDirectory() as tmp:
     path = Path(tmp, "fixture.gguf")
-    env = dict(os.environ, GGUF_PATH=path.name, GGUF_BYTES="4", GGUF_SHA256=hashlib.sha256(b"good").hexdigest())
-    for data, expected in [(b"swap", False), (b"good", True)]:
+    env = dict(os.environ, GGUF_PATH="./"+path.name, GGUF_REPO="fixture", GGUF_REV="rev", GGUF_FILE="fixture.gguf", GGUF_BYTES="4", GGUF_SHA256=hashlib.sha256(b"good").hexdigest())
+    for data, download, expected in [(b"swap","evil",False),(b"swap","good",True),(b"good","evil",True)]:
         path.write_bytes(data)
-        result = subprocess.run(["bash", "-c", script], cwd=tmp, env=env)
+        env["DOWNLOAD"] = download
+        fixture = 'curl() { printf "%s" "$DOWNLOAD" > "$GGUF_PATH"; }\n'
+        result = subprocess.run(["bash", "-c", fixture + script], cwd=tmp, env=env)
         assert (result.returncode == 0) == expected
         assert Path(tmp, "t_pulled").exists() == expected
-print("2/2 passed")
+print("3/3 passed")
