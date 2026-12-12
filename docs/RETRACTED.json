@@ -4767,6 +4767,24 @@
     "docs/LOOKBACK_INDEX.md"
    ],
    "note_on_branch": "Never committed; kept verbatim here. The draft also named D8's timings before they were measured; they are measured now (five runs each)."
+  },
+  {
+   "id": "A537-NULL-DIRECTION-2026-12-11",
+   "claim": "First draft of the A537 docstring in tools/quorum_independence.py, never committed: that the difficulty-matched null is conservative about dependence and never generous.",
+   "verbatim": [
+    "absorbed as \"difficulty\" too -- the null is conservative about dependence, never generous."
+   ],
+   "truth": "It errs both ways. On 40 synthetic panels of seats independent given difficulty it called the pair dependent in 25% at p < .05 and 12% at p < .01 (the other seats' errors measure difficulty noisily); a cause shared with the other seats is absorbed as difficulty.",
+   "refuted_by": "test_a537_difficulty_null.py's D1b p of 0.026, then the 40-panel run, 2026-12-11, before committing.",
+   "patterns": [
+    "the null is conservative about dependence, never generous"
+   ],
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md"
+   ],
+   "note_on_branch": "Never committed; kept verbatim here."
   }
  ]
 }

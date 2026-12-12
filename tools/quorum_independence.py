@@ -45,6 +45,23 @@ USE
   python tools/quorum_independence.py chain [--first M] [--second M]   the LIVE gate's deferral chain: when the
       first student holds, how often does the second resolve it (A496)
   --json prints the numbers instead of the report.
+
+THE DIFFICULTY-MATCHED NULL (A537, 2026-12-11; quorum A536's Grinberg round, U1, 7 of 7 valid seats). Independence
+is the wrong null when items differ in difficulty: two seats that each find the same items hard will be "wrong
+together" more than independence predicts with no dependence between them. Burgess (2013, Front Hum Neurosci,
+doi 10.3389/fnhum.2013.00881) showed the same thing for EEG hyperscanning: pseudo-pairs of people who never interacted
+look coupled because shared conditions make their recordings alike. --difficulty-null N, for each pair (a, b): an
+item's difficulty is how many OTHER voting seats erred on it (the pair left out, so the null is not built from the
+pair's own errors); b's errors are shuffled N times among items of the same difficulty, keeping b's error rate at
+each difficulty and breaking any item-specific link to a. Reported per pair: both wrong, the null's mean and 95%
+range, and the one-sided p of a count at least as high. With only two voting seats there is no other seat, every
+item has difficulty 0, and the null is plain independence (shuffled); the report says so.
+LIMITS, measured (test_a537_difficulty_null.py, 40 synthetic panels of eight seats that err independently given
+difficulty): the null wrongly called the pair dependent in 25% of panels at p < .05 and 12% at p < .01; plain
+independence did in 100%. The other seats' errors are a noisy measure of difficulty, so some confounding is left:
+read a small p as an upper bound on the evidence for dependence, not a calibrated test. It errs the other way too:
+a cause the other seats share with the pair (one base model, one prompt cache) is absorbed as "difficulty".
+(A537-NULL-DIRECTION-2026-12-11 retracts this paragraph's first draft, which called it conservative.)
 """
 from __future__ import annotations
 
@@ -267,6 +284,40 @@ def measure(rows, veto=()):
             "any_block_errors": uni,
             "escalate_on_conflict": {"decided": decided, "escalated": len(items) - decided,
                                      "wrong_among_decided": decided_wrong}}
+
+
+def difficulty_null(m, perms=2000, seed=1):
+    """A537: per pair, both-wrong against a difficulty-matched permutation null (see the module docstring)."""
+    rng = random.Random(seed)
+    err = m["errors_by_seat"]
+    voters = [s for s in m["seats"] if s not in set(m["veto"])]
+    n = m["items"]
+    out = {"perms": perms, "seed": seed, "pairs": {}, "difficulty_from": "other voting seats (pair left out)"}
+    for a, b in itertools.combinations(voters, 2):
+        others = [s for s in voters if s not in (a, b)]
+        diff = [sum(err[s][i] for s in others) for i in range(n)]
+        strata = {}
+        for i, d in enumerate(diff):
+            strata.setdefault(d, []).append(i)
+        ea, eb = err[a], err[b]
+        obs = sum(x & y for x, y in zip(ea, eb))
+        counts = []
+        for _ in range(perms):
+            shuffled = list(eb)
+            for idx in strata.values():
+                vals = [eb[i] for i in idx]
+                rng.shuffle(vals)
+                for i, v in zip(idx, vals):
+                    shuffled[i] = v
+            counts.append(sum(x & y for x, y in zip(ea, shuffled)))
+        counts.sort()
+        mean = sum(counts) / perms
+        out["pairs"]["%s|%s" % (a, b)] = {
+            "both_wrong": obs, "null_mean": round(mean, 2),
+            "null_95": [counts[int(0.025 * (perms - 1))], counts[int(0.975 * (perms - 1))]],
+            "p_at_least": round((1 + sum(1 for c in counts if c >= obs)) / (perms + 1), 4),
+            "strata": len(strata), "plain_independence": not others}
+    return out
 
 
 # ------------------------------------------------- what thread 192924 taught --
@@ -522,6 +573,15 @@ def report(m):
 def report_extra(x):
     """The sections thread 192924 asked for: signal per seat, selection, bootstrap, leave-out."""
     out = []
+    if "difficulty_null" in x:
+        d = x["difficulty_null"]
+        out += ["", "DIFFICULTY-MATCHED NULL (A537; %d shuffles, difficulty from %s)" % (d["perms"], d["difficulty_from"]),
+                "%-28s %10s %10s %10s %8s %7s" % ("pair", "both wrong", "null mean", "null 95%", "p (>=)", "strata")]
+        for k, v in d["pairs"].items():
+            out.append("%-28s %10d %10s %10s %8s %7d%s" % (k, v["both_wrong"], v["null_mean"],
+                                                         "%d-%d" % tuple(v["null_95"]), v["p_at_least"], v["strata"],
+                                                         "   (no other seat: plain independence)"
+                                                         if v["plain_independence"] else ""))
     if x.get("stratum", "all") != "all":
         out += ["", "STRATUM: %s items only. Every figure above is within this label; pooled over both labels, items "
                     "no seat got wrong count as agreement." % x["stratum"]]
@@ -610,6 +670,8 @@ def main(argv=None):
                             "Q and lowered n_eff (HF 192924, found 2026-12-07)")
         p.add_argument("--categories", default=None, metavar="JSONL",
                        help="rows with id and cat: report errors per category and items every voter got wrong")
+        p.add_argument("--difficulty-null", type=int, default=0, metavar="N",
+                       help="A537: both-wrong per pair against a difficulty-matched permutation null, N shuffles")
         p.add_argument("--require-cold", action="store_true",
                        help="refuse when a recorded model seat is not all cold (any model-against-itself comparison)")
     a = ap.parse_args(argv)
@@ -663,6 +725,8 @@ def _run(a, out):
         x["leave_out"] = [leave_out(m, k) for k in a.leave_out]
     if a.categories:
         x["by_category"] = by_category(m, load_categories(a.categories))
+    if a.difficulty_null:
+        x["difficulty_null"] = difficulty_null(m, a.difficulty_null, a.seed)
     if a.json:
         print(json.dumps(dict(m, **x), indent=1), file=out)
     else:
