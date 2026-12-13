@@ -323,6 +323,8 @@ ops/local_unison_feed.txt
 ops/local_rules_card_door.json
 # A545: which learners practise on this node and by which road (addresses stay on the machine)
 ops/local_field_practice.json
+# the planets this node draws on its 3D page and the phone's Worlds screen, with mesh addresses (node-local)
+ops/local_mesh.txt
 ops/site_autodeploy.lock*
 # The pre-push guard's record of pushes let through on his say (masked values only).
 ops/opsec_overrides.jsonl
