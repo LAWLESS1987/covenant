@@ -22234,5 +22234,8 @@ A545-FIELD-FIXTURE-2026-12-12 preserves the first multiline command fixture. Cod
   (pressure ignored, live runs or age not checked, own copy not skipped, any suffix, pruned copies redone, logs
   removed, stage never calling it, the quarter-free rule dropped, and _pid_alive's posix and nt branches each made
   always-alive); each branch's mutant is measured only on its own OS.
+  The first form of TG1.10 (commit 3da2e2eb) checked that the call appeared in stage()'s source text; G3 refused it
+  at commit (A74: reading the source is not a check). It now runs stage() against a sandbox temp folder with the
+  guard replaced by a recorder, and the first form stays in that commit.
 - **Not covered.** Other suites' small leftovers in /tmp (about 22,000 entries, under 1 GB on 12-13) are untouched. A
   run killed mid-flight still leaves its copy until the next run under pressure, or a day.

@@ -10,10 +10,9 @@ the guard"). WSL's /tmp, a 3.8 GB RAM tmpfs, filled with covenant_one_<pid> copi
   TG1.7  a copy already pruned is not pruned again, and its note is not rewritten
   TG1.8  pressure: under 1 GiB free, or under a quarter free, is short; plenty of both is not
   TG1.9  _pid_alive: this process is alive; a finished child is not
-  TG1.10 stage() runs the guard: the call is in its body (a guard written and never called is no guard)
+  TG1.10 stage() runs the guard on its temp folder with its own copy as work (run, not read: A74)
 """
 import collections
-import inspect
 import os
 import subprocess
 import sys
@@ -136,8 +135,33 @@ time.sleep(0.2)
 check("TG1.9 _pid_alive: self alive, a finished child not", C._pid_alive(os.getpid()) and not C._pid_alive(p.pid),
       (C._pid_alive(os.getpid()), C._pid_alive(p.pid)))
 
-src = inspect.getsource(C.stage)
-check("TG1.10 stage() calls prune_stale_stages", "prune_stale_stages(" in src)
+# TG1.10 runs stage() itself (A74: reading the source is not a check). The guard is replaced by a recorder that
+# stops stage() before it copies anything, and the temp folder is a sandbox, so no real copy is made or swept.
+class _Called(Exception):
+    pass
+
+
+seen = []
+
+
+def _recorder(tmp, work, *a, **k):
+    seen.append((tmp, work))
+    raise _Called
+
+
+saved_fn, saved_td = C.prune_stale_stages, tempfile.tempdir
+with tempfile.TemporaryDirectory() as sandbox:
+    try:
+        C.prune_stale_stages, tempfile.tempdir = _recorder, sandbox
+        try:
+            C.stage(lambda m: None)
+        except _Called:
+            pass
+    finally:
+        C.prune_stale_stages, tempfile.tempdir = saved_fn, saved_td
+check("TG1.10 stage() calls the guard on its own temp folder, with its own copy as work",
+      len(seen) == 1 and seen[0][0] == sandbox
+      and os.path.basename(seen[0][1]) == "covenant_one_%d" % os.getpid(), seen)
 
 print("TG1: %d/%d passed" % (sum(checks), len(checks)))
 sys.exit(0 if all(checks) else 1)
