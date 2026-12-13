@@ -1130,6 +1130,7 @@ SUITES = [
     ("test_sy1_sync_check.py", 60, "SECURITY"),
     ("test_a545_rules_card.py", 300, "SECURITY"),
     ("test_pm1_planet_mesh.py", 60, "JUDGE"),
+    ("test_tg1_tmp_guard.py", 60, "JUDGE"),
     ("test_sb1_stable_brief.py", 120, "JUDGE"),
     # HM1 (2026-10-31, his "fix hf_mirror.py"): the HF mirror pushes fast-forward only, behind his opsec scan, and
     # snapshot-only repos never send history -- it used to force-push full history from a hook-less clone (A396).
@@ -1529,6 +1530,129 @@ def run_open(say, cmd, cwd=None, env=None, timeout=None, label=None):
 # tree to scratch, so a suite that deletes a database, binds a port or kills a
 # process tree cannot reach the production nodes or the node identity keys.
 # --------------------------------------------------------------------------
+# A547 (2026-12-13): THE TEMP FOLDER FILLED, TWICE. WSL's /tmp is a 3.8 GB RAM
+# tmpfs. Each run below leaves its staged copy (about 78 MB) for the reader to
+# open its logs, and the sweep in stage() clears copies only after a day, so a
+# day of pre-push runs filled it: 2026-12-05 (25 copies) and 2026-12-13 (38
+# copies, 2.8 GB). Suites then failed with "No space left on device" and one
+# push read 264 suites NO RESULT. Both times the copies were moved aside by
+# hand and nothing stopped the next time.
+#
+# The guard: ONLY when the temp folder is short of room, a copy whose run has
+# ended (its pid is not alive) and that is older than an hour has its staged
+# tree removed. Its logs/ are KEPT -- they are what the run told the reader to
+# open -- with PRUNED.txt saying what went and why. A live run, a young copy,
+# this run's own copy and any name that is not covenant_one_<pid> are left alone.
+STAGE_PREFIX = "covenant_one_"
+PRESSURE_FREE_BYTES = 1 << 30          # under 1 GiB free ...
+PRESSURE_FREE_SHARE = 0.25             # ... or under a quarter free
+PRUNE_MIN_AGE = 3600                   # never a copy younger than an hour
+PRUNED_NOTE = "PRUNED.txt"
+
+
+def _pid_alive(pid):
+    """True when a process with this pid exists, and when we cannot tell.
+    Unknown counts as alive: keeping a copy is the safe mistake."""
+    if pid <= 0:
+        return False
+    if os.name == "nt":
+        # os.kill(pid, 0) on Windows TERMINATES the process; ask the kernel instead.
+        try:
+            import ctypes
+            k32 = ctypes.windll.kernel32
+            h = k32.OpenProcess(0x1000, False, pid)          # PROCESS_QUERY_LIMITED_INFORMATION
+            if not h:
+                return ctypes.GetLastError() == 5            # access denied: it exists
+            try:
+                code = ctypes.c_ulong()
+                if not k32.GetExitCodeProcess(h, ctypes.byref(code)):
+                    return True
+                return code.value == 259                     # STILL_ACTIVE
+            finally:
+                k32.CloseHandle(h)
+        except Exception:
+            return True
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return False
+    except PermissionError:
+        return True
+    except OSError:
+        return True
+    return True
+
+
+def temp_pressure(path, usage=shutil.disk_usage):
+    """(short_of_room, free_bytes, total_bytes) for the filesystem holding path."""
+    try:
+        u = usage(path)
+    except OSError:
+        return False, None, None
+    total, free = u.total, u.free
+    short = free < PRESSURE_FREE_BYTES or (total > 0 and free < total * PRESSURE_FREE_SHARE)
+    return short, free, total
+
+
+def prune_stale_stages(tmp, work, now=None, usage=shutil.disk_usage, alive=_pid_alive):
+    """Under pressure only: strip ended, hour-old covenant_one_<pid> copies to
+    their logs/. Returns the names pruned (empty when there is room)."""
+    short, _, _ = temp_pressure(tmp, usage)
+    if not short:
+        return []
+    now = time.time() if now is None else now
+    pruned = []
+    try:
+        names = sorted(os.listdir(tmp))
+    except OSError:
+        return []
+    for name in names:
+        if not name.startswith(STAGE_PREFIX):
+            continue
+        tail = name[len(STAGE_PREFIX):]
+        if not tail.isdigit():
+            continue
+        path = os.path.join(tmp, name)
+        if os.path.normcase(os.path.abspath(path)) == os.path.normcase(os.path.abspath(work)):
+            continue
+        if not os.path.isdir(path) or os.path.islink(path):
+            continue
+        if os.path.exists(os.path.join(path, PRUNED_NOTE)):
+            continue
+        try:
+            age = now - os.path.getmtime(path)
+        except OSError:
+            continue
+        if age < PRUNE_MIN_AGE:
+            continue
+        if alive(int(tail)):
+            continue
+        gone = []
+        for entry in sorted(os.listdir(path)):
+            if entry == "logs":
+                continue
+            p = os.path.join(path, entry)
+            try:
+                if os.path.isdir(p) and not os.path.islink(p):
+                    shutil.rmtree(p, ignore_errors=True)
+                else:
+                    os.remove(p)
+                gone.append(entry)
+            except OSError:
+                pass
+        try:
+            with open(os.path.join(path, PRUNED_NOTE), "w", encoding="utf-8") as f:
+                f.write("Pruned %s by covenant_one pid %d (A547): the temp folder was short of room, "
+                        "this copy's run (pid %s) had ended and it was %d minutes old. Its staged "
+                        "tree (%d entries) was removed; logs/ is kept.\n"
+                        % (time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(now)), os.getpid(),
+                           tail, int(age // 60), len(gone)))
+        except OSError:
+            pass
+        pruned.append(name)
+    return pruned
+
+
 def stage(say):
     # ONE SCRATCH DIRECTORY PER RUN, keyed by pid.
     #
@@ -1573,6 +1697,15 @@ def stage(say):
                 pass
     except OSError:
         pass
+
+    # A547: the day-old sweep above is too slow for a small RAM tmpfs. Short of
+    # room, ended copies older than an hour give up their staged tree now.
+    pruned = prune_stale_stages(tempfile.gettempdir(), work)
+    if pruned:
+        _, free, _ = temp_pressure(tempfile.gettempdir())
+        say("  temp folder was short of room: pruned %d ended run(s)' staged copies to their logs/ "
+            "(%s); %s MB free now" % (len(pruned), ", ".join(pruned[:5]) + (" ..." if len(pruned) > 5 else ""),
+                                      "?" if free is None else free // (1 << 20)))
 
     os.makedirs(os.path.join(work, "logs"), exist_ok=True)
     for name in os.listdir(HERE):
