@@ -22213,3 +22213,29 @@ A545-FIELD-FIXTURE-2026-12-12 preserves the first multiline command fixture. Cod
 - **Not covered.** The 161 re-reads from the history sliding forward and the 109 full misses are separate causes and
   untouched. Whether a fact up to 30 minutes old ever misleads him is not measured. TETSU's own Tetsu gets this only
   when Lawrence gives his word in that session.
+
+### A547. [covenant_one /tmp guard] Staged copies filled WSL's 3.8 GB RAM /tmp twice and turned pushes red; ended, hour-old copies now give up their tree when the temp folder is short of room (2026-12-13)
+
+- **What happened.** covenant_one.stage() puts each run's staged copy (about 78 MB) at covenant_one_<pid> in the temp
+  folder and keeps it, because the run tells the reader to open its suite logs there; the sweep in stage() clears
+  copies only after a day. On the laptop's WSL, where the pre-push Linux check runs, /tmp is a 3.8 GB RAM tmpfs, so a
+  day of runs fills it. 2026-12-05: 25 copies, the pre-push of eb60b3c failed with No space left on device; they were
+  moved by hand to ~/.covenant_prepush/tmp-retired-2026-12-05 and nothing was added to stop it. 2026-12-13: /tmp at
+  100% with 38 copies (2.8 GB); one push read 264 suites NO RESULT, the next failed test_a1a_a2 (A2 boot, 13/15),
+  which passed 15/15 alone on both the pushed commit and main once room was made. The 38 copies were moved to
+  ~/.covenant_prepush/tmp-retired-2026-12-13 with a WHY.txt. This is the recurrence the first left unguarded.
+- **The guard** (covenant_one.prune_stale_stages, called from stage()): only when the temp folder has under 1 GiB or
+  under a quarter free, a covenant_one_<digits> copy whose run has ended (its pid is not alive; unknown counts as
+  alive) and that is over an hour old has its staged tree removed; its logs/ stay, with PRUNED.txt saying what went
+  and why. A live run, a young copy, this run's own copy, a copy already pruned and any other name are left alone.
+  _pid_alive asks the kernel on Windows, where os.kill(pid, 0) would end the process. tools/prepush_linux.py and the
+  hooks are untouched: they are gates on my own pushes.
+- **Tested.** test_tg1_tmp_guard.py 10/10 on Windows. ops/a547_tmp_guard_2026-12-13/mutate.py breaks it eleven ways
+  (pressure ignored, live runs or age not checked, own copy not skipped, any suffix, pruned copies redone, logs
+  removed, stage never calling it, the quarter-free rule dropped, and _pid_alive's posix and nt branches each made
+  always-alive); each branch's mutant is measured only on its own OS.
+  The first form of TG1.10 (commit 3da2e2eb) checked that the call appeared in stage()'s source text; G3 refused it
+  at commit (A74: reading the source is not a check). It now runs stage() against a sandbox temp folder with the
+  guard replaced by a recorder, and the first form stays in that commit.
+- **Not covered.** Other suites' small leftovers in /tmp (about 22,000 entries, under 1 GB on 12-13) are untouched. A
+  run killed mid-flight still leaves its copy until the next run under pressure, or a day.
