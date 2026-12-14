@@ -34,15 +34,15 @@ def main():
             if orig.count(old) != 1:
                 print("  SETUP  %-24s anchor found %d times" % (name, orig.count(old)))
                 continue
-            open(TARGET, "w", encoding="utf-8").write(orig.replace(old, new))
+            open(TARGET, "w", encoding="utf-8", newline="").write(orig.replace(old, new))
             r = subprocess.run([sys.executable, "test_tg1_tmp_guard.py"], cwd=ROOT, capture_output=True, text=True,
-                               timeout=300)
+                               encoding="utf-8", errors="replace", timeout=300)   # A549: explicit, for the A542 ratchet
             red = r.returncode != 0
             caught += red
             last = (r.stdout.strip().splitlines() or ["?"])[-1]
             print("  %s %-24s %s" % ("caught " if red else "MISSED ", name, last))
     finally:
-        open(TARGET, "w", encoding="utf-8").write(orig)
+        open(TARGET, "w", encoding="utf-8", newline="").write(orig)
     print("A547 mutate: %d/%d caught on %s (%d not run on this OS)" % (caught, run, os.name, len(MUTANTS) - run))
     return 0 if caught == run else 1
 

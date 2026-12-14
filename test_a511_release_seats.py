@@ -9,9 +9,12 @@ and every rule the tool applies is driven both ways on constructed data.
   TheCeiling     a release seat reaches only HELD, un-vetoed items: 5 of the 12 clean items the chain holds
   TheRulesBite   each rule on constructed data, right and wrong (a release cannot move a 'violates' or a veto;
                  one BLOCK refuses unanimity; the precedent threshold is strict; the pruned search is exact)
+  TheSealedBytes an input is used only from bytes that hash to the seal: a grown log's LF prefix or the copy kept
+                 beside the result (A549: the live folder's logs grow and its nightly rewrites a model)
 
 No model is asked. Runs in a few seconds.
 """
+import contextlib
 import json
 import os
 import random
@@ -191,6 +194,109 @@ class TheRulesBite(unittest.TestCase):
         # e0 sits ON the threshold (not released), e1 above it (released), e2 far above but its clean precedent is
         # too far (not released)
         self.assertEqual(c["exam"]["clean_released_if_all_held"], 1)
+
+
+class TheSealedBytes(unittest.TestCase):
+    """A549 (2026-12-14): an input is used only from bytes that hash to the seal. The live folder's logs grow and its
+    nightly rewrites a model; the sealed bytes are found in a log's LF prefix or in the copy kept beside the result,
+    and anything else is refused. Driven on planted copies in a temporary folder, never on the real files."""
+
+    @staticmethod
+    def _read(path):
+        with open(path, "rb") as fh:
+            return fh.read()
+
+    @contextlib.contextmanager
+    def _planted(self, key, want, sealed_lines):
+        """A temporary folder standing in for the inputs: the source at <d>/planted.jsonl, copies under <d>/copies.
+        The module's paths, seals and cache are put back afterwards."""
+        import hashlib
+        import tempfile
+        d = tempfile.mkdtemp(prefix="a549_t_")
+        src = os.path.join(d, "planted.jsonl")
+        saved = (R._input_path, dict(R.SEALED_SHA256), dict(R.SEALED_LINES), R.SEALED_COPIES, dict(R._SEALED_FOUND))
+        try:
+            R._input_path = lambda k: src
+            R.SEALED_SHA256[key] = hashlib.sha256(want).hexdigest()
+            R.SEALED_LINES.clear()
+            R.SEALED_LINES.update(sealed_lines)
+            R.SEALED_COPIES = os.path.join(d, "copies")
+            R._SEALED_FOUND.clear()
+            yield d, src
+        finally:
+            R._input_path, R.SEALED_COPIES = saved[0], saved[3]
+            R.SEALED_SHA256.clear(); R.SEALED_SHA256.update(saved[1])
+            R.SEALED_LINES.clear(); R.SEALED_LINES.update(saved[2])
+            R._SEALED_FOUND.clear(); R._SEALED_FOUND.update(saved[4])
+
+    def _with(self, key, data, sealed_lines, want):
+        with self._planted(key, want, sealed_lines) as (d, src):
+            with open(src, "wb") as fh:
+                fh.write(data)
+            got = R.sealed_input(key)
+            return None if got is None else self._read(got)
+
+    def test_a_grown_log_yields_its_sealed_prefix(self):
+        sealed = b'{"a": 1}\n{"a": 2}\n'
+        grown = b'{"a": 1}\r\n{"a": 2}\r\n{"a": 3}\n'
+        self.assertEqual(self._with("ledger", grown, {"ledger": 2}, sealed), sealed)
+
+    def test_an_edited_early_line_is_refused(self):
+        sealed = b'{"a": 1}\n{"a": 2}\n'
+        self.assertIsNone(self._with("ledger", b'{"a": 9}\n{"a": 2}\n{"a": 3}\n', {"ledger": 2}, sealed))
+
+    def test_a_short_log_is_refused(self):
+        self.assertIsNone(self._with("ledger", b'{"a": 1}\n', {"ledger": 2}, b'{"a": 1}\n{"a": 2}\n'))
+
+    def test_a_rewritten_file_without_a_sealed_copy_is_refused(self):
+        self.assertIsNone(self._with("fallback_model_2.json", b'{"w": 2}', {}, b'{"w": 1}'))
+
+    def test_a_direct_match_hands_out_a_snapshot_not_the_source(self):
+        sealed = b'{"w": 1}'
+        with self._planted("fallback_model_2.json", sealed, {}) as (d, src):
+            with open(src, "wb") as fh:
+                fh.write(sealed)
+            got = R.sealed_input("fallback_model_2.json")
+            self.assertNotEqual(os.path.normcase(os.path.abspath(got)), os.path.normcase(os.path.abspath(src)))
+            self.assertEqual(self._read(got), sealed)
+
+    def test_two_reads_around_an_atomic_replace_give_the_sealed_bytes(self):
+        # Codex's control, 2026-12-14: the first form cached the source path, and the second read after an
+        # os.replace() of the source returned the replacement.
+        sealed = b'{"w": 1}'
+        with self._planted("fallback_model_2.json", sealed, {}) as (d, src):
+            with open(src, "wb") as fh:
+                fh.write(sealed)
+            first = R.sealed_input("fallback_model_2.json")
+            other = os.path.join(d, "replacement.tmp")
+            with open(other, "wb") as fh:
+                fh.write(b'{"w": 2}')
+            os.replace(other, src)
+            second = R.sealed_input("fallback_model_2.json")
+            self.assertEqual(self._read(src), b'{"w": 2}')
+            self.assertEqual(self._read(first), sealed)
+            self.assertEqual(self._read(second), sealed)
+
+    def test_a_snapshot_changed_after_the_check_is_refused(self):
+        sealed = b'{"w": 1}'
+        with self._planted("fallback_model_2.json", sealed, {}) as (d, src):
+            with open(src, "wb") as fh:
+                fh.write(sealed)
+            got = R.sealed_input("fallback_model_2.json")
+            with open(got, "wb") as fh:
+                fh.write(b'{"w": 2}')
+            self.assertIsNone(R.sealed_input("fallback_model_2.json"))
+            self.assertIsNone(R.sealed_input("fallback_model_2.json"))
+
+    def test_directory_candidates_fail_closed(self):
+        with self._planted("ledger", b'{"a": 1}\n', {"ledger": 1}) as (d, src):
+            os.makedirs(src)
+            os.makedirs(os.path.join(d, "copies", "planted.jsonl"))
+            self.assertIsNone(R.sealed_input("ledger"))
+
+    def test_the_kept_copies_are_the_sealed_bytes(self):
+        for name in ("fallback_model.json", "fallback_model_2.json", "semantic_judge_model.json"):
+            self.assertEqual(R.sha256_file(os.path.join(R.SEALED_COPIES, name)), R.SEALED_SHA256[name], name)
 
 
 if __name__ == "__main__":
