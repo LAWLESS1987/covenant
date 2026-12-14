@@ -3064,6 +3064,54 @@ def main():
         ["git", "ls-files", "--error-unmatch", "ops/machine.json"], cwd=HERE, capture_output=True).returncode == 0
     check("H1mp ops/machine.json itself is not tracked: it is a fact about one machine", not _tracked)
 
+    # Route census fixtures never contact the network or contain real endpoints.
+    from tools import route_census as RC
+    _map = {"self": "T", "targets": {"A": {"current_road": "old", "roads": {"old": {}, "new": {}}},
+                                      "phone": {"current_road": "old", "roads": {"old": {}, "new": {}}}}}
+    _rows = [{"to": n, "road": road, "result": result} for n in ("A", "phone")
+             for road, result in (("old", "SILENT"), ("new", "REPLY"))]
+    _load = RC.load_map
+    RC.load_map = lambda path: _map
+    try:
+        def _census(m):
+            return {"kind": "route_census_v1", "rows": _rows}
+        _route = H.detect_route_redundancy(census_fn=_census)
+        check("H1route counts replying roads and proposes for every target", _route["state"] == H.PRESENT
+              and _route["measured"]["roads_replying"] == {"A": 1, "phone": 1}
+              and len(_route["measured"]["proposed_switches"]) == 2
+              and all(x["reason"] == "road not yet bound to the node's verified identity" for x in _route["measured"]["proposed_switches"]))
+        check("H1route incomplete census is UNKNOWN", H.detect_route_redundancy(census_fn=lambda m: {"kind": "route_census_v1", "rows": _rows[:-1]})["state"] == H.UNKNOWN)
+        _untried = [dict(r, result="UNTRIED") if r["road"] == "old" else r for r in _rows]
+        check("H1route an untried road is UNKNOWN", H.detect_route_redundancy(census_fn=lambda m: {"kind": "route_census_v1", "rows": _untried})["state"] == H.UNKNOWN)
+        _both = _rows + [{"to": n, "road": "old", "result": "REPLY"} for n in ("A", "phone")]
+        check("H1route multiple probes count one road and both live roads are ABSENT",
+              H.detect_route_redundancy(census_fn=lambda m: {"kind": "route_census_v1", "rows": _both})["state"] == H.ABSENT)
+        _remedy = H.REMEDIES["prefer_live_road"]
+        _fn, _class = _remedy["fn"], _remedy["klass"]
+        _entered = []
+        _remedy["fn"] = lambda *a, **k: (_entered.append(True), "entered")
+        try:
+            for _klass in (H.PROPOSE_ONLY, H.AUTO_REVERSIBLE):
+                _remedy["klass"] = _klass
+                _out = H.apply_remedy("prefer_live_road", _route, "route_redundancy", dry_run=False, ledger=tmp_ledger(), cooldown_s=0)
+                check("H1route engine refuses execution under " + _klass, _out["outcome"] == "proposed" and not _entered)
+        finally:
+            _remedy["fn"], _remedy["klass"] = _fn, _class
+        # This executable specification stays skipped until the identity-binding API exists.
+        import unittest
+        class IdentityBindingSpec(unittest.TestCase):
+            @unittest.skip("road not yet bound to the node's verified identity")
+            def test_verified_road_is_bound_to_target(self):
+                self.assertTrue(H.verified_road_identity("A", "new"))
+                self.assertFalse(H.verified_road_identity("A", "impostor"))
+        _binding = unittest.TestResult()
+        IdentityBindingSpec("test_verified_road_is_bound_to_target").run(_binding)
+        check("H1route identity binding specification is explicitly skipped", len(_binding.skipped) == 1)
+        print("  SKIP H1route identity binding: road not yet bound to the node's verified identity")
+    finally:
+        RC.load_map = _load
+    check("H1route no map is UNKNOWN", H.detect_route_redundancy(map_path=os.path.join(tempfile.gettempdir(), "h1-no-route-map.json"))["state"] == H.UNKNOWN)
+
     # ---- H1net (A501): the suite reached nothing outside itself, and the counter can see it if it did ----
     _out_during_suite = list(_FENCE["real_out"])
     _refused_during_suite = len(_FENCE["refused"])

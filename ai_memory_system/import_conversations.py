@@ -42,8 +42,12 @@ import argparse
 import io
 import json
 import os
+from pathlib import Path, PureWindowsPath
 import re
+import stat
 import sys
+import tempfile
+import zipfile
 from typing import Any, Dict, Iterator, List, Tuple
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -52,6 +56,8 @@ sys.path.insert(0, HERE)
 from memory_store import MemoryStore   # noqa: E402
 
 CHUNK_CHARS = 6000
+MAX_ZIP_MEMBERS = 20_000
+MAX_ZIP_BYTES = 2 * 1024**3
 _SLUG_BAD = re.compile(r"[^a-z0-9]+")
 
 # A TOOL'S OWN WORKING DIRECTORY IS NOT A CONVERSATION.
@@ -234,7 +240,7 @@ def parse_chatgpt(data: Any) -> Iterator[Tuple[str, str, str]]:
 
 def parse_plain(path: str) -> Iterator[Tuple[str, str, str]]:
     try:
-        text = open(path, encoding="utf-8", errors="replace").read()
+        text = Path(path).read_text(encoding="utf-8", errors="replace")
     except OSError:
         return
     if text.strip():
@@ -393,6 +399,32 @@ def detect_source(path: str, data: Any) -> str:
     return "unknown"
 
 
+def _extract_export(archive, root):
+    members = archive.infolist()
+    remaining = MAX_ZIP_BYTES
+    if len(members) > MAX_ZIP_MEMBERS or sum(m.file_size for m in members) > remaining:
+        raise zipfile.BadZipFile("export exceeds import limits")
+    for member in members:
+        parts = member.filename.removesuffix("/").split("/")
+        kind = stat.S_IFMT(member.external_attr >> 16)
+        if (kind not in (0, stat.S_IFDIR, stat.S_IFREG)
+                or any(c in member.orig_filename for c in '\\:*?"<>|')
+                or any(not part or part.endswith((" ", ".")) or PureWindowsPath(part).is_reserved()
+                       or any(ord(c) < 32 for c in part) for part in parts)):
+            raise zipfile.BadZipFile("unsupported export member")
+        target = root.joinpath(*parts)
+        if member.is_dir():
+            target.mkdir(parents=True, exist_ok=True)
+            continue
+        target.parent.mkdir(parents=True, exist_ok=True)
+        with archive.open(member) as source, target.open("xb") as out:
+            while chunk := source.read(min(65536, remaining + 1)):
+                if len(chunk) > remaining:
+                    raise zipfile.BadZipFile("expanded export exceeds byte limit")
+                out.write(chunk)
+                remaining -= len(chunk)
+
+
 def sources(path: str) -> Iterator[Tuple[str, str, str, str]]:
     """(title, date, body, source_system) for every conversation under
     `path`."""
@@ -421,13 +453,11 @@ def sources(path: str) -> Iterator[Tuple[str, str, str, str]]:
     if path.lower().endswith(".zip"):
         # Exports arrive as zips. Unpacking by hand first is a step people
         # skip, and a skipped step reads as "the importer found nothing".
-        import tempfile
-        import zipfile
         try:
-            with zipfile.ZipFile(path) as z:
-                tmp = tempfile.mkdtemp(prefix="mem_zip_")
-                z.extractall(tmp)
-            yield from sources(tmp)
+            with tempfile.TemporaryDirectory(prefix="mem_zip_") as tmp:
+                with zipfile.ZipFile(path) as z:
+                    _extract_export(z, Path(tmp))
+                yield from sources(tmp)
         except (zipfile.BadZipFile, OSError) as e:
             print(f"  UNREADABLE ZIP {os.path.basename(path)}: {e}",
                   file=sys.stderr)

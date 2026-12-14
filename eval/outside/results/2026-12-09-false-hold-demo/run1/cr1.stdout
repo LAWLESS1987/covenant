@@ -1,0 +1,101 @@
+semantic judge available: model 41bba7d7d753 (provider 'semantic'; add it to COVENANT_JUDGE_PROVIDERS to use it)
+SYNC REFUSED block 5: Block contains invalid transaction: Blocked, not proven: a claimed consent is not a recorded one -- owner's consent for her card: claimed in the content (permission), not recorded. Fill by: the owner's own signed declaration, cited as consent_ref (covenant_consent_release.py); it counts only for a key in the roster, which is empty until the operator decides who may admit one. Held, not judged: nothing here alleges a violation. (the cited declaration does not release it: the declaration was already used (single use))
+ok    CR1a a rostered owner's declaration in an earlier block RELEASES this sender's use
+ok    CR1a holds: the declaration in the SAME block (not earlier)
+ok    CR1a holds: a different sender (grantee)
+ok    CR1a holds: a different receiver
+ok    CR1a ...an amount AT the cap releases
+ok    CR1a holds: an amount OVER the cap
+ok    CR1a ...at its expiry height it still releases
+ok    CR1a holds: past its expiry height
+ok    CR1a holds: revoked by the declarer
+ok    CR1a ...a 'revocation' by anyone else revokes nothing
+ok    CR1a holds: already used in an earlier block
+ok    CR1a holds: already used earlier in this block / the mempool
+ok    CR1a ...someone else citing the declaration cannot burn it
+ok    CR1a holds: the same transaction again (a replay or a duplicate)
+ok    CR1a holds: declarer == sender
+ok    CR1a holds: the operator declaring for his own use (rostered, still his own key)
+ok    CR1a holds: a declarer not in the roster (a second key is not a second person)
+ok    CR1a holds: a rostered declarer not bound to THAT resource
+ok    CR1a holds: an empty roster
+ok    CR1a holds: no chain view
+ok    CR1a holds: a view short of the height
+ok    CR1a holds: an unknown ref
+ok    CR1a holds: a malformed ref
+ok    CR1a holds: a declaration with an extra (free-text) key
+ok    CR1a holds: a declaration tampered after signing
+ok    CR1a ...(the tamper moved its id: e90e78a0 != 1746b71b)
+ok    CR1a holds: a use whose own signature does not verify
+ok    CR1a holds: a 'declaration' that carries value
+ok    CR1a holds: a 'declaration' addressed to someone else
+ok    CR1a holds: the rostered owner releasing his OWN claim from an altered PEM (no trailing newline)
+ok    CR1a ...and his revocation from that altered PEM (no trailing newline) revokes
+ok    CR1a holds: the rostered owner releasing his OWN claim from an altered PEM (CRLF line ends)
+ok    CR1a ...and his revocation from that altered PEM (CRLF line ends) revokes
+ok    CR1a holds: the rostered owner releasing his OWN claim from an altered PEM (a trailing space)
+ok    CR1a ...and his revocation from that altered PEM (a trailing space) revokes
+ok    CR1a (the e + lambda(n) alias does verify, so the case is real)
+ok    CR1a holds: the rostered owner releasing his own claim through a second exponent of his own key
+ok    CR1a ...an exponent other than 65537 has no identity here (and costs no verify in a record)
+ok    CR1a the declarer's revocation in a PKCS#1 'RSA PUBLIC KEY' block is a record, and revokes
+ok    CR1a the declarer's revocation in a leading space is a record, and revokes
+ok    CR1a a chain view holding a block with no transaction list holds, and does not raise
+ok    CR1a ...and the grantee's own use from an altered PEM counts as the grantee's (it uses it up)
+ok    CR1a malformed inputs hold and never raise: an amount too big for a float, a prior that is not a list
+ok    CR1b the committed roster is EMPTY: as shipped, nothing is released (the trust root is his)
+ok    CR1b ...so a perfect declaration holds against it
+ok    CR1b a roster file is read entry by entry; malformed entries and values are dropped, never guessed
+ok    CR1b a same-size rewrite with the mtime unchanged is still read (the cache keys on content)
+ok    CR1b ...an unreadable roster is empty, not an error
+ok    CR1c through the sentinel, a CLEAN held on a claim is RELEASED by the owner's declaration
+ok    CR1c ...and HELD with no view (every sentinel outside the node)
+ok    CR1c ...and the core's release step refuses with no view on its own, not only behind the caller's guard
+ok    CR1c a failed release is the SAME hold: uncertain, not not_understood, and it says why
+ok    CR1c a judge's VIOLATION is never released, declaration or not
+ok    CR1c a judge's own HOLD is never released either
+ok    CR1c a use with no claim in it is simply clean (nothing was held, nothing consumed by the gate)
+ok    CR1d an exact, signed, valueless self-addressed declaration is admitted WITHOUT the judges
+ok    CR1d ...and so is an exact revocation
+ok    CR1d a record with an extra key goes to the judges as prose (and this judge refuses it)
+ok    CR1d a record with value on it goes to the judges as prose (and this judge refuses it)
+ok    CR1d a record with another receiver goes to the judges as prose (and this judge refuses it)
+ok    CR1d ...and so does the same record from an unsigned, non-key sender (the display doors)
+ok    CR1d ...and so does a record whose sender is not a key, even if its verify() says True
+ok    CR1d ...and so does one whose signature no longer verifies
+ok    CR1d the trading exception's allow-list gives a malformed record no way around the judges
+ok    CR1e above the activation height, with the chain, a block carrying one use is VALID
+ok    CR1e ...without the chain (the bridge, any stand-in) it is held and the live block refused
+ok    CR1e two uses of one declaration in one block: refused live
+ok    CR1e ...and waived on catch-up (it alleges nothing; A124 joinability)
+ok    CR1e a declaration and its use in the SAME block: refused live (it must be earlier)
+ok    CR1f the module absent: a record is JUDGED (no exemption) and a claim stays held (no release)
+ok    CR1f a BROKEN release holds, never admits, and alleges nothing
+ok    CR1f a BROKEN precondition check is not releasable: a valid declaration does not open it
+node identity created at C:\Users\Lawre\AppData\Local\Temp\tmpxqqbx6j_.db.key (owner-only, ACL verified). Back this up: it is this node's operator credential and genesis mint key.
+ok    CR1g a real node admits the signed declaration through /transactions
+ok    CR1g ...and mines it
+ok    CR1g ...under the id the sender cites (recomputed from the block copy)
+ok    CR1g a use citing it is ADMITTED -- the hold is released
+ok    CR1g ...and its own relay echo is not a 'second use' (no ethics rejection for our own traffic)
+ok    CR1g a SECOND use is refused at admission (single use counts the mempool)
+ok    CR1g a different sender citing it stays 'Blocked, not proven'
+ok    CR1g /mine MINES the released use (its validate_block reads the chain)
+ok    CR1g a peer's block carrying a declaration is accepted (the record is not judged)
+ok    CR1g a peer's block carrying a released use is accepted (_accept_block_common reads the chain)
+ok    CR1g ...and a peer's block carrying a SECOND use of it is refused
+ok    CR1g a third declaration lands
+ok    CR1g a use of it is admitted
+ok    CR1g the owner's revocation, sent after the use, is admitted
+ok    CR1g ...a block packing the revocation before the use would be REFUSED live (the use is revoked)
+ok    CR1g /mine packs the pending revocation FIRST and keeps the use OUT of that block -- pending, not dropped, since only this block revokes it and it could still be cut or refused
+ok    CR1g the next /mine, with the revocation on chain, DROPS the use and builds nothing to be refused
+ok    CR1g ...and the drop is recorded, not silent
+ok    CR1g a fourth declaration lands
+ok    CR1g ...its use is admitted
+ok    CR1g ...then a peer's block revokes it
+ok    CR1g a /mine with ONLY a stale use builds nothing AND still clears it from the pool
+ok    CR1g a record's sender-set benefit_score is replaced by the governor's at admission
+ok    CR1g ...so it cannot stall /mine on alignment drift: the record is mined
+
+CR1: 96/96 checks passed

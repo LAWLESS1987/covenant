@@ -1,0 +1,6 @@
+{
+ "seconds": 33.439842,
+ "under_ninety_seconds": true,
+ "includes": "both checkers baseline/seed/catch/restore; retraction linkage; indexes; R1 red/green; signing; positive and negative packet verification",
+ "excludes": "development, repository-wide validation, publication, and this timing record's additional attestation"
+}

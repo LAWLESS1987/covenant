@@ -1,0 +1,7 @@
+{
+ "by": "Codex (AI)",
+ "why": "Preserve unrun report before narrowing its credential-use claim and adding the finding index",
+ "branch": "approval-audit-as-written-2026-12-09",
+ "commit": "a7388780b394ace590b2960df979734962e752d8",
+ "sha256": "904bc1f93e4cd4b37b79122e7afe7df6bce92783aabfef2800e6923798b04520"
+}

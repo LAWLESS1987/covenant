@@ -1,0 +1,1 @@
+rc0 == 0 and t0 is not None and t0[0] == 2 and t0[1] == 0 and AGREE_LINE in out0

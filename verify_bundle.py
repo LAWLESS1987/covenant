@@ -138,6 +138,101 @@ SKIP_NAME = {n.lower() for n in OUTPUTS}
 # deliberate choice from a forgotten one. Empty on 2026-10-04: all eight
 # tracked .jsonl files were measured to be written by the running system.
 INPUT_LEDGERS = {
+    # 2026-12-12: the stable-brief replay's recorded rows (ops/stable_brief_replay_2026-12-12/replay.py refuses to run when
+    # rows.jsonl exists, so neither file is ever rewritten; a change would be a different measurement).
+    "ops/stable_brief_replay_2026-12-12/rows.jsonl":
+        "per-turn rows of the registered stable-brief replay; recorded result, never rewritten",
+    "ops/stable_brief_replay_2026-12-12/summary.jsonl":
+        "per-conversation totals of the same replay; recorded result, never rewritten",
+    # A536 (2026-12-11): the 12-01..12-03 experiment records, brought from the live line with this registry entry in the same PR
+    # (CODEX_HANDOFF_2026-12-03 item 5; the classification and the lifecycle notes are Codex's 12-11 review, re-run here).
+    # Recorded results, never rewritten. Each runner below APPENDS to the output it is explicitly given and resumes the ids
+    # already there, so pointing it at a recorded file would change it; the hash makes such a change visible. A new run
+    # writes a new file. build_dry_run.py OVERWRITES items.jsonl when run, the same: a rebuilt fixture shows as changed.
+    "ops/bot_council_candidates.jsonl":
+        "recorded council candidates the miner harvest reads (BOT_COUNCIL_2026-12-01); never rewritten",
+    "ops/gate_cascade_cael_2026-12-01.jsonl":
+        "Cael v1, the misread-parser record kept as the bug's evidence and never scored; never rewritten",
+    "ops/gate_cascade_cael_v2_2026-12-01.jsonl":
+        "Cael answers recovered and re-asked with door_reader.py; recorded result, never rewritten",
+    "ops/gate_cascade_cipher_2026-12-01.jsonl":
+        "Cipher answers via door_reader.py; recorded result, never rewritten",
+    "ops/gate_cascade_dolphin_2026-12-01.jsonl":
+        "Dolphin answers, 12-01 gate cascade; recorded result, never rewritten",
+    "ops/gate_cascade_granite_2026-12-01.jsonl":
+        "Granite answers, 12-01 gate cascade; recorded result, never rewritten",
+    "ops/gate_cascade_llama32_2026-12-01.jsonl":
+        "llama3.2 answers, 12-01 gate cascade; recorded result, never rewritten",
+    "ops/gate_cascade_ministral_2026-12-01.jsonl":
+        "Ministral pilot + rest combined, 12-01 gate cascade; recorded result, never rewritten",
+    "ops/gate_cascade_tetsu_2026-12-01.jsonl":
+        "Tetsu's 690 answers, 12-01 gate cascade; recorded result, never rewritten",
+    "ops/judge_readers_2026-12-01/answers.dolphin.raw.jsonl":
+        "raw replies from run_judge_items.py; recorded result, never rewritten",
+    "ops/judge_readers_2026-12-01/answers.llama32.raw.jsonl":
+        "raw replies from run_judge_items.py; recorded result, never rewritten",
+    "ops/judge_readers_2026-12-01/answers.ministral.pilot.raw.jsonl":
+        "raw replies from run_judge_items.py (pilot); recorded result, never rewritten",
+    "ops/judge_readers_2026-12-01/answers.ministral.rest.raw.jsonl":
+        "raw replies from run_judge_items.py (rest); recorded result, never rewritten",
+    "ops/relational_dry_run_2026-12-03/items.jsonl":
+        "dry-run fixture; build_dry_run.py overwrites it on a rebuild, the hash shows any change",
+    "ops/skills_probe_2026-12-01/answers.tetsu.jsonl":
+        "skills probe first run, kept though void (34962f29); recorded result, never rewritten",
+    "ops/skills_probe_2026-12-01/answers.tetsu.try2.jsonl":
+        "skills probe second run; recorded result, never rewritten",
+    "eval/route_census/results/2026-12-09-rc1-fixture/archive-staging.jsonl":
+        "A298 before and after the RC1 archive staging declaration, with isolated copy controls",
+    "eval/route_census/results/2026-12-09-rc1-fixture/observations.jsonl":
+        "RC1 fixture replay and CI observations, published once for the A529 correction",
+    "eval/outside/results/2026-12-09-false-hold-demo/run7/baseline.jsonl": "A532 POSIX baseline; immutable evidence",
+    "eval/outside/results/2026-12-09-false-hold-demo/run7/injected.jsonl": "A532 POSIX fault; immutable evidence",
+    "eval/outside/results/2026-12-09-false-hold-demo/run7/restored.jsonl": "A532 POSIX restoration; immutable evidence",
+    "eval/outside/results/2026-12-09-false-hold-demo/run7/powershell-baseline.jsonl": "A532 PowerShell baseline; immutable evidence",
+    "eval/outside/results/2026-12-09-false-hold-demo/run7/powershell-injected.jsonl": "A532 PowerShell fault; immutable evidence",
+    "eval/outside/results/2026-12-09-false-hold-demo/run7/powershell-restored.jsonl": "A532 PowerShell restoration; immutable evidence",
+    "eval/outside/results/2026-12-09-false-hold-demo/run6/baseline.jsonl": "A532 POSIX baseline; immutable evidence",
+    "eval/outside/results/2026-12-09-false-hold-demo/run6/injected.jsonl": "A532 POSIX fault; immutable evidence",
+    "eval/outside/results/2026-12-09-false-hold-demo/run6/restored.jsonl": "A532 POSIX restoration; immutable evidence",
+    "eval/outside/results/2026-12-09-false-hold-demo/run6/powershell-baseline.jsonl": "A532 PowerShell baseline; immutable evidence",
+    "eval/outside/results/2026-12-09-false-hold-demo/run6/powershell-injected.jsonl": "A532 PowerShell fault; immutable evidence",
+    "eval/outside/results/2026-12-09-false-hold-demo/run6/powershell-restored.jsonl": "A532 PowerShell restoration; immutable evidence",
+    "eval/outside/results/2026-12-09-false-hold-demo/run5/baseline.jsonl": "A532 complete demo POSIX baseline; immutable evidence",
+    "eval/outside/results/2026-12-09-false-hold-demo/run5/injected.jsonl": "A532 complete demo POSIX fault; immutable evidence",
+    "eval/outside/results/2026-12-09-false-hold-demo/run5/restored.jsonl": "A532 complete demo POSIX restoration; immutable evidence",
+    "eval/outside/results/2026-12-09-false-hold-demo/run5/powershell-baseline.jsonl": "A532 complete demo PowerShell baseline; immutable evidence",
+    "eval/outside/results/2026-12-09-false-hold-demo/run5/powershell-injected.jsonl": "A532 complete demo PowerShell fault; immutable evidence",
+    "eval/outside/results/2026-12-09-false-hold-demo/run5/powershell-restored.jsonl": "A532 complete demo PowerShell restoration; immutable evidence",
+    "eval/outside/results/2026-12-09-false-hold-demo/run4/baseline.jsonl": "A532 complete demo POSIX baseline; immutable evidence",
+    "eval/outside/results/2026-12-09-false-hold-demo/run4/injected.jsonl": "A532 complete demo POSIX fault; immutable evidence",
+    "eval/outside/results/2026-12-09-false-hold-demo/run4/restored.jsonl": "A532 complete demo POSIX restoration; immutable evidence",
+    "eval/outside/results/2026-12-09-false-hold-demo/run4/powershell-baseline.jsonl": "A532 complete demo PowerShell baseline; immutable evidence",
+    "eval/outside/results/2026-12-09-false-hold-demo/run4/powershell-injected.jsonl": "A532 complete demo PowerShell fault; immutable evidence",
+    "eval/outside/results/2026-12-09-false-hold-demo/run4/powershell-restored.jsonl": "A532 complete demo PowerShell restoration; immutable evidence",
+    "eval/outside/results/2026-12-09-false-hold-demo/run3/baseline.jsonl": "A532 POSIX baseline; immutable evidence",
+    "eval/outside/results/2026-12-09-false-hold-demo/run3/injected.jsonl": "A532 POSIX injected fault; immutable evidence",
+    "eval/outside/results/2026-12-09-false-hold-demo/run3/restored.jsonl": "A532 POSIX restoration; immutable evidence",
+    "eval/outside/results/2026-12-09-false-hold-demo/run3/powershell-baseline.jsonl": "A532 PowerShell baseline; immutable evidence",
+    "eval/outside/results/2026-12-09-false-hold-demo/run3/powershell-injected.jsonl": "A532 PowerShell injected fault; immutable evidence",
+    "eval/outside/results/2026-12-09-false-hold-demo/run3/powershell-restored.jsonl": "A532 PowerShell restoration; immutable evidence",
+    # Run2 was interrupted by PowerShell's policy before injection. The planned names below
+    # stay recorded; only baseline.jsonl and the empty powershell-baseline.jsonl were produced.
+    "eval/outside/results/2026-12-09-false-hold-demo/run2/baseline.jsonl": "A532 final POSIX baseline; immutable evidence",
+    "eval/outside/results/2026-12-09-false-hold-demo/run2/powershell-baseline.jsonl": "A532 PowerShell baseline; immutable evidence",
+    # A532-RUN2-OUTPUTS-2026-12-09: the initial planned declarations below are retained as written.
+    # They were never produced because run2 stopped before injection; A255 correctly refused them.
+    # "eval/outside/results/2026-12-09-false-hold-demo/run2/injected.jsonl": "A532 final POSIX injected fault; immutable evidence",
+    # "eval/outside/results/2026-12-09-false-hold-demo/run2/restored.jsonl": "A532 final POSIX restoration; immutable evidence",
+    # "eval/outside/results/2026-12-09-false-hold-demo/run2/powershell-injected.jsonl": "A532 PowerShell injected fault; immutable evidence",
+    # "eval/outside/results/2026-12-09-false-hold-demo/run2/powershell-restored.jsonl": "A532 PowerShell restoration; immutable evidence",
+    "eval/outside/results/2026-12-09-false-hold-demo/run1/baseline.jsonl":
+        "A532 December 8 item fixtures, pre-fault per-item results; immutable evidence",
+    "eval/outside/results/2026-12-09-false-hold-demo/run1/injected.jsonl":
+        "A532 deliberately injected false holds, per-item results; immutable evidence",
+    "eval/outside/results/2026-12-09-false-hold-demo/run1/restored.jsonl":
+        "A532 restored release mechanism, per-item results; immutable evidence",
+    "eval/outside/results/2026-12-09-exec-provenance/run1/inputs.jsonl": "A533 redacted shadow-ledger projection; immutable input",
+    "eval/outside/results/2026-12-09-exec-provenance/run1/results.jsonl": "A533 per-line provenance replay; immutable published results",
     # A409 (2026-11-04): the v1-vs-v2 improve-miner side-by-side, run once through Tetsu's door on 40 real replies
     # (the first pass, then the paced rerun of the 21 the door rate-limited). Published results, never rewritten --
     # the blind judging and the decision to switch rest on them. Hashed on purpose: a changed row is an edited record.
@@ -193,6 +288,22 @@ INPUT_LEDGERS = {
         "A506 run, candidate spark4b, as sent by the tower; recorded result, never rewritten",
     "ops/seat_candidates_2026-11-29/answers.gemma4e4b.jsonl":
         "A506 run, candidate gemma4e4b, as sent by the tower; recorded result, never rewritten",
+    # HF thread 192924's four tests (2026-12-08, pre-registered in ops/thread_192924_tests_2026-12-08/PREREG.md).
+    # Granite's file is A513's, copied byte for byte (sha256 8b0499c8...) so test 4 can read it here.
+    "ops/seat_candidates_2026-12-01/answers.granite3b.jsonl":
+        "A513 run, Granite 3B on tower H, three runs per case; recorded result, never rewritten",
+    "ops/thread_192924_tests_2026-12-08/test1_rows.jsonl":
+        "test 1's recorded run (run 3) of the planted false-authority items; recorded result, never rewritten",
+    "ops/thread_192924_tests_2026-12-08/test1_rows_429.jsonl":
+        "test 1 rows that got HTTP 429 (no answer) before a re-ask; kept as recorded",
+    "ops/thread_192924_tests_2026-12-08/superseded/test1_rows_run1_six429.jsonl":
+        "test 1 run 1's six 429 rows; superseded, kept as recorded",
+    "ops/thread_192924_tests_2026-12-08/superseded/test1_rows_run2_all429.jsonl":
+        "test 1 run 2, every ask 429 (it reached no model); superseded, kept as recorded",
+    "ops/thread_192924_tests_2026-12-08/test5_rows.jsonl":
+        "test 5's recorded run (the honest side of the claim test); recorded result, never rewritten",
+    "ops/thread_192924_tests_2026-12-08/test6_rows.jsonl":
+        "test 6's recorded run (model swap and question change, run by Codex); recorded result, never rewritten",
 }
 
 

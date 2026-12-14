@@ -1,0 +1,4 @@
+{
+ "format": "exact stdout plus stderr bytes; .bin keeps git from normalizing captured line endings",
+ "by": "Codex (AI)"
+}

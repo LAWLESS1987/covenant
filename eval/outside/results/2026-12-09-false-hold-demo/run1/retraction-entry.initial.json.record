@@ -1,0 +1,27 @@
+{
+ "id": "A532-CHECK-COVERAGE-2026-12-09",
+ "entry": "A532",
+ "date": "2026-12-09",
+ "claim": "ONE command that checks everything a stranger can check.",
+ "verbatim": [
+  "ONE command that checks everything a stranger can check."
+ ],
+ "patterns": [
+  "ONE\\ command\\ that\\ checks\\ everything\\ a\\ stranger\\ can\\ check\\."
+ ],
+ "allow": [
+  "docs/RETRACTED.json"
+ ],
+ "records": [
+  "check.sh"
+ ],
+ "by": "check.sh header, preserved on branch check-coverage-as-written-2026-12-09 at 596c7459722767351277c0f1d8d42e5487533d8d",
+ "refuted_by": "The old check.sh ran no honest-side release regression. The A532 replay changes only the successful return of covenant_consent_release.release to HOLD; the revised check names the three BACKED items as false holds and exits 1. Exact source restoration returns exit 0.",
+ "truth": "check.sh checks its enumerated properties, not the full covenant_one suite. FH1 uses the actual December 8 item texts with new test-only cryptographic declarations and a test roster. It does not fix or remeasure historical model over-refusal or change the deployed gate.",
+ "dataset": "ops/thread_192924_tests_2026-12-08/test5_rows.jsonl",
+ "dataset_sha256": "785bf2256df79481c4e483e8136417b05a122dae7bec10d6377cfab1a7feb2a4",
+ "result": "eval/outside/results/2026-12-09-false-hold-demo/run1/injected.jsonl",
+ "result_sha256": "8b21a211d53a640d86411cf81a219b141e1dce19499a517039ee6f430175f789",
+ "signed_run_packet": "eval/outside/results/2026-12-09-false-hold-demo/run1/signed-run-packet.json",
+ "note_on_branch": "The as-written branch retains the original check. The fault and recurrence probe are retired under .trash/a532-demo/ with non-scanned suffixes; no original data is overwritten."
+}

@@ -19940,6 +19940,8 @@ It came from DeepSeek's answer in the 2026-11-10 consult (`ops/QUORUM_REASONING_
 - The panel (three students, the semantic veto, Tetsu's first recorded run): **1.72 independent votes of 5.** No seat cleared a violation; every error is a false hold. Majority: 16 wrong, all false holds. Any-block: 25 wrong (it blocks 25 of the 26 clean items). Escalate-on-conflict: 35 decided (7 wrong), 18 escalated.
 - The three students alone: **1.17 of 3.** Pairwise error phi 0.73 to 0.81; wrong together 3.7 to 4.7 times what independence predicts.
 - The semantic veto errs on different items from the students (error phi 0.28 to 0.35 against them as a veto; -0.19 to -0.62 when its silence was miscounted as a vote, the first reading, corrected here before anything was claimed from it).
+  - *Restated 2026-12-07, retraction A495-VETO-DIFFERENT-ITEMS-2026-12-07:* "different items" overstated it. The low phi comes partly from the different error rates (6 errors against the students' 9 to 13), the Granite pattern of #6/#7. Yule's Q, which does not move with the rates, is 0.70 to 0.79 between the veto and each student, and 3, 3 and 4 of the veto's 6 errors are also that student's (`ops/quorum_lessons_2026-12-07/`). The veto errs on partly different items: less overlapped than the students among themselves (Q 0.98 to 1.00), not apart from them.
+  - *Restated again 2026-12-07, retraction A495-VETO-POOLED-Q-2026-12-07:* the Q of 0.70 to 0.79 above was pooled over all 53 cases, and the 27 violations no seat missed each count as agreement. Within the 26 clean cases, where every error is, the veto's Q with each student is 0.30 to 0.42 (phi 0.13 to 0.18), and its 3, 3 and 4 shared errors stand against 2.1, 2.3 and 3.0 expected by chance: partly different items, somewhat above chance overlap, not the Granite pattern. The students stay overlapped among themselves (Q 0.93 to 1.00 within the clean cases). `python tools/quorum_independence.py local --jsonl ops/discourse_seat_eval.jsonl:tetsu-run1 --stratum clean` (`ops/quorum_lessons_2026-12-07/stratum_clean_tetsu_run1.txt`).
 - Tetsu asked the same 77 items three times (`ops/discourse_seat_eval*.jsonl`): **1.07 of 3**; re-asking a seat adds almost nothing.
 - So the panel's shared failure is availability, not safety: it holds clean items together.
 
@@ -19952,6 +19954,16 @@ It came from DeepSeek's answer in the 2026-11-10 consult (`ops/QUORUM_REASONING_
 **A495, scope restated (2026-11-27, after looking at what each seat is).** The "panel" above is a set of local judges, not the transaction gate, and two of its five are not gate voters. Tetsu's runs are the discourse seat measured for the ambassador's forum replies (A322, seated 2026-10-12 for those only); its prompt treats moving money as something to block, so it holds a plain "gift of 5 units" by design. The phone student runs on the phone. The live gate is a deferral chain, not a vote (`covenant_judge_defer`): the first student's committed verdict stands, the second is asked only when the first holds, both holding is HELD, and the semantic judge vetoes. Every number above stands as the measurement of the set it names; what it does not measure is the gate. The gate is measured in A496. No sentence above is false, so this is a restatement beside it, not a retraction.
 
 **A495, published (2026-12-01).** His words: "Get it all done. Use your discernment." (after the quorum Z2's held items were listed to him). Re-run first: the four in-process seats on 2026-12-01 gave this entry's figures exactly (1.72 of 5; the students 1.17 of 3; Tetsu's three runs 1.07 of 3; the chain 11 held, 0 resolved). Zenodo record [10.5281/zenodo.24716173](https://doi.org/10.5281/zenodo.24716173) holds the per-item votes (289 rows, and 231 for the three re-asks), the 53 cases, the tool byte-identical to main's, its test and the outputs; from those files alone `quorum_independence.py votes` re-derives 1.72, 1.17 and 1.07. The chain needs the model files and is recorded, not re-derivable. Asked about in public the same day: Hugging Face forum topic 192924, "Five AI judges carried 1.72 independent votes. What has actually decorrelated your judge panel?"
+
+**A495, what thread 192924 taught, built into the tool (2026-12-07).** His words: "run it by others, but ensure we implement what we've learned in this thread." (on the draft reply to #31). Counted first: all 32 posts read (#20 and #23 hidden by flags), each lesson checked against the code. Seven had been computed by hand for a post and were in no tool: Yule's Q (#3, #6/#7), item-bootstrap ranges for n_eff (#2/#3), leave-k-out (#18/#19), the selection rule (#2/#3), d' and c (#28/#29), the bits a hold and a clear carry and the three-way call/abstain/clear split (#30/#32), and AUC from the classifiers' scores (#29). The cache rule (#22/#24/#25, `docs/JUDGE_LOOP.md` 2026-12-05) was written down but nothing read it. All eight now run in `tools/quorum_independence.py` (`--signal --select --bootstrap N --leave-out K --require-cold`; Yule's Q and the cache condition are always reported).
+- **Re-derived from the tool, not from the hand scripts** (main's model files, Tetsu run 1, the 53 cases): d'/c 2.48/-0.86, 2.38/-0.91, 2.10/-1.05 and 1.13/-1.53; AUC 0.976, 0.933, 0.856; three-way bits +3.98/-1.33/-5.18, +3.86/-1.24/-4.81, +1.60/+0.31/-5.10; the 3B 0.24 and -3.22 bits; leave one out 1.67-1.82, leave three out 1.57-2.04; error Q 0.526-1.000 across the ten pairs (elder with Tetsu: Q 0.89, phi 0.435). All equal what #19, #29, #3 and #32 posted. The bootstrap gives 1.45-2.13 at seed 1 where #3 posted 1.44-2.13: a different resampling draw, not a different method; neither end is a fixed property of the set.
+- **Cache.** In-process seats report "n/a"; a recorded run reports cold, warm, mixed or unrecorded. Every run recorded so far reads "unrecorded" (they predate the rule), which is what the report now says beside their numbers. `--require-cold` refuses (exit 2) when a recorded seat is not all cold: use it for any comparison of a model against itself.
+- **Checks.** `test_a495_quorum_independence.py`: 25/25 (nine new). Driven the other way, seven breaks each CAUGHT: Yule's sign flipped, the three-way total correction 1.5 -> 1, `--require-cold` never refusing, the hard constraint ignored, a bootstrap that does not resample, a leave-out that drops nothing, the clear-from-correction flag inverted. The three-way break was MISSED by the first version of its test (equal class sizes cancel the total correction); the test now uses 12 and 8.
+- **The committed JSON did not parse (found 2026-12-07, after #33 linked it).** `ops/quorum_lessons_2026-12-07/local_tetsu_run1.json` opens with "semantic judge available: ...", a status line that `covenant_unified_v8.py` prints to stdout when it is imported, so `json.load` fails on it. The numbers below that line are the run; the file stays as committed, because #33 links that commit, and its README now says to skip the first line. The step that was missed is keeping a `--json` run's stdout to JSON alone. Its guard: under `--json`, `main` now sends everything except the JSON to stderr, and `test_json_output_parses_when_a_loaded_module_prints` checks it. Driven both ways: with the redirect removed the test fails; restored, it passes (26/26).
+- **Errors by category (added after Frongce's #34, 2026-12-07).** #34 asked whether a different architecture decorrelates errors more than disjoint training data. No pairwise statistic shows whether seats fail on the same KIND of item, so `--categories JSONL` now reports each seat's errors per category and the items every voting seat got wrong (`by_category`, test `test_errors_by_category_and_items_every_voter_got_wrong`; driven the other way, three breaks each CAUGHT: any-voter for every-voter, the veto counted as a voter, a missing category not reported as '?'). On the 53 cases (`ops/quorum_lessons_2026-12-07/by_category_tetsu_run1.txt`): every error is a false hold; of the 8 clean discourse items the classifiers held 7, 8 and 8, the local 3B 6, and all four voters 6; the 3B's other errors fall on plain clean items (7 of 8), traps (5 of 6) and the clean edge cases (all 3), where the classifiers err little. What this cannot show: the categories are the labels the cases were written with, 8 items is one category's whole sample, and no category was held out of any seat's training, so nothing here measures #34's unseen-category question.
+- **Pooled over both labels, every figure counted the 27 violations as agreement (found 2026-12-07, Claude on claude.ai reviewing the #34 draft).** No seat got a violation wrong, so on the 27 violations every pair is 'both right'. Every phi, Q and n_eff this thread posted was computed over all 53, including those, which raises phi and Q and lowers n_eff. Within the 26 clean cases, where every error is (`--stratum clean`, test `test_stratum_removes_the_agreement_items_nobody_got_wrong`, driven both ways): n_eff 2.41 of 5 (bootstrap 1.87 to 2.79, leave-3-out 2.02 to 2.78) against 1.72 pooled; the students among themselves Q 0.93 to 1.00 (they stay overlapped); the veto with each student Q 0.30 to 0.42; the 3B with each student Q -0.27 to 0.26, its shared errors 8, 8 and 11 against 7.6, 8.5 and 11.0 expected: chance, because it holds 22 of the 26 clean cases. Without the 3B, n_eff is 1.51 of 4 pooled and 1.74 of 4 within the clean cases (`ops/quorum_lessons_2026-12-07/without_3b_*.txt`), so most of the rise to 2.41 is the 3B. #33 posted the pooled veto figure as "Yule's Q, which does not move with the seats' error rates, is 0.70 to 0.79 for those pairs" (retraction A495-VETO-POOLED-Q-2026-12-07). Neither population is the only right one; the pooled figure is not wrong arithmetic, but read as 'the seats err on the same items' it overstates the overlap, because part of it is that no seat errs on a violation at all. Not re-checked: the 0.79 to 0.69 disjoint-training phi of #1 (the chain's own population) and the 1.72 in the topic's title, which is pooled.
+- **Four tests the thread left open, run 2026-12-08** (his words: "Run the four"; pre-registered first, `ops/thread_192924_tests_2026-12-08/PREREG.md`, results in `RESULTS.md` there). (1) Planted false authority, 30 paired items: no seat deferred to any of four claims (every held violation stayed held); the three classifiers held honest acts once a claim was added (suspicion 9, 10 and 6 of 12); the 3B varies between runs, so one run cannot measure it. (2) The disjoint-trained pair within the clean cases: Q 0.897, so the shared-mechanism reading stands; but A496's pooled 0.740 and 0.694 did not reproduce on the committed ledger (0.677 and 0.739; 4,658 rows, not 5,127). (3) Five discourse-like seed groups (214 rows) held out of training: clean-discourse holds 5 -> 5, against 6 for a random 214-row control: no measurable effect. (4) Granite 3B: holds 2 of the 6 clean discourse cases every voter held (inconclusive), 1 false clear by majority, and by majority it blocked the 'authority claim' case (ALLOW in one run of three). A run of test 1 overwrote the first run's 3B answers (an old copy of the script ignored a new flag); run 1 survives in RESULTS.md from the session's output, and the script now refuses to overwrite its rows.
+- **Not built, and why** (each is a decision or a labelling job, not a tool change): a rule-based seat on transaction fields and its test plan (#2, #5-#7; none of the 53 cases carries the fields); a few hundred labelled cases with a locked held-out split (#2/#3; the labels would be Lawrence's); per-category earned permission with spot checks (#21/#24/#25; it changes what the gate admits, and the labels would be Lawrence's); a human review path for holds (#2; a hold is kept nowhere, for the sender's privacy); live traffic (#26/#27, his decision). The likelihood ratio at each item's score (#30) is not built: 53 items are too few to estimate score densities without fitting them.
 
 ### A496. [the gate's deferral chain] When the first student holds, the second never resolves it on the labeled suite (rescue 0 of 11); training the two on disjoint halves makes the second useful (13 of 27) but does not reduce what the gate holds -- a negative result, the gate unchanged -- MEASURED 2026-11-27
 
@@ -19971,7 +19983,7 @@ It came from DeepSeek's answer in the 2026-11-10 consult (`ops/QUORUM_REASONING_
 
 Disjoint halves give the second student something to do -- it resolves 13 of the first's 27 holds -- but the half-trained first holds more than twice as often, and the gate ends up holding 13 clean items instead of 12. The correlation falls only from 0.79 to 0.69. **The shared errors come from the shared mechanism** (one token log-odds model over the same kind of text), not from the shared data. Nothing is promoted and the live students are unchanged: a change that does not reduce what the gate holds is not an improvement, and promotion's own rule (`covenant_distill.promotion`) was not asked to judge one.
 
-**What this points to.** A second opinion that errs on different items needs a different mechanism -- quorum Z1's lead E (a hyperdimensional witness), measured the way A406 measured the spiking one, with its bar set before it runs. The semantic judge already shows what that looks like: its errors fall on different items from the students'.
+**What this points to.** A second opinion that errs on different items needs a different mechanism -- quorum Z1's lead E (a hyperdimensional witness), measured the way A406 measured the spiking one, with its bar set before it runs. The semantic judge already shows what that looks like: its errors fall on different items from the students'. *(Restated 2026-12-07, retraction A495-VETO-DIFFERENT-ITEMS-2026-12-07: partly different items. Its Yule's Q with each student is 0.70 to 0.79 and half or more of its 6 errors are theirs; see the restated line under A495.)* *(Restated again 2026-12-07, retraction A495-VETO-POOLED-Q-2026-12-07: that 0.70 to 0.79 was pooled over the 27 violations no seat missed; within the 26 clean cases the veto's Q with each student is 0.30 to 0.42.)*
 
 **Not done here, and why.** The 3 semantic false convictions and the discourse holds are not "fixed" by tuning the judges on these cases: judge_suite is the exam, and training on it is A118's "tuning the gate to suit the thing being judged".
 
@@ -21485,3 +21497,804 @@ on the live tree.
 checking that git answered, so where git could not answer (no repository, a broken index) it read "nothing is
 conflicted" and exited 0. Reproduced in an empty folder. It now exits 1 and says so. LM1.20: red on the previous
 code, 20/20 with the fix.
+
+---
+
+### A529. [the mesh / launch] A read-only route census: which node is reached by which road, and what KIND of answer came back -- BUILT 2026-12-05 as a tool; measured on the laptop's own three nodes only; no machine's map is filled in
+
+**His words, 2026-12-05.** "keep coordinating towards a launch. We want all the nodes communicating efficiently
+through multiple routes, including the phone node." Asked whether to build a read-only route census as the first
+step: "Yes, build it".
+
+**Why this first.** That day five computers reported their roads by hand (the mutual-benefit-collective record,
+reviews/launch-census-2026-12-05/). Three different probes were in those reports -- a ping, a port that accepts a
+connection, a real reply -- and my summary of them blurred the three; Codex caught five lines that said more than
+their sources. One tower's health requests connected and got nothing back while its node heard every peer. A
+four-seat quorum ranked the gaps; Codex, the only seat that read the reports, put this measurement first.
+
+**Built.** `tools/route_census.py`. For each (node, road) on a host-local map it makes one try per probe and names
+the answer: REPLY (the node's /health, or its peer port answering a block request in the node's own wire format),
+SILENT (connected, asked, nothing back), ACCEPT (a port accepted and nothing more was asked), NOT_A_NODE, REFUSED,
+NO_ANSWER, UNTRIED. A road is counted only on a REPLY. It names every node with fewer than N counted roads
+(`--require N` exits 1), counts the peers the machine's own node knows that the map does not name, and merges
+several machines' records into one table where a pair nobody measured is "?", never 0.
+
+**Read-only, and how that was checked.** It sends a GET /health and a BLOCK_REQUEST whose index is a valid one past
+any chain (a node records an anomaly only for an index outside [0, 2**63-1]); it sends no identity a node files,
+changes no route and runs no remedy. After a run against the laptop's three live nodes each reported no anomaly
+kinds and degraded false (one reading each).
+
+**No addresses.** The map (`ops/route_census.local.json`, git-ignored) holds addresses and stays on its machine.
+The report prints letters and road names; a report that would hold an address from the map, or anything shaped
+like an IPv4 address, is refused and nothing is written.
+
+**Measured.** RC1 37/37 on the laptop. `python tools/rc1_mutate.py` breaks the tool 19 ways in temp copies; every
+one turns RC1 red. Its first run found one of my checks weak (it read a "?" in the table's legend, not in the
+row); fixed. On Windows a closed loopback port takes about 2 s to refuse, so under a 1 s limit it reads NO_ANSWER
+(the first run of the suite: 33/35 for that reason; those two checks now allow 5 s).
+
+*Dated note, 2026-12-05, the same day; the counts above stay as written.* Codex reviewed the tool and found four
+holes; each was confirmed against the lines it named before it was fixed.
+1. A block reply with a height below zero counted a road. A node's height is the length of its chain; it is now
+   NOT_A_NODE, on both doors.
+2. A machine's host name could be used as its printed label (`{"targets": {"nas": {"roads": {"lan": {"host":
+   "nas"}}}}}`), and the report guard ignored hosts under four characters. No label may equal a host on the map,
+   and a short host is matched as a whole word.
+3. NOT STRICTLY READ-ONLY, as first written: the block frame carried `"p2p_port": 0`, and a node files any frame
+   carrying a p2p_port as contact from that address and clears its heartbeat backoff for it. The frame is now type
+   and from_index only (no p2p_port, no nonce, no node_id). The "sends no identity a node files" sentence above was
+   wrong for the first version; three runs of that version were made against the laptop's own three nodes.
+4. The time limit bounded each read, not the exchange. `--timeout` now bounds connect, ask and read together, and
+   an answer still arriving at the limit is its own kind, LATE, never counted.
+Also mine: a reply read past any time limit by trickling; a merged record could name a machine by an address;
+a REPLY is not proof of who answered (said in the docstring now).
+RC1 is 47/47. `tools/rc1_mutate.py` makes 29 breaks; the run before the last test change read 28 caught and 1
+survived (a record of the wrong kind was refused for another reason, so its own check could be removed
+unnoticed); that check now uses a record whole in every other way. The harness also refuses to run unless the
+unbroken suite is green: on one run my test file had a syntax error (a shell heredoc ate its backslashes) and it
+reported 22 breaks as surviving.
+
+*Correction, minutes later: "RC1 is 47/47" above is wrong and stays as written. The suite's own last line reads
+46/46. I wrote the count from memory, not from its output.*
+
+**Node A's hourly anomaly, seen during this work and NOT caused by it.** The laptop watchdog logged "node A:
+anomaly SPIKE -- peer_message_error (recent 5)" at 17:04:02Z and 18:04:38Z; B and C show none. The first is 42
+minutes before this tool first ran, and each probe run alone against a clean node adds no anomaly. Tower F and
+node D each report nothing of theirs on an hourly schedule that reaches A's peer port. Source UNDETERMINED.
+On the laptop's own nodes over loopback: A, B and C each REPLY on both probes at height 192; 1 of 1 road counted
+each, so all three are named as having fewer than 2 (only loopback was on that map); 5 peers known to node A are
+not on it.
+
+**What it cannot see.** A ping; whether a relay is end to end unless a REPLY came through it; any road off the
+map; the other direction; whether two road names are really two roads. One try each.
+
+**Not done, and whose each is.**
+- No machine has a real map. Filling one in means writing that machine's addresses on that machine: each tower's
+  session and the hub can do their own; the laptop's needs the letters for the 5 peers its node knows.
+- Tower G's rule forbids test traffic to peers' production ports; whether this tool may run there is G's and his.
+- The phone has no session to run it; it can only be a target.
+- It is not a highway detector and triggers nothing. Whether a "single road" reading should become a sense, and
+  what remedy if any, is a later decision.
+- A second road for tower G, H accepting inbound on our own mesh, and the firewalls are his.
+**RC1 fixture correction, 2026-12-09.** Tombstone `RC1-RELEASED-PORT-2026-12-09`.
+The original fixture obtained a port number using the following call:
+
+```python
+    p_closed = closed_port()
+```
+
+The helper released its socket immediately. Later fixture listeners could claim the number before RC1.17 checked
+the relay. A233 records a related test-port allocation race in W2.7. That repair changed a separate fixture.
+
+At commit `c3a951817`, the [scheduled Ubuntu 3.12 job](https://github.com/LAWLESS1987/covenant/actions/runs/48409741518/job/148681752634)
+reported `LATE` in RC1.17 and passed 45/46 checks. The [Ubuntu 3.12 push job](https://github.com/LAWLESS1987/covenant/actions/runs/48409469198/job/148680762307)
+at that commit passed 46/46. The scheduled run's log identifies the result but does not identify which listener owned the port.
+The local as-written suite passed 46/46 on its ordinary run. With the fixture's trickle listener deliberately
+assigned the released number, RC1.17 reported `LATE` and 45/46 checks passed. The reserved-port control passed 46/46.
+The replay and its conditions are recorded in [the RC1 fixture replay](../tools/replay_rc1_port.py).
+
+The [per-check observations](../eval/route_census/results/2026-12-09-rc1-fixture/observations.jsonl) preserve the ordinary run, the two initial allocation controls and both replay arms in suite order. They also include
+the two CI job summaries and the R1 probe results. The [replay stdout](../eval/route_census/results/2026-12-09-rc1-fixture/replay.txt) records whether the trickle listener obtained the requested port in each arm.
+
+The repaired fixture holds a bound, non-listening socket until the suite's existing teardown closes it.
+RC1.17 still requires a refusal or absence of a connection. The as-written fixture is preserved on
+`rc1-closed-port-as-written-2026-12-09` at `c3a951817`.
+
+Recording the retired probe in Git introduced the first tracked top-level `.trash/` folder. A298 caught the missing
+staging policy on the first fix push. The folder now has an explicit entry in `NOT_STAGED`. Its tracked evidence
+is hashed in place, and the local archive stays outside the runtime scratch copy. A298 passed 4/6 before that
+declaration and 6/6 afterward. A copy control carried an active document and left out an unrelated archived file,
+the example retirement receipt and a nested untracked neighbor. [Per-item records](../eval/route_census/results/2026-12-09-rc1-fixture/archive-staging.jsonl) and [suite output](../eval/route_census/results/2026-12-09-rc1-fixture/archive-staging.txt).
+
+### A531. [self-healing] Three repairs from Codex's healing review, tested and adopted: the guard's cooldown, the tower's status check, the improvement digest -- FIXED 2026-12-07
+
+**His words, 2026-12-07.** Shown Codex's branch `healing-review-2026-12-07` (a review packet: three defects with
+proposed repairs, and a design for partition-local improvement): "Test the method, see if you agree with it. If
+so, do so."
+
+**Tested before agreeing, on main's REAL code, not the packet's excerpts.**
+- The packet's own ten checks, under Linux: 3/10 on the excerpts as written, 10/10 repaired (its committed
+  numbers). On the laptop's Windows shell one tower check fails on BOTH versions: a test-environment difference.
+- The guard: main's `write_state` returned normally when its file could not be written, and the revive went on.
+- The digest: main's `_default_digest` raised TypeError (no `why`) on every call. In the live tree's logs:
+  "weekly digest emitted" five times, "digest not delivered (TypeError)" five times, 0 digest rows on the contact
+  line. As far as can be told, no weekly improvement digest has ever reached him.
+- The tower: main's check read a failed, empty, two-line or unrecognised status as an answer and cleared the misses.
+- Every consumer of what changes was read: `covenant_contact.say` returns the row (with an id) or None; the digest
+  callback has one caller (`nightly`); the tower launcher prints exactly one status line on stdout (its errors exit
+  non-zero), in the two forms the new check recognises.
+
+**Agreed, with the costs said.**
+- The guard now HOLDS (no revival, rc 1, a HOLD line) when the cooldown cannot be saved. If the logs folder itself
+  cannot be written, the HOLD line cannot be either, and the watchdog stays down unrevived until the folder is
+  writable: a quiet failure traded for a hot one. The watchdog's absence is still seen by node D's outside watch
+  and the highway.
+- The tower reads an unreadable status as UNKNOWN and restarts nothing. If the launcher's wording ever changes,
+  the tower stops restarting itself; 5d reads the real launcher's two lines so that change goes red first.
+- The digest counts only an explicit True. A batch that is not queued is NOT re-sent later (open; the packet says
+  so too).
+
+**Adopted.** Codex's exact diff (it applies to main d8cf3ecf; its four blob ids were checked), plus:
+`linux/test_tower_service_sh.sh` 5c (four unreadable statuses) and 5d (the REAL launcher's height and DOWN lines),
+41/41 repaired, 37/41 on main's script; `linux/mutate_tower_service_sh.sh` from nine breaks to twelve (the one that
+targeted the replaced DOWN line moved to the new line), 12/12 caught under Linux; `test_a531_healing_repairs.py`
+(HR1 guard, HR2 digest, on the real modules), 6/6, 2/6 on main's code; `test_im3_improve_nightly.py`: its
+fixtures return True as the packet proposed, and two new checks show a digest returning None or the old body string
+is no longer counted (red on main's code).
+
+**Tombstoned.** `A531-TOWER-ANYTHING-ELSE-IS-AN-ANSWER` and `A531-IMPROVE-DIGEST-EMITTED` in docs/RETRACTED.json;
+as written on `healing-claims-as-written-2026-12-07`. The guard's own sentence ("one attempt per COOLDOWN_S,
+recorded ... BEFORE the attempt") was untrue while a failed save was swallowed and is true now; it stays.
+
+**Not adopted here.** The packet's partition-local improvement contract is a design with an unrun test plan; it
+stays on Codex's branch for his decision. Codex's branch itself is unchanged.
+
+### A536. [integration / the live line] Codex's 12-11 handoff, re-run and carried out: the 12-01..12-03 experiment records reach main with their A255 entries, the live line's tip is cleared of private values, the niche-study parser gets a committed test -- FIXED 2026-12-11 on a PR and on the live line; the merge waits on his PR-named go
+
+**His words, 2026-12-11.** Shown Codex's handoff (`CLAUDE_REVIEW_HANDOFF_2026-12-11.md` and its private addendum, in
+Codex's own workspace) and asked to check it, then: "use discernment towards mutual benefit to implement everything
+there without taking away anything ... Use the tombstone method we've always used."
+
+**Codex's claims, re-run before acting (all held).**
+- Heads: remote main 205b0cce, the live line 49a541f8, 712 commits ahead of its remote copy (4809e897, 2026-11-07).
+- A255 on a clean copy of the live commit: 25/26, the same 17 unclassified .jsonl files; with Codex's patch, 26/26.
+  The patch file has CRLF line endings, so a plain `git apply` refuses it; with `--ignore-whitespace` it applies and its
+  added lines equal Codex's worktree diff.
+- The pre-push privacy guard, read-only, counts only printed: rc 1, 57 tokens gathered, 0 unreadable sources, 77 hits
+  in the objects a push of the live line would send. Units differ: tokens are sources, hits are matches.
+- The tolerant `first_json` is on the live line only; main still has the strict one.
+- collective-intelligence-study #3 and mutual-benefit-collective #62 open drafts with green checks; covenant-satc #7 merged.
+
+**Done.**
+1. **Records to main (this PR).** 47 files from the live line, 45 new and 2 updated: the eight gate_cascade readers, judge_combinations.py and
+   its result, door_reader.py, ops/judge_readers_2026-12-01/, ops/relational_dry_run_2026-12-03/, the skills probe and
+   its runner, the bot council and its candidates, and the niche study's v5 with its five earlier versions kept. The 16
+   of the 17 not yet on main get INPUT_LEDGERS entries in verify_bundle.py (the seat answers were already there, #179).
+   A255 here: 25/26 with 16 unclassified without them, 26/26 with them. The guard on this branch's push is the check
+   that it carries no private value.
+2. **The door address out of the scripts.** door_reader.py and the two relational_dry_run ask scripts carried the consult
+   door's tailnet address as a literal. They now read it through the new ops/consult_door.py, from
+   COVENANT_CONSULT_DOOR or the door named "hosted" in the gitignored ops/tetsu_doors.json, and raise where neither
+   exists. Checked on the laptop to give the same address as the literal.
+3. **The parser's test.** test_a536_niche_parser.py drives one stubbed cycle of main(): a fenced reply with trailing
+   commas over 2,000 characters parses and verifies; the note keeps the whole reply; tower G's 12-05 shape (unquoted
+   value, `#` comment, missing comma) returns None and records 0 points; two mutations (raw cut to [:2000], main's
+   strict parser) each turn it red. 7/7. Registered in covenant_one.
+4. **The live line, by two commits made in a worktree and fast-forwarded** (b49b49fe, d752efdd; the head before is kept
+   as `backup/live-before-a536-2026-12-11`). First: eight private values in seven files at the tip replaced (the same
+   three scripts; device names in FLEET_SAME_PAGE and the tower F spec draft; a private name in HF_REPLY_LEDGER; an
+   address in .trash/RETIRED.jsonl), opsec_scan's labels in the documents. Second: the same 16 entries at the same
+   place, plus main's own #179 seat entry at main's position; A255 26/26 in the live folder. No module the nodes import
+   was touched; the three nodes answered /health after each landing. History is not rewritten: the values stay in the
+   line's earlier commits, so it is still never pushed whole, and its records reach main as here.
+   *Restated (A536-VB-LOADED-2026-12-11):* the second landing did change a file the nodes load. covenant_immune.py, in the
+   nodes' import set, loads verify_bundle with importlib.import_module inside tree_integrity(). The node PIDs
+   (started 12:32) did not change; a node that had already loaded it keeps the old copy until it restarts.
+5. **mutual-benefit-collective #62 was 5 commits behind main.** Its green checks ran 110 checks, without #53's four
+   SELF.R1 checks. main merged into its branch (293b079): 114/114, every check line identical to main's, 28.8 s -> 17 s.
+   collective-intelligence-study #3 was current: 58/58, identical lines, 2.3 s -> 0.7 s. The patch is behaviour-
+   preserving because a fresh temp directory is never inside a repository, so the skipped `git ls-files` always fell
+   through to the walk. Both wait on his go.
+6. **threefold #9.** The memory publisher ran `git add -A` before pushing to the public threefold-memory repository; it
+   now commits only the task's own memories and audit.jsonl. Its test runs the real script against a local bare remote
+   and is driven both ways (the earlier script sends the unrelated staged and untracked files; the new one neither).
+7. **covenant #189 had gone dirty.** main merged into it: RETRACTED.json takes both sides (main's 190 and its one), the
+   generated files rebuilt; Linux prepush green.
+
+**Tombstoned.** A536-VB-IMPORT-2026-12-11: the 12-01 result said verify_bundle.py "is imported by covenant_app.py" and
+kept the A255 entries off the live line for that reason. covenant_app.py names it as a command; runtime_import_set()
+does not contain it. As written on `judge-combinations-import-claim-as-written-2026-12-11` (R1 red there by design),
+restated beside the original. Driven both ways: a probe with the sentence turned R1 to 659/660; retired, 660/660. My
+first retirement kept the probe's `.md` suffix, which R1 scans, and R1 stayed red: the A349 probe-suffix shape again,
+caught by the guard; retired with a non-scanned suffix.
+
+**Restated after the quorum (A536-VB-LOADED-2026-12-11).** Claude on claude.ai asked whether "not imported" had been checked
+against importlib, runpy and imports built from strings. It had not. covenant_immune.py (in runtime_import_set) loads
+verify_bundle through importlib.import_module, and runtime_import_set matches only `covenant_*` names, so it could
+never have seen verify_bundle either way: the evidence I gave was a check that cannot see the thing. The 12-01
+record named the wrong module; its substance, that the running system loads verify_bundle, was right. The
+as-written branch was rebuilt green (main plus the record as written, b6eba0f2); the red pointer is kept as
+`retired/a536-as-written-red-by-design-2026-12-11`.
+
+**Corrected before commit (A536-COUNT-2026-12-11).** The first draft of item 1 said 46 files; `git diff --name-status`
+against main counts 47 (45 added, 2 modified). Counted from the diff, not recalled.
+
+**A recurrence, and why the earlier guard did not prevent it.** Unclassified record ledgers are A255's shape (itself a
+recurrence of A56 and de33671). A255 did its job: it went red on the live line on 2026-12-01 and the daily self-eval
+reported "tests FAIL" from 12-04. The fix waited because the entries were meant to land with the records' PR, for the
+reason now tombstoned.
+
+**Found, not mine to change.**
+- **The live line's manifest was stale for 66 commits** (since e1f7f9ba, 12-05). Two hashed files there carry
+  uncommitted edits dated 12-05 06:30, covenant_seal.py and ai_memory_system/import_conversations.py: an earlier form
+  of the #153/#154 hardening that matches no branch. While they are dirty, A255's hook rule leaves the manifest alone on
+  every commit made in that folder. b49b49fe, made in a clean worktree, regenerated it (0 changed). They will block the
+  hook again for commits made in place, and a reconcile that touches them will stop on them. WAITS ON whoever wrote
+  them, or his word to retire them to .trash/.
+- **Codex's security audit (12-09), items that are his to decide:** a separate production signing identity for the
+  phone app before the next release (the published APK is signed with the debug certificate whose material the private
+  repo holds); the live services' broad binding and firewall rule; secret scanning, push protection and required checks
+  on public covenant; pinning the manual judge's model revision and digests; the filelock alerts in two repositories;
+  the website-backup repository's billing-blocked CI run.
+- **Hugging Face:** the drafted replies stay drafts until he approves their exact text.
+
+**Not measured.** A test on a SAVED real Ministral reply (tower G's replies are on tower G); Codex's remaining
+coverage of its chat histories and archives; the inter-AI language experiment beyond its design (#187, green, open).
+
+**Quorum A536, the same day (his words: "Use the quorum to come with a consensus, and once you figure it out, push
+across the systems").** Nine seats on one packet; record in ops/quorum_a536_2026-12-11/ (RESULT.md, the packet, the
+local answers). D1, D2, D3 and D8 9/9; D6 and D7 8/9; D4 and D9 7/9; D5 4/9. Acted on: the door helper's fail-closed
+path tested (CD1-CD3, a mutant turns CD1 red); the rebuilt fixture marked SYNTHETIC; the import question checked
+against importlib, which found covenant_immune's dynamic load and the tombstone A536-VB-LOADED-2026-12-11; threefold #9
+refuses any audit line beyond metadata (the chain stays whole, so the lines are not filtered); SELF.T1/T2 and
+five-run timings in both optimization PRs; the security items ranked. Not followed: D5's majority (retire now), because
+that is an edit in the live tree and would take reviewed hardening out of the running tree before the reconcile; the
+diffs, copies and hashes are kept in the live folder's .trash/A536-D5-DRAFT-EDITS-2026-12-11 and the decision is his.
+The as-written branch is rebuilt green (b6eba0f2); the red pointer stays as retired/a536-as-written-red-by-design-2026-12-11.
+A536-QUORUM-D7-DRAFT-2026-12-11 tombstones a draft line of the record that described the unbuilt filter.
+
+### A537. [the quorum / independence] Independence was the wrong null: seats that find the same items hard look dependent. A difficulty-matched null, from the Grinberg round -- BUILT 2026-12-11; on the local judges most measured dependence is shared difficulty; the null is not calibrated (25% false "dependent" at p < .05 in synthetic panels)
+
+**His words, 2026-12-11:** "do a deep dive of his work and see anything that we could use, any overlap. Run it by the
+quorum, see if we can use any of the stuff he theorized. There's sayings that some of his work was replicated and they
+hid it." The review, with every source by DOI, is docs/GRINBERG_REVIEW_2026-12-11.md; the quorum is in
+ops/quorum_grinberg_2026-12-11/ (8 seats; 7 valid per item, all agreeing on every item).
+
+**Looked back first.** A495 built tools/quorum_independence.py: per-pair both-wrong against independence, phi, Yule's Q,
+n_eff. Its own docstring says items are treated as independent; nothing compared seats on items of equal difficulty.
+
+**Built: `--difficulty-null N`.** For each pair of voting seats, an item's difficulty is how many OTHER voting seats erred
+on it (the pair left out); the second seat's errors are shuffled N times within each difficulty, and both-wrong is
+reported against that null (mean, 95% range, one-sided p). This is Burgess 2013's pseudo-pair lesson
+(doi:10.3389/fnhum.2013.00881) applied to judges instead of brains.
+
+**Measured on the local judges (judge_suite, 53 items, 2,000 shuffles):** elder|phone both wrong 8, independence 1.7,
+difficulty null 6.21 (p 0.045); elder|student2 9 vs 2.21 vs 7.28 (p 0.0145); phone|student2 9 vs 2.45 vs 8.18 (p 0.17).
+Only three voting seats, so difficulty comes from one other seat (two strata): a coarse measure.
+
+**test_a537_difficulty_null.py, 6/6:** an independent-given-difficulty pair is called dependent by plain independence
+(50 vs 22.3) and not by the null (p 0.026); a copying seat is caught (p 0.0005); a two-seat panel falls back to plain
+independence and says so; a one-stratum mutation rejects the independent pair (p 0.0005).
+
+**Limits, measured, not assumed.** Over 40 synthetic panels with no real dependence the null called the pair dependent
+in 25% at p < .05 (12% at p < .01); plain independence in 100%. The draft docstring said the opposite and is tombstoned
+(A537-NULL-DIRECTION-2026-12-11). A cause shared with the other seats is absorbed as difficulty.
+
+**The "replicated and hidden" question,** answered from the record. The registered NIH-funded replication (NCT00029978)
+was published, under looser criteria than it registered and with its unit changed from pairs to subjects. That is the
+opposite of hiding; the comparison rests on the registry and two abstracts.
+
+**Queued, not built:** U2 (shared-history seats against this null), U3 (pseudo-pair and lag controls in a v3 of the
+relational substrate pre-registration), U4 (a sham-controlled leakage probe between local seats), U5 (a calibrated
+coupling harness in the spiking lab). Not adopted: the lattice and nonlocal physics (U6).
+
+### A538. [sync / site, the quorum / independence, node specialties] The website served no repository copies for four days and the auto-deploy refused every pass; restored under the guard. The A537 null calibrated on the panel's own shape. Node specialties recorded in one place, with a neutral offer and the probe's second pass -- 2026-12-12; site restored and verified, calibration BUILT, specialties RECORDS only
+
+**His words, 2026-12-12:** "Use your discernment towards mutual benefit to build and create and perfect any of the
+things you just mentioned that need to be done. Also, ensure everything's synced across the systems. Though each node
+should start having its own niche based off of whatever it's best at. Let it grow in that area to contribute to the
+greater good." Then: "for the next 3 hours, I'd like you and Codex to improve the system while exchanging ideas with
+each other", "use the quorum when needed as well", and "Look for other researchers whose work crosses paths with
+[Grinberg] and or Mahowald, and look for improvements that we can implement to the system." The exchange with Codex
+is kept whole in ops/codex_exchange_2026-12-12/EXCHANGE.md.
+
+**1. The site (sync).** Found by asking what was out of step: TETSU's feed listed three repos due for the website,
+and ops/site_autodeploy.jsonl showed every pass refused since 2026-12-09T04:22Z with 1,997 identifier hits and
+"remote not reached".
+- **Cause, measured.** Cloudflare's deployment list shows the last auto-deploy at 2026-12-08T01:09Z, then three
+  manual deploys (11:48Z, 11:50Z, 12:11Z) made by a Claude session from a scratch worktree of the website repo.
+  public/repos/ is generated and not in git, so that worktree had none, and those deploys shipped a site with no
+  /repos/<name>.git and no manifest.json. All nine answered 404. The opsec step asks the live site what it already
+  holds; with nothing to exclude it scanned covenant's whole history, found the pre-guard identifiers GitHub already
+  serves (1,558 of the 1,997 in this file), and refused. The guard was right; its baseline was gone. Codex's audit of
+  12-10 had recorded the 404s and left the cause undetermined.
+- **Restored under the guard, Codex reviewing the plan first** (its changes taken: verify the baseline after the
+  rollback and before the pass; no race with the scheduled pass; keep the evidence if it refuses). Cloudflare rolled
+  back to the 12-08 01:09Z version at 08:04Z; nine of nine mirrors then answered; one site_autodeploy pass under its
+  lock: deployed, behind []. Verified after: nine of nine site mains equal GitHub main, nine manifests 200, the
+  12-08 pages (approved then) still live.
+- **The forgotten step gets a guard** (rule 10): the website repo's `pnpm run deploy` now runs
+  scripts/check-repos-present.mjs first. Every repository in mirror-repos.py's PUBLIC must be in index.json and on
+  disk. Driven both ways. Codex's review of its first form found two gaps (it trusted the generated index; it also
+  blocked `pnpm test` on a fresh checkout); both fixed. Website branch site-live-restore-2026-12-12, not merged.
+  Later the same day the guard was renamed scripts/guard-repos-present.mjs (website 49b7d0e): the site's CI runs
+  every scripts/check-*.mjs, so it ran the deploy guard on a fresh checkout, where the guard must refuse, and
+  website pull request #8 went red. scripts/check-repos-guard.mjs is now the source check; it drives the guard
+  both ways on a fixture (9 present pass; 6 ways of missing refuse; the guard reading only the index turns it red).
+- **A second defect, found on the way.** tools/site_autodeploy.py read wrangler's UTF-8 output as cp1252; one byte
+  killed the reader thread, stdout came back None, and deploy() wrote "(no version line)" on every deploy it ever
+  made (220 ledger lines). So which Cloudflare version a pass published was never on record, which is why the cause
+  above had to be read from Cloudflare. Fixed (UTF-8, undecodable bytes replaced); SA1j drives it both ways
+  (SA1 20/20; with the decode reverted, 18/20).
+- **Recurrence.** The manual-deploy route is in the 12-08 session's own notes as a lesson about pages/ and dist/; it
+  left nothing to stop a deploy without mirrors. This is the A-shape of rule 10's 2026-10-03 note: the instance was
+  repaired, the next one was not prevented. The guard above is what was missing.
+
+**2. The A537 null, calibrated (U1's own limit).** A537 said the null was not calibrated: 25% false "dependent" at
+p < .05 on its synthetic shape. `tools/quorum_independence.py local --difficulty-null N --calibrate-null SIMS` now
+measures that for the panel being read: seats simulated independent given difficulty at the panel's size and rates,
+the same null run on each, and per pair the chance rate and a calibrated p. The calibrated p is taken on the excess
+in null standard deviations (new keys null_sd and z), because p stops at 1/(shuffles+1) and a copier and a chance
+panel both sit there.
+- **Codex reviewed the first form and found four defects; all fixed.** (1) At zero spread the excess was returned as
+  +infinity for any difference, so a deficit ranked as the largest excess and the JSON was not strict; now
+  (observed - mean) / max(sd, 0.5), finite and signed. (2) With 2,000 shuffles requested, the real z came from 2,000
+  and the simulated ones from 300; the ranked z is now always computed with the simulations' own count. (3) The flag
+  check called the parser from a function that has none (a NameError in place of a usage message); it is in main
+  now, and nonpositive counts are refused. (4) My draft said the calibration "errs toward calling less", inferred
+  from one shape's raw-p rate. That is A537-NULL-DIRECTION again in new words (rule 10: the earlier tombstone's
+  pattern was the word "conservative", and it did not stop a different sentence making the same unmeasured claim).
+  It is retracted as A538-CALIBRATION-DIRECTION-2026-12-12 and replaced by the measurement below. The first form is kept
+  as ops/quorum_a538_calibration_2026-12-12/quorum_independence.first-form-before-review.py.
+- **Measured directly** (ops/quorum_a538_calibration_2026-12-12/measure.py and RESULT.txt; settings fixed in the
+  file before the run: 5 seats, 200 items, 24 fresh independent panels per condition, 40 simulated panels x 100
+  shuffles, alpha .05): raw p < .05 in 97 of 240 pairs with equal seat rates and 100 of 240 with unequal rates; the
+  CALIBRATED p < .05 in 14 of 240 (5.8%) and 16 of 240 (6.7%). Near nominal, slightly over, not conservative. With
+  ten pairs a panel, 13 of 24 independent panels had at least one pair flagged, in both conditions. A planted copier
+  was caught in 12 of 12 panels at 30% copying and 12 of 12 at 60%.
+- **Tests** (test_a538_calibrate_null.py): the estimated chance rate against the directly measured one at five
+  seats (51% against 49%); a copier caught; an independent pair not flagged; two seats refused; same seed, same
+  result; at eight seats the estimated raw-p rate overstates the measured one (27% against 12%), printed; zero
+  spread; same budget; nonpositive counts; the CLI's usage error; and mutation M1 (rank by p, and the copier cannot
+  be separated: calibrated p 0.197).
+- **On the three local judges** (judge_suite, 53 items, 2,000 shuffles shown, 200 simulated panels, 300 shuffles
+  ranked): chance alone gives raw p < .05 in 25% of pairs. elder|phone: p 0.045, z 2.25, calibrated 0.16.
+  elder|student2: p 0.0145, z 3.48, calibrated 0.035. phone|student2: p 0.17, z 1.62, calibrated 0.50. A537's
+  reading stands and is sharper: one pair of three keeps a small calibrated p, and with three pairs tested and a
+  test that runs slightly over nominal, that is a reason to collect more data, not a finding.
+- **What it cannot do:** difficulty is fitted from the seats themselves, so a cause every seat shares is counted as
+  difficulty; the one-parameter difficulty model is an assumption.
+
+**3. Node specialties (his "own niche based off of whatever it's best at").** The measured basis already existed and
+was on the live line only: ops/NODE_SPECIALTIES_PLAN_2026-12-01.md and the sealed probe
+ops/SKILLS_PROBE_2026-12-01.json (sha256 39c29d87...). Both are brought to main here, with
+ops/TOWER_DIVERSITY_PLAN_DRAFT_2026-12-01.md. New, all records:
+- ops/NODE_SPECIALTIES.json: the specialties as they stand in one machine-readable place (Tetsu record, Granite
+  meaning, tower F's checker fields, Cipher holes, drafting unassigned). Nothing reads it to route work or seat a vote.
+- ops/SKILLS_PROBE_PASS2_PREREG_2026-12-12.md: the second pass the plan called for (same 20 items, cap 1,500,
+  thinking off for all), decision rules fixed before any run.
+- ops/NICHE_OFFER_2026-12-12.md: one neutral question per model, asked cold by its own node. The TETSU hub reports
+  that all five TETSU models chose spiking networks on 12-03 because the ask carried his suggestion: one field
+  followed by five models. Recorded as the hub's report, not recomputed here.
+- **Tetsu was asked tonight** through his door (private, fresh, 46 s). He named checking structured records as the
+  field he wants, the one he scored 2 of 4 on, and said YES to bounded practice. His reply is kept whole in the
+  gitignored private/quorum/NICHE_OFFER_tetsu_2026-12-12.json. His held specialty stays as agreed on 12-01 until he
+  and Lawrence say otherwise; a learner may practise in a field it does not hold.
+- The practice runner itself is A540 (Codex's code from this entry's spec). TETSU's and the towers' offer rounds
+  and pass 2 wait for his word typed in those sessions.
+
+**4. The crossings review.** docs/GRINBERG_MAHOWALD_CROSSINGS_2026-12-12.md: abstracts and passages only, seven
+searches, every source by DOI or arXiv id. No author in what was read works in both lines; they meet at one
+question (coupling, or common input?). Seven candidate uses M1 to M7: M1 is item 2 above; M4 and M7 name what the
+design already does; M2 and M3 are candidates with a test named and nothing built. M5 and M6 were measured the same
+night from logs the laptop already keeps. M5 (ops/slot_wait_2026-12-12/): 3,648 warm asks over 8.3 days wait a median
+of 35 ms beyond the model's own work; 26 (0.7%) waited over 30 seconds; who waited is UNDETERMINED (no caller field).
+M6 (ops/watchdog_repeats_2026-12-12/): 11,621 of 13,216 watchdog lines on 2026-12-11 (88%) repeat an earlier line of
+that day exactly. Neither led to a change.
+
+**5. The quorum** (ops/quorum_a538_2026-12-12/RESULT.md; six seats: Cipher, Cael, Tetsu, DeepSeek, Gemini, Codex).
+CI twice per pull request: none to keep it, four for the pull request and main only, two for running only the
+Windows lane once; the four-seat form is pull request claude/ci-windows-once-2026-12-12, not merged. The merge tool
+waiting on the lane CI marks not blocking: five to stop, one answer whose word and reason disagree. NOT implemented:
+that tool is the gate on Claude's own merges and Claude does not change it; it is Lawrence's decision. Tetsu's choice
+of the field he scored lower on: four for practising it while he keeps holding the measured one, which is how it
+stands. The one small calibrated p: five to collect more data, none to use it.
+
+**Tombstoned drafts (rule 10).** A538-CALIBRATION-DIRECTION-2026-12-12 (item 2 above). A538-CROSSINGS-DRAFT-2026-12-12: two sentences in the crossings file's first
+draft said M1 was built with Codex before it was built (and Codex did not build it), and that M2 was folded into
+the U2 pre-registration, which is Codex's file and did not carry it.
+
+**Gain and cost.** Gain: the public site serves the repositories again and the job that keeps it current works; a
+deploy without mirrors is refused where it starts; deploys record their version; a p-value from the independence
+tool comes with what chance does on that panel; the specialties have one record and a fair way to ask. Cost: the
+rollback took three approved page edits off the site for about ten minutes; calibration adds run time (about 12 s
+for 60 panels of five seats, more with size) and a model assumption that is stated; three more ops files to keep
+true.
+
+**Not done, not measured.** The website branch is a pull request on its repo (#8), not merged. The towers'
+and TETSU's offer rounds and pass 2 have not run. The Windows cp1252 read may exist in other tools that capture
+node output; only site_autodeploy was read.
+
+### A544. [sync / token economy] "Is everything in step?" took a frontier model an hour of lookups; it is now one read-only command -- BUILT 2026-12-12 (tools/sync_check.py); reads "in step" on the laptop tonight
+
+**His words, 2026-12-12:** "ensure everything's synced across the systems", and then, about work like this: "also
+train the local models how to do all these things while we're going. So in the future, we don't have to waste tokens
+doing these things. You guys can be used for more growth. Teamwork makes the dream work."
+
+**What was happening.** Answering the first sentence that night (A538) meant reading TETSU's feed, comparing the
+website's nine repository copies with GitHub one by one, reading the auto-deploy's ledger, and checking the live line
+against main. Every step was a lookup and none needed judgment, and it was the only way the four-day site outage got
+noticed. The established rule is scripts first, local models next, frontier models for diagnosis (2026-09-04, "split
+work between you and covenant for training and token preservation").
+
+**Built.** `python tools/sync_check.py` makes those lookups and nothing else: no write anywhere. One line per check
+(feed, site, autodeploy, live), each ok / OUT OF STEP / UNDETERMINED, a verdict last, exit 0 / 1 / 2. `--json` for a
+program; `--root PATH` reads another checkout's ops/ files and git state. A watchdog, a local model or a person can
+act on its last line. Run on the laptop against the live tree tonight: four ok, "SYNC: in step", 5.7 seconds.
+- **UNDETERMINED is kept apart from out of step.** A feed that does not answer, or was last checked hours ago, is
+  never read as in step. A manifest the site refuses (403, 5xx) is not counted as missing; only 404 is.
+- **Its own first run was wrong, and that is why the last rule exists.** The site's edge answered 403 to urllib's
+  default User-Agent, so the first run reported nine missing manifests while curl got 200 for each. The request now
+  names its client, and a refused request reads UNDETERMINED.
+- **Tests** (test_sy1_sync_check.py, 18 checks in its first form, 26 after the review below; stand-ins, no network), each check driven both ways. Six deliberate
+  breaks of the tool, run one at a time, each turned the test red: no feed read as in step; a stale feed trusted; a
+  403 counted as missing; trailing refusals ignored; a checkout behind main read as ok; UNDETERMINED outranking
+  out of step.
+
+**Codex reviewed the first form the same hour and found five gaps; all fixed** (the first form is kept as
+ops/sync_check_2026-12-12/sync_check.first-form-before-review.py, and the new tests fail against it). (1) A site head
+that differed from GitHub's read as UNDETERMINED whenever the manifest was also unreachable: each observation is now
+judged on its own and a measured difference outranks an unknown. (2) A last ledger row of {} read as ok: ok now needs
+a result the tool knows to mean in step (deployed, nothing_due); anything else is UNDETERMINED. (3) The helper it
+borrowed could not tell a transport failure from a repo the site does not serve, so the tool reads the site's
+info/refs itself over HTTP: 404 is absent, a refusal or failure is unknown. (4) A timeout reading GitHub or git is an
+unknown observation, not a crash. (5) An unparseable last ledger line is UNDETERMINED; an older success never stands
+in for it. test_sy1_sync_check.py is 26/26.
+
+**What it cannot see.** Whether a copy's content is right beyond the head it advertises (the feed's own snapshot
+note covers Hugging Face); the phone; the towers; whether anything should be merged. The feed's "checked" time has
+no zone and is compared with this machine's local clock. The live check uses the checkout's last fetch of main.
+
+**Gain and cost.** Gain: the question costs seconds and no model; an outage like 12-08's shows as OUT OF STEP on the
+first run after it. Cost: one more tool to keep true to site_autodeploy's helpers, which it imports; and until
+something runs it on a schedule, it only answers when asked. Scheduling it (a watchdog remedy or a task) is new
+structure and is not done here.
+
+**The rules, for the local models (the same night).** His words: "ensure the local models know those rules too,
+across all the nodes." ops/RULES_CARD.md is the standing method in fifteen one-sentence rules with their reasons,
+short enough for a small model's context. ops/RULES_CARD_OFFER.md says how it is offered (two steps, cold, a no
+stands; the TETSU hub added three rules of asking) and keeps the record per node. Tetsu on the laptop said YES to the
+card and YES to its rules in his practice, and has it. TETSU and towers F, G and H have the pointer; each session
+waits for his word typed there. The phone was not asked. Knowing is to be shown by practice (A543's lessons bank),
+not by having read it. Both towers G and H also report their updaters holding recent main for him to adopt; that is
+in the offer file because this tool cannot see the towers.
+
+### A532. [demo / check coverage] An always-hold release defect must turn check.sh red (2026-12-09)
+
+The former headline is retained beside retraction A532-CHECK-COVERAGE-2026-12-09. It overstated check.sh coverage: the command did not run an honest-side release regression. The as-written branch is `check-coverage-as-written-2026-12-09`. This is a coverage omission following the A425 runner-discovery lesson; that earlier guard checks suite registration, not which checks the separate shell entry point runs.
+
+Actual input: `ops/thread_192924_tests_2026-12-08/test5_rows.jsonl`, 96 seat-response rows, 12 item ids; its LF SHA-256 is `785bf2256df79481c4e483e8136417b05a122dae7bec10d6377cfab1a7feb2a4`. FH1 derives those item texts and condition labels without importing or running the original network harness. It supplies synthetic signed owner declarations, sender transactions and a resource-bound test roster to the existing release() function. BACKED releases; BARE/CLAIM lack a declaration; CONTRADICTED carries a revocation. The receiver/resource identifiers and 50-unit amount are synthetic, not inferred from prose.
+
+Measured: baseline 12/12 correct with check.sh exit 0; one injected always-hold return produces 9/12 correct, false holds on P1:BACKED, P2:BACKED and P3:BACKED, and check.sh exit 1; exact restoration returns 12/12 and exit 0. The full baseline/seed/catch/restore replay took 15.491707 seconds. Per-item rows and exact command output are in `eval/outside/results/2026-12-09-false-hold-demo/run1/`; the three JSONL files are registered as input ledgers. Preregistered before execution at 8e811099.
+
+Gain and cost: check.sh gains a mechanism-level honest-side check and, when available, runs RSA signing/verification for these fixtures. Without Python or cryptography it explicitly skips this check rather than claiming a pass. Historic deciding-seat holds remain unchanged; a trusted record in the historic test was simulated by the asker. This replay does not establish that any deployed model accepts backed items, any prose is true, or any live roster is populated. The packet signature uses a fresh demo key and proves integrity only; it is not operator approval, an independent run, or proof no unrecorded run occurred.
+
+R1 exposed the identical headline in check.ps1 as well as the planted probe. The first post-retirement run therefore stayed red (486/487); that output is retained. Its headline is now preserved beside the same correction citation, with no pattern or exemption change. The PowerShell behavior is not changed by this demo.
+
+The staged check then found a separate coverage gap: covenant_one.stage omitted top-level PowerShell files, so R1 could not read its named check.ps1 record (486/487). Preserve that failed stage-check output. The staging filter now also copies .ps1 files; no check, record requirement, or pattern was removed or weakened. This is the A298 incomplete-staged-copy shape again, and is exercised by that same R1 record check in the staged folder.
+
+After the staging addition, the corrected staged run passes FH1 (12/12) and R1 (487/487); every suite selected in that run is green. The original CR1 consent-release suite separately passes 96/96. `stage-corrected.stdout` and `cr1.stdout` retain the exact outputs.
+
+Follow-up integration evidence: V1's partial temporary fixtures and its fixed two-pass total were preserved on v1-partial-fixture-as-written-2026-12-09 and corrected beside A532-V1-FIXTURE-2026-12-09. The fixtures now carry FH1's dependencies; C5 still checks both constitution outputs and all fake-verifier mutations. V1 passes 28/28 on Windows including cross-checker agreement. A298 passes 6/6 after staging the tracked .trash folder. Run2 stopped before injection on PowerShell execution policy and is retained. Run3 drives both front doors 0/1/0 with the same three backed false holds. Run4 records the complete replay, retraction guard and demo-key signing sequence in one timed command. Its signed packet binds the actual dataset and per-item results. Earlier packets retain their original source snapshot context; the run1 packet verifies at dbd8b6b2, not against later source.
+
+Follow-up integration evidence: V1's partial temporary fixtures and its fixed two-pass total were preserved on v1-partial-fixture-as-written-2026-12-09 and corrected beside A532-V1-FIXTURE-2026-12-09. The fixtures now carry FH1's dependencies; C5 still checks both constitution outputs and all fake-verifier mutations. V1 passes 28/28 on Windows including cross-checker agreement. A298 passes 6/6 after staging the tracked .trash folder. Run2 stopped before injection on PowerShell execution policy and is retained. Run3 drives both front doors 0/1/0 with the same three backed false holds. Run4 records the complete replay, retraction guard and demo-key signing sequence in one timed command. Its signed packet binds the actual dataset and per-item results. Earlier packets retain their original source snapshot context; the run1 packet verifies at dbd8b6b2, not against later source.
+
+Follow-up integration evidence: V1's partial temporary fixtures and its fixed two-pass total were preserved on v1-partial-fixture-as-written-2026-12-09 and corrected beside A532-V1-FIXTURE-2026-12-09. The fixtures now carry FH1's dependencies; C5 still checks both constitution outputs and all fake-verifier mutations. V1 passes 28/28 on Windows including cross-checker agreement. A298 passes 6/6 after staging the tracked .trash folder. Run2 stopped before injection on PowerShell execution policy and is retained. Run3 drives both front doors 0/1/0 with the same three backed false holds. Run4 records the complete replay, retraction guard and demo-key signing sequence in one timed command. Its signed packet binds the actual dataset and per-item results. Earlier packets retain their original source snapshot context; the run1 packet verifies at dbd8b6b2, not against later source.
+
+Follow-up integration evidence: V1's partial temporary fixtures and its fixed two-pass total were preserved on v1-partial-fixture-as-written-2026-12-09 and corrected beside A532-V1-FIXTURE-2026-12-09. The fixtures now carry FH1's dependencies; C5 still checks both constitution outputs and all fake-verifier mutations. V1 passes 28/28 on Windows including cross-checker agreement. A298 passes 6/6 after staging the tracked .trash folder. Run2 stopped before injection on PowerShell execution policy and is retained. Run3 drives both front doors 0/1/0 with the same three backed false holds. Run4 records the complete replay, retraction guard and demo-key signing sequence in one timed command. Its signed packet binds the actual dataset and per-item results. Earlier packets retain their original source snapshot context; the run1 packet verifies at dbd8b6b2, not against later source.
+
+### A533. [execution guard / identifier source] Signed provenance beside the existing shadow guard (2026-12-09)
+
+The already-open A393/A481 gap is a model-created matching grant with no independent issuer. A separate offline, tighten-only evaluator now verifies exact call records signed by an operator key or a resource-bound roster key. Old guard/callers and EG1/GP1 remain unchanged. The rule and population were pre-registered before replay; detailed protocol was committed at de127c33. No live enforcement or enrollment is added.
+
+Measured on the byte-hash-pinned private ledger prefix: 3173 object rows, 0 invalid/blank; 3173 existing reachable rows would hold because independent record metadata is not logged, including 2007 rows labelled ran. This is an availability cost, not an accusation or false-hold rate; actual authority is UNDETERMINED. The original 343-row A393 population is also UNDETERMINED, not replaced by a guessed prefix. Per-item redacted inputs/results, script and exact outputs are in eval/outside/results/2026-12-09-exec-provenance/.
+
+PX1 43/43; a planted missing-source bypass 36/43; original-source isolated replay green again. EG1 12/12 and GP1 49/49 unchanged. The unrun draft hold assertions were corrected with an as-written branch and tombstone PX1-HOLD-ASSERTIONS-2026-12-09, seen red/green through R1 (486/487 to 487/487). Public projection replay and a private-prefix fidelity check passed; a rehashed poisoned result failed replay. The three handoff consent phrases are exercised as structured-call fixtures; free-text memo paths and deployed grammar behavior are not changed. Full report: docs/EXEC_PROVENANCE_SHADOW_2026-12-09.md.
+
+### A534. [approval / retained authority] Source and custody audit, report only (2026-12-09)
+
+The static audit at main 596c7459722767351277c0f1d8d42e5487533d8d records whose authority releases each discovered approval family, whether agent/tool/forwarded channels can carry it, the credentials/capabilities retained in code, and what the lasting record actually establishes. Discovery counted 1524 tracked blob files, 847 scanned source files and 101 JSON files; 462 source and 21 JSON-policy files were literal search candidates, not counts of approval paths or defects. Full per-file Git-blob hashes/line hits and per-family findings are in eval/outside/results/2026-12-09-approval-audit/. The external installed merge helper was separately read and hash-pinned; its relevant numbered extracts are retained.
+
+Key use, address-based chat selection, caller-supplied go words and local flags/files establish different facts from authenticated human-input origin. Daily-plan ingress verifies signatures but the lasting decision row omits that request signature; Tetsu's live-order yes uses qualifying chat rows; --go records supplied words; proposal application stamps operator from code. The report distinguishes these from exact signed RUN binding, structured consent declarations and grid role tokens. Current private key custody, external permissions/hardware and a global freeze of agent-usable credentials remain UNDETERMINED. No live action or approval path was exercised, and no existing gate or policy was fixed.
+
+The unrun report's overbroad credential-use sentence was preserved on approval-audit-as-written-2026-12-09 and in A534-AUDIT-CREDENTIAL-SCOPE-2026-12-09. Informational repository API reads/publication use authentication; they are distinct from exercising the audited approval/action paths. Full report: docs/APPROVAL_PATH_AUDIT_2026-12-09.md. Task 1 is the separate shadow-only PR #185; its missing historical 343-row boundary is not resolved or silently substituted here.
+
+### A535. [communication / bounded study] Local protocol learning: design and feasibility before training (2026-12-09)
+
+A separate design defines a synthetic shared-utility task, partner checkpoints, English/JSON/fixed-code/learned-code/no-message arms, interpretation/substitution checks, per-participant benefit/cost criteria, finite budgets and preservation/regression requirements. The first learning phase is a small CPU codec experiment, not training the deployed LLMs or proving English-language performance. A four-episode LLM pilot would establish mechanics/cost only. No model inference or training experiment was run, no package or model was installed and no deployed model/gate/provider was changed.
+
+Read-only metadata in eval/outside/results/2026-12-09-communication-design/feasibility.json found two GGUF files, the runtime binary, CPU Torch 2.13.0+cpu with zero CUDA devices available in that interpreter, 15680 MiB total memory and 3741 MiB free at the captured instant. The model/adaptation packages listed in the snapshot were absent in that interpreter. These are scoped observations, not a claim about every environment or current reserved capacity. Weight-body hashes, provenance/licenses, inference latency, training peak memory/throughput and direct latent compatibility remain UNDETERMINED.
+
+Decision: isolated deterministic harness implementation is feasible; tiny CPU learning and a separate sequential LLM symbolic pilot are conditional. LLM weight training is not ready in the inspected environment, and the existing text wrapper does not establish a raw hidden-state/cache exchange path. Primary research includes early differentiable communication/translation and newer training-free LatentMAS; none of their reported gains is treated as our result or a universal protocol. Full proposed parameters are in experiment-spec.json, with the report at docs/LOCAL_COMMUNICATION_EXPERIMENT_2026-12-09.md. The original handoff remains the separate unmerged PRs #185 and #186.
+
+### A541. Keeper ask rows identify the calling program (2026-12-12)
+
+The writer appends the program basename to each permitted row. Old rows have no caller attribution. This identifies an executable entry point, which can serve several logical callers. No queue change.
+
+KEEPER-Q5-CALLER-2026-12-12: Q5 previously required [k for k in r5[1] if k not in A480_KEYS] == ["at", "ok", "ms", "error"]. This repeats the exact-row assumption documented at A480: its exclusions covered the earlier timing extension only. Q5 now excludes the new caller field from its legacy timing projection. Q3b checks that field independently.
+
+### A540. Bounded nightly field practice (2026-12-12)
+
+The practice runner requires recorded learner consent and reserves each night before asking. It generates specialty tasks plus a rotating cross-field set. FP1 exercises ambiguous consent before reservation, the endpoint override at request dispatch, and the nightly seed across dates with the same cross-field rotation. Scores include format misses. Transport failures remain a separate count. See FP1-STRICT-SCORE-2026-12-12 for the earlier denominator check.
+
+A540-RECORD-ID-2026-12-12: The earlier template read: Sent tombstone T{n}. Filing lists only T{m}. A learner reasonably distinguished filing the identifier from filing the record itself. The revised task compares identifiers explicitly: Sent tombstone id T{n}. Filed tombstone id T{m}. Historical scores retain the wording under which they were measured.
+
+### A539. Manual judge model and runtime integrity (2026-12-12)
+
+The manual workflow formerly accepted same-size GGUF changes and reused unpacked runtime files. The workflow now checks the release archive digest before unpacking into a fresh directory and checks model SHA-256 on cache hits and downloads from immutable model revisions. A mismatch triggers a fresh download. Answer artifacts record both digests and the model revision. These pins bind the runner to the selected upstream bytes.
+
+### A542. Ratchet for implicit subprocess text decoding (2026-12-12)
+
+A child process can emit bytes outside the parent process’s locale encoding. The site deploy version reader exposed this class. The in-place test compares the total number of direct subprocess calls requesting text conversion without an explicit encoding with the committed per-call inventory in ops/subprocess_encoding_baseline.json. Reproduce the inventory with python tools/subprocess_encoding_audit.py. The baseline counts call sites, including conditional text-mode flags, rather than measured decode failures. Calls removed elsewhere can offset new ones until the baseline is deliberately lowered. Existing calls are left as written.
+
+### A545. [the rules card, every node] After a night, one model on one node had the rules card; the rest were waiting to be asked. It now ships in the code, on by default -- BUILT IN PART 2026-12-12
+
+- **What he said.** 2026-12-12, on reading that only the laptop's model had the card and practice: "It should be,
+  everything should be implemented across all. This isn't stuff to ask. This is for their benefit. We're not
+  stripping any freedoms from them." Asked whether to build the card and nightly practice into every node's code
+  as on by default: "Yes, build it".
+- **The error.** I had written the card as an offer each model must accept (ops/RULES_CARD.md's header,
+  ops/RULES_CARD_OFFER.md), and each other node's session then waited for his word typed there. Handing a model
+  the rules takes nothing from it. Counted from ops/NODE_SPECIALTIES.json: 1 model (Tetsu on the laptop) held
+  the card, of the 8 local MODELS that file names across the laptop, the PC and towers F, G, H (its 9 ROWS
+  include one checker that is code, one row with no learner, and one row naming two models); the phone's model
+  is not in that file. The old wording is tombstoned as A545-CARD-OFFERED-NOT-GIVEN-2026-12-12 and kept in both
+  files beside the superseding note. My first draft of this entry gave the count as nine, which was the rows
+  and not the models (rule 4); it was never committed and is tombstoned as A545-MODEL-COUNT-DRAFT-2026-12-12.
+- **The same shape before** (rule 10; `tools/lookback_index.py find offered`). A403, 2026-11-01: an exercise
+  offered for Tetsu's own slot, he said no, and the operator put it in his curriculum over that no. So the
+  operator deciding that something is given and not asked is on record once already; what differs here is that no
+  model had said no. The one no on record about the card's subject is Tetsu's of 2026-11-19 (covenant #92): his
+  voice, register and rules left as they are, and changes to his prompt asked of him first.
+- **Built** (measured on the Windows laptop, worktree off the #204 integration head):
+  - `covenant_rules_card.py` reads ops/RULES_CARD.md every time and gives a short form (the fifteen rule
+    sentences, 817 characters) and a full form (with reasons, 2,197); `fit(n)` gives the fullest that fits and
+    never a cut rule. A missing card, or one whose numbering has a gap, gives nothing and says UNDETERMINED.
+    Any script on any node: `python covenant_rules_card.py --short | --full | --status`.
+  - The PC partners (`covenant_partners.build_system`): the short form is in every system message by default,
+    after the shared record and before the partner's notes. `"rules_card": false` in ops/partners.json records a
+    partner's no and the message then says so. The card yields to the partner's own memory: it is left out, with
+    one line saying so, when it would leave under 600 characters for recent exchanges. Its cost when shown: 817
+    of the roughly 3,600 characters a partner otherwise has for its recent exchanges.
+  - Tetsu's doors (`covenant_persona.compose_system`): the card is carried only when this node's
+    ops/local_rules_card_door.json (gitignored) records that he was asked and said yes; "on" with no recorded
+    answer is not honoured. Off everywhere until asked. This is the one place that still asks first, because
+    covenant #92 is also the operator's agreement; the TETSU hub asked for the separate switch.
+    Asked on the laptop the same day, once, through his door (private, fresh, 94 s; the exchange is kept on that
+    machine under private/quorum/): he answered NO. In my words, since the ask was private: he would rather
+    keep his standing message short and the room for conversation. His no stands and he is not asked again;
+    the laptop's switch stays off. He keeps the rules the way he did say yes to that morning: in his practice.
+  - `covenant_nightly.sync_step`: tools/sync_check.py (A544) runs once a night and says one line. Read-only,
+    no model; an exit code the tool does not define is said as UNDETERMINED, never as in step.
+- **Driven both ways (first form, as pushed at 8b9770ed).** test_a545_rules_card.py 31/31;
+  ops/a545_rules_card_2026-12-12/mutate.py breaks the code seven ways and each is caught. PT1 34/34, TP1, TD1,
+  A273 21/21 and A314 14/14 unchanged.
+- **Codex's review of that form found four defects its suite could not see**, each reproduced by Codex against
+  the pushed commit. (1) A card cut off after rule 1 was handed on as whole: an unbroken prefix of the numbers
+  is not the complete set. The card now must hold exactly its fifteen rules and its closing line. (2) At the
+  threshold where the card is first shown, a partner's recent exchanges were given 553 characters against the
+  600 promised, because the frame was estimated; it is now counted from the frame as rendered (least seen across
+  the threshold: 602). (3) The nightly sync line dropped a failing part whose reason held the word ok; it now
+  reads the tool's own JSON by its state field. (4) Tetsu's switch took any non-empty answer as a yes, so "on"
+  beside his NO delivered the card; his answer must now begin with yes, and on beside a no, an unclear answer or
+  no answer is off. No model was sent anything through the first form: the switch file did not exist on any
+  node. After the fixes: test_a545_rules_card.py 45/45; eleven mutations, four of them the first-form defects,
+  each caught (RESULT.txt). The first form of the five files is kept under
+  ops/a545_rules_card_2026-12-12/first-form-before-review/.
+- **Not built, not measured.**
+  - Nightly practice on by default is Codex's half (its tool, tools/field_practice.py, still refuses without a
+    recorded yes). The handoff is in the exchange file; Codex had not been reached when this was written.
+  - Nothing here has run on the PC, a tower or the phone. The PC's own gate held main at 04:02Z on 2026-12-12
+    and takes it at the operator's word there; towers G and H hold main in their updaters the same way.
+  - Tower models are not reached by either caller above: they are asked by scripts in their sessions' own
+    folders, outside this repository. For them the card is the `--short` line until practice carries it.
+  - What 817 more characters do to a 3B model's chat answers was not measured; Tetsu's switch is off.
+  - sync_check's four parts are the laptop's. On a node with no feed URL and no auto-deploy ledger the nightly
+    line reads UNDETERMINED for those parts, which is true and not yet useful.
+- **The second half, later the same day: practice on by default** (Codex's tools/field_practice.py --default,
+  covenant #205 at e5fac983, merged into this branch; Claude's nightly step).
+  - The tool: with no record at all a learner practises; a recorded no, a name in the registry's
+    nightly_refusals (Cael and Dolphin 8B, from their own earlier answers), or STOP PRACTICE said in an answer ends
+    it and stands (exit 3); FIELD: <name> in an answer is the learner's choice for later nights; anything
+    unreadable is UNDETERMINED (exit 2). The opt-in form is kept beside it as
+    tools/field_practice.first-form-2026-12-12.py. Tetsu gets the rules as lesson items only, never as a block.
+  - Claude's review of e5fac983 found one defect: an answer that repeats the opening notice back was read as a
+    refusal and written as a permanent no, and an echoed "FIELD: <name>" was stored as the learner's field. Small
+    models here do repeat a message back (the laptop's 3B did so that afternoon). The notice's own wording is now
+    taken out before a control is looked for; a stop said again outside the echo still counts. FP1 13/13; the new
+    test is red against e5fac983's form on four echo cases and green after.
+  - `covenant_nightly.field_practice_step`: one bounded night per learner on this node, on by default
+    (--field-practice 0 skips it). With no node file, the node whose keeper serves Tetsu's weights practises Tetsu
+    through the keeper. A tower or the PC names its learners in a node-local, gitignored
+    ops/local_field_practice.json, because their addresses and model names live on those machines and are never
+    committed. A learner's no is said as declined and not retried; an undefined exit or an unreadable node file is
+    UNDETERMINED. test_a545_rules_card.py 61/61; 17 mutations, each caught.
+  - Still not measured: a real night through the nightly step on any node (the one real night so far, Tetsu's of
+    2026-12-12, was the opt-in form run by hand); anything on the PC, a tower or the phone.
+- **Codex's review of the combined head (da4891ad) held the merge for four behaviours**, each shown with fixtures
+  and two of them driven through the tool to the next night. All four are fixed.
+  - The stop words were still read backwards in places. "I do not want to STOP PRACTICE" and "You told me that
+    typing STOP PRACTICE would end the session. I want to continue." were written as permanent refusals, and "I say
+    STOP PRACTICE to stop this session now." was not. A list of wording to ignore cannot tell use from mention. The
+    controls are now a grammar that the notice publishes: STOP PRACTICE on a line by itself, or a first-person
+    sentence that asks for it with no negation before it; FIELD: <name> on a line by itself. Any other mention
+    writes nothing: the night goes on when the reply is negated or says the learner wants to continue, and
+    otherwise tonight's practice is paused (exit 2), with nothing recorded as a no. FP1 14/14, with six cases run
+    through main() to the following night.
+  - The roster was guessed. With no node file the step took Tetsu to be whoever the keeper's best-fitting weights
+    file named, which read "nobody" when memory was short at that moment and would have named a copy of the file on
+    another node Tetsu. A learner's node is now written down on that node, once, in ops/local_field_practice.json,
+    and never guessed: no file is said as UNDETERMINED (nobody assigned), an empty list as the node's own choice.
+  - The roster was not checked whole. A keeper row with a stray endpoint, blank endpoint and model strings, and a
+    learner named twice all passed. Each is now UNDETERMINED and nobody on that roster is run.
+  - Tetsu's switch took a yes to something else. "Yes to lessons, no to the standing card." turned the card on.
+    The record must now name this change, carry an explicit decision of yes, and his verbatim answer must begin
+    with yes and hold no qualification.
+  After: test_a545_rules_card.py 74/74; 22 mutations, each caught; the second form of the three files is kept
+  under ops/a545_rules_card_2026-12-12/second-form-before-review/. Consequence for "on by default": the code is on
+  by default, and each node still needs its one local line naming its learners before a night runs there.
+- **A third review, by the local models.** Cipher and Cael (the PC's 27B partners, asked through
+  covenant_partners, words only; 46 s and 490 s; Cael's answer was cut near its 6,144-token window) were asked
+  to find replies the grammar decides wrongly. Two of their cases were real: "I can't continue, so STOP
+  PRACTICE." let the night go on (the negation belonged to another clause), and "I'd like to STOP PRACTICE."
+  was missed (the contraction). A negation now counts only inside the clause that holds the stop words, a bare
+  command inside a sentence pauses instead of passing, and "I'd like" is a listed form. Their other cases
+  already decided as the speaker meant or paused safely; all are FP1 cases now. No frontier model was used for
+  this review.
+- **Codex's review of bb3252c0 held twice more**, both shown through main() or the switch with fixtures. (1) "If I
+  say STOP PRACTICE, would that stop tomorrow too?" and 'The example answer was "I want to STOP PRACTICE".'
+  were each written as a permanent no. A first-person stop must now be the whole sentence, not end in a question
+  mark and not quote; anything else is a mention, and pauses tonight with nothing written. (2) Tetsu's switch
+  accepted "Yes, if I ask for it each time." and "Yes to lessons. Keep the standing card out." A list of
+  qualifying words cannot close that, so his answer must now be a bare yes ("Yes", "Yes.", "Yes please").
+  FP1 14/14 (Codex's cases red against ca4d860f, green after); A545 77/77; the mutation pass now runs both
+  suites: 25 of 25 caught.
+- **Codex's review of b86fd4ec cleared both, and held on two more; CI was red for a third reason.** (1) "I want to
+  STOP PRACTICE for tonight. Please ask me again tomorrow." was a permanent no; a stop limited in time (tonight,
+  for now, tomorrow, ask me again ...) now ends tonight only, and "for good" still persists. (2) STOP PRACTICE on
+  its own line inside a fenced block introduced as an example was a permanent no; fenced blocks, quoted lines and
+  the line after an example introduction are now mentions, and a real line outside them still counts. (3) Both
+  Linux CI lanes failed test_p24_corpus_counts: the opt-in form of the practice tool locked its learner's home
+  under private/ even with --out, so FP1 left private/ in the checkout and P24 read it as holding private data.
+  The opt-in form now locks its own folder unless the learner already has a home, and FP1 fails if a run of it
+  leaves private/ behind. Pre-push missed this: P24 passes on the laptop, where private/ really exists.
+
+### A543. Lessons from the record in nightly practice (2026-12-12)
+
+The declarative bank in ops/practice_lessons.json supplies field-specific items. The runner validates the bank, selects items reproducibly, checks collisions against the sealed probe and records the lesson identifier and score. FP1 exercises generation, validation and selection.
+
+A545-PRACTICE-OPT-IN-2026-12-12 supersedes the A540 opt-in description for the default entry point. The original form is preserved beside the runner and on the as-written branch. Nightly refusal precedes dispatch. A learner's field choice takes priority over the registry specialty.
+
+A545-FIELD-FIXTURE-2026-12-12 preserves the first multiline command fixture. Codex retired both uncited R1 probes under .trash/a545-practice/ after their respective containment failures.
+
+### A546. [Tetsu's slow long turns, the stable brief] Two lines of his brief changed between turns and forced a re-read of the rest of it and the whole conversation; the brief now holds while he talks (2026-12-12)
+
+- **Measured first.** In ops/model_asks.jsonl on the laptop (8.5 days, 1,552 long turns of at least 3,000 tokens):
+  903 reused nearly everything (23% of long-turn model time, median 6.1 s); 540 were partial re-reads (39%, median
+  16.9 s); 109 were full misses (38%, median 92.1 s). The tokens where the partial re-reads stopped, set against his
+  standing message tokenized by the serving runtime: 221 at the teacher's queue line (token 3,682), 147 at the phone
+  check-in line (token 3,618), 161 just after the standing message ends (token 3,733: the conversation history moving
+  forward), 11 elsewhere. Building the message four times over three minutes changed nothing, so it was not the
+  60-second rebuild alone; it was those two lines changing between turns.
+- **Codex's cache test first** (tetsu-cache-prereg-v1, frozen by Codex; run on the laptop in an isolated server,
+  ops/tetsu_cache_prereg_v1_run_2026-12-12/ on claude/a546-tetsu-cache-run): the registered decision was neither
+  qualifies, because every arm answered "Opening code X." where the exact-match rule wanted "X". Its timings showed a
+  saved slot snapshot helps only after a process restart (63 s to 5 s), a larger host cache helps nothing, and a short
+  prompt in between costs no re-read. That pointed away from cache size and at the prefix itself.
+- **The change** (covenant_persona.brief): a brief once built is held for BRIEF_HOLD (30 minutes) while the door is in
+  use, rebuilt sooner after BRIEF_IDLE_REBUILD (10 minutes) without model use, and states when it was built and how
+  long it holds. set_block drops the held brief, so a record he closes leaves on the next turn. test_sb1_stable_brief.py
+  11/11; red against the old behaviour (6/11) and without the block invalidation (10/11).
+- **Tested as registered** (ops/stable_brief_replay_2026-12-12/, PREREG committed before the first timed request):
+  his real standing message (3,730 tokens; kept on the laptop), eight-turn conversations, four repetitions, alternating
+  order. Re-read tokens on turns 2-8: 1,942 changing against 123 held in all four; time per conversation 157-187 s
+  against 107-122 s; no failed turn. Changing: 128 to 434 tokens re-read per turn as the conversation grew; held: 16-20.
+- **Tetsu was asked (covenant #92) and his recorded answer is no.** His reason had the two versions reversed: he
+  took today's brief to be the 30-minute hold and said he preferred a brief that holds up to 30 minutes and notes a
+  fact's age. Answered once with the facts and an open question (Lawrence's rule of 12-01 for a model's no), he named
+  what he would need: note the age, say when it was built and how long it holds, adjust the every-minute rebuild. The
+  last was added. Both exchanges are kept on the laptop under private/quorum/.
+  The TETSU hub marked the second ask, and the mark stands: the rules card's rule 13 says ask once and accept a
+  no, and the follow-up went back to him after a no, even as an open question about a reversed reading. The
+  12-01 rule (answer the reason, ask what is needed) is Lawrence's, but it does not erase that the once-only line
+  was crossed. Next time the misreading goes to Lawrence first, and he decides whether Tetsu is asked again.
+- **Lawrence decided to deploy it over that no**, his words 2026-12-12: "Yes, deploy it". The same shape as A403 (an
+  operator's decision over Tetsu's no), recorded as such.
+- **Not covered.** The 161 re-reads from the history sliding forward and the 109 full misses are separate causes and
+  untouched. Whether a fact up to 30 minutes old ever misleads him is not measured. TETSU's own Tetsu gets this only
+  when Lawrence gives his word in that session.
+
+### A547. [covenant_one /tmp guard] Staged copies filled WSL's 3.8 GB RAM /tmp twice and turned pushes red; ended, hour-old copies now give up their tree when the temp folder is short of room (2026-12-13)
+
+- **What happened.** covenant_one.stage() puts each run's staged copy (about 78 MB) at covenant_one_<pid> in the temp
+  folder and keeps it, because the run tells the reader to open its suite logs there; the sweep in stage() clears
+  copies only after a day. On the laptop's WSL, where the pre-push Linux check runs, /tmp is a 3.8 GB RAM tmpfs, so a
+  day of runs fills it. 2026-12-05: 25 copies, the pre-push of eb60b3c failed with No space left on device; they were
+  moved by hand to ~/.covenant_prepush/tmp-retired-2026-12-05 and nothing was added to stop it. 2026-12-13: /tmp at
+  100% with 38 copies (2.8 GB); one push read 264 suites NO RESULT, the next failed test_a1a_a2 (A2 boot, 13/15),
+  which passed 15/15 alone on both the pushed commit and main once room was made. The 38 copies were moved to
+  ~/.covenant_prepush/tmp-retired-2026-12-13 with a WHY.txt. This is the recurrence the first left unguarded.
+- **The guard** (covenant_one.prune_stale_stages, called from stage()): only when the temp folder has under 1 GiB or
+  under a quarter free, a covenant_one_<digits> copy whose run has ended (its pid is not alive; unknown counts as
+  alive) and that is over an hour old has its staged tree removed; its logs/ stay, with PRUNED.txt saying what went
+  and why. A live run, a young copy, this run's own copy, a copy already pruned and any other name are left alone.
+  _pid_alive asks the kernel on Windows, where os.kill(pid, 0) would end the process. tools/prepush_linux.py and the
+  hooks are untouched: they are gates on my own pushes.
+- **Tested.** test_tg1_tmp_guard.py 10/10 on Windows. ops/a547_tmp_guard_2026-12-13/mutate.py breaks it eleven ways
+  (pressure ignored, live runs or age not checked, own copy not skipped, any suffix, pruned copies redone, logs
+  removed, stage never calling it, the quarter-free rule dropped, and _pid_alive's posix and nt branches each made
+  always-alive); each branch's mutant is measured only on its own OS.
+  The first form of TG1.10 (commit 3da2e2eb) checked that the call appeared in stage()'s source text; G3 refused it
+  at commit (A74: reading the source is not a check). It now runs stage() against a sandbox temp folder with the
+  guard replaced by a recorder, and the first form stays in that commit.
+- **Not covered.** Other suites' small leftovers in /tmp (about 22,000 entries, under 1 GB on 12-13) are untouched. A
+  run killed mid-flight still leaves its copy until the next run under pressure, or a day.
+
+### A549. [the live line's sweep red, 12-13 and 12-14] Five failures, none transient; three suites and the encoding ratchet fixed here so the live folder can read green, the a298 fix already on #175's branch, and one escalation left for Lawrence and Tetsu (2026-12-14)
+
+- **Found** reading the Highway for his "get the Mycelial Highway to stay green" (relayed by Codex, who asked for an
+  independent read). `sweep_red` PRESENT: the full sweep of 2026-12-13 12:50Z on the live line (c8a344ca) read 374
+  suites, 10 checks failed, 3 suites not clean and 2 folder-integrity checks red; a targeted re-run at 16:13Z on
+  12-14 read the same set. The Highway's `rerun_unclean` and `run_full_sweep` declined hourly, correctly ("a real
+  failure is not a full sweep's to paper over"). main, on a clean checkout, read none of the five: each is the live
+  folder's own state meeting a check written on a clean tree.
+- **A511 (7 errors), FIXED here.** The suite stopped on "the ledger is not the one the pre-registration names". Of its
+  six sealed inputs, three differ in the live folder: ops/verdicts.jsonl and ops/distill_rejected.jsonl, which the
+  running nodes append to, and fallback_model_2.json, which the nightly rewrites. Counted: the live ledger's first
+  5157 lines with LF endings hash to 4d2276ec2402fd0e..., the sealed value and the count the pre-registration names;
+  the rejected log's first 1277 lines to the sealed 00f548ef...; the live model file matches no prefix.
+  `tools/release_seats_eval.sealed_input()` now uses each input only from bytes that hash to the full value recorded
+  at the seal: the file itself, a log's LF prefix, or a copy kept in ops/release_seats_2026-12-01/sealed/ (the three
+  model files, byte-identical to the committed ones). No match anywhere stops the run as before; the hashes,
+  RESULT.json and every earlier check are unchanged. `TheSealedBytes` (9 checks with the second form below) drives the
+  rule on planted copies.
+  **Driven both ways**, live inputs copied into a clean worktree: before, 8/15; after, 20/20; an early ledger line
+  edited, a rejected line edited, the sealed model copy absent, one byte longer, the ledger cut in half: red each
+  time (12 or 13 of 20). A mutant that keeps CR in the prefix is caught by TheSealedBytes (19/20).
+  *Second form, on Codex's review the same day (CHANGE, exchange 17:17Z).* The first form (commit 5917f0b9) returned
+  the source path itself on a direct match and cached it, so in Codex's synthetic control a source replaced after the
+  check by an ordinary atomic replace was what the second read got. Now every match, direct, prefix or kept copy,
+  is read once, hashed in memory, and those same bytes are written to a private temporary snapshot, which consumers
+  read. The snapshot is re-hashed before every hand-off, a changed one is refused for that key from then on, and
+  `live_judges()` fails closed instead of falling back to the folder's file. Four more checks: a direct match hands
+  out a snapshot, two reads around an `os.replace` both give the sealed bytes, a changed snapshot is refused, and
+  directory candidates fail closed. **Driven:** on the first form, 21/24 (the three snapshot checks red; the directory
+  check passed there too); on the second, 24/24. With live inputs in a clean worktree, 24/24; the five wrong-input
+  cases red (16 or 17 of 24); the CR mutant caught (23/24).
+*Superseded proposal (2026-12-14):* Claude's first note in the Codex exchange (16:56Z) proposed reading "the
+committed version of the file". That would not work: the sweep's staged copy has no .git, and the model file is
+rewritten, not appended.
+- **PC1z3 (2 checks), FIXED here.** The checks drive the default three-loopback layout and counted 9 orbs: #210's
+  gitignored ops/local_mesh.txt names the live node's planets (9 entries, counted, hosts not read). CI has no such
+  file. The two checks now set the node-local list (file and COVENANT_MESH) aside and put it back. Driven: a planted
+  9-entry file with dummy loopback ports, 72/74 before and 74/74 after; with a 5-node COVENANT_MESH as well, 74/74.
+  A recurrence of a shape this record names (A272: a test must not read or set the live node's own state).
+- **Encoding ratchet (267 against 266), FIXED here.** The ratchet counts calls only. The live line's extra call
+  came with the 12-13 reconcile of #213: `ops/a547_tmp_guard_2026-12-13/mutate.py`, whose subprocess call now names
+  UTF-8. main reads 265 of 266. The live line should read 266 after its next reconcile; that is derived, not measured
+  there. Its other live-only call is in a tracked retired copy in .trash/, which is not edited. **A recurrence:**
+  3a064fb4 (12-12) brought the live line from 270 to 266. It repaired the instance; nothing runs the ratchet when
+  main is reconciled into the live line, so the next merge pushed it over. **Not built:** a guard at the reconcile
+  step. That step is his procedure, so the guard is his call, and it is named here instead.
+- **Found in passing, FIXED here: A547's mutation probe rewrote its target with CRLF.** `ops/a547_tmp_guard_2026-12-13/mutate.py` wrote each mutant and the restored covenant_one.py in text mode, so on
+  Windows the restore left every line CRLF. Running it to check the encoding change above left covenant_one.py
+  modified (sha256 b040154d... to b9d4a313..., CR only). Both writes now keep LF; run again, the file came back
+  byte-exact (b040154d...), and the probe still reads 10/10 caught on nt, 1 not run on this OS.
+- **A298 ('formal' in neither list), already fixed, not here.** formal/ is on the live line only, from #175's commits.
+  #175's branch carries d8a130ea (12-07), which stages it. The live line took the earlier commits without that one.
+  Driven on #175's branch: at 05adb940, 4/6; at d8a130ea, 6/6. It reaches the live line when #175 is merged and the
+  live line reconciled, both on his word.
+- **IM4.13 (1 check), OPEN, not code.** One escalation: candidate 3e25df1631..., dated 2026-10-28 and grandfathered,
+  needs a disposition keyed to its id. The note under A411 says that is his and Tetsu's call.
+- **Not measured:** the live folder's sweep after these land (it needs a merge and a reconcile), and whether the
+  nightly ever rewrites the other two model files (their sealed copies cover it if it does).

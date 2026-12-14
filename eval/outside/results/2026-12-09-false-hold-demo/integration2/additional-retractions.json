@@ -1,0 +1,53 @@
+[
+ {
+  "id": "A532-DEMO-IMMUTABLE-2026-12-09",
+  "entry": "A532",
+  "date": "2026-12-09",
+  "claim": "Never overwrites a run.",
+  "verbatim": [
+   "Never overwrites a run."
+  ],
+  "patterns": [
+   "Never\\ overwrites\\ a\\ run\\."
+  ],
+  "records": [
+   "tools/complete_false_hold_demo.py"
+  ],
+  "allow": [
+   "docs/RETRACTED.json"
+  ],
+  "refuted_by": "DI1 executes the as-written helper with stubbed failing children in preserved throwaway fixtures. It overwrote existing driver.stdout on both attempts: 0/2, exit 1. The corrected helper refuses an existing directory before launching and refuses failed-child output before writing: 2/2, exit 0. Exact outputs are integration2/di1-as-written.stdout and di1-green.stdout.",
+  "truth": "The helper now refuses an existing run before invoking a child and checks child success before saving output. The old claim remains beside this citation, with executable as-written source kept in .trash/a532-demo/complete_false_hold_demo.py.as-written.source.",
+  "note_on_branch": "demo-immutable-as-written-2026-12-09 at 4276cfb7 preserves the original source and remains runnable.",
+  "dataset_sha256": "785bf2256df79481c4e483e8136417b05a122dae7bec10d6377cfab1a7feb2a4",
+  "result_sha256": "8b21a211d53a640d86411cf81a219b141e1dce19499a517039ee6f430175f789",
+  "signed_run_packet": "eval/outside/results/2026-12-09-false-hold-demo/run5/signed-run-packet.json"
+ },
+ {
+  "id": "A532-RUN2-OUTPUTS-2026-12-09",
+  "entry": "A532",
+  "date": "2026-12-09",
+  "claim": "The run2 injected and restored output paths were declared as input ledgers before those files existed. Run2 stopped at PowerShell policy before any injection.",
+  "verbatim": [
+   "eval/outside/results/2026-12-09-false-hold-demo/run2/injected.jsonl",
+   "eval/outside/results/2026-12-09-false-hold-demo/run2/restored.jsonl",
+   "eval/outside/results/2026-12-09-false-hold-demo/run2/powershell-injected.jsonl",
+   "eval/outside/results/2026-12-09-false-hold-demo/run2/powershell-restored.jsonl"
+  ],
+  "patterns": [
+   "eval/outside/results/2026-12-09-false-hold-demo/run2/(?:injected|restored|powershell-injected|powershell-restored)\\.jsonl"
+  ],
+  "records": [
+   "verify_bundle.py"
+  ],
+  "allow": [
+   "docs/RETRACTED.json"
+  ],
+  "refuted_by": "A255 I1 refused four declared but untracked/nonexistent ledgers, 25/26. Its check is unchanged. integration2/a255-before.stdout preserves the result.",
+  "truth": "Only the two files run2 actually produced remain active input ledgers. The four original declarations remain in comments beside this citation, and later completed runs have their own paths. This was not an absent measurement silently called complete.",
+  "note_on_branch": "demo-output-declarations-as-written-2026-12-09 at 4276cfb7 preserves the declarations exactly.",
+  "dataset_sha256": "785bf2256df79481c4e483e8136417b05a122dae7bec10d6377cfab1a7feb2a4",
+  "result_sha256": "8b21a211d53a640d86411cf81a219b141e1dce19499a517039ee6f430175f789",
+  "signed_run_packet": "eval/outside/results/2026-12-09-false-hold-demo/run5/signed-run-packet.json"
+ }
+]

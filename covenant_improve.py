@@ -528,10 +528,14 @@ def _default_digest(top, say):
     body = "\n".join(lines)
     try:
         import covenant_contact
-        covenant_contact.say(body)
+        row = covenant_contact.say(body, why="weekly improvement candidates")
+        if not isinstance(row, dict) or not row.get("id"):
+            say("improve: digest not queued; contact returned no receipt")
+            return False
+        return True
     except Exception as e:                                      # noqa: BLE001 -- a failed notify never fails the cycle
-        say("improve: digest not delivered (%s); it is in %s" % (type(e).__name__, os.path.basename(BACKLOG)))
-    return body
+        say("improve: digest not queued (%s)" % type(e).__name__)
+        return False
 
 
 def rank_ready(rows):
@@ -566,9 +570,18 @@ def nightly(say=print, ask=None, weekday=None, digest=None, backlog=None, grep=N
     emitted = 0
     ready = rank_ready(ready)
     if ready and weekday == DIGEST_WEEKDAY:
-        digest(ready[:DIGEST_CAP], say)
-        emitted = min(len(ready), DIGEST_CAP)
-        say("improve: weekly digest emitted (%d of %d backlog-ready)" % (emitted, len(ready)))
+        # A digest callback must explicitly acknowledge a successful queue write.
+        # This is not evidence of receipt by the phone or by a person.
+        try:
+            queued = digest(ready[:DIGEST_CAP], say) is True
+        except Exception as e:
+            queued = False
+            say("improve: digest callback failed (%s)" % type(e).__name__)
+        if queued:
+            emitted = min(len(ready), DIGEST_CAP)
+            say("improve: weekly digest queued (%d of %d backlog-ready)" % (emitted, len(ready)))
+        else:
+            say("improve: weekly digest not queued; candidates remain in backlog")
     elif ready:
         say("improve: %d backlog-ready; digest holds until the weekly day" % len(ready))
     cb = circle_back(backlog=backlog)                          # read the have-Y claims back -- the circle-back

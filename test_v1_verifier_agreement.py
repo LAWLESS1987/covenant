@@ -389,9 +389,12 @@ def main():
             import constitution as _C
             _protected = sorted({b["file"] for b in _C.PROTECTED})
             for rel in ["check.sh", "verify.sh", "constitution.py",
+                        "test_fh1_honest_release.py", "covenant_consent_release.py",
+                        "ops/thread_192924_tests_2026-12-08/test5_rows.jsonl",
                         "docs/CONSTITUTION_ANCHOR.json"] + _protected:
                 src = os.path.join(HERE, rel.replace("/", os.sep))
                 if os.path.exists(src):
+                    os.makedirs(os.path.dirname(os.path.join(tmp, rel.replace("/", os.sep))), exist_ok=True)
                     shutil.copy2(src, os.path.join(tmp, rel.replace("/", os.sep)))
 
             rc_clean, out_clean = run_checker([sh_bin, "check.sh"], tmp)
@@ -434,7 +437,9 @@ def main():
     # What is read is check.sh's exit code and its tally line, not its prose.
     if sh_bin:
         import constitution as _C2
-        base = ["check.sh", "verify.sh", "constitution.py", "docs/CONSTITUTION_ANCHOR.json"] \
+        base = ["check.sh", "verify.sh", "constitution.py", "docs/CONSTITUTION_ANCHOR.json",
+                "test_fh1_honest_release.py", "covenant_consent_release.py",
+                "ops/thread_192924_tests_2026-12-08/test5_rows.jsonl"] \
             + sorted({b["file"] for b in _C2.PROTECTED})
 
         def run_with(stubs, extra=()):
@@ -446,6 +451,7 @@ def main():
                 for rel in base + list(extra):
                     src = os.path.join(HERE, rel.replace("/", os.sep))
                     if os.path.exists(src):
+                        os.makedirs(os.path.dirname(os.path.join(t, rel.replace("/", os.sep))), exist_ok=True)
                         shutil.copy2(src, os.path.join(t, rel.replace("/", os.sep)))
                 for name, text in stubs.items():
                     with open(os.path.join(t, name), "w", encoding="utf-8", newline="\n") as fh:
@@ -457,10 +463,16 @@ def main():
 
         AGREE_LINE = "TWO IMPLEMENTATIONS SHARING NO CODE AGREE"
         rc0, t0, out0 = run_with({})
+        # A532-V1-FIXTURE-2026-12-09: original fixed-total assertion, preserved:
+        # rc0 == 0 and t0 is not None and t0[0] == 2 and t0[1] == 0 and AGREE_LINE in out0
+        # Additional checks may pass too. Identify these two constitution results in the output.
+        constitution_passes = re.findall(
+            r"^\s+\[(?:1|2)\] constitution, (?:WITHOUT python|python)\s+(?:sh|constitution.py)",
+            out0, re.M)
         check("C5 control: with the real verifiers the copy passes, both constitution checks count and the "
               "agreement line is printed. Without this the cases below could pass because check.sh fails on "
               "everything",
-              rc0 == 0 and t0 is not None and t0[0] == 2 and t0[1] == 0 and AGREE_LINE in out0,
+              rc0 == 0 and t0 is not None and len(constitution_passes) == 2 and t0[1] == 0 and AGREE_LINE in out0,
               "rc=%s tally=%s %s" % (rc0, t0, out0[-200:]))
 
         one = "anchored  %s" % published

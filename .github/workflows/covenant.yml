@@ -22,8 +22,17 @@
 name: covenant
 
 on:
+  # A538 (2026-12-12): once per commit, not twice. Until now every push ran the sweep on the push event (the branch
+  # head alone) AND, with a pull request open, on the pull_request event (the branch merged with main): six jobs
+  # for one commit, two of them the 25 to 30 minute Windows lane, and a merge waits for all six. Six seats were
+  # asked (ops/quorum_a538_2026-12-12/RESULT.md): none wanted it kept; four chose this (the pull request run tests
+  # what a merge would produce, the main run checks what landed); two chose a narrower cut (only the Windows lane
+  # once) because of the cost named next.
+  # WHAT THIS TAKES AWAY: a push to a branch with NO pull request starts nothing here. Such a branch is still swept
+  # on Linux before it leaves a machine that has the pre-push hook, and can be run here by hand (workflow_dispatch
+  # below) or by opening a draft pull request. As it was: branches: ["**"].
   push:
-    branches: ["**"]
+    branches: ["main"]
   pull_request:
   workflow_dispatch:
   # 2026-09-02: the sweep also runs on GitHub's runners every day at 09:30 UTC,

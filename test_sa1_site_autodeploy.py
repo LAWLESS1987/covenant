@@ -11,6 +11,7 @@ Every step of tools/site_autodeploy.one_pass is driven both ways with stand-ins 
   SA1g  all clear -> deploys once, then verifies the site's main equals GitHub's for every due repo
   SA1h  --dry-run stops after the checks: it never regenerates, scans or deploys
   SA1i  the real opsec scan, on a throwaway repo carrying his LAN IP, reports NOT clean; a clean repo reads clean
+  SA1j  deploy() and run_site() keep wrangler's output when it holds a byte that does not decode (A538)
 Offline except SA1i, which uses only local git and his private identifier sources.
 """
 import os
@@ -162,6 +163,26 @@ def main():
             want = kind == "clean"
             check("SA1i the real full-history scan reads a %s repo as %s" % (kind, "clean" if want else "NOT clean"),
                   clean is want, detail)
+
+    # SA1j (A538): deploy() reads wrangler's version line even when the output holds a byte that is neither
+    # cp1252 nor UTF-8. A stand-in "wrangler" (run by this Python in place of node) writes 0x8f before the line.
+    with tempfile.TemporaryDirectory() as site:
+        wdir = os.path.join(site, "node_modules", "wrangler", "bin")
+        os.makedirs(wdir)
+        with open(os.path.join(wdir, "wrangler.js"), "w", encoding="utf-8") as fh:
+            fh.write("import sys\nsys.stdout.buffer.write(b'ok \\x8f\\xe2\\x9b\\x85 uploaded\\n"
+                     "Current Version ID: 11111111-2222-3333-4444-555555555555\\n')\n")
+        old = SA.SITE, SA._node, SA._site_env
+        SA.SITE, SA._node, SA._site_env = site, (lambda: sys.executable), (lambda: dict(os.environ))
+        try:
+            ok, text = SA.deploy()
+            ok2, tail = SA.run_site([sys.executable, os.path.join(wdir, "wrangler.js")])
+        finally:
+            SA.SITE, SA._node, SA._site_env = old
+        check("SA1j deploy() keeps the version line when the output has an undecodable byte",
+              ok and text.startswith("Current Version ID: 11111111"), text[:200])
+        check("SA1j run_site() returns the output, not an empty string, for the same bytes",
+              ok2 and "Current Version ID" in tail, tail[:200])
 
     passed, total = sum(_results), len(_results)
     print(f"\nSA1: {passed}/{total} checks passed")

@@ -50,7 +50,7 @@ which one to follow, what never bends, and what still needs a person.*
 bash linux/test_covenant_tower_sh.sh "$PWD"      # the launcher, fake nodes: "0 failed"
 bash linux/test_tower_service_sh.sh "$PWD"       # boot start + health check, fakes: "0 failed"
 python test_a500_tower_launcher.py               # refusals on every platform; the shell suite where bash runs
-python test_a510_tower_service.py                # the A510 suite and its seven mutants where bash runs
+python test_a510_tower_service.py                # the A510 suite and its twelve mutants where bash runs
 ```
 
 **Not measured:** `tower_service.sh` has not run on a real tower. A system-Tailscale tower (admin route) has not

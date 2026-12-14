@@ -1,0 +1,9 @@
+Traceback (most recent call last):
+  File "C:\Users\Lawre\.codex\worktrees\communication-design\covenant\tools\communication_feasibility.py", line 69, in <module>
+    main()
+  File "C:\Users\Lawre\.codex\worktrees\communication-design\covenant\tools\communication_feasibility.py", line 62, in main
+    result = capture(args.model_dir, args.runtime)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Lawre\.codex\worktrees\communication-design\covenant\tools\communication_feasibility.py", line 19, in capture
+    raise FileNotFoundError("model directory does not exist; no empty inventory inferred")
+FileNotFoundError: model directory does not exist; no empty inventory inferred

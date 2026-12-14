@@ -1,0 +1,11 @@
+# Identifier provenance shadow measurement preregistration
+
+Before any evaluation run, 2026-12-09. This is an offline, observe-only study; it changes no live gate.
+
+Rule: a guarded action may remain reachable only when the existing guard says reachable and each structured identifier is exactly bound to an operator-recorded grant or an authenticated roster-bound declaration. A model-generated grant, a model assertion, a role label, and an unverified declaration do not establish provenance. Missing provenance is a shadow hold, not proof the underlying action was improper. Non-identifier text cannot be judged by this rule.
+
+Population: the historical shadow ledger `ops/exec_guard_shadow.jsonl` as captured once from the live checkout, with its byte hash, capture time, and per-line results recorded. Independently identify A393's 343-row population only if its exact boundaries can be established from the record; otherwise report its result UNDETERMINED, never substitute a guessed prefix. Ignore later appends to the captured snapshot. Invalid or incomplete records are reported, not silently dropped.
+
+For every row report the original shadow verdict, action, a stable row reference, provenance evidence available, and the resulting shadow disposition; do not publish raw identifiers, personal data, device names, or network addresses. Count units are ledger rows. Report held rows among originally reachable rows, existing holds retained, and undetermined provenance separately. Zero evidenced declarations does not prove no real declaration existed: the log may not contain the source. No outcomes imply safety, correctness, or actual live effects. Explicitly compare the three known consent-grammar misses and the free-text path without inferring protection where no structured identifier exists.
+
+Validation: demonstrate that a trusted declaration permits only exact matching identifiers, a model assertion does not, a changed identifier fails, and an existing guard hold can never become reachable. Drive new checks red under a planted fault and green after its retirement, recording the result. Record the measurement script and per-row output, its input ledger registration if publishable, and any limitations that prevent reproduction.

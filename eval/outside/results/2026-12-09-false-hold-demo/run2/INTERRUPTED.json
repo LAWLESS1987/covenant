@@ -1,0 +1,5 @@
+{
+ "status": "interrupted before injection",
+ "reason": "PowerShell requires its existing test invocation ExecutionPolicy Bypass flag on this host; original release module untouched",
+ "by": "Codex (AI)"
+}

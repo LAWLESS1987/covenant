@@ -24,6 +24,12 @@ The uncensored 27B on the panel GENERATES, never JUDGES; answers are labelled as
 models, never as Tetsu. Per the operator the 27B is unbound: NO token cap by default; the
 ceiling is its 6144-token context window.
 
+Measured 2026-12-08 (ops/CAEL_CONTEXT_PROBE_2026-12-08.md): the STOCK 27B (Cael) has a 4096-token window, not
+6144 -- a 4,040-token prompt was answered, 4,150 was refused with HTTP 400. Prompt and answer share the window, so
+a long packet leaves the answer short and the server ends it without saying so. consult() marks such an answer
+"window_cut": True (an estimate, ~4 characters a token) so a review round cannot count a cut answer as whole.
+The uncensored 27B's 6144 above is the earlier documentation and is not re-measured here.
+
 API (mirrors TETSU's own_consult, commit 7cd5200 in the TETSU repo):
     panel(timeout=6)                      -> {"door", "panel", "attempts"}
     consult(question, models=None, system=None, thinking=False, max_tokens=None)
@@ -193,7 +199,30 @@ def consult(question, models=None, system=None, thinking=False, max_tokens=None,
     if max_tokens is not None:
         body["max_tokens"] = int(max_tokens)
     name, parsed, attempts = _try_doors("/consult", "POST", timeout, json.dumps(body), doors)
+    mark_window_cuts(parsed, question + (system or ""))
     return {"door": name, "result": parsed, "attempts": attempts}
+
+
+# Measured windows only (tokens). A model not listed is never marked: unknown is not "fits".
+CONTEXT_WINDOW = {"qwen3.8-27b-stock": 4096}
+CHARS_PER_TOKEN = 4.0   # fits the 2026-12-08 answers: 10,677 chars + 1,410 answer tokens cut; 7,968 + 1,869 whole
+
+
+def window_cut(prompt_chars, answer_tokens, window, slack=0.03):
+    """True when an answer probably ended because prompt + answer filled the context window. The estimate is
+    rough: of the recorded answers the cut one reached 99.6% of the window and the longest whole one 94.3%."""
+    if not window or not isinstance(answer_tokens, int):
+        return False
+    return prompt_chars / CHARS_PER_TOKEN + answer_tokens >= window * (1 - slack)
+
+
+def mark_window_cuts(parsed, prompt):
+    """Add "window_cut": True to each answer from a measured model that probably hit its window."""
+    for a in ((parsed or {}).get("answers") or []) if isinstance(parsed, dict) else []:
+        w = CONTEXT_WINDOW.get(a.get("model"))
+        if w and window_cut(len(prompt), a.get("tokens"), w):
+            a["window_cut"] = True
+    return parsed
 
 
 def reachable(timeout=6, doors=None):

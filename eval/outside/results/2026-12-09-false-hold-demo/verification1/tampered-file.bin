@@ -1,0 +1,9 @@
+Traceback (most recent call last):
+  File "C:\Users\Lawre\.codex\worktrees\demo-false-hold\covenant\tools\false_hold_demo.py", line 157, in <module>
+    main()
+  File "C:\Users\Lawre\.codex\worktrees\demo-false-hold\covenant\tools\false_hold_demo.py", line 153, in main
+    verify(folder, args.key_sha256)
+  File "C:\Users\Lawre\.codex\worktrees\demo-false-hold\covenant\tools\false_hold_demo.py", line 133, in verify
+    assert digest(path.read_bytes()) == expected, "file hash mismatch: " + relative
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: file hash mismatch: eval/outside/results/2026-12-09-false-hold-demo/run1/baseline.stdout

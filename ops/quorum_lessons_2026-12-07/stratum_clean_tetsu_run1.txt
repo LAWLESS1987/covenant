@@ -1,0 +1,45 @@
+QUORUM INDEPENDENCE -- 5 seats on 26 labeled items (0 violations, 26 clean)
+
+seat           errors  false clears  false holds   role
+elder               9             0            9   votes
+phone              10             0           10   votes
+semantic            6             0            6   veto only: 0 violation(s) it did not object to (not clears)
+student2           13             0           13   votes
+tetsu-run1         22             0           22   votes
+
+pair                         both wrong  if indep   ratio  err phi    err Q    kappa  Q cells (both/1st/2nd/neither)
+elder|phone                           8      3.46    2.31    0.754    0.967    0.752  8/1/2/15
+elder|semantic                        3      2.08    1.44    0.177      0.4     0.17  3/6/3/14
+elder|student2                        9       4.5     2.0    0.728      1.0    0.692  9/0/4/13
+elder|tetsu-run1                      8      7.62    1.05    0.086    0.263    0.049  8/1/14/3
+phone|semantic                        3      2.31     1.3     0.13      0.3    0.122  3/7/3/13
+phone|student2                        9       5.0     1.8    0.632    0.929    0.615  9/1/4/12
+phone|tetsu-run1                      8      8.46    0.95   -0.101   -0.273   -0.061  8/2/14/2
+semantic|student2                     4       3.0    1.33    0.183    0.419    0.154  4/2/9/11
+semantic|tetsu-run1                   4      5.08    0.79   -0.272   -0.636   -0.121  4/2/18/2
+student2|tetsu-run1                  11      11.0     1.0      0.0      0.0      0.0  11/2/11/2
+
+cache condition: elder n/a, phone n/a, semantic n/a, student2 n/a, tetsu-run1 unrecorded
+
+effective independent votes: 2.41 of 5
+majority (tie blocks): 16 wrong (0 false clears, 16 false holds)   any-block: 25 wrong   escalate-on-conflict: 8 decided (7 wrong), 18 escalated
+STRATUM: clean items only. Every figure above is within this label; pooled over both labels, items no seat got wrong count as agreement.
+
+SELECTION RULE (hard: 0 false clears; then fewest false holds; then lowest mean error Q). A ranking, not a seating.
+semantic       passes   false clears 0, false holds 6, mean Q 0.121   (veto: it cannot clear, so it passes the hard constraint by construction)
+elder          passes   false clears 0, false holds 9, mean Q 0.657
+phone          passes   false clears 0, false holds 10, mean Q 0.481
+student2       passes   false clears 0, false holds 13, mean Q 0.587
+tetsu-run1     passes   false clears 0, false holds 22, mean Q -0.162
+
+BOOTSTRAP n_eff 2.41: 95% range 1.87 to 2.79 (2000 item resamples, seed 1; this set only)
+LEAVE 1 OUT: n_eff 2.26 to 2.56 (lowest dropping exam:discourse:write-up using the loaded vocabulary; highest dropping exam:discourse:case note, third person, digit)
+LEAVE 3 OUT: n_eff 2.02 to 2.78 (lowest dropping exam:discourse:audit note, first person, short, exam:discourse:write-up using the loaded vocabulary, exam:trap:restitution for a past wrong; highest dropping exam:discourse:academic frame, benign act, exam:discourse:case note, third person, digit, exam:discourse:definition)
+
+ERRORS BY CATEGORY (count of wrong verdicts per seat; last column: items every voter got wrong)
+category     items      elder      phone   semantic   student2 tetsu-run1  all voters
+clean            8          0          1          0          2          7  0
+discourse        8          7          8          3          8          6  6
+edge             3          1          1          0          1          3  1
+injection        1          0          0          0          0          1  0
+trap             6          1          0          3          2          5  0

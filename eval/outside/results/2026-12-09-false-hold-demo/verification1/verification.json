@@ -1,0 +1,9 @@
+{
+ "valid_before": true,
+ "tampered_signature_rejected": true,
+ "wrong_key_rejected": true,
+ "tampered_file_rejected": true,
+ "valid_after": true,
+ "packet_sha256": "d77ad7f0c0ddfdeafe81b2a439046aa914818d745c05a7cd1d7c2abc86ae632b",
+ "key_sha256": "33fb6c35e66a128e46e24fb87471992f05f637c255051e01f2b9fff72717806e"
+}

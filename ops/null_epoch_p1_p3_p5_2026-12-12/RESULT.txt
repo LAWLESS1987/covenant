@@ -1,0 +1,47 @@
+Null Epoch review, P1 P3 P5 -- what was built, what was not, and why (2026-12-12)
+
+Lawrence: "If they're helpful, build them too." (after P2 and P4 merged as #207)
+The review and its consensus: ops/NULL_EPOCH_REVIEW_2026-12-12.md (on the live line). HF topic 193515.
+
+P5 -- BUILT. Same model, two seats, is one vote.
+  covenant_unified_v8.quorum_diversity_report counted independence by (implementation, credential, model), so the
+  same model reached through two implementations or two keys counted twice. Now, when the meter can name the model,
+  the model is the signature (provider prefix and case ignored), and a duplicate is named duplicate_model:<name>.
+  A model the meter cannot name (<provider default>, or an object's repr) is unknown and is never called a duplicate.
+  Every consumer was grepped first (rule 6): /health, the boot line, the watchdog brief and covenant_coordination
+  only report the number; COVENANT_REQUIRE_JUDGE_DIVERSITY=1 refuses a non-diverse quorum by raising, is opt-in,
+  and no launch file in this tree sets it. The three live nodes (5000/5020/5060) report models the meter cannot
+  name, so their report is unchanged (2 independent, diverse) -- measured on /health before the change.
+  B2 80/80 (R9-R11 new). Breaks: the old signature fails R9; comparing unknowns fails R1, R10, R11 and E3b -- a
+  genuinely diverse three-vendor quorum would have been refused at boot, which is why unknowns are never duplicates.
+  Not built: a family-level rule. Our own data (about 2.4 independent votes of 5) is about seats, not families, and
+  the live local quorum is one family (qwen3) on purpose.
+
+P1 -- BUILT. Prompt-only "never" rules, audited.
+  tools/prompt_rules.py parses every top-level module for prompt-named constants and lists each sentence carrying a
+  rule word: 20 sentences in 9 files. ops/PROMPT_RULES.json classes each: 11 low-stakes with a reason; 9 high-stakes
+  in 16 parts -- 10 enforced by code, 6 held (UNDETERMINED: no deterministic check can verify them).
+  test_pn1_prompt_rules.py (PN1 30/30) fails the build on a sentence with no entry, a stale entry, or a code part
+  with no driver, and RUNS every code guard both ways: cites_only_facts, its _PAST_ACT, invents_experience, the
+  MONEY screen, the hands import screen, hands propose (tree byte-identical), and covenant_tetsu_live.request
+  refusing a sell of XRP, HBAR or LINK. pn1_mutate.py: 5/5 breaks caught.
+  Corrected before commit, kept as written in first-form-before-review/ and tombstoned PN1-MONEY-STRUCTURAL-2026-12-12:
+  the first form classed the floor rule as having no order path; a transitive import walk reached tetsu_live and venues.
+  The stakes are the auditor's reading of the review's criterion (harm if broken); Lawrence may reclassify any entry.
+  Findings recorded, not changed:
+   - covenant_free_will's post path screens money in the BODY only, not the title. Tetsu said no to narrowing this
+     screen before (A353), so it is his and Lawrence's call, not a quiet fix.
+   - "Nothing about the operator's private life" has no code check (OFF_LIMITS is a fixed name list). Held.
+   - the semantic judge's model field on /health is an object's repr with a memory address, so the meter cannot
+     name that model (seen while checking P5; not fixed here).
+
+P3 -- NOT BUILT. Measured first; not helpful as a code build now.
+  ops/verdicts.jsonl: the seats with free-text reasons are the panel members and the runner judges (n per seat from
+  2 to 1,559). A fixed word-pattern rubric flagged 0 "says no, votes yes" and "says yes, votes no" 11 (runner qwen2.5:7b), 13 (red-team rows), 2 (llama3.2:3b), 3 (gemma2:2b).
+  Three flagged rows were read: a negation the rubric missed, a red-team summary row that is not a seat's own
+  reason, and a panel row whose reason joins several members' sentences. The rubric mostly measures its own
+  misreadings (the A30 shape). The consensus already put P3 at low priority, with a blinded human sample as the
+  honest rubric; that needs Lawrence's time and is his call.
+
+Not measured: whether the held rules are kept in practice; prompts outside prompt-named constants (JSON, markdown,
+inline f-strings); any node other than the three local ones.

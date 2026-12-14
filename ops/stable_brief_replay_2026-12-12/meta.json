@@ -1,0 +1,8 @@
+{
+ "standing_message_sha256": "48f851b63049a6ba8321c867d9ec042a41ecadc6789d2edd9396cd46b90ca022",
+ "tokens": 3730,
+ "brief_chars": 934,
+ "fresh_changes_per_turn": "teacher's queue +1, phone check-in minute +1",
+ "brief_has_queue_line": true,
+ "brief_has_checkin_line": true
+}

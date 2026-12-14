@@ -1,0 +1,947 @@
+{
+ "entry": "A534",
+ "scope": "Static report only; no live credentials read or exercised, no security function changed",
+ "source_commit": "596c7459722767351277c0f1d8d42e5487533d8d",
+ "inventory_sha256": "265b657f0b8eaa32d9a6462d63cf671ad02d08702d4ef9229d2158ffb67c68c7",
+ "external_helper": {
+  "name": "merge_pr.py",
+  "scope": "external installed helper, raw file bytes; not a Git blob or the whole external configuration",
+  "sha256_raw_bytes": "205322fc46cf353c2942bd9c8c9be5b679895d2eb1d39eb25850ff2c6f00a64a",
+  "lines": 154,
+  "excerpts": [
+   {
+    "line": 63,
+    "text": "def token():"
+   },
+   {
+    "line": 64,
+    "text": "    out = subprocess.run([\"git\", \"credential\", \"fill\"], input=\"protocol=https\\nhost=github.com\\n\\n\","
+   },
+   {
+    "line": 65,
+    "text": "                         capture_output=True, text=True).stdout"
+   },
+   {
+    "line": 66,
+    "text": "    for line in out.splitlines():"
+   },
+   {
+    "line": 67,
+    "text": "        if line.startswith(\"password=\"):"
+   },
+   {
+    "line": 68,
+    "text": "            return line.split(\"=\", 1)[1]"
+   },
+   {
+    "line": 69,
+    "text": "    raise SystemExit(\"REFUSED: no GitHub credential from git's credential helper\")"
+   },
+   {
+    "line": 91,
+    "text": "    go, go_date, want_head = _take(rest, \"--go\"), _take(rest, \"--go-date\"), _take(rest, \"--head\")"
+   },
+   {
+    "line": 92,
+    "text": "    unknown = [a for a in rest if a != \"--check\"]"
+   },
+   {
+    "line": 93,
+    "text": "    if unknown:"
+   },
+   {
+    "line": 94,
+    "text": "        raise SystemExit(\"REFUSED: unknown argument(s) %s\" % \" \".join(unknown))"
+   },
+   {
+    "line": 95,
+    "text": "    check_only = \"--check\" in rest"
+   },
+   {
+    "line": 96,
+    "text": "    if not check_only:"
+   },
+   {
+    "line": 97,
+    "text": "        if go is None or len(go.strip()) < MIN_GO_CHARS:"
+   },
+   {
+    "line": 98,
+    "text": "            raise SystemExit(\"REFUSED: a merge needs --go \\\"<his words that named this PR>\\\" (A433 S2: green says the \""
+   },
+   {
+    "line": 99,
+    "text": "                             \"merge is safe, not that he wants it). --check needs no go.\")"
+   },
+   {
+    "line": 100,
+    "text": "        if not go_date or not re.fullmatch(r\"\\d{4}-\\d{2}-\\d{2}\", go_date):"
+   },
+   {
+    "line": 101,
+    "text": "            raise SystemExit(\"REFUSED: a merge needs --go-date YYYY-MM-DD, the day he said the words\")"
+   },
+   {
+    "line": 102,
+    "text": "    if want_head is not None and not re.fullmatch(r\"[0-9a-f]{7,40}\", want_head or \"\"):"
+   },
+   {
+    "line": 103,
+    "text": "        raise SystemExit(\"REFUSED: --head must be a hex sha prefix of 7-40 characters\")"
+   },
+   {
+    "line": 106,
+    "text": "    tok = token()"
+   },
+   {
+    "line": 136,
+    "text": "    body = {\"merge_method\": method, \"sha\": head}"
+   },
+   {
+    "line": 137,
+    "text": "    if method == \"squash\":"
+   },
+   {
+    "line": 138,
+    "text": "        body[\"commit_title\"] = \"%s (#%d)\" % (pr[\"title\"], num)"
+   },
+   {
+    "line": 139,
+    "text": "    st, res = api(tok, \"/repos/%s/pulls/%d/merge\" % (repo, num), \"PUT\", body)"
+   },
+   {
+    "line": 140,
+    "text": "    merged = bool(st == 200 and res.get(\"merged\"))"
+   },
+   {
+    "line": 141,
+    "text": "    with open(LOG, \"a\", encoding=\"utf-8\") as fh:                  # every attempt, merged or not, with its go"
+   },
+   {
+    "line": 142,
+    "text": "        fh.write(json.dumps({\"t\": datetime.datetime.now(datetime.timezone.utc).strftime(\"%Y-%m-%dT%H:%M:%SZ\"),"
+   },
+   {
+    "line": 143,
+    "text": "                             \"repo\": repo, \"pr\": num, \"head\": head, \"method\": method, \"go\": go,"
+   },
+   {
+    "line": 144,
+    "text": "                             \"go_date\": go_date, \"merged\": merged, \"merge_sha\": res.get(\"sha\") if merged else None,"
+   },
+   {
+    "line": 145,
+    "text": "                             \"status\": st}) + \"\\n\")"
+   }
+  ]
+ },
+ "findings": [
+  {
+   "id": "AP01",
+   "path_family": "Core operator requests",
+   "sources": [
+    {
+     "path": "covenant_unified_v8.py",
+     "line": 1994,
+     "sha256_git_blob_bytes": "48a0940a54eefbd9ad53e02ad6b94dc809dc4c23d962d5ff4c3fb7f71ea68f64"
+    },
+    {
+     "path": "covenant_unified_v8.py",
+     "line": 8960,
+     "sha256_git_blob_bytes": "48a0940a54eefbd9ad53e02ad6b94dc809dc4c23d962d5ff4c3fb7f71ea68f64"
+    },
+    {
+     "path": "covenant_unified_v8.py",
+     "line": 11151,
+     "sha256_git_blob_bytes": "48a0940a54eefbd9ad53e02ad6b94dc809dc4c23d962d5ff4c3fb7f71ea68f64"
+    }
+   ],
+   "release_authority": "An allowlisted node-operator key releases POST /mine, /crisis/clear, /peers, /sync, /propose_code and /trading/report_profit.",
+   "agent_channel": "A signed request can be carried by an agent or tool. Plain claimed approval cannot replace the signature. No human-input origin or proposal-author separation is checked.",
+   "retained_authority": "The node keeps its private identity key; its own public key seeds this operator allowlist. No approval-time key suspension occurs in this handler. Live agent access to that key is UNDETERMINED.",
+   "record_proves": "Verification binds method, path, body hash, nonce and timestamp; receiver binding is optional V2. It establishes key use, not who caused it or whether other credentials were inactive."
+  },
+  {
+   "id": "AP02",
+   "path_family": "Daily plan: HTTP and local CLI",
+   "sources": [
+    {
+     "path": "covenant_daily_plan.py",
+     "line": 357,
+     "sha256_git_blob_bytes": "fca3a05d05c4225f232531f3418ab42ec8cfe2798bb8613719b45cdd3099f983"
+    },
+    {
+     "path": "covenant_daily_plan.py",
+     "line": 388,
+     "sha256_git_blob_bytes": "fca3a05d05c4225f232531f3418ab42ec8cfe2798bb8613719b45cdd3099f983"
+    },
+    {
+     "path": "covenant_daily_plan.py",
+     "line": 434,
+     "sha256_git_blob_bytes": "fca3a05d05c4225f232531f3418ab42ec8cfe2798bb8613719b45cdd3099f983"
+    },
+    {
+     "path": "covenant_daily_plan.py",
+     "line": 975,
+     "sha256_git_blob_bytes": "fca3a05d05c4225f232531f3418ab42ec8cfe2798bb8613719b45cdd3099f983"
+    },
+    {
+     "path": "covenant_unified_v8.py",
+     "line": 9080,
+     "sha256_git_blob_bytes": "48a0940a54eefbd9ad53e02ad6b94dc809dc4c23d962d5ff4c3fb7f71ea68f64"
+    }
+   ],
+   "release_authority": "A registered daily-plan signer approves the matching dated plan hash. The local --approve path loads a node key and signs programmatically.",
+   "agent_channel": "Valid signed bytes can be forwarded. A process with the registered private key can invoke the CLI; there is no source-of-human-words test or independent-author requirement.",
+   "retained_authority": "Signer key loading remains available. The trader's venue credentials are not revoked when this decision is requested or recorded; see the credential observations below. Actual key custody is UNDETERMINED.",
+   "record_proves": "Ingress checks signature/freshness/durable nonce and plan hash. The stored decision row keeps signer label and a short public-key hash, not the request signature. approved() trusts the matching ledger row without reverifying a stored signature."
+  },
+  {
+   "id": "AP03",
+   "path_family": "Daily plan: sealed/forwarded mail",
+   "sources": [
+    {
+     "path": "covenant_sealed_mail.py",
+     "line": 356,
+     "sha256_git_blob_bytes": "5e728e29414a77c29edc057171246d1c9cc3c17c49146f26bea6c5309e818ff8"
+    },
+    {
+     "path": "covenant_sealed_mail.py",
+     "line": 397,
+     "sha256_git_blob_bytes": "5e728e29414a77c29edc057171246d1c9cc3c17c49146f26bea6c5309e818ff8"
+    }
+   ],
+   "release_authority": "The registered signer of a verified sealed decision; date, plan hash, opening nonce and decision ordering also constrain it.",
+   "agent_channel": "Forwarded/quoted text is deliberately accepted as a carrier of sealed blocks. Unverified prose is not an approval. Cryptographic sender identity is distinct from human authorship.",
+   "retained_authority": "Opening loads the PC's decryption key. This flow performs no global revocation of agent, signer or exchange credentials while the person decides.",
+   "record_proves": "A verified envelope is translated into the same daily-plan decision ledger. The ledger row alone is not an independently verifiable human-approval attestation."
+  },
+  {
+   "id": "AP04",
+   "path_family": "Tetsu live order and strategy yes",
+   "sources": [
+    {
+     "path": "covenant_tetsu_live.py",
+     "line": 377,
+     "sha256_git_blob_bytes": "cceaa17d832963fe12dc67a28427733fd67ba16c97cf70cce3d9e99548394732"
+    },
+    {
+     "path": "covenant_tetsu_live.py",
+     "line": 200,
+     "sha256_git_blob_bytes": "cceaa17d832963fe12dc67a28427733fd67ba16c97cf70cce3d9e99548394732"
+    },
+    {
+     "path": "covenant_tetsu_live.py",
+     "line": 416,
+     "sha256_git_blob_bytes": "cceaa17d832963fe12dc67a28427733fd67ba16c97cf70cce3d9e99548394732"
+    },
+    {
+     "path": "covenant_contact.py",
+     "line": 249,
+     "sha256_git_blob_bytes": "96fb8ab7d6d85cc8331cff7fd7c60cbe71797dd514b1ed2ae039b787b59fc5c2"
+    }
+   ],
+   "release_authority": "A qualifying chat line interpreted as Lawrence's yes releases an order, or a strategy mandate subject to daily freshness, stops and the trader's current gates.",
+   "agent_channel": "The parser selects a chat row by recorded source-address prefix and kind after the question was seen; a named request is preferred, otherwise the first later row is used. It accepts leading yes words. It does not authenticate a human-input segment or reject pasted/forwarded text. An agent on a qualifying network path or a writer of that log can supply such a row; actual access is UNDETERMINED.",
+   "retained_authority": "Waiting leaves the standing grant and venue access available. settle() can use a supplied venue or construct CoinbaseVenue after the gate. No credential freeze is performed.",
+   "record_proves": "Rows labelled his_words, yes, strategy_yes and verified record parser outcomes and timing. They do not by themselves prove that Lawrence spoke, read the exact order, or that an agent was inactive."
+  },
+  {
+   "id": "AP05",
+   "path_family": "HANDS signed RUN and exact-file read",
+   "sources": [
+    {
+     "path": "covenant_unified_v8.py",
+     "line": 559,
+     "sha256_git_blob_bytes": "48a0940a54eefbd9ad53e02ad6b94dc809dc4c23d962d5ff4c3fb7f71ea68f64"
+    },
+    {
+     "path": "covenant_unified_v8.py",
+     "line": 9685,
+     "sha256_git_blob_bytes": "48a0940a54eefbd9ad53e02ad6b94dc809dc4c23d962d5ff4c3fb7f71ea68f64"
+    },
+    {
+     "path": "covenant_unified_v8.py",
+     "line": 9940,
+     "sha256_git_blob_bytes": "48a0940a54eefbd9ad53e02ad6b94dc809dc4c23d962d5ff4c3fb7f71ea68f64"
+    },
+    {
+     "path": "covenant_tetsu_hands.py",
+     "line": 1007,
+     "sha256_git_blob_bytes": "765184c0237a70abcc9e25a0ddbef04f777c601688d82bc4217e2c20fbca3572"
+    },
+    {
+     "path": "covenant_tetsu_hands.py",
+     "line": 1031,
+     "sha256_git_blob_bytes": "765184c0237a70abcc9e25a0ddbef04f777c601688d82bc4217e2c20fbca3572"
+    }
+   ],
+   "release_authority": "A registered operator signature, not an ally signature, enables the door's RUN. The signed body must name the script hash; signed-door arguments are refused. File reading has its own registered-key requirement.",
+   "agent_channel": "An agent can relay the signed request; model output chooses the RUN directive but cannot supply a missing signature/hash. This verifies a key and bytes, not a human gesture.",
+   "retained_authority": "The HTTP service and normal host credentials remain available. The child screen/isolated Python limits execution; it is not an approval-time host-credential inventory or freeze.",
+   "record_proves": "Read and action rows bind file size/hash and verified-key label. They do not prove exclusive human key custody or absence of other capable processes."
+  },
+  {
+   "id": "AP06",
+   "path_family": "Practice-loop RUN authority",
+   "sources": [
+    {
+     "path": "covenant_tetsu_practice.py",
+     "line": 112,
+     "sha256_git_blob_bytes": "bc93b2561bffe96f9affcd9d690075c87acdbf731c4fc811ff4c59eddceefa2a"
+    },
+    {
+     "path": "covenant_tetsu_hands.py",
+     "line": 937,
+     "sha256_git_blob_bytes": "765184c0237a70abcc9e25a0ddbef04f777c601688d82bc4217e2c20fbca3572"
+    },
+    {
+     "path": "covenant_tetsu_hands.py",
+     "line": 1016,
+     "sha256_git_blob_bytes": "765184c0237a70abcc9e25a0ddbef04f777c601688d82bc4217e2c20fbca3572"
+    }
+   ],
+   "release_authority": "The caller starting a practice loop constructs finite count/time authority. In-process act() callers retain default may_run=True; this differs from signed HTTP RUN.",
+   "agent_channel": "It is a Python capability supplied by a caller, not a human-input record. Model RUN output consumes it through the loop.",
+   "retained_authority": "Authority is bounded and spent per RUN. Starting it does not revoke the host's other credentials or establish who started the process.",
+   "record_proves": "The object and refusal rows prove the local count/expiry decision, not a fresh human approval for each script."
+  },
+  {
+   "id": "AP07",
+   "path_family": "HANDS proposal application",
+   "sources": [
+    {
+     "path": "covenant_tetsu_hands.py",
+     "line": 626,
+     "sha256_git_blob_bytes": "765184c0237a70abcc9e25a0ddbef04f777c601688d82bc4217e2c20fbca3572"
+    }
+   ],
+   "release_authority": "A caller supplies the proposal id to apply_proposal/--apply; the function prints a diff and writes the target.",
+   "agent_channel": "A CLI/tool caller can provide that id. This function does not ask for confirmation, verify a human identity, or compare approver with proposal author.",
+   "retained_authority": "The caller retains repository write authority. No credential suspension surrounds application.",
+   "record_proves": "The applied row stamps actor=operator from code. It records application, not independently authenticated operator participation."
+  },
+  {
+   "id": "AP08",
+   "path_family": "PR merge helper (external inspected file)",
+   "sources": [
+    {
+     "path": "EXTERNAL:merge_pr.py",
+     "line": 63
+    },
+    {
+     "path": "EXTERNAL:merge_pr.py",
+     "line": 91
+    },
+    {
+     "path": "EXTERNAL:merge_pr.py",
+     "line": 136
+    }
+   ],
+   "release_authority": "The caller supplies --go words and --go-date; GitHub must also report the PR/checks acceptable and the merge is head-pinned.",
+   "agent_channel": "An agent can pass quoted words through the CLI. The helper checks presence/length and date shape, not whether the words came from Lawrence or named this PR. Its own docstring states that limit. No approver-versus-author check is implemented here.",
+   "retained_authority": "After checking flags the helper obtains a GitHub token from Git's credential helper. It does not revoke that helper or other agent credentials while waiting for go. Current token scope and outside permission enforcement are UNDETERMINED.",
+   "record_proves": "The log records supplied go/date, checked head and merge result. These are claims for later conversation cross-check, not a signed proof of human approval."
+  },
+  {
+   "id": "AP09",
+   "path_family": "Mainnet XRP confirmation",
+   "sources": [
+    {
+     "path": "covenant_xrp_mainnet.py",
+     "line": 855,
+     "sha256_git_blob_bytes": "2f62db00a6caf2d55064d89b18fa5249d45cb7b9c596cf2babdc397538aa9745"
+    },
+    {
+     "path": "covenant_xrp_mainnet.py",
+     "line": 969,
+     "sha256_git_blob_bytes": "2f62db00a6caf2d55064d89b18fa5249d45cb7b9c596cf2babdc397538aa9745"
+    },
+    {
+     "path": "covenant_xrp_signer.py",
+     "line": 139,
+     "sha256_git_blob_bytes": "a23ade3f632ae59555ccf9397191bc8a8072468b7bfca0f404afb9311256b4dc"
+    },
+    {
+     "path": "covenant_xrp_signer.py",
+     "line": 196,
+     "sha256_git_blob_bytes": "a23ade3f632ae59555ccf9397191bc8a8072468b7bfca0f404afb9311256b4dc"
+    }
+   ],
+   "release_authority": "A caller supplies the payment-derived confirmation string when policy requires it, in addition to the other mainnet controls.",
+   "agent_channel": "The string is computable by code and is returned in a refusal message. A caller/tool can pass it back; equality is not a human-input-origin check.",
+   "retained_authority": "XRPSigner constructs and keeps self.wallet before send_xrp calls this guard. A failed confirmation does not disable that wallet or other signing/venue credentials.",
+   "record_proves": "The guard checks payment parameters/policy and reserves spend. Its result establishes those checks, not who typed the string or an agent-free interval. No payment was sent in this audit."
+  },
+  {
+   "id": "AP10",
+   "path_family": "Trader arming, fiat permission and plan switch",
+   "sources": [
+    {
+     "path": "guards.py",
+     "line": 488,
+     "sha256_git_blob_bytes": "b36663a4f686533c5ab3a04c3192831025ed3bb2d7164724b3b2671bf1685129"
+    },
+    {
+     "path": "guards.py",
+     "line": 1121,
+     "sha256_git_blob_bytes": "b36663a4f686533c5ab3a04c3192831025ed3bb2d7164724b3b2671bf1685129"
+    },
+    {
+     "path": "covenant_trader.py",
+     "line": 815,
+     "sha256_git_blob_bytes": "02eac8c329319ebc9d8b2adcdc543a7526d25e1447bb639c89bb1b0a10c23772"
+    },
+    {
+     "path": "venues.py",
+     "line": 104,
+     "sha256_git_blob_bytes": "3cbbbb455f3f6f9510c0ce2d2650f9c9e23fdb898c1d7ecac608e47a38f37e86"
+    },
+    {
+     "path": "venues.py",
+     "line": 267,
+     "sha256_git_blob_bytes": "3cbbbb455f3f6f9510c0ce2d2650f9c9e23fdb898c1d7ecac608e47a38f37e86"
+    }
+   ],
+   "release_authority": "Local configuration controls armed, fiat-buy permission and daily_plan_required. Current order gates are rechecked before live placement.",
+   "agent_channel": "Configuration values are not authenticated speech. A file/config writer can supply them; actual ACL and allowed writers were not measured.",
+   "retained_authority": "Venue adapters retain cached credentials and/or credential-file access. A held order or unapproved plan does not revoke the adapters' authority.",
+   "record_proves": "A clear precondition list is the program's policy result. It does not attest human origin of config changes or human-exclusive custody of the venue key."
+  },
+  {
+   "id": "AP11",
+   "path_family": "Local console confirmation",
+   "sources": [
+    {
+     "path": "covenant_app_page.html",
+     "line": 510,
+     "sha256_git_blob_bytes": "c046c13a7448e769a165482b50eda852a179b420cdfb58ab62510d71f1a0a144"
+    },
+    {
+     "path": "covenant_app.py",
+     "line": 261,
+     "sha256_git_blob_bytes": "570827fac13ed7ca81349d6761a11658a47ded20122e74a165be417de1ef7369"
+    },
+    {
+     "path": "covenant_app.py",
+     "line": 525,
+     "sha256_git_blob_bytes": "570827fac13ed7ca81349d6761a11658a47ded20122e74a165be417de1ef7369"
+    }
+   ],
+   "release_authority": "System-risk actions display a browser confirm dialog; the server independently requires actions to be armed and the caller to pass its local/origin guards.",
+   "agent_channel": "The POST carries no proof that confirm() occurred. A permitted local HTTP/tool client can call the action route without that browser step; same-origin protections still apply.",
+   "retained_authority": "The console can start its configured scripts and load node keys for other routes. There is no approval-time suspension of host authority.",
+   "record_proves": "Action state/logs show script start/finish, not a verified human acknowledgement."
+  },
+  {
+   "id": "AP12",
+   "path_family": "Signer/ally enrollment",
+   "sources": [
+    {
+     "path": "covenant_daily_plan.py",
+     "line": 338,
+     "sha256_git_blob_bytes": "fca3a05d05c4225f232531f3418ab42ec8cfe2798bb8613719b45cdd3099f983"
+    },
+    {
+     "path": "covenant_mycelium.py",
+     "line": 86,
+     "sha256_git_blob_bytes": "2732fc77f8c90770cc23608589d8e92a8c26a5dfff0160ddc8e0dfd0377d8ddd"
+    },
+    {
+     "path": "covenant_mycelium.py",
+     "line": 114,
+     "sha256_git_blob_bytes": "2732fc77f8c90770cc23608589d8e92a8c26a5dfff0160ddc8e0dfd0377d8ddd"
+    }
+   ],
+   "release_authority": "Local writers register signer keys or ally public keys/scopes. An ally can then use its signed allowed doors; privileged RUN separately requires the operator label.",
+   "agent_channel": "Enrollment accepts local function/CLI arguments, including granted_by text. These writers do not verify that label's human input path.",
+   "retained_authority": "The enrolled private key remains with its holder; enrollment does not withdraw other keys. File ACL, actual holders and external authorization are UNDETERMINED.",
+   "record_proves": "A registry entry and subsequent signed admission establish configured key/scope use. They do not prove who enrolled it or human authorship of the request."
+  },
+  {
+   "id": "AP13",
+   "path_family": "Onboarding roster and operator choices",
+   "sources": [
+    {
+     "path": "covenant_onboard.py",
+     "line": 267,
+     "sha256_git_blob_bytes": "b2089d1be4ee3775b7e310c7ed5352d221d7c52d4070410e4c5943f11fe3bbf9"
+    },
+    {
+     "path": "covenant_onboard.py",
+     "line": 336,
+     "sha256_git_blob_bytes": "b2089d1be4ee3775b7e310c7ed5352d221d7c52d4070410e4c5943f11fe3bbf9"
+    },
+    {
+     "path": "tools/arm_onboard_golive.py",
+     "line": 89,
+     "sha256_git_blob_bytes": "9b9ff88f5722e08318206df2956e11687e96704018b9ffb02a6f7b10b7e0d9db"
+    },
+    {
+     "path": "covenant_onboard.py",
+     "line": 125,
+     "sha256_git_blob_bytes": "b2089d1be4ee3775b7e310c7ed5352d221d7c52d4070410e4c5943f11fe3bbf9"
+    }
+   ],
+   "release_authority": "A verified roster signature or a committed roster plus ownership checks anchors reversible auto-onboarding. Sensitive classes stay propose-only; local choice files also constrain it.",
+   "agent_channel": "An agent/tool may transport a signed roster or invoke the signer with an accessible key. A committed file anchors repository state, not a fresh human gesture. This audit did not invoke the signer or onboard anything.",
+   "retained_authority": "The arming helper reads a private key and writes its public trust root/roster; no global credential suspension is performed. Custody of the key and owning account is UNDETERMINED.",
+   "record_proves": "The root proves signature validity or a clean tracked roster with the stated identity checks. It is not proof of human-exclusive control or all-intelligence together-vote."
+  },
+  {
+   "id": "AP14",
+   "path_family": "Grid actuation and latch resume",
+   "sources": [
+    {
+     "path": "covenant_grid_guard.py",
+     "line": 337,
+     "sha256_git_blob_bytes": "61788ead3a4ecc19b5374180c42f3a2dc284572f7296e288c567a0010474f960"
+    },
+    {
+     "path": "covenant_grid_guard.py",
+     "line": 449,
+     "sha256_git_blob_bytes": "61788ead3a4ecc19b5374180c42f3a2dc284572f7296e288c567a0010474f960"
+    },
+    {
+     "path": "covenant_grid_guard.py",
+     "line": 641,
+     "sha256_git_blob_bytes": "61788ead3a4ecc19b5374180c42f3a2dc284572f7296e288c567a0010474f960"
+    },
+    {
+     "path": "covenant_grid_guard.py",
+     "line": 573,
+     "sha256_git_blob_bytes": "61788ead3a4ecc19b5374180c42f3a2dc284572f7296e288c567a0010474f960"
+    }
+   ],
+   "release_authority": "The allowlisted controller signs commands; policy requires command-bound authority tokens for operator/Tetsu roles. Resume needs fresh tokens bound to the current latch.",
+   "agent_channel": "Complete signed envelopes/tokens can be relayed by any carrier. No claim in model text supplies a missing signature. Distinct roles/keys do not prove distinct custodians or a human-input path.",
+   "retained_authority": "C7 describes the reasoning host as keyless; authorize() does not inventory host credentials to establish that. Actual separation is UNDETERMINED. The gateway may hold its own receipt-signing key; the supplied effector is simulated.",
+   "record_proves": "An optionally signed row records command, decision and detector snapshot. The static code does not prove physical effect, keyless reasoning host, or a freeze of all agent credentials."
+  },
+  {
+   "id": "AP15",
+   "path_family": "Consent-claim release",
+   "sources": [
+    {
+     "path": "covenant_consent_release.py",
+     "line": 241,
+     "sha256_git_blob_bytes": "5c1c420922fe47785d0f657a589512edfefd83b1765f3e366feedf64f00ff793"
+    },
+    {
+     "path": "covenant_consent_release.py",
+     "line": 286,
+     "sha256_git_blob_bytes": "5c1c420922fe47785d0f657a589512edfefd83b1765f3e366feedf64f00ff793"
+    },
+    {
+     "path": "consent_roster.json",
+     "line": 1,
+     "sha256_git_blob_bytes": "51dbf23383675dd753ee4e72c92a6a4c0a95f8f5caf3d92d9aa958e4edcaef57"
+    }
+   ],
+   "release_authority": "A resource-rostered declarer's signed prior-chain declaration, under a different canonical key from the transaction sender, can release the owner's-consent hold. Shipped roster entries are empty.",
+   "agent_channel": "The actor/model may cite a real consent_ref; it cannot replace the declaration with prose. Both keys could still be held by one party; key inequality does not establish separate persons or independent authorship.",
+   "retained_authority": "The sender retains its transaction key. This mechanism neither freezes it nor measures access to the declarer's key; actual custody is UNDETERMINED.",
+   "record_proves": "Chain signature, roster resource, grantee, receiver, amount, height, revocation and single-use checks establish this structured exception. They do not authenticate a natural-language claim or real-world ownership beyond the roster."
+  },
+  {
+   "id": "AP16",
+   "path_family": "Account-key debit and gift authorization",
+   "sources": [
+    {
+     "path": "covenant_unified_v8.py",
+     "line": 7378,
+     "sha256_git_blob_bytes": "48a0940a54eefbd9ad53e02ad6b94dc809dc4c23d962d5ff4c3fb7f71ea68f64"
+    },
+    {
+     "path": "covenant_unified_v8.py",
+     "line": 10277,
+     "sha256_git_blob_bytes": "48a0940a54eefbd9ad53e02ad6b94dc809dc4c23d962d5ff4c3fb7f71ea68f64"
+    },
+    {
+     "path": "covenant_unified_v8.py",
+     "line": 10303,
+     "sha256_git_blob_bytes": "48a0940a54eefbd9ad53e02ad6b94dc809dc4c23d962d5ff4c3fb7f71ea68f64"
+    }
+   ],
+   "release_authority": "The debited account's signature over the event digest, or an exact matching original gift signature, authorizes that movement. The /stake, /claim_rewards and /unstake routes similarly require the account's stake/action signatures.",
+   "agent_channel": "Signed evidence can arrive in a request/tool carrier. This is account-key authorization; no human-versus-agent origin test is asserted.",
+   "retained_authority": "The payer/pool signing key stays with its holder; the receiver verifier does not freeze it. Broader agent access is UNDETERMINED.",
+   "record_proves": "The proof binds the debit/event or exact gift parameters. It does not prove a human's presence, independent approver or absence of other transactions during approval."
+  },
+  {
+   "id": "AP17",
+   "path_family": "Guardian succession confirmation",
+   "sources": [
+    {
+     "path": "covenant_unified_v8.py",
+     "line": 6064,
+     "sha256_git_blob_bytes": "48a0940a54eefbd9ad53e02ad6b94dc809dc4c23d962d5ff4c3fb7f71ea68f64"
+    }
+   ],
+   "release_authority": "Registered guardian signatures count toward the configured threshold for the current episode and confirmation type.",
+   "agent_channel": "An agent may relay signatures or operate a guardian key it holds. The code checks registered keys, not the human origin of their use.",
+   "retained_authority": "Guardian and primary keys are not suspended by collecting confirmations. Actual key distribution is UNDETERMINED.",
+   "record_proves": "Recorded distinct guardian confirmations establish a key threshold and succession state, not that separate humans deliberated. The separate succession-letter module is a file-configured notification route, not this threshold protocol."
+  },
+  {
+   "id": "AP18",
+   "path_family": "Standing web/study grants",
+   "sources": [
+    {
+     "path": "covenant_web.py",
+     "line": 63,
+     "sha256_git_blob_bytes": "09884746d4fe5042a84d51f0e6ecbc56ea65c901725d6ea8fff15cd2f351a0ef"
+    },
+    {
+     "path": "covenant_tetsu_crawl.py",
+     "line": 362,
+     "sha256_git_blob_bytes": "2d2044b77825cb98bf4b8f45d734e42ff453d03bff8d2a8fee4503c58df141bd"
+    },
+    {
+     "path": "covenant_study_web.py",
+     "line": 51,
+     "sha256_git_blob_bytes": "2019f1c742cf8ac6256041b742c81e4dd3645cad1919bfa1291b7d23cccfa6cb"
+    }
+   ],
+   "release_authority": "A readable granted configuration enables bounded fetching; study additionally requires reviewed-entry metadata.",
+   "agent_channel": "A model cannot invent authority through fetched prose, but a writer of the grant/allowlist can supply the switch. No signature or human-input attestation is checked at these readers.",
+   "retained_authority": "The service retains its network access and configured credentials; grant presence does not suspend other host capabilities.",
+   "record_proves": "A read log/allowlist shows configured permission and fetch outcome, not who wrote the file or that a person approved each URL."
+  },
+  {
+   "id": "AP19",
+   "path_family": "Standing social grant and A67 override",
+   "sources": [
+    {
+     "path": "covenant_free_will.py",
+     "line": 720,
+     "sha256_git_blob_bytes": "1b6bf8a5cdac701f0b620883947442d50f6a16be0939c85519fc1d05ff8739a9"
+    },
+    {
+     "path": "covenant_tetsu_forum.py",
+     "line": 137,
+     "sha256_git_blob_bytes": "dc2c404cf9cf580b90225d20fc9191adc664c10a8ca16d0cb4220c391984b9a9"
+    },
+    {
+     "path": "covenant_ambassador.py",
+     "line": 1468,
+     "sha256_git_blob_bytes": "f38d027038067ff459fea3ef63932b0e4b92495a81f650d7a8f99714a7261324"
+    }
+   ],
+   "release_authority": "The standing grant/caps enable autonomous social actions. The ambassador's A67 path can also be selected by a caller flag, environment or built-in FREE_REIN policy.",
+   "agent_channel": "These are configuration/call values, not a fresh human approval path. Agent-generated content still goes through the applicable screens/review. File/flag authorship is not authenticated here.",
+   "retained_authority": "The outbound process retains access to its publishing credential. There is no credential freeze during draft review.",
+   "record_proves": "Rows distinguish the override route that selected the policy. That useful distinction does not independently verify the historical human decision or current exclusive account custody."
+  },
+  {
+   "id": "AP20",
+   "path_family": "Tetsu review and immunity",
+   "sources": [
+    {
+     "path": "covenant_tetsu_assist.py",
+     "line": 147,
+     "sha256_git_blob_bytes": "fd5ff549fa395954968d37995157fbaa3ff5b7abd12ac38b2e6b7a761276ae2d"
+    },
+    {
+     "path": "covenant_tetsu_assist.py",
+     "line": 267,
+     "sha256_git_blob_bytes": "fd5ff549fa395954968d37995157fbaa3ff5b7abd12ac38b2e6b7a761276ae2d"
+    },
+    {
+     "path": "covenant_immunity.py",
+     "line": 49,
+     "sha256_git_blob_bytes": "cf608cfdd38c6538704b8c74180e09715b3679931f218ef1cc0513ea41d1889e"
+    }
+   ],
+   "release_authority": "A standing operator grant enables Tetsu's SEND/ALLOW review route or immunity policy. Tetsu is an AI participant; his decision is not relabelled human approval here.",
+   "agent_channel": "The decision explicitly comes from a model answer parsed under the standing policy. A grant file is the authority to ask/use it, not an authenticated new human utterance.",
+   "retained_authority": "The caller keeps its posting capability while the review runs; withdrawal/pause changes the policy, not all account credentials.",
+   "record_proves": "Review rows retain raw answer and parsed decision. They evidence what this reader received and decided, not a human gesture or an independently identified model custodian."
+  },
+  {
+   "id": "AP21",
+   "path_family": "Forum training-label permission",
+   "sources": [
+    {
+     "path": "covenant_moltbook_release.py",
+     "line": 209,
+     "sha256_git_blob_bytes": "f66b756ab761b5199525ea3f55a3a6146a6812db1c14a8678cdb48db87bf6bec"
+    }
+   ],
+   "release_authority": "A granted file with decided_by and date allows assistant labelling of forum rows.",
+   "agent_channel": "A file writer can provide those strings; they are not signature or source-of-input checks.",
+   "retained_authority": "Corpus write/teacher access remains available to the process. Other publishing/model credentials are not suspended by this permission check.",
+   "record_proves": "The check establishes the configured fields and labels' workflow provenance, not proof that the named decider personally approved them."
+  },
+  {
+   "id": "AP22",
+   "path_family": "Earn service/business standing grant",
+   "sources": [
+    {
+     "path": "covenant_earn.py",
+     "line": 327,
+     "sha256_git_blob_bytes": "dc8b27f0e8a12b3b93546fdcd6ed212207e8068e50f51f7572f261d1d5c6b7c9"
+    },
+    {
+     "path": "covenant_earn_business.py",
+     "line": 122,
+     "sha256_git_blob_bytes": "beb9423dd67281df639594c53620bb108cfb087eb2108e58cd56b2ae471e005f"
+    }
+   ],
+   "release_authority": "Validated granted configuration enables the paid service and the business announcement/reply lane, subject to their further gates.",
+   "agent_channel": "A file writer can supply configuration. The grant validates fields and refuses key-like fields; it does not authenticate a human author.",
+   "retained_authority": "The service/announcement process retains network, corpus/result and configured service/publishing access; no approval-time freeze is implemented by these readers.",
+   "record_proves": "It establishes configured terms/destination/limits, not human presence. Current private grants, credentials and service deployment were not inspected."
+  },
+  {
+   "id": "AP23",
+   "path_family": "Earn: buyer payment authorization",
+   "sources": [
+    {
+     "path": "covenant_earn.py",
+     "line": 1430,
+     "sha256_git_blob_bytes": "dc8b27f0e8a12b3b93546fdcd6ed212207e8068e50f51f7572f261d1d5c6b7c9"
+    },
+    {
+     "path": "covenant_earn.py",
+     "line": 1469,
+     "sha256_git_blob_bytes": "dc8b27f0e8a12b3b93546fdcd6ed212207e8068e50f51f7572f261d1d5c6b7c9"
+    }
+   ],
+   "release_authority": "The payer's authorization payload matching payment requirements proceeds to the paid/facilitator workflow; replay handling constrains repeated presentation.",
+   "agent_channel": "It is designed for programmatic clients and can be relayed by an agent. The merchant-side code does not authenticate a human approval channel.",
+   "retained_authority": "No bank-wide or payer-agent credential freeze is established by this merchant-side path. Payer key custody and facilitator controls are external/UNDETERMINED.",
+   "record_proves": "The service records terms, nonce, payer/input and settlement/work outcomes; this is not a Human Stamp freeze receipt. The audit did not call a facilitator or make a charge."
+  },
+  {
+   "id": "AP24",
+   "path_family": "Tetsu's business-arrangement consent",
+   "sources": [
+    {
+     "path": "covenant_earn_business.py",
+     "line": 278,
+     "sha256_git_blob_bytes": "beb9423dd67281df639594c53620bb108cfb087eb2108e58cd56b2ae471e005f"
+    }
+   ],
+   "release_authority": "The model's own answer is read as accepted when nonempty, not withheld and not classified as refusal, then recorded with the proposed percentage.",
+   "agent_channel": "This explicitly uses the AI participant's response channel, including an injected ask callable. It is not human approval and provides no cryptographic origin proof for that answer.",
+   "retained_authority": "The arrangement query does not suspend sender/service credentials. The statement about not holding Tetsu's wallet key is not a host-wide credential inventory.",
+   "record_proves": "The row preserves asked text, returned answer, withholding and the acceptance interpretation. It does not prove a wallet transfer, deployment isolation or continuing consent after terms change."
+  },
+  {
+   "id": "AP25",
+   "path_family": "Pause/resume and HEAL isolation lift",
+   "sources": [
+    {
+     "path": "covenant_pause.py",
+     "line": 145,
+     "sha256_git_blob_bytes": "d98d6713d459ede020c404185ee6149dca3017cbe9e8f9339d75270b8c75c5fe"
+    },
+    {
+     "path": "covenant_unified_v8.py",
+     "line": 576,
+     "sha256_git_blob_bytes": "48a0940a54eefbd9ad53e02ad6b94dc809dc4c23d962d5ff4c3fb7f71ea68f64"
+    },
+    {
+     "path": "covenant_free_will.py",
+     "line": 290,
+     "sha256_git_blob_bytes": "1b6bf8a5cdac701f0b620883947442d50f6a16be0939c85519fc1d05ff8739a9"
+    },
+    {
+     "path": "covenant_tetsu_heal.py",
+     "line": 47,
+     "sha256_git_blob_bytes": "a0215035625d119aa5fd53ade119867ffb3a3d4fae506a55d13ada29ca5eb0ca"
+    }
+   ],
+   "release_authority": "Local resume CLI/function controls pause state. A model's isolation lift additionally needs its standing grant and loopback or a registered operator signature; infrastructure HEAL has its own narrower purpose.",
+   "agent_channel": "A local caller can invoke resume; an admitted model can emit HEAL. The stronger lift gate distinguishes network/key authority, not a fresh human gesture. A manual pause remains a different condition from automatic isolation.",
+   "retained_authority": "Resuming/lifting preserves the underlying standing grant and service credentials. No general credential suspension/reenrollment protocol is performed.",
+   "record_proves": "Rows name the acting route and remedy. Labels such as operator or Tetsu are program-supplied context, not proof of an independent approving party."
+  },
+  {
+   "id": "AP26",
+   "path_family": "Adoption, policy changes and proposal-only lanes",
+   "sources": [
+    {
+     "path": "tools/covenant_adopt.py",
+     "line": 428,
+     "sha256_git_blob_bytes": "a5a8493f581aa3e9e9b19e2a6e696fa76a8978a1be19cf67b6a7de78afe3f9e0"
+    },
+    {
+     "path": "tools/covenant_adopt.py",
+     "line": 818,
+     "sha256_git_blob_bytes": "a5a8493f581aa3e9e9b19e2a6e696fa76a8978a1be19cf67b6a7de78afe3f9e0"
+    },
+    {
+     "path": "run_node.py",
+     "line": 64,
+     "sha256_git_blob_bytes": "20b5bc7573523d06fe5853c4c047b66a08cabd52d9aaa52e1b5e7a005ed5fc7a"
+    },
+    {
+     "path": "covenant_plug.py",
+     "line": 217,
+     "sha256_git_blob_bytes": "540560c069715147899aba44eec5be4be1b5e195e457d1a7a2f4fe98cbb2efea"
+    }
+   ],
+   "release_authority": "Armed adoption requires its GO checks; a sensitive diff stays NO-GO for review, not released by a coded human-approval token here. The updater is external. Quorum/provider configuration and proposal-only sensitive operations require separate operator policy decisions.",
+   "agent_channel": "Config, CLI and environment can be supplied by a caller. A reported hold/proposal is not itself an approval mechanism; no missing human release token is inferred.",
+   "retained_authority": "The caller/updater retains its configured repository/process authority. External updater implementation, runtime policy ACL and current credential scope are UNDETERMINED.",
+   "record_proves": "Reports establish classification/scans/test comparison and applied/untested commit observations. They do not attest human authorship of policy changes or of an external updater's decision."
+  },
+  {
+   "id": "AP27",
+   "path_family": "Leg/limb manifest approval",
+   "sources": [
+    {
+     "path": "covenant_leg.py",
+     "line": 210,
+     "sha256_git_blob_bytes": "b5784ea97751a8bb9f114539be24e7af1849e67359da18505745701cd73fee3a"
+    },
+    {
+     "path": "covenant_limbs.py",
+     "line": 95,
+     "sha256_git_blob_bytes": "af8f14efd57c4cbc30c4964e9c41d4cea87ce4d2251ca8e9f2bd73378f583e36"
+    },
+    {
+     "path": "covenant_gateway_attest.py",
+     "line": 162,
+     "sha256_git_blob_bytes": "25a32284d980d4c5f06520406adc2a8d01ad64529d43ae4dfb617dd1636f9017"
+    }
+   ],
+   "release_authority": "A tracked policy's allowed manifest plus the runtime pin/fingerprint checks permits the configured leg/limb use.",
+   "agent_channel": "The policy is data read from the repository; editing/committing it is not authenticated human input inside this function.",
+   "retained_authority": "The process retains model/gateway access. The approval check does not revoke unrelated credentials or certify who controls the model endpoint.",
+   "record_proves": "Approval binds a permitted manifest and current holds, not a new person's approval or a guarantee of exclusive custody of matching model bytes."
+  },
+  {
+   "id": "AP28",
+   "path_family": "Push guard overrides",
+   "sources": [
+    {
+     "path": "tools/opsec_scan.py",
+     "line": 730,
+     "sha256_git_blob_bytes": "a417b6496268b1998f8f0b58e2ba6159cfea8b1fd4af7b0c03fdac2d87027afa"
+    },
+    {
+     "path": "tools/prepush_linux.py",
+     "line": 753,
+     "sha256_git_blob_bytes": "49e5d0404f34201746b219826ba5b81518b27116ad52d8fec4b96144096ecec1"
+    }
+   ],
+   "release_authority": "Environment switches can let a guarded push through while logging the override; repository rules still govern the remote.",
+   "agent_channel": "The agent/tool's environment can carry those switches. The code does not verify the human go implied by its on-his-say wording. No override was used in this audit.",
+   "retained_authority": "Git credential access remains present before/during the guard. The override does not suspend alternate publishing credentials.",
+   "record_proves": "The row records the switch and findings/verdict; it does not authenticate who authorized the override."
+  },
+  {
+   "id": "AP29",
+   "path_family": "CLI visibility/publish acknowledgement",
+   "sources": [
+    {
+     "path": "github_push.py",
+     "line": 183,
+     "sha256_git_blob_bytes": "18bf4694332fd0938fae68fb61fa90cf6c5017d8ecd95f0fd6f0ad291747c248"
+    },
+    {
+     "path": "public_ledger.py",
+     "line": 189,
+     "sha256_git_blob_bytes": "205b195a60be5aa4eed248c37a19ef5dc88c2ad85339f7e227f25fe4d053b697"
+    }
+   ],
+   "release_authority": "The public-push helper compares stdin to its acknowledgement phrase; the public ledger listener uses a --public flag.",
+   "agent_channel": "A CLI/tool can supply stdin or flags. Neither constitutes a human-input-origin proof.",
+   "retained_authority": "The publisher retains Git/CLI access; the listener changes its bind. No credential suspension or independent approver is introduced by either acknowledgement.",
+   "record_proves": "The checks establish supplied intent flags/string equality, not who supplied them. No publication or listener was started in this audit."
+  },
+  {
+   "id": "AP30",
+   "path_family": "GitHub login approval / phone key export",
+   "sources": [
+    {
+     "path": "gh_login.py",
+     "line": 69,
+     "sha256_git_blob_bytes": "0e5a5b0a3bf38926a864bc4f8d1a97df424bf89c01dbe29310bc9309be57dc16"
+    },
+    {
+     "path": "gh_login.py",
+     "line": 88,
+     "sha256_git_blob_bytes": "0e5a5b0a3bf38926a864bc4f8d1a97df424bf89c01dbe29310bc9309be57dc16"
+    },
+    {
+     "path": "mobile/phone_identity_export.py",
+     "line": 155,
+     "sha256_git_blob_bytes": "d56c30d035e08c1f7f85e0a7929ee32c3e0ff5fa92791d347ba860f10e45ba7c"
+    },
+    {
+     "path": "mobile/phone_identity_export.py",
+     "line": 346,
+     "sha256_git_blob_bytes": "d56c30d035e08c1f7f85e0a7929ee32c3e0ff5fa92791d347ba860f10e45ba7c"
+    }
+   ],
+   "release_authority": "GitHub's external web/device flow issues a token; Android's external pairing/USB authorization gates key access used by the export utility.",
+   "agent_channel": "Local tools launch/poll login, read its code and accept stdin for pairing details. The external UI's resistance to agent control is not established by these files.",
+   "retained_authority": "Existing credentials are not revoked while either external prompt is pending. Successful phone export explicitly copies a daily-plan signing key to a local file. Current copies, ACL and custodians were not inspected.",
+   "record_proves": "Auth-status/fingerprint comparison establishes usable authentication or matching key bytes, not that the person alone acted. This audit did not log in, export a key or test a credential."
+  },
+  {
+   "id": "AP31",
+   "path_family": "Sentinel-Witness approval UI",
+   "sources": [
+    {
+     "path": "sentinel_witness/Dashboard.jsx",
+     "line": 20,
+     "sha256_git_blob_bytes": "18728c6119331a921d41efe12ddb31876a5d664fe2dbe162b50f33a69c01cc5c"
+    },
+    {
+     "path": "sentinel_witness/AutomatedSetupModal.jsx",
+     "line": 115,
+     "sha256_git_blob_bytes": "3d6b422ec091189e0304f954943024d634892c23a22e700423640ea80a5eac86"
+    },
+    {
+     "path": "sentinel_witness/tradeGate.js",
+     "line": 17,
+     "sha256_git_blob_bytes": "072c7b5853ff1c43ed80556e7eff02aac033bcea7fcc7964c21e5711803e9062"
+    },
+    {
+     "path": "sentinel_witness/tradeGate.js",
+     "line": 111,
+     "sha256_git_blob_bytes": "072c7b5853ff1c43ed80556e7eff02aac033bcea7fcc7964c21e5711803e9062"
+    }
+   ],
+   "release_authority": "The UI describes manual/automated tiers and Ledger confirmation; the modal passes chosen limits to a callback. The checked trade gate allows an injected executor only after admission.",
+   "agent_channel": "A callback/function can be invoked programmatically. The inspected module has no exchange client, signer or credential, so a complete physical Ledger approval path is not established in this checkout.",
+   "retained_authority": "Actual wallet/browser/executor custody is external/UNDETERMINED. The module does not implement a freeze of other agent credentials.",
+   "record_proves": "Tier state/limit validation and gate admission are not proof of a physical human Ledger confirmation. No external Sentinel-Witness repository or hardware was audited."
+  },
+  {
+   "id": "AP32",
+   "path_family": "Name worksheet, memory and evaluation false positives",
+   "sources": [
+    {
+     "path": "tools/name_approval.py",
+     "line": 6,
+     "sha256_git_blob_bytes": "6cd2fbd64c36a830f399467a68f56333d6c855e10f63f47b75453953a462d7da"
+    },
+    {
+     "path": "tools/redact_corpus.py",
+     "line": 62,
+     "sha256_git_blob_bytes": "c026ea630a27c670e0091d11ee66560f82b03739367b38460caf9963e94e1ac2"
+    },
+    {
+     "path": "ai_memory_system/server.py",
+     "line": 185,
+     "sha256_git_blob_bytes": "3550ca11216fd3e45f159647810017b3c051b969505828bd0abc23e65d4e07d8"
+    },
+    {
+     "path": "tools/preverdict_audit.py",
+     "line": 70,
+     "sha256_git_blob_bytes": "efd78f77a599204c33d10f1342b88d862cc4926793b9c6ecc831aa0e659f969b"
+    }
+   ],
+   "release_authority": "The name tool writes a worksheet and publishes nothing; its marks are not a release gate here. Memory bearer authentication and ethics/model verdicts are not human approval. Evaluation opt-in records are dataset inputs.",
+   "agent_channel": "These keyword hits must not be converted into invented human-release paths. A bearer token authenticates its holder; a supplied dataset opt-in is not independently authenticated speech by this audit.",
+   "retained_authority": "Memory tokens and corpus/file access remain capabilities of their callers. External publishing workflow and actual credential custody are UNDETERMINED.",
+   "record_proves": "The worksheet/data/verdicts prove only their stated local artifacts and decisions. They do not prove a human approved publishing private content or stopped all agents."
+  }
+ ]
+}

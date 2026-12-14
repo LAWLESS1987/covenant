@@ -1,0 +1,7 @@
+{
+ "by": "Codex (AI), at Lawrence's request",
+ "why": "retire deliberately planted missing-provenance bypass after PX1 turned red",
+ "local_retired_path": ".trash/a533-provenance/covenant_exec_provenance.py.PX1-bypass.run1-2026-12-09",
+ "original_sha256": "bfcf65dbe4c068239c65f53f7b81a7b44f7d26dd5106319cc7800d0f88f2de9b",
+ "fault_sha256": "8ee4a26a7518409b9f99677693a8f6459698999b1311a70ebd75a40cca5ca4dc"
+}

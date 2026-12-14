@@ -85,7 +85,7 @@ def main():
             _write(IM.CANDIDATES, [_row("a", "A " + long, "a1"), _row("b", "B " + long, "b2")])
             digested = []
             r0 = CI.nightly(say=lambda *a: None, ask=lambda t: (200, {"answer": "KIND: gap"}),
-                            weekday=CI.DIGEST_WEEKDAY, digest=lambda top, say: digested.append(list(top)),
+                            weekday=CI.DIGEST_WEEKDAY, digest=lambda top, say: (digested.append(list(top)) or True),
                             backlog=backlog, grep=no_grep, tomb=no_tomb)
             if not r0.get("seeded"):
                 fails.append("first run must seed, got %r" % r0)
@@ -100,7 +100,7 @@ def main():
             door = lambda t: (200, {"answer": "KIND: idea\nQUOTE: we should keep join keys on every distilled row\n"
                                               "IDEA: keep join keys\nTEST: present=green / removed=red"})
             r1 = CI.nightly(say=lambda *a: None, ask=door, weekday=CI.DIGEST_WEEKDAY,
-                            digest=lambda top, say: digested.append(list(top)),
+                            digest=lambda top, say: (digested.append(list(top)) or True),
                             backlog=backlog, grep=no_grep, tomb=no_tomb)
             if r1.get("ready") != 1 or r1.get("digest_emitted") != 1:
                 fails.append("weekly run should have 1 ready and emit it, got %r" % r1)
@@ -115,12 +115,26 @@ def main():
             not_monday = (CI.DIGEST_WEEKDAY + 3) % 7
             digested.clear()
             r2 = CI.nightly(say=lambda *a: None, ask=door, weekday=not_monday,
-                            digest=lambda top, say: digested.append(list(top)),
+                            digest=lambda top, say: (digested.append(list(top)) or True),
                             backlog=backlog, grep=no_grep, tomb=no_tomb)
             if r2.get("ready") != 1:
                 fails.append("off-day run should still find 1 ready, got %r" % r2)
             if digested or r2.get("digest_emitted") != 0:
                 fails.append("off-day run must NOT emit a digest, got emitted=%r" % r2.get("digest_emitted"))
+
+            # A531 (2026-12-07): the fixtures in this file return True, because nightly now counts a digest only on
+            # an explicit True. Their old form returned None and was counted, which is how five real weekly digests
+            # that never left (TypeError) were logged as emitted. Both ways, each on a reply of its own (a weekly
+            # digest carries only that night's new batch; an unsent batch is NOT re-sent later -- open, A531):
+            # None, or the body string the old digest returned, is not a digest sent.
+            for tag, not_sent in (("g6", None), ("h7", "the body the old digest returned")):
+                with open(IM.CANDIDATES, "a", encoding="utf-8") as f:
+                    f.write(json.dumps(_row(tag, tag.upper() + long, tag)) + "\n")
+                rn = CI.nightly(say=lambda *a: None, ask=door, weekday=CI.DIGEST_WEEKDAY,
+                                digest=lambda top, say, _r=not_sent: _r,
+                                backlog=backlog, grep=no_grep, tomb=no_tomb)
+                if rn.get("ready") != 1 or rn.get("digest_emitted") != 0:
+                    fails.append("a digest returning %r must count 0 emitted (1 ready), got %r" % (not_sent, rn))
 
             # ---- cap: >DIGEST_CAP ready -> digest carries exactly DIGEST_CAP ----
             many = [_row("e%d" % i, ("E%d " % i) + long, "e%d" % i) for i in range(CI.DIGEST_CAP + 3)]
@@ -133,7 +147,7 @@ def main():
                                           for i in range(CI.DIGEST_CAP + 3)])
             digested.clear()
             r3 = CI.nightly(say=lambda *a: None, ask=door, weekday=CI.DIGEST_WEEKDAY,
-                            digest=lambda top, say: digested.append(list(top)),
+                            digest=lambda top, say: (digested.append(list(top)) or True),
                             backlog=os.path.join(d, "backlog3.jsonl"), grep=no_grep, tomb=no_tomb)
             if r3.get("ready") != CI.DIGEST_CAP + 3:
                 fails.append("cap test: expected %d ready, got %r" % (CI.DIGEST_CAP + 3, r3))

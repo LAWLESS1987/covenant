@@ -1,0 +1,5 @@
+{
+ "by": "Codex (AI)",
+ "why": "normalize new appended record to repository LF bytes before signing; preserve prior draft bytes",
+ "retired": ".trash/a532-demo/KNOWN_ISSUES.md.before-LF.source"
+}

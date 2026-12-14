@@ -1,0 +1,9 @@
+Traceback (most recent call last):
+  File "C:\Users\Lawre\.codex\worktrees\demo-false-hold\covenant\tools\false_hold_demo.py", line 157, in <module>
+    main()
+  File "C:\Users\Lawre\.codex\worktrees\demo-false-hold\covenant\tools\false_hold_demo.py", line 153, in main
+    verify(folder, args.key_sha256)
+  File "C:\Users\Lawre\.codex\worktrees\demo-false-hold\covenant\tools\false_hold_demo.py", line 127, in verify
+    assert packet["algorithm"] == "Ed25519" and digest(public) == expected_key == packet["key_sha256"]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError

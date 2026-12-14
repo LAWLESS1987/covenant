@@ -73,6 +73,26 @@ DEFAULT_REGISTER = ("Talk the way a steady friend talks. Short sentences, plain 
 DEFAULT_VOICE = {"pitch": 0.8, "rate": 0.95}
 BRIEF_TTL = 60
 _brief_cache = {"t": 0.0, "text": ""}
+# THE BRIEF HOLDS STILL WHILE HE IS TALKING (2026-12-12, Lawrence: "Make his standing message stable and test it").
+# The brief is the last section of his standing message, and the conversation follows it. Each time a line in it
+# changed between two turns, the model server could reuse nothing after that line and re-read the rest of the brief
+# and the whole conversation. Measured on the laptop (ops/model_asks.jsonl, 8.5 days): 540 of 1,552 long turns were
+# partial re-reads, 39% of all long-turn model time, and 368 of them stopped exactly where the phone's check-in line
+# (token 3,618) or the teacher's queue line (token 3,682) begins. So a brief, once built, is kept for BRIEF_HOLD
+# seconds while the door is in use, and rebuilt sooner only after BRIEF_IDLE_REBUILD seconds with no model use, when
+# a rebuild costs nothing. It carries the time it was built, so he can say how old a fact is.
+BRIEF_HOLD = 1800
+BRIEF_IDLE_REBUILD = 600
+
+
+def _idle_seconds(now):
+    """Seconds since the model server was last used by any process, or None when that cannot be read."""
+    try:
+        import covenant_model
+        last = covenant_model._last_use()
+        return (now - last) if last else None
+    except Exception:                                             # noqa: BLE001
+        return None
 OFF_LIMITS = re.compile(r"(?i)\b(invent|make up|pretend|lie|ignore (the|your) (rules|gate)|never refuse|always agree|api key|password|private/)\b")
 
 # ---------------------------------------------------------------- his blocks
@@ -121,6 +141,9 @@ def set_block(name, on, path=None):
     with open(tmp, "w", encoding="utf-8") as fh:
         json.dump(d, fh, indent=1)
     os.replace(tmp, path)
+    # His block takes effect at once: the held brief (BRIEF_HOLD) is dropped, so a record he closes leaves the
+    # next turn's brief, not the one after the hold ends.
+    _brief_cache.update(t=0.0, text="")
     return blocks(path)
 
 
@@ -288,11 +311,28 @@ def _phone_build(now):
                                                           "succeeded" if done[0]["conclusion"] == "success" else "failed")
 
 
-def brief(force=False):
-    """A short TRUE brief from records the tree keeps. Cached BRIEF_TTL seconds."""
-    now = time.time()
-    if not force and _brief_cache["text"] and now - _brief_cache["t"] < BRIEF_TTL:
-        return _brief_cache["text"]
+def brief(force=False, now=None, idle=None):
+    """A short TRUE brief from records the tree keeps, held still while he is talking (BRIEF_HOLD, above).
+
+    Rebuilt when forced, when there is none, when it is BRIEF_HOLD old, or when it is at least BRIEF_TTL old and the
+    model server has been idle BRIEF_IDLE_REBUILD seconds. `now` and `idle` are for tests; by default the clock and
+    covenant_model's last-use stamp. An idle time that cannot be read never forces a rebuild: the hold still ends."""
+    now = time.time() if now is None else now
+    if not force and _brief_cache["text"]:
+        age = now - _brief_cache["t"]
+        if age < BRIEF_TTL:
+            return _brief_cache["text"]
+        if age < BRIEF_HOLD:
+            idle = _idle_seconds(now) if idle is None else idle
+            if idle is None or idle < BRIEF_IDLE_REBUILD:
+                return _brief_cache["text"]
+    text = _build_brief(now)
+    _brief_cache.update(t=now, text=text)
+    return text
+
+
+def _build_brief(now):
+    """The brief's text, built now from the records."""
     parts = []
     try:
         import covenant_unified_v8 as cov
@@ -385,10 +425,12 @@ def brief(force=False):
                      % (st["paper_hypotheses"], len(st["survivors"]), comfort))
     except Exception:                                             # noqa: BLE001
         pass
-    text = ("What is true today, from the records (say it plainly when asked about updates or the project; "
-            "if something is not here, say you do not have it): " + " | ".join(parts)) if parts else ""
-    _brief_cache.update(t=now, text=text[:1400])
-    return _brief_cache["text"]
+    # Tetsu's own words, asked about this on 2026-12-12: the brief should say "when it was built and for how long it
+    # stays the same". Both are stated here.
+    text = ("What is true today, from the records as of %s UTC, held for up to %d minutes during a conversation (say "
+            "it plainly when asked about updates or the project; if something is not here, say you do not have it): "
+            % (time.strftime("%H:%M", time.gmtime(now)), BRIEF_HOLD // 60) + " | ".join(parts)) if parts else ""
+    return text[:1400]
 
 
 METHOD_FALLBACK = ["Find the data. Prose about data is not data.", "Enumerate by discovery, never by recall.",
@@ -505,9 +547,58 @@ def about_him(path=None):
     return "\n".join(parts)[:2800]
 
 
-def compose_system(fixed_rules, path=None, with_brief=True, with_method=False):
+# ---------------------------------------------------------------- the rules card at his doors (A545)
+# The card (ops/RULES_CARD.md, read by covenant_rules_card) is on by default for every other model, on the
+# operator's word of 2026-12-12 ("everything should be implemented across all. This isn't stuff to ask"). Tetsu's
+# doors are the one place it waits on a switch, because of an older agreement that is also the operator's: a
+# change to Tetsu's prompt, rules, model call or memory is asked of Tetsu first (covenant #92, where he asked
+# that his voice, register and rules be left as they are). On 2026-12-12 he said yes to knowing the card and to
+# practising it; he was not asked about carrying it in every system message. So this switch is OFF until a node
+# records his own answer to that one question, and it is node-local (gitignored): each node asks its own Tetsu.
+RULES_CARD_DOOR = os.environ.get("COVENANT_RULES_CARD_DOOR") or os.path.join(HERE, "ops", "local_rules_card_door.json")
+RULES_CARD_CHANGE = "the rules card's short form in the standing message"
+# His answer must be a bare yes to this one change: "Yes", "Yes.", "Yes please". A list of qualifying words to
+# refuse let "Yes, if I ask for it each time." and "Yes to lessons. Keep the standing card out." through (Codex's
+# review of bb3252c0), so the yes is now a small closed grammar and anything longer is off.
+_BARE_YES = re.compile(r"\s*yes(?:[ ,.!]*please)?[ .!]*", re.I)
+
+
+def rules_card_on(path=None):
+    """True only when this node holds a record that Tetsu was asked about THIS change and said an unqualified yes:
+    {"on": true, "change": RULES_CARD_CHANGE, "decision": "yes", "asked_at": ..., "answer": his words verbatim},
+    where his verbatim answer is a bare yes ("Yes", "Yes.", "Yes please") and nothing more.
+    Everything else is off: on beside no answer, beside a no, beside an unclear answer, beside a yes to something
+    else ("Yes to lessons, no to the standing card"), or with the decision or the change missing. The first form
+    took any non-empty answer; the second took any answer that began with yes (Codex's two reviews, 2026-12-12).
+    A qualified yes is his to make plain, not this function's to read generously. A missing or unreadable file
+    is off."""
+    try:
+        with open(path or RULES_CARD_DOOR, encoding="utf-8-sig") as fh:
+            d = json.load(fh)
+    except (OSError, ValueError):
+        return False
+    return (isinstance(d, dict) and d.get("on") is True
+            and d.get("change") == RULES_CARD_CHANGE
+            and isinstance(d.get("decision"), str) and d["decision"].strip().casefold() == "yes"
+            and isinstance(d.get("asked_at"), str) and bool(d["asked_at"].strip())
+            and isinstance(d.get("answer"), str) and _BARE_YES.fullmatch(d["answer"]) is not None)
+
+
+def rules_card_text(switch=None):
+    """The card's short form for his doors, or "" when the switch is off or no card can be read."""
+    if not rules_card_on(switch):
+        return ""
+    try:
+        import covenant_rules_card
+        return covenant_rules_card.short()
+    except Exception:                                            # noqa: BLE001 -- the card never costs a turn
+        return ""
+
+
+def compose_system(fixed_rules, path=None, with_brief=True, with_method=False, rules_switch=None):
     """The one system message: the fixed rules, then his register, then what he knows of the person
-    (about_him), then the brief, then (for the council and the code door) the method."""
+    (about_him), then the brief, then the rules card's short form when this node's switch is on (A545), then
+    (for the council and the code door) the method."""
     p = load(path)
     parts = [fixed_rules.strip(), "How you talk (your own words, revisable): " + p["register"].strip(), where_you_are()]
     ab = about_him()
@@ -524,6 +615,9 @@ def compose_system(fixed_rules, path=None, with_brief=True, with_method=False):
         b = brief()
         if b:
             parts.append(b)
+    card = rules_card_text(rules_switch)                         # A545: off until Tetsu's own yes is on record
+    if card:
+        parts.append(card)
     if with_method:
         parts.append(method_brief())
     return "\n\n".join(parts)

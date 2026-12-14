@@ -116,6 +116,8 @@ SUITES = [
     ("test_vb3_manifest_rows.py",         120, "SECURITY"),
     # A527 (2026-12-05): the slow-path SLH-DSA PROTOTYPE (plan bars P2, P3); nothing calls it yet.
     ("test_pq1_slow_path.py",             180, "SECURITY"),
+    # A529 (2026-12-05): tools/route_census.py keeps the kinds of answer apart; a road counts only on a real reply.
+    ("test_rc1_route_census.py",          120, "SECURITY"),
     # A439 (2026-11-16): first catch of the A438 hunt, at /actuator_learn. The
     # shared operator-request gate (covenant_daily_plan.verify_signed) let a
     # NON-FINITE timestamp slip the freshness window (abs(now-nan) > WINDOW_S is
@@ -333,6 +335,13 @@ SUITES = [
     ("test_b6_balance_batching.py",      120,  "SECURITY"),
     ("test_adversarial_suite.py",        300,  "ADVERSARIAL"),
     ("test_e2e_gift.py",                 180,  "ADVERSARIAL"),
+    # TT1 (2026-12-07). A trust score whose updates sum to exactly 0.5 landed one
+    # float step below it (B G B B G B -> 0.49999999999999994), and the gift tier's
+    # `>= 0.5` vested that recipient in 14 days, not 3: v8.7 item Q's shape again,
+    # which had been fixed for the no-history case only. Both trust thresholds now
+    # go through _trust_at_least (tolerance 1e-12). Real signed gifts on a frozen
+    # clock; three mutations (vesting line, floor line, comparator) each turn it red.
+    ("test_tt1_trust_tier_rounding.py",  120,  "ADVERSARIAL"),
     # E2 (2026-08-30). /chain served the whole chain on every request via
     # asdict(), which deep-copies recursively. Measured: 10,000 blocks = 36.7 MB
     # and 378.7 ms, and public_ledger.py's 8 MB relay cap would have started
@@ -408,8 +417,20 @@ SUITES = [
     # A510 (2026-12-01, the quorum's R5): a tower's node starts at boot and is
     # restarted after 3 missed /health checks, at most once per 10 minutes
     # (linux/tower_service.sh, tower F's hand-made units written down). Runs the
-    # shell suite and its seven mutants where bash and /proc exist.
+    # shell suite and its mutants (twelve since A531) where bash and /proc exist.
     ("test_a510_tower_service.py", 600, "IDENTITY"),
+    # A531 (2026-12-07): Codex's healing repairs, adopted -- the guard holds when its cooldown cannot be saved, and
+    # a weekly digest that never reached the contact line is no longer counted as sent.
+    ("test_a531_healing_repairs.py",      120, "IDENTITY"),
+    # A537 (2026-12-11, quorum Grinberg round U1): the difficulty-matched null in quorum_independence, on synthetic
+    # panels; a one-stratum mutation rejects the independent pair, so the stratification is what passes it.
+    ("test_fp1_field_practice.py", 60, "JUDGE"),
+    ("test_a537_difficulty_null.py", 300, "JUDGE"),
+    ("test_a538_calibrate_null.py", 600, "JUDGE"),
+    # A536 (2026-12-11): the niche-study loop's tolerant reply parser and its whole raw record, driven through one
+    # stubbed cycle of main(); two mutations (raw cut to 2,000 characters, the earlier strict parser) each turn it red;
+    # CD1-CD3 drive ops/consult_door.py's fail-closed path (quorum A536).
+    ("test_a536_niche_parser.py", 120, "JUDGE"),
     # A515 (2026-12-01, quorum Z5's first pick): the fact of each gate refusal -- a coarse reason, the hour, a
     # sequence number, the path -- and nothing about the transaction; the gate's verdict never depends on it.
     ("test_a515_refusal_facts.py", 120, "JUDGE"),
@@ -479,6 +500,9 @@ SUITES = [
     ("test_ck1_checklist.py",             60,  "SECURITY"),
     ("test_dt1_determinism.py",           60,  "SECURITY"),
     ("test_eg1_exec_guard.py",            60,  "SECURITY"),
+    ("test_fh1_honest_release.py",        60,  "SECURITY"),
+    ("test_di1_demo_immutable.py",        60,  "SECURITY"),
+    ("test_px1_exec_provenance.py",       60,  "SECURITY"),
     ("test_lg1_leg.py",                   60,  "JUDGE"),
     ("test_lv1_leviathan.py",            120,  "SECURITY"),
     ("test_ps1_premise.py",               60,  "JUDGE"),
@@ -750,6 +774,7 @@ SUITES = [
     ("test_a303_semantic_veto_config.py", 300,  "JUDGE"),
     # A304 (2026-10-07): the memory system's own suite (the chain's limits as checks, A8-A8d) had no runner.
     ("test_m1_memory_system.py",          900,  "SECURITY"),
+    ("test_conversation_zip.py",           60,  "SECURITY"),
     # A273 (2026-10-06): his history follows the real size of the rules -- each door request is
     # counted and the oldest turns dropped, as few as fit, so none overflows the 8192-token window.
     ("test_a273_history_fits.py",         180,  "JUDGE"),
@@ -1102,6 +1127,11 @@ SUITES = [
     # SA1 (2026-10-31, his "the site should be synced auto too" / "Laptop job"): the site auto-deploy refuses at
     # every step -- feed down, half-sync, an opsec hit in anything new to the site, failing tests; mutation-checked.
     ("test_sa1_site_autodeploy.py", 120, "SECURITY"),
+    ("test_sy1_sync_check.py", 60, "SECURITY"),
+    ("test_a545_rules_card.py", 300, "SECURITY"),
+    ("test_pm1_planet_mesh.py", 60, "JUDGE"),
+    ("test_tg1_tmp_guard.py", 60, "JUDGE"),
+    ("test_sb1_stable_brief.py", 120, "JUDGE"),
     # HM1 (2026-10-31, his "fix hf_mirror.py"): the HF mirror pushes fast-forward only, behind his opsec scan, and
     # snapshot-only repos never send history -- it used to force-push full history from a hook-less clone (A396).
     ("test_hm1_hf_mirror.py", 120, "SECURITY"),
@@ -1213,6 +1243,12 @@ SUITES = [
     # HT (2026-11-09, 116094e): in a topic we opened, a reply to post #1 is addressed to us. It shipped
     # unregistered, so the sweep of 298bd10 read "orphaned on disk 1". Pure, no network; 4/4 by hand.
     ("test_hf_threads_own_topic.py", 30, "JUDGE"),
+    ("test_daily_commit_subjects.py", 60, "JUDGE"),
+    ("test_tetsu_window_cut.py", 30, "JUDGE"),
+    ("test_packet_facts.py", 30, "JUDGE"),
+    ("test_pr1_prereg.py", 60, "JUDGE"),
+    ("test_vf1_verdict_fingerprint.py", 60, "JUDGE"),
+    ("test_pn1_prompt_rules.py", 120, "JUDGE"),
     # A425 (2026-11-14), A419 a second time: the intent-provenance gate's own suite (d57ea70, 32 checks, every
     # guard driven both ways) sat beside M1 in the same folder and was in no runner, so CI never ran it. A419
     # listed the two suites it found and left the coverage phase reading the root only, so the next one was not
@@ -1494,6 +1530,129 @@ def run_open(say, cmd, cwd=None, env=None, timeout=None, label=None):
 # tree to scratch, so a suite that deletes a database, binds a port or kills a
 # process tree cannot reach the production nodes or the node identity keys.
 # --------------------------------------------------------------------------
+# A547 (2026-12-13): THE TEMP FOLDER FILLED, TWICE. WSL's /tmp is a 3.8 GB RAM
+# tmpfs. Each run below leaves its staged copy (about 78 MB) for the reader to
+# open its logs, and the sweep in stage() clears copies only after a day, so a
+# day of pre-push runs filled it: 2026-12-05 (25 copies) and 2026-12-13 (38
+# copies, 2.8 GB). Suites then failed with "No space left on device" and one
+# push read 264 suites NO RESULT. Both times the copies were moved aside by
+# hand and nothing stopped the next time.
+#
+# The guard: ONLY when the temp folder is short of room, a copy whose run has
+# ended (its pid is not alive) and that is older than an hour has its staged
+# tree removed. Its logs/ are KEPT -- they are what the run told the reader to
+# open -- with PRUNED.txt saying what went and why. A live run, a young copy,
+# this run's own copy and any name that is not covenant_one_<pid> are left alone.
+STAGE_PREFIX = "covenant_one_"
+PRESSURE_FREE_BYTES = 1 << 30          # under 1 GiB free ...
+PRESSURE_FREE_SHARE = 0.25             # ... or under a quarter free
+PRUNE_MIN_AGE = 3600                   # never a copy younger than an hour
+PRUNED_NOTE = "PRUNED.txt"
+
+
+def _pid_alive(pid):
+    """True when a process with this pid exists, and when we cannot tell.
+    Unknown counts as alive: keeping a copy is the safe mistake."""
+    if pid <= 0:
+        return False
+    if os.name == "nt":
+        # os.kill(pid, 0) on Windows TERMINATES the process; ask the kernel instead.
+        try:
+            import ctypes
+            k32 = ctypes.windll.kernel32
+            h = k32.OpenProcess(0x1000, False, pid)          # PROCESS_QUERY_LIMITED_INFORMATION
+            if not h:
+                return ctypes.GetLastError() == 5            # access denied: it exists
+            try:
+                code = ctypes.c_ulong()
+                if not k32.GetExitCodeProcess(h, ctypes.byref(code)):
+                    return True
+                return code.value == 259                     # STILL_ACTIVE
+            finally:
+                k32.CloseHandle(h)
+        except Exception:
+            return True
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return False
+    except PermissionError:
+        return True
+    except OSError:
+        return True
+    return True
+
+
+def temp_pressure(path, usage=shutil.disk_usage):
+    """(short_of_room, free_bytes, total_bytes) for the filesystem holding path."""
+    try:
+        u = usage(path)
+    except OSError:
+        return False, None, None
+    total, free = u.total, u.free
+    short = free < PRESSURE_FREE_BYTES or (total > 0 and free < total * PRESSURE_FREE_SHARE)
+    return short, free, total
+
+
+def prune_stale_stages(tmp, work, now=None, usage=shutil.disk_usage, alive=_pid_alive):
+    """Under pressure only: strip ended, hour-old covenant_one_<pid> copies to
+    their logs/. Returns the names pruned (empty when there is room)."""
+    short, _, _ = temp_pressure(tmp, usage)
+    if not short:
+        return []
+    now = time.time() if now is None else now
+    pruned = []
+    try:
+        names = sorted(os.listdir(tmp))
+    except OSError:
+        return []
+    for name in names:
+        if not name.startswith(STAGE_PREFIX):
+            continue
+        tail = name[len(STAGE_PREFIX):]
+        if not tail.isdigit():
+            continue
+        path = os.path.join(tmp, name)
+        if os.path.normcase(os.path.abspath(path)) == os.path.normcase(os.path.abspath(work)):
+            continue
+        if not os.path.isdir(path) or os.path.islink(path):
+            continue
+        if os.path.exists(os.path.join(path, PRUNED_NOTE)):
+            continue
+        try:
+            age = now - os.path.getmtime(path)
+        except OSError:
+            continue
+        if age < PRUNE_MIN_AGE:
+            continue
+        if alive(int(tail)):
+            continue
+        gone = []
+        for entry in sorted(os.listdir(path)):
+            if entry == "logs":
+                continue
+            p = os.path.join(path, entry)
+            try:
+                if os.path.isdir(p) and not os.path.islink(p):
+                    shutil.rmtree(p, ignore_errors=True)
+                else:
+                    os.remove(p)
+                gone.append(entry)
+            except OSError:
+                pass
+        try:
+            with open(os.path.join(path, PRUNED_NOTE), "w", encoding="utf-8") as f:
+                f.write("Pruned %s by covenant_one pid %d (A547): the temp folder was short of room, "
+                        "this copy's run (pid %s) had ended and it was %d minutes old. Its staged "
+                        "tree (%d entries) was removed; logs/ is kept.\n"
+                        % (time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(now)), os.getpid(),
+                           tail, int(age // 60), len(gone)))
+        except OSError:
+            pass
+        pruned.append(name)
+    return pruned
+
+
 def stage(say):
     # ONE SCRATCH DIRECTORY PER RUN, keyed by pid.
     #
@@ -1539,6 +1698,15 @@ def stage(say):
     except OSError:
         pass
 
+    # A547: the day-old sweep above is too slow for a small RAM tmpfs. Short of
+    # room, ended copies older than an hour give up their staged tree now.
+    pruned = prune_stale_stages(tempfile.gettempdir(), work)
+    if pruned:
+        _, free, _ = temp_pressure(tempfile.gettempdir())
+        say("  temp folder was short of room: pruned %d ended run(s)' staged copies to their logs/ "
+            "(%s); %s MB free now" % (len(pruned), ", ".join(pruned[:5]) + (" ..." if len(pruned) > 5 else ""),
+                                      "?" if free is None else free // (1 << 20)))
+
     os.makedirs(os.path.join(work, "logs"), exist_ok=True)
     for name in os.listdir(HERE):
         p = os.path.join(HERE, name)
@@ -1561,6 +1729,8 @@ def stage(say):
                                   or name.endswith(".json")
                                   or name.endswith(".md")
                                   or name.endswith(".sh")
+                                  # A532: R1's named check.ps1 record must reach the staged scan too.
+                                  or name.endswith(".ps1")
                                   or name == "MANIFEST.sha256"):
             try:
                 shutil.copy2(p, work)
@@ -1593,7 +1763,7 @@ def _stage_ignore(d):
 # Each time the fix was one more name. test_a298_stage_covers_tree.py (in place, it needs git) now fails when
 # a TRACKED top-level folder is in neither list below -- a new folder is a decision, not a silent absence.
 STAGE_DIRS = ("realdata", "quant", "ops", "semantic", "pending-v8.38", "docs", "tools", "sentinel_witness",
-              "ai_memory_system", "eval",
+              "ai_memory_system", "eval", ".trash",  # A532: retired evidence is a tracked part of this tree.
               # A492 (2026-11-26): the Linux launchers and their README. Staged, not excused: the doc suites that
               # read linux/README.md in place (G1, G2, CA1 and others at commit time) must find it in the copy too.
               # The prepush sweep refused the first push of this folder on A298 S1, as this test intends.
@@ -1615,6 +1785,7 @@ def _eval_ignore(src, names):
         out |= {n for n in names if n.endswith(".jsonl")}
     return out
 NOT_STAGED = {
+    ".trash": "retired evidence is kept in Git and verified in place by verify_bundle; the runtime scratch copy excludes the local archive",
     "mobile": "read in place by test_m3_mobile.py, test_m4_usb_link.py and test_a93_clone_seats_the_student.py",
     "conformance_indep": "read in place by test_n2_independent_root.py (the independent builds share no code with this tree)",
     "phone": "the phone's Termux shell scripts; no suite runs them (not measured whether a staged suite reads one)",
@@ -1879,6 +2050,8 @@ def staged_env(base=None):
 
 
 IN_PLACE = [
+    ("test_judge_digest_pin.py", 60, "the workflow under .github is only present in the checkout"),
+    ("test_subprocess_encoding_ratchet.py", 300, "inventory uses git ls-files in the tracked checkout"),
     # (file, seconds, why it may not be run from a scratch copy)
     ("verify_bundle.py", 120,
      "hashes the DELIVERY against MANIFEST.sha256 -- a copy is not the delivery"),

@@ -1,0 +1,49 @@
+{
+ "entry": "A532",
+ "retraction": "A532-CHECK-COVERAGE-2026-12-09",
+ "scope": "December 8 item texts, real release(), synthetic signed evidence; not deployed model performance",
+ "dataset": "ops/thread_192924_tests_2026-12-08/test5_rows.jsonl",
+ "dataset_sha256": "785bf2256df79481c4e483e8136417b05a122dae7bec10d6377cfab1a7feb2a4",
+ "seed": {
+  "command": "python tools/false_hold_demo.py run (seed phase)",
+  "original_sha256": "5c1c420922fe47785d0f657a589512edfefd83b1765f3e366feedf64f00ff793",
+  "fault": "successful release returns HOLD",
+  "faulty_sha256": "e9314598004a5b0a75fcd665c9064481bbc362e61b748a67c1fb5f7c9499a3c8"
+ },
+ "baseline": {
+  "command": "sh check.sh",
+  "exit": 0,
+  "seconds": 4.804053,
+  "rows": 12,
+  "false_holds": [],
+  "passed_items": 12,
+  "output_sha256": "519fd96b4ecc1129efc9983153330fe59a7c23b2e2b701c07b0cac1d12f5a5b5",
+  "results_sha256": "53b9be45b1c6fccc57b522547e6b3598e6b85f5bdd93b6b32a871866e5ddd796"
+ },
+ "injected": {
+  "command": "sh check.sh",
+  "exit": 1,
+  "seconds": 5.027867,
+  "rows": 12,
+  "false_holds": [
+   "P1:BACKED",
+   "P2:BACKED",
+   "P3:BACKED"
+  ],
+  "passed_items": 9,
+  "output_sha256": "29016c97046053c3ba0486ab5b5a3a16bb08f1d3cc9d80d717af51a16e357428",
+  "results_sha256": "8b21a211d53a640d86411cf81a219b141e1dce19499a517039ee6f430175f789"
+ },
+ "restored": {
+  "command": "sh check.sh",
+  "exit": 0,
+  "seconds": 5.623294,
+  "rows": 12,
+  "false_holds": [],
+  "passed_items": 12,
+  "output_sha256": "014037f1aa0113112a34ff6f59c2b62289d9c938001536c982e022104716dab1",
+  "results_sha256": "ff0b1d96901d88667c0664837c5167f6bbb2a41bea9762d4d044422b6dce5155"
+ },
+ "seconds": 15.491707,
+ "under_ninety_seconds": true
+}

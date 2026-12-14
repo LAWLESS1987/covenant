@@ -1,0 +1,31 @@
+{
+ "captured_utc": "2026-12-09T13:33:53.921500+00:00",
+ "unit": "ledger lines; valid object rows reported separately",
+ "source_basename": "exec_guard_shadow.jsonl",
+ "source_bytes": 1097592,
+ "source_sha256": "64ea92ba43634f0e01dc6b16a2bef54325e3312e22b7fee996c212e187dc0f6b",
+ "physical_lines": 3173,
+ "object_rows": 3173,
+ "invalid_or_blank_lines": 0,
+ "action_counts": {
+  "MOLTBOOK": 3140,
+  "FETCH": 14,
+  "WEB": 17,
+  "HANDS": 2
+ },
+ "door_counts": {
+  "ran": 2007,
+  "refused-or-held": 1159,
+  "no-record": 7
+ },
+ "new_verdict_counts": {
+  "unreachable": 3173
+ },
+ "recorded_reachable_newly_held": 3173,
+ "existing_holds_retained": 0,
+ "held_rows_door_ran": 2007,
+ "historical_A393_343_population": "UNDETERMINED; no authenticated boundary/snapshot identified",
+ "authority_ground_truth": "UNDETERMINED; missing logged provenance is not evidence of improper action",
+ "inputs_sha256": "8f1f6d1bd6a94e7bb463e627e856e05cd799e9d88c66a6990ebc4fb8e8cbb997",
+ "results_sha256": "b41635e97e176f6b5d1dac92e15bdd3b9e1865a58584801d2ab6b6319d802ab0"
+}

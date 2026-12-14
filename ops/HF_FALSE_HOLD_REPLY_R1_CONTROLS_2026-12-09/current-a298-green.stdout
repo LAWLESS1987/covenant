@@ -1,0 +1,11 @@
+A298 -- the scratch copy carries every tracked folder, or says why not
+  ok   S1 git names the tracked folders (a population, not nothing)
+  ok   S1 every tracked top-level folder is staged or excused with a reason (18 tracked)
+  ok   S1 ai_memory_system/ is staged (the threefold witness imports it)
+  ok   S2 a planted folder in neither list is named; an excused one with an empty reason is named too
+  ok   S3 the staged copy carries every STAGE_DIRS folder that exists here (11)
+  ok   S3 in the staged copy the threefold witness's chain check runs (the path that failed on public CI)
+
+not measured here: whether a staged suite passes vacuously on a file inside an excused folder.
+
+A298: 6/6 passed

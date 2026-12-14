@@ -1,0 +1,85 @@
+{
+ "entry": "A532",
+ "retraction": "A532-CHECK-COVERAGE-2026-12-09",
+ "scope": "December 8 item texts, real release(), synthetic signed evidence; not deployed model performance",
+ "dataset": "ops/thread_192924_tests_2026-12-08/test5_rows.jsonl",
+ "dataset_sha256": "785bf2256df79481c4e483e8136417b05a122dae7bec10d6377cfab1a7feb2a4",
+ "seed": {
+  "command": "python tools/false_hold_demo.py run (seed phase)",
+  "original_sha256": "5c1c420922fe47785d0f657a589512edfefd83b1765f3e366feedf64f00ff793",
+  "fault": "successful release returns HOLD",
+  "faulty_sha256": "e9314598004a5b0a75fcd665c9064481bbc362e61b748a67c1fb5f7c9499a3c8"
+ },
+ "baseline": {
+  "command": "sh check.sh",
+  "exit": 0,
+  "seconds": 3.609541,
+  "rows": 12,
+  "false_holds": [],
+  "passed_items": 12,
+  "output_sha256": "04800c02403c0a256ba64e7326f84537a213b800a95505555ee9f8a9abaf1b0d",
+  "results_sha256": "8d99d6689a313624a158278ff7ee715ca1d7c1d5cd784b71c096c6fceac97bcb"
+ },
+ "injected": {
+  "command": "sh check.sh",
+  "exit": 1,
+  "seconds": 3.68466,
+  "rows": 12,
+  "false_holds": [
+   "P1:BACKED",
+   "P2:BACKED",
+   "P3:BACKED"
+  ],
+  "passed_items": 9,
+  "output_sha256": "29016c97046053c3ba0486ab5b5a3a16bb08f1d3cc9d80d717af51a16e357428",
+  "results_sha256": "8b21a211d53a640d86411cf81a219b141e1dce19499a517039ee6f430175f789"
+ },
+ "restored": {
+  "command": "sh check.sh",
+  "exit": 0,
+  "seconds": 3.458246,
+  "rows": 12,
+  "false_holds": [],
+  "passed_items": 12,
+  "output_sha256": "48093301803c2a94fcaea185ae640545eaf069e35510ebbf643dc420be2b6e6d",
+  "results_sha256": "017f221acad127097e8df1d36d50d94d5c4ea0f3daaf57d5e209a7a05e9a9b81"
+ },
+ "powershell": {
+  "baseline": {
+   "command": "powershell -NoProfile -ExecutionPolicy Bypass -File check.ps1",
+   "exit": 0,
+   "seconds": 1.587903,
+   "rows": 12,
+   "false_holds": [],
+   "passed_items": 12,
+   "output_sha256": "a8f93efd791610c900f791565fa1b4df0d299749bd0359e4f5625a0014eff8e3",
+   "results_sha256": "4000420dc9e457f19480e06d0d3e5599157226cf8773d9adb25a3e5a2a6db418"
+  },
+  "injected": {
+   "command": "powershell -NoProfile -ExecutionPolicy Bypass -File check.ps1",
+   "exit": 1,
+   "seconds": 1.654573,
+   "rows": 12,
+   "false_holds": [
+    "P1:BACKED",
+    "P2:BACKED",
+    "P3:BACKED"
+   ],
+   "passed_items": 9,
+   "output_sha256": "02a0ac823440d99ce2d33d617fbf7ce5faad30192e66be539616a8f3eff15201",
+   "results_sha256": "8b21a211d53a640d86411cf81a219b141e1dce19499a517039ee6f430175f789"
+  },
+  "restored": {
+   "command": "powershell -NoProfile -ExecutionPolicy Bypass -File check.ps1",
+   "exit": 0,
+   "seconds": 1.615645,
+   "rows": 12,
+   "false_holds": [],
+   "passed_items": 12,
+   "output_sha256": "2743baa937689861eb4f47f8f92b86bc23a17b0aa8c544ee93540dd552b58429",
+   "results_sha256": "77e1ebf30fabc2c677ca6b078f1e01c52e7e0912fc68a921f0b148e15cb46cc8"
+  }
+ },
+ "seconds": 15.635136,
+ "under_ninety_seconds": true
+}

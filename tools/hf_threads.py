@@ -17,6 +17,9 @@ signed-in session), posts deleted before the run, and whether a reply that does 
 quote or reply-to us is still meant for us -- "addressed to us" is reply_to one of our
 posts, a reply to the topic itself in a topic we opened (Discourse leaves reply_to empty
 for those), our name in the text, or the next post after ours from someone we answered.
+Between our two latest posts in a topic, a post that replies to us or names us is also listed unless a later post
+of ours replies to it directly or the reply ledger already decided it (2026-12-08, the 192924 #35 miss). Further back
+than that it does not look: a post answered there without the reply button would read as unanswered forever.
 """
 from __future__ import annotations
 
@@ -83,7 +86,24 @@ def fetch_topic(tid: int) -> dict:
     )
 
 
-def addressed_to_us_unanswered(t: dict) -> list[dict]:
+LEDGER = ROOT / "ops" / "HF_REPLY_LEDGER.md"
+
+
+def ledger_decided(path: Path = LEDGER):
+    """A function (topic id, post number) -> True when one line of the reply ledger names both, e.g.
+    '| 180706 Confidence Trap (ours) | #32, ...'. None when the ledger is missing."""
+    try:
+        lines = path.read_text(encoding="utf-8").splitlines()
+    except OSError:
+        return None
+
+    def decided(tid: int, n: int) -> bool:
+        pat = re.compile(r"#%d\b" % n)
+        return any(str(tid) in ln and pat.search(ln) for ln in lines)
+    return decided
+
+
+def addressed_to_us_unanswered(t: dict, decided=None) -> list[dict]:
     ours = {p["n"] for p in t["posts"] if p["user"].lower() == USER}
     if not ours:
         return []
@@ -95,12 +115,17 @@ def addressed_to_us_unanswered(t: dict) -> list[dict]:
     # Discourse leaves reply_to empty for a reply to the topic itself (post #1). In a topic
     # we opened, that is a reply to us (2026-11-09: 191599 #2 was missed this way).
     opened = 1 in ours
+    # In someone else's topic, its opener posting to the whole thread (no reply_to) after our last post
+    # answers the thread, us included (2026-11-13: Rickg434's 191438 #7 was missed this way for five days).
+    opener = by_n[1]["user"] if 1 in by_n else None
     out, seen_answered = [], False
     for p in t["posts"]:
         if p["n"] <= last or p["user"].lower() in (USER, "system"):
             continue
         why = ("reply_to our #%d" % p["reply_to"] if p["reply_to"] in ours
                else "reply to our topic" if opened and p["reply_to"] is None
+               else "topic opener's post to the thread" if (not opened and p["user"] == opener
+                                                           and p["reply_to"] is None)
                else "names us" if USER in p["text"].lower()
                else "next post from %s, whom our #%d answered" % (answered, last)
                if p["user"] == answered and not seen_answered else None)
@@ -108,7 +133,31 @@ def addressed_to_us_unanswered(t: dict) -> list[dict]:
             seen_answered = True
         if why:
             out.append(dict(n=p["n"], user=p["user"], at=p["at"][:16], why=why))
-    return out
+    # Before our last post (2026-12-08): rowan-muse's 192924 #35 replied to #28 but named us, and our next post (#36)
+    # answered #34, so the loop above never looked at #35; it surfaced only in the forum's mention notifications.
+    # An earlier post that replies to one of ours or names us is still unanswered unless a later post of ours
+    # replies to it directly.
+    # Many older replies were answered by a post that did not use the reply button, or decided as "no reply owed";
+    # one already decided in the reply ledger (its topic id and "#n" on one line) is skipped, so --new stays a list
+    # of things to act on. Only this earlier-post check reads the ledger; the checks above are unchanged.
+    # It looks back only to our second-latest post, the window #35 fell in: reaching further brought back 11 October
+    # posts that may have been answered without the reply button, which would bury what is new. Said in the docstring.
+    replied = {p["reply_to"] for p in t["posts"] if p["user"].lower() == USER and p["reply_to"]}
+    earlier = sorted(ours)
+    floor = earlier[-2] if len(earlier) >= 2 else 0
+    for p in t["posts"]:
+        if p["n"] >= last or p["n"] <= floor or p["user"].lower() in (USER, "system") or p["n"] in replied:
+            continue
+        if decided is not None and decided(t["id"], p["n"]):
+            continue
+        if not any(o > p["n"] for o in ours):
+            continue
+        why = ("reply_to our #%d" % p["reply_to"] if p["reply_to"] in ours
+               else "names us" if USER in p["text"].lower() else None)
+        if why:
+            out.append(dict(n=p["n"], user=p["user"], at=p["at"][:16],
+                            why=why + ", before our latest post, which did not reply to it"))
+    return sorted(out, key=lambda d: d["n"])
 
 
 def main() -> int:
@@ -125,13 +174,14 @@ def main() -> int:
     total_record = sum(len(v) for v in by_user_record.values())
     total_read = 0
     rows = []
+    decided = ledger_decided()
     for tid in sorted(by_user_record):
         t = fetch_topic(tid)
         (OUT / f"{tid}.json").write_text(json.dumps(t, ensure_ascii=False, indent=1), encoding="utf-8")
         ours = sorted(p["n"] for p in t["posts"] if p["user"].lower() == USER)
         total_read += len(ours)
         gap = sorted(by_user_record[tid] ^ set(ours))
-        rows.append((t, ours, gap, addressed_to_us_unanswered(t)))
+        rows.append((t, ours, gap, addressed_to_us_unanswered(t, decided)))
         time.sleep(0.5)
 
     print(f"our posts: {total_record} by the forum's user record, {total_read} found reading "

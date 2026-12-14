@@ -319,6 +319,12 @@ ops/NODE_ROSTER.json
 # the laptop site auto-deploy job's per-pass record (tools/site_autodeploy.py), machine-local
 ops/site_autodeploy.jsonl
 ops/local_unison_feed.txt
+# A545: this node's record of Tetsu's own answer about the rules card at his doors (node-local)
+ops/local_rules_card_door.json
+# A545: which learners practise on this node and by which road (addresses stay on the machine)
+ops/local_field_practice.json
+# the planets this node draws on its 3D page and the phone's Worlds screen, with mesh addresses (node-local)
+ops/local_mesh.txt
 ops/site_autodeploy.lock*
 # The pre-push guard's record of pushes let through on his say (masked values only).
 ops/opsec_overrides.jsonl
@@ -614,3 +620,6 @@ ops/HIGHWAY_AUTONOMY_LOOSEN_2026-11-02.md
 ops/students/fallback_model*.json
 ops/covenant_adopt.jsonl
 ops/covenant_adopt.disabled
+
+# A529 (2026-12-05): the route census map holds this machine's addresses; it never leaves the machine.
+ops/route_census.local.json

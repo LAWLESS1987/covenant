@@ -1,0 +1,9 @@
+ask log: 3733 rows, 2026-12-04T02:27Z to 2026-12-12T08:50Z (8.3 days)
+answered with the server's timings: 3724; not answered: 9; cold loads (left out below): 76
+warm asks: 3648. Wall time beyond the model's own work: median 35 ms, p90 70 ms, p99 14401 ms, max 119030 ms
+  over   1000 ms:   68 (1.9%)
+  over   5000 ms:   55 (1.5%)
+  over  30000 ms:   26 (0.7%)
+  over  60000 ms:    5 (0.1%)
+  below zero (rounding between two clocks): 10
+not answered, by reason: [('TimeoutError: timed out', 6), ('could not start: no weights fit: free 0.', 2), ('could not start: llama-server did not an', 1)]

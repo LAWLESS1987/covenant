@@ -1,0 +1,7 @@
+Traceback (most recent call last):
+  File "C:\Users\Lawre\.codex\worktrees\identifier-provenance\covenant\tools\exec_provenance_replay.py", line 138, in <module>
+    {"capture": capture, "verify": verify, "public": public_verify}[args.mode](args.source, args.folder)
+  File "C:\Users\Lawre\.codex\worktrees\identifier-provenance\covenant\tools\exec_provenance_replay.py", line 128, in public_verify
+    assert [replay(item) for item in inputs] == outputs
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError

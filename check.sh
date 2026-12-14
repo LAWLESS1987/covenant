@@ -1,6 +1,8 @@
 #!/bin/sh
 # SPDX-License-Identifier: Apache-2.0
 # check.sh -- ONE command that checks everything a stranger can check.
+# A532-CHECK-COVERAGE-2026-12-09: original headline retained above.
+# Scope: the checks enumerated below; this is not the full covenant_one suite.
 #
 # WHY THIS FILE EXISTS
 #
@@ -294,6 +296,34 @@ if [ -n "$PY" ] && [ -f redundancy.py ]; then
     fi
 else
     say "  [5] redundancy floor               SKIPPED -- no python found"
+    SKIP=$((SKIP + 1))
+fi
+
+# ------------------------------------------- 6. honest-side release regression
+# December 8's actual item texts; cryptographically signed TEST declarations.
+# The historic model holds remain recorded; this checks the release mechanism.
+if [ -n "$PY" ]; then
+    if [ ! -f test_fh1_honest_release.py ]; then
+        say "  [6] honest-side release regression FAIL -- missing test_fh1_honest_release.py"
+        FAIL=$((FAIL + 1))
+    elif ! "$PY" -c "import cryptography" >/dev/null 2>&1; then
+        say "  [6] honest-side release regression SKIPPED -- missing cryptography"
+        say "      unchecked: backed transfers release and unproven transfers hold."
+        SKIP=$((SKIP + 1))
+    else
+        OUT=$("$PY" test_fh1_honest_release.py 2>&1)
+        RC=$?
+        printf '%s\n' "$OUT" | sed 's/^/      | /'
+        if [ $RC -eq 0 ] && printf '%s\n' "$OUT" | grep -qx 'FH1: 12/12 passed'; then
+            say "  [6] honest-side release regression PASS (12 item fixtures)"
+            PASS=$((PASS + 1))
+        else
+            say "  [6] honest-side release regression FAIL (exit $RC)"
+            FAIL=$((FAIL + 1))
+        fi
+    fi
+else
+    say "  [6] honest-side release regression SKIPPED -- no python found"
     SKIP=$((SKIP + 1))
 fi
 

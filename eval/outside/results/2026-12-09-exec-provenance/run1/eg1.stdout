@@ -1,0 +1,14 @@
+ok   EG1.1 authorized + bound + in-limits is REACHABLE (a handle is returned)
+ok   EG1.2 a mismatched action is UN-REACHABLE (no handle)
+ok   EG1.3 no grant is fail-closed UN-REACHABLE
+ok   EG1.4 TOCTOU: a target changed since the grant is UN-REACHABLE (bound mismatch)
+ok   EG1.5 TOCTOU: args changed since the grant is UN-REACHABLE
+ok   EG1.6 an expired grant is UN-REACHABLE (re-checked at execution)
+ok   EG1.7 an unmet contextual limit (amount over) is UN-REACHABLE
+ok   EG1.8 an unmet contextual condition (not approved) is UN-REACHABLE
+ok   EG1.9 malformed grant is fail-closed, not fail-open
+ok   EG1.10 shadow() logs BOTH a would-be-reachable and a would-be-unreachable, with reasons, and blocks nothing
+ok   EG1.11 shadow() never raises on a bad log path (observe-only is never a gate)
+ok   EG1.12 no live-enforce entry exists; SHADOW_ONLY holds (activation is a human-gated edit elsewhere)
+
+EG1: 12/12 passed
