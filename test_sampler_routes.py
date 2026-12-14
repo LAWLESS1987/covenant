@@ -1,10 +1,14 @@
 """Offline regression checks for the collective sampler's choice of a reading."""
 
+from contextlib import nullcontext
+from io import BytesIO, StringIO
+import json
 import math
 from pathlib import Path
 import sys
+from types import SimpleNamespace
 import unittest
-from unittest.mock import call, patch
+from unittest.mock import Mock, call, patch
 
 # The command-line script imports its sibling sampler_overlay by name.
 sys.path.insert(0, str(Path(__file__).resolve().parent / "tools" / "collective_snn"))
@@ -20,7 +24,7 @@ def reading(count):
 
 class SamplerRoutes(unittest.TestCase):
     def setUp(self):
-        for target in ("socket.socket", "subprocess.Popen", "time.sleep"):
+        for target in ("socket.socket", "socket.getaddrinfo", "subprocess.Popen", "time.sleep"):
             guard = patch(target, side_effect=AssertionError("unexpected " + target))
             guard.start()
             self.addCleanup(guard.stop)
@@ -88,6 +92,99 @@ class SamplerRoutes(unittest.TestCase):
         self.assertIsNone(value)
         self.assertIsNone(route)
         self.assertTrue(error)
+
+    def test_https_success_skips_private_routes(self):
+        peer = ("example.invalid:9000", "fixture", "https://example.invalid/health")
+        routes = {"fixture": [("next", (), "next.invalid")]}
+        for count in (0, 7):
+            with self.subTest(count=count), patch.object(sampler, "build_opener") as build, \
+                    patch.object(sampler.sampler_overlay, "health") as private:
+                build.return_value.open.return_value = BytesIO(json.dumps(reading(count)).encode())
+                result = sampler.sample_routes(peer, routes)
+                self.assertEqual(result, (peer[0], ("fixture", count), None, "https"))
+                build.return_value.open.assert_called_once_with(peer[2], timeout=3)
+                private.assert_not_called()
+
+    def test_https_timeout_uses_first_verified_private_reading(self):
+        peer = ("example.invalid:9000", "fixture", "https://example.invalid/health")
+        options = [(key, (), key + ".invalid") for key in ("first", "next", "unused")]
+        transport = Mock()
+        transport.open.side_effect = TimeoutError("fixture timeout")
+        transport.private.side_effect = [dict(reading(8), node_id="other"), reading(5)]
+        with patch.object(sampler, "build_opener", return_value=transport), \
+                patch.object(sampler.sampler_overlay, "health", transport.private):
+            result = sampler.sample_routes(peer, {"fixture": options})
+        self.assertEqual(result, (peer[0], ("fixture", 5), None, "next"))
+        self.assertEqual(transport.method_calls, [
+            call.open(peer[2], timeout=3), call.private(options[0], 9000), call.private(options[1], 9000),
+        ])
+
+    def check_overlay_fallback(self, invalid):
+        # Run the real response reader against byte streams. A valid body at
+        # the size limit on the second route must still be accepted.
+        peer = ("example.invalid:9000", "fixture", None)
+        routes = [(key, ["fixture"], key + ".invalid") for key in ("first", "next")]
+        valid = b"HTTP/1.0 200 OK\r\n\r\n" + json.dumps(reading(5)).encode().ljust(65536)
+        processes = Mock()
+        processes.Popen.side_effect = [
+            nullcontext(SimpleNamespace(stdin=BytesIO(), stdout=BytesIO(raw), kill=Mock()))
+            for raw in (invalid, valid)
+        ]
+        with patch.object(sampler.sampler_overlay, "subprocess", processes), \
+                patch.object(sampler.sampler_overlay, "Timer"):
+            result = sampler.sample_routes(peer, {"fixture": routes})
+        self.assertEqual(result, (peer[0], ("fixture", 5), None, "next"))
+        self.assertEqual([c.args[0] for c in processes.Popen.call_args_list],
+                         [cmd + ["nc", host, "9000"] for _, cmd, host in routes])
+
+    def test_overlay_rejects_non_200(self):
+        self.check_overlay_fallback(b"HTTP/1.0 503 Unavailable\r\n\r\n" + json.dumps(reading(8)).encode())
+
+    def test_overlay_requires_header_separator(self):
+        self.check_overlay_fallback(b"HTTP/1.0 200 OK\r\n" + json.dumps(reading(8)).encode())
+
+    def test_overlay_rejects_oversized_body(self):
+        body = json.dumps(reading(8)).encode().ljust(65537)
+        self.check_overlay_fallback(b"HTTP/1.0 200 OK\r\n\r\n" + body)
+
+    def test_one_vote_per_node_each_interval(self):
+        # The two addresses disagree. Only the first reading counts, in both
+        # intervals. A second, idle node makes the expected active fraction 1/2.
+        feeds = {"https://first.invalid/health": ("fixture", (10, 13)),
+                 "https://alias.invalid/health": ("fixture", (90, 90)),
+                 "https://idle.invalid/health": ("idle", (4, 4))}
+        args = ["sampler", "--samples", "2"]
+        peers = []
+        for url, (node, _) in feeds.items():
+            address = sampler.urlsplit(url).hostname + ":9001"
+            peers.append(address)
+            args.extend(["--secure-peer", address, node, url])
+        clock, opener = Mock(), Mock()
+
+        def response(url, timeout):
+            node, counts = feeds[url]
+            body = dict(reading(counts[clock.sleep.call_count]), node_id=node)
+            return BytesIO(json.dumps(body).encode())
+
+        opener.open.side_effect = response
+        brain = Mock(arms={"witness": Mock()})
+        brain.integrate.return_value = {"witness": 0.5}
+        modules = {"covenant_app": SimpleNamespace(NODES=[]),
+                   "covenant_octopus": SimpleNamespace(default_octopus=lambda: brain)}
+        with (patch.dict(sys.modules, modules), patch.object(sys, "path", sys.path.copy()),
+              patch.object(sys, "argv", args), patch.object(sys, "stdout", StringIO()) as out,
+              patch.object(Path, "exists", return_value=False), patch.object(Path, "is_file", return_value=True),
+              patch.object(Path, "read_text", return_value=",".join(peers)),
+              patch.object(sampler, "time", clock), patch.object(sampler, "build_opener", return_value=opener)):
+            sampler.main()
+        first, second = map(json.loads, out.getvalue().splitlines())
+        self.assertCountEqual(opener.open.call_args_list, [call(url, timeout=3) for url in feeds] * 2)
+        self.assertEqual(first["counters"], {"fixture": 10, "idle": 4})
+        self.assertEqual(second["counters"], {"fixture": 13, "idle": 4})
+        self.assertEqual(first["changes"], {"fixture": None, "idle": None})
+        self.assertEqual(second["changes"], {"fixture": 3, "idle": 0})
+        brain.arms["witness"].observe.assert_called_once_with(0.5)
+        brain.integrate.assert_called_once_with()
 
 
 if __name__ == "__main__":
