@@ -1634,7 +1634,11 @@ CI_WORKFLOW = "covenant.yml"
 CI_EVERY_S = 1800        # one read per 30 min: the unauthenticated API allows 60 an hour per address, for everything on this PC
 CI_RETRY_S = 300         # after a failed read
 CI_STALE_S = 7200        # no good read for 2 h: the last verdict is too old to stand for today's
-CI_SILENT_H = 6.0        # the schedule runs every 2 h; nothing finished on main for 6 h is a condition of its own
+CI_SILENT_H = 24.0       # A548 (2026-12-14): was 6.0. The schedule ASKS for a run every 2 h, but GitHub drops most of
+#                          them: finished runs on main measured 12-09..12-13 had gaps of 10.4, 11.8, 17.7 and 7.9 h on a green
+#                          main, and all four 'red' episodes he was told of (12-10 twice, 12-11, 12-12) were this rule firing on
+#                          a skipped schedule, never a failing run. A day with nothing finished is still a condition of its own.
+#                          A deliberate narrowing (additive-only audit): the 6-24 h band no longer alarms; a FAILED run still does.
 
 
 def _ci_get(path, timeout=10):
@@ -1795,10 +1799,10 @@ def detect_public_ci_red(health=None, get=None, now=None, cache=None, tell=None)
                        newest.get("sha"), "; ".join(named) or "The annotation named no check."))
             state = PRESENT
     elif age_h is not None and age_h > CI_SILENT_H:
-        measured["why"] = ("nothing on main has finished for %.1f h, and the schedule runs every 2 h -- "
+        measured["why"] = ("nothing on main has finished for %.1f h, over a day (GitHub skips scheduled runs, A548) -- "
                            "a missing run is not a passing run" % age_h)
         episode = "silent:%s" % newest.get("id")
-        text = ("Nothing on the public CI's main has finished for %.1f h, and the schedule runs every 2 h. "
+        text = ("Nothing on the public CI's main has finished for %.1f h, over a day. "
                 "A missing run is not a passing run." % age_h)
         state = PRESENT
     else:

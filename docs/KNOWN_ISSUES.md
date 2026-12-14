@@ -22239,3 +22239,23 @@ A545-FIELD-FIXTURE-2026-12-12 preserves the first multiline command fixture. Cod
   guard replaced by a recorder, and the first form stays in that commit.
 - **Not covered.** Other suites' small leftovers in /tmp (about 22,000 entries, under 1 GB on 12-13) are untouched. A
   run killed mid-flight still leaves its copy until the next run under pressure, or a day.
+
+### A548. [the highway's public-CI check] It told him "red" four times in four days on a green main: GitHub skipped the scheduled runs, and a 6-hour silence rule read the gap as red. The silence limit is now a day (2026-12-14)
+His words: "repair the mycelial highway figure out why it keeps going red", then "across all nodes and systems".
+- **Found.** Every main run that finished between 12-09 and 12-13 was read from the public API and the gaps measured.
+  The workflow asks for a run every 2 hours ("30 */2 * * *"), but GitHub ran far fewer: gaps of 10.4, 11.8, 17.7
+  and 7.9 hours, every one on a green main. Each of the four red episodes in the TETSU watchdog log fell inside one
+  of those gaps, more than 6 hours after the last finished run:
+  - 12-10 06:28Z (gap 00:15Z to 10:36Z)
+  - 12-10 16:50Z (gap 10:36Z to 22:10Z)
+  - 12-11 12:14Z (gap 06:01Z to 23:48Z)
+  - 12-12 11:53Z (gap 05:40Z to 13:31Z)
+  None was a failing run. Each cleared when the next run finished.
+- **Changed.** CI_SILENT_H 6.0 to 24.0 in covenant_highway.py, and the two sentences he is told now say "over a
+  day". A failed newest run still reads PRESENT at once, as before. This is a deliberate narrowing under the
+  additive-only audit: a 6 to 24 hour silence no longer alarms.
+- **Tested.** test_h1_highway.py 339/339. H1ci's silence case moved from 7 h to 25 h, and a new case checks that a
+  green main skipped for 17.7 h (the longest gap measured) reads ABSENT.
+- **Not covered.** If GitHub ever skips more than a day of schedules, this still reads red, by design. A run that
+  hangs without finishing counts as silence. The rule cannot tell a skipped schedule from a broken workflow inside
+  the day; the next push or the daily anchor run shows which.

@@ -1007,10 +1007,16 @@ def main():
     check("H1ci broken the other way: the newest finished run green -> ABSENT, whatever came before it, and nothing said",
           r_ci["state"] == H.ABSENT and len(_told) == _k, r_ci["measured"])
     for _dt in (0, _R):
-        r_ci = H.detect_public_ci_red(get=_api([_run(10, "success", 7.0)], [], []), now=_t0 + _dt,
+        r_ci = H.detect_public_ci_red(get=_api([_run(10, "success", 25.0)], [], []), now=_t0 + _dt,
                                       cache=os.path.join(_cdir, "silent.json"), tell=_tell)
-    check("H1ci green, but nothing on main finished for over 6 h -> PRESENT: a missing run is not a passing run",
+    check("H1ci green, but nothing on main finished for over a day (A548: was 6 h) -> PRESENT: a missing run is not a passing run",
           r_ci["state"] == H.PRESENT and "missing run" in r_ci["measured"].get("why", ""), r_ci["measured"])
+    for _dt in (0, _R):
+        r_ci = H.detect_public_ci_red(get=_api([_run(12, "success", 17.7)], [], []), now=_t0 + _dt,
+                                      cache=os.path.join(_cdir, "skipped.json"), tell=_tell)
+    check("H1ci broken the other way (A548): a green main whose schedule GitHub skipped for 17.7 h (the longest gap "
+          "measured 12-09..12-13) -> ABSENT, not red",
+          r_ci["state"] == H.ABSENT and H.CI_SILENT_H == 24.0, r_ci["measured"])
     r_ci = H.detect_public_ci_red(get=_down, now=_t0, cache=os.path.join(_cdir, "none.json"), tell=_tell)
     check("H1ci an API that cannot be read -> UNKNOWN, never ABSENT",
           r_ci["state"] == H.UNKNOWN and "offline" in str(r_ci["measured"].get("error")), r_ci["measured"])
