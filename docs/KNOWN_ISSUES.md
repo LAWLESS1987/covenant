@@ -22271,9 +22271,9 @@ A545-FIELD-FIXTURE-2026-12-12 preserves the first multiline command fixture. Cod
   directory candidates fail closed. **Driven:** on the first form, 21/24 (the three snapshot checks red; the directory
   check passed there too); on the second, 24/24. With live inputs in a clean worktree, 24/24; the five wrong-input
   cases red (16 or 17 of 24); the CR mutant caught (23/24).
-  *Superseded proposal:* Claude's first note in the Codex exchange (12-14, 16:56Z) proposed reading "the committed
-  version of the file". That would not work: the sweep's staged copy has no .git, and the model file is rewritten,
-  not appended.
+*Superseded proposal (2026-12-14):* Claude's first note in the Codex exchange (16:56Z) proposed reading "the
+committed version of the file". That would not work: the sweep's staged copy has no .git, and the model file is
+rewritten, not appended.
 - **PC1z3 (2 checks), FIXED here.** The checks drive the default three-loopback layout and counted 9 orbs: #210's
   gitignored ops/local_mesh.txt names the live node's planets (9 entries, counted, hosts not read). CI has no such
   file. The two checks now set the node-local list (file and COVENANT_MESH) aside and put it back. Driven: a planted
