@@ -144,7 +144,13 @@ def main():
         def __exit__(self, *a): return False
 
     real_open, real_ttl = _ur.urlopen, P3.STATE_TTL
+    # A549 (2026-12-14): PC1z3 drives the laptop's default layout -- three loopback nodes -- so it must not read this
+    # node's own planets. #210 gave each node a gitignored ops/local_mesh.txt (and COVENANT_MESH could name them too);
+    # in the live folder it named 9, the check counted 9 orbs against its 3, and the sweep went red on 12-13 and 12-14
+    # while CI, which has no such file, passed. The node-local list is set aside for these two checks only, and put back.
+    real_mesh, real_env = P3.LOCAL_MESH, os.environ.pop("COVENANT_MESH", None)
     try:
+        P3.LOCAL_MESH = os.path.join(HERE, "ops", "no_local_mesh_in_this_check.txt")
         P3.STATE_TTL = -1
         _ur.urlopen = lambda url, timeout=None: _Resp(json.dumps({"node_id": "X", "chain_height": 7, "peers": 2, "source_sha256": "ab" * 32}).encode())
         mesh = (get(client, "/pc/3d/state", "100.72.0.10").get_json() or {}).get("mesh", [])
@@ -157,7 +163,9 @@ def main():
         check("PC1z3 a node that cannot be read is down WITH the reason, never a bare guess",
               len(mesh) == 3 and all(x.get("down") and "ConnectionRefusedError" in str(x.get("why")) for x in mesh), mesh)
     finally:
-        _ur.urlopen, P3.STATE_TTL = real_open, real_ttl
+        _ur.urlopen, P3.STATE_TTL, P3.LOCAL_MESH = real_open, real_ttl, real_mesh
+        if real_env is not None:
+            os.environ["COVENANT_MESH"] = real_env
 
     # ---- PC1z4 (2026-09-25, "the pc app needs optimization"): profiled, 95% of a cold state
     # read was the page sensing the highway again. A fresh pass from the watchdog is used as

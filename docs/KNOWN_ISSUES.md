@@ -22239,3 +22239,51 @@ A545-FIELD-FIXTURE-2026-12-12 preserves the first multiline command fixture. Cod
   guard replaced by a recorder, and the first form stays in that commit.
 - **Not covered.** Other suites' small leftovers in /tmp (about 22,000 entries, under 1 GB on 12-13) are untouched. A
   run killed mid-flight still leaves its copy until the next run under pressure, or a day.
+
+### A549. [the live line's sweep red, 12-13 and 12-14] Five failures, none transient; three suites and the encoding ratchet fixed here so the live folder can read green, the a298 fix already on #175's branch, and one escalation left for Lawrence and Tetsu (2026-12-14)
+
+- **Found** reading the Highway for his "get the Mycelial Highway to stay green" (relayed by Codex, who asked for an
+  independent read). `sweep_red` PRESENT: the full sweep of 2026-12-13 12:50Z on the live line (c8a344ca) read 374
+  suites, 10 checks failed, 3 suites not clean and 2 folder-integrity checks red; a targeted re-run at 16:13Z on
+  12-14 read the same set. The Highway's `rerun_unclean` and `run_full_sweep` declined hourly, correctly ("a real
+  failure is not a full sweep's to paper over"). main, on a clean checkout, read none of the five: each is the live
+  folder's own state meeting a check written on a clean tree.
+- **A511 (7 errors), FIXED here.** The suite stopped on "the ledger is not the one the pre-registration names". Of its
+  six sealed inputs, three differ in the live folder: ops/verdicts.jsonl and ops/distill_rejected.jsonl, which the
+  running nodes append to, and fallback_model_2.json, which the nightly rewrites. Counted: the live ledger's first
+  5157 lines with LF endings hash to 4d2276ec2402fd0e..., the sealed value and the count the pre-registration names;
+  the rejected log's first 1277 lines to the sealed 00f548ef...; the live model file matches no prefix.
+  `tools/release_seats_eval.sealed_input()` now uses each input only from bytes that hash to the full value recorded
+  at the seal: the file itself, a log's LF prefix, or a copy kept in ops/release_seats_2026-12-01/sealed/ (the three
+  model files, byte-identical to the committed ones). No match anywhere stops the run as before; the hashes,
+  RESULT.json and every earlier check are unchanged. `TheSealedBytes` (5 checks) drives the rule on planted copies.
+  **Driven both ways**, live inputs copied into a clean worktree: before, 8/15; after, 20/20; an early ledger line
+  edited, a rejected line edited, the sealed model copy absent, one byte longer, the ledger cut in half: red each
+  time (12 or 13 of 20). A mutant that keeps CR in the prefix is caught by TheSealedBytes (19/20).
+  *Superseded proposal:* Claude's first note in the Codex exchange (12-14, 16:56Z) proposed reading "the committed
+  version of the file". That would not work: the sweep's staged copy has no .git, and the model file is rewritten,
+  not appended.
+- **PC1z3 (2 checks), FIXED here.** The checks drive the default three-loopback layout and counted 9 orbs: #210's
+  gitignored ops/local_mesh.txt names the live node's planets (9 entries, counted, hosts not read). CI has no such
+  file. The two checks now set the node-local list (file and COVENANT_MESH) aside and put it back. Driven: a planted
+  9-entry file with dummy loopback ports, 72/74 before and 74/74 after; with a 5-node COVENANT_MESH as well, 74/74.
+  A recurrence of a shape this record names (A272: a test must not read or set the live node's own state).
+- **Encoding ratchet (267 against 266), FIXED here.** The ratchet counts calls only. The live line's extra call
+  came with the 12-13 reconcile of #213: `ops/a547_tmp_guard_2026-12-13/mutate.py`, whose subprocess call now names
+  UTF-8. main reads 265 of 266. The live line should read 266 after its next reconcile; that is derived, not measured
+  there. Its other live-only call is in a tracked retired copy in .trash/, which is not edited. **A recurrence:**
+  3a064fb4 (12-12) brought the live line from 270 to 266. It repaired the instance; nothing runs the ratchet when
+  main is reconciled into the live line, so the next merge pushed it over. **Not built:** a guard at the reconcile
+  step. That step is his procedure, so the guard is his call, and it is named here instead.
+- **Found in passing, FIXED here: A547's mutation probe rewrote its target with CRLF.** `ops/a547_tmp_guard_2026-12-13/mutate.py` wrote each mutant and the restored covenant_one.py in text mode, so on
+  Windows the restore left every line CRLF. Running it to check the encoding change above left covenant_one.py
+  modified (sha256 b040154d... to b9d4a313..., CR only). Both writes now keep LF; run again, the file came back
+  byte-exact (b040154d...), and the probe still reads 10/10 caught on nt, 1 not run on this OS.
+- **A298 ('formal' in neither list), already fixed, not here.** formal/ is on the live line only, from #175's commits.
+  #175's branch carries d8a130ea (12-07), which stages it. The live line took the earlier commits without that one.
+  Driven on #175's branch: at 05adb940, 4/6; at d8a130ea, 6/6. It reaches the live line when #175 is merged and the
+  live line reconciled, both on his word.
+- **IM4.13 (1 check), OPEN, not code.** One escalation: candidate 3e25df1631..., dated 2026-10-28 and grandfathered,
+  needs a disposition keyed to its id. The note under A411 says that is his and Tetsu's call.
+- **Not measured:** the live folder's sweep after these land (it needs a merge and a reconcile), and whether the
+  nightly ever rewrites the other two model files (their sealed copies cover it if it does).

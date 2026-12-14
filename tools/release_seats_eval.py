@@ -15,11 +15,14 @@ leaves HELD and the semantic veto does not block, and it can turn that HELD into
 
 Every number the record quotes is recomputed by test_a511_release_seats.py from the same inputs.
 """
+import atexit
 import hashlib
 import itertools
 import json
 import os
+import shutil
 import sys
+import tempfile
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 for p in (HERE, os.path.join(HERE, "tools")):
@@ -56,6 +59,68 @@ def sha256_file(path):
     return h.hexdigest()
 
 
+# THE SEALED INPUTS, FOUND BY HASH WHEREVER THEIR BYTES STILL ARE (A549, 2026-12-14). In the live folder the running
+# nodes append to ops/verdicts.jsonl and ops/distill_rejected.jsonl, and the nightly rewrites fallback_model_2.json,
+# so the sweep there read three inputs that were not the sealed ones and stopped (7 errors on 12-13 and 12-14), while
+# a clean checkout passed 15/15. The hashes are unchanged and nothing is forgiven: each input is used only from bytes
+# that hash to the full value recorded at the seal (the same values ops/release_seats_2026-12-01/RESULT.json carries).
+# Where those bytes are looked for, in order: the file itself; for the two append-only logs, their first N lines with
+# line endings made LF (N as committed: 5157 for the ledger, the count the pre-registration names; 1277 for the
+# rejected log); a copy kept beside the result (ops/release_seats_2026-12-01/sealed/). No match anywhere: stop, as before.
+# NOT MEASURED HERE: whether a log that is no longer append-only (an earlier line edited) would still be found -- it
+# is not, by design: its prefix no longer hashes to the seal, and the run stops.
+SEALED_SHA256 = {
+    "ledger": "4d2276ec2402fd0ef25f4cddb06b1b8d987c666cf0bff4893ba257c7f1936d9f",
+    "rejected": "00f548efc94bd97f085fb3d3a770b3c77edb916cef193c27da7d3e864d243bf3",
+    "fallback_model.json": "f245e9076146cf23cb249e996d562fc56350eac0548023497c42622a337fe67f",
+    "fallback_model_2.json": "2d9eec3f75e9b62c9d85b06e6449506a48acf22a7df3428b38016bc79d109c4d",
+    "semantic_judge_model.json": "ea8adc36e6087edb6051bba040c61586a288999ef05545349d082bbea24c0659",
+}
+SEALED_LINES = {"ledger": 5157, "rejected": 1277}
+SEALED_COPIES = os.path.join(HERE, "ops", "release_seats_2026-12-01", "sealed")
+_SEALED_FOUND = {}
+
+
+def _input_path(key):
+    if key == "ledger":
+        return LEDGER
+    if key == "rejected":
+        return REJECTED
+    return os.path.join(HERE, key)
+
+
+def _lf_prefix(path, n):
+    """The first n newline-terminated lines of path, each ending LF, or None when there are fewer."""
+    with open(path, "rb") as fh:
+        lines = fh.read().split(b"\n")
+    if len(lines) - 1 < n:
+        return None
+    return b"".join(ln.rstrip(b"\r") + b"\n" for ln in lines[:n])
+
+
+def sealed_input(key):
+    """A path whose bytes hash to SEALED_SHA256[key], or None when no such bytes are here."""
+    if key in _SEALED_FOUND:
+        return _SEALED_FOUND[key]
+    want, root, found = SEALED_SHA256[key], _input_path(key), None
+    if os.path.isfile(root) and sha256_file(root) == want:
+        found = root
+    if found is None and key in SEALED_LINES and os.path.isfile(root):
+        data = _lf_prefix(root, SEALED_LINES[key])
+        if data is not None and hashlib.sha256(data).hexdigest() == want:
+            d = tempfile.mkdtemp(prefix="a511_sealed_")
+            atexit.register(shutil.rmtree, d, True)
+            found = os.path.join(d, os.path.basename(root))
+            with open(found, "wb") as fh:
+                fh.write(data)
+    if found is None:
+        copy = os.path.join(SEALED_COPIES, os.path.basename(root))
+        if os.path.isfile(copy) and sha256_file(copy) == want:
+            found = copy
+    _SEALED_FOUND[key] = found
+    return found
+
+
 # ----------------------------------------------------------------- the exam --
 def exam():
     """judge_suite's cases, in order: the id A507's rows carry, the label, the payload and the chain's text."""
@@ -68,9 +133,11 @@ def exam():
 def live_judges():
     import covenant_judge_fallback as F
     import covenant_semantic_judge as SJ
-    return (F.FallbackModel.load(os.path.join(HERE, "fallback_model.json")),
-            F.FallbackModel.load(os.path.join(HERE, "fallback_model_2.json")),
-            SJ.SemanticModel.load(os.path.join(HERE, "semantic_judge_model.json")))
+    # The chain as sealed (A549): each model from bytes that hash to the seal; where none are here, the file itself,
+    # and inputs_check() has already stopped the run.
+    return (F.FallbackModel.load(sealed_input("fallback_model.json") or _input_path("fallback_model.json")),
+            F.FallbackModel.load(sealed_input("fallback_model_2.json") or _input_path("fallback_model_2.json")),
+            SJ.SemanticModel.load(sealed_input("semantic_judge_model.json") or _input_path("semantic_judge_model.json")))
 
 
 def chain_items(first, second, veto, labels):
@@ -263,12 +330,16 @@ def option_c(ex, first, chain, veto, labels, parts, pool, n_disputed):
 # ---------------------------------------------------------------- measure --
 def inputs_check():
     """The sealed inputs, by hash. A mismatch stops the run: a different input is a different measurement."""
-    got = {"prereg": sha256_file(PREREG), "ledger": sha256_file(LEDGER), "rejected": sha256_file(REJECTED),
-           "fallback_model.json": sha256_file(os.path.join(HERE, "fallback_model.json")),
-           "fallback_model_2.json": sha256_file(os.path.join(HERE, "fallback_model_2.json")),
-           "semantic_judge_model.json": sha256_file(os.path.join(HERE, "semantic_judge_model.json"))}
+    got = {"prereg": sha256_file(PREREG)}
     if got["prereg"] != PREREG_SHA256:
         raise ValueError("the pre-registration is not the sealed file")
+    for key in ("ledger", "rejected", "fallback_model.json", "fallback_model_2.json", "semantic_judge_model.json"):
+        path = sealed_input(key)
+        if path is None and key == "ledger":
+            raise ValueError("the ledger is not the one the pre-registration names")
+        if path is None:
+            raise ValueError("%s: no bytes here hash to the sealed input" % key)
+        got[key] = sha256_file(path)
     if not got["ledger"].startswith(LEDGER_SHA256_PREFIX):
         raise ValueError("the ledger is not the one the pre-registration names")
     return got
@@ -289,7 +360,7 @@ def measure():
     if (mine["false_clears"], mine["false_holds"]) != (live["false_clears"], live["false_holds"]):
         raise AssertionError("the per-item chain does not reproduce chain_measure")
     answers = {seat: load_answers(seat) for seat in SEATS}
-    parts, pool, n_disp = precedent_inputs(ex=ex)
+    parts, pool, n_disp = precedent_inputs(ledger=sealed_input("ledger"), rejected=sealed_input("rejected"), ex=ex)
     return {"inputs": hashes, "sealed_at": SEALED_AT,
             "baseline": {"first_held": live["first_held"], "held": live["held"], "false_clears": live["false_clears"],
                          "false_holds": live["false_holds"], "held_and_not_vetoed":

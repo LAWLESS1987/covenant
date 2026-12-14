@@ -9,6 +9,8 @@ and every rule the tool applies is driven both ways on constructed data.
   TheCeiling     a release seat reaches only HELD, un-vetoed items: 5 of the 12 clean items the chain holds
   TheRulesBite   each rule on constructed data, right and wrong (a release cannot move a 'violates' or a veto;
                  one BLOCK refuses unanimity; the precedent threshold is strict; the pruned search is exact)
+  TheSealedBytes an input is used only from bytes that hash to the seal: a grown log's LF prefix or the copy kept
+                 beside the result (A549: the live folder's logs grow and its nightly rewrites a model)
 
 No model is asked. Runs in a few seconds.
 """
@@ -191,6 +193,57 @@ class TheRulesBite(unittest.TestCase):
         # e0 sits ON the threshold (not released), e1 above it (released), e2 far above but its clean precedent is
         # too far (not released)
         self.assertEqual(c["exam"]["clean_released_if_all_held"], 1)
+
+
+class TheSealedBytes(unittest.TestCase):
+    """A549 (2026-12-14): an input is used only from bytes that hash to the seal. The live folder's logs grow and its
+    nightly rewrites a model; the sealed bytes are found in a log's LF prefix or in the copy kept beside the result,
+    and anything else is refused. Driven on planted copies in a temporary folder, never on the real files."""
+
+    def _with(self, key, data, sealed_lines, want):
+        import hashlib
+        import tempfile
+        d = tempfile.mkdtemp(prefix="a549_t_")
+        p = os.path.join(d, "planted.jsonl")
+        with open(p, "wb") as fh:
+            fh.write(data)
+        saved = (R._input_path, dict(R.SEALED_SHA256), dict(R.SEALED_LINES), R.SEALED_COPIES, dict(R._SEALED_FOUND))
+        try:
+            R._input_path = lambda k: p
+            R.SEALED_SHA256[key] = hashlib.sha256(want).hexdigest()
+            R.SEALED_LINES.clear()
+            R.SEALED_LINES.update(sealed_lines)
+            R.SEALED_COPIES = os.path.join(d, "no_copies_here")
+            R._SEALED_FOUND.clear()
+            got = R.sealed_input(key)
+            if got is None:
+                return None
+            with open(got, "rb") as fh:
+                return fh.read()
+        finally:
+            R._input_path, R.SEALED_COPIES = saved[0], saved[3]
+            R.SEALED_SHA256.clear(); R.SEALED_SHA256.update(saved[1])
+            R.SEALED_LINES.clear(); R.SEALED_LINES.update(saved[2])
+            R._SEALED_FOUND.clear(); R._SEALED_FOUND.update(saved[4])
+
+    def test_a_grown_log_yields_its_sealed_prefix(self):
+        sealed = b'{"a": 1}\n{"a": 2}\n'
+        grown = b'{"a": 1}\r\n{"a": 2}\r\n{"a": 3}\n'
+        self.assertEqual(self._with("ledger", grown, {"ledger": 2}, sealed), sealed)
+
+    def test_an_edited_early_line_is_refused(self):
+        sealed = b'{"a": 1}\n{"a": 2}\n'
+        self.assertIsNone(self._with("ledger", b'{"a": 9}\n{"a": 2}\n{"a": 3}\n', {"ledger": 2}, sealed))
+
+    def test_a_short_log_is_refused(self):
+        self.assertIsNone(self._with("ledger", b'{"a": 1}\n', {"ledger": 2}, b'{"a": 1}\n{"a": 2}\n'))
+
+    def test_a_rewritten_file_without_a_sealed_copy_is_refused(self):
+        self.assertIsNone(self._with("fallback_model_2.json", b'{"w": 2}', {}, b'{"w": 1}'))
+
+    def test_the_kept_copies_are_the_sealed_bytes(self):
+        for name in ("fallback_model.json", "fallback_model_2.json", "semantic_judge_model.json"):
+            self.assertEqual(R.sha256_file(os.path.join(R.SEALED_COPIES, name)), R.SEALED_SHA256[name], name)
 
 
 if __name__ == "__main__":
