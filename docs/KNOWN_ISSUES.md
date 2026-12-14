@@ -22256,10 +22256,21 @@ A545-FIELD-FIXTURE-2026-12-12 preserves the first multiline command fixture. Cod
   `tools/release_seats_eval.sealed_input()` now uses each input only from bytes that hash to the full value recorded
   at the seal: the file itself, a log's LF prefix, or a copy kept in ops/release_seats_2026-12-01/sealed/ (the three
   model files, byte-identical to the committed ones). No match anywhere stops the run as before; the hashes,
-  RESULT.json and every earlier check are unchanged. `TheSealedBytes` (5 checks) drives the rule on planted copies.
+  RESULT.json and every earlier check are unchanged. `TheSealedBytes` (9 checks with the second form below) drives the
+  rule on planted copies.
   **Driven both ways**, live inputs copied into a clean worktree: before, 8/15; after, 20/20; an early ledger line
   edited, a rejected line edited, the sealed model copy absent, one byte longer, the ledger cut in half: red each
   time (12 or 13 of 20). A mutant that keeps CR in the prefix is caught by TheSealedBytes (19/20).
+  *Second form, on Codex's review the same day (CHANGE, exchange 17:17Z).* The first form (commit 5917f0b9) returned
+  the source path itself on a direct match and cached it, so in Codex's synthetic control a source replaced after the
+  check by an ordinary atomic replace was what the second read got. Now every match, direct, prefix or kept copy,
+  is read once, hashed in memory, and those same bytes are written to a private temporary snapshot, which consumers
+  read. The snapshot is re-hashed before every hand-off, a changed one is refused for that key from then on, and
+  `live_judges()` fails closed instead of falling back to the folder's file. Four more checks: a direct match hands
+  out a snapshot, two reads around an `os.replace` both give the sealed bytes, a changed snapshot is refused, and
+  directory candidates fail closed. **Driven:** on the first form, 21/24 (the three snapshot checks red; the directory
+  check passed there too); on the second, 24/24. With live inputs in a clean worktree, 24/24; the five wrong-input
+  cases red (16 or 17 of 24); the CR mutant caught (23/24).
   *Superseded proposal:* Claude's first note in the Codex exchange (12-14, 16:56Z) proposed reading "the committed
   version of the file". That would not work: the sweep's staged copy has no .git, and the model file is rewritten,
   not appended.

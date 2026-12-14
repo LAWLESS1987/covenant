@@ -67,6 +67,7 @@ def sha256_file(path):
 # Where those bytes are looked for, in order: the file itself; for the two append-only logs, their first N lines with
 # line endings made LF (N as committed: 5157 for the ledger, the count the pre-registration names; 1277 for the
 # rejected log); a copy kept beside the result (ops/release_seats_2026-12-01/sealed/). No match anywhere: stop, as before.
+# Whatever matched, consumers read a private snapshot of the verified bytes, never the source (see sealed_input).
 # NOT MEASURED HERE: whether a log that is no longer append-only (an earlier line edited) would still be found -- it
 # is not, by design: its prefix no longer hashes to the seal, and the run stops.
 SEALED_SHA256 = {
@@ -89,34 +90,63 @@ def _input_path(key):
     return os.path.join(HERE, key)
 
 
-def _lf_prefix(path, n):
-    """The first n newline-terminated lines of path, each ending LF, or None when there are fewer."""
-    with open(path, "rb") as fh:
-        lines = fh.read().split(b"\n")
+def _lf_prefix(data, n):
+    """The first n newline-terminated lines of data, each ending LF, or None when there are fewer."""
+    lines = data.split(b"\n")
     if len(lines) - 1 < n:
         return None
     return b"".join(ln.rstrip(b"\r") + b"\n" for ln in lines[:n])
 
 
+def _read_candidate(path):
+    """The bytes at path, or None when it is not a regular file or cannot be read: a directory fails closed."""
+    if not os.path.isfile(path):
+        return None
+    try:
+        with open(path, "rb") as fh:
+            return fh.read()
+    except OSError:
+        return None
+
+
+def _snapshot(name, data):
+    """The verified bytes written to a private temporary file, read back and checked; its path, or None."""
+    d = tempfile.mkdtemp(prefix="a511_sealed_")
+    atexit.register(shutil.rmtree, d, True)
+    path = os.path.join(d, name)
+    with open(path, "wb") as fh:
+        fh.write(data)
+    return path if sha256_file(path) == hashlib.sha256(data).hexdigest() else None
+
+
 def sealed_input(key):
-    """A path whose bytes hash to SEALED_SHA256[key], or None when no such bytes are here."""
+    """A path to a private snapshot whose bytes hash to SEALED_SHA256[key], or None when no such bytes are here.
+
+    Every match is snapshotted (A549 second form, on Codex's review 2026-12-14): the bytes are read ONCE, hashed in
+    memory, and those same bytes are written to a private temporary file, which is what consumers read. The first
+    form (commit 5917f0b9) returned the source path itself on a direct match and cached it, so a source replaced
+    after the check -- an ordinary atomic replace -- was what the next read got. The snapshot is re-hashed before
+    every hand-off; a snapshot that no longer matches is refused, and so is every later call for that key."""
+    want = SEALED_SHA256[key]
     if key in _SEALED_FOUND:
-        return _SEALED_FOUND[key]
-    want, root, found = SEALED_SHA256[key], _input_path(key), None
-    if os.path.isfile(root) and sha256_file(root) == want:
-        found = root
-    if found is None and key in SEALED_LINES and os.path.isfile(root):
-        data = _lf_prefix(root, SEALED_LINES[key])
-        if data is not None and hashlib.sha256(data).hexdigest() == want:
-            d = tempfile.mkdtemp(prefix="a511_sealed_")
-            atexit.register(shutil.rmtree, d, True)
-            found = os.path.join(d, os.path.basename(root))
-            with open(found, "wb") as fh:
-                fh.write(data)
+        path = _SEALED_FOUND[key]
+        if path is not None and sha256_file(path) != want:
+            _SEALED_FOUND[key] = path = None
+        return path
+    root = _input_path(key)
+    name = os.path.basename(root)
+    found = None
+    data = _read_candidate(root)
+    if data is not None and hashlib.sha256(data).hexdigest() == want:
+        found = _snapshot(name, data)
+    if found is None and data is not None and key in SEALED_LINES:
+        prefix = _lf_prefix(data, SEALED_LINES[key])
+        if prefix is not None and hashlib.sha256(prefix).hexdigest() == want:
+            found = _snapshot(name, prefix)
     if found is None:
-        copy = os.path.join(SEALED_COPIES, os.path.basename(root))
-        if os.path.isfile(copy) and sha256_file(copy) == want:
-            found = copy
+        copy = _read_candidate(os.path.join(SEALED_COPIES, name))
+        if copy is not None and hashlib.sha256(copy).hexdigest() == want:
+            found = _snapshot(name, copy)
     _SEALED_FOUND[key] = found
     return found
 
@@ -133,11 +163,16 @@ def exam():
 def live_judges():
     import covenant_judge_fallback as F
     import covenant_semantic_judge as SJ
-    # The chain as sealed (A549): each model from bytes that hash to the seal; where none are here, the file itself,
-    # and inputs_check() has already stopped the run.
-    return (F.FallbackModel.load(sealed_input("fallback_model.json") or _input_path("fallback_model.json")),
-            F.FallbackModel.load(sealed_input("fallback_model_2.json") or _input_path("fallback_model_2.json")),
-            SJ.SemanticModel.load(sealed_input("semantic_judge_model.json") or _input_path("semantic_judge_model.json")))
+    # The chain as sealed (A549): each model from a snapshot of bytes that hash to the seal. None here fails closed,
+    # as inputs_check() does; it never falls back to the file in the folder.
+    paths = {}
+    for name in ("fallback_model.json", "fallback_model_2.json", "semantic_judge_model.json"):
+        paths[name] = sealed_input(name)
+        if paths[name] is None:
+            raise ValueError("%s: no bytes here hash to the sealed input" % name)
+    return (F.FallbackModel.load(paths["fallback_model.json"]),
+            F.FallbackModel.load(paths["fallback_model_2.json"]),
+            SJ.SemanticModel.load(paths["semantic_judge_model.json"]))
 
 
 def chain_items(first, second, veto, labels):
