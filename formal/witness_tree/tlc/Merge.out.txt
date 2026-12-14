@@ -1,0 +1,55 @@
+TLC2 Version 2.19 of 08 August 2024 (rev: 5a47802)
+Running breadth-first search Model-Checking with fp 49 and seed -8134032127458777049 with 1 worker on 12 cores with 3484MB heap and 64MB offheap memory [pid: 9724] (Windows 11 10.0 amd64, Eclipse Adoptium 21.0.13.1 x86_64, MSBDiskFPSet, DiskStateQueue).
+Parsing file <repo>\formal\witness_tree\WitnessTree.tla
+Parsing file <tmp>\Naturals.tla
+Parsing file <tmp>\FiniteSets.tla
+Parsing file <tmp>\Sequences.tla
+Semantic processing of module Naturals
+Semantic processing of module Sequences
+Semantic processing of module FiniteSets
+Semantic processing of module WitnessTree
+Starting... (2026-12-07 01:31:53)
+Computing initial states...
+Computed 2 initial states...
+Computed 4 initial states...
+Computed 8 initial states...
+Computed 16 initial states...
+Computed 32 initial states...
+Computed 64 initial states...
+Finished computing initial states: 81 distinct states generated at 2026-12-07 01:31:53.
+Error: Invariant Distinguishes is violated.
+Error: The behavior up to this point is:
+State 1: <Initial predicate>
+/\ parentDivs = 0
+/\ other = "a"
+/\ inputs = [w1 |-> "a", w2 |-> "a", w3 |-> "b"]
+/\ childDissent = 0
+/\ childSpeaks = "none"
+/\ pc = "child"
+/\ parentVerdict = "none"
+/\ childVerdict = "none"
+
+State 2: <ChildMerge line 95, col 15 to line 101, col 71 of module WitnessTree>
+/\ parentDivs = 0
+/\ other = "a"
+/\ inputs = [w1 |-> "a", w2 |-> "a", w3 |-> "b"]
+/\ childDissent = 0
+/\ childSpeaks = "none"
+/\ pc = "parent"
+/\ parentVerdict = "none"
+/\ childVerdict = "UNPROVEN"
+
+State 3: <Parent line 105, col 11 to line 109, col 81 of module WitnessTree>
+/\ parentDivs = 0
+/\ other = "a"
+/\ inputs = [w1 |-> "a", w2 |-> "a", w3 |-> "b"]
+/\ childDissent = 0
+/\ childSpeaks = "none"
+/\ pc = "done"
+/\ parentVerdict = "UNPROVEN"
+/\ childVerdict = "UNPROVEN"
+
+166 states generated, 166 distinct states found, 80 states left on queue.
+The depth of the complete state graph search is 3.
+The average outdegree of the complete state graph is 1 (minimum is 1, the maximum 1 and the 95th percentile is 1).
+Finished in 00s at (2026-12-07 01:31:53)
