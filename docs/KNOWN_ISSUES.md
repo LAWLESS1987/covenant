@@ -22299,7 +22299,7 @@ rewritten, not appended.
 - **Not measured:** the live folder's sweep after these land (it needs a merge and a reconcile), and whether the
   nightly ever rewrites the other two model files (their sealed copies cover it if it does).
 
-### Inherited Git settings changed line endings in Hugging Face snapshots (2026-12-15)
+### A551. Inherited Git settings changed line endings in Hugging Face snapshots (2026-12-15)
 
 A shallow clone could expand committed LF text to CRLF before the uploader read the files.
 Inherited `core.autocrlf=true` affected plain text. An inherited `core.eol=crlf` could also change
