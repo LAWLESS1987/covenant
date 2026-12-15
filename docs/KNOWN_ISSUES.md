@@ -22299,6 +22299,47 @@ rewritten, not appended.
 - **Not measured:** the live folder's sweep after these land (it needs a merge and a reconcile), and whether the
   nightly ever rewrites the other two model files (their sealed copies cover it if it does).
 
+### A550. The weekly improvement digest hid cuts and printed a bare test template as a test (2026-12-15)
+
+A queued digest could end an idea mid-word without showing that more text existed. It could also
+present the bare prompt format as a candidate's test. A531 fixed the missing reason for contact and
+the false count of queued digests (`A531-IMPROVE-DIGEST-EMITTED`). This is a separate display defect.
+It leaves A531's receipt rule and findings intact.
+
+In `covenant_improve.py`, `_default_digest` keeps the first 90 code points of an idea and 70 of a test.
+It marks clipped fields with `[excerpt]` and labels only the exact test `present=green / removed=red`
+with `[template only]`. A copied marker gets an end-of-source boundary. The contact screen still checks
+the final text.
+
+**Evidence.** Run `python test_a531_healing_repairs.py`. The expanded suite passed 7/11 on the old
+formatter (HR2.4 through HR2.7 failed) and 11/11 on the fix. Skipping the contact call on the refusal
+fixture made HR2.8 fail. Restoring the call made it pass. Local evidence in `fleet-review-20261215T0054Z/`
+includes `red-test_a531_healing_repairs.json`, `committed-test_a531_healing_repairs.json`,
+`digest-check.run` and `digest-final.json`.
+
+**Not measured.** Delivery to a reader, reader understanding or whether a proposed test works.
+The existing cuts can still split words and joined characters.
+
+### A551. Inherited Git settings changed line endings in Hugging Face snapshots (2026-12-15)
+
+A shallow clone could expand committed LF text to CRLF before the uploader read the files.
+Inherited `core.autocrlf=true` affected plain text. An inherited `core.eol=crlf` could also change
+files marked as text. The source revision alone did not establish the bytes presented for upload.
+
+In `tools/hf_mirror.py`, `snapshot_clone_args` puts `-c core.autocrlf=false -c core.eol=lf` before
+`clone` for the snapshot command only. The settings do not persist. The history mirror is unchanged.
+Explicit attributes still apply, including an explicit CRLF checkout.
+
+**Evidence.** Run `python test_hm4_snapshot_checkout.py` with Git installed. HM4 uses real local clones
+and captures files at the upload boundary. On both Windows and Linux it passed 6/9 before the fix
+and 9/9 after it. The old command failed the plain-file, text-attribute and command-scope checks.
+All nine single faults triggered their intended checks. Restoring the sources returned 9/9.
+Local evidence in `fleet-review-20261215T1102Z/` includes `old-windows.json`, `old-linux.json`,
+`fixed-windows.json`, `fixed-linux.json`, `mutations.run` and `mutations.json`.
+
+**Not measured.** The two hosting services were simulated. No live upload, historical snapshot
+damage or behavior of arbitrary checkout filters was measured.
+
 ### A552. A passing tally could hide an unsuccessful test process exit (2026-12-15)
 
 A child that printed `2/2 passed` and exited 1 could make the whole sweep report success.

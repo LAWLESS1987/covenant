@@ -64,6 +64,66 @@ def guard_run(d, state_is_folder):
             setattr(G, k, v)
 
 
+def digest_display_checks(d):
+    """Exercise the final, whitespace-folded contact row. No extraction, network or live files."""
+    from unittest.mock import patch
+    outbox = os.path.join(d, "preview.jsonl")
+    refused = os.path.join(d, "preview-refused.jsonl")
+    template = "present=green / removed=red"
+
+    def item(idea, test):
+        return {"kind": "gap", "idea": idea, "maps": "index", "test": test, "id": "never-render-this-id"}
+
+    def render(rows):
+        with open(outbox, "a+", encoding="utf-8") as f:
+            pos = f.tell()
+            queued = CI._default_digest(rows, lambda _: None)
+            f.seek(pos)
+            saved = [json.loads(line) for line in f]
+        if not queued or len(saved) != 1 or not saved[0].get("id") or saved[0]["why"] != "weekly improvement candidates":
+            return ""
+        return saved[0]["text"]
+
+    with patch.object(CC, "OUTBOX", outbox), patch.object(CC, "REFUSED_LOG", refused):
+        # Literal expected payload, including the ordinary rows and ordering on either side of the clipped row.
+        rows = [item("a" * 89, "x" * 69), item("b" * 90 + "Q", "y" * 70 + "Z"), item("c" * 90, "z" * 70)]
+        actual = render(rows)
+        expected = ("Weekly improvement digest -- 3 candidate(s) survived the cheap vet (a human/strong-seat makes "
+                    "the call; nothing is adopted automatically):"
+                    " - [gap] %s (maps: index) test: %s"
+                    " - [gap] %s [excerpt] (maps: index) test: %s [excerpt]"
+                    " - [gap] %s (maps: index) test: %s" %
+                    ("a" * 89, "x" * 69, "b" * 90, "y" * 70, "c" * 90, "z" * 70))
+        check("HR2.4 both preview boundaries, unchanged neighbours, no extra source text or ids",
+              actual == expected, actual)
+
+        # Keep the exact old code-point cut even across combining marks and joined emoji.
+        idea = "x" * 89 + "e"
+        test = "y" * 69 + "\U0001f469"
+        actual = render([item(idea + "\u0301hidden", test + "\u200d\U0001f4bbhidden")])
+        check("HR2.5 mark split graphemes without exposing their suffixes",
+              actual.endswith(idea + " [excerpt] (maps: index) test: " + test + " [excerpt]"), ascii(actual))
+
+        actual = render([item("x" * 91, template), item(template, template + " for case B"),
+                         item("plain", template + " "), item("ordinary", template.upper())])
+        check("HR2.6 label the exact prompt test only, independently of clipping",
+              template in CI.EX.PROMPT_V2 and actual.count("[template only]") == 1
+              and "[excerpt] (maps: index) test: " + template + " [template only]" in actual
+              and template + " for case B" in actual and actual.endswith(template.upper()), actual)
+
+        actual = render([item("literal [excerpt]", "[template   only]"), item("[excerpt]" + "a" * 82, "plain")])
+        check("HR2.7 distinguish copied labels from generated suffixes after whitespace folding",
+              "literal [excerpt] [end of source] (maps: index) test: [template only] [end of source]" in actual
+              and "[excerpt]" + "a" * 81 + " [end of source] [excerpt]" in actual, actual)
+
+        size = os.path.getsize(outbox)
+        notes = []
+        queued = CI._default_digest([item("private/ " + "a" * 99, template)], notes.append)
+        check("HR2.8 an excerpt still goes through the contact refusal screen",
+              queued is False and os.path.getsize(outbox) == size and os.path.exists(refused)
+              and any("not queued" in s for s in notes), notes)
+
+
 def main():
     d = tempfile.mkdtemp(prefix="a531_")
     try:
@@ -112,6 +172,7 @@ def main():
             CC.OUTBOX = CC_OUT
 
         # (that nightly counts only an explicit True is pinned in test_im3_improve_nightly.py, A531 block)
+        digest_display_checks(d)
     finally:
         shutil.rmtree(d, ignore_errors=True)
     print("\nA531: %d/%d passed" % (sum(R), len(R)))
