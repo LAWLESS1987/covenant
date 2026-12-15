@@ -22299,7 +22299,7 @@ rewritten, not appended.
 - **Not measured:** the live folder's sweep after these land (it needs a merge and a reconcile), and whether the
   nightly ever rewrites the other two model files (their sealed copies cover it if it does).
 
-### The weekly improvement digest hid cuts and printed a bare test template as a test (2026-12-15)
+### A550. The weekly improvement digest hid cuts and printed a bare test template as a test (2026-12-15)
 
 A queued digest could end an idea mid-word without showing that more text existed. It could also
 present the bare prompt format as a candidate's test. A531 fixed the missing reason for contact and
