@@ -22299,7 +22299,7 @@ rewritten, not appended.
 - **Not measured:** the live folder's sweep after these land (it needs a merge and a reconcile), and whether the
   nightly ever rewrites the other two model files (their sealed copies cover it if it does).
 
-### A passing tally could hide an unsuccessful test process exit (2026-12-15)
+### A552. A passing tally could hide an unsuccessful test process exit (2026-12-15)
 
 A child that printed `2/2 passed` and exited 1 could make the whole sweep report success.
 The old rule checked the exit only when there was no pass count. See `SWEEP-EXIT-2026-12-15` in
