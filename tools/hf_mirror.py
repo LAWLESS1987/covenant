@@ -13,6 +13,10 @@ and pushes that to HF. It does not trust a local working copy, which can be stal
 for the local covenant-satc dir) point at the wrong origin. The HF mirror therefore equals the GitHub
 repo exactly.
 
+Snapshot checkout scope (HM4). The comparison above describes the source revision. A files-only snapshot
+uses a working tree, where explicit .gitattributes rules and clean/smudge filters can still transform
+content. The clone overrides below address inherited line endings only, with no effect on later checkouts.
+
 NEEDS, to push:
   - an HF WRITE token: env HF_TOKEN, or a cached `hf auth login`.
   - GitHub read/clone: env GITHUB_TOKEN/GH_TOKEN, or COVENANT_GH_READ=1 to use the credential git already
@@ -273,6 +277,16 @@ def snapshot_to_hf(name, rev_dir, hf_id, token, say=print, opsec=None):
     return True, "snapshot uploaded (files only, opsec clean)"
 
 
+def snapshot_clone_args(auth_gh, clone_url, work):
+    """Keep inherited CRLF preferences out of the initial snapshot checkout.
+
+    Put both overrides before clone so Git does not persist them in the new repository.
+    Explicit attributes and filters still apply.
+    """
+    return ["git", "-c", auth_gh, "-c", "core.autocrlf=false", "-c", "core.eol=lf",
+            "clone", "--depth", "1", clone_url, work]
+
+
 def main(argv=None):
     argv = argv if argv is not None else sys.argv[1:]
     dry = "--dry-run" in argv
@@ -330,7 +344,7 @@ def main(argv=None):
             auth_gh = "http.extraHeader=" + _auth_header("x-access-token", ght)
             if mode == "snapshot":
                 work = os.path.join(staging, r["name"])
-                okc, errc = _run(["git", "-c", auth_gh, "clone", "--depth", "1", r["clone_url"], work], redact=ght)
+                okc, errc = _run(snapshot_clone_args(auth_gh, r["clone_url"], work), redact=ght)
                 if not okc:
                     say("    FAILED to clone %s: %s" % (r["full"], errc[-200:]))
                     continue

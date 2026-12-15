@@ -22319,3 +22319,23 @@ includes `red-test_a531_healing_repairs.json`, `committed-test_a531_healing_repa
 
 **Not measured.** Delivery to a reader, reader understanding or whether a proposed test works.
 The existing cuts can still split words and joined characters.
+
+### A551. Inherited Git settings changed line endings in Hugging Face snapshots (2026-12-15)
+
+A shallow clone could expand committed LF text to CRLF before the uploader read the files.
+Inherited `core.autocrlf=true` affected plain text. An inherited `core.eol=crlf` could also change
+files marked as text. The source revision alone did not establish the bytes presented for upload.
+
+In `tools/hf_mirror.py`, `snapshot_clone_args` puts `-c core.autocrlf=false -c core.eol=lf` before
+`clone` for the snapshot command only. The settings do not persist. The history mirror is unchanged.
+Explicit attributes still apply, including an explicit CRLF checkout.
+
+**Evidence.** Run `python test_hm4_snapshot_checkout.py` with Git installed. HM4 uses real local clones
+and captures files at the upload boundary. On both Windows and Linux it passed 6/9 before the fix
+and 9/9 after it. The old command failed the plain-file, text-attribute and command-scope checks.
+All nine single faults triggered their intended checks. Restoring the sources returned 9/9.
+Local evidence in `fleet-review-20261215T1102Z/` includes `old-windows.json`, `old-linux.json`,
+`fixed-windows.json`, `fixed-linux.json`, `mutations.run` and `mutations.json`.
+
+**Not measured.** The two hosting services were simulated. No live upload, historical snapshot
+damage or behavior of arbitrary checkout filters was measured.
