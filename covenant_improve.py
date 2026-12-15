@@ -519,12 +519,28 @@ def benchmark(rows=None, path=None, grep=None, tomb=None):
             "by_status": by_status, "rows": out}
 
 
+def _digest_preview(value, limit, *, is_test=False):
+    """Annotate the existing code-point slice. Never extend it to finish a word or grapheme."""
+    preview = value[:limit]
+    # Contact folds whitespace. Keep copied labels inside a visible source boundary.
+    if re.search(r"\[excerpt\]|\[template\s+only\]", preview, re.I):
+        preview += " [end of source]"
+    if len(value) > limit:
+        preview += " [excerpt]"
+    # PROMPT_V2 accepts this shape. Label the bare template without judging any other answer.
+    if is_test and value == "present=green / removed=red":
+        preview += " [template only]"
+    return preview
+
+
 def _default_digest(top, say):
+    """Format the selected rows before the contact screen. A receipt confirms queueing only."""
     lines = ["Weekly improvement digest -- %d candidate(s) survived the cheap vet (a human/strong-seat makes "
              "the call; nothing is adopted automatically):" % len(top)]
     for r in top:
         lines.append("  - [%s] %s  (maps: %s)  test: %s"
-                     % (r.get("kind"), (r.get("idea") or "?")[:90], r.get("maps") or "?", (r.get("test") or "?")[:70]))
+                     % (r.get("kind"), _digest_preview(r.get("idea") or "?", 90), r.get("maps") or "?",
+                        _digest_preview(r.get("test") or "?", 70, is_test=True)))
     body = "\n".join(lines)
     try:
         import covenant_contact
