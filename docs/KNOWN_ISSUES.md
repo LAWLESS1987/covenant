@@ -22298,3 +22298,24 @@ rewritten, not appended.
   needs a disposition keyed to its id. The note under A411 says that is his and Tetsu's call.
 - **Not measured:** the live folder's sweep after these land (it needs a merge and a reconcile), and whether the
   nightly ever rewrites the other two model files (their sealed copies cover it if it does).
+
+### The weekly improvement digest hid cuts and printed a bare test template as a test (2026-12-15)
+
+A queued digest could end an idea mid-word without showing that more text existed. It could also
+present the bare prompt format as a candidate's test. A531 fixed the missing reason for contact and
+the false count of queued digests (`A531-IMPROVE-DIGEST-EMITTED`). This is a separate display defect.
+It leaves A531's receipt rule and findings intact.
+
+In `covenant_improve.py`, `_default_digest` keeps the first 90 code points of an idea and 70 of a test.
+It marks clipped fields with `[excerpt]` and labels only the exact test `present=green / removed=red`
+with `[template only]`. A copied marker gets an end-of-source boundary. The contact screen still checks
+the final text.
+
+**Evidence.** Run `python test_a531_healing_repairs.py`. The expanded suite passed 7/11 on the old
+formatter (HR2.4 through HR2.7 failed) and 11/11 on the fix. Skipping the contact call on the refusal
+fixture made HR2.8 fail. Restoring the call made it pass. Local evidence in `fleet-review-20261215T0054Z/`
+includes `red-test_a531_healing_repairs.json`, `committed-test_a531_healing_repairs.json`,
+`digest-check.run` and `digest-final.json`.
+
+**Not measured.** Delivery to a reader, reader understanding or whether a proposed test works.
+The existing cuts can still split words and joined characters.
