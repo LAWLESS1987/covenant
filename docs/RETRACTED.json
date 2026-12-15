@@ -5209,6 +5209,30 @@
     "ops/null_epoch_p1_p3_p5_2026-12-12/first-form-before-review/"
    ],
    "note_on_branch": "the first form is kept in ops/null_epoch_p1_p3_p5_2026-12-12/first-form-before-review/"
+  },
+  {
+   "id": "SWEEP-EXIT-2026-12-15",
+   "date": "2026-12-15",
+   "by": "Codex (AI)",
+   "claim": "The sweep checked for an unsuccessful process exit only when the tally had no pass count. A numeric passing tally could therefore make a failed process look successful.",
+   "verbatim": [
+    "elif rc != 0 and passed is None:"
+   ],
+   "patterns": [
+    "elif\\s+rc\\s*!=\\s*0\\s+and\\s+passed\\s+is\\s+None\\s*:"
+   ],
+   "refuted_by": "Run test_se1_sweep_exit.py against the as-written runner. Its pass-then-error child flushes a passing tally and exits unsuccessfully. The old sweep reports success, including when the child is the only suite.",
+   "truth": "After the existing timeout, informational, missing-result and explicit failure cases, the check is elif rc != 0: and the state is ERROR. The tally remains evidence. The report records the observed process exit for each occurrence, or null when there was no child or its wait timed out.",
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md",
+    ".trash/2026-11-18-a450-adopt/covenant_one.py",
+    ".trash/predeploy_A429_A430_20261115T203306Z/covenant_one.py",
+    ".trash/predeploy_A432_20261116T020308Z/covenant_one.py",
+    ".trash/predeploy_A434_A435_A436_20261116T162031Z/covenant_one.py"
+   ],
+   "note_on_branch": "The original check is runnable on sweep-exit-as-written-2026-12-15. The individually named retired files are historical copies. The active runner is checked."
   }
  ]
 }

@@ -1112,6 +1112,7 @@ SUITES = [
     # PP1 (2026-10-31, A392, his words "Build the pre-push guard"): tools/prepush_linux.py runs what CI runs, on
     # Linux, in a clean clone of the pushed commit, before the push. Both ways; 10/10 single mutations caught.
     ("test_pp1_prepush_linux.py", 120, "JUDGE"),
+    ("test_se1_sweep_exit.py", 120, "JUDGE"),
     # CO1 (2026-10-31, his words "this seems like a very big flaw that we must fix"): a claimed consent is not a
     # recorded one -- the gate held a sender's claim of someone else's consent as clean. Jang-woo's preflight
     # principle (HF 183807); tighten-only, A124-safe, every party human or AI; mutation-checked.
@@ -2248,7 +2249,23 @@ def phase_gates(say, again=False):
     return rc
 
 
+class _SuiteResult(tuple):
+    """Keep the five unpacked values. The exit belongs to this run, even under --repeat."""
+    def __new__(cls, values, returncode=None):
+        row = super().__new__(cls, values)
+        row.returncode = returncode
+        return row
+
+
+def _suite_json(row):
+    suite, state, dt, passed, failed = row
+    return {"suite": suite, "state": state,
+            "seconds": round(dt, 1) if isinstance(dt, (int, float)) else None,
+            "passed": passed, "failed": failed, "returncode": getattr(row, "returncode", None)}
+
+
 def phase_sweep(say, only=None, repeat=1, verbose=False):
+    """Keep tally evidence even when the process failed (SWEEP-EXIT-2026-12-15)."""
     rule(say, "4. SWEEP -- every suite, in a scratch copy, live")
     say("  The live folder is never the working directory: a suite that binds a")
     say("  port, deletes a db or kills a tree must not be able to reach the")
@@ -2288,9 +2305,10 @@ def phase_sweep(say, only=None, repeat=1, verbose=False):
                                  stdin=subprocess.DEVNULL,
                                  start_new_session=not WIN, creationflags=_NOWIN)
             try:
-                rc = p.wait(timeout=tmo)
+                rc = observed = p.wait(timeout=tmo)
             except subprocess.TimeoutExpired:
                 kill_tree(p)
+                observed = None  # The deadline expired. Only a child that returned 124 reports 124.
                 rc = 124
         dt = time.time() - t0
         try:
@@ -2328,12 +2346,12 @@ def phase_sweep(say, only=None, repeat=1, verbose=False):
             state = "NO RESULT"
         elif failed:
             state = "FAIL"
-        elif rc != 0 and passed is None:
+        elif rc != 0:
             state = "ERROR rc=%s" % rc
         else:
             state = "ok"
         say("    %-34s %-9s %6.1fs  %s" % (suite, state, dt, line or "(no tally line)"))
-        results.append((suite, state, dt, passed, failed))
+        results.append(_SuiteResult((suite, state, dt, passed, failed), observed))
         if verbose or state in ("FAIL", "TIMEOUT", "NO RESULT") or state.startswith("ERROR"):
             lines = [l for l in body.splitlines() if l.strip()]
             # The FAILING lines first, then the tail. The first draft printed
@@ -2663,8 +2681,7 @@ def main():
                 "git_head": _head,
                 "core_sha256": _hl.sha256(open(_core, "rb").read()).hexdigest() if os.path.exists(_core) else None,
                 "mode": {"ci": bool(args.ci), "quick": bool(args.quick), "only": args.only, "repeat": args.repeat},
-                "suites": [{"suite": s, "state": st, "seconds": (round(dt, 1) if isinstance(dt, (int, float)) else None),
-                            "passed": p, "failed": f} for (s, st, dt, p, f) in results],
+                "suites": [_suite_json(row) for row in results],
                 "in_place": [{"name": n, "state": st} for n, st in inplace],
                 "totals": {"checks_passed": checks, "checks_failed": fails, "suites_not_clean": len(bad),
                            "suites_unmeasured": len(unmeasured)},
