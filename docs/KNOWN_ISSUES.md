@@ -22339,3 +22339,25 @@ Local evidence in `fleet-review-20261215T1102Z/` includes `old-windows.json`, `o
 
 **Not measured.** The two hosting services were simulated. No live upload, historical snapshot
 damage or behavior of arbitrary checkout filters was measured.
+
+### A552. A passing tally could hide an unsuccessful test process exit (2026-12-15)
+
+A child that printed `2/2 passed` and exited 1 could make the whole sweep report success.
+The old rule checked the exit only when there was no pass count. See `SWEEP-EXIT-2026-12-15` in
+`docs/RETRACTED.json` and the runnable original on `sweep-exit-as-written-2026-12-15`.
+
+In `covenant_one.py`, the sweep keeps the counts and reports an error when an otherwise passing
+suite exits unsuccessfully. Each JSON row records its own observed return code, or null if no exit
+was observed. Timeouts, informational suites, missing results and explicit failures retain their
+existing precedence.
+
+**Evidence.** Run `python test_se1_sweep_exit.py` and `python test_r1_retracted.py`. SE1 passed 14/14
+on Windows and 15/15 on Ubuntu. The POSIX signal case runs only on the latter of those two platforms.
+The first Ubuntu suite caught 11 of 14 planted faults. Adding cases for an empty tally, zero findings
+and a tally with skips caught all 14. On Windows an uncited copy of the old predicate made R1 exit 1
+(735/736). Retiring the probe restored exit 0 (736/736). Local evidence in `runner-review-20261215T1326Z/`
+includes `final-corrected-windows.json`, `final-corrected-linux.json`, `check-review/ubuntu/results.json`,
+`check-review/ubuntu-second/results.json`, `r1-probe-windows.json` and `r1-retired-windows.json`.
+
+**Not measured.** How often a past sweep hid a failed process or how a live launch would respond.
+The separate launch reader and the rules for skipped checks did not change.
