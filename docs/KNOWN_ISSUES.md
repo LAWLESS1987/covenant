@@ -22298,3 +22298,23 @@ rewritten, not appended.
   needs a disposition keyed to its id. The note under A411 says that is his and Tetsu's call.
 - **Not measured:** the live folder's sweep after these land (it needs a merge and a reconcile), and whether the
   nightly ever rewrites the other two model files (their sealed copies cover it if it does).
+
+### Inherited Git settings changed line endings in Hugging Face snapshots (2026-12-15)
+
+A shallow clone could expand committed LF text to CRLF before the uploader read the files.
+Inherited `core.autocrlf=true` affected plain text. An inherited `core.eol=crlf` could also change
+files marked as text. The source revision alone did not establish the bytes presented for upload.
+
+In `tools/hf_mirror.py`, `snapshot_clone_args` puts `-c core.autocrlf=false -c core.eol=lf` before
+`clone` for the snapshot command only. The settings do not persist. The history mirror is unchanged.
+Explicit attributes still apply, including an explicit CRLF checkout.
+
+**Evidence.** Run `python test_hm4_snapshot_checkout.py` with Git installed. HM4 uses real local clones
+and captures files at the upload boundary. On both Windows and Linux it passed 6/9 before the fix
+and 9/9 after it. The old command failed the plain-file, text-attribute and command-scope checks.
+All nine single faults triggered their intended checks. Restoring the sources returned 9/9.
+Local evidence in `fleet-review-20261215T1102Z/` includes `old-windows.json`, `old-linux.json`,
+`fixed-windows.json`, `fixed-linux.json`, `mutations.run` and `mutations.json`.
+
+**Not measured.** The two hosting services were simulated. No live upload, historical snapshot
+damage or behavior of arbitrary checkout filters was measured.
