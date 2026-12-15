@@ -1,0 +1,15 @@
+{
+ "about": "Outside seats for the quorum of 2026-12-15 on the full review. Each got packet.txt whole, as one message in a new chat whose composer was read as empty first. Answers were read from the page with text tools; no screenshot.",
+ "seats": {
+  "deepseek": {
+   "how": "chat.deepseek.com, new chat, composer length 0 before the paste, 3269 characters after",
+   "read": "one read of the page text after the packet",
+   "answer": "D1: b - Feeding at threshold makes it a counter, so stepping it on real time with sub-threshold input is the only way to make it actually respond to bursts as described.\n\nD2: d - Both fixes are needed: real gaps for the spike dynamics and the live arm instead of a fresh one, since either alone leaves the readout meaningless.\n\nD3: c - Restate the false \"spiking\" label now and test a real spiking version in the lab against the plain one before changing anything.\n\nD4: b - Moving evidence out of the main tree to its own archive with a pointer and hash stops scanners treating retired files as live without deleting anything.\n\nD5: a - One signed review decision that every node verifies removes four redundant waits on the same person for the same commit.\n\nD6: a - Standing alerts need a named owner and deadline with escalation, because a watchdog that goes quiet or does nothing lets real failures sit for days.\n\nP: 4 5 6 1 2 3"
+  },
+  "gemini": {
+   "how": "gemini.google.com, new chat, editor length 0 before the insert, 3308 characters after; the model picker read Neon before the send and again after the answer",
+   "read": "two reads joined: the first returned D1 to D5 and cut inside D6; the second returned D6 and P whole. The join is at the start of D6.",
+   "answer": "D1: b - Feeding the arm below threshold on real elapsed time makes it actually detect bursts instead of acting as a redundant verdict counter.\nD2: b - Reading the node's live arm eliminates the synthetic constant readout and ensures the collective sees the node's real-time state.\nD3: c - Restating the description immediately fixes the inaccuracy while allowing a controlled lab test to prove whether a spiking version actually improves on the working plain detectors.\nD4: b - Moving retired files to a hash-linked archive preserves full auditability while unblocking scanners and update gates so the nodes stop drifting into five code states.\nD5: a - A single cryptographically signed review decision removes the redundant human bottleneck while letting each node independently verify approval.\nD6: a - Assigning a named owner, a deadline, and an alternate-channel escalation stops alert fatigue while ensuring critical integrity failures like a mismatched model hash and broken record chain are not ignored.\nP: 6 4 5 1 2 3"
+  }
+ }
+}

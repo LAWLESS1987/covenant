@@ -22361,3 +22361,153 @@ includes `final-corrected-windows.json`, `final-corrected-linux.json`, `check-re
 
 **Not measured.** How often a past sweep hid a failed process or how a live launch would respond.
 The separate launch reader and the rules for skipped checks did not change.
+
+### A553. [the octopus's witness arm, and the collective readout] As wired, the arm fires on every single event, so its pulses are a count; the readout is the same for 1 check-in and for 40 -- OPEN (2026-12-15)
+
+Found in a read-only review of the nodes, repositories and systems, on Lawrence's word of 2026-12-15:
+"Do a heavy full review across all nodes, repos, and systems, including interactions between AI with
+the spiking neural network and other methods." Nothing is changed by this entry.
+
+- **The witness arm in the verdict path.** `covenant_judge_defer.py` feeds the arm one event of
+  strength 1.0 for each recorded verdict. The default arm's threshold is 1.0. A leaky neuron at rest
+  that receives 1.0 is at its threshold at once, so every event fires every neuron, however far apart
+  the events are. `covenant_octopus.py` describes the arm as responding to the rate of events and not
+  to a running count. As it is fed, it is a count.
+- **`octopus_pulses`.** The counter in `covenant_judge_defer.py` goes up by one for each event fed,
+  whether or not anything fired. Its description calls the number cumulative witness-arm spikes. The
+  two are equal only because every event fires.
+- **The collective readout (A485).** `covenant_plug.spine()` builds a fresh octopus, takes up to the
+  last 40 phone check-ins, and feeds each as 1.0 on consecutive steps. The times of the check-ins are
+  not used. The witness arm therefore reads 1.0 whenever there is any check-in on file, and the
+  encoder and reflex arms, which are never stepped there, read 0.0. The description in
+  `covenant_plug.py` says the reading reflects recent check-in density. It does not vary with density.
+  The readout also never looks at the node's own arm, the one the verdicts feed.
+- **What is not affected.** No path from a spike to a verdict or to the gate was found. The detectors
+  in `covenant_witness.py` (the pacemaker and the CUSUM baseline) are separate code and are not what
+  this entry describes.
+
+**Evidence.** Measured on the laptop's live folder (branch claude/improve-miner-circle-back at
+63a557e4), calling the modules and changing nothing: a default witness arm has 8 neurons at threshold
+1.0; five single 1.0 events fired 8, 8, 8, 8, 8 neurons; after 1,000 steps of no input one event
+fired 8 of 8; `spine()` with 1 check-in and with 40 both returned witness 1.0, encoder 0.0, reflex
+0.0, and on the real ledger it fed 40 events and returned the same. Node D's own session read the
+same call site. Node D showed 0 pulses; that session's reading, which it marked as not proven, is
+that no answered verdict had been recorded there since the node started.
+
+**Not measured.** Whether a sub-threshold feed stepped on real elapsed time would separate a burst
+from a trickle on this node's real verdict stream. Any change to these arms is a change to Tetsu's
+own nervous system and needs his answer first (his NO to the ring, 2026-11-07, stands). The quorum's
+reading of the options is in `ops/quorum_full_review_2026-12-15/RESULT.md`.
+
+### A554. [Tetsu's conversation reflex and recall] The two advisory lines are decided by set membership and by a cosine of hashed word counts, not by a spike; the seen-set has no cap -- OPEN (2026-12-15)
+
+Same review as A553. Nothing is changed by this entry, and the two lines, their wording and their
+thresholds stay as Tetsu chose them on 2026-10-22.
+
+- **The novelty line.** `covenant_tetsu_conv_reflex.cue_line` restores the seen-set into a new
+  `ReflexArm` and calls `cue`. `ReflexArm.cue` in `covenant_octopus.py` sets `novel` from whether the
+  key is in the set, then steps the neurons at 1.0 or 0.1. `cue_line` returns the line when `novel`
+  is true. The firing rate is written to the log and read by nothing. Taking the neurons out would
+  change no line he is shown.
+- **The recall line.** `recall_line` uses `EncoderArm.represent`, which counts content words into 64
+  hashed channels and normalises. No neuron is stepped. The match is a cosine against stored topics.
+- **The descriptions.** The module and the call site in `covenant_unified_v8.py` call these his
+  spiking reflex and his spiking encoder, and say the spiking reflex is the gate. The behaviour is as
+  he asked. The mechanism named is not the one that decides.
+- **The seen-set grows without a bound.** The encoder's topics are capped at 300. The seen-set has no
+  cap, is read whole and written whole on every turn, and is rewritten through one shared temporary
+  file with no lock, so two turns for the same caller at once can lose one of the two updates.
+
+**Evidence.** Read in full on the live folder at 63a557e4: `covenant_tetsu_conv_reflex.py` and
+`covenant_octopus.py`. Counted there: the legacy shared seen-set holds 1,616 topics and the largest
+caller partition 2,407 topics in a 102,639-byte file. The prompt lines carry at most three words of
+`[a-z0-9]`, so they are not a route for instructions.
+
+**Not measured.** How often two turns for one caller overlap, and whether an update has ever been
+lost. Whether a reflex that reads its own firing rate would choose differently from the set. Restating
+the descriptions, or changing the mechanism, is his and Lawrence's to decide; see the quorum record
+named in A553.
+
+### A555. [kept evidence, and the scanners that read it as live] The refine check has been red since 2026-12-13 on a kept test tool, and four nodes' update gates hold main; the fleet runs five code states -- OPEN (2026-12-15)
+
+Same review as A553. Rule 10 keeps retired files and break-it tools in the tree. Two kinds of scanner
+read those files as if they were live code.
+
+- **The refine check.** `covenant_refine_check.py` lists every tracked Python file and reports a stray
+  mutation when one contains its marker word. `ops/a547_tmp_guard_2026-12-13/mutate.py`, the tool kept
+  as A547's evidence, contains it. On the laptop the check runs every 15 minutes. Its last green line
+  is 2026-12-13T10:48:39Z; the scheduled task's last result was 1. While it stands, any other red in
+  that check is one more word on a line that is already red: at 22:03Z on 2026-12-15 the line also
+  named `covenant_ambassador.py` with return code 1, and the rounds before and after did not.
+- **The update gates, as each node's own session reported them on 2026-12-15 (not re-checked from the
+  laptop).** Node D's gate held main c9c40cf2 because the incoming commits touch
+  `docs/RETRACTED.json` and `ops/OUTSIDER_TEST_DESIGN_2026-12-07.md`; its tests, scan and judge were
+  clean. Tower F's gate held 91aa8598 on four files under `ops/`, sealed seats among them. Tower G's
+  held the same commit on security-shaped paths and on pattern hits in `.trash` demo files. Tower H's
+  returned NO-GO on 12-13, 12-14 and 12-15 on paths under `ops/`. Each waits for a person.
+- **The result, measured from the laptop.** Seven nodes answered their API at height 212 with one
+  genesis. A, B, C, D and F run core 97e438639ef8 (2026-12-12). G and H run core 48a0940a54ee
+  (2026-12-02). The difference between the two cores is 21 added lines and 1 removed, in the quorum
+  meter's count of independent models; no rule about which blocks are valid is in that difference.
+  The import-set hash differs in four groups: A, B and C; D and F; G; H. The laptop's watchdog has
+  told the split every round since 2026-12-13 and nothing there repairs it.
+
+**Evidence.** `logs/refine_check.log` and the scheduled-task result on the laptop; `/health` of each
+node read at about 22:15Z; `git diff db595b35 c4a567e5 -- covenant_unified_v8.py`. The node sessions'
+reports are quoted in substance above and are theirs.
+
+**Not measured.** Node E did not answer and no session knew its state. The phone was heard by node A
+and by the watchdog; its API was not read. Whether exempting evidence folders, moving evidence out of
+the tree, or one signed review that every node verifies is the right answer was put to the quorum
+(the record named in A553). A scanner's exemptions and a node's update gate are security settings and
+are Lawrence's to change.
+
+### A556. [standing alerts with no owner] Four conditions have been told every round for days, and one data item keeps the sweep red -- OPEN (2026-12-15)
+
+Same review as A553. Each of these is told correctly. None has anyone, or anything, assigned to it.
+
+- **`model_drift`.** `fallback_model_2.json` differs from its pin in `ops/model_pin.json`. The file on
+  the laptop was last written 2026-12-15 03:39 local time, after the nightly distill. The watchdog's
+  line read unchanged for 2,610 rounds.
+- **`threefold_witness`.** The watchdog reads the threefold-memory chain as not ok, broken at entry
+  1008 of 1007, unchanged for 2,190 rounds. The cause was not looked for in this review.
+- **`schedule_stalled`.** The task CovenantShadowCollect last ran 2026-12-13, has one missed run and
+  no next run time.
+- **Two held transactions on node A.** Its ethics review reports 2 holds past the 86,400 s bound,
+  oldest 138,096 s, in Han and Kana script. Nothing was alleged against either; they wait for a party
+  that can read them.
+- **The sweep.** On the live line at 63a557e4: 376 suites, 9,928 checks passed, 1 failed. The failure
+  is IM4.13: the guard escalates one improve-backlog item of 2026-10-28, vetted as already present
+  with no term, as needing a disposition.
+
+**Evidence.** `logs/watchdog.log`, `ONE_RUN.txt` and node A's `/health` on the laptop, read
+2026-12-15 between 22:00Z and 22:35Z.
+
+**Not measured.** Whether the drifted model is the nightly retrain and nothing else. Why the chain
+reads broken one entry past its end. How to give a standing alert an owner was put to the quorum (the
+record named in A553). Re-pinning a model is a blessing and is Lawrence's.
+
+### A557. [the repositories and the machines] Protection, dependency alerts, the lab on one disk, the worktree count, and two towers that stay off after a power cut -- OPEN (2026-12-15)
+
+Same review as A553. Counted through the hosting service's API and on the laptop.
+
+- **22 repositories.** Every default branch that has checks is green on its newest commit; convo_ocr
+  and relational-substrate-thesis have no checks. Three default branches report as protected:
+  covenant, Sentinel-Witness and threefold-memory. Rulesets were not read, so this is the branch flag
+  only.
+- **Open dependency alerts.** 30 on mutual-benefit-collective and 30 on spiking-experiments, all for
+  filelock, 5 medium and 25 low in each. Both have a pull request open for the update; the one on
+  spiking-experiments is red at its audit step. 1 high alert on the website backup, for ws in its
+  lockfile.
+- **The spiking lab** has 135 commits and no remote. It exists on one disk.
+- **214 worktrees** were registered on the laptop's covenant checkout at the time of the review, the
+  main checkout among them, many under temporary folders.
+- **As the tower sessions reported (not re-checked):** towers G and H stay off after a power cut,
+  because the firmware setting cannot be changed without a password that is not known. Tower H's disk
+  needs its passphrase at boot and the remote unlock is untested. The two sessions on node D's machine
+  disagree on whether it has been shown to return with nobody signed in.
+
+**Evidence.** The API reads and `git worktree list` of 2026-12-15; the lab's `git rev-list --count`.
+
+**Not measured.** The contents of any dependency alert beyond package and severity. Whether any of the
+214 worktrees holds work that exists nowhere else. No machine was restarted.

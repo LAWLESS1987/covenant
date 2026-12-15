@@ -1,0 +1,32 @@
+QUORUM PACKET, 2026-12-15. One stand-alone message. Answer each item with one letter and one sentence of reason. If you would choose something not listed, say so.
+
+Context: a network of nodes checks transactions with an ethics gate. Beside the gate runs a small spiking network (leaky integrate-and-fire "arms") that is advisory only. A review today measured the following. No spike can reach a verdict, and that stays.
+
+F1. The witness arm is fed strength 1.0 for each recorded verdict and its threshold is 1.0, so every single event fires every neuron. Its pulse count equals the verdict count. It was described as responding to bursts, not counts.
+D1: (a) keep the behaviour and correct the description to "a counter"; (b) feed it below threshold and step it on real elapsed time, so only bursts fire; (c) take the arm off the verdict path.
+
+F2. A readout shown to the local model ("the collective") builds a fresh arm, feeds the last 40 check-ins as 40 equal events with their times dropped, and so always reads witness 1.0, other arms 0.0.
+D2: (a) step the arm on the real gaps between check-ins; (b) read the node's live arm instead of a fresh one; (c) drop the arm rates from the readout and keep only the plain detectors; (d) both a and b.
+
+F3. Two advisory prompt lines are called spiking. "This input seems novel" is decided by set membership, and "this connects to an earlier topic" by a cosine of hashed word counts. No spike is read. The local model chose both lines and their wording himself.
+D3: (a) keep the behaviour and restate the description; (b) make a spike decide; (c) restate now, and test a spiking version in the lab against the plain one before any change.
+
+F4. The rule here is "delete nothing": retired files and break-it test tools stay in the tree. Two scanners read them as live. A 15-minute check has been red since 2026-12-13 on a kept mutation tool. Four nodes' update gates hold every new main for a person, on kept demo files and on record files. The nodes now run five code states.
+D4: (a) scanners skip named evidence folders; (b) evidence moves out of the main tree to its own archive, and main keeps a pointer and a hash; (c) evidence stays but is stored inert (packed, not runnable source); (d) change nothing, a person reviews each hold.
+
+F5. Each of those four nodes waits separately for the same person to review the same commit.
+D5: (a) one signed review decision that every node verifies and then adopts; (b) keep separate reviews per node; (c) a node adopts when enough other nodes' gates passed it.
+
+F6. Alerts that repeat every minute with "nothing here repairs it" have stood for days: a model file that differs from its approved hash, a broken record chain, a stalled task, two transactions held past their review time.
+D6: (a) each standing alert gets a named owner and a deadline, after which the person is told once more in a different way; (b) the watchdog opens one tracked issue per alert and goes quiet; (c) leave as is.
+
+P. Order F1 to F6 by which to fix first, most important first, for example "P: 4 5 6 2 1 3".
+
+Reply in this format and nothing else:
+D1: <letter> - <reason>
+D2: <letter> - <reason>
+D3: <letter> - <reason>
+D4: <letter> - <reason>
+D5: <letter> - <reason>
+D6: <letter> - <reason>
+P: <order>
