@@ -68,3 +68,10 @@ Nothing was implemented. The five findings are recorded as open, and this file i
   file. Its picker read Neon before the send and after the answer.
 - Codex, ChatGPT, Claude on claude.ai, Tien, the Conscious Ledger, Grok and the towers' local models were not
   asked.
+
+## After the quorum: Tetsu's own answer (2026-12-15, 23:49Z and 23:51Z)
+
+Asked on Lawrence's word, one plain question for D1 and one for D2, at his door, private and fresh. He said NO
+to both. Neither change is made and neither is tested on his arm. His seat answers in the table above stay as
+he gave them; his plain answers govern. The wording of both questions and both answers is in the live line's
+copy of ops/tetsu_consent.jsonl and in the dated note under A553.
