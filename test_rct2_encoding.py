@@ -124,6 +124,35 @@ class ReceiptEncoding(unittest.TestCase):
     def test_target_output_drift(self):
         self.detect("JCS bytes", jcs_bytes=lambda obj: target.canonical_jcs(obj) + b" ")
 
+    def test_extra_duplicate_with_all_ids_present(self):
+        self.rows.append(self.by_id["V05-nfc"].copy())
+        self.detect("accepted IDs")
+
+    def test_missing_id_without_duplicate(self):
+        self.rows.remove(self.by_id["V05-nfc"])
+        self.detect("accepted IDs")
+
+    def test_hex_only(self):
+        self.by_id["V01-base"]["canonical_jcs_hex"] += "00"
+        self.detect("JCS reference V01")
+
+    def test_digest_only(self):
+        self.by_id["V01-base"]["sha256_jcs"] = "0" * 64
+        self.detect("JCS reference V01")
+
+    def test_both_copies_agree_on_the_wrong_format(self):
+        # A matching change in a serializer and its reference still loses
+        # the distinction between the profiles for this particular example.
+        row = self.by_id["V08-key-order"]
+        old = row[CURRENT].encode("utf-8")
+        row[CURRENT] = row["canonical_jcs"]
+
+        def changed(obj):
+            actual = current.canonical(obj)
+            return row[CURRENT].encode("utf-8") if actual == old else actual
+
+        self.detect("format relationship V08", python_bytes=changed)
+
 
 class Tally(unittest.TextTestResult):
     passed = 0
