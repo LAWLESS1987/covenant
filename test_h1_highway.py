@@ -2249,6 +2249,88 @@ def main():
     check("H1sk no remedy: the scheduler's configuration is his",
           [n for n, r in H.REMEDIES.items() if "schedule_stalled" in (r.get("for") or [])] == [])
 
+    # A556: a one-week capture completed its last five-minute slot, with an earlier miss still on file.
+    _end = 1704067200 + 7 * 86400  # 2024-01-08 00:00 UTC
+    _once = dict(kind="MSFT_TaskTimeTrigger", enabled=True, start="2024-01-01T01:00:00+01:00",
+                 end=None, delay=None, duration="P7D", interval="PT5M", stop=True)
+    _done = dict(name="Capture", state="Ready", enabled=True, missed=1, next_run=None,
+                 last_run=_end - 299, result=0, triggers=[_once])
+    _past = H.detect_schedule_stalled(tasks=[_done], now=_end + 1)
+    check("H1sk completed finite window: historical miss visible without an active stall",
+          _past["state"] == H.ABSENT and not _past["measured"]["stalled"]
+          and _past["measured"].get("history") == [dict(name="Capture", missed=1,
+                                                        last_run=_end - 299, window_end=_end)], _past)
+    _bad = {
+        "unknown trigger count": dict(_done, triggers=None),
+        "second trigger": dict(_done, triggers=[_once, _once]),
+        "next run exists": dict(_done, next_run=_end + 600),
+        "next run overdue": dict(_done, next_run=_end - 7200),
+        "no next-run field": {k: v for k, v in _done.items() if k != "next_run"},
+        "failed": dict(_done, result=1),
+        "unknown result": dict(_done, result=None),
+        "running": dict(_done, state="Running"),
+        "no recorded run": dict(_done, last_run=None),
+        "missed last slot": dict(_done, last_run=_end - 301),
+        "later manual start": dict(_done, last_run=_end + 1),
+    }
+    for _change in (dict(kind="MSFT_TaskDailyTrigger"), dict(enabled=False), dict(start="2024-01-01T00:00:00"),
+                    dict(start="unknown"), dict(delay="PT1H"), dict(end="2024-01-01T04:00:00Z"),
+                    dict(duration=None), dict(duration="P1M"), dict(interval="PT0S"), dict(stop=False)):
+        _bad[str(_change)] = dict(_done, triggers=[dict(_once, **_change)])
+    _lost = [key for key, row in _bad.items()
+             if H.detect_schedule_stalled(tasks=[row], now=_end + 1)["state"] != H.PRESENT]
+    check("H1sk an active window, incomplete evidence or a missed final slot still warns",
+          not _lost and H.detect_schedule_stalled(tasks=[_done], now=_end - 1)["state"] == H.PRESENT, _lost)
+    _mix = H.detect_schedule_stalled(tasks=[_done, dict(_done, name="Active", next_run=_end + 60)], now=_end + 1)
+    check("H1sk completed capture does not hide another task's missed run",
+          _mix["state"] == H.PRESENT and _mix["measured"]["stalled"] == ["Active missed 1 run(s)"], _mix)
+    # fromisoformat alone accepts arbitrary separators and normalizes +00:60 into +01:00.
+    _ambiguous = ("2024-01-01X01:00:00+01:00", "2024-01-01T01:00:00+00:60")
+    check("H1sk a malformed start cannot certify a finished window",
+          all(H.detect_schedule_stalled(tasks=[dict(_done, triggers=[dict(_once, start=s)])],
+                                        now=_end + 1)["state"] == H.PRESENT for s in _ambiguous))
+    _saved_schedule = H._schedule_cache
+    try:
+        H._schedule_cache = {"tasks": [_done], "at": _end - 1}
+        _old_read = H.detect_schedule_stalled(now=_end + 1)
+    finally:
+        H._schedule_cache = _saved_schedule
+    check("H1sk crossing the deadline cannot turn a pre-deadline cached reading into proof",
+          _old_read["state"] == H.PRESENT, _old_read)
+
+    # A clock rollback must not borrow completion from a future cached observation.
+    import json as _sk_json
+    import subprocess as _sk_process
+    from types import SimpleNamespace as _sk_namespace
+    from unittest.mock import patch as _sk_patch
+    with _sk_patch.object(H, "_schedule_cache", {"tasks": [_done], "at": _end + 1}):
+        _future_read = H.detect_schedule_stalled(now=_end - 1)
+    check("H1sk a future cached observation cannot clear an active window",
+          _future_read["state"] == H.PRESENT, _future_read)
+
+    # Exercise the real Windows decoder on every platform without invoking PowerShell.
+    def _schedule_replay(rows, code=0):
+        reply = _sk_process.CompletedProcess([], code, _sk_json.dumps(rows))
+        with _sk_patch.object(H, "os", _sk_namespace(name="nt")), \
+                _sk_patch.object(H, "_schedule_cache", {"tasks": None, "at": 0}), \
+                _sk_patch.object(_sk_process, "run", return_value=reply) as run:
+            reading = H.detect_schedule_stalled(now=_end + 1)
+            return reading["state"], run.call_args[0][0][-1]
+
+    _ready = dict(name="ReadyTask", state="Ready", enabled=True, missed=0, next_known=True, next=_end + 600)
+    _partial = dict(_ready, name="Unread", missed=None, next=None, next_known=False)
+    _valid, _schedule_ps = _schedule_replay(_ready)
+    check("H1sk task information errors terminate the read and nonzero exit cannot certify a clear schedule",
+          _valid == H.ABSENT and "Get-ScheduledTaskInfo -ErrorAction Stop" in _schedule_ps
+          and _schedule_replay(_ready, 1)[0] == _schedule_replay(_partial, 1)[0] == H.UNKNOWN)
+    check("H1sk zero misses and no next run need explicit evidence",
+          all(_schedule_replay([_ready, row])[0] == H.UNKNOWN for row in
+              (_partial, dict(_ready, missed=None), dict(_ready, next_known=False),
+               {k: v for k, v in _ready.items() if k != "next"})))
+    check("H1sk a partial row cannot mask a known missed or overdue task",
+          _schedule_replay([_partial, dict(_ready, missed=1)])[0] == H.PRESENT
+          and _schedule_replay([dict(_ready, missed=None, next=_end - 7200), _partial])[0] == H.PRESENT)
+
     # ---- H1tr: a red shown transient gets its full sweep (A289); a real failure never does.
     _tr_dir = tempfile.mkdtemp(prefix="h1tr_")
     _art = os.path.join(_tr_dir, "ONE_RUN.txt")

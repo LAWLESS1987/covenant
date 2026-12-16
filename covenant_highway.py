@@ -1174,26 +1174,86 @@ _schedule_cache = {"at": 0.0, "tasks": None}
 
 
 def _read_schedule():
-    """[{name, state, last_run, next_run, missed}] for every Covenant* task, or None where it cannot be read."""
+    """Read Covenant* task times, missed counts and finite-window evidence, or None on read failure."""
     if os.name != "nt":
         return None
-    ps = ("Get-ScheduledTask -TaskName 'Covenant*' -ErrorAction SilentlyContinue | ForEach-Object { "
-          "$i = $_ | Get-ScheduledTaskInfo; [pscustomobject]@{name=$_.TaskName; state=[string]$_.State; "
+    ps = ("Get-ScheduledTask -TaskName 'Covenant*' -ErrorAction Stop | ForEach-Object { "
+          "$i = $_ | Get-ScheduledTaskInfo -ErrorAction Stop; [pscustomobject]@{name=$_.TaskName; state=[string]$_.State; "
           "last=$(if ($i.LastRunTime -and $i.LastRunTime.Year -gt 2000) {([DateTimeOffset]$i.LastRunTime).ToUnixTimeSeconds()} else {$null}); "
           "next=$(if ($i.NextRunTime) {([DateTimeOffset]$i.NextRunTime).ToUnixTimeSeconds()} else {$null}); "
-          "missed=$i.NumberOfMissedRuns} } | ConvertTo-Json -Compress")
+          "missed=$i.NumberOfMissedRuns; result=$i.LastTaskResult; enabled=$_.Settings.Enabled; "
+          "next_known=($null -ne $i.PSObject.Properties['NextRunTime']); "
+          "triggers=@($_.Triggers | ForEach-Object { [pscustomobject]@{kind=$_.CimClass.CimClassName; "
+          "enabled=$_.Enabled; start=$_.StartBoundary; end=$_.EndBoundary; delay=$_.RandomDelay; "
+          "duration=$_.Repetition.Duration; interval=$_.Repetition.Interval; stop=$_.Repetition.StopAtDurationEnd} })} } "
+          "| ConvertTo-Json -Depth 4 -Compress")
     import subprocess
     try:
         r = subprocess.run(["powershell", "-NoProfile", "-Command", ps], capture_output=True, text=True,
                            timeout=60, creationflags=0x08000000)
+        if r.returncode != 0:
+            return None
         data = json.loads(r.stdout or "null")
     except Exception:                                            # noqa: BLE001
         return None
     if data is None:
         return []
     data = data if isinstance(data, list) else [data]
-    return [{"name": d.get("name"), "state": d.get("state"), "last_run": d.get("last"), "next_run": d.get("next"),
-             "missed": int(d.get("missed") or 0)} for d in data]
+    # Keep a missing property distinct from the scheduler explicitly reporting no next run.
+    tasks = []
+    for row in data:
+        d = row if isinstance(row, dict) else {}
+        task = {"name": d.get("name"), "state": d.get("state"), "last_run": d.get("last"),
+                "missed": d.get("missed"), "result": d.get("result"), "enabled": d.get("enabled"),
+                "triggers": d.get("triggers")}
+        if d.get("next_known") is True and "next" in d:
+            task["next_run"] = d["next"]
+        tasks.append(task)
+    return tasks
+
+
+def _completed_window(task, observed):
+    """A556: only retire a missed-run warning when the final slot of a finite time trigger succeeded.
+
+    LastRunTime cannot distinguish a scheduled start from a manual start in the same slot. Keep the
+    missed count visible either way. Missing data, calendar triggers and open-ended repeats never qualify.
+    """
+    import datetime
+    import re
+
+    def seconds(s):
+        # Unlike _iso8601_dur_s (time component only), a one-week duration can be P7D.
+        m = re.fullmatch(r"P(?:([0-9]+)D)?(?:T(?=[0-9])(?:([0-9]+)H)?(?:([0-9]+)M)?(?:([0-9]+)S)?)?", s)
+        if not m:
+            return 0
+        days, hours, minutes, secs = (int(x or 0) for x in m.groups())
+        return ((days * 24 + hours) * 60 + minutes) * 60 + secs
+
+    ts = task.get("triggers")
+    if (task.get("state") != "Ready" or task.get("enabled") is not True or task.get("next_run", 0) is not None
+            or type(task.get("result")) is not int or task["result"] != 0
+            or not isinstance(ts, list) or len(ts) != 1 or not isinstance(ts[0], dict)):
+        return None
+    trig = ts[0]
+    if (trig.get("kind") != "MSFT_TaskTimeTrigger" or trig.get("enabled") is not True
+            or trig.get("stop") is not True or trig.get("end", "?") not in ("", None)
+            or trig.get("delay", "?") not in ("", None)):
+        return None
+    try:
+        if not re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}"
+                            r"(?:Z|[+-](?:(?:0[0-9]|1[0-3]):[0-5][0-9]|14:00))", trig["start"]):
+            return None
+        start = datetime.datetime.fromisoformat(trig["start"].replace("Z", "+00:00"))
+        duration, step = seconds(trig["duration"]), seconds(trig["interval"])
+        if not (0 < step <= duration):
+            return None
+        end = (start + datetime.timedelta(seconds=duration)).timestamp()
+        final = start.timestamp() + ((duration - 1) // step) * step
+        if end <= observed and final <= task["last_run"] < end:
+            return end
+    except (AttributeError, KeyError, OSError, OverflowError, TypeError, ValueError):
+        pass
+    return None
 
 
 def detect_schedule_stalled(health=None, tasks=None, now=None):
@@ -1203,31 +1263,49 @@ def detect_schedule_stalled(health=None, tasks=None, now=None):
     starts it: the guard that revives the watchdog (CovenantGuard), the nightly (CovenantDistill), free's
     rounds (CovenantAmbassador), the refine check, the trader's read. If the scheduler stopped firing one,
     the function would stop and every other detector would read the absence as quiet. This asks whether the
-    schedule is ALIVE, not whether a run passed -- outcomes have their own detectors and their own reports,
+    schedule is ALIVE. A completed finite window with a successful last slot leaves its misses in history.
+    For ongoing schedules, outcomes have their own detectors and their own reports,
     and a past run's exit code would keep the road red over news already told (the 03:30 nightly's NOT
     GREEN that morning). A disabled task is listed and not flagged: disabling one is a person's choice. No
-    remedy: the scheduler's configuration is his."""
+    remedy: the scheduler's configuration is his. An incomplete reading cannot certify a clear schedule
+    or hide a known stall on another task."""
+    import math
     now = time.time() if now is None else now
+    observed = now
     if tasks is None:
         if _schedule_cache["tasks"] is None or now - _schedule_cache["at"] > SCHEDULE_EVERY_S:
             _schedule_cache.update(at=now, tasks=_read_schedule())
         tasks = _schedule_cache["tasks"]
+        # Both clocks must be past the deadline, including after a local clock rollback.
+        observed = min(now, _schedule_cache["at"])
     if tasks is None:
         return {"state": UNKNOWN, "measured": {"why": "the scheduler could not be read here (not Windows, or the read failed)"}}
     if not tasks:
         return {"state": UNKNOWN, "measured": {"why": "no Covenant* scheduled task on this machine"}}
-    stalled, disabled = [], []
+    stalled, disabled, history, unread = [], [], [], []
     for t in tasks:
         if str(t.get("state")) == "Disabled":
             disabled.append(t.get("name"))
             continue
-        nxt = t.get("next_run")
-        if t.get("missed"):
-            stalled.append("%s missed %d run(s)" % (t.get("name"), t["missed"]))
-        elif nxt is not None and now - float(nxt) > SCHEDULE_LATE_S:
+        nxt, missed = t.get("next_run"), t.get("missed")
+        count_known = type(missed) is int and missed >= 0
+        next_known = "next_run" in t and (nxt is None or (type(nxt) in (int, float) and math.isfinite(nxt)))
+        if not count_known or not next_known or not t.get("name") or t.get("state") not in ("Ready", "Running", "Queued"):
+            unread.append(t.get("name") or "?")
+        if count_known and missed:
+            end = _completed_window(t, observed)
+            if end is None:
+                stalled.append("%s missed %d run(s)" % (t.get("name"), t["missed"]))
+            else:
+                history.append(dict(name=t.get("name"), missed=t["missed"], last_run=t["last_run"], window_end=end))
+        elif next_known and nxt is not None and now - float(nxt) > SCHEDULE_LATE_S:
             stalled.append("%s was due %.1f h ago and has not run" % (t.get("name"), (now - float(nxt)) / 3600.0))
     measured = {"tasks": len(tasks), "stalled": stalled, "disabled": disabled}
-    return {"state": PRESENT if stalled else ABSENT, "measured": measured}
+    if history:
+        measured["history"] = history
+    if unread:
+        measured["unread"] = unread
+    return {"state": PRESENT if stalled else (UNKNOWN if unread else ABSENT), "measured": measured}
 
 
 THREEFOLD_REPO = "LAWLESS1987/threefold-memory"
@@ -2898,8 +2976,8 @@ def detect_sync_task_not_firing(health=None, tasks=None, now=None):
     quarantine the one remedy that heals the tasks that DO exist. Missing-ness is a config gap, the operator's
     call (PROPOSE_ONLY); detect_sync_task_missing carries it, with no remedy of its own.
 
-    SEPARATE FROM detect_schedule_stalled too: that reads next-run/missed for EVERY Covenant* task and never
-    reads the LAST RESULT, so a task that fires on time and exits nonzero every time reads healthy to it. This
+    SEPARATE FROM detect_schedule_stalled too: that reads next-run/missed for EVERY Covenant* task and uses the
+    last result only to confirm a completed window. A task firing on time but failing can read healthy to it. This
     reads the exit code, for the sync tasks only, and pairs a remedy. A disabled task is a person's choice and is
     skipped (its rule). A never-run task with a known interval is not-firing; with no readable interval it is
     judged on its exit code alone."""

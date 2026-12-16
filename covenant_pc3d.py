@@ -124,8 +124,30 @@ body.nochat #chatwin{display:none}
 #legend b{color:var(--txt);font-family:var(--sans);font-weight:500}
 #legend i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:8px;vertical-align:-1px}
 #tip{position:fixed;pointer-events:none;display:none;background:rgba(11,18,32,.9);border:1px solid rgba(92,225,230,.4);border-radius:10px;padding:7px 11px;font:12.5px var(--mono);white-space:pre;z-index:5}#nolib{position:fixed;inset:0;display:none;align-items:center;justify-content:center;text-align:center;padding:24px;color:var(--dim)}
+#view{position:fixed;left:50%;top:16px;transform:translateX(-50%);display:flex;gap:3px;padding:4px;border:1px solid var(--line);border-radius:14px;background:rgba(11,18,32,.86);z-index:3}
+#view button{border:0;border-radius:9px;background:transparent;color:var(--cyan);font:500 14px var(--sans);min-width:34px;min-height:32px;cursor:pointer}
+#view button:hover,#view button:focus-visible{background:rgba(92,225,230,.14)}
+#view #road{font:12px var(--mono);color:var(--amber);padding:0 10px;border-left:1px solid var(--line)}
+#road::before{content:'●';margin-right:7px}
+#view #road[data-level="green"]{color:var(--green)}
+#view #road[data-level="red"]{color:var(--red)}
+#view #tags{font-size:12px}
+#tags[aria-pressed="true"]{background:rgba(92,225,230,.14)}
+@media(max-width:1480px){#view{top:108px;left:16px;transform:none;max-width:calc(100vw - 42px);flex-wrap:wrap}}
+@media(max-width:980px){
+ #panel{top:162px;box-sizing:border-box}
+ #hud{right:16px;max-width:470px}
+ #hud .t{min-width:0;flex:1}#hud .t small{white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+ #info{max-height:calc(100vh - 320px)}
+}
+@media(max-width:520px){#panel{top:205px}#info{max-height:calc(100vh - 365px)}#hud svg{display:none}}
 </style></head><body>
 <canvas id="scene"></canvas>
+<div id="view" role="group" aria-label="System view">
+ <button id="zoomout" aria-label="Zoom out">−</button><button id="fitview" title="Fit all orbits">Fit orbits</button><button id="zoomin" aria-label="Zoom in">+</button>
+ <button id="tags" aria-pressed="false" title="Keep every label on screen, including the repository belt">All labels</button>
+ <button id="road" aria-controls="panel" title="Show what sets the color of the mycelium">Highway · waiting</button>
+</div>
 <div id="nolib"><div>The 3D library could not be loaded (no internet on this PC right now). The symbol, the state and the talk box still work below.</div></div>
 <div id="hud">__SYMBOL__<div class="t"><b>COVENANT · __NODE__</b><small>__VERSION__ · source __SOURCE__ · <span id="live">reading…</span></small><span id="healline">self-heal: reading…</span></div><button id="codexbtn" title="his story, the Ten Commandments, and the balance every world keeps">Codex</button></div>
 <div id="panel"><h3><span id="ptitle">The worlds</span><button id="pmin" title="minimise">–</button></h3><div id="info">Every planet is a living world around Tetsu, the star at the centre. Its life does one part of the work the whole system needs.
@@ -273,10 +295,20 @@ const tetsu=sun;tetsu.userData.name='Tetsu';tetsu.userData.kind='star';tetsu.use
 const svgBlob=new Blob([document.querySelector('#hud svg').outerHTML],{type:'image/svg+xml'});const url=URL.createObjectURL(svgBlob);
 new THREE.TextureLoader().load(url,tex=>{const s=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthWrite:false}));s.scale.set(1.3,1.3,1);s.position.set(0,1.9,0);scene.add(s);});
 // THE MYCELIUM UNDERNEATH (his words, 2026-10-13): the highway as the root network every world grows from; its colour is the Highway reading
-const myc=CW.mycelium(THREE,{radius:9.5,y:-2.4});scene.add(myc);
+const myc=CW.mycelium(THREE,{radius:9.5,y:-2.4,color:0xF2B84B});scene.add(myc);
 const orbs=[tetsu];const links=new THREE.Group();scene.add(links);const labels=new THREE.Group();scene.add(labels);
 // every world carries a second line: WHY its air is the colour it is (2026-09-28, "still running the wrong color")
-function label(text,sub,color){const c=document.createElement('canvas');c.width=512;c.height=150;const g=c.getContext('2d');g.textAlign='center';g.shadowColor='#000';g.shadowBlur=10;g.font='600 40px Space Grotesk,system-ui,sans-serif';g.fillStyle=color||'#E6EEF8';g.fillText(text.slice(0,26),256,56);if(sub){g.font='500 26px JetBrains Mono,monospace';g.fillStyle='#93A4BC';g.fillText(sub.slice(0,36),256,104);}const s=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),transparent:true,depthWrite:false}));s.scale.set(1.9,0.56,1);labels.add(s);return s;}
+function label(text,sub,color){
+ const c=document.createElement('canvas');c.width=840;c.height=144;const g=c.getContext('2d');g.scale(4,4);
+ g.textAlign='center';g.shadowColor='#02050A';g.shadowBlur=8;g.font='600 14px Space Grotesk,system-ui,sans-serif';
+ const width=Math.min(202,Math.max(g.measureText(text).width,sub?sub.length*6:0));
+ g.fillStyle='rgba(7,11,20,.76)';g.beginPath();g.roundRect(101-width/2,1,width+8,sub?34:19,6);g.fill();
+ g.fillStyle=color||'#E6EEF8';g.fillText(text,105,15,202);
+ if(sub){g.font='500 10px JetBrains Mono,monospace';g.fillStyle='#B4C6DB';g.fillText(sub.slice(0,36),105,29,202);}
+ const s=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),transparent:true,depthWrite:false,depthTest:false}));
+ s.material.map.colorSpace=THREE.SRGBColorSpace;
+ s.userData.width=width+8;s.renderOrder=5;labels.add(s);return s;
+}
 function ago(h){return h<1?Math.round(h*60)+' min ago':(h<48?h.toFixed(1)+' h ago':(h/24).toFixed(1)+' d ago');}
 // STATUS AT A GLANCE (Tetsu's first suggestion, 2026-09-21): green = measured fine, amber = not known, red = a condition is present
 const OK=0x46E3A0, UNK=0xF2B84B, BAD=0xFF6B6B;
@@ -286,6 +318,16 @@ function word(c){return c===BAD?'red':(c===UNK?'amber':'green');}
 // names and colours); otherwise the clicked details are refreshed in place. A rebuild releases the old materials.
 let lastSig='';const traders=[],botGeo=new THREE.SphereGeometry(0.035,8,8);let hovered=null;
 function dispose(o){o.traverse(x=>{if(x.geometry&&x.geometry!==botGeo)x.geometry.dispose();if(x.material){if(x.material.map)x.material.map.dispose();x.material.dispose();}});}
+// PC 3D, 2026-12-16. Frame the orbit plane at every camera azimuth, reserving space for
+// the controls below it. Horizontal and vertical limits are independent on narrow screens.
+let systemRadius=9.5,localEndpoint=null;
+const knownNodes=new Map();
+function fitCamera(radius,aspect,bottom){
+ const slope=0.36,fov=26,b=Math.hypot(1,slope),tan=Math.tan(fov*Math.PI/360);
+ const width=radius*Math.hypot(1/b,1/(0.91*aspect*tan));
+ const height=radius*(1+(slope+0.05)/(bottom*tan))/b;
+ return {R:Math.max(width,height)/b,slope,fov};
+}
 function layout(){if(!state)return;const d=state.detail||{};const hw=d.highway||{};
 // the system's worlds: the nodes (his cells, each from its own /health), the phone, the forum, the money, the road
 const items=[];const mesh=state.mesh||[];
@@ -293,14 +335,32 @@ const items=[];const mesh=state.mesh||[];
 // Every NODE is a planet -- A, B, C, D and the phone's node -- named with the machine it runs on. What belongs to a
 // node is its moon: the phone's check-in circles the phone's node, and this node's own records (Highway, Money,
 // Moltbook, read from this node) circle the node that is serving this page.
-let here=null;
-mesh.forEach((m,i)=>{const nm='node '+(m.node_id&&m.node_id!=='?'?m.node_id:m.port)+(m.me?' (here)':'')+(m.down?' (down)':'');if(m.me)here=nm;
- items.push({name:nm,color:m.down?BAD:(m.degraded?UNK:OK),sub:(m.machine?m.machine+' · ':'')+(m.down?'down':(m.degraded?'degraded · click for why':'up · height '+(m.chain_height??'?'))),detail:m,kind:'node',wid:m.node_id,wi:i});});
-if(!mesh.length){here=NODE+' (this node)';items.push({name:here,color:statusColor(hw.node_down==='present'?'present':(hw.node_down||'unknown')),sub:'node_down '+(hw.node_down||'unknown'),detail:state.self,kind:'node',wid:NODE,wi:0});}
-// the phone's node: a peer whose address is none of the mesh's (A, B, C's links were drawn as three extra "phone node"
-// planets on TETSU, because every 100.x peer matched). Read as an address, not a health.
-const meshHosts=new Set(mesh.map(m=>m.host));let phoneNode=null;
-for(const p of (state.peers||[])){const id=String(p.node_id||p.name||p),ip=id.split('_')[1]||'';if(ip.startsWith('100.')&&!meshHosts.has(ip)&&!phoneNode){phoneNode='phone node';items.push({name:phoneNode,color:UNK,sub:'phone · a peer; its health is not read here',detail:{peer:id,note:'the node inside his phone, as this node sees it: an address, not a health reading'},kind:'phone'});}}
+// Endpoint keys stay inside the page. Transient names and health never determine identity.
+const selfId=(state.self&&state.self.node_id)||NODE,phoneId=d.phone&&d.phone.node_id;
+let here=null,phoneNode=null;
+mesh.forEach((m,i)=>{
+ const key=JSON.stringify(['node',m.host||m.machine,m.port??i]);
+ const id=m.node_id&&m.node_id!=='?'?m.node_id:null;
+ if(id)knownNodes.set(key,id);
+ const wid=knownNodes.get(key);
+ if(m.me || (id&&id===selfId)){here=key;localEndpoint=key;}
+ if(!id&&localEndpoint===key&&!here)here=key;
+ if((phoneId&&id===phoneId)||m.phone===true||String(m.machine||'').trim().toLowerCase()==='phone')phoneNode=key;
+ const nm='node '+(id||('slot '+(i+1)))+(m.me?' (here)':'')+(m.down?' (down)':'');
+ items.push({key,name:nm,color:m.down?BAD:(m.degraded||!id?UNK:OK),sub:(m.machine?m.machine+' · ':'')+
+  (m.down?'down':(m.degraded?'degraded · click for why':(!id?'identity unavailable':'up · height '+(m.chain_height??'?')))),
+  detail:m,kind:'node',wid,wi:i});
+});
+// A cold page may have no matching endpoint. Keep the serving node and its records together,
+// without treating a failed endpoint as a confirmed match or treating missing health as green.
+if(!here){
+ localEndpoint=null;here='local';
+ items.push({key:here,name:selfId+' (this node)',color:statusColor(hw.node_down||'unknown'),
+  sub:'node_down '+(hw.node_down||'unknown'),detail:state.self,kind:'node',wid:selfId,wi:0});
+}
+// A peer address alone cannot identify a handset. Preserve the peer information in the
+// check-in detail until the mesh configuration or the phone identifies its own node.
+const phoneDetail=phoneNode?d.phone:{...d.phone,identity:'unconfirmed',peers:state.peers||[]};
 const ph=d.phone&&d.phone.last_checkin_hours;
 // A375 Amendment 1: the phone's own witness of THIS PC. Normally the Phone orb is green when a check-in is recent --
 // but the phone can see a degraded link the PC cannot: it has been MISSING the PC's answers even while a check-in
@@ -308,84 +368,135 @@ const ph=d.phone&&d.phone.last_checkin_hours;
 const pw=d.phone&&d.phone.witness;
 let pcol=ph!=null?(ph<1?OK:(ph<24?UNK:BAD)):UNK, psub=ph!=null?'checked in '+ago(ph):'no check-in on record';
 if(pw&&pw.disagrees){pcol=UNK;psub='the phone reports a degraded link: its witness has been missing my answers'+(pw.fixed_missed!=null?' ('+pw.fixed_missed+' recent misses)':'');}
-items.push({name:'Phone',color:pcol,sub:psub,detail:d.phone,kind:'phone',parent:phoneNode});
+items.push({name:'Phone',color:pcol,sub:psub,detail:phoneDetail,kind:'phone',parent:phoneNode});
 // Moltbook was green whenever a row existed, sent or not (measured 2026-09-28: 6 rows, 0 sent); green now means something went out
 // A277 (2026-10-06): the same rule over a day, not over the last six attempts -- a round now tries ~200
 const fd=d.forum_day||{},fs=fd.sent||0,ft=fd.tried||0;
 items.push({name:'Moltbook',color:fs?OK:UNK,sub:ft?fs+' sent of '+ft+' tried, '+(fd.window_h||24)+' h':'nothing tried in '+(fd.window_h||24)+' h',detail:d.forum,kind:'forum',parent:here});
 items.push({name:'Money',color:(d.money?(d.money.comfortable?OK:UNK):UNK),sub:d.money?(d.money.comfortable?'comfortable':'comfort not declared'):'not on record',detail:d.money,kind:'money',parent:here});
-const hp=Object.keys(hw).filter(k=>hw[k]==='present'),hu=Object.keys(hw).filter(k=>hw[k]==='unknown');
+const hp=Object.keys(hw).filter(k=>hw[k]==='present'),hu=Object.keys(hw).filter(k=>hw[k]!=='absent'&&hw[k]!=='present');
 // NO READING IS NOT "ALL CLEAR" (2026-11-13). When the highway read blows this page's deadline the state carries
 // highway:null; that was drawn green, on the orb and on the mycelium. Unknown is amber here like everywhere else.
 const hwNone=!Object.keys(hw).length;
 const hcol=hp.length?BAD:((hu.length||hwNone)?UNK:OK);
 CW.setMycelium(myc,hcol);
-items.push({name:'Highway',color:hcol,sub:hp.length?hp.length+' need attention':(hwNone?'no reading':(hu.length?hu.length+' not known':'all clear')),detail:hw,kind:'highway',parent:here});
+items.push({name:'Highway',color:hcol,sub:hp.length?hp.length+(hp.length===1?' alert':' alerts'):(hwNone?'no reading':(hu.length?hu.length+' unknown':'all clear')),detail:hw,kind:'highway',parent:here});
 // HIS OTHER REPOSITORIES (2026-10-13, "implement the other repos into the apps also"): each a world on the outer ring,
 // read from its clone on this PC. Green: committed and in step with GitHub; amber: work not committed, commits not
 // pushed, or no upstream to compare with. Nothing here is a judgement of the work in it.
 const repos=state.repos||[];
 for(const r of repos){const amber=r.dirty||r.ahead||r.ahead==null;const age=r.last_commit_at?ago((Date.now()/1000-r.last_commit_at)/3600):'no commits';
  items.push({name:r.name,color:r.error?UNK:(amber?UNK:OK),sub:r.error?'unreadable':(r.dirty?r.dirty+' not committed':(r.ahead?r.ahead+' not pushed':(r.ahead==null?'no upstream':'in step · '+age))),detail:r,kind:'repo',wid:r.name,outer:true});}
-const sig=items.map(p=>p.name+'|'+p.color+'|'+p.sub).join(';');
-if(sig===lastSig){items.forEach(p=>{const o=orbs.find(x=>x.userData.name===p.name);if(o)o.userData.detail=p.detail;});return;}
+for(const p of items)if(!p.key)p.key=p.kind+':'+p.name;
+const sig=JSON.stringify(items.map(p=>[p.key,p.parent,p.name,p.color,p.sub,p.wid]));
+if(sig===lastSig){items.forEach(p=>{const o=orbs.find(x=>x.userData.key===p.key);if(o)o.userData.detail=p.detail;});return;}
 lastSig=sig;
 // 2026-10-19: carry each orb's current orbit angle across a rebuild so a data refresh does not snap every planet
 // back to its start position (that snap, every time a detector flapped, read as "not rotating smoothly").
-const prevA={};for(const o of orbs){if(o!==tetsu)prevA[o.userData.name]=o.userData.theta;}
+const prevA=new Map(orbs.filter(o=>o!==tetsu).map(o=>[o.userData.key,o.userData.theta]));
 for(const o of orbs.filter(o=>o!==tetsu)){scene.remove(o);dispose(o);}orbs.length=1;hovered=null;
 for(const l of links.children){if(l.geometry!==botGeo)l.geometry.dispose();l.material.dispose();}links.clear();traders.length=0;
 for(const s of labels.children){if(s.material.map)s.material.map.dispose();s.material.dispose();}labels.clear();
 // THE MOTION (2026-11-03, his words: "the rotations arent the same or the orbits thats not logical how it is use physics
 // and the universal design"). Every inner world used to share one radius and one speed, bobbing up and down twice an orbit.
-// Now: one plane, one direction, Kepler. Each planet has its own distance, spaced outward by a constant ratio, and its
+// Now: one plane, one direction, Kepler. Each planet has its own track, with room for its moons, and its
 // period grows as distance^(3/2) (T^2 ~ a^3), so inner worlds run and outer ones walk. Each orbit is a near-circular
 // ellipse (e < 0.08) tilted a few degrees, swept faster near the star (equal areas in equal times). Moons circle their
 // planet the same way, faster, and keep one face toward it (tidally locked). Planets spin on their own tilted axes at their
-// own rates. The repos are a belt beyond the last planet. Every value is derived from the world's name, so it is stable.
+// own rates. The repos are a belt beyond the last planet. Derive orbit properties from stable keys, not status text.
 const hash=(s,k)=>{let h=2166136261^k;for(let i=0;i<s.length;i++)h=Math.imul(h^s.charCodeAt(i),16777619);return ((h>>>0)%100000)/100000;};
-const N0=0.0042,A0=2.4,STEP=1.36;   // mean motion (radians per 60fps frame) at distance A0; spacing ratio between planets
-const pnames=new Set(items.filter(p=>!p.parent&&!p.outer).map(p=>p.name));
-const moons=items.filter(p=>p.parent&&pnames.has(p.parent)),nMoons=n=>moons.filter(m=>m.parent===n).length;
-// a planet with moons needs room for their orbits: the gaps widen outward, so planets with more moons go further out
-const planets=items.filter(p=>!p.outer&&(!p.parent||!pnames.has(p.parent))).map((p,i)=>[p,i]).sort((x,y)=>nMoons(x[0].name)-nMoons(y[0].name)||x[1]-y[1]).map(x=>x[0]),belt=items.filter(p=>p.outer);
+const N0=0.0042,A0=2.4;
+const planets=items.filter(p=>!p.parent&&!p.outer),belt=items.filter(p=>p.outer);
+const satellites=key=>items.filter(p=>p.parent===key);
+// Parents with many moons turn on the outside, without changing order when their health changes.
+planets.sort((a,b)=>satellites(a.key).length-satellites(b.key).length);
 const mk=(p,size)=>{const def=CW.worldFor(p.kind==='machine'?'repo':p.kind,p.wid,p.wi);const o=CW.planet(THREE,def,p.color,size);const u=o.userData;
- u.name=p.name;u.detail=p.detail;u.kind=p.kind;u.sub=p.sub;u.bad=p.color===BAD;u.word=word(p.color);
- u.e=0.01+0.07*hash(p.name,1);u.peri=hash(p.name,2)*Math.PI*2;u.inc=(hash(p.name,3)-0.5)*0.09;u.node=hash(p.name,4)*Math.PI*2;
- u.tilt=(hash(p.name,5)-0.5)*0.9;u.spin=0.0008+0.004*hash(p.name,6);o.rotation.z=u.tilt;
+ u.key=p.key;u.name=p.name;u.detail=p.detail;u.kind=p.kind;u.sub=p.sub;u.bad=p.color===BAD;u.word=word(p.color);
+ u.e=0.005+0.015*hash(p.key,1);u.peri=hash(p.key,2)*Math.PI*2;u.inc=(hash(p.key,3)-0.5)*0.09;u.node=hash(p.key,4)*Math.PI*2;
+ u.tilt=(hash(p.key,5)-0.5)*0.9;u.spin=0.0008+0.004*hash(p.key,6);o.rotation.z=u.tilt;
  u.label=label((def.repo||p.kind==='machine')?p.name:def.name+' · '+p.name,p.sub);scene.add(o);orbs.push(o);return o;};
-const orbit=(o,a,n,start)=>{const u=o.userData;u.a=a;u.n=n;u.theta=(u.name in prevA&&prevA[u.name]!=null)?prevA[u.name]:start;};
-planets.forEach((p,i)=>{const a=A0*Math.pow(STEP,i);orbit(mk(p,0.42),a,N0*Math.pow(a/A0,-1.5),hash(p.name,7)*Math.PI*2);});
-const beltA=A0*Math.pow(STEP,planets.length)+0.9;
-belt.forEach((p,i)=>{const a=beltA+0.6*hash(p.name,8),o=mk(p,0.24);o.userData.label.scale.multiplyScalar(0.8);orbit(o,a,N0*Math.pow(a/A0,-1.5),(i/belt.length)*Math.PI*2);});
-const byName={};for(const o of orbs)if(o!==tetsu)byName[o.userData.name]=o;
-const kids={};moons.forEach(p=>{(kids[p.parent]=kids[p.parent]||[]).push(p);});
-for(const pn of Object.keys(kids)){const host=byName[pn];kids[pn].forEach((p,j)=>{const o=mk(p,0.16),u=o.userData;u.host=host;u.spin=0;u.inc=(hash(p.name,9)-0.5)*0.3;u.label.scale.multiplyScalar(0.7);
- const a=host.userData.radius+0.34+j*0.26;orbit(o,a,0.03*Math.pow(a/0.74,-1.5),(j/kids[pn].length)*Math.PI*2);});}
+const orbit=(o,a,n,start)=>{const u=o.userData;u.a=a;u.n=n;u.theta=prevA.get(u.key)??start;};
+// Reserve each body's full excursion, from periapsis to apoapsis. Fixed-ratio spacing
+// let the innermost surfaces intersect while sending the outer worlds behind the camera.
+let edge=0;
+for(const p of planets){
+ const host=mk(p,0.42),parent=host.userData,kids=satellites(p.key);
+ let reach=parent.radius;
+ kids.forEach((child,j)=>{
+  const o=mk(child,0.16),u=o.userData;u.host=host;u.spin=0;u.inc=(hash(child.key,9)-0.5)*0.3;
+  const a=Math.max(0.76,(reach+u.radius+0.08)/(1-u.e));
+  orbit(o,a,0.03*Math.pow(a/0.74,-1.5),(j/kids.length)*Math.PI*2);reach=a*(1+u.e)+u.radius;
+ });
+ const a=Math.max(A0,(edge+reach+0.09)/(1-parent.e));
+ orbit(host,a,N0*Math.pow(a/A0,-1.5),hash(p.key,7)*Math.PI*2);edge=a*(1+parent.e)+reach;
+}
+const beltA=(edge+0.60)/0.98;
+belt.forEach((p,i)=>{const a=beltA+0.6*hash(p.key,8),o=mk(p,0.24);
+ orbit(o,a,N0*Math.pow(a/A0,-1.5),(i/belt.length)*Math.PI*2);edge=Math.max(edge,a*(1+o.userData.e)+0.24);
+});
+systemRadius=Math.max(4,edge+0.30);
 // roads: the star to each planet, a planet to each of its moons; two bots on every road, one each way: what goes out comes back
 for(const o of orbs){if(o===tetsu)continue;const from=o.userData.host||null;
  const g=new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(),new THREE.Vector3()]);const ln=new THREE.Line(g,new THREE.LineBasicMaterial({color:0x5CE1E6,transparent:true,opacity:from?0.3:0.16}));ln.userData.of=o;ln.userData.from=from;links.add(ln);
  for(const dir of [0,1]){const b=new THREE.Mesh(botGeo,new THREE.MeshBasicMaterial({color:dir?0xF4E9B0:0x9FF3F5}));b.userData={of:o,from,dir,ph:Math.random()};links.add(b);traders.push(b);}}
-label('Tetsu','the star').position.set(0,1.35,0);}
-window.onState=layout;setTimeout(layout,2500);
+tetsu.userData.key='star';tetsu.userData.label=label('Tetsu','the star');}
+// The roots, moon and toolbar use the same reading. Keep the underlying detector names available for diagnosis.
+function highwayText(hw,note){
+ const keys=Object.keys(hw||{}).sort(),active=keys.filter(k=>hw[k]==='present'),clear=keys.filter(k=>hw[k]==='absent');
+ const unknown=keys.filter(k=>hw[k]!=='absent'&&hw[k]!=='present');
+ const why={sweep_red:'The last full test run failed.',model_drift:'A model file differs from its approved copy or is missing.',
+  schedule_stalled:'A scheduled job missed a run or is overdue.',threefold_witness:'Check the shared history and its supporting files.',
+  mesh_source_split:'Peers report different versions of the running code.'};
+ const sections=[!keys.length?'No reading yet.':active.length?'Red · checks need attention':unknown.length?'Amber · some checks are unknown':'All clear · green'];
+ if(note)sections.push(note);
+ if(active.length)sections.push('NEEDS ATTENTION ('+active.length+')\\n'+active.map(k=>k+(why[k]?'\\n  '+why[k]:'')).join('\\n'));
+ if(unknown.length)sections.push('UNKNOWN ('+unknown.length+')\\n'+unknown.map(k=>k+(hw[k]==='unknown'?'':' · '+String(hw[k]))).join('\\n'));
+ if(clear.length)sections.push('CLEAR ('+clear.length+')\\n'+clear.join('\\n'));
+ return sections.join('\\n\\n');
+}
+// end Highway detail
+const road=document.getElementById('road');
+function roadInfo(){const d=state&&state.detail||{};return highwayText(d.highway,d.highway_note);}
+road.onclick=()=>{
+ selKey=orbs.find(o=>o.userData.kind==='highway')?.userData.key||null;
+ const panel=document.getElementById('panel'),info=document.getElementById('info');
+ document.getElementById('ptitle').textContent='Mycelium Highway';
+ if(panel.classList.contains('min'))document.getElementById('pmin').click();
+ info.textContent=roadInfo();info.scrollTop=0;
+};
+function drawReading(){
+ layout();
+ const orb=orbs.find(o=>o.userData.kind==='highway');
+ if(!orb)return;
+ road.dataset.level=orb.userData.word;
+ road.textContent='Highway · '+orb.userData.sub;
+ const title=document.getElementById('ptitle').textContent,info=document.getElementById('info');
+ if(title==='Mycelium Highway')info.textContent=roadInfo();
+ else if(title===(orb.userData.def?orb.userData.def.name+' · ':'')+orb.userData.name)
+  info.textContent='MEASURED\\n'+roadInfo()+lifeText(orb.userData);
+}
+window.onState=drawReading;setTimeout(drawReading,2500);
 function fmt(o){return o==null?'(not on record)':(typeof o==='object'?JSON.stringify(o,null,1).replace(/[{}"]/g,'').replace(/^\\s*\\n/gm,''):String(o));}
 // CLICKING (his words, 2026-09-28: "the click feature needs refinement ... its not directly on the orbs"): the pick is
 // on the SCREEN: the nearest world whose drawn disc (plus a 22 px margin) or whose name label is under the pointer.
 const _v=new THREE.Vector3();
-function pick(e){const k=(innerHeight/2)/Math.tan(cam.fov*Math.PI/360);let best=null,bd=1e9;
- for(const o of orbs){_v.copy(o.position).project(cam);if(_v.z>1)continue;const sx=(_v.x+1)/2*innerWidth,sy=(1-_v.y)/2*innerHeight;const dist=cam.position.distanceTo(o.position);
-  const r=(o.userData.radius||0.45)*o.scale.x*k/dist,d=Math.hypot(e.clientX-sx,e.clientY-sy);let score=d<r+22?d-r:1e9;
-  if(o!==tetsu&&o.userData.label){_v.copy(o.userData.label.position).project(cam);const lx=(_v.x+1)/2*innerWidth,ly=(1-_v.y)/2*innerHeight;if(Math.abs(e.clientX-lx)<1.1*k/dist&&Math.abs(e.clientY-ly)<0.3*k/dist)score=Math.min(score,0);}
+function pick(e){const k=cam.zoom*(innerHeight/2)/Math.tan(cam.fov*Math.PI/360);let best=null,bd=1e9;
+ for(const o of orbs){_v.copy(o.position).project(cam);if(_v.z>1||_v.z< -1)continue;
+  const sx=(_v.x+1)/2*innerWidth,sy=(1-_v.y)/2*innerHeight,depth=-_v.copy(o.position).applyMatrix4(cam.matrixWorldInverse).z;
+  const r=(o.userData.radius||0.45)*o.scale.x*k/depth,d=Math.hypot(e.clientX-sx,e.clientY-sy);let score=d<r+22?d-r:1e9;
+  const tag=o.userData.label;
+  if(tag&&tag.visible){_v.copy(tag.position).project(cam);const lx=(_v.x+1)/2*innerWidth,ly=(1-_v.y)/2*innerHeight;
+   if(Math.abs(e.clientX-lx)<tag.userData.width/2&&Math.abs(e.clientY-ly)<18)score=Math.min(score,-1);}
   if(score<bd){bd=score;best=o;}}
  return best?{object:best}:null;}
-const sel=new THREE.Mesh(new THREE.RingGeometry(0.62,0.67,64),new THREE.MeshBasicMaterial({color:0x5CE1E6,transparent:true,opacity:0.9,side:THREE.DoubleSide,depthWrite:false}));sel.visible=false;scene.add(sel);let selName=null;
+const sel=new THREE.Mesh(new THREE.RingGeometry(0.62,0.67,64),new THREE.MeshBasicMaterial({color:0x5CE1E6,transparent:true,opacity:0.9,side:THREE.DoubleSide,depthWrite:false}));sel.visible=false;scene.add(sel);let selKey=null;
 const tip=document.getElementById('tip');
 function hoverScale(o,on){o.scale.setScalar(on?1.12:1);}
 canvas.addEventListener('pointermove',e=>{const h=pick(e),o=h?h.object:null;if(o!==hovered){if(hovered)hoverScale(hovered,false);hovered=o;if(o)hoverScale(o,true);canvas.style.cursor=o?'pointer':'default';}
  if(o){tip.style.display='block';tip.textContent=(o===tetsu?'Tetsu · the star':((o.userData.def?o.userData.def.name+' · ':'')+o.userData.name))+(o.userData.sub?'\\n'+o.userData.sub:'')+'\\nclick to meet its life';tip.style.left=Math.min(e.clientX+14,innerWidth-280)+'px';tip.style.top=(e.clientY+14)+'px';}else tip.style.display='none';});
 canvas.addEventListener('pointerleave',()=>{tip.style.display='none';});
 function lifeText(u){const def=u.def;if(!def)return '';const w=CW.describe(def,u.word);return '\\n\\nTHE WORLD OF '+w.name.toUpperCase()+'\\n'+w.strain+'\\n\\nITS LIFE\\n'+w.species.map(s=>'· '+s.name+': '+s.job).join('\\n')+'\\n\\nEvery world carries the codex: his story and the Ten Commandments (the Codex button, top left).';}
-canvas.addEventListener('pointerdown',e=>{const hit=pick(e);const info=document.getElementById('info');if(!hit){return;}const u=hit.object.userData;const d=(state&&state.detail)||{};document.getElementById('ptitle').textContent=(u.def?u.def.name+' · ':'')+u.name;selName=u.name;const pn=document.getElementById('panel');if(pn.classList.contains('min'))document.getElementById('pmin').click();
+canvas.addEventListener('pointerdown',e=>{const hit=pick(e);const info=document.getElementById('info');if(!hit){return;}const u=hit.object.userData;const d=(state&&state.detail)||{};document.getElementById('ptitle').textContent=(u.def?u.def.name+' · ':'')+u.name;selKey=u.key;const pn=document.getElementById('panel');if(pn.classList.contains('min'))document.getElementById('pmin').click();
 if(u.kind==='node'&&u.detail&&u.detail.me&&u.detail.degraded){fetch('/health').then(r=>r.json()).then(h=>{if(document.getElementById('ptitle').textContent.endsWith(u.name))info.textContent+='\\n\\nwhy, in its own words (/health):\\n- '+(h.warnings||[]).join('\\n- ');}).catch(()=>{});}
 // A348d (2026-10-14): the immunity count is the words covenant_immunity.count_text gives (state.immunity.count); joined here
 // it read "on, 27 of 0 today" under his no-ceiling grant. A node not yet restarted sends no count: the bare day count shows.
@@ -393,6 +504,7 @@ if(u.name==='Tetsu'){info.textContent='Tetsu, the star at the centre -- the one 
 let m='';
 if(u.kind==='node'){const x=u.detail||{};m=u.name+(x.port?' · port '+x.port:'')+'\\nversion '+(x.version||'?')+'\\nheight '+(x.chain_height??'?')+'\\npeers '+(Array.isArray(x.peers)?x.peers.length:(x.peers??'?'))+'\\nsource '+(x.source||(x.source_sha256?x.source_sha256.slice(0,12):'?'))+(x.degraded?'\\ndegraded: yes':'')+(x.down?'\\nDOWN '+(x.why||''):'');}
 else if(u.kind==='phone'&&u.detail&&u.detail.peer){m=u.name+'\\n'+u.detail.peer+'\\n'+u.detail.note;}
+else if(u.kind==='highway'){m=roadInfo();info.scrollTop=0;}
 else if(u.kind==='forum'){const rows=u.detail||[];m='Moltbook, the last replies that went out (free and Tetsu):\\n'+(rows.length?rows.map(r=>(r.t||'').slice(0,16)+' '+(r.actor||'free')+' '+r.kind+' '+(r.sent?'SENT':'not sent')+' -> '+(r.to||'')+'\\n   '+(r.text||'')).join('\\n'):'(nothing sent yet)');}
 else if(u.kind==='repo'){const x=u.detail||{};m='the repository '+x.name+(x.error?'\\nunreadable: '+x.error:'\\nlast commit '+(x.last_commit_at?ago((Date.now()/1000-x.last_commit_at)/3600):'none')+'\\nbranch '+(x.branch||'?')+'\\nnot committed: '+(x.dirty??'?')+'\\nnot pushed: '+(x.ahead==null?'no upstream to compare':x.ahead)+'\\nread from its clone on this PC');}
 else{m=u.name+'\\n'+fmt(u.detail);}
@@ -401,23 +513,82 @@ info.textContent='MEASURED\\n'+m+lifeText(u);});
 // me"): the canvas is sized to the window every frame it changes (a resize the browser never announced left the
 // drawing stretched off-centre), and the camera looks straight at Tetsu, so the star is the middle of the screen.
 let vw=0,vh=0;function resize(){vw=innerWidth;vh=innerHeight;renderer.setSize(vw,vh);cam.aspect=vw/vh;cam.updateProjectionMatrix();}addEventListener('resize',resize);resize();
+const zoomBy=factor=>{cam.zoom=factor?Math.max(0.65,Math.min(4,cam.zoom*factor)):1;cam.updateProjectionMatrix();};
+document.getElementById('zoomin').onclick=()=>zoomBy(1.2);
+document.getElementById('zoomout').onclick=()=>zoomBy(1/1.2);
+document.getElementById('fitview').onclick=()=>zoomBy(0);
+canvas.addEventListener('wheel',e=>{if(e.ctrlKey||e.metaKey)return;e.preventDefault();zoomBy(e.deltaY<0?1.10:1/1.10);},{passive:false});
+const talk=document.getElementById('talk');
+function frameSystem(t){
+ const bottom=Math.max(0.40,1-2*(talk.offsetHeight+30)/vh);
+ const {R,slope,fov}=fitCamera(systemRadius,cam.aspect,bottom);
+ const far=Math.max(200,2*R+systemRadius);
+ if(cam.fov!==fov||cam.far!==far){cam.fov=fov;cam.far=far;cam.updateProjectionMatrix();}
+ cam.position.set(Math.sin(t*0.05)*R,R*slope,Math.cos(t*0.05)*R);cam.lookAt(0,0,0);cam.updateMatrixWorld();
+ // Only the mat and its pulses scale. The roots already use live world coordinates.
+ const scale=systemRadius/9.5;
+ for(const layer of [myc.userData.net,myc.userData.spores])layer.scale.set(scale,1,scale);
+}
+const tags=document.getElementById('tags');
+let allTags=false;
+tags.onclick=()=>{allTags=!allTags;tags.setAttribute('aria-pressed',String(allTags));};
+// Try below if there is no space above. Keep the controls, labels and discs clear.
+function tagSlot(x,y,half,gap,width,bottom,used,force){
+ const tx=Math.max(half+4,Math.min(width-half-4,x));
+ for(const dy of [-gap,gap,-gap-39,gap+39,-gap-78,gap+78]){
+  const cy=y+dy;if(cy<19||cy>bottom-19)continue;
+  if(used.every(b=>Math.abs(b.x-tx)>b.half+half+3||Math.abs(b.y-cy)>b.h+18))
+   return {x:tx,y:cy,half,h:18};
+ }
+ return force?{x:tx,y:Math.min(bottom-19,Math.max(19,y-gap)),half,h:18}:null;
+}
+// end tagSlot
+const overlays=['panel','hud','legend','view','chatwin'].map(id=>document.getElementById(id));
+function placeLabels(){
+ const k=cam.zoom*vh/(2*Math.tan(cam.fov*Math.PI/360)),used=[],targets=[];
+ for(const el of overlays){
+  const b=el.getBoundingClientRect();
+  if(b.width&&b.height)used.push({x:b.left+b.width/2,y:b.top+b.height/2,half:b.width/2,h:b.height/2});
+ }
+ for(const o of orbs){
+  const u=o.userData,s=u.label;if(!s)continue;
+  const depth=-_v.copy(o.position).applyMatrix4(cam.matrixWorldInverse).z;
+  const v=_v.copy(o.position).project(cam),x=(1+v.x)*vw/2,y=(1-v.y)*vh/2;
+  s.visible=false;
+  if(depth<=0||x<0||x>vw||y<0||y>vh)continue;
+  const r=u.radius*o.scale.x*k/depth;
+  used.push({x,y,half:r,h:r});
+  const focus=o===hovered||u.key===selKey;
+  if(u.kind==='repo'&&!focus&&!allTags&&cam.zoom<=1.25)continue;
+  targets.push({s,x,y,z:v.z,depth,gap:r+22,focus,priority:focus?0:(u.kind==='repo'?3:(u.host?2:1))});
+ }
+ targets.sort((a,b)=>a.priority-b.priority);
+ for(const {s,x,y,z,depth,gap,focus} of targets){
+  const pos=tagSlot(x,y,s.userData.width/2,gap,vw,vh-talk.offsetHeight-24,used,allTags||focus);
+  if(!pos)continue;
+  used.push(pos);s.visible=true;
+  s.position.set(pos.x*2/vw-1,1-pos.y*2/vh,z).unproject(cam);
+  s.scale.set(210*depth/k,36*depth/k,1);
+ }
+}
 let t=0,last=performance.now();const sunPos=new THREE.Vector3(),ORIGIN=new THREE.Vector3();
 // 2026-10-19 ("the planets don't rotate smoothly"): advance by ELAPSED time, not a fixed step per frame, so motion
 // is identical at 60fps and smooth (not juddery) when the frame rate dips or the tab is throttled. df=1 at 60fps;
 // capped at 4 so a long stall (a 15s data refresh, a GC) resumes without a jump.
-function frame(){const now=performance.now();let df=(now-last)/16.667;last=now;if(df>4)df=4;t+=0.01*df;CW.tickStar(tetsu,t);CW.tickMycelium(myc,t,orbs.slice(1));
+function frame(){const now=performance.now();let df=(now-last)/16.667;last=now;if(df>4)df=4;t+=0.01*df;CW.tickStar(tetsu,t);
  // Kepler: the true anomaly advances at n(1+e cos v)^2/(1-e^2)^(3/2) -- faster near the star; planets are placed before
  // their moons in orbs, so a moon reads its planet's position for this frame
  for(const o of orbs){if(o===tetsu)continue;const u=o.userData;if(u.a==null)continue;const w=1+u.e*Math.cos(u.theta-u.peri);u.theta+=u.n*df*w*w/Math.pow(1-u.e*u.e,1.5);
   const r=u.a*(1-u.e*u.e)/(1+u.e*Math.cos(u.theta-u.peri)),c=u.host?u.host.position:ORIGIN;
   o.position.set(c.x+Math.cos(u.theta)*r,c.y+Math.sin(u.theta-u.node)*r*Math.sin(u.inc),c.z+Math.sin(u.theta)*r);
   CW.tick(o,t,sunPos,u.spin*df);if(u.host)u.surface.rotation.y=-u.theta;   // a moon keeps one face to its planet
-  if(u.bad)u.atmoU.uGlow.value=0.7+0.5*(0.5+0.5*Math.sin(t*5));if(u.label)u.label.position.copy(o.position).add(new THREE.Vector3(0,(u.radius||0.45)+(u.host?0.3:0.55),0));}
+  if(u.bad)u.atmoU.uGlow.value=0.7+0.5*(0.5+0.5*Math.sin(t*5));}
+ if(innerWidth!==vw||innerHeight!==vh)resize();
+ frameSystem(t);CW.tickMycelium(myc,t,orbs.slice(1));placeLabels();
  for(const l of links.children){if(l.isLine){const p=l.geometry.attributes.position,f=l.userData.from?l.userData.from.position:ORIGIN,a=l.userData.of.position;p.setXYZ(0,f.x,f.y,f.z);p.setXYZ(1,a.x,a.y,a.z);p.needsUpdate=true;}}
  for(const b of traders){const k=(t*0.35+b.userData.ph)%1,f=b.userData.from?b.userData.from.position:ORIGIN;b.position.copy(f).lerp(b.userData.of.position,b.userData.dir?k:1-k);}
- const so=selName&&orbs.find(o=>o.userData.name===selName);sel.visible=!!so;if(so){sel.position.copy(so.position);sel.quaternion.copy(cam.quaternion);sel.scale.setScalar((so.userData.radius||0.45)/0.45*1.4);}
- if(innerWidth!==vw||innerHeight!==vh)resize();
- const R=cam.aspect<1?Math.min(40,21*0.85/cam.aspect):21;cam.position.set(Math.sin(t*0.05)*R,R*0.36,Math.cos(t*0.05)*R);cam.lookAt(0,0,0);renderer.render(scene,cam);requestAnimationFrame(frame);}frame();
+ const so=selKey&&orbs.find(o=>o.userData.key===selKey);sel.visible=!!so;if(so){sel.position.copy(so.position);sel.quaternion.copy(cam.quaternion);sel.scale.setScalar((so.userData.radius||0.45)/0.45*1.4);}
+ renderer.render(scene,cam);requestAnimationFrame(frame);}frame();
 }
 </script>
 </body></html>
@@ -794,8 +965,8 @@ def register(api, caller, refused, cov):
                "page": page_sha()}
         # THE MESH AS DISTINCT ORBS (his words the same evening: "why 3 identical tetsus? the nodes
         # should be different orbs in the one"): every node of the local mesh read from its own
-        # /health -- A, B, C with their own height, peers and source -- and the phone's node by
-        # the peer address. One Tetsu; the nodes are his cells.
+        # /health with its own height, peers and source. A peer address alone cannot identify
+        # the phone. One Tetsu; the nodes are his cells.
         try:
             import urllib.request as _ur
             import json as _json

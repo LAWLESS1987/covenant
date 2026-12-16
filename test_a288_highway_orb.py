@@ -11,8 +11,12 @@ WHAT IT PINS (a stand-in highway module; nothing is sensed for real).
   O2  no fresh pass: the core seven are sensed, every other detector is 'unknown', and a note says why
   O3  a pass that predates a detector (the watchdog not yet restarted) is treated as not fresh
   O4  the real registry: every registered detector appears in the orb's detail
+  O9+ replay the page's own Highway colors and summary with mixed and malformed readings when Node is available
 """
+import json
 import os
+import shutil
+import subprocess
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -105,6 +109,40 @@ def main():
     check("O8 ...and the old rule that drew an empty reading green is gone",
           "CW.setMycelium(myc,hp.length?BAD:(hu.length?UNK:OK));" not in page)
 
+    node = shutil.which("node")
+    if node:
+        js = r"""
+const page=require('fs').readFileSync(0,'utf8');
+const code=page.slice(page.indexOf("const hp="),page.indexOf("CW.setMycelium(myc,hcol);"));
+const read=new Function('hw','const BAD="red",UNK="amber",OK="green";'+code+
+    'return {color:hcol,alerts:hp,unknown:hu};');
+const mixed={ok:'absent',map:'unknown',model_drift:'present',unreadable:'unexpected'};
+const panel=page.includes("function highwayText(") ?
+    new Function(page.slice(page.indexOf("function highwayText("),page.indexOf("// end Highway detail"))+
+        '\nreturn highwayText;')() : null;
+const text=panel ? panel(mixed,'Test note') : '';
+console.log(JSON.stringify([
+    read({}).color==='amber' && read({one:'absent'}).color==='green',
+    read({one:'unexpected'}).color==='amber' && read({one:null}).color==='amber',
+    read(mixed).color==='red' && read(mixed).unknown.length===2,
+    text.includes('model_drift') && text.includes('Test note') && text.includes('unreadable') &&
+        text.indexOf('model_drift')<text.indexOf('map') && text.indexOf('map')<text.indexOf('ok'),
+    !!panel && panel({},'').includes('No reading') && panel({ok:'absent'},'').includes('All clear')
+]));
+"""
+        run = subprocess.run([node, "-e", js], input=page, encoding="utf-8", capture_output=True, timeout=15)
+        if run.returncode:
+            check("O9 browser code ran", False, run.stderr[-500:])
+        else:
+            labels = ["empty is amber and measured clear is green", "unrecognized states are never green",
+                      "alerts take priority with unknowns still counted", "show alerts before unknowns and clear checks",
+                      "missing detail and an all-clear report have different explanations"]
+            values = json.loads(run.stdout)
+            check("O9 the replay returned every result", len(values) == len(labels))
+            for label, passed in zip(labels, values):
+                check("O9 " + label, passed)
+    else:
+        print("  NOT RUN O9 -- Node.js unavailable")
     ok = sum(results)
     print("\nA288: %d/%d passed" % (ok, len(results)))
     return 0 if ok == len(results) else 1

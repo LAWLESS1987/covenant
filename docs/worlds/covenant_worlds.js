@@ -118,8 +118,18 @@ load three.js their own way). No network, no storage, no state of its own. Publi
   function worldFor(kind, nodeId, index) {
     if (kind === 'repo') return repoWorld(nodeId);
     if (kind === 'node') {
-      const keys = Object.keys(NODE_WORLDS);
-      return NODE_WORLDS[nodeId] || NODE_WORLDS[keys[(index || 0) % keys.length]];
+      // Keep the three original worlds. Further nodes used to cycle through those same
+      // names and skins when the mesh grew. Derive a stable biosphere from identity.
+      if (Object.prototype.hasOwnProperty.call(NODE_WORLDS, nodeId)) return NODE_WORLDS[nodeId];
+      const id = nodeId && nodeId !== '?' ? String(nodeId) : 'slot ' + (1 + (index || 0));
+      const names = new Map([['D', 'Delta'], ['E', 'Estuary'], ['F', 'Fjord'], ['G', 'Grove'], ['H', 'Halo']]);
+      const world = repoWorld('node/' + id);
+      return { name: names.get(id) || 'Orbit ' + id, palette: world.palette, seaLevel: world.seaLevel,
+        seed: 5 + 90 * hashOf('terrain/' + id) / 4294967296,
+        species: [
+          ['Beacon reeds', 'signal the changing condition of their own node to its neighbours'],
+          ['Relay bees', 'carry a message from one settlement to the next'],
+          ['Ledger shells', 'grow a new band for each block their node records']] };
     }
     return OTHER_WORLDS[kind] || OTHER_WORLDS.highway;
   }
