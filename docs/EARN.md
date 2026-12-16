@@ -111,6 +111,12 @@ the design on 2026-09-25; all three refuted it as first drafted. Applied:
   the seed, the caps, the mainnet checklist.
 - `python covenant_earn.py --allow-design "why"` once the server has put the
   offers to the gate (it tells him on the direct line which are held).
+  When every offer is refused, the operator gets one incident notice. Every retry still
+  records every verdict. A changed offer or reason, the confirmed end of blanket refusal,
+  and a later recurrence each get their own notice. A missing answer cannot clear the
+  incident. Ending blanket refusal alone proves neither approval nor server availability.
+  The contact history retains earlier identical retries. The phone and desk present
+  those legacy copies together. App acknowledgement does not establish human readership.
 - The $100: a domain and a tunnel are the only spend; `--cost` records it so
   net is a measurement. At the default prices a $12 domain is repaid after
   about 600 receipt calls.

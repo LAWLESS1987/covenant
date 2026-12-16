@@ -1994,8 +1994,46 @@ def _keeper(app, stop, srv=None, changed=None, period=120.0):
         stop.wait(period)
 
 
+def _refusal_fingerprint(verdicts):
+    """The offers and grounds for refusal, excluding model digests, scores and elapsed time."""
+    facts = []
+    for key in sorted(OFFERS):
+        v = verdicts[key]
+        why = str(v.get("message", ""))
+        # Local gate output includes semantic[model hash], weighted evidence and scores.
+        # A nightly model refresh alone does not change the operator's situation.
+        why = re.sub(r"\[[0-9a-f]{8,64}\]", "", why, flags=re.I)
+        why = re.sub(r"\b(?:score|log.odds|ms|elapsed)\s*[=:]\s*[-+.\d]+", "", why, flags=re.I)
+        why = re.sub(r"(?<=\w)\(\d+\)", "", why)
+        facts.append((key, _sha(declaration(key)), v["state"], " ".join(why.split())))
+    return _sha(json.dumps(facts, ensure_ascii=False, separators=(",", ":")))
+
+
+def _report_design(app, verdicts, refused_all):
+    """Only presentation is conditional. No notification result is an input to the gate."""
+    try:
+        if app.say is not None:  # injected delivery adapter, never fall through to a live outbox
+            if refused_all:
+                app._tell("earn: the gate REFUSED every offer; the server did not start. The verdicts are in the ledger.",
+                          "earn: the offers were refused")
+            return
+        import covenant_contact
+        if refused_all:
+            covenant_contact.earn_incident(_refusal_fingerprint(verdicts))
+        elif all(verdicts[k]["state"] in ("clean", "held", "violates") for k in OFFERS):
+            # The blanket veto ended. A hold may still require approval. Never promise availability.
+            covenant_contact.earn_incident("")
+    except Exception as exc:
+        print("earn: contact incident store failed (%s). Check the alert outbox." % type(exc).__name__,
+              file=sys.stderr, flush=True)
+
+
 def serve(port=DEFAULT_PORT, host="127.0.0.1", app=None, block=True):
     """Long-lived. The offers are put to the gate first; a VIOLATES refuses to start. Returns the server.
+
+    Correction (CONTACT-CAPS-2026-12-16) to the historical summary above. An individual refusal
+    closes that offer. Only unanimous refusal across the individual offers stops startup here.
+    The operator gets one alert per unchanged blanket refusal. Every retry still evaluates and records.
 
     LOOPBACK BY DEFAULT (2026-09-26, A230). The evening sweep's exposure check (A82's A2) found this server
     wildcard-bound on 0.0.0.0:5090 and outside the exposure checker's scope. Buyers reach it through
@@ -2019,9 +2057,9 @@ def serve(port=DEFAULT_PORT, host="127.0.0.1", app=None, block=True):
         print("earn: %s to the gate -> %s (%s) %s" % (k, vs[k]["state"], vs[k]["judge"], vs[k]["message"][:140]), flush=True)
     print("earn: the whole declaration in one string -> %s" % vs["all"]["state"], flush=True)
     refused = [k for k in OFFERS if vs[k]["state"] == "violates"]
+    _report_design(app, vs, len(refused) == len(OFFERS))
     if len(refused) == len(OFFERS):
         print("earn: NOT STARTED -- the gate refused every offer; the verdicts are recorded and are not overridden here", flush=True)
-        app._tell("earn: the gate REFUSED every offer; the server did not start. The verdicts are in the ledger.", "earn: the offers were refused")
         return None
     g, why = grant(app.grant_path)
     fatal, warn = startup_checks(g)

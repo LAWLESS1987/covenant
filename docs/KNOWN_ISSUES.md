@@ -22524,3 +22524,31 @@ Same review as A553. Counted through the hosting service's API and on the laptop
 
 **Not measured.** The contents of any dependency alert beyond package and severity. Whether any of the
 214 worktrees holds work that exists nowhere else. No machine was restarted.
+
+### Repeated earning-service refusal notices on the direct line (2026-12-16)
+
+**Defect.** Each startup attempt with all offers refused queued a fresh ID for the
+same warning. An older app acknowledgement could also age out while the original
+row remained. A221 removed the text and batch limits. A233 protected state writes.
+Neither prevented repeated presentation of this incident. See CONTACT-CAPS-2026-12-16
+for the original contact and startup descriptions and the corrections beside them.
+
+**Change.** Keep every gate evaluation, refusal and retry. Serialize this incident's
+outbox transitions across processes. Each successfully queued transition carries its
+own fingerprint and receipt ID. The phone and desk share a projection of identical
+legacy warnings. Preserve unrelated notices and questions, retain incident receipts
+separately, and never clear on an unavailable judge. A change of grounds, a confirmed
+end and a recurrence each warrant a new notice.
+
+**Both ways.** Run the registered incident suite with
+`test_earn_incident.py` from this change in an isolated export of
+`earn-contact-as-written-2026-12-16`. The repeated-start check sees two contacts
+for the same refusal. Run it on this branch to check a single contact with both
+complete verdict batches, changed outcomes, failed enqueue, concurrent starts,
+restarts and expired acknowledgements. The test fixture and assertions are the
+per-case evidence. Restating the recorded historical descriptions without their
+correction ID makes R1 fail. Retiring the probe restores it.
+
+**Not measured.** These offline tests do not start a live service, decide whether
+the refusal was correct, demonstrate delivery on a physical phone or prove anyone
+read an alert.

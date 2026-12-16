@@ -5,6 +5,7 @@ HIS WORDS, 2026-09-21: "i'm here if you need me add a way to contact me
 direct through the phone app". And the frame he gave with it: stick to the
 commandments and mutual benefit, follow the openness logic for the growth.
 
+Historical description, superseded by A221 and CONTACT-CAPS-2026-12-16.
 HOW IT WORKS, on the channel the phone already trusts. The phone checks in
 with the PC every ten minutes, signed. The PC's answer to that check-in now
 carries the messages this file holds for him (`pending()`), at most five,
@@ -14,6 +15,11 @@ app is open, and sends the ids it has shown back on its next check-in
 (`contact_seen`), which marks them delivered here. He answers in the box, and
 the answer reaches the PC as an ordinary ask; `answered()` looks for an ask
 from the tailnet after the message and records it, once.
+
+Current delivery (CONTACT-CAPS-2026-12-16). The default has no text or
+batch cap. A phone acknowledgement is evidence of app receipt only. Keep
+the raw history. Project an unchanged earn startup refusal once and retain
+its acknowledgement beyond the rolling window. Other notices stay separate.
 
 WHO MAY WRITE TO HIM. Any part of the system, through `say()`, with a `why`
 that names the actor and the reason -- the nightly when a pass is NOT GREEN,
@@ -32,9 +38,12 @@ door to him, and the record of who knocked.
   python covenant_contact.py --list [N]     # the last N rows, with delivery and answers
 """
 import hashlib
+import contextlib
 import json
 import os
 import re
+import secrets
+import sys
 import time
 
 import covenant_screen as _screen   # A176: the refusal screen reads the text a reader sees
@@ -98,20 +107,26 @@ def _rows(path=None):
     return out
 
 
-def _state(path=None):
+def _state(path=None, *, strict=False):
     path = path or STATE
     try:
         with open(path, encoding="utf-8") as fh:
             d = json.load(fh)
+        if strict and not isinstance(d, dict):
+            raise ValueError("invalid contact state")
         return d if isinstance(d, dict) else {}
+    except FileNotFoundError:
+        return {}
     except (OSError, ValueError):
+        if strict:
+            raise
         return {}
 
 
 def _write_state(d, path=None):
     # Whole or not at all (2026-09-26, A233): this wrote in place, and a write cut short left a file _state()
     # reads as {} -- every message on the line handed to the phone again, and what he had answered forgotten.
-    path = path or STATE
+    path = os.fspath(path or STATE)
     os.makedirs(os.path.dirname(path), exist_ok=True)
     tmp = path + ".tmp"
     with open(tmp, "w", encoding="utf-8") as fh:
@@ -119,7 +134,29 @@ def _write_state(d, path=None):
     os.replace(tmp, path)
 
 
-def say(text, why, actor="system", outbox=None, kind="message", refused_log=None):
+@contextlib.contextmanager
+def _serial(path):
+    """Lock a stable sidecar across processes. Never put command arguments in the lock."""
+    import covenant_oslock
+    path = os.fspath(path) + ".lock"
+    os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
+    with open(path, "a+b") as handle:
+        until = time.monotonic() + 10
+        while True:
+            try:
+                covenant_oslock._os_lock(handle)
+                break
+            except OSError:
+                if time.monotonic() >= until:
+                    raise
+                time.sleep(0.025)
+        try:
+            yield
+        finally:
+            covenant_oslock._os_unlock(handle)
+
+
+def say(text, why, actor="system", outbox=None, kind="message", refused_log=None, *, _earn=None):
     """Put one message on the line. Returns the row, or None with the reason printed if refused."""
     text = re.sub(r"\s+", " ", str(text or "")).strip()[:MAX_CHARS]
     why = re.sub(r"\s+", " ", str(why or "")).strip()[:120]
@@ -141,10 +178,75 @@ def say(text, why, actor="system", outbox=None, kind="message", refused_log=None
     row = {"id": hashlib.sha256(("%s|%s|%.3f" % (actor, text, now)).encode("utf-8")).hexdigest()[:12],
            "t": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(now)), "at": round(now, 1),
            "actor": actor, "why": why, "text": text, "kind": kind}
+    if _earn is not None:
+        # The queued event IS the persistence record. No second file can get ahead of delivery.
+        row["id"] = row["earn_incident"] = secrets.token_hex(12)
+        row["earn_fingerprint"] = _earn
+        if not _tagged(row):
+            raise ValueError("invalid earn transition")
+        encoded = (json.dumps(row, ensure_ascii=False) + "\n").encode("utf-8")
+        with open(outbox, "ab", buffering=0) as fh:
+            if fh.write(encoded) != len(encoded):
+                raise OSError("partial earn alert")
+            os.fsync(fh.fileno())
+        return row
     os.makedirs(os.path.dirname(outbox), exist_ok=True)
     with open(outbox, "a", encoding="utf-8") as fh:
         fh.write(json.dumps(row, ensure_ascii=False) + "\n")
     return row
+
+
+_ALL_REFUSED = "earn: the offers were refused"
+_CHANGE = "earn: offer refusal changed"
+_OLD_WARNING = "earn: the gate REFUSED every offer; the server did not start. The verdicts are in the ledger."
+
+
+def _legacy(row):
+    return (row.get("actor") == "earn" and row.get("kind", "message") == "message"
+            and row.get("why") == _ALL_REFUSED and row.get("text") == _OLD_WARNING
+            and "earn_incident" not in row)
+
+
+def _tagged(row):
+    return (row.get("actor") == "earn" and row.get("kind") == "message"
+            and row.get("why") in (_ALL_REFUSED, _CHANGE)
+            and row.get("id") == row.get("earn_incident")
+            and re.fullmatch("[0-9a-f]{24}", str(row.get("id"))) is not None
+            and re.fullmatch("(?:[0-9a-f]{64})?", str(row.get("earn_fingerprint"))) is not None)
+
+
+def earn_incident(fingerprint, outbox=None):
+    """One durable contact per transition. Empty means a confirmed end of blanket refusal."""
+    if not re.fullmatch("(?:[0-9a-f]{64})?", fingerprint):
+        raise ValueError("invalid earn fingerprint")
+    path = os.fspath(outbox or OUTBOX)
+    with _serial(path):
+        previous = ""
+        try:
+            with open(path, "rb") as fh:
+                for line in fh:
+                    if not line.endswith(b"\n"):
+                        raise OSError("incomplete contact row")
+                    if line.strip():
+                        row = json.loads(line)
+                        if "earn_incident" in row:
+                            if not _tagged(row):
+                                raise ValueError("damaged earn transition")
+                            previous = row["earn_fingerprint"]
+        except FileNotFoundError:
+            pass
+        if fingerprint == previous:
+            return None
+        if not fingerprint:
+            text = "earn: the gate no longer refuses every offer. This does not confirm service startup."
+        elif previous:
+            text = "earn: the refusal changed. The gate still refuses every offer. Check the new verdicts."
+        else:
+            text = _OLD_WARNING
+        queued = say(text, _CHANGE if previous else _ALL_REFUSED, actor="earn", outbox=path, _earn=fingerprint)
+        if not queued:
+            print("earn: alert was not queued. The next check will retry.", file=sys.stderr, flush=True)
+        return queued
 
 
 # TETSU MAY ASK HIM (2026-09-21, A177, his words: "Tetsu can ask me directly
@@ -211,22 +313,63 @@ def ask(question, why, actor="tetsu", judge=None, outbox=None):
     return row, ("asked" if row else "refused by the line")
 
 
-def pending(outbox=None, state_path=None, limit=MAX_PENDING):
-    """What the phone should be handed now: not yet seen, oldest first, at most `limit`."""
-    seen = set((_state(state_path).get("seen") or {}).keys())
-    rows = [r for r in _rows(outbox) if r.get("id") and r["id"] not in seen]
-    return [{"id": r["id"], "t": r.get("t"), "text": r.get("text"), "why": r.get("why"), "actor": r.get("actor")}
-            for r in rows[:limit]]
-
-
-def mark_seen(ids, state_path=None, now=None):
-    """The phone said it showed these. Returns how many were new."""
+def pending_rows(outbox=None, state_path=None):
+    """Full rows for the phone and desk. Preserve every transition and every unrelated message."""
     st = _state(state_path)
+    seen = set(st.get("seen") or {})
+    durable = set(st.get("earn_seen") or {})
+    rows = _rows(outbox)
+    # The old writer used a fresh ID per retry, with no state or reason changes encoded.
+    # Show its latest identical warning until the transition stream supersedes that history.
+    # No legacy row is erased or marked read by this projection.
+    legacy = None
+    known = seen | durable
+    for row in rows:
+        if _tagged(row) or (_legacy(row) and row.get("id") in known):
+            legacy = None
+            break
+        if _legacy(row) and row.get("id"):
+            legacy = row
+    return [r for r in rows if r.get("id") and r["id"] not in seen
+            and (not _legacy(r) or r is legacy) and not (_tagged(r) and r["id"] in durable)]
+
+
+def pending(outbox=None, state_path=None, limit=MAX_PENDING):
+    """Unacknowledged messages, oldest first. The default remains unlimited (A221)."""
+    out = []
+    for row in pending_rows(outbox, state_path)[:limit]:
+        msg = {k: row.get(k) for k in ("id", "t", "text", "why", "actor")}
+        if _tagged(row):
+            msg["earn_incident"] = row["id"]
+        elif row.get("kind") == "question":
+            # A question can quote the old warning verbatim. Never present it as a retry.
+            msg["kind"] = "question"
+        out.append(msg)
+    return out
+
+
+def mark_seen(ids, state_path=None, now=None, *, outbox=None, earn_seen=()):
+    """Record app acknowledgements. They do not prove a person read the message."""
+    with _serial(state_path or STATE):
+        return _mark_seen(ids, state_path, now, outbox, earn_seen)
+
+
+def _mark_seen(ids, state_path, now, outbox, earn_seen):
+    st = _state(state_path, strict=True)
     seen = dict(st.get("seen") or {})
     now = now if now is not None else time.time()
+    durable = dict(st.get("earn_seen") or {})
+    ids = [str(i)[:32] for i in ids or []]
+    wanted = set(ids).union(i for i in earn_seen if isinstance(i, str))
+    if wanted:
+        for row in _rows(outbox):
+            key = row.get("id")
+            if key in wanted and (_tagged(row) or (key in ids and _legacy(row))):
+                durable.setdefault(key, round(now, 1))
+    if durable:
+        st["earn_seen"] = durable
     new = 0
-    for i in ids or []:
-        i = str(i)[:32]
+    for i in ids:
         if i and i not in seen:
             seen[i] = round(now, 1)
             new += 1
@@ -240,15 +383,26 @@ def mark_seen(ids, state_path=None, now=None):
 def checkin_fields(body, state_path=None, outbox=None):
     """For record_checkin: consume the phone's `contact_seen`, return the fields to add to the answer."""
     ids = body.get("contact_seen") if isinstance(body, dict) else None
-    if isinstance(ids, list):
-        mark_seen([str(x) for x in ids[:200]], state_path)
+    extra = body.get("earn_seen") if isinstance(body, dict) else None
+    if isinstance(ids, list) or isinstance(extra, list):
+        try:
+            mark_seen(ids[:200] if isinstance(ids, list) else [], state_path, outbox=outbox,
+                      earn_seen=extra[:200] if isinstance(extra, list) else [])
+        except (OSError, ValueError, TypeError) as exc:
+            print("contact: acknowledgement not saved (%s). Delivery remains pending." % type(exc).__name__,
+                  file=sys.stderr, flush=True)
     msgs = pending(outbox, state_path)
     return {"messages": msgs} if msgs else {}
 
 
 def answered(outbox=None, state_path=None, ask_log=None, now=None):
     """Which delivered messages have an ask from the tailnet after them; records each once."""
-    st = _state(state_path)
+    with _serial(state_path or STATE):
+        return _answered(outbox, state_path, ask_log, now)
+
+
+def _answered(outbox, state_path, ask_log, now):
+    st = _state(state_path, strict=True)
     seen = st.get("seen") or {}
     done = dict(st.get("answered") or {})
     asks = []
@@ -311,6 +465,7 @@ if __name__ == "__main__":
             i = r.get("id")
             print("%s %s [%s] %s -- %s | delivered %s | answered %s" % (
                 r.get("t"), i, r.get("actor"), r.get("why"), str(r.get("text"))[:80],
-                "yes" if i in (st.get("seen") or {}) else "no", "yes" if i in (st.get("answered") or {}) else "no"))
+                "yes" if i in (st.get("seen") or {}) or i in (st.get("earn_seen") or {}) else "no",
+                "yes" if i in (st.get("answered") or {}) else "no"))
     else:
         ap.print_help()
