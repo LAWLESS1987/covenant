@@ -978,9 +978,12 @@ def mutual_benefit(key, g):
 
 # EARN-RETENTION-2026-12-16. The result window in terms item 6 does not apply to the ledger or audit trail.
 RETENTION_DISCLOSURE = (
-    "The service keeps payment and job records, input and result hashes, and gate decisions indefinitely. "
-    "Results are available for 24 hours. Private audit logs can retain screened text and cited file names. "
-    "Paper tests retain rule parameters indefinitely without the payer address in the trials file."
+    "The service keeps indefinitely: the paying address, payment and job records (including jobs that "
+    "were refused, held or not charged), input and result hashes, and gate decisions. Results are "
+    "available for 24 hours. A private audit log on the operator's computer keeps indefinitely the text "
+    "put to the judges, up to 4,000 characters: a shape job's text, a receipt job's cited file names and "
+    "a paper test's rule parameters. Paper tests also keep rule parameters indefinitely in a trials file "
+    "that carries no paying address."
 )
 
 

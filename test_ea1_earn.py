@@ -126,9 +126,12 @@ def check_retention(td):
         "shape": "10cf8afb3f8fbfe5ca50ae117ad9cf8ac20bf9d619c1cb59be585896faa3b89b",
         None: "e6961d52267518e26f066e00e754cc4c8b00439c7a6d37d24cfc94169b1df9fb",
     }
-    disclosure = ("The service keeps payment and job records, input and result hashes, and gate decisions indefinitely. "
-                  "Results are available for 24 hours. Private audit logs can retain screened text and cited file names. "
-                  "Paper tests retain rule parameters indefinitely without the payer address in the trials file.")
+    disclosure = ("The service keeps indefinitely: the paying address, payment and job records (including jobs that "
+                  "were refused, held or not charged), input and result hashes, and gate decisions. Results are "
+                  "available for 24 hours. A private audit log on the operator's computer keeps indefinitely the text "
+                  "put to the judges, up to 4,000 characters: a shape job's text, a receipt job's cited file names and "
+                  "a paper test's rule parameters. Paper tests also keep rule parameters indefinitely in a trials file "
+                  "that carries no paying address.")
     opening = ("covenant earn sells checks for a price shown before payment; a refused or held job is not charged; "
                "nothing is traded. " + disclosure + " ")
     keys = sorted(E.OFFERS)

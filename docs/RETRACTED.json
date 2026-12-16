@@ -5246,13 +5246,33 @@
     "kept\\s+beyond\\s+a\\s+hash\\s+and\\s+a\\s+24-hour\\s+re-delivery\\s+copy"
    ],
    "refuted_by": "Compare terms_fixed item 6 with App._paid, App._serve, App._load_results, _receipt_act, _shape and _papertest in covenant_earn.py and the text audit in covenant_judge_defer.py. The result lifetime differs from the lifetime of the other records.",
-   "truth": "The service keeps payment and job records, input and result hashes, and gate decisions indefinitely. Results are available for 24 hours. Private audit logs can retain screened text and cited file names. Paper tests retain rule parameters indefinitely without the payer address in the trials file.",
+   "truth": "The service keeps indefinitely: the paying address, payment and job records (including jobs that were refused, held or not charged), input and result hashes, and gate decisions. Results are available for 24 hours. A private audit log on the operator's computer keeps indefinitely the text put to the judges, up to 4,000 characters: a shape job's text, a receipt job's cited file names and a paper test's rule parameters. Paper tests also keep rule parameters indefinitely in a trials file that carries no paying address.",
    "allow": [
     "docs/RETRACTED.json",
     "docs/CORRECTIONS.md",
     "docs/LOOKBACK_INDEX.md"
    ],
    "note_on_branch": "The original declaration is runnable on earn-retention-as-written-2026-12-16. A349 preserves the quotation with its correction. EA1.50 checks the disclosure, the unchanged offer bodies and the distinction between a prior allowance and a new judgment."
+  },
+  {
+   "id": "EARN-SHORT-DISCLOSURE-2026-12-16",
+   "date": "2026-12-16",
+   "by": "Codex (AI)",
+   "claim": "The first correction left out material details of the private audit and paying address. Its test pinned the incomplete version.",
+   "verbatim": [
+    "The service keeps payment and job records, input and result hashes, and gate decisions indefinitely. Results are available for 24 hours. Private audit logs can retain screened text and cited file names. Paper tests retain rule parameters indefinitely without the payer address in the trials file."
+   ],
+   "patterns": [
+    "Private audit logs can retain screened text and cited file names\\."
+   ],
+   "refuted_by": "Read terms item 6, the payer in the authorized job record, _papertest_act and the 4,000-character record_verdict text field. The first summary left their scope and duration implicit. EA1.50a now checks the full text. EA1.50b retains the original body digest.",
+   "truth": "The service keeps indefinitely: the paying address, payment and job records (including jobs that were refused, held or not charged), input and result hashes, and gate decisions. Results are available for 24 hours. A private audit log on the operator's computer keeps indefinitely the text put to the judges, up to 4,000 characters: a shape job's text, a receipt job's cited file names and a paper test's rule parameters. Paper tests also keep rule parameters indefinitely in a trials file that carries no paying address.",
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md"
+   ],
+   "note_on_branch": "The shorter proposal and its runnable checks remain on earn-short-disclosure-as-written-2026-12-16 at 4e583a85. The original pre-correction text remains under EARN-RETENTION-2026-12-16."
   }
  ]
 }
