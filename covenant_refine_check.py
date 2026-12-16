@@ -30,6 +30,12 @@ Two watchdogs ran on this machine for a day because a "one only" guard matched
 on a window title that was always "N/A"; a guard that can be bypassed by
 starting the thing a different way is not a guard.
 
+On the ambassador self-test's exit 1, am31_failure_text_seen=1 records
+only that its final output matched the AM31 failure format. This does
+not identify a writer or authenticate the text. An absent tag implies
+nothing. Missing files (size -1), format changes, buffering, an unexpected
+path encoding or truncated output can all prevent a match.
+
 Run:  python covenant_refine_check.py            one pass, exit 0 green / 1 red
       python covenant_refine_check.py --status   read the log, change nothing
 LICENCE: public domain.
@@ -112,6 +118,38 @@ SUITES = [
 STALE_LOCK_S = 900          # a lock older than one interval is a dead run
 
 
+def _am31_failure_text_seen(stdout, audit_path):
+    """Match only the child's terminal check and failing tally. Never return child text."""
+    if not isinstance(stdout, bytes):
+        return False
+    # Keep line boundaries even when slicing a long transcript. The last four
+    # fields are the check, blank line, tally and an empty field after the LF.
+    tail = stdout[-1024:]
+    parts = tail.rsplit(b"\n", 4)
+    if len(parts) < 4 or (len(parts) == 4 and len(stdout) > len(tail)):
+        return False
+    check, blank, tally, end = parts[-4:]
+    if end or blank not in (b"", b"\r"):
+        return False
+    # The child's check() prints up to 160 characters of detail on failure.
+    detail = audit_path[:160].encode("utf-8", errors="replace")
+    prefix = b"FAIL  AM31 the selftest left ops/judged_by_student.jsonl untouched ("
+    suffix = b" bytes)  " + detail + blank
+    if not (check.startswith(prefix) and check.endswith(suffix)):
+        return False
+    before, _, after = check[len(prefix):-len(suffix)].partition(b" -> ")
+    header, trailer = b"AMBASSADOR: ", b" passed" + blank
+    if not (tally.startswith(header) and tally.endswith(trailer)):
+        return False
+    passed, _, total = tally[len(header):-len(trailer)].partition(b"/")
+    for value in (before, after, passed, total):
+        if not (1 <= len(value) <= 19 and value.isdigit()):
+            return False
+        if (len(value) > 1 and value.startswith(b"0")) or int(value) > 2**63 - 1:
+            return False
+    return before != after and int(passed) < int(total)
+
+
 def _held():
     """True if another pass is genuinely running. Stale locks are reclaimed."""
     try:
@@ -150,9 +188,10 @@ def main():
             if not os.path.exists(path):
                 red.append("%s MISSING" % suite)
                 continue
+            ambassador_test = suite == "covenant_ambassador.py" and args == ["--selftest"]
             try:
                 r = subprocess.run([PY, path] + args, cwd=HERE, timeout=300,
-                                   capture_output=True, text=True,
+                                   capture_output=True, text=not ambassador_test,
                                    creationflags=_NO_WINDOW)
                 rc = r.returncode
             except subprocess.TimeoutExpired:
@@ -160,6 +199,15 @@ def main():
             if rc != 0:
                 red.append("%s rc=%s" % (suite, rc))
             lines.append("%s=%s" % (suite.replace(".py", ""), rc))
+            # Observe only this completed child. Never read stale output on timeout.
+            if ambassador_test and rc == 1:
+                try:
+                    audit = os.path.join(HERE, "ops", "judged_by_student.jsonl")
+                    matched = _am31_failure_text_seen(r.stdout, audit)
+                except Exception:  # no diagnostic may suppress the red result or leak details
+                    matched = False
+                if matched:
+                    lines.append("am31_failure_text_seen=1")
 
         # A LIVE MUTATION WAS LEFT IN THE TREE ONCE, AND IT DISARMED THE MONEY.
         #

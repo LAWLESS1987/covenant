@@ -1113,6 +1113,7 @@ SUITES = [
     # Linux, in a clean clone of the pushed commit, before the push. Both ways; 10/10 single mutations caught.
     ("test_pp1_prepush_linux.py", 120, "JUDGE"),
     ("test_se1_sweep_exit.py", 120, "JUDGE"),
+    ("test_rc2_refine_observation.py", 120, "JUDGE"),
     # CO1 (2026-10-31, his words "this seems like a very big flaw that we must fix"): a claimed consent is not a
     # recorded one -- the gate held a sender's claim of someone else's consent as clean. Jang-woo's preflight
     # principle (HF 183807); tighten-only, A124-safe, every party human or AI; mutation-checked.
