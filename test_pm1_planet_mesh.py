@@ -6,8 +6,12 @@ laptop's own three (2026-12-12, Lawrence: "update the planets on the app. Locall
   PM1.3  COVENANT_MESH still wins over the file
   PM1.4  an empty or unreadable file falls back to the default, never to nothing
   PM1.5  the file is gitignored, so mesh addresses never reach the repository
+  PM1.6+ the page's actual JavaScript, with synthetic readings and a stand-in for WebGL
 """
+import json
 import os
+import shutil
+import subprocess
 import sys
 import tempfile
 
@@ -56,5 +60,88 @@ if os.path.isfile(gi):
     check("PM1.5 ops/local_mesh.txt is listed in .gitignore", "ops/local_mesh.txt" in ignored)
 else:
     print("  NOT RUN PM1.5 -- this copy has no .gitignore (the staged sweep); it runs in a checkout")
+# Use the page that ships. Only the GPU objects are mocked. Missing Node must not be reported as a renderer pass.
+REPLAY = r"""
+const vm=require('node:vm'),page=require('node:fs').readFileSync(0,'utf8');
+const ctx=vm.createContext({state:null,window:{},NODE:'A',tetsu:{userData:{name:'Tetsu'}},orbs:[],myc:{},
+ scene:{add(){},remove(){}},labels:{children:[],clear(){}},links:{children:[],clear(){}},
+ THREE:{SphereGeometry:class {}},label:()=>({scale:{multiplyScalar(){}}})});
+ctx.orbs.push(ctx.tetsu);
+const engine=page.split('<script>').find(s=>s.includes('window.CovenantWorlds =')).split('</script>')[0];
+vm.runInContext(engine,ctx);
+ctx.CW=Object.assign(ctx.window.CovenantWorlds,{
+ setMycelium(_,c){ctx.highway=c;},
+ planet(_,def,color,radius){return {userData:{radius,def,color},rotation:{},traverse(){}};}
+});
+const source=page.slice(page.indexOf('function ago(h)'),page.indexOf('// roads:'));
+const layout=vm.runInContext(source+'\n}\n(stateValue)=>{state=stateValue;layout();return orbs.filter(o=>o!==tetsu).map(o=>o.userData);}',ctx);
+const observations={};
+const run=(mesh,extra={})=>layout({mesh,self:{node_id:'A'},repos:Array.from({length:16},(_,i)=>({name:'repo-'+i})),...extra});
+const mesh=Array.from('ABCDFGH',(node_id,i)=>({node_id,me:i===0,host:'synthetic-'+i,port:i===5?4:i,
+ chain_height:1,degraded:i===1,warnings:['example']}));
+const nodes=rows=>rows.filter(u=>u.kind==='node'), unique=values=>new Set(values).size;
+const initial=run(mesh),near=nodes(initial).find(u=>u.detail.me);
+observations['PM1.6 distinct node worlds, with the original three retained']=
+ unique(nodes(initial).map(u=>u.def.name))===7 && unique(nodes(initial).map(u=>u.def.seed))===7 &&
+ nodes(initial).every(u=>!('ABC'.includes(u.detail.node_id))||u.def.name===ctx.CW.NODE_WORLDS[u.detail.node_id].name);
+observations['PM1.7 warning alone is not degradation, missing highway stays amber']=
+ near.word==='green' && nodes(initial).find(u=>u.detail.degraded).word==='amber' && ctx.highway===0xF2B84B;
+const key=u=>u.key||u.name;
+near.theta=1.23;
+const offline=run(mesh.map((m,i)=>i===0||i===4||i===5?{host:m.host,port:m.port,node_id:'?',down:true}:m));
+const down=nodes(offline).find(u=>u.detail.host===mesh[0].host);
+observations['PM1.8 two down hosts sharing a port stay separate']=unique(nodes(offline).map(key))===7;
+observations['PM1.9 timeouts retain angle and moon parent, but not green health']=
+ down.word==='red' && down.theta===1.23 && key(down)===key(near) &&
+ ['highway','money','forum'].every(kind=>offline.find(u=>u.kind===kind).host?.userData===down);
+const cold=run(mesh.slice(1));
+observations['PM1.10 unlisted local node keeps its own moons']=cold.filter(u=>['highway','money','forum'].includes(u.kind)).every(u=>!!u.host);
+const unknown=run(mesh,{peers:[{node_id:'other_'+(10*10)+'.invalid'}]});
+observations['PM1.11 unrelated peer is not presented as the phone']=!unknown.some(u=>u.kind==='phone'&&u.detail?.peer);
+const paired=run(mesh.concat({node_id:'E',host:'synthetic-phone',machine:'phone',port:9}),{detail:{phone:{last_checkin_hours:0.2}}});
+observations['PM1.12 configured handset hosts the check-in moon']=paired.find(u=>u.name==='Phone').host?.userData.detail.node_id==='E';
+const groups=[initial.filter(u=>!u.host&&u.kind!=='repo'),initial.filter(u=>u.host?.userData===near)];
+const edge=u=>u.a*(1+u.e)+u.radius,inside=u=>u.a*(1-u.e)-u.radius;
+observations['PM1.13 separate tracks at closest approach']=groups.every(g=>g.length>=3&&g.every((u,i)=>!i||inside(u)>edge(g[i-1])));
+// Reproject actual orbital positions at fixed camera azimuth. Varying the phase spans a complete revolution.
+function inFrame(rows,aspect){
+ const camera=vm.runInContext("typeof fitCamera==='function'?fitCamera:"+
+  "((_,aspect)=>({R:aspect<1?Math.min(40,21*.85/aspect):21,slope:.36,fov:50}))",ctx);
+ const {R,slope,fov}=camera(vm.runInContext("typeof systemRadius==='number'?systemRadius:0",ctx),aspect,.70);
+ const B=Math.hypot(1,slope),T=Math.tan(fov*Math.PI/360);
+ return rows.filter(u=>!u.host).every(u=>{
+  for(let j=0;j<360;j++){
+   const t=j*Math.PI/180,r=u.a*(1-u.e*u.e)/(1+u.e*Math.cos(t-u.peri));
+   const x=r*Math.cos(t),y=r*Math.sin(t-u.node)*Math.sin(u.inc),z=r*Math.sin(t);
+   const depth=R*B-(slope*y+z)/B,vertical=(y-slope*z)/B;
+   if(!(depth>.1 && Math.abs(x)+u.radius<depth*T*aspect && Math.abs(vertical)+u.radius<depth*T))return false;
+  } return true;
+ });
+}
+const populated=run(mesh);
+observations['PM1.14 planets and repository belt fit landscape and portrait']=[1536/794,4/3,9/16].every(a=>inFrame(populated,a));
+const unread=run(mesh,{detail:{highway:{case:'present'}}});
+observations['PM1.15 highway follows red and clear readings']=ctx.highway===0xFF6B6B &&
+ run(mesh,{detail:{highway:{case:'absent'}}}).find(u=>u.kind==='highway').word==='green' && ctx.highway===0x46E3A0;
+const decide=page.includes("function tagSlot(") ?
+  vm.runInContext("("+page.slice(page.indexOf("function tagSlot("),page.indexOf("// end tagSlot"))+")",ctx) : null;
+const obstacle={x:150,y:100,half:70,h:22};
+observations['PM1.16 a blocked upper tag goes below its planet']=!!decide &&
+  decide(150,140,55,40,300,320,[obstacle],false)?.y===180;
+observations['PM1.17 a full view defers crowded tags but keeps the explicit labels option']=!!decide &&
+  !decide(150,115,55,40,300,230,[{...obstacle,h:220}],false) &&
+  !!decide(150,115,55,40,300,230,[{...obstacle,h:220}],true);
+console.log(JSON.stringify(observations));
+"""
+node = shutil.which("node")
+if node:
+    replay = subprocess.run([node, "-e", REPLAY], input=P.PAGE, capture_output=True, encoding="utf-8", timeout=20)
+    if replay.returncode:
+        check("PM1 renderer replay completed", False, replay.stderr[-1000:])
+    else:
+        for label, result in json.loads(replay.stdout).items():
+            check(label, result)
+else:
+    print("  NOT RUN PM1 renderer replay -- Node.js is not installed")
 print("PM1: %d/%d passed" % (sum(checks), len(checks)))
 sys.exit(0 if all(checks) else 1)
