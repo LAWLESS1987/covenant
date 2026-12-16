@@ -5233,6 +5233,26 @@
     ".trash/predeploy_A434_A435_A436_20261116T162031Z/covenant_one.py"
    ],
    "note_on_branch": "The original check is runnable on sweep-exit-as-written-2026-12-15. The individually named retired files are historical copies. The active runner is checked."
+  },
+  {
+   "id": "EARN-RETENTION-2026-12-16",
+   "date": "2026-12-16",
+   "by": "Codex (AI)",
+   "claim": "The earn declaration understated the records retained after the result re-delivery window.",
+   "verbatim": [
+    "covenant earn sells checks for a price shown before payment; a refused or held job is not charged; nothing is traded, moved or kept beyond a hash and a 24-hour re-delivery copy."
+   ],
+   "patterns": [
+    "kept\\s+beyond\\s+a\\s+hash\\s+and\\s+a\\s+24-hour\\s+re-delivery\\s+copy"
+   ],
+   "refuted_by": "Compare terms_fixed item 6 with App._paid, App._serve, App._load_results, _receipt_act, _shape and _papertest in covenant_earn.py and the text audit in covenant_judge_defer.py. The result lifetime differs from the lifetime of the other records.",
+   "truth": "The service keeps payment and job records, input and result hashes, and gate decisions indefinitely. Results are available for 24 hours. Private audit logs can retain screened text and cited file names. Paper tests retain rule parameters indefinitely without the payer address in the trials file.",
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md"
+   ],
+   "note_on_branch": "The original declaration is runnable on earn-retention-as-written-2026-12-16. A349 preserves the quotation with its correction. EA1.50 checks the disclosure, the unchanged offer bodies and the distinction between a prior allowance and a new judgment."
   }
  ]
 }

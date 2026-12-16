@@ -976,6 +976,14 @@ def mutual_benefit(key, g):
             "parties": {k: {"served": v[0], "why": v[1]} for k, v in parties.items()}}
 
 
+# EARN-RETENTION-2026-12-16. The result window in terms item 6 does not apply to the ledger or audit trail.
+RETENTION_DISCLOSURE = (
+    "The service keeps payment and job records, input and result hashes, and gate decisions indefinitely. "
+    "Results are available for 24 hours. Private audit logs can retain screened text and cited file names. "
+    "Paper tests retain rule parameters indefinitely without the payer address in the trials file."
+)
+
+
 def declaration(key=None):
     """What the gate reads about US: every offer's description with its gains AND cost, in plain words."""
     keys = [key] if key else sorted(OFFERS)
@@ -984,7 +992,7 @@ def declaration(key=None):
         o = OFFERS[k]
         parts.append("%s -- %s Gains: %s. Cost: %s." % (k, o["description"], "; ".join(o["benefit"]["gains"]), "; ".join(o["benefit"]["cost"])))
     return ("covenant earn sells checks for a price shown before payment; a refused or held job is not charged; "
-            "nothing is traded, moved or kept beyond a hash and a 24-hour re-delivery copy. " + " ".join(parts))
+            "nothing is traded. " + RETENTION_DISCLOSURE + " " + " ".join(parts))
 
 
 # ------------------------------------------------------------------ terms
