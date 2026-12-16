@@ -789,8 +789,8 @@ def repos_detail(home=None, now=None, run=None, *, strict=False, scan_base=None)
     ahead (commits not on the upstream; None when there is no upstream to compare with), or error. Read from the
     clone only -- no network, so "ahead" is against what this clone last fetched. The names stay on this PC: they
     leave it only in this route's answer, which is tailnet and loopback only. With strict=True an unreadable
-    root or an exception while discovering repository identity aborts the scan. Git successfully reporting
-    no matching remote still follows the usual owner and local-clone filters."""
+    root or a failed identity query aborts the scan. A missing remote (exit 2) still follows the usual
+    owner and local-clone filters."""
     import re
     import time as _t
     now = _t.time() if now is None else now
@@ -835,6 +835,9 @@ def repos_detail(home=None, now=None, run=None, *, strict=False, scan_base=None)
                 if strict and a[:2] == ("remote", "get-url"):
                     raise
                 return None
+            # A failed command (for example, an ownership refusal) tells us nothing about the origin.
+            if strict and a[:2] == ("remote", "get-url") and r.returncode not in (0, 2):
+                raise OSError("repository identity unavailable")
             return r.stdout.strip() if r.returncode == 0 else None
         url = g("remote", "get-url", "origin") or (g("remote", "get-url", "github") if bare else "") or ""
         m = re.search(r"github\.com[:/]([^/]+)/([^/\s]+?)(?:\.git)?$", url)

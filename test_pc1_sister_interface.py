@@ -572,6 +572,21 @@ def main():
                 check("PC1z9 an unavailable git during discovery cannot replace a known ring with an empty one",
                       missing_git.called and failed.get("repos_status") == "last_known"
                       and failed.get("repos") == old.get("repos") == snapshot["rows"])
+            # Git distinguishes a missing remote (exit 2) from a failed identity query.
+            # Leave these independent of one another and of the empty-directory check below.
+            for rc in (128, 1, 2):
+                prior = {"base": home, "t": 123, "rows": [{"name": "mine", "dirty": 0, "ahead": 0}]}
+                with patch.object(P3z, "_repo_cache", prior), patch("covenant_quiet.run", return_value=_R("", rc)) as git:
+                    scan_result = belt()
+                    if rc == 2:
+                        check("PC1z9 no remote on any checkout is a measured empty ring",
+                              git.called and scan_result.get("repos_status") == "current"
+                              and scan_result.get("repos") == [] and prior["rows"] == [])
+                    else:
+                        check("PC1z9 git identity exit %s preserves the last complete scan" % rc,
+                              git.called and scan_result.get("repos_status") == "last_known"
+                              and scan_result.get("repos") == prior["rows"] == old.get("repos")
+                              and scan_result.get("repos_as_of") == prior["t"] == 123)
             with patch.object(P3z.os, "listdir", return_value=[]):
                 empty = belt()
                 check("PC1z9 a successful empty scan clears the ring and replaces its snapshot",
