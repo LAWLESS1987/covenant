@@ -438,6 +438,8 @@ ops/teacher_queue.state.json
 # the queue's twin for rows marked private: answered on this PC, withheld from the public panel (A263)
 ops/teacher_queue.withheld.jsonl
 ops/contact_outbox.jsonl
+ops/contact_outbox.jsonl.lock
+ops/contact_state.json.lock
 ops/tetsu_persona.json
 # his whole revision history, append-only, and any persona file set aside unreadable (A233, 2026-09-26)
 ops/tetsu_persona_history.jsonl

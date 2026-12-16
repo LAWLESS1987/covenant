@@ -5233,6 +5233,34 @@
     ".trash/predeploy_A434_A435_A436_20261116T162031Z/covenant_one.py"
    ],
    "note_on_branch": "The original check is runnable on sweep-exit-as-written-2026-12-15. The individually named retired files are historical copies. The active runner is checked."
+  },
+  {
+   "id": "CONTACT-CAPS-2026-12-16",
+   "date": "2026-12-16",
+   "by": "Codex (AI)",
+   "claim": "The direct line caps text and batches at five, shows each message once, and one refused offer prevents the service from starting.",
+   "verbatim": [
+    "carries the messages this file holds for him (`pending()`), at most five,",
+    "oldest first. The phone raises each one once as a notification on its own",
+    "private/; caps the text.",
+    "five; mark_seen() from the phone's contact_seen clears them and is",
+    "\"\"\"Long-lived. The offers are put to the gate first; a VIOLATES refuses to start. Returns the server."
+   ],
+   "patterns": [
+    "carries\\ the\\ messages\\ this\\ file\\ holds\\ for\\ him\\ \\(`pending\\(\\)`\\),\\ at\\ most\\ five,",
+    "oldest\\ first\\.\\ The\\ phone\\ raises\\ each\\ one\\ once\\ as\\ a\\ notification\\ on\\ its\\ own",
+    "private/;\\ caps\\ the\\ text\\.",
+    "five;\\ mark_seen\\(\\)\\ from\\ the\\ phone's\\ contact_seen\\ clears\\ them\\ and\\ is",
+    "\"\"\"Long\\-lived\\.\\ The\\ offers\\ are\\ put\\ to\\ the\\ gate\\ first;\\ a\\ VIOLATES\\ refuses\\ to\\ start\\.\\ Returns\\ the\\ server\\."
+   ],
+   "refuted_by": "CT1 exercises uncapped text and delivery after A221. In the old version each startup with every offer refused assigns a fresh contact ID. The incident test retries the same decision and checks the full ledger as well as the outbox. The startup condition compares the number of refused offers with the number of individual offers.",
+   "truth": "Text and batch limits default to None. Acknowledgements describe app delivery. This incident has a stable ID across retries and a separate durable receipt. Individual refusals close individual offers. All individual offers must be refused for this particular startup stop.",
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md"
+   ],
+   "note_on_branch": "The original docstrings and behavior are preserved on earn-contact-as-written-2026-12-16. CT1 assertions remain unchanged."
   }
  ]
 }

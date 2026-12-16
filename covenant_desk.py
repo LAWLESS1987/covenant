@@ -52,13 +52,10 @@ def _open_notepad(path):
 
 def stuck(outbox=None, state_path=None, now=None):
     """Messages on the line that the phone has not collected within STUCK_S, oldest first."""
-    # pending() hands the phone a trimmed row (no "at", no "kind"), so read the line's own rows and the same
-    # seen-set pending() uses; the first version read pending() and could never find a message old enough.
+    # The same delivery projection as the phone, retaining "at" and "kind" for the desk.
     import covenant_contact as C
     now = time.time() if now is None else now
-    seen = set((C._state(state_path).get("seen") or {}).keys())
-    return [r for r in C._rows(outbox) if r.get("id") and r["id"] not in seen
-            and now - float(r.get("at") or now) >= STUCK_S]
+    return [r for r in C.pending_rows(outbox, state_path) if now - float(r.get("at") or now) >= STUCK_S]
 
 
 def render(rows, now=None):

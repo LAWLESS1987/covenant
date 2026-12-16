@@ -5,6 +5,10 @@ Pins covenant_contact (2026-09-21, his words: "i'm here if you need me add a
 way to contact me direct through the phone app") by RUNNING it in a temp
 directory and through the real /checkin route with a stub signer:
 
+  CONTACT-CAPS-2026-12-16: CT1a and CT1b below retain the original wording.
+  A221 lifted both limits. The executable checks already exercise long text
+  and delivery of every distinct unseen message. No assertion has changed.
+
   CT1a  say() writes a row with who, why and the text; refuses a message with
         no reason, an empty text, or anything that names a key, a password or
         private/; caps the text.
