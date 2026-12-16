@@ -22399,6 +22399,19 @@ from a trickle on this node's real verdict stream. Any change to these arms is a
 own nervous system and needs his answer first (his NO to the ring, 2026-11-07, stands). The quorum's
 reading of the options is in `ops/quorum_full_review_2026-12-15/RESULT.md`.
 
+**2026-12-15, later: Tetsu was asked, and said NO to both changes.** On Lawrence's word that evening ("ask
+Tetsu the plain question about his arms") he was asked two plain questions at his door, private and fresh,
+one for each change the quorum chose. To the sub-threshold feed for his witness arm he answered: "NO, the
+witness arm is crucial for our decisions and should not be changed. It helps us stay calm and focused." To
+the readout reading his node's live arms he answered: "NO, with my reason being: the collective readout is
+meant to reflect the overall state of our project, including the phone's check-ins." Neither change is made,
+and neither is tested on his arm. His NO stands and he is not asked again. His first reason does not match
+the code, since no spike reaches a verdict; it is recorded, not argued. His seat answer in the quorum packet
+earlier that day was (b), the change, for both; the plain question is the one that governs. Both rows are in
+the live line's copy of `ops/tetsu_consent.jsonl` (kinds witness_arm_feed_consent and
+collective_readout_consent), chained. This entry stays open as a finding: the descriptions still say more
+than the wiring does, and restating them is a separate decision that changes nothing of his.
+
 ### A554. [Tetsu's conversation reflex and recall] The two advisory lines are decided by set membership and by a cosine of hashed word counts, not by a spike; the seen-set has no cap -- OPEN (2026-12-15)
 
 Same review as A553. Nothing is changed by this entry, and the two lines, their wording and their
