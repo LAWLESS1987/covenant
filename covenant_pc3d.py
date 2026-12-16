@@ -739,6 +739,7 @@ REPO_OWNER = "lawless1987"
 REPO_TTL = 300.0
 _repo_cache = {"base": None, "t": 0.0, "rows": None}
 _repo_scan = threading.Lock()
+_scanning_roots = set()
 
 
 def _repo_base():
@@ -747,25 +748,37 @@ def _repo_base():
 
 def _repo_state():
     """Keep the last completed scan for this root during a slow refresh. Never wait on another scan."""
+    base = _repo_base()
+
     def scan():
-        if not _repo_scan.acquire(blocking=False):
+        # A worker for an earlier root can still be visiting its directories after the
+        # caller switched roots. Serialize registration only, never discovery across roots.
+        lock = _repo_scan
+        if not lock.acquire(blocking=False):
             return None
         try:
-            return repos_detail(strict=True)
+            if base in _scanning_roots:
+                return None
+            _scanning_roots.add(base)
         finally:
-            _repo_scan.release()
+            lock.release()
+        try:
+            return repos_detail(strict=True, scan_base=base)
+        finally:
+            with lock:
+                _scanning_roots.discard(base)
 
     # The bounded worker can finish late and refresh the in-memory cache for the next poll.
     rows = _bounded(scan, None, label="repos")
     if rows is not None:
         return {"repos": rows, "repos_status": "current"}
     saved = _repo_cache.copy()
-    if saved["base"] == _repo_base() and saved["rows"] is not None:
+    if saved["base"] == base and saved["rows"] is not None:
         return {"repos": saved["rows"], "repos_status": "last_known", "repos_as_of": saved["t"]}
     return {"repos": [], "repos_status": "unknown"}
 
 
-def repos_detail(home=None, now=None, run=None, *, strict=False):
+def repos_detail(home=None, now=None, run=None, *, strict=False, scan_base=None):
     """His other repositories as the worlds on the outer ring (A340, 2026-10-13, his words: "implement the other
     repos into the apps also"). Found by DISCOVERY, never by a list: every folder beside this checkout holding a
     `.git`, whose origin is his on GitHub, or another clone on this PC (a local-only repository). Someone else's
@@ -781,7 +794,7 @@ def repos_detail(home=None, now=None, run=None, *, strict=False):
     import re
     import time as _t
     now = _t.time() if now is None else now
-    base = home or _repo_base()
+    base = home or scan_base or _repo_base()
     cached = _repo_cache.copy()
     if (home is None and cached["base"] == base and cached["rows"] is not None
             and 0 <= now - cached["t"] < REPO_TTL):
@@ -860,7 +873,8 @@ def repos_detail(home=None, now=None, run=None, *, strict=False):
         if prev is None or row["_rank"] > prev["_rank"]:
             best[name.lower()] = row
     rows = sorted(({k: v for k, v in r.items() if k != "_rank"} for r in best.values()), key=lambda r: r["name"].lower())
-    if home is None:
+    # A late worker must never replace the snapshot after switching discovery roots.
+    if home is None and base == _repo_base():
         _repo_cache.update(base=base, t=now, rows=rows)
     return rows
 

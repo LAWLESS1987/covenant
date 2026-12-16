@@ -60,6 +60,29 @@ if os.path.isfile(gi):
     check("PM1.5 ops/local_mesh.txt is listed in .gitignore", "ops/local_mesh.txt" in ignored)
 else:
     print("  NOT RUN PM1.5 -- this copy has no .gitignore (the staged sweep); it runs in a checkout")
+# A slow scan can outlive its request. Deterministically interleave two roots without sleeping or reading git.
+from unittest.mock import patch
+seen, nested = [], {}
+
+
+def interleaved(**_):
+    root = os.environ["COVENANT_REPOS_HOME"]
+    seen.append(root)
+    if len(seen) == 1:
+        nested["same"] = P._repo_state()
+        with patch.dict(os.environ, {"COVENANT_REPOS_HOME": "new-root"}):
+            nested["other"] = P._repo_state()
+    return [{"name": root}]
+
+
+with patch.dict(os.environ, {"COVENANT_REPOS_HOME": "old-root"}), patch.object(P, "repos_detail", interleaved):
+    if hasattr(P, "_repo_state"):
+        P._repo_state()
+check("PM1.20 only a scan of the same root defers to the worker already running",
+      seen == ["old-root", "new-root"] and nested["same"]["repos_status"] == "unknown"
+      and nested["other"]["repos_status"] == "current" and nested["other"]["repos"] == [{"name": "new-root"}],
+      nested)
+
 # Use the page that ships. Only the GPU objects are mocked. Missing Node must not be reported as a renderer pass.
 REPLAY = r"""
 const vm=require('node:vm'),page=require('node:fs').readFileSync(0,'utf8');
