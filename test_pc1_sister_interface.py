@@ -538,6 +538,48 @@ def main():
               rows.get("mine"))
         check("PC1z9 no upstream to compare with reads as None (amber), never as 'in step'",
               rows.get("local-only", {}).get("ahead") is None, rows.get("local-only"))
+        # Exercise the registered state route. A deadline is neither a zero count nor a fresh success.
+        from unittest.mock import patch
+        snapshot = {"base": home, "t": 123, "rows": [{"name": "mine", "dirty": 0, "ahead": 0}]}
+        def belt():
+            return get(client, "/pc/3d/state", LOOP).get_json()
+        def expired(fn, default, seconds=3.0, label=None):
+            return default
+        with patch.object(P3z, "STATE_TTL", -1), patch.object(P3z, "mesh_targets", return_value=[]), \
+                patch.dict(os.environ, {"COVENANT_REPOS_HOME": home}), patch.object(P3z, "_repo_cache", snapshot):
+            with patch.object(P3z, "_bounded", expired):
+                old = belt()
+                check("PC1z9 a timed-out refresh keeps the last complete ring and marks its scan time",
+                      old.get("repos") == [{"name": "mine", "dirty": 0, "ahead": 0}]
+                      and old.get("repos_status") == "last_known" and old.get("repos_as_of") == 123)
+                with patch.dict(os.environ, {"COVENANT_REPOS_HOME": home + "-other"}):
+                    cold = belt()
+                    check("PC1z9 no snapshot for this folder means unknown, without leaking the previous ring",
+                          cold.get("repos") == [] and cold.get("repos_status") == "unknown")
+            with patch.object(P3z.os, "listdir", side_effect=OSError("temporary")):
+                lost = belt()
+                check("PC1z9 a failed listing keeps the prior reading",
+                      lost.get("repos") == snapshot["rows"] and lost.get("repos_status") == "last_known")
+            import threading
+            busy = threading.Lock()
+            with busy, patch.object(P3z, "_repo_scan", busy, create=True), patch.object(P3z, "repos_detail") as scan:
+                waiting = belt()
+                check("PC1z9 a refresh in progress serves the prior reading without starting a second scan",
+                      not scan.called and waiting.get("repos_status") == "last_known"
+                      and waiting.get("repos") == old.get("repos"))
+            with patch("covenant_quiet.run", side_effect=FileNotFoundError("git")) as missing_git:
+                failed = belt()
+                check("PC1z9 an unavailable git during discovery cannot replace a known ring with an empty one",
+                      missing_git.called and failed.get("repos_status") == "last_known"
+                      and failed.get("repos") == old.get("repos") == snapshot["rows"])
+            with patch.object(P3z.os, "listdir", return_value=[]):
+                empty = belt()
+                check("PC1z9 a successful empty scan clears the ring and replaces its snapshot",
+                      empty.get("repos") == [] and empty.get("repos_status") == "current" and snapshot["rows"] == [])
+            with patch.object(P3z, "_bounded", expired):
+                again = belt()
+                check("PC1z9 another timeout cannot resurrect a removed repository",
+                      again.get("repos") == [] and again.get("repos_status") == "last_known")
         led = os.path.join(home, "highway.jsonl")
         with open(led, "w", encoding="utf-8") as fh:
             for r in ({"t": "2026-10-13T01:00:00", "remedy": "a", "detector": "x", "ran": True, "dry_run": True},

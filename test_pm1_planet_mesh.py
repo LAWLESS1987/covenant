@@ -131,6 +131,13 @@ observations['PM1.16 a blocked upper tag goes below its planet']=!!decide &&
 observations['PM1.17 a full view defers crowded tags but keeps the explicit labels option']=!!decide &&
   !decide(150,115,55,40,300,230,[{...obstacle,h:220}],false) &&
   !!decide(150,115,55,40,300,230,[{...obstacle,h:220}],true);
+const belt=(repos_status)=>run(mesh,{repos_status,repos_as_of:123,repos:[{name:'fixture',dirty:0,ahead:0}]}).find(u=>u.kind==='repo');
+const before=belt('current');before.theta=2.4;
+const retained=belt('last_known'),fresh=belt('current');
+observations['PM1.18 a late refresh shows amber with the same orbit and a last-known label']=
+ retained.word==='amber' && retained.theta===2.4 && retained.sub.includes('last known');
+observations['PM1.19 a completed scan restores the measured color and clears the stale label']=
+ fresh.word==='green' && fresh.theta===2.4 && !fresh.sub.includes('last known');
 console.log(JSON.stringify(observations));
 """
 node = shutil.which("node")

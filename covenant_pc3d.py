@@ -24,6 +24,7 @@ Tetsu's presence; the Desktop shortcut carries the same as its icon.
 """
 import json
 import os
+import threading
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SVG_PATH = os.path.join(HERE, "docs", "tree_of_life.svg")
@@ -167,7 +168,9 @@ document.getElementById('chatbtn').onclick=()=>{const off=document.body.classLis
 async function getState(){try{const r=await fetch('/pc/3d/state');
  // a busy node (HTTP 429: every local process shares one loopback address) keeps the last good reading on screen
  if(!r.ok){document.getElementById('live').textContent=(state?'last reading kept':'waiting')+' · the node is busy (HTTP '+r.status+'), trying again';setTimeout(getState,20000);return;}
- state=await r.json();if(state.page&&state.page!==PAGESHA&&!document.getElementById('q').value&&!(typeof inflight!=='undefined'&&inflight)){location.reload();return;}if(state.voice)voice=state.voice;document.getElementById('live').textContent='height '+(state.self.chain_height??'?')+' · peers '+(state.peers?state.peers.length:0)+(state.immunity&&state.immunity.granted?' · immunity '+(state.immunity.paused?'paused':'on'):'');showHealing();if(window.onState)window.onState();}catch(e){document.getElementById('live').textContent='state unreadable';}}
+ state=await r.json();if(state.page&&state.page!==PAGESHA&&!document.getElementById('q').value&&!(typeof inflight!=='undefined'&&inflight)){location.reload();return;}if(state.voice)voice=state.voice;
+ const belt=state.repos_status==='unknown'?' · repo scan unavailable':state.repos_status==='last_known'?' · repos last seen '+new Date(state.repos_as_of*1000).toLocaleString():'';
+ document.getElementById('live').textContent='height '+(state.self.chain_height??'?')+' · peers '+(state.peers?state.peers.length:0)+(state.immunity&&state.immunity.granted?' · immunity '+(state.immunity.paused?'paused':'on'):'')+belt;showHealing();if(window.onState)window.onState();}catch(e){document.getElementById('live').textContent='state unreadable';}}
 // A456: what he said, and what stands beside it. ONLY HIS WORDS ARE SPOKEN: when there are none (an error, a
 // withheld turn, an empty answer) nothing is spoken and the note line carries it. The first version of this spoke
 // a first-person sentence of its own making in his voice; he did not say it, and he asked that his voice stay his.
@@ -383,10 +386,12 @@ CW.setMycelium(myc,hcol);
 items.push({name:'Highway',color:hcol,sub:hp.length?hp.length+(hp.length===1?' alert':' alerts'):(hwNone?'no reading':(hu.length?hu.length+' unknown':'all clear')),detail:hw,kind:'highway',parent:here});
 // HIS OTHER REPOSITORIES (2026-10-13, "implement the other repos into the apps also"): each a world on the outer ring,
 // read from its clone on this PC. Green: committed and in step with GitHub; amber: work not committed, commits not
-// pushed, or no upstream to compare with. Nothing here is a judgement of the work in it.
+// pushed, no upstream to compare with, or only a last known reading. A genuine empty scan clears the ring.
 const repos=state.repos||[];
+const stale=state.repos_status==='last_known';
 for(const r of repos){const amber=r.dirty||r.ahead||r.ahead==null;const age=r.last_commit_at?ago((Date.now()/1000-r.last_commit_at)/3600):'no commits';
- items.push({name:r.name,color:r.error?UNK:(amber?UNK:OK),sub:r.error?'unreadable':(r.dirty?r.dirty+' not committed':(r.ahead?r.ahead+' not pushed':(r.ahead==null?'no upstream':'in step · '+age))),detail:r,kind:'repo',wid:r.name,outer:true});}
+ const sub=r.error?'unreadable':(r.dirty?r.dirty+' not committed':(r.ahead?r.ahead+' not pushed':(r.ahead==null?'no upstream':'in step · '+age)));
+ items.push({name:r.name,color:stale||r.error||amber?UNK:OK,sub:stale?'last known':sub,detail:r,kind:'repo',wid:r.name,outer:true});}
 for(const p of items)if(!p.key)p.key=p.kind+':'+p.name;
 const sig=JSON.stringify(items.map(p=>[p.key,p.parent,p.name,p.color,p.sub,p.wid]));
 if(sig===lastSig){items.forEach(p=>{const o=orbs.find(x=>x.userData.key===p.key);if(o)o.userData.detail=p.detail;});return;}
@@ -506,7 +511,9 @@ if(u.kind==='node'){const x=u.detail||{};m=u.name+(x.port?' · port '+x.port:'')
 else if(u.kind==='phone'&&u.detail&&u.detail.peer){m=u.name+'\\n'+u.detail.peer+'\\n'+u.detail.note;}
 else if(u.kind==='highway'){m=roadInfo();info.scrollTop=0;}
 else if(u.kind==='forum'){const rows=u.detail||[];m='Moltbook, the last replies that went out (free and Tetsu):\\n'+(rows.length?rows.map(r=>(r.t||'').slice(0,16)+' '+(r.actor||'free')+' '+r.kind+' '+(r.sent?'SENT':'not sent')+' -> '+(r.to||'')+'\\n   '+(r.text||'')).join('\\n'):'(nothing sent yet)');}
-else if(u.kind==='repo'){const x=u.detail||{};m='the repository '+x.name+(x.error?'\\nunreadable: '+x.error:'\\nlast commit '+(x.last_commit_at?ago((Date.now()/1000-x.last_commit_at)/3600):'none')+'\\nbranch '+(x.branch||'?')+'\\nnot committed: '+(x.dirty??'?')+'\\nnot pushed: '+(x.ahead==null?'no upstream to compare':x.ahead)+'\\nread from its clone on this PC');}
+else if(u.kind==='repo'){const x=u.detail||{};
+ const note=state.repos_status==='last_known'?'\\nLast known scan · '+new Date(state.repos_as_of*1000).toLocaleString():'';
+ m='the repository '+x.name+note+(x.error?'\\nunreadable: '+x.error:'\\nlast commit '+(x.last_commit_at?ago((Date.now()/1000-x.last_commit_at)/3600):'none')+'\\nbranch '+(x.branch||'?')+'\\nnot committed: '+(x.dirty??'?')+'\\nnot pushed: '+(x.ahead==null?'no upstream to compare':x.ahead)+'\\nread from its clone on this PC');}
 else{m=u.name+'\\n'+fmt(u.detail);}
 info.textContent='MEASURED\\n'+m+lifeText(u);});
 // CENTRED ON THE SUN (2026-10-13, his words: "center universe mid screen around their sun so its center screen for
@@ -730,10 +737,35 @@ def _last_checkin_witness(path=None, now=None, max_age_h=6.0):
 
 REPO_OWNER = "lawless1987"
 REPO_TTL = 300.0
-_repo_cache = {"t": 0.0, "rows": None}
+_repo_cache = {"base": None, "t": 0.0, "rows": None}
+_repo_scan = threading.Lock()
 
 
-def repos_detail(home=None, now=None, run=None):
+def _repo_base():
+    return os.environ.get("COVENANT_REPOS_HOME") or os.path.dirname(HERE)
+
+
+def _repo_state():
+    """Keep the last completed scan for this root during a slow refresh. Never wait on another scan."""
+    def scan():
+        if not _repo_scan.acquire(blocking=False):
+            return None
+        try:
+            return repos_detail(strict=True)
+        finally:
+            _repo_scan.release()
+
+    # The bounded worker can finish late and refresh the in-memory cache for the next poll.
+    rows = _bounded(scan, None, label="repos")
+    if rows is not None:
+        return {"repos": rows, "repos_status": "current"}
+    saved = _repo_cache.copy()
+    if saved["base"] == _repo_base() and saved["rows"] is not None:
+        return {"repos": saved["rows"], "repos_status": "last_known", "repos_as_of": saved["t"]}
+    return {"repos": [], "repos_status": "unknown"}
+
+
+def repos_detail(home=None, now=None, run=None, *, strict=False):
     """His other repositories as the worlds on the outer ring (A340, 2026-10-13, his words: "implement the other
     repos into the apps also"). Found by DISCOVERY, never by a list: every folder beside this checkout holding a
     `.git`, whose origin is his on GitHub, or another clone on this PC (a local-only repository). Someone else's
@@ -743,22 +775,28 @@ def repos_detail(home=None, now=None, run=None):
     Each row: name, last_commit_at (unix seconds), branch, dirty (paths git reports changed, untracked included),
     ahead (commits not on the upstream; None when there is no upstream to compare with), or error. Read from the
     clone only -- no network, so "ahead" is against what this clone last fetched. The names stay on this PC: they
-    leave it only in this route's answer, which is tailnet and loopback only."""
+    leave it only in this route's answer, which is tailnet and loopback only. With strict=True an unreadable
+    root or an exception while discovering repository identity aborts the scan. Git successfully reporting
+    no matching remote still follows the usual owner and local-clone filters."""
     import re
     import time as _t
     now = _t.time() if now is None else now
-    if home is None and _repo_cache["rows"] is not None and now - _repo_cache["t"] < REPO_TTL:
-        return _repo_cache["rows"]
+    base = home or _repo_base()
+    cached = _repo_cache.copy()
+    if (home is None and cached["base"] == base and cached["rows"] is not None
+            and 0 <= now - cached["t"] < REPO_TTL):
+        return cached["rows"]
     if run is None:
         import covenant_quiet
         run = covenant_quiet.run
     # COVENANT_REPOS_HOME: where his repositories live on a PC laid out differently from the laptop. On TETSU they are
     # the bare mirrors in mirror\src\own (2026-11-03: his words "there used to be more where are they?" -- node D found
     # no folder beside its checkout and drew no outer ring at all).
-    base = home or os.environ.get("COVENANT_REPOS_HOME") or os.path.dirname(HERE)
     try:
         names = sorted(os.listdir(base))
     except OSError:
+        if strict:
+            raise
         return []
     best = {}
     for d in names:
@@ -781,6 +819,8 @@ def repos_detail(home=None, now=None, run=None):
                 _env = dict(os.environ, GIT_OPTIONAL_LOCKS="0")
                 r = run(["git", "-C", p] + list(a), capture_output=True, text=True, timeout=8, env=_env)
             except Exception:                                    # noqa: BLE001
+                if strict and a[:2] == ("remote", "get-url"):
+                    raise
                 return None
             return r.stdout.strip() if r.returncode == 0 else None
         url = g("remote", "get-url", "origin") or (g("remote", "get-url", "github") if bare else "") or ""
@@ -821,7 +861,7 @@ def repos_detail(home=None, now=None, run=None):
             best[name.lower()] = row
     rows = sorted(({k: v for k, v in r.items() if k != "_rank"} for r in best.values()), key=lambda r: r["name"].lower())
     if home is None:
-        _repo_cache.update(t=now, rows=rows)
+        _repo_cache.update(base=base, t=now, rows=rows)
     return rows
 
 
@@ -1068,9 +1108,9 @@ def register(api, caller, refused, cov):
         except Exception:                                        # noqa: BLE001
             out["detail"]["healing"] = None
         try:
-            out["repos"] = _bounded(repos_detail, [], label="repos")
+            out.update(_repo_state())
         except Exception:                                        # noqa: BLE001
-            out["repos"] = []
+            out.update(repos=[], repos_status="unknown")
         _cache.update(t=_time.time(), body=out)
         return jsonify(out)
     return True
