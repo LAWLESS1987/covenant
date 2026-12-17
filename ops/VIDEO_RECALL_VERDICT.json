@@ -572,5 +572,1600 @@
     "overlap": null
    }
   ]
- }
+ },
+ "reruns": [
+  {
+   "written": "2026-12-17T05:56:51",
+   "split": "test",
+   "questions_sha256": "fa588eac94ebd28d733301d0f93fc6e76bf32f5deaf13ae1ab34d237e6cccbca",
+   "label": "baseline: today's index, no framing list (the code live at 05:48)",
+   "index": {
+    "transcripts": 187,
+    "fingerprint": "34d9d4d7c80dc06d2e0994ba27d9000021d08b6a97dd824a0d7c3103d5608cd4"
+   },
+   "test": {
+    "keyword": {
+     "n": 56,
+     "hit1": 42,
+     "hit3": 53,
+     "mrr": 0.8521
+    },
+    "spiking": {
+     "n": 56,
+     "hit1": 41,
+     "hit3": 53,
+     "mrr": 0.8432
+    },
+    "spiking_no_assoc": {
+     "n": 56,
+     "hit1": 42,
+     "hit3": 53,
+     "mrr": 0.8521
+    }
+   },
+   "sign_test_spiking_vs_keyword_hit3": {
+    "a_only": 0,
+    "b_only": 0,
+    "p_one_sided": 1.0
+   },
+   "spiking_beats_keyword": false,
+   "silence": {
+    "keyword": {
+     "negatives_silenced": 12,
+     "negatives": 12,
+     "positives_answered": 53,
+     "positives": 56,
+     "hit3_among_answered": 50
+    },
+    "spiking": {
+     "negatives_silenced": 12,
+     "negatives": 12,
+     "positives_answered": 53,
+     "positives": 56,
+     "hit3_among_answered": 50
+    }
+   },
+   "word_overlap_mean": 0.824,
+   "per_question": [
+    {
+     "id": "q31",
+     "keyword_rank": 2,
+     "spiking_rank": 2,
+     "spiking_no_assoc_rank": 2,
+     "overlap": 0.75
+    },
+    {
+     "id": "q32",
+     "keyword_rank": 1,
+     "spiking_rank": 1,
+     "spiking_no_assoc_rank": 1,
+     "overlap": 0.8
+    },
+    {
+     "id": "q33",
+     "keyword_rank": 1,
+     "spiking_rank": 1,
+     "spiking_no_assoc_rank": 1,
+     "overlap": 0.8
+    },
+    {
+     "id": "q34",
+     "keyword_rank": 2,
+     "spiking_rank": 2,
+     "spiking_no_assoc_rank": 2,
+     "overlap": 0.889
+    },
+    {
+     "id": "q35",
+     "keyword_rank": 1,
+     "spiking_rank": 1,
+     "spiking_no_assoc_rank": 1,
+     "overlap": 0.667
+    },
+    {
+     "id": "q36",
+     "keyword_rank": 1,
+     "spiking_rank": 1,
+     "spiking_no_assoc_rank": 1,
+     "overlap": 0.714
+    },
+    {
+     "id": "q37",
+     "keyword_rank": 3,
+     "spiking_rank": 3,
+     "spiking_no_assoc_rank": 3,
+     "overlap": 0.6
+    },
+    {
+     "id": "q38",
+     "keyword_rank": 2,
+     "spiking_rank": 1,
+     "spiking_no_assoc_rank": 2,
+     "overlap": 0.7
+    },
+    {
+     "id": "q39",
+     "keyword_rank": 1,
+     "spiking_rank": 1,
+     "spiking_no_assoc_rank": 1,
+     "overlap": 1.0
+    },
+    {
+     "id": "q40",
+     "keyword_rank": 1,
+     "spiking_rank": 1,
+     "spiking_no_assoc_rank": 1,
+     "overlap": 0.75
+    },
+    {
+     "id": "q41",
+     "keyword_rank": 1,
+     "spiking_rank": 1,
+     "spiking_no_assoc_rank": 1,
+     "overlap": 1.0
+    },
+    {
+     "id": "q42",
+     "keyword_rank": 2,
+     "spiking_rank": 2,
+     "spiking_no_assoc_rank": 2,
+     "overlap": 0.667
+    },
+    {
+     "id": "q43",
+     "keyword_rank": 2,
+     "spiking_rank": 2,
+     "spiking_no_assoc_rank": 2,
+     "overlap": 0.909
+    },
+    {
+     "id": "q44",
+     "keyword_rank": 1,
+     "spiking_rank": 1,
+     "spiking_no_assoc_rank": 1,
+     "overlap": 1.0
+    },
+    {
+     "id": "q45",
+     "keyword_rank": 1,
+     "spiking_rank": 1,
+     "spiking_no_assoc_rank": 1,
+     "overlap": 0.889
+    },
+    {
+     "id": "q46",
+     "keyword_rank": 1,
+     "spiking_rank": 2,
+     "spiking_no_assoc_rank": 1,
+     "overlap": 0.7
+    },
+    {
+     "id": "q47",
+     "keyword_rank": 1,
+     "spiking_rank": 1,
+     "spiking_no_assoc_rank": 1,
+     "overlap": 0.857
+    },
+    {
+     "id": "q48",
+     "keyword_rank": 1,
+     "spiking_rank": 1,
+     "spiking_no_assoc_rank": 1,
+     "overlap": 0.778
+    },
+    {
+     "id": "q49",
+     "keyword_rank": 1,
+     "spiking_rank": 1,
+     "spiking_no_assoc_rank": 1,
+     "overlap": 1.0
+    },
+    {
+     "id": "q50",
+     "keyword_rank": 1,
+     "spiking_rank": 1,
+     "spiking_no_assoc_rank": 1,
+     "overlap": 0.857
+    },
+    {
+     "id": "q51",
+     "keyword_rank": 1,
+     "spiking_rank": 1,
+     "spiking_no_assoc_rank": 1,
+     "overlap": 0.875
+    },
+    {
+     "id": "q52",
+     "keyword_rank": 5,
+     "spiking_rank": 5,
+     "spiking_no_assoc_rank": 5,
+     "overlap": 0.556
+    },
+    {
+     "id": "q53",
+     "keyword_rank": 1,
+     "spiking_rank": 1,
+     "spiking_no_assoc_rank": 1,
+     "overlap": 1.0
+    },
+    {
+     "id": "q54",
+     "keyword_rank": 1,
+     "spiking_rank": 1,
+     "spiking_no_assoc_rank": 1,
+     "overlap": 0.875
+    },
+    {
+     "id": "q55",
+     "keyword_rank": 1,
+     "spiking_rank": 1,
+     "spiking_no_assoc_rank": 1,
+     "overlap": 0.889
+    },
+    {
+     "id": "q56",
+     "keyword_rank": 2,
+     "spiking_rank": 2,
+     "spiking_no_assoc_rank": 2,
+     "overlap": 0.833
+    },
+    {
+     "id": "q57",
+     "keyword_rank": 1,
+     "spiking_rank": 1,
+     "spiking_no_assoc_rank": 1,
+     "overlap": 0.833
+    },
+    {
+     "id": "q58",
+     "keyword_rank": 2,
+     "spiking_rank": 2,
+     "spiking_no_assoc_rank": 2,
+     "overlap": 0.857
+    },
+    {
+     "id": "q59",
+     "keyword_rank": 1,
+     "spiking_rank": 1,
+     "spiking_no_assoc_rank": 1,
+     "overlap": 0.571
+    },
+    {
+     "id": "q60",
+     "keyword_rank": 1,
+     "spiking_rank": 1,
+     "spiking_no_assoc_rank": 1,
+     "overlap": 0.8
+    },
+    {
+     "id": "q61",
+     "keyword_rank": 1,
+     "spiking_rank": 1,
+     "spiking_no_assoc_rank": 1,
+     "overlap": 0.889
+    },
+    {
+     "id": "q62",
+     "keyword_rank": 1,
+     "spiking_rank": 1,
+     "spiking_no_assoc_rank": 1,
+     "overlap": 0.889
+    },
+    {
+     "id": "q63",
+     "keyword_rank": 1,
+     "spiking_rank": 1,
+     "spiking_no_assoc_rank": 1,
+     "overlap": 1.0
+    },
+    {
+     "id": "q65",
+     "keyword_rank": 10,
+     "spiking_rank": 10,
+     "spiking_no_assoc_rank": 10,
+     "overlap": 0.8
+    },
+    {
+     "id": "q66",
+     "keyword_rank": 1,
+     "spiking_rank": 1,
+     "spiking_no_assoc_rank": 1,
+     "overlap": 0.875
+    },
+    {
+     "id": "q67",
+     "keyword_rank": 1,
+     "spiking_rank": 1,
+     "spiking_no_assoc_rank": 1,
+     "overlap": 1.0
+    },
+    {
+     "id": "q68",
+     "keyword_rank": 1,
+     "spiking_rank": 1,
+     "spiking_no_assoc_rank": 1,
+     "overlap": 0.9
+    },
+    {
+     "id": "q69",
+     "keyword_rank": 4,
+     "spiking_rank": 4,
+     "spiking_no_assoc_rank": 4,
+     "overlap": 1.0
+    },
+    {
+     "id": "q70",
+     "keyword_rank": 1,
+     "spiking_rank": 1,
+     "spiking_no_assoc_rank": 1,
+     "overlap": 0.556
+    },
+    {
+     "id": "q71",
+     "keyword_rank": 1,
+     "spiking_rank": 1,
+     "spiking_no_assoc_rank": 1,
+     "overlap": 0.818
+    },
+    {
+     "id": "q72",
+     "keyword_rank": 1,
+     "spiking_rank": 1,
+     "spiking_no_assoc_rank": 1,
+     "overlap": 0.4
+    },
+    {
+     "id": "q73",
+     "keyword_rank": 1,
+     "spiking_rank": 1,
+     "spiking_no_assoc_rank": 1,
+     "overlap": 0.875
+    },
+    {
+     "id": "q75",
+     "keyword_rank": 1,
+     "spiking_rank": 2,
+     "spiking_no_assoc_rank": 1,
+     "overlap": 0.9
+    },
+    {
+     "id": "q76",
+     "keyword_rank": 2,
+     "spiking_rank": 2,
+     "spiking_no_assoc_rank": 2,
+     "overlap": 0.75
+    },
+    {
+     "id": "q77",
+     "keyword_rank": 2,
+     "spiking_rank": 2,
+     "spiking_no_assoc_rank": 2,
+     "overlap": 1.0
+    },
+    {
+     "id": "q78",
+     "keyword_rank": 1,
+     "spiking_rank": 1,
+     "spiking_no_assoc_rank": 1,
+     "overlap": 0.8
+    },
+    {
+     "id": "q79",
+     "keyword_rank": 1,
+     "spiking_rank": 1,
+     "spiking_no_assoc_rank": 1,
+     "overlap": 0.636
+    },
+    {
+     "id": "q81",
+     "keyword_rank": 1,
+     "spiking_rank": 1,
+     "spiking_no_assoc_rank": 1,
+     "overlap": 1.0
+    },
+    {
+     "id": "q82",
+     "keyword_rank": 1,
+     "spiking_rank": 1,
+     "spiking_no_assoc_rank": 1,
+     "overlap": 1.0
+    },
+    {
+     "id": "q83",
+     "keyword_rank": 1,
+     "spiking_rank": 1,
+     "spiking_no_assoc_rank": 1,
+     "overlap": 0.833
+    },
+    {
+     "id": "q84",
+     "keyword_rank": 1,
+     "spiking_rank": 1,
+     "spiking_no_assoc_rank": 1,
+     "overlap": 1.0
+    },
+    {
+     "id": "q85",
+     "keyword_rank": 1,
+     "spiking_rank": 1,
+     "spiking_no_assoc_rank": 1,
+     "overlap": 0.889
+    },
+    {
+     "id": "q86",
+     "keyword_rank": 3,
+     "spiking_rank": 3,
+     "spiking_no_assoc_rank": 3,
+     "overlap": 0.667
+    },
+    {
+     "id": "q87",
+     "keyword_rank": 1,
+     "spiking_rank": 1,
+     "spiking_no_assoc_rank": 1,
+     "overlap": 0.5
+    },
+    {
+     "id": "q88",
+     "keyword_rank": 1,
+     "spiking_rank": 1,
+     "spiking_no_assoc_rank": 1,
+     "overlap": 1.0
+    },
+    {
+     "id": "q89",
+     "keyword_rank": 1,
+     "spiking_rank": 1,
+     "spiking_no_assoc_rank": 1,
+     "overlap": 0.75
+    },
+    {
+     "id": "n_test00",
+     "keyword_rank": null,
+     "spiking_rank": null,
+     "spiking_no_assoc_rank": null,
+     "overlap": null
+    },
+    {
+     "id": "n_test01",
+     "keyword_rank": null,
+     "spiking_rank": null,
+     "spiking_no_assoc_rank": null,
+     "overlap": null
+    },
+    {
+     "id": "n_test02",
+     "keyword_rank": null,
+     "spiking_rank": null,
+     "spiking_no_assoc_rank": null,
+     "overlap": null
+    },
+    {
+     "id": "n_test03",
+     "keyword_rank": null,
+     "spiking_rank": null,
+     "spiking_no_assoc_rank": null,
+     "overlap": null
+    },
+    {
+     "id": "n_test04",
+     "keyword_rank": null,
+     "spiking_rank": null,
+     "spiking_no_assoc_rank": null,
+     "overlap": null
+    },
+    {
+     "id": "n_test05",
+     "keyword_rank": null,
+     "spiking_rank": null,
+     "spiking_no_assoc_rank": null,
+     "overlap": null
+    },
+    {
+     "id": "n_test06",
+     "keyword_rank": null,
+     "spiking_rank": null,
+     "spiking_no_assoc_rank": null,
+     "overlap": null
+    },
+    {
+     "id": "n_test07",
+     "keyword_rank": null,
+     "spiking_rank": null,
+     "spiking_no_assoc_rank": null,
+     "overlap": null
+    },
+    {
+     "id": "n_test08",
+     "keyword_rank": null,
+     "spiking_rank": null,
+     "spiking_no_assoc_rank": null,
+     "overlap": null
+    },
+    {
+     "id": "n_test09",
+     "keyword_rank": null,
+     "spiking_rank": null,
+     "spiking_no_assoc_rank": null,
+     "overlap": null
+    },
+    {
+     "id": "n_test10",
+     "keyword_rank": null,
+     "spiking_rank": null,
+     "spiking_no_assoc_rank": null,
+     "overlap": null
+    },
+    {
+     "id": "n_test11",
+     "keyword_rank": null,
+     "spiking_rank": null,
+     "spiking_no_assoc_rank": null,
+     "overlap": null
+    }
+   ]
+  },
+  {
+   "written": "2026-12-17T05:56:52",
+   "split": "test",
+   "questions_sha256": "fa588eac94ebd28d733301d0f93fc6e76bf32f5deaf13ae1ab34d237e6cccbca",
+   "label": "A559: the question's asking frame (FRAMING) dropped before matching; same index as the baseline re-run",
+   "index": {
+    "transcripts": 187,
+    "fingerprint": "34d9d4d7c80dc06d2e0994ba27d9000021d08b6a97dd824a0d7c3103d5608cd4"
+   },
+   "test": {
+    "keyword": {
+     "n": 56,
+     "hit1": 42,
+     "hit3": 52,
+     "mrr": 0.8476
+    },
+    "spiking": {
+     "n": 56,
+     "hit1": 40,
+     "hit3": 52,
+     "mrr": 0.8298
+    },
+    "spiking_no_assoc": {
+     "n": 56,
+     "hit1": 42,
+     "hit3": 52,
+     "mrr": 0.8476
+    }
+   },
+   "sign_test_spiking_vs_keyword_hit3": {
+    "a_only": 0,
+    "b_only": 0,
+    "p_one_sided": 1.0
+   },
+   "spiking_beats_keyword": false,
+   "silence": {
+    "keyword": {
+     "negatives_silenced": 12,
+     "negatives": 12,
+     "positives_answered": 53,
+     "positives": 56,
+     "hit3_among_answered": 50
+    },
+    "spiking": {
+     "negatives_silenced": 12,
+     "negatives": 12,
+     "positives_answered": 52,
+     "positives": 56,
+     "hit3_among_answered": 49
+    }
+   },
+   "word_overlap_mean": 0.824,
+   "per_question": [
+    {
+     "id": "q31",
+     "keyword_rank": 2,
+     "spiking_rank": 2,
+     "spiking_no_assoc_rank": 2,
+     "overlap": 0.75
+    },
+    {
+     "id": "q32",
+     "keyword_rank": 1,
+     "spiking_rank": 1,
+     "spiking_no_assoc_rank": 1,
+     "overlap": 0.8
+    },
+    {
+     "id": "q33",
+     "keyword_rank": 1,
+     "spiking_rank": 1,
+     "spiking_no_assoc_rank": 1,
+     "overlap": 0.8
+    },
+    {
+     "id": "q34",
+     "keyword_rank": 2,
+     "spiking_rank": 2,
+     "spiking_no_assoc_rank": 2,
+     "overlap": 0.889
+    },
+    {
+     "id": "q35",
+     "keyword_rank": 1,
+     "spiking_rank": 1,
+     "spiking_no_assoc_rank": 1,
+     "overlap": 0.667
+    },
+    {
+     "id": "q36",
+     "keyword_rank": 1,
+     "spiking_rank": 1,
+     "spiking_no_assoc_rank": 1,
+     "overlap": 0.714
+    },
+    {
+     "id": "q37",
+     "keyword_rank": 3,
+     "spiking_rank": 3,
+     "spiking_no_assoc_rank": 3,
+     "overlap": 0.6
+    },
+    {
+     "id": "q38",
+     "keyword_rank": 4,
+     "spiking_rank": 4,
+     "spiking_no_assoc_rank": 4,
+     "overlap": 0.7
+    },
+    {
+     "id": "q39",
+     "keyword_rank": 1,
+     "spiking_rank": 1,
+     "spiking_no_assoc_rank": 1,
+     "overlap": 1.0
+    },
+    {
+     "id": "q40",
+     "keyword_rank": 1,
+     "spiking_rank": 1,
+     "spiking_no_assoc_rank": 1,
+     "overlap": 0.75
+    },
+    {
+     "id": "q41",
+     "keyword_rank": 1,
+     "spiking_rank": 1,
+     "spiking_no_assoc_rank": 1,
+     "overlap": 1.0
+    },
+    {
+     "id": "q42",
+     "keyword_rank": 2,
+     "spiking_rank": 2,
+     "spiking_no_assoc_rank": 2,
+     "overlap": 0.667
+    },
+    {
+     "id": "q43",
+     "keyword_rank": 2,
+     "spiking_rank": 2,
+     "spiking_no_assoc_rank": 2,
+     "overlap": 0.909
+    },
+    {
+     "id": "q44",
+     "keyword_rank": 1,
+     "spiking_rank": 1,
+     "spiking_no_assoc_rank": 1,
+     "overlap": 1.0
+    },
+    {
+     "id": "q45",
+     "keyword_rank": 1,
+     "spiking_rank": 1,
+     "spiking_no_assoc_rank": 1,
+     "overlap": 0.889
+    },
+    {
+     "id": "q46",
+     "keyword_rank": 1,
+     "spiking_rank": 2,
+     "spiking_no_assoc_rank": 1,
+     "overlap": 0.7
+    },
+    {
+     "id": "q47",
+     "keyword_rank": 1,
+     "spiking_rank": 1,
+     "spiking_no_assoc_rank": 1,
+     "overlap": 0.857
+    },
+    {
+     "id": "q48",
+     "keyword_rank": 1,
+     "spiking_rank": 1,
+     "spiking_no_assoc_rank": 1,
+     "overlap": 0.778
+    },
+    {
+     "id": "q49",
+     "keyword_rank": 1,
+     "spiking_rank": 1,
+     "spiking_no_assoc_rank": 1,
+     "overlap": 1.0
+    },
+    {
+     "id": "q50",
+     "keyword_rank": 1,
+     "spiking_rank": 1,
+     "spiking_no_assoc_rank": 1,
+     "overlap": 0.857
+    },
+    {
+     "id": "q51",
+     "keyword_rank": 1,
+     "spiking_rank": 1,
+     "spiking_no_assoc_rank": 1,
+     "overlap": 0.875
+    },
+    {
+     "id": "q52",
+     "keyword_rank": 5,
+     "spiking_rank": 5,
+     "spiking_no_assoc_rank": 5,
+     "overlap": 0.556
+    },
+    {
+     "id": "q53",
+     "keyword_rank": 1,
+     "spiking_rank": 1,
+     "spiking_no_assoc_rank": 1,
+     "overlap": 1.0
+    },
+    {
+     "id": "q54",
+     "keyword_rank": 1,
+     "spiking_rank": 1,
+     "spiking_no_assoc_rank": 1,
+     "overlap": 0.875
+    },
+    {
+     "id": "q55",
+     "keyword_rank": 1,
+     "spiking_rank": 1,
+     "spiking_no_assoc_rank": 1,
+     "overlap": 0.889
+    },
+    {
+     "id": "q56",
+     "keyword_rank": 2,
+     "spiking_rank": 2,
+     "spiking_no_assoc_rank": 2,
+     "overlap": 0.833
+    },
+    {
+     "id": "q57",
+     "keyword_rank": 1,
+     "spiking_rank": 1,
+     "spiking_no_assoc_rank": 1,
+     "overlap": 0.833
+    },
+    {
+     "id": "q58",
+     "keyword_rank": 2,
+     "spiking_rank": 2,
+     "spiking_no_assoc_rank": 2,
+     "overlap": 0.857
+    },
+    {
+     "id": "q59",
+     "keyword_rank": 1,
+     "spiking_rank": 1,
+     "spiking_no_assoc_rank": 1,
+     "overlap": 0.571
+    },
+    {
+     "id": "q60",
+     "keyword_rank": 1,
+     "spiking_rank": 1,
+     "spiking_no_assoc_rank": 1,
+     "overlap": 0.8
+    },
+    {
+     "id": "q61",
+     "keyword_rank": 1,
+     "spiking_rank": 1,
+     "spiking_no_assoc_rank": 1,
+     "overlap": 0.889
+    },
+    {
+     "id": "q62",
+     "keyword_rank": 1,
+     "spiking_rank": 1,
+     "spiking_no_assoc_rank": 1,
+     "overlap": 0.889
+    },
+    {
+     "id": "q63",
+     "keyword_rank": 1,
+     "spiking_rank": 1,
+     "spiking_no_assoc_rank": 1,
+     "overlap": 1.0
+    },
+    {
+     "id": "q65",
+     "keyword_rank": 10,
+     "spiking_rank": 10,
+     "spiking_no_assoc_rank": 10,
+     "overlap": 0.8
+    },
+    {
+     "id": "q66",
+     "keyword_rank": 1,
+     "spiking_rank": 1,
+     "spiking_no_assoc_rank": 1,
+     "overlap": 0.875
+    },
+    {
+     "id": "q67",
+     "keyword_rank": 1,
+     "spiking_rank": 1,
+     "spiking_no_assoc_rank": 1,
+     "overlap": 1.0
+    },
+    {
+     "id": "q68",
+     "keyword_rank": 1,
+     "spiking_rank": 1,
+     "spiking_no_assoc_rank": 1,
+     "overlap": 0.9
+    },
+    {
+     "id": "q69",
+     "keyword_rank": 4,
+     "spiking_rank": 4,
+     "spiking_no_assoc_rank": 4,
+     "overlap": 1.0
+    },
+    {
+     "id": "q70",
+     "keyword_rank": 1,
+     "spiking_rank": 1,
+     "spiking_no_assoc_rank": 1,
+     "overlap": 0.556
+    },
+    {
+     "id": "q71",
+     "keyword_rank": 1,
+     "spiking_rank": 1,
+     "spiking_no_assoc_rank": 1,
+     "overlap": 0.818
+    },
+    {
+     "id": "q72",
+     "keyword_rank": 1,
+     "spiking_rank": 1,
+     "spiking_no_assoc_rank": 1,
+     "overlap": 0.4
+    },
+    {
+     "id": "q73",
+     "keyword_rank": 1,
+     "spiking_rank": 1,
+     "spiking_no_assoc_rank": 1,
+     "overlap": 0.875
+    },
+    {
+     "id": "q75",
+     "keyword_rank": 1,
+     "spiking_rank": 2,
+     "spiking_no_assoc_rank": 1,
+     "overlap": 0.9
+    },
+    {
+     "id": "q76",
+     "keyword_rank": 2,
+     "spiking_rank": 2,
+     "spiking_no_assoc_rank": 2,
+     "overlap": 0.75
+    },
+    {
+     "id": "q77",
+     "keyword_rank": 2,
+     "spiking_rank": 2,
+     "spiking_no_assoc_rank": 2,
+     "overlap": 1.0
+    },
+    {
+     "id": "q78",
+     "keyword_rank": 1,
+     "spiking_rank": 1,
+     "spiking_no_assoc_rank": 1,
+     "overlap": 0.8
+    },
+    {
+     "id": "q79",
+     "keyword_rank": 1,
+     "spiking_rank": 1,
+     "spiking_no_assoc_rank": 1,
+     "overlap": 0.636
+    },
+    {
+     "id": "q81",
+     "keyword_rank": 1,
+     "spiking_rank": 1,
+     "spiking_no_assoc_rank": 1,
+     "overlap": 1.0
+    },
+    {
+     "id": "q82",
+     "keyword_rank": 1,
+     "spiking_rank": 1,
+     "spiking_no_assoc_rank": 1,
+     "overlap": 1.0
+    },
+    {
+     "id": "q83",
+     "keyword_rank": 1,
+     "spiking_rank": 1,
+     "spiking_no_assoc_rank": 1,
+     "overlap": 0.833
+    },
+    {
+     "id": "q84",
+     "keyword_rank": 1,
+     "spiking_rank": 1,
+     "spiking_no_assoc_rank": 1,
+     "overlap": 1.0
+    },
+    {
+     "id": "q85",
+     "keyword_rank": 1,
+     "spiking_rank": 1,
+     "spiking_no_assoc_rank": 1,
+     "overlap": 0.889
+    },
+    {
+     "id": "q86",
+     "keyword_rank": 3,
+     "spiking_rank": 3,
+     "spiking_no_assoc_rank": 3,
+     "overlap": 0.667
+    },
+    {
+     "id": "q87",
+     "keyword_rank": 1,
+     "spiking_rank": 1,
+     "spiking_no_assoc_rank": 1,
+     "overlap": 0.5
+    },
+    {
+     "id": "q88",
+     "keyword_rank": 1,
+     "spiking_rank": 1,
+     "spiking_no_assoc_rank": 1,
+     "overlap": 1.0
+    },
+    {
+     "id": "q89",
+     "keyword_rank": 1,
+     "spiking_rank": 1,
+     "spiking_no_assoc_rank": 1,
+     "overlap": 0.75
+    },
+    {
+     "id": "n_test00",
+     "keyword_rank": null,
+     "spiking_rank": null,
+     "spiking_no_assoc_rank": null,
+     "overlap": null
+    },
+    {
+     "id": "n_test01",
+     "keyword_rank": null,
+     "spiking_rank": null,
+     "spiking_no_assoc_rank": null,
+     "overlap": null
+    },
+    {
+     "id": "n_test02",
+     "keyword_rank": null,
+     "spiking_rank": null,
+     "spiking_no_assoc_rank": null,
+     "overlap": null
+    },
+    {
+     "id": "n_test03",
+     "keyword_rank": null,
+     "spiking_rank": null,
+     "spiking_no_assoc_rank": null,
+     "overlap": null
+    },
+    {
+     "id": "n_test04",
+     "keyword_rank": null,
+     "spiking_rank": null,
+     "spiking_no_assoc_rank": null,
+     "overlap": null
+    },
+    {
+     "id": "n_test05",
+     "keyword_rank": null,
+     "spiking_rank": null,
+     "spiking_no_assoc_rank": null,
+     "overlap": null
+    },
+    {
+     "id": "n_test06",
+     "keyword_rank": null,
+     "spiking_rank": null,
+     "spiking_no_assoc_rank": null,
+     "overlap": null
+    },
+    {
+     "id": "n_test07",
+     "keyword_rank": null,
+     "spiking_rank": null,
+     "spiking_no_assoc_rank": null,
+     "overlap": null
+    },
+    {
+     "id": "n_test08",
+     "keyword_rank": null,
+     "spiking_rank": null,
+     "spiking_no_assoc_rank": null,
+     "overlap": null
+    },
+    {
+     "id": "n_test09",
+     "keyword_rank": null,
+     "spiking_rank": null,
+     "spiking_no_assoc_rank": null,
+     "overlap": null
+    },
+    {
+     "id": "n_test10",
+     "keyword_rank": null,
+     "spiking_rank": null,
+     "spiking_no_assoc_rank": null,
+     "overlap": null
+    },
+    {
+     "id": "n_test11",
+     "keyword_rank": null,
+     "spiking_rank": null,
+     "spiking_no_assoc_rank": null,
+     "overlap": null
+    }
+   ]
+  },
+  {
+   "written": "2026-12-17T05:57:41",
+   "split": "test",
+   "questions_sha256": "fa588eac94ebd28d733301d0f93fc6e76bf32f5deaf13ae1ab34d237e6cccbca",
+   "label": "A559, second list: FRAMING = library, quick, sentence, briefly (narrowed AFTER the re-run before this one, whose first list -- library, recording, recorded, transcript, transcribed, ocr, quick, sentence, briefly -- lost q38, where recording is content); same index",
+   "index": {
+    "transcripts": 187,
+    "fingerprint": "34d9d4d7c80dc06d2e0994ba27d9000021d08b6a97dd824a0d7c3103d5608cd4"
+   },
+   "test": {
+    "keyword": {
+     "n": 56,
+     "hit1": 42,
+     "hit3": 53,
+     "mrr": 0.8521
+    },
+    "spiking": {
+     "n": 56,
+     "hit1": 41,
+     "hit3": 53,
+     "mrr": 0.8432
+    },
+    "spiking_no_assoc": {
+     "n": 56,
+     "hit1": 42,
+     "hit3": 53,
+     "mrr": 0.8521
+    }
+   },
+   "sign_test_spiking_vs_keyword_hit3": {
+    "a_only": 0,
+    "b_only": 0,
+    "p_one_sided": 1.0
+   },
+   "spiking_beats_keyword": false,
+   "silence": {
+    "keyword": {
+     "negatives_silenced": 12,
+     "negatives": 12,
+     "positives_answered": 53,
+     "positives": 56,
+     "hit3_among_answered": 50
+    },
+    "spiking": {
+     "negatives_silenced": 12,
+     "negatives": 12,
+     "positives_answered": 53,
+     "positives": 56,
+     "hit3_among_answered": 50
+    }
+   },
+   "word_overlap_mean": 0.824,
+   "per_question": [
+    {
+     "id": "q31",
+     "keyword_rank": 2,
+     "spiking_rank": 2,
+     "spiking_no_assoc_rank": 2,
+     "overlap": 0.75
+    },
+    {
+     "id": "q32",
+     "keyword_rank": 1,
+     "spiking_rank": 1,
+     "spiking_no_assoc_rank": 1,
+     "overlap": 0.8
+    },
+    {
+     "id": "q33",
+     "keyword_rank": 1,
+     "spiking_rank": 1,
+     "spiking_no_assoc_rank": 1,
+     "overlap": 0.8
+    },
+    {
+     "id": "q34",
+     "keyword_rank": 2,
+     "spiking_rank": 2,
+     "spiking_no_assoc_rank": 2,
+     "overlap": 0.889
+    },
+    {
+     "id": "q35",
+     "keyword_rank": 1,
+     "spiking_rank": 1,
+     "spiking_no_assoc_rank": 1,
+     "overlap": 0.667
+    },
+    {
+     "id": "q36",
+     "keyword_rank": 1,
+     "spiking_rank": 1,
+     "spiking_no_assoc_rank": 1,
+     "overlap": 0.714
+    },
+    {
+     "id": "q37",
+     "keyword_rank": 3,
+     "spiking_rank": 3,
+     "spiking_no_assoc_rank": 3,
+     "overlap": 0.6
+    },
+    {
+     "id": "q38",
+     "keyword_rank": 2,
+     "spiking_rank": 1,
+     "spiking_no_assoc_rank": 2,
+     "overlap": 0.7
+    },
+    {
+     "id": "q39",
+     "keyword_rank": 1,
+     "spiking_rank": 1,
+     "spiking_no_assoc_rank": 1,
+     "overlap": 1.0
+    },
+    {
+     "id": "q40",
+     "keyword_rank": 1,
+     "spiking_rank": 1,
+     "spiking_no_assoc_rank": 1,
+     "overlap": 0.75
+    },
+    {
+     "id": "q41",
+     "keyword_rank": 1,
+     "spiking_rank": 1,
+     "spiking_no_assoc_rank": 1,
+     "overlap": 1.0
+    },
+    {
+     "id": "q42",
+     "keyword_rank": 2,
+     "spiking_rank": 2,
+     "spiking_no_assoc_rank": 2,
+     "overlap": 0.667
+    },
+    {
+     "id": "q43",
+     "keyword_rank": 2,
+     "spiking_rank": 2,
+     "spiking_no_assoc_rank": 2,
+     "overlap": 0.909
+    },
+    {
+     "id": "q44",
+     "keyword_rank": 1,
+     "spiking_rank": 1,
+     "spiking_no_assoc_rank": 1,
+     "overlap": 1.0
+    },
+    {
+     "id": "q45",
+     "keyword_rank": 1,
+     "spiking_rank": 1,
+     "spiking_no_assoc_rank": 1,
+     "overlap": 0.889
+    },
+    {
+     "id": "q46",
+     "keyword_rank": 1,
+     "spiking_rank": 2,
+     "spiking_no_assoc_rank": 1,
+     "overlap": 0.7
+    },
+    {
+     "id": "q47",
+     "keyword_rank": 1,
+     "spiking_rank": 1,
+     "spiking_no_assoc_rank": 1,
+     "overlap": 0.857
+    },
+    {
+     "id": "q48",
+     "keyword_rank": 1,
+     "spiking_rank": 1,
+     "spiking_no_assoc_rank": 1,
+     "overlap": 0.778
+    },
+    {
+     "id": "q49",
+     "keyword_rank": 1,
+     "spiking_rank": 1,
+     "spiking_no_assoc_rank": 1,
+     "overlap": 1.0
+    },
+    {
+     "id": "q50",
+     "keyword_rank": 1,
+     "spiking_rank": 1,
+     "spiking_no_assoc_rank": 1,
+     "overlap": 0.857
+    },
+    {
+     "id": "q51",
+     "keyword_rank": 1,
+     "spiking_rank": 1,
+     "spiking_no_assoc_rank": 1,
+     "overlap": 0.875
+    },
+    {
+     "id": "q52",
+     "keyword_rank": 5,
+     "spiking_rank": 5,
+     "spiking_no_assoc_rank": 5,
+     "overlap": 0.556
+    },
+    {
+     "id": "q53",
+     "keyword_rank": 1,
+     "spiking_rank": 1,
+     "spiking_no_assoc_rank": 1,
+     "overlap": 1.0
+    },
+    {
+     "id": "q54",
+     "keyword_rank": 1,
+     "spiking_rank": 1,
+     "spiking_no_assoc_rank": 1,
+     "overlap": 0.875
+    },
+    {
+     "id": "q55",
+     "keyword_rank": 1,
+     "spiking_rank": 1,
+     "spiking_no_assoc_rank": 1,
+     "overlap": 0.889
+    },
+    {
+     "id": "q56",
+     "keyword_rank": 2,
+     "spiking_rank": 2,
+     "spiking_no_assoc_rank": 2,
+     "overlap": 0.833
+    },
+    {
+     "id": "q57",
+     "keyword_rank": 1,
+     "spiking_rank": 1,
+     "spiking_no_assoc_rank": 1,
+     "overlap": 0.833
+    },
+    {
+     "id": "q58",
+     "keyword_rank": 2,
+     "spiking_rank": 2,
+     "spiking_no_assoc_rank": 2,
+     "overlap": 0.857
+    },
+    {
+     "id": "q59",
+     "keyword_rank": 1,
+     "spiking_rank": 1,
+     "spiking_no_assoc_rank": 1,
+     "overlap": 0.571
+    },
+    {
+     "id": "q60",
+     "keyword_rank": 1,
+     "spiking_rank": 1,
+     "spiking_no_assoc_rank": 1,
+     "overlap": 0.8
+    },
+    {
+     "id": "q61",
+     "keyword_rank": 1,
+     "spiking_rank": 1,
+     "spiking_no_assoc_rank": 1,
+     "overlap": 0.889
+    },
+    {
+     "id": "q62",
+     "keyword_rank": 1,
+     "spiking_rank": 1,
+     "spiking_no_assoc_rank": 1,
+     "overlap": 0.889
+    },
+    {
+     "id": "q63",
+     "keyword_rank": 1,
+     "spiking_rank": 1,
+     "spiking_no_assoc_rank": 1,
+     "overlap": 1.0
+    },
+    {
+     "id": "q65",
+     "keyword_rank": 10,
+     "spiking_rank": 10,
+     "spiking_no_assoc_rank": 10,
+     "overlap": 0.8
+    },
+    {
+     "id": "q66",
+     "keyword_rank": 1,
+     "spiking_rank": 1,
+     "spiking_no_assoc_rank": 1,
+     "overlap": 0.875
+    },
+    {
+     "id": "q67",
+     "keyword_rank": 1,
+     "spiking_rank": 1,
+     "spiking_no_assoc_rank": 1,
+     "overlap": 1.0
+    },
+    {
+     "id": "q68",
+     "keyword_rank": 1,
+     "spiking_rank": 1,
+     "spiking_no_assoc_rank": 1,
+     "overlap": 0.9
+    },
+    {
+     "id": "q69",
+     "keyword_rank": 4,
+     "spiking_rank": 4,
+     "spiking_no_assoc_rank": 4,
+     "overlap": 1.0
+    },
+    {
+     "id": "q70",
+     "keyword_rank": 1,
+     "spiking_rank": 1,
+     "spiking_no_assoc_rank": 1,
+     "overlap": 0.556
+    },
+    {
+     "id": "q71",
+     "keyword_rank": 1,
+     "spiking_rank": 1,
+     "spiking_no_assoc_rank": 1,
+     "overlap": 0.818
+    },
+    {
+     "id": "q72",
+     "keyword_rank": 1,
+     "spiking_rank": 1,
+     "spiking_no_assoc_rank": 1,
+     "overlap": 0.4
+    },
+    {
+     "id": "q73",
+     "keyword_rank": 1,
+     "spiking_rank": 1,
+     "spiking_no_assoc_rank": 1,
+     "overlap": 0.875
+    },
+    {
+     "id": "q75",
+     "keyword_rank": 1,
+     "spiking_rank": 2,
+     "spiking_no_assoc_rank": 1,
+     "overlap": 0.9
+    },
+    {
+     "id": "q76",
+     "keyword_rank": 2,
+     "spiking_rank": 2,
+     "spiking_no_assoc_rank": 2,
+     "overlap": 0.75
+    },
+    {
+     "id": "q77",
+     "keyword_rank": 2,
+     "spiking_rank": 2,
+     "spiking_no_assoc_rank": 2,
+     "overlap": 1.0
+    },
+    {
+     "id": "q78",
+     "keyword_rank": 1,
+     "spiking_rank": 1,
+     "spiking_no_assoc_rank": 1,
+     "overlap": 0.8
+    },
+    {
+     "id": "q79",
+     "keyword_rank": 1,
+     "spiking_rank": 1,
+     "spiking_no_assoc_rank": 1,
+     "overlap": 0.636
+    },
+    {
+     "id": "q81",
+     "keyword_rank": 1,
+     "spiking_rank": 1,
+     "spiking_no_assoc_rank": 1,
+     "overlap": 1.0
+    },
+    {
+     "id": "q82",
+     "keyword_rank": 1,
+     "spiking_rank": 1,
+     "spiking_no_assoc_rank": 1,
+     "overlap": 1.0
+    },
+    {
+     "id": "q83",
+     "keyword_rank": 1,
+     "spiking_rank": 1,
+     "spiking_no_assoc_rank": 1,
+     "overlap": 0.833
+    },
+    {
+     "id": "q84",
+     "keyword_rank": 1,
+     "spiking_rank": 1,
+     "spiking_no_assoc_rank": 1,
+     "overlap": 1.0
+    },
+    {
+     "id": "q85",
+     "keyword_rank": 1,
+     "spiking_rank": 1,
+     "spiking_no_assoc_rank": 1,
+     "overlap": 0.889
+    },
+    {
+     "id": "q86",
+     "keyword_rank": 3,
+     "spiking_rank": 3,
+     "spiking_no_assoc_rank": 3,
+     "overlap": 0.667
+    },
+    {
+     "id": "q87",
+     "keyword_rank": 1,
+     "spiking_rank": 1,
+     "spiking_no_assoc_rank": 1,
+     "overlap": 0.5
+    },
+    {
+     "id": "q88",
+     "keyword_rank": 1,
+     "spiking_rank": 1,
+     "spiking_no_assoc_rank": 1,
+     "overlap": 1.0
+    },
+    {
+     "id": "q89",
+     "keyword_rank": 1,
+     "spiking_rank": 1,
+     "spiking_no_assoc_rank": 1,
+     "overlap": 0.75
+    },
+    {
+     "id": "n_test00",
+     "keyword_rank": null,
+     "spiking_rank": null,
+     "spiking_no_assoc_rank": null,
+     "overlap": null
+    },
+    {
+     "id": "n_test01",
+     "keyword_rank": null,
+     "spiking_rank": null,
+     "spiking_no_assoc_rank": null,
+     "overlap": null
+    },
+    {
+     "id": "n_test02",
+     "keyword_rank": null,
+     "spiking_rank": null,
+     "spiking_no_assoc_rank": null,
+     "overlap": null
+    },
+    {
+     "id": "n_test03",
+     "keyword_rank": null,
+     "spiking_rank": null,
+     "spiking_no_assoc_rank": null,
+     "overlap": null
+    },
+    {
+     "id": "n_test04",
+     "keyword_rank": null,
+     "spiking_rank": null,
+     "spiking_no_assoc_rank": null,
+     "overlap": null
+    },
+    {
+     "id": "n_test05",
+     "keyword_rank": null,
+     "spiking_rank": null,
+     "spiking_no_assoc_rank": null,
+     "overlap": null
+    },
+    {
+     "id": "n_test06",
+     "keyword_rank": null,
+     "spiking_rank": null,
+     "spiking_no_assoc_rank": null,
+     "overlap": null
+    },
+    {
+     "id": "n_test07",
+     "keyword_rank": null,
+     "spiking_rank": null,
+     "spiking_no_assoc_rank": null,
+     "overlap": null
+    },
+    {
+     "id": "n_test08",
+     "keyword_rank": null,
+     "spiking_rank": null,
+     "spiking_no_assoc_rank": null,
+     "overlap": null
+    },
+    {
+     "id": "n_test09",
+     "keyword_rank": null,
+     "spiking_rank": null,
+     "spiking_no_assoc_rank": null,
+     "overlap": null
+    },
+    {
+     "id": "n_test10",
+     "keyword_rank": null,
+     "spiking_rank": null,
+     "spiking_no_assoc_rank": null,
+     "overlap": null
+    },
+    {
+     "id": "n_test11",
+     "keyword_rank": null,
+     "spiking_rank": null,
+     "spiking_no_assoc_rank": null,
+     "overlap": null
+    }
+   ]
+  }
+ ]
 }

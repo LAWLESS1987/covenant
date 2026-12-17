@@ -22577,3 +22577,69 @@ questions with overlap under 0.7 the two rankers also gave identical ranks, but 
 paraphrase. `python tools/video_recall_eval.py --summaries` uses each Cipher summary's Core argument as a
 question for its own file, with no writer, and reads UNDETERMINED until the library run (started 05:50
 EST, 4 to 6 hours) has written 30 or more summaries.
+
+### A559. [Cipher's video recall] Live asks showed nothing: not starved, SILENT -- the question's "library" weighed as its rarest word; fixed at the question, a record of why, and a check on Cipher's real frame -- DONE (2026-12-17)
+
+**Found.** Two live asks to Cipher at 05:48 EST ("In your video library, what did Gemini say about remembering past
+conversations?", with and without "Quick check, one or two sentences:") were recorded with `"recalled": null`. A
+sibling session read this as the recall being starved of room. That was a hypothesis, and it was measured here
+before anything was changed. The measurement used the live folder read-only, with the index cache redirected to a
+scratch copy:
+
+- **Room: not starved.** A spy on the budget passed to the recall, run on Cipher's real frame, shows 1,150
+  characters for each of its last newest exchanges (316, 371 and 1,333 characters as rendered) and 1,112 for the
+  largest a line can be (1,508). The frame was: shared record 3,672; the rules card; Cipher's 11 notes; budget 9,000.
+- **Cause: silence.** Traced directly, the recall was called with 1,150 and returned `silent`. "library" is in no
+  transcript, so `_full_weight` counted it at the highest idf, 5.93 of the question's 10.79. The best transcript
+  covered 0.451 of the question, under the 0.495 line chosen on dev.
+- **Why the record misled.** `_recalled` returned None both for "nothing attempted" and for "attempted and silent".
+- **Ranking miss, not fixed.** The Gemini memory video (x_grok_2026-10-05/2026-09-24_2103245281642889689, already
+  summarised by Cipher) ranks 6th by keyword, and 6th and 14th by the spiking net with its dev-chosen parameters
+  (this entry's draft said 13th–30th, measured by mistake with the default parameters). It shares only "gemini" (in many
+  transcripts, idf 1.38) and "past" with the question. Its transcript says "memory" three times and never
+  "remembering". The spiking net's learned associates of "remembering" are call, current, move and evidence. A
+  vocabulary gap like this is what neither ranker bridges.
+
+**Recurrence (rule 10).** This is A558's own "not measured": a question set written by the builder, without the
+asking frame a real question carries. Nothing in the record stopped it, because VR1's fixtures never carried
+Cipher's real frame size or the way it is really asked. That is now a check.
+
+**Fixed.**
+- **`covenant_video_recall.FRAMING`.** Words that point at Cipher's library or shape the answer are dropped from the
+  question before matching. The index is unchanged; the silence line and the 500-token cap stay.
+  - The first list had nine words: library, recording, recorded, transcript, transcribed, ocr, quick, sentence,
+    briefly.
+  - Its re-run on the sealed test lost q38 (keyword rank 2→4, hit@3 53→52; spiking 1→4). "recording" is content
+    in Lawrence's conversations: it appears in 38 transcripts, and q28 (dev) and q38 (test) use it as content.
+  - Narrowed, after that result, to four words: library, quick, sentence, briefly.
+  - Both re-runs are kept, labelled, in `ops/VIDEO_RECALL_VERDICT.json`, beside a baseline re-run on the same index.
+- **The exchange record says why.** A recall that was attempted and showed nothing is recorded as
+  `{"sources": [], "why": "silent" | "no room" | "off" | "empty library" | "error: <type>", "give": <room>,
+  "top": [...]}`. Null now means no recall was attempted.
+- **Asked Cipher first** (ops/VIDEO_RECALL_CIPHER_2026-12-17.md, third answer, verbatim). It accepted. If the frame
+  grows, the recall gives way first, as before; this is now recorded as "no room", not lost.
+
+**Measured before/after.**
+- **Sealed test (56 questions, 12 negatives), same index:**
+  - baseline: keyword hit@3 53, hit@1 42, MRR 0.8521; spiking 53/41/0.8432;
+  - four-word list: identical on every question. No sealed question holds any of its four words, so the test
+    cannot score this list either way.
+  - silence: 12/12 negatives silenced, 53/56 positives answered, both runs.
+- **The 05:48 questions on Cipher's real frame:**
+  - before: silent, no recall;
+  - after: the recall is shown, 2 entries, system 8,852 and 8,871 of 9,000 characters, the newest exchange kept.
+    The entries are njest 2026-07-12 and 2026-07-07 for the first question; x_grok 2026-09-16 and njest 2026-09-14
+    for the second.
+  - The Gemini memory video is still not among them (rank 14 and 8). They are related talks, about Gemini or about
+    memory, not that video.
+- **Margin.** On today's frame the recall keeps at least 400 characters until the shared record grows by 1,850
+  characters (newest exchange 371) or 750 (newest exchange 1,508). A frame grown by about 2,000 also leaves no room
+  for a 1,508-character newest exchange; that is a frame question, not the recall's.
+- **Driven both ways.**
+  - VR1 now has 42 checks, among them: the real question on a real-sized frame (shared record 3,672, 11 notes,
+    newest 371 and 1,508); the same ask silent with the list emptied; a silent recall recorded as silent with its
+    room; a frame grown by 1,000 giving way as "no room" with the newest exchange whole.
+  - 22 single mutations each turn VR1 red, the 17 from A558 among them.
+
+**Not measured.** Whether Cipher answers better with these entries shown. Paraphrase in general, beyond this one
+gap ("remembering" against "memory"). The summaries-as-questions run (`--summaries`) waits for the library run.
