@@ -19,6 +19,8 @@ each meant to fail when the thing it names is broken:
     record 3,672, 11 notes, newest exchange 371 and 1,508) gets the recall; with the framing list emptied it is
     silent, as it was live; an attempted recall that shows nothing is recorded with why and its room, never null; a
     grown frame gives way as "no room" with the newest exchange whole
+  * A560: a word family (FAMILIES) lets "remembering" in a question reach a transcript that says only "memory"; with
+    the families emptied it does not
 Run:  python test_vr1_video_recall.py
 """
 import io
@@ -282,6 +284,30 @@ try:
               "RECALLED" not in s_g and tr.get("why") == "no room" and ("A" * 900) in s_g)
     finally:
         P.shared_record = real_shared
+
+    # --- A560: a word family bridges a vocabulary gap ("remembering" in the question, "memory" in the transcript)
+    fam = os.path.join(tmp, "fam")
+    fam_docs = {"m0": "- **Them:** gemini memory of what we said\n",
+                "m1": "- **Them:** gemini gemini forecast\n- **Me:** gemini sky\n",
+                "m2": "- **Me:** i remember the harbor\n"}
+    fam_docs.update({"m%d" % i: "\n".join("- **Them:** %s line %d" % (f, k) for k in range(4)) + "\n"
+                     for i, f in enumerate(FILLER[:4], start=3)})
+    for k, v in fam_docs.items():
+        write(os.path.join(fam, k + ".md"), v)
+    fam_items = [(k, os.path.join(fam, k + ".md")) for k in sorted(fam_docs)]
+    fam_q = "what did gemini say about remembering?"
+    order = R.keyword_rank(R.build_index(fam_items), fam_q, R.DEFAULTS)[0]
+    check("a word family: 'remembering' reaches the transcript that says 'memory' first (top %s)" % fam_items[order[0]][0],
+          fam_items[order[0]][0] == "m0")
+    saved_fam = dict(R._FAMILY_OF)
+    R._FAMILY_OF.clear()                                          # driven the other way: no families
+    try:
+        order0 = R.keyword_rank(R.build_index(fam_items), fam_q, R.DEFAULTS)[0]
+    finally:
+        R._FAMILY_OF.update(saved_fam)
+    check("...and without the families it does not (top %s)" % fam_items[order0[0]][0], fam_items[order0[0]][0] != "m0")
+    check("a family member in a question and in a transcript is the same token",
+          R.tokens("Remembering memories") == ["memory", "memory"] and R.query_tokens("remembered") == ["memory"])
 
     # --- the committed verdict
     vpath = os.path.join(HERE, "ops", "VIDEO_RECALL_VERDICT.json")

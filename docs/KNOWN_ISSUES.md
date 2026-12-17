@@ -22643,3 +22643,46 @@ Cipher's real frame size or the way it is really asked. That is now a check.
 
 **Not measured.** Whether Cipher answers better with these entries shown. Paraphrase in general, beyond this one
 gap ("remembering" against "memory"). The summaries-as-questions run (`--summaries`) waits for the library run.
+
+### A560. [Cipher's video recall] The Gemini memory video ranked 6th for "what did Gemini say about remembering past conversations?" -- a vocabulary gap ("remembering" against "memory"), closed by one declared word family; a suffix stemmer was measured beside it and made things worse -- DONE (2026-12-17)
+
+His request, 2026-12-17: "fix the Gemini memory ranking miss" (A559's "Ranking miss, not fixed").
+
+**Pre-registered before any run** (ops/VIDEO_RECALL_FAMILY_PREREG_2026-12-17.md, commit 74aca6d2): four candidates
+in `covenant_video_recall.tokens` (so transcripts and questions change together), three measures, and a pass rule.
+- A baseline; B a suffix stemmer (-ing, -ed, -ies); C one word family, memory (remember, remembering, remembered,
+  remembers, memory, memories, memorize/memorise and their -d forms, counted as "memory"); D both.
+- The family was chosen AFTER seeing the miss, and the pre-registration says so: it is a thesaurus entry, not a
+  general method. A stemmer alone cannot close this gap (remembering stems to remember; memory stays memory).
+
+**Measured** (ops/VIDEO_RECALL_FAMILY_RESULT_2026-12-17.json; the run script kept as
+ops/video_recall_family_run_2026-12-17.py.as-run; keyword ranker, dev-chosen parameters, 187 transcripts):
+- **The Gemini memory video** (x_grok_2026-10-05/2026-09-24_2103245281642889689): A 6th and 14th for A559's two
+  questions; B 8th and 21st; **C 1st and 5th**; D 1st and 6th.
+- **Sealed test, 56 questions:** A and C identical on every question (keyword hit@3 53, hit@1 42, MRR 0.8521;
+  negatives silenced 12/12). B and D lost three questions from the top 3 (q35 1→5, q38 2→4, q72 1→15) and
+  silenced 10/12 negatives.
+- **Cipher's summaries as questions** (its own Core argument lines, not written by the rankers' builder; 183
+  scored): A and C keyword hit@3 162, hit@1 131, MRR 0.8064; B and D 158/130/0.7946.
+- **Pass rule:** C passes; B and D fail. C is wired.
+- **Official labelled re-run** in ops/VIDEO_RECALL_VERDICT.json (`--test --rerun`, label "A560 ..."), index v4:
+  the same figures; the spiking net still does not beat keyword (sign test 0/0, p 1.0), so keyword stays wired.
+- **What Cipher is now shown** for the first question (budget 1,150): the Gemini memory video first, then
+  x_grok 2026-09-16. Before: two other talks.
+
+**Fixed.** `covenant_video_recall.FAMILIES` (one family) and `tokens()` counting a family member as its head word.
+`INDEX_VERSION` 3→4, so a cached index built with the old tokens is rebuilt, never reused. VR1 45/45: a word
+family lets "remembering" reach a transcript that says only "memory"; with the families emptied the other
+transcript ranks first (driven both ways); a family member is one token in a question and a transcript.
+
+**Still not right.** The second phrasing ("Quick check, one or two sentences: ...") ranks the video 5th and it is
+not shown: "check" and "two" are counted as content and pull toward other talks. Changing FRAMING for them was not
+pre-registered and is not done here. Other paraphrase gaps exist; one family closes one.
+
+**My error, recorded (rule 10).** The pre-registration said 185 summaries existed. That counted every .json file
+under the library folder, two of them first test outputs moved aside; 183 were scored. Tombstone
+A560-SUMMARIES-COUNT-2026-12-17 in docs/RETRACTED.json; R1 driven both ways (753/754 with a probe, 754/754 with
+the probe retired to .trash/ and citing it); the pre-registration keeps its wording with a correction line.
+
+**Not measured.** Whether Cipher answers better. Cipher was not asked about this change: its GPU is busy with the
+library read, and the change alters which videos rank first, not its terms (at most 3, the same headings).

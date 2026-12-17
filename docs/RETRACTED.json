@@ -5349,6 +5349,28 @@
     "ops/r2_six_classes_2026-12-17/GOPINATH_CORRECTION_DRAFT.md"
    ],
    "note_on_branch": "Drafts only; v1 and v2 stay verbatim in the draft file above v3."
+  },
+  {
+   "id": "A560-SUMMARIES-COUNT-2026-12-17",
+   "date": "2026-12-17",
+   "by": "Claude (A560 pre-registration, commit 74aca6d2)",
+   "claim": "The pre-registration said 185 summaries existed, counting every .json file under Cipher's library folder.",
+   "verbatim": [
+    "185 summaries exist now"
+   ],
+   "patterns": [
+    "185\\s+summaries\\s+exist\\s+now"
+   ],
+   "refuted_by": "The summaries set scored 183 questions. Recounted by population: of the 185 .json files then under library/, 2 were the first test outputs moved aside to library/.first-test-2026-12-17/, so 183 were summaries of transcripts (184 by 08:40, as Cipher's read went on). Found by Claude when the run's n did not match the pre-registration.",
+   "truth": "183 summaries were scored, every one with a Core argument; the pass rule (summaries hit@3 >= baseline) was applied to those 183.",
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/KNOWN_ISSUES.md",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md",
+    "ops/VIDEO_RECALL_FAMILY_PREREG_2026-12-17.md"
+   ],
+   "note_on_branch": "The pre-registration keeps its wording as committed (74aca6d2), with a correction line citing this id; no branch, as nothing ran on the wrong count."
   }
  ]
 }

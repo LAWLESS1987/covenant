@@ -48,7 +48,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 PRIVATE = os.environ.get("COVENANT_RECALL_PRIVATE") or os.path.join(HERE, "private")
 VERDICT = os.environ.get("COVENANT_RECALL_VERDICT") or os.path.join(HERE, "ops", "VIDEO_RECALL_VERDICT.json")
 OFF_ENV = "COVENANT_VIDEO_RECALL_OFF"
-INDEX_VERSION = 3
+INDEX_VERSION = 4           # 4: word families (A560) change the index's tokens, so a v3 cache is rebuilt
 
 # Cipher's terms (ops/VIDEO_RECALL_CIPHER_2026-12-17.md)
 MAX_VIDEOS = 3
@@ -81,10 +81,27 @@ STOP = set(_STOP) | {"them", "yeah", "okay", "just", "really", "thing", "things"
                      "where", "which", "when", "talk", "talked", "discussed", "video", "one"}
 
 
+# Word families: words that name one thing with no shared spelling, counted as one word in transcripts AND questions.
+# A560 (2026-12-17, ops/VIDEO_RECALL_FAMILY_PREREG_2026-12-17.md): "what did Gemini say about remembering past
+# conversations?" ranked the Gemini memory video 6th, because its transcript says "memory" and never "remember". This
+# family was chosen AFTER seeing that miss; it is a thesaurus entry, not a general method. Measured: that video 6th ->
+# 1st; the sealed test identical on every question; Cipher's 183 summary questions identical (keyword). A suffix
+# stemmer was measured beside it and lost three sealed questions from the top 3, so there is none.
+FAMILIES = {
+    "memory": {"remember", "remembering", "remembered", "remembers", "memory", "memories", "memorize", "memorized",
+               "memorise", "memorised"},
+}
+_FAMILY_OF = {w: head for head, ws in FAMILIES.items() for w in ws}
+
+
 def tokens(text):
-    """Content words, lower case, a plural s trimmed. The SAME function feeds both rankers."""
+    """Content words, lower case, a plural s trimmed, a word family (FAMILIES) as its head word. The SAME function
+    feeds both rankers."""
     out = []
     for w in re.findall(r"[a-z0-9]+", str(text or "").lower()):
+        if w in _FAMILY_OF:
+            out.append(_FAMILY_OF[w])
+            continue
         if len(w) > 4 and w.endswith("s") and not w.endswith("ss"):
             w = w[:-1]
         if len(w) <= 2 or w in STOP:

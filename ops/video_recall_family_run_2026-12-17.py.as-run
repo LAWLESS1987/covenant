@@ -1,0 +1,99 @@
+"""A560 candidates A-D, as pre-registered in ops/VIDEO_RECALL_FAMILY_PREREG_2026-12-17.md (74aca6d2).
+Reads the live private folder read-only; the index cache goes to the scratchpad."""
+import io, json, os, re, sys
+
+WT = "C:/Users/Lawre/wt-recallfam"
+PRIV = "C:/Users/Lawre/covenant/private"
+SCR = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, WT)
+sys.path.insert(0, os.path.join(WT, "tools"))
+import covenant_video_recall as R
+import video_recall_eval as E
+
+ORIG = R.tokens
+FAMILY = {"remember", "remembering", "remembered", "remembers", "memory", "memories", "memorize", "memorized",
+          "memorise", "memorised"}
+TARGET = "private/x_grok_2026-10-05/text/2026-09-24_2103245281642889689.md"
+QS = ["In your video library, what did Gemini say about remembering past conversations?",
+      "Quick check, one or two sentences: In your video library, what did Gemini say about remembering past "
+      "conversations?"]
+
+
+def make(stem, family):
+    def tokens(text):
+        out = []
+        for w in re.findall(r"[a-z0-9]+", str(text or "").lower()):
+            if family and w in FAMILY:
+                out.append("memory")
+                continue
+            if w in R.STOP:
+                continue
+            if stem and len(w) > 5 and w.endswith("ies"):
+                w = w[:-3] + "y"
+            elif len(w) > 4 and w.endswith("s") and not w.endswith("ss"):
+                w = w[:-1]
+            if stem:
+                if w.endswith("ing") and len(w) - 3 >= 4:
+                    w = w[:-3]
+                elif w.endswith("ed") and len(w) - 2 >= 4:
+                    w = w[:-2]
+            if len(w) <= 2 or w in R.STOP:
+                continue
+            out.append(w)
+        return out
+    return tokens
+
+
+CANDS = {"A": None, "B": make(True, False), "C": make(False, True), "D": make(True, True)}
+ch = json.load(io.open(E.CHOSEN, encoding="utf-8"))
+kp, sp = ch["keyword"], ch["spiking"]
+rows = E.load_questions(PRIV)
+test = [r for r in rows if r["split"] == "test"]
+dev = [r for r in rows if r["split"] == "dev"]
+lib = os.path.join(PRIV, "partners", "uncensored-27b", "library")
+summ = []
+for src, path in R.discover(PRIV):
+    lp = R._library_path(src, lib)
+    if lp and os.path.isfile(lp):
+        core = R.summary_parts(json.load(io.open(lp, encoding="utf-8")).get("summary") or "").get("Core argument")
+        if core:
+            summ.append({"id": src, "question": core, "target": src})
+
+report = {"prereg_commit": "74aca6d2", "summaries_n": len(summ)}
+for name, tok in CANDS.items():
+    R.tokens = tok or ORIG
+    idx = R.load_index(PRIV, cache=os.path.join(SCR, "a560_idx_%s.json" % name), rebuild=True)
+    si = {d["source"]: i for i, d in enumerate(idx["docs"])}[TARGET]
+    q_ranks = []
+    for q in QS:
+        order, _, _ = R.keyword_rank(idx, q, kp)
+        sorder, _, _ = R.spiking_rank(idx, q, sp)
+        q_ranks.append({"keyword": order.index(si) + 1, "spiking": sorder.index(si) + 1,
+                        "tokens": R.query_tokens(q)})
+    kres = E.run(idx, test, "keyword", kp)
+    sres = E.run(idx, test, "spiking", sp)
+    kdev = E.run(idx, dev, "keyword", kp)
+    sum_k = E.run(idx, summ, "keyword", kp)
+    sum_s = E.run(idx, summ, "spiking", sp)
+    report[name] = {
+        "q0548": q_ranks,
+        "test_keyword": E.metrics(kres), "test_spiking": E.metrics(sres),
+        "test_silence_keyword": E.silence_report(kres, kp["kw_silence"]),
+        "dev_keyword": E.metrics(kdev),
+        "summaries_keyword": E.metrics(sum_k), "summaries_spiking": E.metrics(sum_s),
+        "test_ranks": {x["id"]: x["rank"] for x in kres if x["positive"]},
+    }
+    print(name, json.dumps({k: v for k, v in report[name].items() if k != "test_ranks"}), flush=True)
+
+base = report["A"]["test_ranks"]
+for name in "BCD":
+    r = report[name]
+    lost = [q for q, k in base.items() if k <= 3 < r["test_ranks"][q]]
+    moved = {q: (base[q], r["test_ranks"][q]) for q in base if base[q] != r["test_ranks"][q]}
+    passes = (min(x["keyword"] for x in r["q0548"]) <= 3 and not lost
+              and r["test_keyword"]["hit3"] >= report["A"]["test_keyword"]["hit3"]
+              and r["test_silence_keyword"]["negatives_silenced"] == 12
+              and r["summaries_keyword"]["hit3"] >= report["A"]["summaries_keyword"]["hit3"])
+    r["lost_top3"], r["moved"], r["passes"] = lost, moved, passes
+    print(name, "passes" if passes else "FAILS", "lost:", lost, "moved:", moved)
+json.dump(report, io.open(os.path.join(SCR, "a560_report.json"), "w", encoding="utf-8"), indent=1)
