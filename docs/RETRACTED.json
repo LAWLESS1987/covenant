@@ -5276,6 +5276,33 @@
     "docs/LOOKBACK_INDEX.md"
    ],
    "note_on_branch": "kept as written on branch r2-climb-count-as-written-2026-12-16 (main at 60ac8056)"
+  },
+  {
+   "id": "R2-SILENT-DIVERGED-CARRIES-2026-12-17",
+   "date": "2026-12-17",
+   "by": "Claude (found by Codex, independent review of #230 at e7652400; Claude reproduced it 2026-12-17)",
+   "claim": "The merged form of test_r2_semantics.py's _climb_possible() (#230, e7652400) pruned every 'silent: diverged' class that carries no divergence, on the reading that a silent DIVERGED child always holds a divergence entry. So it listed 20 allowed top-report classes for a climb, and ops/r2_input_classes_2026-12-16/RESULT.txt and the 2026-12-16 reply to Rahul Gopinath both gave that count as the classes the rules allow.",
+   "verbatim": [
+    "so 'silent: diverged' always carries one",
+    "20 allowed classes for the top report of a climb",
+    "20 possible classes for the tree"
+   ],
+   "patterns": [
+    "so\\s+'silent:\\s+diverged'\\s+always\\s+carries\\s+one",
+    "20\\s+allowed\\s+classes\\s+for\\s+the\\s+top\\s+report\\s+of\\s+a\\s+climb",
+    "20\\s+possible\\s+classes\\s+for\\s+the\\s+tree"
+   ],
+   "refuted_by": "Codex's tree, a default-quorum parent whose only child is {\"children\": [], \"quorum\": 0}: the child is DIVERGED with nobody answering, so step 4 writes no entry; the parent reports UNPROVEN with a silent diverged child and no divergence, a class outside the 20. Spec and live agree there. With the child's quorum at 1 it lands in a listed class. Six such classes exist: {AGREE, DIVERGED, UNPROVEN} x {silent: diverged only, silent: both kinds}, without a divergence. Reproduced by Claude with its own enumeration (13,340 level trees with explicit quorums, 0 spec/live disagreements) and three constructions.",
+   "truth": "The rules allow every combination of verdict x silence x carries-a-divergence for a level: 24 level classes and 2 leaf classes, 26 in all, each now reached by an enumerated or a constructed tree. The 70,000 enumerated trees (default quorum throughout) do fall in the 20 classes listed on 2026-12-16, 15 of them reached; that count stands. The six missing classes need a level below the top with quorum <= 0 and nobody answering. This also narrows R2-DIVERGED-ALWAYS-CARRIES-2026-12-16, whose truth says a DIVERGED level carrying nothing appears only as 'no silent child' or 'silent: unproven only': a silent diverged child that itself carries nothing makes 'silent: diverged' and 'silent: both kinds' possible too. That entry is kept as written.",
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/KNOWN_ISSUES.md",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md",
+    "ops/r2_input_classes_2026-12-16/",
+    "ops/r2_six_classes_2026-12-17/"
+   ],
+   "note_on_branch": "kept as written on branch r2-twenty-classes-as-written-2026-12-17 (main at e7652400) and in ops/r2_six_classes_2026-12-17/as-merged/; the 2026-12-16 RESULT.txt is the record of that run and is not edited"
   }
  ]
 }

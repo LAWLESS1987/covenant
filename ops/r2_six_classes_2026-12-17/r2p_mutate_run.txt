@@ -1,0 +1,8 @@
+caught    the merged form's prune: a silent DIVERGED child always carries -> R2.P4
+caught    the first form's prune: a DIVERGED level always carries -> R2.P4
+caught    Codex's tree removed from the constructed set -> R2.P3
+caught    edge cases counted into the enumerated climb total again -> R2.P2
+caught    a tie classified as a strict plurality -> R2.P1
+caught    silence read from the wrong field -> R2.P3
+
+r2p_mutate: 6/6 caught
