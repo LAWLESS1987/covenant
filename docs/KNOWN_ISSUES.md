@@ -22524,3 +22524,56 @@ Same review as A553. Counted through the hosting service's API and on the laptop
 
 **Not measured.** The contents of any dependency alert beyond package and severity. Whether any of the
 214 worktrees holds work that exists nowhere else. No machine was restarted.
+
+### A558. [Cipher's video library] Recall built and wired on its own terms; a spiking associative recall was measured against keyword search on pre-registered questions and did not beat it, so keyword is wired -- DONE (2026-12-17)
+
+Lawrence (voice, 2026-12-17): Cipher should have all the OCR'd conversation videos available, "tied to a
+SNN so they can always access it when it needs to." Cipher was asked first and said yes, on its terms
+(ops/VIDEO_RECALL_CIPHER_2026-12-17.md): at most 3 videos; Core argument, Key commitments and OCR
+confidence; a 500-character raw excerpt for a video not yet summarised; silence below threshold; "if the
+spiking net doesn't beat keyword search, I will not use it." Told the result, it chose a hard cap of 500
+tokens, taken only from the room left after its newest exchange: "Recent exchanges are sacred for
+continuity. Recall is auxiliary."
+
+- **Discovery first (rule 2).** The project's existing "spiking" recall is not a spike: A381's recall line
+  and the shared-recall ranker (mutual-benefit-collective #61) both score a cosine of
+  `EncoderArm.represent`, hashed word counts with no neuron stepped (A554 records this for Tetsu's lines).
+  The collective's run on 34 synthetic requests found no accuracy gain from that ranker over word
+  matching. The spiking lab (`C:\Users\Lawre\spiking`) holds image and selectivity experiments, no text
+  recall. So a recall that does spike was built rather than reused.
+- **Built (`covenant_video_recall.py`).** Keyword: BM25. Spiking: a leaky integrate-and-fire neuron per
+  word and per video. Question words drive their neurons. Word-to-word synapses are learned by Hebbian
+  co-occurrence (lines shared in two or more files, weighted by local mutual information). An associate
+  fires only when its neuron integrates enough current, so several question words must converge on it.
+  Video neurons integrate the BM25-weighted current of every word that fires and inhibit one another,
+  and first-spike order is the ranking. Videos that never fire are ranked by the current they
+  integrated. Silence comes from an uninhibited readout neuron per video that never fires.
+- **Measured (ops/VIDEO_RECALL_PREREG_2026-12-17.md, committed and pushed before the test split was
+  scored; ops/VIDEO_RECALL_VERDICT.json).** 187 transcripts (files; 184 catalogue rows). Questions sealed by
+  sha256, written by Claude from seeded-random excerpts: dev 28 + 6 negatives, test 56 + 12 negatives.
+  Test, scored once: **hit@3 keyword 53/56, spiking 53/56; no question where they differ (sign test p =
+  1.0); hit@1 42 vs 41; MRR 0.852 vs 0.843.** With the synapses cut, the spiking net ranked exactly as
+  keyword did on all 56, so its dynamics add nothing to the ranking, and the association moved three
+  questions by one place (one better, two worse). Silence: both silenced 12/12 negatives and answered
+  53/56 real questions. **The spiking net did not beat keyword search, so keyword is wired** and the
+  spiking net stays in the code, selectable, off.
+- **Changed on dev before the test (rule 10, kept).** The first silence statistic normalized by the
+  question's known words only. On dev the line that silenced the 6 negatives also silenced 27 to 28 of
+  28 real questions. Both rankers now normalize by the whole question's weight (unknown words at the
+  highest idf). The first dev output is kept as ops/VIDEO_RECALL_DEV_CHOICE_2026-12-17.first.json.
+- **Wired (`covenant_partners.build_system`).** Only for a partner that said yes (`"video_recall": true`,
+  Cipher only). Its newest exchange is secured first. The recall takes the slack left, at most
+  `RECALL_CAP` = 1,150 characters, with fewer whole entries rather than stubs. It is dropped below 400
+  characters. What was shown is kept with the exchange (`recalled`). Its own library only, through the
+  Tetsu-memory guard. `COVENANT_VIDEO_RECALL_OFF` turns it off. The nervous system's kill switch turns a
+  spiking recall into keyword. Any failure gives no section, never a failed ask.
+- **Driven both ways.** VR1 has 36 checks, and 17 single mutations each turn it red. PT1 34/34 and A545
+  77/77 are unchanged.
+
+**Not measured.** Whether Cipher answers better with the recall: that needs its answers, scored. A
+question set written by someone other than the builder. The questions share most of their words with
+their transcript (mean overlap 0.82), which is the ground keyword search is built for. On the 10 test
+questions with overlap under 0.7 the two rankers also gave identical ranks, but 10 is too few to settle
+paraphrase. `python tools/video_recall_eval.py --summaries` uses each Cipher summary's Core argument as a
+question for its own file, with no writer, and reads UNDETERMINED until the library run (started 05:50
+EST, 4 to 6 hours) has written 30 or more summaries.

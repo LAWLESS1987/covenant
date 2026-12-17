@@ -54,6 +54,7 @@ INDEX_VERSION = 3
 MAX_VIDEOS = 3
 RECALL_BUDGET = 2000        # characters: ~900 tokens at the measured ~2.3 characters a token on this text
 RAW_EXCERPT = 500           # a video not yet summarised shows at most this much raw transcript
+MIN_ENTRY = 450             # below this an entry is a stub: fewer videos are shown instead
 SHOW_HEADINGS = ("Core argument", "Key commitments", "OCR confidence")
 ALL_HEADINGS = ("Core argument", "Key commitments", "Points of disagreement", "OCR confidence")
 
@@ -334,6 +335,7 @@ def spiking_rank(idx, question, params=None, trace=None):
         trace["fired_words"] = sorted(fired_words)
         trace["associates"] = sorted(fired_words - qset)
         trace["peak"] = round(peak, 4)
+        trace["integrated"] = [round(x, 6) for x in integ]
     order = sorted(range(n), key=lambda i: (first[i] is None, first[i] if first[i] is not None else 0, -integ[i]))
     return order, first, peak < ts
 
@@ -377,6 +379,16 @@ def _excerpt(path, question, limit=RAW_EXCERPT):
     return (out or (lines[bi][:limit] if lines else "")).strip()
 
 
+def _clip(text, limit):
+    """Text cut to limit at the last sentence end that fits, else at a word; a cut is marked, never silent."""
+    if len(text) <= limit:
+        return text
+    cut = text[:max(0, limit - 6)]
+    end = max(cut.rfind(". "), cut.rfind("; "))
+    cut = cut[:end + 1] if end > limit // 3 else cut.rsplit(" ", 1)[0]
+    return cut.rstrip() + " (cut)"
+
+
 def entry(source, path, question, library, limit):
     """One recalled video, as Cipher asked: its summary's Core argument, Key commitments and OCR confidence; a file
     not yet summarised shows a raw excerpt of at most 500 characters, labelled as such. Cut to `limit`, marked."""
@@ -388,14 +400,18 @@ def entry(source, path, question, library, limit):
             with io.open(lp, encoding="utf-8") as fh:
                 rec = json.load(fh)
             parts = summary_parts(rec.get("summary") or "")
-            if parts:
-                body = "\n".join("%s: %s" % (h, parts[h]) for h in SHOW_HEADINGS if h in parts)
+            shown = [h for h in SHOW_HEADINGS if h in parts]
+            if shown:                                   # each heading gets an equal share, cut at a sentence
+                share = max(80, (limit - len(head)) // len(shown) - 2)
+                body = "\n".join("%s: %s" % (h, _clip(" ".join(parts[h].split()), share - len(h) - 2))
+                                  for h in shown)
             elif (rec.get("summary") or "").strip().lower().startswith("unreadable"):
                 body = rec["summary"].strip()
         except (OSError, ValueError):
             body = None
     if body is None:
-        body = "(not yet summarised; raw OCR excerpt, may be garbled)\n" + _excerpt(path, question)
+        body = "(not yet summarised; raw OCR excerpt, may be garbled)\n" + _excerpt(
+            path, question, min(RAW_EXCERPT, limit - len(head) - 56))
     text = head + body
     if len(text) > limit:
         text = text[:max(0, limit - 7)].rstrip() + " (cut)"
@@ -413,7 +429,7 @@ def verdict(path=None):
 
 
 def recall(question, method=None, params=None, private=None, library=None, budget=RECALL_BUDGET, idx=None,
-           trace=None):
+           trace=None, cache=None):
     """The recalled section for Cipher's system message, or "" (silence, off, or any failure)."""
     try:
         if os.environ.get(OFF_ENV, "") not in ("", "0", "false", "False"):
@@ -427,7 +443,7 @@ def recall(question, method=None, params=None, private=None, library=None, budge
                 method = "keyword"
         library = library or os.path.join(private or PRIVATE, "partners", "uncensored-27b", "library")
         _guard(library, private)
-        idx = idx or load_index(private)
+        idx = idx or load_index(private, cache=cache)
         if not idx.get("n"):
             return ""
         if method == "spiking":
@@ -440,15 +456,19 @@ def recall(question, method=None, params=None, private=None, library=None, budge
         if silent:
             return ""
         paths = dict(discover(private))
-        head = "RECALLED FROM YOUR VIDEO LIBRARY (%s recall; up to %d recorded conversations that match this " \
-               "question; OCR text can be wrong)\n" % (method, MAX_VIDEOS)
+        head = "RECALLED FROM YOUR VIDEO LIBRARY (%s match to this question; OCR can be wrong)\n" % method
         room = budget - len(head)
-        per = room // MAX_VIDEOS
+        many = max(1, min(MAX_VIDEOS, room // MIN_ENTRY))   # fewer, whole entries rather than three stubs
+        per = room // many
         parts = []
-        for i in order[:MAX_VIDEOS]:
+        shown = []
+        for i in order[:many]:
             src = idx["docs"][i]["source"]
             if src in paths:
                 parts.append(entry(src, paths[src], question, library, per - 2))
+                shown.append(src)
+        if trace is not None:
+            trace["shown"] = shown
         return (head + "\n\n".join(parts))[:budget] if parts else ""
     except Exception:                                   # noqa: BLE001 -- an ask never fails on recall
         return ""
