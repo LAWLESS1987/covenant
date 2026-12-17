@@ -424,10 +424,44 @@ def _clip(text, limit):
     return cut.rstrip() + " (cut)"
 
 
+# The app on screen, read from the app's own screen text in the transcript (A561, 2026-12-17). Cipher's summaries call
+# the other party "the AI", so an entry for a Gemini conversation never said Gemini, and Cipher said it could not tell.
+# A bare count of AI names was measured and misleads: Lawrence talks ABOUT Claude in conversations held with Grok.
+# These are the screen phrases the apps themselves show ("Reply to Claude...", "Ask Gemini", "Gemini Flash", "Ask
+# ChatGPT", a "_Grok_" title line). Measured on 187 transcripts: 138 named (Claude 88, Gemini 23, Grok 23, ChatGPT 4),
+# 49 not identified. Where Cipher's summary names a different AI, 5 of 5 read by hand were the summary naming an AI
+# that was only talked about. It names the app on screen, not a verified speaker. Display only: it does not rank.
+_APP_NAMES = r"(grok|claude|gemini|chatgpt|deepseek|copilot|perplexity)"
+APP_MARK = re.compile(r"(?<![a-z])(?:reply to|ask|talk to|message)\s+" + _APP_NAMES + r"\b"
+                      r"|(?<![a-z])" + _APP_NAMES + r"\s+(?:flash|is ai|can make mistakes)\b"
+                      r"|how can " + _APP_NAMES + r" help"
+                      r"|^\s*-\s*_\s*" + _APP_NAMES + r"\s*_\s*$", re.I | re.M)
+APP_MIN = 3                 # fewer screen phrases than this names no app (one caption is not the app)
+APP_LABEL = {"chatgpt": "ChatGPT", "deepseek": "DeepSeek"}
+
+
+def app_on_screen(path):
+    """The app the transcript's screen text names, e.g. "Gemini"; "Claude and Grok" when a second app is on screen at
+    least half as often; None when fewer than APP_MIN screen phrases name any."""
+    try:
+        with io.open(path, encoding="utf-8", errors="replace") as fh:
+            text = fh.read()
+    except OSError:
+        return None
+    c = Counter(next(g for g in m.groups() if g).lower() for m in APP_MARK.finditer(text))
+    top = c.most_common(2)
+    if not top or top[0][1] < APP_MIN:
+        return None
+    name = lambda w: APP_LABEL.get(w, w.capitalize())       # noqa: E731
+    if len(top) > 1 and top[1][1] * 2 >= top[0][1]:
+        return "%s and %s" % (name(top[0][0]), name(top[1][0]))
+    return name(top[0][0])
+
+
 def entry(source, path, question, library, limit):
     """One recalled video, as Cipher asked: its summary's Core argument, Key commitments and OCR confidence; a file
     not yet summarised shows a raw excerpt of at most 500 characters, labelled as such. Cut to `limit`, marked."""
-    head = "[recalled: %s]\n" % source
+    head = "[recalled: %s | app on screen: %s]\n" % (source, app_on_screen(path) or "not identified")
     lp = _library_path(source, library)
     body = None
     if lp and os.path.isfile(lp):

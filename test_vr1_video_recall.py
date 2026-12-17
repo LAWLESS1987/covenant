@@ -21,6 +21,8 @@ each meant to fail when the thing it names is broken:
     grown frame gives way as "no room" with the newest exchange whole
   * A560: a word family (FAMILIES) lets "remembering" in a question reach a transcript that says only "memory"; with
     the families emptied it does not
+  * A561: each entry's first line names the app on screen, read from the app's own screen text ("Reply to Claude",
+    "Gemini Flash"); AIs only talked about, or one caption, name none ("not identified")
 Run:  python test_vr1_video_recall.py
 """
 import io
@@ -308,6 +310,39 @@ try:
     check("...and without the families it does not (top %s)" % fam_items[order0[0]][0], fam_items[order0[0]][0] != "m0")
     check("a family member in a question and in a transcript is the same token",
           R.tokens("Remembering memories") == ["memory", "memory"] and R.query_tokens("remembered") == ["memory"])
+
+    # --- A561: the app on screen, from the app's own screen text, in each entry's first line
+    app_dir = os.path.join(tmp, "apps")
+    app_cases = {
+        "claude_ui": "- _Reply to Claude..._\n- **Them:** hello\n- _Reply to Claude..._\n- _Reply to Claude. .._\n",
+        "gemini_ui": "- _Gemini Flash v_\n- **Ill:** -k Ask Gemini\n- _Gemini Flash v_\n- **Them:** memory\n",
+        "talk_only": "- **Me:** Gemini said so. Gemini and Claude and Grok, Gemini again, Claude, Gemini\n",
+        "one_caption": "- _Gemini/Claude. @someone_\n- _Grok_\n- **Them:** hi\n",
+        "two_apps": "- _Reply to Claude..._\n" * 4 + "- Ask ChatGPT\n" * 3,
+    }
+    got = {}
+    for k, v in app_cases.items():
+        write(os.path.join(app_dir, k + ".md"), v)
+        got[k] = R.app_on_screen(os.path.join(app_dir, k + ".md"))
+    check("the app's own screen text names it, '_Reply to Claude' included (%s, %s)" % (got["claude_ui"], got["gemini_ui"]),
+          got["claude_ui"] == "Claude" and got["gemini_ui"] == "Gemini")
+    check("AIs only talked about, or one caption, name no app (%s, %s)" % (got["talk_only"], got["one_caption"]),
+          got["talk_only"] is None and got["one_caption"] is None)
+    check("a second app on screen at least half as often is named too (%s)" % got["two_apps"],
+          got["two_apps"] == "Claude and ChatGPT")
+    e_app = R.entry("private/vids/text/gemini_ui.md", os.path.join(app_dir, "gemini_ui.md"), "memory",
+                    os.path.join(tmp, "nolib"), 700)
+    e_none = R.entry("private/vids/text/talk_only.md", os.path.join(app_dir, "talk_only.md"), "gemini",
+                     os.path.join(tmp, "nolib"), 700)
+    check("an entry's first line says the app on screen, or that none was identified",
+          e_app.splitlines()[0].endswith("| app on screen: Gemini]")
+          and e_none.splitlines()[0].endswith("| app on screen: not identified]"))
+    saved_min = R.APP_MIN
+    R.APP_MIN = 10 ** 6                                           # driven the other way: no app ever named
+    try:
+        check("...and with no screen phrase counted, none is named", R.app_on_screen(os.path.join(app_dir, "claude_ui.md")) is None)
+    finally:
+        R.APP_MIN = saved_min
 
     # --- the committed verdict
     vpath = os.path.join(HERE, "ops", "VIDEO_RECALL_VERDICT.json")

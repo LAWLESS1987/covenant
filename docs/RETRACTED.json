@@ -5371,6 +5371,30 @@
     "ops/VIDEO_RECALL_FAMILY_PREREG_2026-12-17.md"
    ],
    "note_on_branch": "The pre-registration keeps its wording as committed (74aca6d2), with a correction line citing this id; no branch, as nothing ran on the wrong count."
+  },
+  {
+   "id": "A561-APP-COUNT-2026-12-17",
+   "date": "2026-12-17",
+   "by": "Claude (A561: a draft code comment, never committed, and the question put to Cipher at 15:11Z)",
+   "claim": "That the app-on-screen rule names 137 of 187 transcripts and leaves 50 not identified.",
+   "verbatim": [
+    "137 named (Claude 88, Grok 23, Gemini 22, ChatGPT 4)",
+    "names none (50 of 187)"
+   ],
+   "patterns": [
+    "137\\s+named\\s+\\(Claude\\s+88",
+    "names\\s+none\\s+\\(50\\s+of\\s+187\\)"
+   ],
+   "refuted_by": "Those counts came from the probe (ops/video_recall_app_probe_2026-12-17.py.as-run), whose second pattern still began with \\b, so '_Gemini Flash' after an underscore was missed. The module uses (?<![a-z]) in both and names 138 (Claude 88, Gemini 23, Grok 23, ChatGPT 4), 49 not identified. Found by Claude when the module's count differed from the probe's.",
+   "truth": "138 of 187 transcripts name an app on screen; 49 are not identified.",
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/KNOWN_ISSUES.md",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md",
+    "ops/VIDEO_RECALL_CIPHER_2026-12-17.md"
+   ],
+   "note_on_branch": "The draft comment was corrected before commit; the question to Cipher stays verbatim in its record with a line citing this id. The probe is kept as run."
   }
  ]
 }
