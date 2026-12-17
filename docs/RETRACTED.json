@@ -5303,6 +5303,28 @@
     "ops/r2_six_classes_2026-12-17/"
    ],
    "note_on_branch": "kept as written on branch r2-twenty-classes-as-written-2026-12-17 (main at e7652400) and in ops/r2_six_classes_2026-12-17/as-merged/; the 2026-12-16 RESULT.txt is the record of that run and is not edited"
+  },
+  {
+   "id": "R2-GOPINATH-CORRECTION-V1-2026-12-17",
+   "date": "2026-12-17",
+   "by": "Claude (draft v1 of the correction to Rahul Gopinath; never sent)",
+   "claim": "Draft v1 of the correction (ops/r2_six_classes_2026-12-17/GOPINATH_CORRECTION_DRAFT.md), signed by Lawrence, said in his voice that he reproduced Codex's finding.",
+   "verbatim": [
+    "I reproduced the finding separately before changing anything"
+   ],
+   "patterns": [
+    "I\\s+reproduced\\s+the\\s+finding\\s+separately\\s+before\\s+changing\\s+anything"
+   ],
+   "refuted_by": "Gemini and DeepSeek reviewing v1, 2026-12-17: the reproduction was Claude's (13,340 trees with explicit quorums), not Lawrence's.",
+   "truth": "Claude reproduced the finding with its own enumeration before anything was changed; v2 says so by name.",
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/KNOWN_ISSUES.md",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md",
+    "ops/r2_six_classes_2026-12-17/GOPINATH_CORRECTION_DRAFT.md"
+   ],
+   "note_on_branch": "Draft only; v1 stays verbatim in the draft file above v2."
   }
  ]
 }
