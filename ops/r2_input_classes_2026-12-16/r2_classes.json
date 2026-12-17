@@ -1,0 +1,95 @@
+{
+ "bound": {
+  "attest": "0..5 witnesses x {absent, empty, A, B, C} x quorum in {default, 0..n+1}",
+  "climb": "every shape to depth 3, <=3 children a level, <=4 leaves, x {absent, A, B, C}"
+ },
+ "enumerated": {
+  "attest": 30273,
+  "climb": 70000
+ },
+ "attest_classes": {
+  "AGREE, every witness answered": 72,
+  "AGREE, some witness silent": 2676,
+  "DIVERGED, strict plurality: reference + outliers": 9420,
+  "DIVERGED, tie: no reference": 5328,
+  "DIVERGED, nobody answered (quorum <= 0)": 63,
+  "UNPROVEN, nobody answered": 384,
+  "UNPROVEN, answers agree but quorum not met": 4110,
+  "UNPROVEN, answers split and quorum not met": 8220
+ },
+ "climb_classes": {
+  "leaf AGREE (root present)": 3,
+  "leaf UNPROVEN (root absent)": 1,
+  "level AGREE; no silent child": 132,
+  "level AGREE; no silent child; carries a divergence": 0,
+  "level AGREE; silent: unproven only": 828,
+  "level AGREE; silent: unproven only; carries a divergence": 54,
+  "level AGREE; silent: diverged only; carries a divergence": 54,
+  "level AGREE; silent: both kinds; carries a divergence": 0,
+  "level DIVERGED; no silent child": 0,
+  "level DIVERGED; no silent child; carries a divergence": 336,
+  "level DIVERGED; silent: unproven only": 0,
+  "level DIVERGED; silent: unproven only; carries a divergence": 1764,
+  "level DIVERGED; silent: diverged only; carries a divergence": 108,
+  "level DIVERGED; silent: both kinds; carries a divergence": 0,
+  "level UNPROVEN; no silent child": 249,
+  "level UNPROVEN; no silent child; carries a divergence": 54,
+  "level UNPROVEN; silent: unproven only": 50523,
+  "level UNPROVEN; silent: unproven only; carries a divergence": 8700,
+  "level UNPROVEN; silent: diverged only; carries a divergence": 1536,
+  "level UNPROVEN; silent: both kinds; carries a divergence": 5658
+ },
+ "constructed": [
+  {
+   "case": "empty children is a LEVEL, not a leaf",
+   "class": "level UNPROVEN; no silent child"
+  },
+  {
+   "case": "name collision -- later child replaces earlier in the map",
+   "class": "level DIVERGED; no silent child; carries a divergence"
+  },
+  {
+   "case": "explicit quorum 0",
+   "class": "level AGREE; no silent child"
+  },
+  {
+   "case": "explicit quorum larger than the witnesses",
+   "class": "level UNPROVEN; no silent child"
+  },
+  {
+   "case": "explicit negative quorum",
+   "class": "level DIVERGED; silent: unproven only"
+  },
+  {
+   "case": "leaf with no name",
+   "class": "level UNPROVEN; no silent child"
+  },
+  {
+   "case": "nested silence: a DIVERGED child and an UNPROVEN child",
+   "class": "level UNPROVEN; silent: both kinds; carries a divergence"
+  },
+  {
+   "case": "depth limit: 66 nested levels",
+   "class": "level UNPROVEN; silent: unproven only"
+  },
+  {
+   "case": "built for: level AGREE; no silent child; carries a divergence",
+   "class": "level AGREE; no silent child; carries a divergence"
+  },
+  {
+   "case": "built for: level AGREE; silent: both kinds; carries a divergence",
+   "class": "level AGREE; silent: both kinds; carries a divergence"
+  },
+  {
+   "case": "built for: level DIVERGED; silent: both kinds; carries a divergence",
+   "class": "level DIVERGED; silent: both kinds; carries a divergence"
+  },
+  {
+   "case": "built for: level DIVERGED; no silent child",
+   "class": "level DIVERGED; no silent child"
+  }
+ ],
+ "published_vectors": 23,
+ "passed": 12,
+ "checks": 12
+}

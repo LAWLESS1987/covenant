@@ -28,6 +28,15 @@ WHAT IT PINS.
       and the depth limit.
   X*  the 23 published vectors reproduce from the spec alone, so SEMANTICS.md
       is at least as strong as the artefact it replaces.
+  P*  WHICH INPUTS EACH COUNT REPRESENTS (added 2026-12-16 on Rahul
+      Gopinath's advice). The bounds define the space; every enumerated input
+      is then partitioned by the specification's expected outcome, into
+      classes read from SEMANTICS.md before counting. P1/P2: no input falls
+      outside the classes. P3: each class the bound cannot reach is printed
+      as such and reached by a constructed tree. P4: every constructed case
+      lands in an allowed class. Constructed cases are counted apart from the
+      enumeration and never added to its totals.
+      Set R2_CLASSES_JSON=<path> to write the partition as JSON.
 
 A DISAGREEMENT IS A FINDING, not a failure to hide: it means the document and
 the code differ, and one of them is wrong.
@@ -53,7 +62,99 @@ VALUES = [None, "", A, B, C]           # "" is absent too -- falsy, not a root
 LEAFVALS = [None, A, B, C]
 
 results = []
-counts = {"attest": 0, "climb": 0, "vectors": 0}
+counts = {"attest": 0, "climb": 0, "edges": 0, "vectors": 0}
+
+
+# ------------------------------------------------ the input classes (P) ----
+# Rahul Gopinath (University of Sydney), asked how to document which inputs a
+# bounded count represents, 2026-12-16: "Use the generation rules with explicit
+# bounds to define the input space. Then partition generated inputs based on
+# expected semantic outcomes." And: "report the explicitly constructed edge
+# cases separately from the exhaustive enumeration."
+#
+# The generation rules and bounds are enumerate_attest() and enumerate_climb().
+# The partition below is keyed to the SPECIFICATION's outcome for each input
+# (spec_reference.py, written from docs/SEMANTICS.md), so a class is what the
+# rules say should happen, never what the live code did. The classes are listed
+# here, from the rules, BEFORE anything is counted; an input that fits none of
+# them is a failure (R2.P1/P2), and a class the bound never reaches is printed
+# as such instead of hidden inside a total.
+ATTEST_CLASSES = (
+    "AGREE, every witness answered",                  # 1.3 rule 2
+    "AGREE, some witness silent",
+    "DIVERGED, strict plurality: reference + outliers",   # 1.3 steps 5-6
+    "DIVERGED, tie: no reference",
+    "DIVERGED, nobody answered (quorum <= 0)",        # step 2: quorum unchanged
+    "UNPROVEN, nobody answered",                      # 1.3 rule 1
+    "UNPROVEN, answers agree but quorum not met",     # rule 1 precedes rule 2
+    "UNPROVEN, answers split and quorum not met",
+)
+
+
+def attest_class(roots, r):
+    v, ans = r["verdict"], r["answered"]
+    if v == "AGREE":
+        return ATTEST_CLASSES[1] if r["silent"] else ATTEST_CLASSES[0]
+    if v == "DIVERGED":
+        if not ans:
+            return ATTEST_CLASSES[4]
+        return ATTEST_CLASSES[2] if r["reference"] is not None else ATTEST_CLASSES[3]
+    if v == "UNPROVEN":
+        if not ans:
+            return ATTEST_CLASSES[5]
+        return (ATTEST_CLASSES[6] if len({roots[w] for w in ans}) == 1
+                else ATTEST_CLASSES[7])
+    return "UNCLASSIFIED verdict %r" % (v,)
+
+
+_SILENCE = {(False, False): "no silent child", (False, True): "silent: unproven only",
+            (True, False): "silent: diverged only", (True, True): "silent: both kinds"}
+
+
+def _climb_possible():
+    """Every class the rules allow for the TOP report of a tree: verdict x
+    silence x carries-a-divergence, pruned by the first point below; the
+    second explains why no DIVERGED class is pruned.
+      * A silent DIVERGED child already holds a divergence entry, and step 2
+        carries it up, so 'silent: diverged' always carries one.
+      * 2.4 step 4 writes one entry per ANSWERING witness at a DIVERGED level,
+        so a DIVERGED level with anyone answering carries one. With nobody
+        answering it writes none: that happens only when quorum <= 0 (step 2
+        keeps a supplied quorum unchanged), every child is silent, and the
+        silent children, if any, are all unproven -- a diverged one would
+        carry its own entry. So a DIVERGED level carries nothing only as
+        'no silent child' (no children at all) or 'silent: unproven only'.
+        (The first form of this function said a DIVERGED level always carries
+        one; the constructed negative-quorum tree landed outside its list.
+        Tombstoned R2-DIVERGED-ALWAYS-CARRIES-2026-12-16.)
+    A leaf (2.3) has no children, so no silence and nothing to carry."""
+    out = ["leaf AGREE (root present)", "leaf UNPROVEN (root absent)"]
+    for verdict in ("AGREE", "DIVERGED", "UNPROVEN"):
+        for d, u in ((False, False), (False, True), (True, False), (True, True)):
+            for carry in (False, True):
+                if d and not carry:
+                    continue
+                out.append("level %s; %s%s" % (verdict, _SILENCE[(d, u)],
+                                                "; carries a divergence" if carry else ""))
+    return tuple(out)
+
+
+CLIMB_CLASSES = _climb_possible()
+
+
+def climb_class(rep):
+    if rep.get("leaf"):
+        return CLIMB_CLASSES[0] if rep["verdict"] == "AGREE" else CLIMB_CLASSES[1]
+    key = (bool(rep.get("silent_diverged")), bool(rep.get("silent_unproven")))
+    return "level %s; %s%s" % (rep["verdict"], _SILENCE[key],
+                               "; carries a divergence" if rep.get("divergences") else "")
+
+
+tally = {"attest": {}, "climb": {}, "edges": []}
+
+
+def _bump(table, key):
+    table[key] = table.get(key, 0) + 1
 
 
 def check(label, ok, detail=""):
@@ -81,7 +182,9 @@ def enumerate_attest(max_witnesses=5):
             roots = dict(zip(names, combo))
             for q in [None] + list(range(0, n + 2)):
                 counts["attest"] += 1
-                mine = attest_core(SPEC.attest(roots, quorum=q))
+                spec_full = SPEC.attest(dict(roots), quorum=q)
+                _bump(tally["attest"], attest_class(roots, spec_full))
+                mine = attest_core(spec_full)
                 theirs = attest_core(LIVE_T.attest(dict(roots), quorum=q))
                 if mine != theirs and len(bad) < 5:
                     bad.append({"roots": roots, "quorum": q,
@@ -142,7 +245,7 @@ def compare_tree(tree):
     up_s, rep_s = SPEC.climb(json.loads(json.dumps(tree)))
     up_l, rep_l = LIVE_S.climb(json.loads(json.dumps(tree)))
     return (up_s == up_l and climb_core(rep_s) == climb_core(rep_l),
-            {"up_spec": up_s, "up_live": up_l})
+            {"up_spec": up_s, "up_live": up_l}, rep_s)
 
 
 def enumerate_climb(max_depth=3, max_children=3, max_leaves=4):
@@ -152,7 +255,8 @@ def enumerate_climb(max_depth=3, max_children=3, max_leaves=4):
         for vals in itertools.product(LEAFVALS, repeat=nleaf):
             tree = build(shape, list(vals), [0])
             counts["climb"] += 1
-            ok, why = compare_tree(tree)
+            ok, why, rep_s = compare_tree(tree)
+            _bump(tally["climb"], climb_class(rep_s))
             if not ok and len(bad) < 5:
                 bad.append({"tree": tree, **why})
     return bad
@@ -215,10 +319,15 @@ def main():
                 {"name": "u", "children": [{"name": "r", "root": None}]},
                 {"name": "ok", "root": A}]},
     }
+    # The edge cases are CONSTRUCTED, not enumerated, so they are counted on
+    # their own line (counts["edges"]) and never added to the enumerated climb
+    # total. Until 2026-12-16 they were, which made "climb cases N" a mix of
+    # the exhaustive space and eight hand-built trees.
     bad_edges = []
     for label, tree in edges.items():
-        counts["climb"] += 1
-        ok, why = compare_tree(tree)
+        counts["edges"] += 1
+        ok, why, rep_s = compare_tree(tree)
+        tally["edges"].append((label, climb_class(rep_s)))
         if not ok:
             bad_edges.append((label, why))
     check("R2.C2 the named edge cases agree (%d): empty children, name "
@@ -230,9 +339,89 @@ def main():
     deep = {"name": "d0", "root": A}
     for i in range(1, 67):
         deep = {"name": "d%d" % i, "children": [deep]}
-    ok, why = compare_tree(deep)
+    counts["edges"] += 1
+    ok, why, rep_s = compare_tree(deep)
+    tally["edges"].append(("depth limit: 66 nested levels", climb_class(rep_s)))
     check("R2.C3 the depth limit agrees -- 66 nested levels, refused rather "
           "than recursed into", ok, why)
+
+    # ---- P: the partition by expected outcome ------------------------------
+    att = tally["attest"]
+    stray = sorted(k for k in att if k not in ATTEST_CLASSES)
+    unreached = [k for k in ATTEST_CLASSES if not att.get(k)]
+    check("R2.P1 attest: the %d enumerated cases partition into the %d outcome "
+          "classes read from SEMANTICS.md 1.3, with none left over and every "
+          "class reached inside the bound"
+          % (counts["attest"], len(ATTEST_CLASSES)),
+          not stray and not unreached and sum(att.values()) == counts["attest"],
+          {"outside the classes": stray, "never reached": unreached})
+
+    clb = tally["climb"]
+    stray = sorted(k for k in clb if k not in CLIMB_CLASSES)
+    check("R2.P2 climb: the %d enumerated cases each fall in one of the %d "
+          "top-report classes the rules allow (SEMANTICS.md 2.3-2.4), none "
+          "outside them -- a class the bound cannot reach is printed below, "
+          "not hidden in the total" % (counts["climb"], len(CLIMB_CLASSES)),
+          not stray and sum(clb.values()) == counts["climb"],
+          {"outside the classes": stray})
+
+    # The bound (<=3 children, <=4 leaves) cannot reach every allowed class.
+    # Each class it misses gets ONE constructed tree, named for the class it is
+    # built to land in, reported with the edge cases and checked to land there.
+    out_of_bound = {
+        "level AGREE; no silent child; carries a divergence":
+            {"name": "t", "children": [
+                {"name": "x", "children": [{"name": "p", "root": A},
+                                           {"name": "q", "root": A},
+                                           {"name": "d", "children": [
+                                               {"name": "r", "root": A},
+                                               {"name": "s", "root": B}]}]},
+                {"name": "y", "root": A}]},
+        "level AGREE; silent: both kinds; carries a divergence":
+            {"name": "t", "children": [
+                {"name": "p", "root": A}, {"name": "q", "root": A},
+                {"name": "r", "root": A},
+                {"name": "d", "children": [{"name": "s", "root": A},
+                                           {"name": "u", "root": B}]},
+                {"name": "n", "root": None}]},
+        "level DIVERGED; silent: both kinds; carries a divergence":
+            {"name": "t", "children": [
+                {"name": "p", "root": A}, {"name": "q", "root": A},
+                {"name": "r", "root": B},
+                {"name": "d", "children": [{"name": "s", "root": A},
+                                           {"name": "u", "root": B}]},
+                {"name": "n", "root": None}]},
+        # quorum <= 0 is outside the enumeration, which never sets a quorum
+        "level DIVERGED; no silent child":
+            {"name": "t", "quorum": 0, "children": []},
+    }
+    missed = [k for k in CLIMB_CLASSES if not clb.get(k)]
+    wrong, disagree = [], []
+    for cls, tree in out_of_bound.items():
+        counts["edges"] += 1
+        ok, why, rep_s = compare_tree(tree)
+        got = climb_class(rep_s)
+        tally["edges"].append(("built for: " + cls, got))
+        if got != cls:
+            wrong.append((cls, got))
+        if not ok:
+            disagree.append((cls, why))
+    landed = {cls for _, cls in tally["edges"]}
+    uncovered = [k for k in missed if k not in landed]
+    check("R2.P3 every allowed climb class the bound misses (%d) is reached by "
+          "a constructed case, each tree built for a class lands in it, and "
+          "spec and live agree there -- missed: %s"
+          % (len(missed), "; ".join(missed) or "none"),
+          not uncovered and not wrong and not disagree,
+          {"reached by nothing": uncovered, "landed elsewhere": wrong,
+           "disagree": disagree})
+
+    # The check the first form lacked: a constructed case landing OUTSIDE the
+    # allowed classes means the class list misreads the rules.
+    outside = [(lab, cls) for lab, cls in tally["edges"]
+               if cls not in CLIMB_CLASSES]
+    check("R2.P4 every constructed case (%d) lands in a class the rules allow"
+          % counts["edges"], not outside, outside)
 
     # ---- X: the artefact it replaces --------------------------------------
     spec_path = os.path.join(HERE, "docs", "CONFORMANCE_SPEC.json")
@@ -387,11 +576,49 @@ def main():
     print("\n  BOUND, stated because it is the whole claim: attest over 0..5 "
           "witnesses x {absent, empty, A, B, C} x every quorum in range;")
     print("  climb over every shape to depth 3, <=3 children, <=4 leaves, "
-          "x {absent, A, B, C} per leaf; plus %d edge cases and depth 66."
-          % len(edges))
+          "x {absent, A, B, C} per leaf.")
     print("  Inside it: every point. Outside it: nothing proven.")
-    print("  attest cases %d | climb cases %d | published vectors %d"
-          % (counts["attest"], counts["climb"], counts["vectors"]))
+    print("  ENUMERATED: attest cases %d | climb cases %d"
+          % (counts["attest"], counts["climb"]))
+    print("  CONSTRUCTED, reported apart: %d edge cases (%d named, depth 66, "
+          "%d built for classes the bound misses) | published vectors %d"
+          % (counts["edges"], len(edges), len(out_of_bound), counts["vectors"]))
+
+    print("\n  PARTITION BY EXPECTED OUTCOME (the specification's, per input)")
+    print("  attest -- %d enumerated:" % counts["attest"])
+    for k in ATTEST_CLASSES:
+        print("    %7d  %s" % (tally["attest"].get(k, 0), k))
+    print("  climb, top report -- %d enumerated:" % counts["climb"])
+    for k in CLIMB_CLASSES:
+        n = tally["climb"].get(k, 0)
+        print("    %7s  %s" % (n if n else "--", k + ("" if n else
+                                                   "   [outside the bound]")))
+    print("  constructed edge cases -- %d, never in the totals above:"
+          % counts["edges"])
+    for label, cls in tally["edges"]:
+        print("             %s  ->  %s" % (label, cls))
+
+    out = os.environ.get("R2_CLASSES_JSON")
+    if out:
+        with open(out, "w", encoding="utf-8", newline="\n") as f:
+            json.dump({
+                "bound": {"attest": "0..5 witnesses x {absent, empty, A, B, C}"
+                                    " x quorum in {default, 0..n+1}",
+                          "climb": "every shape to depth 3, <=3 children a "
+                                   "level, <=4 leaves, x {absent, A, B, C}"},
+                "enumerated": {"attest": counts["attest"],
+                               "climb": counts["climb"]},
+                "attest_classes": {k: tally["attest"].get(k, 0)
+                                   for k in ATTEST_CLASSES},
+                "climb_classes": {k: tally["climb"].get(k, 0)
+                                  for k in CLIMB_CLASSES},
+                "constructed": [{"case": a, "class": b}
+                                for a, b in tally["edges"]],
+                "published_vectors": counts["vectors"],
+                "passed": sum(1 for r in results if r),
+                "checks": len(results),
+            }, f, indent=1)
+            f.write("\n")
     print("\nR2: %d/%d passed" % (ok, len(results)))
     return 0 if ok == len(results) else 1
 

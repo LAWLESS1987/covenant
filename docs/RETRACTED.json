@@ -5233,6 +5233,49 @@
     ".trash/predeploy_A434_A435_A436_20261116T162031Z/covenant_one.py"
    ],
    "note_on_branch": "The original check is runnable on sweep-exit-as-written-2026-12-15. The individually named retired files are historical copies. The active runner is checked."
+  },
+  {
+   "id": "R2-DIVERGED-ALWAYS-CARRIES-2026-12-16",
+   "date": "2026-12-16",
+   "by": "Claude (R2 input classes, after Rahul Gopinath's reply)",
+   "claim": "The first form of test_r2_semantics.py's _climb_possible() pruned every DIVERGED class that carries no divergence, on the reading that 2.4 step 4 gives every DIVERGED level a divergence entry. Corrected before commit.",
+   "verbatim": [
+    "so a DIVERGED level always carries one"
+   ],
+   "patterns": [
+    "so\\ a\\ DIVERGED\\ level\\ always\\ carries\\ one"
+   ],
+   "refuted_by": "The constructed 'explicit negative quorum' tree landed in 'level DIVERGED; silent: unproven only' with no divergence: step 4 writes one entry per ANSWERING witness, and with quorum <= 0 a level where nobody answered is DIVERGED with none.",
+   "truth": "A DIVERGED level carries a divergence whenever any witness answered. With nobody answering (only possible when quorum <= 0) it carries none, as 'no silent child' or 'silent: unproven only'. R2.P4 now fails if any constructed case lands outside the allowed classes.",
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/KNOWN_ISSUES.md",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md",
+    "ops/r2_input_classes_2026-12-16/first-form-before-review/"
+   ],
+   "note_on_branch": "the first form and its 11/11 run are kept in ops/r2_input_classes_2026-12-16/first-form-before-review/"
+  },
+  {
+   "id": "R2-CLIMB-COUNT-MIXED-2026-12-16",
+   "date": "2026-12-16",
+   "by": "Claude (R2 input classes, after Rahul Gopinath's reply)",
+   "claim": "docs/CORRECTIONS.md (2026-09-15) said test_r2_semantics.py compares the specification and the code over 30,273 attest cases and 70,007 climb cases, all enumerated.",
+   "verbatim": [
+    "70,007 `climb` cases, enumerated"
+   ],
+   "patterns": [
+    "70,007\\ `climb`\\ cases,\\ enumerated"
+   ],
+   "refuted_by": "test_r2_semantics.py at 60ac8056: enumerate_climb() counts 70,000 trees; the seven named edge cases in R2.C2 each did counts[\"climb\"] += 1 into the same total, and the depth-66 tree was counted nowhere.",
+   "truth": "70,000 climb trees are enumerated inside the bound. The hand-built edge cases (12 since 2026-12-16) are counted and reported apart, never in the enumerated total.",
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/KNOWN_ISSUES.md",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md"
+   ],
+   "note_on_branch": "kept as written on branch r2-climb-count-as-written-2026-12-16 (main at 60ac8056)"
   }
  ]
 }

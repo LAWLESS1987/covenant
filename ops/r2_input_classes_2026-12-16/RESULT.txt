@@ -1,0 +1,57 @@
+R2 input classes -- 2026-12-16
+=============================
+
+WHY. Our 2026-11-24 outreach asked Rahul Gopinath (University of Sydney) whether the input space of a
+bounded enumeration (test_r2_semantics.py) is better documented as generation rules with explicit bounds
+or as a partition keyed to the semantic outcomes. His reply, received 2026-12-16 in the Zoho inbox:
+  "I would recommend both, as they answer slightly different questions. Use the generation rules with
+  explicit bounds to define the input space. Then partition generated inputs based on expected semantic
+  outcomes."
+  "I would also report the explicitly constructed edge cases separately from the exhaustive enumeration."
+Lawrence's words: "Implement his suggestions if we haven't already."
+
+WHAT WAS ALREADY THERE (main 60ac8056).
+  1. Generation rules with explicit bounds: yes. enumerate_attest() and enumerate_climb() are the rules,
+     and the bound is printed with every result.
+  2. Partition by expected outcome: no. Only totals were printed.
+  3. Edge cases reported apart: partly. They had their own check (R2.C2), but each was added to the
+     enumerated climb total, so the printed climb count mixed the 70000 enumerated trees with seven
+     hand-built ones, and the depth-66 tree was in neither.
+
+WHAT CHANGED (test_r2_semantics.py only; no implementation or specification file touched).
+  * Every enumerated input is classed by the SPECIFICATION's outcome (spec_reference.py), never the live
+    code's, into classes written out from docs/SEMANTICS.md before anything is counted:
+    8 attest classes (1.3) and 20 allowed classes for the top report of a climb (2.3-2.4).
+  * R2.P1: the attest inputs fall only in the 8 classes, and every class is reached inside the bound.
+  * R2.P2: the climb inputs fall only in the 20 allowed classes.
+  * R2.P3: each allowed class the bound cannot reach (5) is printed as "[outside the bound]" and reached
+    by a constructed tree (4 built for it; the existing negative-quorum edge case reaches the fifth).
+  * R2.P4: every constructed case lands in an allowed class.
+  * Constructed cases now have their own counter and line ("CONSTRUCTED, reported apart: 12") and are
+    never added to the enumerated totals.
+  * R2_CLASSES_JSON=<path> writes the partition; this folder's r2_classes.json and r2_run.txt are that
+    run on this branch's tree (R2 12/12).
+
+WHAT THE PARTITION SHOWS that the totals hid.
+  * 50523 of the 70000 enumerated climb trees (72%) are one class: UNPROVEN at the top with only unproven
+    silence. The large count is mostly one outcome.
+  * Five allowed climb classes are outside the bound entirely, including AGREE and DIVERGED with both
+    kinds of silence (they need four children at one level; the bound allows three) and every DIVERGED
+    level with nobody answering (they need quorum <= 0; the climb enumeration never sets a quorum).
+  * 63 attest inputs are DIVERGED with nobody answering: a supplied quorum of 0 is used unchanged (1.3
+    step 2), so zero answers meet it and an empty tally is not "one root".
+
+CORRECTED BEFORE COMMIT (tombstone R2-DIVERGED-ALWAYS-CARRIES-2026-12-16).
+  The first form pruned every DIVERGED class that carries no divergence. The constructed negative-quorum
+  tree landed outside its own list: step 4 writes one entry per ANSWERING witness, so a DIVERGED level
+  where nobody answered carries none. The first form passed its own checks (11/11), because nothing
+  checked where constructed cases land; R2.P4 was added for that. The first form and its run are kept in
+  first-form-before-review/. R1 driven both ways: 738/739 with a probe, 739/739 after retiring it.
+
+DRIVEN THE OTHER WAY. r2p_mutate.py patches a temp copy five ways (edge cases counted into the enumerated
+total; the first form's rule; a tie classed as a plurality; one constructed tree removed; the two silences
+swapped). Each run fails naming the expected check: 5/5 caught.
+
+WHAT THIS DOES NOT SHOW. The classes are this repository's reading of SEMANTICS.md; the checks prove the
+enumerated and constructed inputs fit that reading, not that the reading is the only sensible partition.
+Nothing outside the stated bound is proven. No reply to him has been drafted or sent.
