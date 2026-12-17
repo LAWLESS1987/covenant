@@ -26,6 +26,8 @@ memory. Only a declared word family can. That family is chosen AFTER seeing this
    every positive question's rank.
 3. The summaries set (tools/video_recall_eval.py --summaries): Cipher's own Core argument lines as questions,
    written by Cipher, not by the rankers' builder. 185 summaries exist now (30 needed to score).
+   *Correction after the run (A560-SUMMARIES-COUNT-2026-12-17, docs/RETRACTED.json): that count was every .json
+   file under the library folder, 2 of them first test outputs moved aside; 183 summaries were scored.*
 
 ## Pass rule, fixed now
 
