@@ -1,0 +1,48 @@
+"""A562 candidates A-E as pre-registered (ops/VIDEO_RECALL_QUICKCHECK_PREREG_2026-12-17.md, 7957b3f9)."""
+import io, json, os, re, sys
+WT = "C:/Users/Lawre/wt-recallfam"; PRIV = "C:/Users/Lawre/covenant/private"
+SCR = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, WT); sys.path.insert(0, os.path.join(WT, "tools"))
+import covenant_video_recall as R
+import video_recall_eval as E
+T = "private/x_grok_2026-10-05/text/2026-09-24_2103245281642889689.md"
+QQ = "Quick check, one or two sentences: In your video library, what did Gemini say about remembering past conversations?"
+QP = "In your video library, what did Gemini say about remembering past conversations?"
+BASE_FR = set(R.FRAMING); ORIG_QT = R.query_tokens
+PHRASE = re.compile(r"(?i)\bquick\s+check\b|\bone\s+or\s+two\s+sentences?\b|\b(?:in\s+)?(?:one|two|three|a\s+few)\s+sentences?\b")
+def qt_e(question):
+    return ORIG_QT(PHRASE.sub(" ", str(question or "")))
+CANDS = {"A": (set(), None), "B": ({"check", "two"}, None), "C": ({"check"}, None), "D": ({"two"}, None), "E": (set(), qt_e)}
+idx = R.load_index(PRIV, cache=os.path.join(SCR, "a562_idx.json"))
+ch = json.load(io.open(E.CHOSEN, encoding="utf-8")); kp = ch["keyword"]
+rows = E.load_questions(PRIV); test = [r for r in rows if r["split"] == "test"]
+lib = os.path.join(PRIV, "partners", "uncensored-27b", "library"); summ = []
+for src, path in R.discover(PRIV):
+    lp = R._library_path(src, lib)
+    if lp and os.path.isfile(lp):
+        core = R.summary_parts(json.load(io.open(lp, encoding="utf-8")).get("summary") or "").get("Core argument")
+        if core: summ.append({"id": src, "question": core, "target": src})
+si = [d["source"] for d in idx["docs"]].index(T)
+rep = {"prereg_commit": "7957b3f9", "summaries_n": len(summ)}
+for name, (extra, qt) in CANDS.items():
+    R.FRAMING.clear(); R.FRAMING.update(BASE_FR | extra)
+    R.query_tokens = qt or ORIG_QT
+    oq = R.keyword_rank(idx, QQ, kp)[0]; op = R.keyword_rank(idx, QP, kp)[0]
+    tr = {}; R.recall(QQ, private=PRIV, budget=1150, idx=idx, trace=tr)
+    kres = E.run(idx, test, "keyword", kp); sk = E.run(idx, summ, "keyword", kp)
+    rep[name] = {"quick_rank": oq.index(si) + 1, "quick_shown": T in (tr.get("shown") or []),
+                 "quick_tokens": R.query_tokens(QQ), "plain_rank": op.index(si) + 1,
+                 "test_keyword": E.metrics(kres), "silence": E.silence_report(kres, kp["kw_silence"]),
+                 "summaries_keyword": E.metrics(sk), "test_ranks": {x["id"]: x["rank"] for x in kres if x["positive"]}}
+    print(name, json.dumps({k: v for k, v in rep[name].items() if k != "test_ranks"}), flush=True)
+b = rep["A"]
+for name in "BCDE":
+    r = rep[name]
+    lost = [q for q, k in b["test_ranks"].items() if k <= 3 < r["test_ranks"][q]]
+    moved = {q: (b["test_ranks"][q], r["test_ranks"][q]) for q in b["test_ranks"] if b["test_ranks"][q] != r["test_ranks"][q]}
+    ok = (r["quick_rank"] <= 3 and r["quick_shown"] and r["plain_rank"] == 1 and not lost
+          and r["test_keyword"]["hit3"] >= b["test_keyword"]["hit3"] and r["silence"]["negatives_silenced"] == 12
+          and r["summaries_keyword"]["hit3"] >= b["summaries_keyword"]["hit3"])
+    r.update(lost_top3=lost, moved=moved, passes=ok)
+    print(name, "passes" if ok else "FAILS", "lost:", lost, "moved:", moved)
+json.dump(rep, io.open(os.path.join(SCR, "a562_report.json"), "w", encoding="utf-8"), indent=1)

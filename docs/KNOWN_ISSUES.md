@@ -22730,3 +22730,42 @@ matching benefit into the change. There is none: the line is display only and do
 **Not measured.** Whether Cipher now answers the Gemini question better. The 49 not identified, Grok conversations
 among them, whose app shows no phrase this reads. "App on screen" is not "the speaker": a conversation can play
 another AI's words aloud.
+
+### A562. [Cipher's video recall] "Quick check, one or two sentences: ..." ranked the Gemini memory video 5th, unshown -- the asking phrase's "check" and "two" counted as content; asking phrases now leave the question, the same words elsewhere stay -- DONE (2026-12-17)
+
+His request, 2026-12-17: "Fix the Quick check phrasing miss" (A560's "Still not right").
+
+**Pre-registered before any run** (ops/VIDEO_RECALL_QUICKCHECK_PREREG_2026-12-17.md, commit 7957b3f9). Five
+candidates, a pass rule, and an order of preference decided before the run.
+- A: baseline (ceb27d58).
+- B: drop "check" and "two" from every question. C: drop "check". D: drop "two".
+- E: remove only the asking phrases ("quick check", "(in) one/two/three/a few sentence(s)") before reading the
+  question.
+- The miss: "check" is in 98 transcripts and "two" in 78. Each is in 1 sealed question, so the test could show harm.
+
+**Measured** (ops/VIDEO_RECALL_QUICKCHECK_RESULT_2026-12-17.json; run script kept as
+ops/video_recall_quickcheck_run_2026-12-17.py.as-run):
+- **Quick check phrasing, video rank:** A 5th, not shown; B 1st; C 4th, not shown; D 2nd; E 1st. B, D and E show it.
+- **Plain phrasing:** 1st for all.
+- **Sealed test:** identical on every question for all candidates (keyword hit@3 53, MRR 0.8521, negatives 12/12).
+- **Cipher's 186 summary questions:** keyword hit@3 165 for all.
+- **Result:** B, D and E pass; C fails. E is shipped, as pre-registered.
+
+**Shipped:** `covenant_video_recall.ASKING_PHRASES`, removed in `query_tokens()` before tokens are read. The index
+is unchanged. The pattern is simpler than the pre-registration's E. Its separate "one or two sentences" alternative
+was dropped after a mutation showed it redundant: "two sentences" covers it, and "one" and "or" are not content
+words. On these inputs the tokens are the same. The official labelled re-run and the summaries score were taken on
+the shipped code: sealed hit@3 53, 12/12 negatives silenced; summaries 165/186.
+
+**Live-like check** (shipped code, live private, budget 1,150): both phrasings show the Gemini memory video first,
+labelled "app on screen: Gemini".
+
+**Driven both ways.** VR1 54/54. The phrase leaves a question, while "check" and "two" stay content elsewhere. A
+built index ranks the asked-about transcript first with the phrase, and the asking-words transcript first without
+it. Four mutations each turn VR1 red: no phrase removal; the words dropped instead of the phrase; each of the two
+patterns removed.
+
+**My slip, no claim involved.** My first mutation run stopped on a wrong match string and left one mutation in the
+uncommitted file. I restored it before anything was committed and re-ran the mutations with a guaranteed restore.
+
+**Not measured.** Other asking frames Cipher may be given. Whether Cipher answers better.
