@@ -23,6 +23,7 @@ each meant to fail when the thing it names is broken:
     the families emptied it does not
   * A561: each entry's first line names the app on screen, read from the app's own screen text ("Reply to Claude",
     "Gemini Flash"); AIs only talked about, or one caption, name none ("not identified")
+  * A562: asking phrases ("quick check", "one or two sentences") leave a question; "check" and "two" elsewhere stay
 Run:  python test_vr1_video_recall.py
 """
 import io
@@ -343,6 +344,35 @@ try:
         check("...and with no screen phrase counted, none is named", R.app_on_screen(os.path.join(app_dir, "claude_ui.md")) is None)
     finally:
         R.APP_MIN = saved_min
+
+    # --- A562: asking phrases leave the question; the same words elsewhere stay content
+    check("'Quick check, one or two sentences:' leaves the question (%s)"
+          % R.query_tokens("Quick check, one or two sentences: what did gemini say about remembering?"),
+          R.query_tokens("Quick check, one or two sentences: what did gemini say about remembering?")
+          == ["gemini", "memory"])
+    check("...while 'check' and 'two' outside those phrases stay content (%s)"
+          % R.query_tokens("did the two of them check the harbor?"),
+          R.query_tokens("did the two of them check the harbor?") == ["two", "check", "harbor"])
+    qc_dir = os.path.join(tmp, "qc")
+    qc_docs = {"g": "- **Them:** gemini memory of what we said\n",
+               "c": "- **Me:** check check two two quick sentence\n- **Them:** check two\n"}
+    qc_docs.update({"f%d" % i: "\n".join("- **Them:** %s line %d" % (f, k) for k in range(4)) + "\n"
+                    for i, f in enumerate(FILLER[:4])})
+    for k, v in qc_docs.items():
+        write(os.path.join(qc_dir, k + ".md"), v)
+    qc_items = [(k, os.path.join(qc_dir, k + ".md")) for k in sorted(qc_docs)]
+    qc_idx = R.build_index(qc_items)
+    qc_q = "Quick check, one or two sentences: what did gemini say about remembering?"
+    check("the asked-about transcript ranks first despite the asking phrase (top %s)"
+          % qc_items[R.keyword_rank(qc_idx, qc_q, R.DEFAULTS)[0][0]][0],
+          qc_items[R.keyword_rank(qc_idx, qc_q, R.DEFAULTS)[0][0]][0] == "g")
+    saved_ap = R.ASKING_PHRASES
+    R.ASKING_PHRASES = __import__("re").compile(r"(?!x)x")          # driven the other way: no phrase removed
+    try:
+        top0 = qc_items[R.keyword_rank(qc_idx, qc_q, R.DEFAULTS)[0][0]][0]
+    finally:
+        R.ASKING_PHRASES = saved_ap
+    check("...and with no phrase removed the asking words win (top %s)" % top0, top0 == "c")
 
     # --- the committed verdict
     vpath = os.path.join(HERE, "ops", "VIDEO_RECALL_VERDICT.json")

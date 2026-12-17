@@ -123,9 +123,20 @@ def tokens(text):
 FRAMING = {"library", "quick", "sentence", "briefly"}
 
 
+# Asking PHRASES, removed from a question before its words are read (A562, 2026-12-17,
+# ops/VIDEO_RECALL_QUICKCHECK_PREREG_2026-12-17.md). "Quick check, one or two sentences: ... Gemini ... remembering
+# ..." kept "check" (in 98 transcripts) and "two" (in 78) as content, and the Gemini memory video ranked 5th, unshown.
+# Only the phrase goes: "check" and "two" stay content anywhere else, where dropping the words outright would not.
+# Measured: 5th -> 1st and shown; the plain phrasing still 1st; the sealed test and Cipher's 186 summary questions
+# identical. Dropping the words themselves (B, D) passed too; the phrase was preferred, decided before the run.
+ASKING_PHRASES = re.compile(r"(?i)\bquick\s+check\b|\b(?:in\s+)?(?:one|two|three|a\s+few)\s+sentences?\b")
+# ("one or two sentences" is covered: "two sentences" goes, and "one" and "or" are not content words.)
+
+
 def query_tokens(question):
-    """The question's content words: tokens() without the asking frame (FRAMING)."""
-    return [w for w in tokens(question) if w not in FRAMING]
+    """The question's content words: tokens() without the asking phrases (ASKING_PHRASES) and the asking frame
+    (FRAMING)."""
+    return [w for w in tokens(ASKING_PHRASES.sub(" ", str(question or ""))) if w not in FRAMING]
 
 
 def unique_lines(text):
