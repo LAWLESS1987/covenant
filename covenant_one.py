@@ -737,6 +737,10 @@ SUITES = [
     # PT1 (2026-11-05): the two 27B partners (covenant_partners.py) keep their own memory, read the shared
     # record from the files, never read Tetsu's memory (his NO), stay in budget. Hermetic; four mutations red.
     ("test_pt1_partners.py",              60,   "IDENTITY"),
+    # VR1 (A558, 2026-12-17): Cipher's video recall -- keyword wired because the spiking net did not beat it on the
+    # pre-registered test; its terms (cap, newest exchange first, silence), the Tetsu guard, both rankers both ways.
+    # Hermetic temp corpus; 17 single mutations each turn it red.
+    ("test_vr1_video_recall.py",          60,   "IDENTITY"),
     ("test_ct1_contact.py",              120,  "JUDGE"),
     ("test_a170_promotion_dispositions.py", 600, "JUDGE"),
     ("test_tp1_persona.py",               120,  "JUDGE"),

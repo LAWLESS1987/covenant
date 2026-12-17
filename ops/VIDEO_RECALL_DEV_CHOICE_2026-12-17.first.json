@@ -1,0 +1,69 @@
+{
+ "written": "2026-12-17T04:01:18",
+ "split": "dev",
+ "questions_sha256": "fa588eac94ebd28d733301d0f93fc6e76bf32f5deaf13ae1ab34d237e6cccbca",
+ "keyword": {
+  "k1": 1.5,
+  "b": 0.75,
+  "kw_silence": 0.963186,
+  "gain": 0.6,
+  "assoc_k": 8,
+  "assoc_use": 8,
+  "theta_silence": null,
+  "tau_w": 4.0,
+  "tau_v": 8.0,
+  "theta": 1.2,
+  "inhibit": 0.2,
+  "steps": 16
+ },
+ "spiking": {
+  "k1": 1.5,
+  "b": 0.75,
+  "kw_silence": 0.3,
+  "gain": 0.25,
+  "assoc_k": 8,
+  "assoc_use": 8,
+  "theta_silence": 7.087701,
+  "tau_w": 3.0,
+  "tau_v": 8.0,
+  "theta": 0.5,
+  "inhibit": 0.2,
+  "steps": 16
+ },
+ "dev": {
+  "keyword": {
+   "n": 28,
+   "hit1": 21,
+   "hit3": 25,
+   "mrr": 0.833
+  },
+  "spiking": {
+   "n": 28,
+   "hit1": 22,
+   "hit3": 25,
+   "mrr": 0.8509
+  },
+  "spiking_no_assoc": {
+   "n": 28,
+   "hit1": 21,
+   "hit3": 25,
+   "mrr": 0.833
+  }
+ },
+ "dev_silence": {
+  "keyword": {
+   "negatives_silenced": 6,
+   "negatives": 6,
+   "positives_answered": 0,
+   "positives": 28,
+   "hit3_among_answered": 0
+  },
+  "spiking": {
+   "negatives_silenced": 6,
+   "negatives": 6,
+   "positives_answered": 1,
+   "positives": 28,
+   "hit3_among_answered": 1
+  }
+ }
+}

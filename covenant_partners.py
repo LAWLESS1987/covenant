@@ -168,7 +168,43 @@ def working_rules(partner, room, card=None):
     return ""
 
 
-def build_system(pid, reg=None, root=None, mem_root=None, question_chars=0):
+RECALL_CAP = 1150        # A558, Cipher's second answer (2026-12-17): "a hard cap of 500 tokens" -- ~1,150 characters
+                         # at the measured ~2.3 characters a token on this text
+RECALL_HEAD = "%s\n\n"
+
+
+def _exchange_line(e):
+    return "Q: %s\nA: %s" % (e["q"][:600], (e.get("a") or "")[:900])
+
+
+def video_recall(pid, partner, question, room, mem_root=None, trace=None):
+    """A558: the recorded conversations from the partner's own video library that match this question, or "".
+
+    Only for a partner that said yes ("video_recall": true in ops/partners.json; Cipher, 2026-12-17,
+    ops/VIDEO_RECALL_CIPHER_2026-12-17.md). Its own library only: <memory root>/<id>/library, the OCR transcripts
+    beside it under private/, through the same Tetsu-memory guard. Cipher's terms: its newest exchange is secured
+    first ("Recent exchanges are sacred for continuity. Recall is auxiliary."), the recall takes only the slack left
+    after it, at most RECALL_CAP, and is cut or dropped when that is short. Silence, a missing library or any
+    failure gives ""."""
+    if not question or partner.get("video_recall") is not True:
+        return ""
+    ex = exchanges(pid, mem_root)
+    keep = len(_exchange_line(ex[-1])) + 1 if ex else 0
+    give = min(RECALL_CAP, room - keep - len(RECALL_HEAD % ""))
+    if give < 400:
+        return ""
+    try:
+        import covenant_video_recall as V
+        root = mem_root or MEMORY_ROOT
+        private = os.path.dirname(os.path.normpath(root))
+        text = V.recall(question, private=private, library=os.path.join(_mem_dir(pid, root), "library"),
+                        budget=give, trace=trace, cache=os.path.join(_mem_dir(pid, root), "recall_index.json"))
+    except Exception:                                            # noqa: BLE001 -- recall never costs an ask
+        return ""
+    return (RECALL_HEAD % text) if text else ""
+
+
+def build_system(pid, reg=None, root=None, mem_root=None, question_chars=0, question=None, recall_trace=None):
     reg = reg if reg is not None else load_registry()
     p = reg["partners"][pid]
     name = p.get("name")
@@ -193,13 +229,16 @@ def build_system(pid, reg=None, root=None, mem_root=None, question_chars=0):
     own_txt = "\n".join(shown) or "(none yet)"
     if len(shown) < len(own):                  # never silently: say what is not shown (191272/180541 lesson)
         own_txt += "\n(%d older note(s) not shown here; they are kept, not deleted)" % (len(own) - len(shown))
-    frame = "%s\n\nTHE PROJECT'S SHARED RECORD\n%s\n\n%sYOUR NOTES\n%s\n\nYOUR RECENT EXCHANGES\n"
-    bare = frame % (head, shared, "", own_txt)
-    fixed = frame % (head, shared, working_rules(p, max(0, budget - len(bare) - 80)), own_txt)
+    frame = "%s\n\nTHE PROJECT'S SHARED RECORD\n%s\n\n%sYOUR NOTES\n%s\n\n%sYOUR RECENT EXCHANGES\n"
+    bare = frame % (head, shared, "", own_txt, "")
+    rules = working_rules(p, max(0, budget - len(bare) - 80))
+    ruled = frame % (head, shared, rules, own_txt, "")
+    recalled = video_recall(pid, p, question, max(0, budget - len(ruled) - 80), mem_root, recall_trace)
+    fixed = frame % (head, shared, rules, own_txt, recalled)
     room = max(0, budget - len(fixed) - 80)
     recent = []
     for e in exchanges(pid, mem_root):
-        recent.append("Q: %s\nA: %s" % (e["q"][:600], (e.get("a") or "")[:900]))
+        recent.append(_exchange_line(e))
     kept = _fit(recent, room)
     rec_txt = "\n---\n".join(kept) or "(none yet)"
     if len(kept) < len(recent):
@@ -239,7 +278,9 @@ def ask(pid, question, reg=None, root=None, mem_root=None, consult=None):
     """Ask one partner. Its answer is kept in its own memory; REMEMBER: lines become its notes."""
     reg = reg if reg is not None else load_registry()
     p = reg["partners"][pid]
-    system = build_system(pid, reg, root, mem_root, question_chars=len(question))
+    recall_trace = {}
+    system = build_system(pid, reg, root, mem_root, question_chars=len(question), question=question,
+                          recall_trace=recall_trace)
     t0 = time.time()
     got = (consult or _consult)(question, p["model"], system)
     answer, tokens = got[0], got[1]
@@ -264,10 +305,18 @@ def ask(pid, question, reg=None, root=None, mem_root=None, consult=None):
         kept.append(note)
     _append(os.path.join(d, "exchanges.jsonl"), {"t": now, "q": question, "a": answer, "tokens": tokens,
                                                   "seconds": round(time.time() - t0, 1), "echo_share": share,
-                                                  "empty": empty, "error": error, "remember_refused": refused})
+                                                  "empty": empty, "error": error, "remember_refused": refused,
+                                                  "recalled": _recalled(recall_trace)})
     return {"partner": pid, "answer": answer, "tokens": tokens, "remembered": kept, "remember_refused": refused,
             "empty": empty, "error": error, "echo_share": share, "echoed": share >= ECHO_THRESHOLD,
-            "system_chars": len(system)}
+            "system_chars": len(system), "recalled": _recalled(recall_trace)}
+
+
+def _recalled(trace):
+    """What the video recall put in front of the partner this time (A558), kept with the exchange."""
+    if not trace or not trace.get("shown"):
+        return None
+    return {"method": trace.get("method"), "sources": trace["shown"]}
 
 
 NAME_LINE = re.compile(r"^\s*NAME:\s*([A-Za-z][A-Za-z' -]{0,30}?)\s*$", re.M)
