@@ -113,27 +113,35 @@ _SILENCE = {(False, False): "no silent child", (False, True): "silent: unproven 
 
 def _climb_possible():
     """Every class the rules allow for the TOP report of a tree: verdict x
-    silence x carries-a-divergence, pruned by the first point below; the
-    second explains why no DIVERGED class is pruned.
-      * A silent DIVERGED child already holds a divergence entry, and step 2
-        carries it up, so 'silent: diverged' always carries one.
-      * 2.4 step 4 writes one entry per ANSWERING witness at a DIVERGED level,
-        so a DIVERGED level with anyone answering carries one. With nobody
-        answering it writes none: that happens only when quorum <= 0 (step 2
-        keeps a supplied quorum unchanged), every child is silent, and the
-        silent children, if any, are all unproven -- a diverged one would
-        carry its own entry. So a DIVERGED level carries nothing only as
-        'no silent child' (no children at all) or 'silent: unproven only'.
-        (The first form of this function said a DIVERGED level always carries
-        one; the constructed negative-quorum tree landed outside its list.
-        Tombstoned R2-DIVERGED-ALWAYS-CARRIES-2026-12-16.)
-    A leaf (2.3) has no children, so no silence and nothing to carry."""
+    silence x carries-a-divergence, the FULL product, nothing pruned (2 leaf
+    classes + 3 x 4 x 2 level classes = 26). Each one is reached by an
+    enumerated or a constructed tree (R2.P3), so the list is the reachable set,
+    witnessed, not a reading of the rules alone.
+
+    Why nothing is pruned. 2.4 step 4 writes one entry per DISSENTING witness
+    at a DIVERGED level (each outlier, or every answering witness in a tie), so
+    a DIVERGED level where anyone answered carries at least one. Where nobody
+    answered -- possible only when quorum <= 0, because step 2 keeps a supplied
+    quorum unchanged -- it writes none. That level is then a silent DIVERGED
+    child to its parent, with nothing for step 2 to carry up. So a parent of
+    ANY verdict can have silent diverged children and carry no divergence.
+
+    Two earlier forms pruned classes the rules allow, each found by a tree that
+    landed outside the list:
+      * the first said every DIVERGED level carries a divergence (tombstoned
+        R2-DIVERGED-ALWAYS-CARRIES-2026-12-16, before commit);
+      * the merged form (#230, e7652400) said a silent DIVERGED child always
+        holds an entry, which is the same reading one level down: six classes
+        were missing and the class count read 20. Found by Codex, 2026-12-17;
+        tombstoned R2-SILENT-DIVERGED-CARRIES-2026-12-17. That form is kept in
+        ops/r2_six_classes_2026-12-17/as-merged/.
+    R2.P4 is what stops a third: re-adding any prune sends a constructed tree
+    outside the list. A leaf (2.3) has no children, so no silence and nothing
+    to carry."""
     out = ["leaf AGREE (root present)", "leaf UNPROVEN (root absent)"]
     for verdict in ("AGREE", "DIVERGED", "UNPROVEN"):
         for d, u in ((False, False), (False, True), (True, False), (True, True)):
             for carry in (False, True):
-                if d and not carry:
-                    continue
                 out.append("level %s; %s%s" % (verdict, _SILENCE[(d, u)],
                                                 "; carries a divergence" if carry else ""))
     return tuple(out)
@@ -322,7 +330,9 @@ def main():
     # The edge cases are CONSTRUCTED, not enumerated, so they are counted on
     # their own line (counts["edges"]) and never added to the enumerated climb
     # total. Until 2026-12-16 they were, which made "climb cases N" a mix of
-    # the exhaustive space and eight hand-built trees.
+    # the exhaustive space and seven hand-built trees (70,007 = 70,000 + 7;
+    # the depth-66 tree was counted nowhere). This comment said eight until
+    # 2026-12-17; Codex found the miscount.
     bad_edges = []
     for label, tree in edges.items():
         counts["edges"] += 1
@@ -394,6 +404,33 @@ def main():
         # quorum <= 0 is outside the enumeration, which never sets a quorum
         "level DIVERGED; no silent child":
             {"name": "t", "quorum": 0, "children": []},
+        # The six classes the merged form (#230) left out, added 2026-12-17.
+        # Each needs a child level with quorum 0 and nobody answering: that
+        # child is DIVERGED, silent to its parent, and carries no entry. The
+        # first is the tree Codex reported (its parent keeps the default
+        # quorum); with the child's quorum at 1 it is 'silent: unproven only'.
+        "level UNPROVEN; silent: diverged only":
+            {"name": "t", "children": [
+                {"name": "e", "quorum": 0, "children": []}]},
+        "level DIVERGED; silent: diverged only":
+            {"name": "t", "quorum": 0, "children": [
+                {"name": "e", "quorum": 0, "children": []}]},
+        "level UNPROVEN; silent: both kinds":
+            {"name": "t", "children": [
+                {"name": "n", "root": None},
+                {"name": "e", "quorum": 0, "children": []}]},
+        "level DIVERGED; silent: both kinds":
+            {"name": "t", "quorum": 0, "children": [
+                {"name": "n", "root": None},
+                {"name": "e", "quorum": 0, "children": []}]},
+        "level AGREE; silent: diverged only":
+            {"name": "t", "children": [
+                {"name": "a", "root": A}, {"name": "b", "root": A},
+                {"name": "e", "quorum": 0, "children": []}]},
+        "level AGREE; silent: both kinds":
+            {"name": "t", "quorum": 1, "children": [
+                {"name": "a", "root": A}, {"name": "n", "root": None},
+                {"name": "e", "quorum": 0, "children": []}]},
     }
     missed = [k for k in CLIMB_CLASSES if not clb.get(k)]
     wrong, disagree = [], []
@@ -417,7 +454,9 @@ def main():
            "disagree": disagree})
 
     # The check the first form lacked: a constructed case landing OUTSIDE the
-    # allowed classes means the class list misreads the rules.
+    # allowed classes means the class list misreads the rules. With nothing
+    # pruned, this is the guard against pruning again: any prune removes a
+    # class some constructed tree above is built to land in.
     outside = [(lab, cls) for lab, cls in tally["edges"]
                if cls not in CLIMB_CLASSES]
     check("R2.P4 every constructed case (%d) lands in a class the rules allow"

@@ -5276,6 +5276,79 @@
     "docs/LOOKBACK_INDEX.md"
    ],
    "note_on_branch": "kept as written on branch r2-climb-count-as-written-2026-12-16 (main at 60ac8056)"
+  },
+  {
+   "id": "R2-SILENT-DIVERGED-CARRIES-2026-12-17",
+   "date": "2026-12-17",
+   "by": "Claude (found by Codex, independent review of #230 at e7652400; Claude reproduced it 2026-12-17)",
+   "claim": "The merged form of test_r2_semantics.py's _climb_possible() (#230, e7652400) pruned every 'silent: diverged' class that carries no divergence, on the reading that a silent DIVERGED child always holds a divergence entry. So it listed 20 allowed top-report classes for a climb, and ops/r2_input_classes_2026-12-16/RESULT.txt and the 2026-12-16 reply to Rahul Gopinath both gave that count as the classes the rules allow.",
+   "verbatim": [
+    "so 'silent: diverged' always carries one",
+    "20 allowed classes for the top report of a climb",
+    "20 possible classes for the tree"
+   ],
+   "patterns": [
+    "so\\s+'silent:\\s+diverged'\\s+always\\s+carries\\s+one",
+    "20\\s+allowed\\s+classes\\s+for\\s+the\\s+top\\s+report\\s+of\\s+a\\s+climb",
+    "20\\s+possible\\s+classes\\s+for\\s+the\\s+tree"
+   ],
+   "refuted_by": "Codex's tree, a default-quorum parent whose only child is {\"children\": [], \"quorum\": 0}: the child is DIVERGED with nobody answering, so step 4 writes no entry; the parent reports UNPROVEN with a silent diverged child and no divergence, a class outside the 20. Spec and live agree there. With the child's quorum at 1 it lands in a listed class. Six such classes exist: {AGREE, DIVERGED, UNPROVEN} x {silent: diverged only, silent: both kinds}, without a divergence. Reproduced by Claude with its own enumeration (13,340 level trees with explicit quorums, 0 spec/live disagreements) and three constructions.",
+   "truth": "The rules allow every combination of verdict x silence x carries-a-divergence for a level: 24 level classes and 2 leaf classes, 26 in all, each now reached by an enumerated or a constructed tree. The 70,000 enumerated trees (default quorum throughout) do fall in the 20 classes listed on 2026-12-16, 15 of them reached; that count stands. The six missing classes need a level below the top with quorum <= 0 and nobody answering. This also narrows R2-DIVERGED-ALWAYS-CARRIES-2026-12-16, whose truth says a DIVERGED level carrying nothing appears only as 'no silent child' or 'silent: unproven only': a silent diverged child that itself carries nothing makes 'silent: diverged' and 'silent: both kinds' possible too. That entry is kept as written.",
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/KNOWN_ISSUES.md",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md",
+    "ops/r2_input_classes_2026-12-16/",
+    "ops/r2_six_classes_2026-12-17/"
+   ],
+   "note_on_branch": "kept as written on branch r2-twenty-classes-as-written-2026-12-17 (main at e7652400) and in ops/r2_six_classes_2026-12-17/as-merged/; the 2026-12-16 RESULT.txt is the record of that run and is not edited"
+  },
+  {
+   "id": "R2-GOPINATH-CORRECTION-V1-2026-12-17",
+   "date": "2026-12-17",
+   "by": "Claude (draft v1 of the correction to Rahul Gopinath; never sent)",
+   "claim": "Draft v1 of the correction (ops/r2_six_classes_2026-12-17/GOPINATH_CORRECTION_DRAFT.md), signed by Lawrence, said in his voice that he reproduced Codex's finding.",
+   "verbatim": [
+    "I reproduced the finding separately before changing anything"
+   ],
+   "patterns": [
+    "I\\s+reproduced\\s+the\\s+finding\\s+separately\\s+before\\s+changing\\s+anything"
+   ],
+   "refuted_by": "Gemini and DeepSeek reviewing v1, 2026-12-17: the reproduction was Claude's (13,340 trees with explicit quorums), not Lawrence's.",
+   "truth": "Claude reproduced the finding with its own enumeration before anything was changed; v2 says so by name.",
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/KNOWN_ISSUES.md",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md",
+    "ops/r2_six_classes_2026-12-17/GOPINATH_CORRECTION_DRAFT.md"
+   ],
+   "note_on_branch": "Draft only; v1 stays verbatim in the draft file above v2."
+  },
+  {
+   "id": "R2-GOPINATH-CORRECTION-TIMING-2026-12-17",
+   "date": "2026-12-17",
+   "by": "Claude (drafts v1 and v2 of the correction to Rahul Gopinath; neither sent)",
+   "claim": "Drafts v1 and v2 said Codex found the gap after our 2026-12-16 message: 'the next morning' (v1), 'this morning' (v2).",
+   "verbatim": [
+    "found the gap the next morning",
+    "found the gap this morning"
+   ],
+   "patterns": [
+    "found\\s+the\\s+gap\\s+the\\s+next\\s+morning",
+    "found\\s+the\\s+gap\\s+this\\s+morning"
+   ],
+   "refuted_by": "Codex's exchange entry is stamped 01:17Z on 2026-12-17 (20:17 EST on the 16th); our message went out at 20:32 EST (commit c47645e9, Zoho Sent). Found by Claude checking the timestamps before sending, after all three reviewers had passed v2.",
+   "truth": "Codex found the gap the same evening, fifteen minutes before our message went out; nobody had read its review yet. v3 says so.",
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/KNOWN_ISSUES.md",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md",
+    "ops/r2_six_classes_2026-12-17/GOPINATH_CORRECTION_DRAFT.md"
+   ],
+   "note_on_branch": "Drafts only; v1 and v2 stay verbatim in the draft file above v3."
   }
  ]
 }
