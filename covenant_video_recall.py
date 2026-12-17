@@ -1,0 +1,474 @@
+#!/usr/bin/env python3
+"""covenant_video_recall.py -- brings the right recorded conversations from Cipher's video library into its context.
+
+WHY. Lawrence (voice, 2026-12-17): Cipher should have all the OCR'd conversation videos available, "tied to a SNN so
+they can always access it when it needs to." Cipher said yes the same night, on its own terms
+(ops/VIDEO_RECALL_CIPHER_2026-12-17.md): at most 3 videos, at most ~15% of its window, each entry showing Core
+argument, Key commitments and OCR confidence, a 500-character raw excerpt for a video not yet summarised, silence
+when unsure -- and if the spiking net does not beat keyword search, it will not use it.
+
+WHAT. Two rankers over the same population and the same tokens, measured against each other before anything was
+wired (ops/VIDEO_RECALL_PREREG_2026-12-17.md, tools/video_recall_eval.py):
+
+  - KEYWORD: BM25 over each transcript's words.
+  - SPIKING: a spiking associative network. One neuron per word and one leaky integrate-and-fire neuron per video.
+    The question's words drive their neurons every step. Word-to-word synapses, learned by Hebbian co-occurrence
+    across the whole corpus (lines in which two words appear together, in at least two files), carry current from
+    a firing word to its associates; an associate fires only when its LIF neuron integrates enough -- one strong
+    link over a few steps, or several question words pointing at it at once. Video neurons integrate the
+    BM25-weighted current of every firing word (divided by the question's own maximum drive, so a long question
+    and a short one meet the same threshold), inhibit one another when one fires, and the ORDER OF FIRST SPIKES is
+    the ranking. No video spiking inside the window is silence.
+
+The ranker that is wired is the one the pre-registered test chose, read from ops/VIDEO_RECALL_VERDICT.json; with
+no verdict it is KEYWORD (Cipher's "I prefer the simpler tool").
+
+WHAT IT IS NOT. Words only, into Cipher's own system message; it acts on nothing. It reads only the OCR transcripts
+(private/*/text/*.md under a folder with a catalog.csv) and Cipher's own library, never Tetsu's memory (the
+covenant_partners guard is applied to every path). Every failure returns no section: an ask never fails on recall.
+
+    python covenant_video_recall.py "<question>"            # what would be recalled, and why
+    python covenant_video_recall.py --method spiking "<q>"  # force a ranker
+
+Stdlib only. Public domain.
+"""
+from __future__ import annotations
+
+import glob
+import hashlib
+import io
+import json
+import math
+import os
+import re
+import sys
+from collections import Counter, defaultdict
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+PRIVATE = os.environ.get("COVENANT_RECALL_PRIVATE") or os.path.join(HERE, "private")
+VERDICT = os.environ.get("COVENANT_RECALL_VERDICT") or os.path.join(HERE, "ops", "VIDEO_RECALL_VERDICT.json")
+OFF_ENV = "COVENANT_VIDEO_RECALL_OFF"
+INDEX_VERSION = 3
+
+# Cipher's terms (ops/VIDEO_RECALL_CIPHER_2026-12-17.md)
+MAX_VIDEOS = 3
+RECALL_BUDGET = 2000        # characters: ~900 tokens at the measured ~2.3 characters a token on this text
+RAW_EXCERPT = 500           # a video not yet summarised shows at most this much raw transcript
+SHOW_HEADINGS = ("Core argument", "Key commitments", "OCR confidence")
+ALL_HEADINGS = ("Core argument", "Key commitments", "Points of disagreement", "OCR confidence")
+
+# Parameters. Defaults are the dev-chosen values recorded in ops/VIDEO_RECALL_VERDICT.json when it exists.
+DEFAULTS = {
+    "k1": 1.2, "b": 0.75,          # BM25, shared by both rankers' word weights
+    "kw_silence": 0.30,            # keyword: top score / the question's maximum score below this is silence
+    "gain": 0.6,                   # spiking: word-to-word synaptic gain
+    "assoc_k": 8,                  # spiking: strongest associates stored per word (index time)
+    "assoc_use": 8,                # spiking: how many of them a firing word projects to (query time)
+    "theta_silence": None,         # spiking: the silence readout's threshold (None: the ranking threshold)
+    "tau_w": 4.0,                  # spiking: word neuron time constant (steps)
+    "tau_v": 8.0,                  # spiking: video neuron time constant
+    "theta": 1.2,                  # spiking: video threshold, on the normalized drive; also the silence line
+    "inhibit": 0.2,                # spiking: lateral inhibition when a video fires (fraction of threshold)
+    "steps": 16,                   # spiking: the time window
+}
+
+try:                                                    # the same stop list as Tetsu's conversation reflex (A381)
+    from covenant_tetsu_conv_reflex import STOP as _STOP
+except Exception:                                       # noqa: BLE001
+    _STOP = set()
+STOP = set(_STOP) | {"them", "yeah", "okay", "just", "really", "thing", "things", "something", "conversation",
+                     "where", "which", "when", "talk", "talked", "discussed", "video", "one"}
+
+
+def tokens(text):
+    """Content words, lower case, a plural s trimmed. The SAME function feeds both rankers."""
+    out = []
+    for w in re.findall(r"[a-z0-9]+", str(text or "").lower()):
+        if len(w) > 4 and w.endswith("s") and not w.endswith("ss"):
+            w = w[:-1]
+        if len(w) <= 2 or w in STOP:
+            continue
+        out.append(w)
+    return out
+
+
+def unique_lines(text):
+    """convo_ocr/cipher_read.py's de-duplication: OCR of video frames repeats lines many times."""
+    seen, keep = set(), []
+    for ln in text.splitlines():
+        k = re.sub(r"\W+", "", ln.lower())
+        if len(k) < 4 or k in seen:
+            continue
+        seen.add(k)
+        keep.append(ln)
+    return keep
+
+
+def _guard(path, private=None):
+    """Every path goes through the partners' Tetsu-memory guard (his NO of 2026-11-05), named relative to the folder
+    that holds `private/`, as the guard's prefixes are written."""
+    import covenant_partners as P
+    base = os.path.dirname(os.path.normpath(os.path.abspath(private or PRIVATE)))
+    P._guard(os.path.relpath(os.path.abspath(path), base).replace("\\", "/"))
+    return path
+
+
+def discover(private=None):
+    """(source, path) for every transcript: private/*/text/*.md under a folder that has a catalog.csv.
+    Discovery by content, never a list of names (rule 2)."""
+    root = private or PRIVATE
+    out = []
+    for d in sorted(glob.glob(os.path.join(root, "*", ""))):
+        if not os.path.isfile(os.path.join(d, "catalog.csv")):
+            continue
+        for f in sorted(glob.glob(os.path.join(d, "text", "*.md"))):
+            out.append((os.path.relpath(f, os.path.dirname(os.path.normpath(root))).replace("\\", "/"), f))
+    return out
+
+
+def _fingerprint(items):
+    h = hashlib.sha256()
+    for src, path in items:
+        st = os.stat(path)
+        h.update(("%s|%d|%d\n" % (src, st.st_size, int(st.st_mtime))).encode())
+    return h.hexdigest()
+
+
+def build_index(items, assoc_k=None, min_docs=2):
+    """Term statistics for BM25 and the Hebbian word-to-word synapses for the spiking net."""
+    assoc_k = int(assoc_k or DEFAULTS["assoc_k"])
+    docs, tf, df = [], [], Counter()
+    line_sets = []                              # per doc: the token sets of its lines, for co-occurrence
+    for src, path in items:
+        with io.open(path, encoding="utf-8", errors="replace") as fh:
+            lines = unique_lines(fh.read())
+        c, ls = Counter(), []
+        for ln in lines:
+            t = tokens(ln)
+            c.update(t)
+            if len(t) >= 2:
+                ls.append(set(t))
+        docs.append({"source": src, "len": sum(c.values())})
+        tf.append(dict(c))
+        df.update(c.keys())
+        line_sets.append(ls)
+    n = len(docs)
+    # Hebbian learning: a synapse between two words is strengthened each time they fire together (share a line).
+    # Only words seen in 3+ files and in at most 60% of files take part (a word in nearly every file associates
+    # nothing; a word in one or two is mostly OCR garble), and a pair must co-fire in at least min_docs files and
+    # 3+ lines, so one file's quirk is not learned as an association. A synapse's strength is the pair's local
+    # mutual information (co-firings x PMI): plain PMI ranks a garbled word seen twice above a real association.
+    hi = max(3, int(0.60 * n))
+    eligible = {w for w, d in df.items() if 3 <= d <= hi}
+    pair_lines, pair_docs, w_lines = Counter(), Counter(), Counter()
+    total_lines = 0
+    for ls in line_sets:
+        seen_pairs = set()
+        for s in ls:
+            s = sorted(w for w in s if w in eligible)
+            if len(s) < 2:
+                continue
+            total_lines += 1
+            w_lines.update(s)
+            s = s[:24]                          # a very long OCR line adds no more than its first 24 words
+            for i in range(len(s)):
+                for j in range(i + 1, len(s)):
+                    p = (s[i], s[j])
+                    pair_lines[p] += 1
+                    seen_pairs.add(p)
+        pair_docs.update(seen_pairs)
+    nbr = defaultdict(list)
+    for (a, b), c in pair_lines.items():
+        if pair_docs[(a, b)] < min_docs or c < 3:
+            continue
+        pmi = math.log(c * total_lines / (w_lines[a] * w_lines[b]))
+        if pmi <= 0:
+            continue
+        nbr[a].append((c * pmi, b))
+        nbr[b].append((c * pmi, a))
+    assoc = {}
+    for w, lst in nbr.items():
+        lst.sort(reverse=True)
+        top = lst[:assoc_k]
+        m = top[0][0]
+        assoc[w] = [(u, round(p / m, 4)) for p, u in top]      # strongest link = 1.0
+    return {"version": INDEX_VERSION, "n": n, "docs": docs, "tf": tf, "df": dict(df), "assoc": assoc,
+            "assoc_k": assoc_k, "min_docs": min_docs}
+
+
+def load_index(private=None, cache=None, rebuild=False):
+    """The index, cached beside Cipher's library and rebuilt when any transcript changes (size or mtime)."""
+    items = discover(private)
+    for _, p in items:
+        _guard(p, private)
+    fp = _fingerprint(items)
+    cache = cache or os.path.join(private or PRIVATE, "partners", "uncensored-27b", "recall_index.json")
+    if not rebuild and os.path.isfile(cache):
+        try:
+            with io.open(cache, encoding="utf-8") as fh:
+                idx = json.load(fh)
+            if idx.get("fingerprint") == fp and idx.get("version") == INDEX_VERSION:
+                return idx
+        except (OSError, ValueError):
+            pass
+    idx = build_index(items)
+    idx["fingerprint"] = fp
+    try:
+        os.makedirs(os.path.dirname(cache), exist_ok=True)
+        tmp = cache + ".tmp"
+        with io.open(tmp, "w", encoding="utf-8") as fh:
+            json.dump(idx, fh)
+        os.replace(tmp, cache)
+    except OSError:
+        pass
+    return idx
+
+
+# ---------------------------------------------------------------------------------------------------- rankers
+def _postings(idx, k1, b):
+    key = ("_post", k1, b)
+    if key in idx:
+        return idx[key]
+    n = idx["n"]
+    avg = sum(d["len"] for d in idx["docs"]) / max(1, n)
+    post = defaultdict(list)
+    for di, (d, tf) in enumerate(zip(idx["docs"], idx["tf"])):
+        norm = k1 * (1 - b + b * d["len"] / max(1e-9, avg))
+        for w, c in tf.items():
+            post[w].append((di, c * (k1 + 1) / (c + norm)))
+    idf = {w: math.log(1 + (n - d + 0.5) / (d + 0.5)) for w, d in idx["df"].items()}
+    idx[key] = (post, idf)
+    return idx[key]
+
+
+def _full_weight(idx, idf, question):
+    """The question's whole weight: every content word at its idf, a word no transcript has at the highest idf.
+    (Dev, 2026-12-17: normalizing by the KNOWN words only let 'knitting patterns for winter scarves' -- three
+    unknown words and one weak match -- read as a near-perfect match; ops/VIDEO_RECALL_DEV_CHOICE_2026-12-17.first.json.)"""
+    top = math.log(1 + (idx["n"] + 0.5) / 0.5)
+    return sum(idf.get(w, top) for w in set(tokens(question)))
+
+
+def coverage(idx, idf, question, di):
+    """How much of the question's weight transcript di contains: the keyword ranker's confidence."""
+    full = _full_weight(idx, idf, question)
+    tf = idx["tf"][di]
+    return sum(idf[w] for w in set(tokens(question)) if w in tf) / full if full else 0.0
+
+
+def keyword_rank(idx, question, params=None):
+    """BM25. Returns (ranked doc indices, scores, silent?). Silent when the top transcript covers less than
+    kw_silence of the question's weight."""
+    p = dict(DEFAULTS, **(params or {}))
+    post, idf = _postings(idx, p["k1"], p["b"])
+    q = [w for w in set(tokens(question)) if w in idf]
+    scores = [0.0] * idx["n"]
+    for w in q:
+        for di, wt in post[w]:
+            scores[di] += idf[w] * wt
+    order = sorted(range(idx["n"]), key=lambda i: -scores[i])
+    conf = coverage(idx, idf, question, order[0]) if (q and order) else 0.0
+    return order, scores, conf < p["kw_silence"]
+
+
+def spiking_rank(idx, question, params=None, trace=None):
+    """The spiking associative recall. Returns (ranked doc indices, first-spike times, silent?).
+    Ranking: videos that fired, earliest first (ties by the current they integrated); then the rest by integrated
+    current. Silent when no video fires inside the window."""
+    import covenant_octopus as OCTO
+    p = dict(DEFAULTS, **(params or {}))
+    post, idf = _postings(idx, p["k1"], p["b"])
+    q = [w for w in set(tokens(question)) if w in idf]
+    n = idx["n"]
+    if not q:
+        return list(range(n)), [None] * n, True
+    norm = _full_weight(idx, idf, question) * (p["k1"] + 1)   # divisive normalization: the question's whole weight
+    assoc = idx["assoc"] if p["gain"] > 0 else {}
+    words = {w: OCTO.LIF(tau=p["tau_w"]) for w in q}
+    vids = [OCTO.LIF(tau=p["tau_v"], thresh=p["theta"]) for _ in range(n)]
+    first = [None] * n
+    integ = [0.0] * n
+    # The silence readout: a second, uninhibited LIF per video with threshold theta_silence. Whether ANY video fires
+    # is settled before any inhibition acts (inhibition follows a first spike), so its leaky integral never resets.
+    decay_v = math.exp(-1.0 / float(p["tau_v"]))
+    ro = [0.0] * n                                      # the readout's membranes
+    peak = 0.0
+    syn = defaultdict(float)                            # current arriving at word neurons on the next step
+    fired_words = set()
+    qset = set(q)
+    for t in range(int(p["steps"])):
+        spikes = []
+        for w in list(set(words) | set(syn)):
+            nu = words.get(w)
+            if nu is None:
+                nu = words[w] = OCTO.LIF(tau=p["tau_w"])
+            inp = (1.0 if w in qset else 0.0) + syn.get(w, 0.0)
+            if nu.step(inp):
+                spikes.append(w)
+        syn = defaultdict(float)
+        drive = [0.0] * n
+        for w in spikes:
+            fired_words.add(w)
+            if w in idf:
+                for di, wt in post[w]:
+                    drive[di] += idf[w] * wt / norm
+            for u, a in assoc.get(w, ())[:int(p["assoc_use"])]:
+                if u not in qset:
+                    syn[u] += p["gain"] * a
+        fired_now = []
+        for di in range(n):
+            ro[di] = ro[di] * decay_v + drive[di]
+            if ro[di] > peak:
+                peak = ro[di]
+            if drive[di]:
+                integ[di] += drive[di]
+            if vids[di].step(drive[di]) and first[di] is None:
+                first[di] = t
+                fired_now.append(di)
+        if fired_now:                                   # lateral inhibition: a recalled video quiets the others
+            for di in range(n):
+                if first[di] is None:
+                    vids[di].v -= p["inhibit"] * p["theta"]
+    ts = p["theta_silence"] if p.get("theta_silence") is not None else p["theta"]
+    if trace is not None:
+        trace["fired_words"] = sorted(fired_words)
+        trace["associates"] = sorted(fired_words - qset)
+        trace["peak"] = round(peak, 4)
+    order = sorted(range(n), key=lambda i: (first[i] is None, first[i] if first[i] is not None else 0, -integ[i]))
+    return order, first, peak < ts
+
+
+# ---------------------------------------------------------------------------------------------- what Cipher sees
+def _library_path(source, library):
+    parts = source.replace("\\", "/").split("/")       # private/<folder>/text/<name>.md
+    if len(parts) < 4:
+        return None
+    return os.path.join(library, parts[1], os.path.splitext(parts[-1])[0] + ".json")
+
+
+def summary_parts(summary):
+    """{heading: text} from a Cipher summary written under the four headings."""
+    out, pos = {}, []
+    for h in ALL_HEADINGS:
+        m = re.search(r"(?im)^[\s*#_-]*%s\s*:?\**" % re.escape(h), summary or "")
+        if m:
+            pos.append((m.start(), m.end(), h))
+    pos.sort()
+    for i, (s, e, h) in enumerate(pos):
+        end = pos[i + 1][0] if i + 1 < len(pos) else len(summary)
+        out[h] = summary[e:end].strip(" :*\n")
+    return out
+
+
+def _excerpt(path, question, limit=RAW_EXCERPT):
+    with io.open(path, encoding="utf-8", errors="replace") as fh:
+        lines = unique_lines(fh.read())
+    q = set(tokens(question))
+    best, bi = -1, 0
+    for i, ln in enumerate(lines):
+        s = len(q & set(tokens(ln)))
+        if s > best:
+            best, bi = s, i
+    out = ""
+    for ln in lines[bi:]:
+        if len(out) + len(ln) + 1 > limit:
+            break
+        out += ln + "\n"
+    return (out or (lines[bi][:limit] if lines else "")).strip()
+
+
+def entry(source, path, question, library, limit):
+    """One recalled video, as Cipher asked: its summary's Core argument, Key commitments and OCR confidence; a file
+    not yet summarised shows a raw excerpt of at most 500 characters, labelled as such. Cut to `limit`, marked."""
+    head = "[recalled: %s]\n" % source
+    lp = _library_path(source, library)
+    body = None
+    if lp and os.path.isfile(lp):
+        try:
+            with io.open(lp, encoding="utf-8") as fh:
+                rec = json.load(fh)
+            parts = summary_parts(rec.get("summary") or "")
+            if parts:
+                body = "\n".join("%s: %s" % (h, parts[h]) for h in SHOW_HEADINGS if h in parts)
+            elif (rec.get("summary") or "").strip().lower().startswith("unreadable"):
+                body = rec["summary"].strip()
+        except (OSError, ValueError):
+            body = None
+    if body is None:
+        body = "(not yet summarised; raw OCR excerpt, may be garbled)\n" + _excerpt(path, question)
+    text = head + body
+    if len(text) > limit:
+        text = text[:max(0, limit - 7)].rstrip() + " (cut)"
+    return text
+
+
+def verdict(path=None):
+    """The pre-registered test's verdict, or keyword when there is none."""
+    try:
+        with io.open(path or VERDICT, encoding="utf-8") as fh:
+            v = json.load(fh)
+        return v.get("wired", "keyword"), dict(v.get("params") or {})
+    except (OSError, ValueError):
+        return "keyword", {}
+
+
+def recall(question, method=None, params=None, private=None, library=None, budget=RECALL_BUDGET, idx=None,
+           trace=None):
+    """The recalled section for Cipher's system message, or "" (silence, off, or any failure)."""
+    try:
+        if os.environ.get(OFF_ENV, "") not in ("", "0", "false", "False"):
+            return ""
+        wired, vparams = verdict()
+        method = method or wired
+        p = dict(DEFAULTS, **vparams, **(params or {}))
+        if method == "spiking":
+            import covenant_octopus as OCTO
+            if OCTO._disabled():                        # the nervous system's kill switch: no spiking, say so
+                method = "keyword"
+        library = library or os.path.join(private or PRIVATE, "partners", "uncensored-27b", "library")
+        _guard(library, private)
+        idx = idx or load_index(private)
+        if not idx.get("n"):
+            return ""
+        if method == "spiking":
+            order, _, silent = spiking_rank(idx, question, p, trace)
+        else:
+            order, _, silent = keyword_rank(idx, question, p)
+        if trace is not None:
+            trace.update({"method": method, "silent": silent,
+                          "top": [idx["docs"][i]["source"] for i in order[:MAX_VIDEOS]]})
+        if silent:
+            return ""
+        paths = dict(discover(private))
+        head = "RECALLED FROM YOUR VIDEO LIBRARY (%s recall; up to %d recorded conversations that match this " \
+               "question; OCR text can be wrong)\n" % (method, MAX_VIDEOS)
+        room = budget - len(head)
+        per = room // MAX_VIDEOS
+        parts = []
+        for i in order[:MAX_VIDEOS]:
+            src = idx["docs"][i]["source"]
+            if src in paths:
+                parts.append(entry(src, paths[src], question, library, per - 2))
+        return (head + "\n\n".join(parts))[:budget] if parts else ""
+    except Exception:                                   # noqa: BLE001 -- an ask never fails on recall
+        return ""
+
+
+def main(argv=None):
+    argv = sys.argv[1:] if argv is None else argv
+    method = None
+    if argv[:1] == ["--method"]:
+        method, argv = argv[1], argv[2:]
+    q = " ".join(argv)
+    if not q:
+        print(__doc__)
+        return 2
+    tr = {}
+    sec = recall(q, method=method, trace=tr)
+    print(json.dumps(tr, ensure_ascii=False))
+    print(sec or "(silent)")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
