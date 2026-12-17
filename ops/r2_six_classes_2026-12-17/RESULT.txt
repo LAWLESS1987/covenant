@@ -1,0 +1,61 @@
+R2 climb classes: six left out, added -- 2026-12-17
+==================================================
+
+WHO FOUND IT. Codex, in an independent review of #230 at e7652400 (its exchange entry 01:17Z, 17 December
+UTC): a default-quorum parent whose only child is {"children": [], "quorum": 0} drops R2 from 12/12 to
+11/12 on R2.P4 alone; with the child's quorum at 1, 12/12 returns. It also reported six distinct outcomes
+missing from the class list. Lawrence's words: "Check it now", then "Fix and draft".
+
+REPRODUCED BY CLAUDE, without Codex's readers. spec_reference.py, triangulate.py, scale.py and
+test_r2_semantics.py were taken from e7652400 into a scratch folder and the test's own compare_tree and
+climb_class imported.
+  * Codex's tree: spec and live agree; class "level UNPROVEN; silent: diverged only", no divergence, not
+    among the 20 listed. With the child's quorum at 1: "silent: unproven only", listed.
+  * A separate enumeration with its own generator: every level may carry quorum None/-1/0/1/2, empty levels
+    may be children, depth 2, up to 2 children, up to 3 leaves. 13,340 level trees, 0 spec/live
+    disagreements, 5 unlisted classes; three direct constructions reached the sixth. The six are the six
+    unlisted ones in Codex's result: {AGREE, DIVERGED, UNPROVEN} x {silent: diverged only, silent: both
+    kinds}, none carrying a divergence.
+
+CAUSE. The merged class list assumed a silent DIVERGED child always holds a divergence entry. It does not
+when that child is DIVERGED with nobody answering (quorum <= 0): SEMANTICS.md 2.4 step 4 writes one entry
+per dissenting witness, and there are none, so step 2 has nothing to carry up. The 2026-12-16 correction
+(R2-DIVERGED-ALWAYS-CARRIES-2026-12-16) found this at the top of a tree and stopped there; this is the same
+reading one level down. A recurrence of that tombstone's shape: its pattern guards a sentence, and the
+reasoning came back in different words.
+
+WHAT CHANGED (test_r2_semantics.py; no implementation or specification file touched).
+  * _climb_possible() prunes nothing: the full product of verdict x silence x carries-a-divergence, 24 level
+    classes and 2 leaf classes, 26 in all.
+  * Six trees added to the constructed set, one built for each class that was left out, the first being
+    Codex's tree. Constructed cases: 18 (were 12), still never in the enumerated totals.
+  * Two comments Codex found wrong: "eight hand-built trees" is seven (70,007 = 70,000 + 7), and a
+    DIVERGED level writes one entry per DISSENTING witness, not per answering witness (A,A,B gives 1 entry;
+    A,B,C gives 3).
+  * Run on this branch: R2 12/12 (r2_run.txt, r2_classes.json). 70,000 enumerated trees reach 15 of the 26
+    classes; the 11 the bound misses are each reached by a constructed tree, which lands where it was built
+    to land, with spec and live agreeing.
+
+WHAT STANDS. The 70,000 enumerated trees (default quorum throughout) all fall in the 20 classes listed on
+2026-12-16, and still reach 15. The 30,273 attest cases and their 8 classes, the 23 published vectors, and
+the R2-CLIMB-COUNT-MIXED-2026-12-16 correction are unchanged. Nothing here is a disagreement between the
+specification and the code; it was the test's list of possible outcomes that was short.
+
+DRIVEN THE OTHER WAY. r2p_mutate.py (this folder) patches a temp copy six ways: 6/6 caught
+(r2p_mutate_run.txt). Re-adding either earlier prune turns R2.P4 red; removing Codex's tree turns R2.P3 red.
+One loss of coverage, stated: "silence read from the wrong field" was caught by R2.P2 on 2026-12-16, when a
+swapped label could fall outside the pruned list. With the full product every swapped label is still
+listed, so P2 cannot see it. R2.P3 catches it instead, because the trees built for each class land in the
+wrong one. The 2026-12-16 script is kept as written; its prune mutation no longer applies.
+
+TOMBSTONE R2-SILENT-DIVERGED-CARRIES-2026-12-17. The merged docstring's sentence, the 2026-12-16
+RESULT.txt's count and the reply to Rahul Gopinath's count, verbatim. As written on branch
+r2-twenty-classes-as-written-2026-12-17 (main at e7652400) and in as-merged/. It also narrows the earlier
+tombstone's truth, which said a DIVERGED level carrying nothing appears only with no silent child or with
+unproven silence; that entry is kept as written. R1 driven both ways: 744/745 with a probe carrying the
+wording, 745/745 after retiring it.
+
+WHAT THIS DOES NOT SHOW. That 26 is every class: it is every combination of the three properties this
+partition reads, each witnessed. A finer partition (how many entries, which children) would have more.
+Nothing outside the stated bound is proven. A correction to Rahul Gopinath is drafted beside this file; it
+is not sent.
