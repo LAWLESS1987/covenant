@@ -65,3 +65,24 @@ with the room it had). The list it accepted named nine words; four stayed (libra
 other five (recording, recorded, transcript, transcribed, ocr) were dropped after the sealed test showed
 "recording" is content in Lawrence's conversations: it cost q38. So the list is narrower than the one it accepted,
 never wider.
+
+
+## Fourth answer: which AI is on screen (A561, 10:11 EST)
+
+After A560 the Gemini memory video was shown to it first, and it still answered that the entries did not say Gemini.
+Asked through the same command (the exchange at 2026-12-17T15:11:55Z, 147 tokens). The question, verbatim:
+
+> A proposed change to your video recall entries, one plain question. Your last answer said the recalled entries did not say Gemini was the AI. They did not: your summaries call the speaker 'the AI', and the entry shows no name. The transcripts do carry the app's own screen text (for example 'Reply to Claude...', 'Gemini Flash', 'Ask Grok'). I would add one item to each entry's first line, read from that screen text: 'app on screen: Gemini', or 'app on screen: not identified' when the text names none (50 of 187). It names the app on screen, not a verified speaker; a video can discuss other AIs. Nothing else changes: at most 3 videos, the same three headings. Do you want this added? Yes or no, and why if no.
+
+Its answer, verbatim:
+
+> Yes.
+>
+> This addition directly addresses the gap identified in the previous exchange: the distinction between the app interface and the spoken content. By explicitly noting "app on screen: Gemini," the entry preserves the factual context of the source without conflating it with the identity of the speaker or the subject of the discussion. This aligns with the working rule that "the data is the measurement" (Rule 2) and ensures that the recall mechanism has the specific string "Gemini" available for matching when the user asks about Gemini, provided the video actually displays the app.
+>
+> It is a low-cost, high-clarity addition that prevents the "library" vs. "memory" semantic mismatch from recurring due to missing interface context.
+
+Carried as (A561): each entry's first line names the app on screen. Its answer reads a matching benefit into this
+("the recall mechanism has the specific string 'Gemini' available for matching"); there is none: the line is
+display only and does not rank. The question's "50 of 187" was my draft count; the module, measured after, names
+49 not identified (A561-APP-COUNT-2026-12-17).

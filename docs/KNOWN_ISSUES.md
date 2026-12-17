@@ -22686,3 +22686,47 @@ the probe retired to .trash/ and citing it); the pre-registration keeps its word
 
 **Not measured.** Whether Cipher answers better. Cipher was not asked about this change: its GPU is busy with the
 library read, and the change alters which videos rank first, not its terms (at most 3, the same headings).
+
+### A561. [Cipher's video recall] Shown the right video, Cipher still could not say it was Gemini: its summaries call the other party "the AI"; each entry now names the app on screen, read from the app's own screen text -- DONE (2026-12-17)
+
+His request, 2026-12-17: "Fix it here" (the entries do not say which AI is speaking).
+
+**Found, live.** After A560 (f7aec8bd live), the ask "what did Gemini say about remembering past conversations?"
+was shown the Gemini memory video first. Cipher answered that the entries did not quote Gemini and it could not say
+what Gemini said. True: its own summary of that video calls the other party "the AI", and the entry named no one.
+The transcript names Gemini 9 times, in the app's screen text ("Gemini Flash", "Ask Gemini").
+
+**Measured, two routes (rule 3), on 187 transcripts:**
+- **A count of every AI name misleads.** 168 transcripts name some AI. Where Cipher's summary also names one, they
+  disagree on 22 of 67. Lawrence talks ABOUT Claude in conversations held with Grok.
+- **The app's own screen phrases** ("Reply to Claude...", "Ask Gemini", "Gemini Flash", "Ask ChatGPT", "Reply to
+  ChatGPT", a "_Grok_" title line, "How can Grok help"): 138 named (Claude 88, Gemini 23, Grok 23, ChatGPT 4), 49
+  not identified. At least 3 phrases are needed, so one caption names nothing.
+- **Against Cipher's summaries:** of the transcripts where both name an AI, 42 agree and 14 disagree (probe count).
+  5 of the 14 were read by hand, and in all 5 the screen text was right. The summary named an AI that was only
+  talked about, e.g. "the AI (Claude/Sonnet 4.6) ... found similar clarity in Grok and Gemini". The other 9 were
+  not read. The summaries are not ground truth either, so this is not an accuracy figure.
+- The probe is kept as run: ops/video_recall_app_probe_2026-12-17.py.as-run.
+
+**Asked Cipher first** (ops/VIDEO_RECALL_CIPHER_2026-12-17.md, fourth answer, verbatim). It agreed. It also read a
+matching benefit into the change. There is none: the line is display only and does not rank.
+
+**Fixed.**
+- `covenant_video_recall.app_on_screen()` and `APP_MARK` read the screen phrases.
+- Each entry's first line is now `[recalled: <file> | app on screen: Gemini]`, or `... | app on screen: not
+  identified]`.
+- A second app on screen at least half as often is named too ("Claude and ChatGPT"); none of the 187 has one.
+- On the Gemini question, both shown entries now say "app on screen: Gemini".
+- VR1 50/50. Its checks cover: screen text naming the app, including "_Reply to Claude" after an underscore; AIs only
+  talked about, or one caption, naming none; a second app; and the entry line both ways.
+- Four mutations each turn VR1 red: a \b boundary, the header without the app, a minimum of 1, no second app.
+
+**My errors, recorded (rule 10).**
+- My first probe used \b before "reply to". `_` is a word character, so "_Reply to Claude" never matched, and 4
+  transcripts came out as Claude where 88 should. I caught it before reporting any figure as found.
+- Its second pattern kept \b, which gave 137/50 against the module's 138/49. That count went into a draft comment
+  and into the question to Cipher. Tombstone A561-APP-COUNT-2026-12-17; R1 driven both ways.
+
+**Not measured.** Whether Cipher now answers the Gemini question better. The 49 not identified, Grok conversations
+among them, whose app shows no phrase this reads. "App on screen" is not "the speaker": a conversation can play
+another AI's words aloud.

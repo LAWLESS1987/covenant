@@ -1,0 +1,27 @@
+import re, json, io, os, collections, sys
+sys.path.insert(0, "C:/Users/Lawre/covenant")
+import covenant_video_recall as R
+N = r"(grok|claude|gemini|chatgpt|deepseek|copilot|perplexity)"
+MARK = re.compile(r"(?<![a-z])(?:reply to|ask|talk to|message)\s+" + N + r"\b|\b" + N + r"\s+(?:flash|is ai|can make mistakes)\b|how can " + N + r" help|^\s*-\s*_\s*" + N + r"\s*_\s*$", re.I | re.M)
+def app(text):
+    c = collections.Counter(next(g for g in m.groups() if g).lower() for m in MARK.finditer(text))
+    top = c.most_common(2)
+    if not top or top[0][1] < 3: return None, c
+    if len(top) > 1 and top[1][1] * 2 > top[0][1]: return (top[0][0], top[1][0]), c
+    return (top[0][0],), c
+if __name__ == "__main__":
+    rx = re.compile(r"\b" + N + r"\b", re.I)
+    lib = "C:/Users/Lawre/covenant/private/partners/uncensored-27b/library"
+    st = collections.Counter(); apps = collections.Counter()
+    for src, path in R.discover():
+        a, c = app(open(path, encoding="utf-8", errors="replace").read())
+        st["labelled" if a else "none"] += 1; st["two apps" if a and len(a) > 1 else "x"] += 0 if not a or len(a) == 1 else 1
+        if a: apps["+".join(a)] += 1
+        lp = R._library_path(src, lib)
+        if not a or not lp or not os.path.isfile(lp): continue
+        sc = collections.Counter(m.lower() for m in rx.findall(json.load(io.open(lp, encoding="utf-8")).get("summary") or ""))
+        if not sc: continue
+        ok = sc.most_common(1)[0][0] in a
+        st["agree" if ok else "disagree"] += 1
+        if not ok: print(src.split("private/")[-1], dict(c), dict(sc))
+    print(dict(st)); print(apps.most_common())
