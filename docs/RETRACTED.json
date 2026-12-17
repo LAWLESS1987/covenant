@@ -5325,6 +5325,30 @@
     "ops/r2_six_classes_2026-12-17/GOPINATH_CORRECTION_DRAFT.md"
    ],
    "note_on_branch": "Draft only; v1 stays verbatim in the draft file above v2."
+  },
+  {
+   "id": "R2-GOPINATH-CORRECTION-TIMING-2026-12-17",
+   "date": "2026-12-17",
+   "by": "Claude (drafts v1 and v2 of the correction to Rahul Gopinath; neither sent)",
+   "claim": "Drafts v1 and v2 said Codex found the gap after our 2026-12-16 message: 'the next morning' (v1), 'this morning' (v2).",
+   "verbatim": [
+    "found the gap the next morning",
+    "found the gap this morning"
+   ],
+   "patterns": [
+    "found\\s+the\\s+gap\\s+the\\s+next\\s+morning",
+    "found\\s+the\\s+gap\\s+this\\s+morning"
+   ],
+   "refuted_by": "Codex's exchange entry is stamped 01:17Z on 2026-12-17 (20:17 EST on the 16th); our message went out at 20:32 EST (commit c47645e9, Zoho Sent). Found by Claude checking the timestamps before sending, after all three reviewers had passed v2.",
+   "truth": "Codex found the gap the same evening, fifteen minutes before our message went out; nobody had read its review yet. v3 says so.",
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/KNOWN_ISSUES.md",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md",
+    "ops/r2_six_classes_2026-12-17/GOPINATH_CORRECTION_DRAFT.md"
+   ],
+   "note_on_branch": "Drafts only; v1 and v2 stay verbatim in the draft file above v3."
   }
  ]
 }
