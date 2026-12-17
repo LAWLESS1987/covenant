@@ -133,6 +133,7 @@ def main(argv=None):
     g.add_argument("--test", action="store_true")
     g.add_argument("--summaries", action="store_true")
     ap.add_argument("--rerun", action="store_true")
+    ap.add_argument("--label", default=None, help="a re-run's reason, kept with it")
     ap.add_argument("--private", default=os.environ.get("COVENANT_RECALL_PRIVATE") or os.path.join(HERE, "private"))
     a = ap.parse_args(argv)
     t0 = time.time()
@@ -191,7 +192,7 @@ def main(argv=None):
     beats = sm["hit3"] > km["hit3"] and st["p_one_sided"] < 0.05
     ov = overlap(idx, test)
     run_doc = {
-        "written": time.strftime("%Y-%m-%dT%H:%M:%S"), "split": "test", "questions_sha256": SEALED,
+        "written": time.strftime("%Y-%m-%dT%H:%M:%S"), "split": "test", "questions_sha256": SEALED, "label": a.label,
         "index": {"transcripts": idx["n"], "fingerprint": idx.get("fingerprint")},
         "test": {"keyword": km, "spiking": sm, "spiking_no_assoc": s0m},
         "sign_test_spiking_vs_keyword_hit3": st, "spiking_beats_keyword": beats,

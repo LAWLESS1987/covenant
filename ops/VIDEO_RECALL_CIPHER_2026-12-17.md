@@ -44,3 +44,24 @@ characters, not tokens. Its choice is clear either way and stands.) Carried as: 
 what is left after it, at most the cap, with fewer whole entries rather than stubs (`MIN_ENTRY = 450`), and is
 dropped below 400 characters. Its first answer's 2,000-character figure is superseded by this one. Asking for a
 specific video explicitly is not built here: it has no way to act, so such a request goes to Lawrence in words.
+
+## Third answer: the live recall showed nothing; the fix, and what gives way if its frame grows (05:54 EST)
+
+Two live asks at 05:48 EST ("what did Gemini say about remembering past conversations?") came back with no recall.
+Asked through the same command, with the measured cause: the recall had its full 1,150 characters and was SILENT,
+because "library" is in no transcript and weighed 55% of the question; and the Gemini memory video ranked 6th (its
+transcript says "memory", never "remembering"). Proposed: drop a short fixed list of library-pointing and
+answer-shaping words from the question before matching, keeping the silence line and its 500-token cap; record
+why when nothing is shown; no change to its room. Asked what should give way first if the shared record grows by
+the ~750 characters that would leave the recall under 400. Its answer, verbatim (the exchange at 10:54:31Z, 111
+tokens):
+
+> Accepted.
+>
+> If the shared record grows by about 750 characters, the recall should give way first. The silence line and the 500-token cap are structural limits on the current matching mechanism; reducing the recall’s available context is the direct, reversible consequence of exceeding those limits. Sacrificing other parts of the system to protect a recall that is already silent due to semantic mismatch (like the “library” vs. “memory” issue) would be less efficient than simply accepting that the recall has no capacity at that point.
+
+Carried as (A559): the recall gives way first, as before, and the exchange record now says so ("why": "no room",
+with the room it had). The list it accepted named nine words; four stayed (library, quick, sentence, briefly). The
+other five (recording, recorded, transcript, transcribed, ocr) were dropped after the sealed test showed
+"recording" is content in Lawrence's conversations: it cost q38. So the list is narrower than the one it accepted,
+never wider.

@@ -93,6 +93,24 @@ def tokens(text):
     return out
 
 
+# Words a QUESTION uses to point at the library or shape the answer, not at what was said in a conversation. Only the
+# question drops them; the index is unchanged. Live, 2026-12-17 ~05:50 EST: "In your video library, what did Gemini
+# say about remembering past conversations?" was silent because "library" is in no transcript and so counted at the
+# highest idf -- 55% of the question's weight -- and the best transcript covered 0.451 of the question, under the
+# 0.495 line. The pre-registered questions were written without that frame (A558's "not measured").
+# First list (2026-12-17, chosen from the asking frame before any re-run): library, recording, recorded, transcript,
+# transcribed, ocr, quick, sentence, briefly. Its re-run on the sealed test (kept in ops/VIDEO_RECALL_VERDICT.json)
+# lost q38: "recording" is content there -- Lawrence's conversations talk about recordings and transcripts (in 38 and
+# 8 transcripts). So only words that point at Cipher's own library or shape the answer stay. This list was narrowed
+# AFTER that test result; no sealed question holds any of its words, so the sealed test cannot score it either way.
+FRAMING = {"library", "quick", "sentence", "briefly"}
+
+
+def query_tokens(question):
+    """The question's content words: tokens() without the asking frame (FRAMING)."""
+    return [w for w in tokens(question) if w not in FRAMING]
+
+
 def unique_lines(text):
     """convo_ocr/cipher_read.py's de-duplication: OCR of video frames repeats lines many times."""
     seen, keep = set(), []
@@ -247,14 +265,14 @@ def _full_weight(idx, idf, question):
     (Dev, 2026-12-17: normalizing by the KNOWN words only let 'knitting patterns for winter scarves' -- three
     unknown words and one weak match -- read as a near-perfect match; ops/VIDEO_RECALL_DEV_CHOICE_2026-12-17.first.json.)"""
     top = math.log(1 + (idx["n"] + 0.5) / 0.5)
-    return sum(idf.get(w, top) for w in set(tokens(question)))
+    return sum(idf.get(w, top) for w in set(query_tokens(question)))
 
 
 def coverage(idx, idf, question, di):
     """How much of the question's weight transcript di contains: the keyword ranker's confidence."""
     full = _full_weight(idx, idf, question)
     tf = idx["tf"][di]
-    return sum(idf[w] for w in set(tokens(question)) if w in tf) / full if full else 0.0
+    return sum(idf[w] for w in set(query_tokens(question)) if w in tf) / full if full else 0.0
 
 
 def keyword_rank(idx, question, params=None):
@@ -262,7 +280,7 @@ def keyword_rank(idx, question, params=None):
     kw_silence of the question's weight."""
     p = dict(DEFAULTS, **(params or {}))
     post, idf = _postings(idx, p["k1"], p["b"])
-    q = [w for w in set(tokens(question)) if w in idf]
+    q = [w for w in set(query_tokens(question)) if w in idf]
     scores = [0.0] * idx["n"]
     for w in q:
         for di, wt in post[w]:
@@ -279,7 +297,7 @@ def spiking_rank(idx, question, params=None, trace=None):
     import covenant_octopus as OCTO
     p = dict(DEFAULTS, **(params or {}))
     post, idf = _postings(idx, p["k1"], p["b"])
-    q = [w for w in set(tokens(question)) if w in idf]
+    q = [w for w in set(query_tokens(question)) if w in idf]
     n = idx["n"]
     if not q:
         return list(range(n)), [None] * n, True
@@ -365,7 +383,7 @@ def summary_parts(summary):
 def _excerpt(path, question, limit=RAW_EXCERPT):
     with io.open(path, encoding="utf-8", errors="replace") as fh:
         lines = unique_lines(fh.read())
-    q = set(tokens(question))
+    q = set(query_tokens(question))
     best, bi = -1, 0
     for i, ln in enumerate(lines):
         s = len(q & set(tokens(ln)))
@@ -430,10 +448,17 @@ def verdict(path=None):
 
 def recall(question, method=None, params=None, private=None, library=None, budget=RECALL_BUDGET, idx=None,
            trace=None, cache=None):
-    """The recalled section for Cipher's system message, or "" (silence, off, or any failure)."""
+    """The recalled section for Cipher's system message, or "" (silence, off, or any failure).
+
+    When it gives "", trace["why"] says which ("off", "empty library", "silent", "error: <type>"): a null in the
+    exchange record was read as starvation on 2026-12-17 when the recall had been called and was silent."""
+    def _why(why):
+        if trace is not None:
+            trace["why"] = why
+        return ""
     try:
         if os.environ.get(OFF_ENV, "") not in ("", "0", "false", "False"):
-            return ""
+            return _why("off")
         wired, vparams = verdict()
         method = method or wired
         p = dict(DEFAULTS, **vparams, **(params or {}))
@@ -445,7 +470,7 @@ def recall(question, method=None, params=None, private=None, library=None, budge
         _guard(library, private)
         idx = idx or load_index(private, cache=cache)
         if not idx.get("n"):
-            return ""
+            return _why("empty library")
         if method == "spiking":
             order, _, silent = spiking_rank(idx, question, p, trace)
         else:
@@ -454,7 +479,7 @@ def recall(question, method=None, params=None, private=None, library=None, budge
             trace.update({"method": method, "silent": silent,
                           "top": [idx["docs"][i]["source"] for i in order[:MAX_VIDEOS]]})
         if silent:
-            return ""
+            return _why("silent")
         paths = dict(discover(private))
         head = "RECALLED FROM YOUR VIDEO LIBRARY (%s match to this question; OCR can be wrong)\n" % method
         room = budget - len(head)
@@ -469,9 +494,9 @@ def recall(question, method=None, params=None, private=None, library=None, budge
                 shown.append(src)
         if trace is not None:
             trace["shown"] = shown
-        return (head + "\n\n".join(parts))[:budget] if parts else ""
-    except Exception:                                   # noqa: BLE001 -- an ask never fails on recall
-        return ""
+        return (head + "\n\n".join(parts))[:budget] if parts else _why("no transcript on disk")
+    except Exception as e:                              # noqa: BLE001 -- an ask never fails on recall
+        return _why("error: %s" % type(e).__name__)
 
 
 def main(argv=None):

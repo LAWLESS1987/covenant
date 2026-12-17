@@ -15,6 +15,10 @@ each meant to fail when the thing it names is broken:
   * in covenant_partners: only a partner that said yes gets it; its newest exchange is kept whole first; the recall
     never passes RECALL_CAP; what was shown is kept with the exchange
   * the committed verdict wires keyword exactly when the spiking net did not beat it
+  * A559: the question as Cipher is really asked ("In your video library, ...") on its REAL frame size (shared
+    record 3,672, 11 notes, newest exchange 371 and 1,508) gets the recall; with the framing list emptied it is
+    silent, as it was live; an attempted recall that shows nothing is recorded with why and its room, never null; a
+    grown frame gives way as "no room" with the newest exchange whole
 Run:  python test_vr1_video_recall.py
 """
 import io
@@ -222,7 +226,62 @@ try:
     check("what was shown is kept with the exchange", bool(row.get("recalled")) and
           row["recalled"]["sources"] and all(s.startswith("private/vids/text/") for s in row["recalled"]["sources"]))
     r2 = P.ask("cipher-27b", "espresso machines and ski resorts in colorado", REG, mem_root=mem, consult=stub)
-    check("a silent recall is recorded as none", P.exchanges("cipher-27b", mem)[-1].get("recalled") is None)
+    # Changed 2026-12-17 (A559): this check read "a silent recall is recorded as none". Two live nulls were then read
+    # as starvation when the recall had had 1,150 characters and was silent; a null now means no recall was tried.
+    rec = P.exchanges("cipher-27b", mem)[-1].get("recalled")
+    check("a silent recall is recorded as silent, with the room it had (%s)" % rec,
+          bool(rec) and rec["sources"] == [] and rec["why"] == "silent" and (rec.get("give") or 0) >= 400)
+    P.ask("cael-27b", qq, REG, mem_root=mem, consult=stub)
+    check("a partner that did not say yes records no recall (null)",
+          P.exchanges("cael-27b", mem)[-1].get("recalled") is None)
+
+    # --- A559: Cipher's REAL frame size, with the question as it was really asked. Live, 2026-12-17 ~05:50 EST:
+    # shared record 3,672 characters, 11 notes ~1,076, the rules card, newest exchange line 371 (and the largest a line
+    # can be, 1,508). "In your video library, what did Gemini say about ...?" was silent there: "library" is in no
+    # transcript, so it weighed as the rarest word. The fixtures above never carried that frame or that wording.
+    REAL_SHARED = 3672
+    real_shared = P.shared_record
+
+    def shared_real_size(*a, **k):
+        txt = real_shared(*a, **k)
+        return txt + "s" * max(0, REAL_SHARED - len(txt))          # never smaller than Cipher's measured record
+
+    write(os.path.join(mem, "cipher-27b", "notes.jsonl"),
+          "".join(json.dumps({"note": "NOTE %02d " % i + "n" * 86}) + "\n" for i in range(11)))
+    real_q = "In your video library, what did they say about the icefield crevasse? One quick sentence."
+    vparams = R.verdict()[1]
+    check("the asking frame does not count against the question (keyword, the verdict's silence line)",
+          R.keyword_rank(idx2, real_q, vparams)[2] is False)
+    P.shared_record = shared_real_size
+    try:
+        for label, row in (("newest line 371", {"q": "R" * 122, "a": "A" * 241}),
+                           ("newest line 1,508", {"q": "R" * 600, "a": "A" * 900})):
+            write(os.path.join(mem, "cipher-27b", "exchanges.jsonl"), json.dumps(row) + "\n")
+            tr = {}
+            s_r = P.build_system("cipher-27b", REG, mem_root=mem, question_chars=len(real_q), question=real_q,
+                                 recall_trace=tr)
+            check("real-sized frame (%s, shared record %d): the recall is shown (give %s, why %s)"
+                  % (label, len(P.shared_record()), tr.get("give"), tr.get("why")),
+                  "RECALLED FROM YOUR VIDEO LIBRARY" in s_r and "d0.md" in s_r and row["a"] in s_r)
+        saved = set(R.FRAMING)
+        R.FRAMING.clear()                                         # today's (05:48) behaviour, driven the other way
+        try:
+            tr = {}
+            s_old = P.build_system("cipher-27b", REG, mem_root=mem, question_chars=len(real_q), question=real_q,
+                                   recall_trace=tr)
+        finally:
+            R.FRAMING.update(saved)
+        check("...and without the framing list the same ask is silent, as it was live (why %s)" % tr.get("why"),
+              "RECALLED" not in s_old and tr.get("why") == "silent")
+        # Cipher's choice (2026-12-17, 10:54Z): when the frame grows, the recall gives way first -- recorded, not lost
+        P.shared_record = lambda *a, **k: shared_real_size(*a, **k) + "g" * 1000
+        tr = {}
+        s_g = P.build_system("cipher-27b", REG, mem_root=mem, question_chars=len(real_q), question=real_q,
+                             recall_trace=tr)
+        check("a frame grown by 1,000: the recall gives way, says 'no room', and the newest exchange stays whole (%s, %s, %s)" % ("RECALLED" in s_g, tr.get("why"), ("A" * 900) in s_g),
+              "RECALLED" not in s_g and tr.get("why") == "no room" and ("A" * 900) in s_g)
+    finally:
+        P.shared_record = real_shared
 
     # --- the committed verdict
     vpath = os.path.join(HERE, "ops", "VIDEO_RECALL_VERDICT.json")

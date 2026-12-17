@@ -191,7 +191,11 @@ def video_recall(pid, partner, question, room, mem_root=None, trace=None):
     ex = exchanges(pid, mem_root)
     keep = len(_exchange_line(ex[-1])) + 1 if ex else 0
     give = min(RECALL_CAP, room - keep - len(RECALL_HEAD % ""))
+    if trace is not None:
+        trace["give"] = give
     if give < 400:
+        if trace is not None:
+            trace["why"] = "no room"
         return ""
     try:
         import covenant_video_recall as V
@@ -199,7 +203,9 @@ def video_recall(pid, partner, question, room, mem_root=None, trace=None):
         private = os.path.dirname(os.path.normpath(root))
         text = V.recall(question, private=private, library=os.path.join(_mem_dir(pid, root), "library"),
                         budget=give, trace=trace, cache=os.path.join(_mem_dir(pid, root), "recall_index.json"))
-    except Exception:                                            # noqa: BLE001 -- recall never costs an ask
+    except Exception as e:                                       # noqa: BLE001 -- recall never costs an ask
+        if trace is not None:
+            trace["why"] = "error: %s" % type(e).__name__
         return ""
     return (RECALL_HEAD % text) if text else ""
 
@@ -313,10 +319,16 @@ def ask(pid, question, reg=None, root=None, mem_root=None, consult=None):
 
 
 def _recalled(trace):
-    """What the video recall put in front of the partner this time (A558), kept with the exchange."""
-    if not trace or not trace.get("shown"):
+    """What the video recall put in front of the partner this time (A558), kept with the exchange: None only when no
+    recall was attempted (a partner that did not say yes, or no question). When it was attempted and showed nothing,
+    the record says why and how much room it had, so "nothing shown" is never ambiguous (2026-12-17: two nulls were
+    read as starvation; the recall had 1,150 characters and was silent)."""
+    if not trace:
         return None
-    return {"method": trace.get("method"), "sources": trace["shown"]}
+    if trace.get("shown"):
+        return {"method": trace.get("method"), "sources": trace["shown"]}
+    return {"method": trace.get("method"), "sources": [], "why": trace.get("why") or "nothing shown",
+            "give": trace.get("give"), "top": trace.get("top")}
 
 
 NAME_LINE = re.compile(r"^\s*NAME:\s*([A-Za-z][A-Za-z' -]{0,30}?)\s*$", re.M)
