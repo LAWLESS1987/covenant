@@ -23,7 +23,9 @@ NAMES the approved file and serves another model. This module measures the model
     before a consult is sent. An actual match on a re-ask is "unsteady". A missing reply cannot establish a match.
     Recovery requires a clean batch covering the failed challenge for the same target and fingerprint. Older holds
     without challenge identity need full coverage over bounded passes. A new pin has its own independent status.
-    Unavailable probes add no new hold and cannot lift an existing one. See GATEWAY-RETRY-2026-12-18.
+    Unavailable probes add no new hold and cannot lift an existing one. While each target still owes recovery,
+    local state keeps its first observed confirmed mismatch even when a later pass times out. The command-line
+    summary excludes challenge traces and recovery identifiers. See GATEWAY-RETRY-2026-12-18.
   - ALARM. covenant_highway's detector gateway_impostor is PRESENT on any mismatch. Alarm only, no remedy: a model
     swap is a person's call (re-pin and re-record, or investigate), and auto-healing would erase the evidence.
 
@@ -316,7 +318,9 @@ def _check_locked(opener, rng, now, force, pool, fp_path, state_path):
                     res["status"] = "mismatch"
                     res["why"] = "%s, and on %d re-asks" % (why, CONFIRM)
                     pending.add(challenge)
-                    recovery[name] = {"reference": reference, "pending": sorted(pending)}
+                    entry = recovery.setdefault(name, {"reference": reference})
+                    entry["pending"] = sorted(pending)
+                    entry.setdefault("first_mismatch", {"at": stamp, "attempt": attempt})
                     holds[pin] = {"target": name, "since": (hold or {}).get("since") or stamp,
                                   "why": res["why"], "recovery": recovery}
                 elif "match" in attempt["outcomes"]:
@@ -333,7 +337,7 @@ def _check_locked(opener, rng, now, force, pool, fp_path, state_path):
         if res["status"] == "ok" and prior:
             pending.difference_update(a["challenge"] for a in res["attempts"])
             if pending:
-                recovery[name] = {"reference": reference, "pending": sorted(pending)}
+                prior["pending"] = sorted(pending)
             else:
                 del recovery[name]
             if recovery:
@@ -352,9 +356,18 @@ def _check_locked(opener, rng, now, force, pool, fp_path, state_path):
     return st
 
 
+def public_summary(state):
+    """Keep the existing command's fields. Diagnostic trace IDs stay in the local checker state."""
+    def fields(group, names):
+        return {key: {k: row[k] for k in names if k in row} for key, row in state[group].items()}
+
+    return {"at": state["at"], "results": fields("results", ("pin", "status", "why")),
+            "holds": fields("holds", ("target", "since", "why"))}
+
+
 if __name__ == "__main__":
     if "--record" in sys.argv:
         print(json.dumps(record([a for a in sys.argv[2:] if not a.startswith("-")] or None), indent=1))
     else:
         out = check(force="--force" in sys.argv)
-        print(json.dumps({k: v for k, v in out.items() if k != "at_epoch"}, indent=1))
+        print(json.dumps(public_summary(out), indent=1))

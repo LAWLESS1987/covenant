@@ -305,6 +305,36 @@ class Recovery(unittest.TestCase):
         self.assertFalse(attest.LEG.approved("leg", PIN))
         self.assertNotIn(PIN, self.check_round()["holds"])
 
+    def test_first_mismatch_survives_later_results_until_recovery(self):
+        since = self.hold()
+        first = json.loads(self.state.read_bytes())["results"]["LEG"]["attempts"][0]
+        self.plan[(ROUTE, POOL[0])] = ["unreachable"]
+        pending = self.check_round()
+        self.assertEqual(pending["results"]["LEG"]["status"], "unreachable")
+        for state in (pending, self.confirm_again()):
+            reason = state["holds"][PIN]["recovery"]["LEG"]["first_mismatch"]
+            self.assertEqual(reason, {"at": since, "attempt": first})
+        self.assertNotIn(PIN, self.check_round()["holds"])
+
+    def confirm_again(self):
+        self.plan[(ROUTE, POOL[0])] = ["mismatch"] * 3
+        state = self.check_round()
+        self.assertEqual(state["results"]["LEG"]["status"], "mismatch")
+        return state
+
+    def test_cli_retains_public_fields_and_keeps_challenge_trace_local(self):
+        self.hold()
+        state = json.loads(self.state.read_bytes())
+        diagnostic = state["results"]["LEG"]["attempts"][0]["challenge"]
+        public = attest.public_summary(state)
+        self.assertEqual(public["at"], state["at"])
+        self.assertEqual(public["results"]["LEG"], {k: state["results"]["LEG"][k]
+                                                    for k in ("pin", "status", "why")})
+        self.assertEqual(public["holds"][PIN], {k: state["holds"][PIN][k]
+                                                for k in ("target", "since", "why")})
+        self.assertNotIn(diagnostic, json.dumps(public))
+        self.assertEqual(state, json.loads(self.state.read_bytes()))
+
     def test_private_evidence_and_stable_challenge(self):
         self.hold()
         before = self.state.read_text(encoding="utf8")

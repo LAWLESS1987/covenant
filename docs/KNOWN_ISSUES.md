@@ -22927,3 +22927,11 @@ rec, = [r for r in pins.values() if r["target"] == "PHI"]
 mins = [min(math.exp(t[1]) for t in row) for row in rec["canaries"].values()]
 print(len(mins), sum(x <= 0.5 for x in mins), max(mins))
 ```
+
+**Follow-up on the same date.** The 20-case run above used `1198a6a2`.
+That revision kept only the latest attempts. A later timeout could displace a confirmed
+mismatch in the diagnostic output. Two additional offline cases check that the first
+observed mismatch survives in local state until that target recovers and that the CLI
+keeps its original fields without exporting recovery identifiers. Both cases failed
+on that revision. The expanded suite passed 4/22 on the original module at `319d35dc`
+and 22/22 with the follow-up. This cannot reconstruct attempts from older records.
