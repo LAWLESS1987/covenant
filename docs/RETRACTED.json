@@ -5444,6 +5444,28 @@
     "docs/LOOKBACK_INDEX.md"
    ],
    "note_on_branch": "The original wording stays in the A565 record, with this id beside it."
+  },
+  {
+   "id": "A565-MUTATIONS-INTENDED-CHECK-2026-12-18",
+   "date": "2026-12-18",
+   "by": "Claude (A565 second-round record, 23654bc3, and the shared exchange entry '#239 second round')",
+   "claim": "That each of the 28 guard mutations turned DG2 red on its intended check.",
+   "verbatim": [
+    "28 distinct mutations across both rounds each turn DG2 red**, each on its intended check",
+    "28 mutations across both rounds**, each red on its intended check"
+   ],
+   "patterns": [
+    "mutations\\b[^\\n]{0,90}each\\s+(?:red\\s+)?on\\s+its\\s+intended\\s+check"
+   ],
+   "refuted_by": "The rerun of both mutation rounds on 23654bc3 (ops/disk_guard_2026-12-18/dg2_mutations_rerun_on_23654bc3.log): 'no recovery store needed' exits 1 with 0 FAIL lines -- the suite crashes partway (NotADirectoryError in fixture cleanup), so its intended check never runs. The round-one log showed the same crash; the record was written without reading that row.",
+   "truth": "28 distinct mutations each make DG2 exit non-zero on 23654bc3: 27 by failing a named check, one ('no recovery store needed') by crashing the suite before its check runs.",
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/KNOWN_ISSUES.md",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md"
+   ],
+   "note_on_branch": "The original wording stays in the A565 record, with this id beside it."
   }
  ]
 }

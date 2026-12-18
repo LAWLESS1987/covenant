@@ -23036,6 +23036,8 @@ implicit-text subprocess calls in DG2.
 
 **28 distinct mutations across both rounds each turn DG2 red**, each on its intended check.
 
+**CHANGE, same day (A565-MUTATIONS-INTENDED-CHECK-2026-12-18):** the line above was wrong as written. Rerun on 23654bc3 (`ops/disk_guard_2026-12-18/dg2_mutations_rerun_on_23654bc3.log`, scripts beside it): all 28 make DG2 exit non-zero, 27 by failing a named check, and one ("no recovery store needed") by crashing the suite partway (NotADirectoryError in fixture cleanup), so its intended check never runs. The round-one log showed the same crash; I wrote the sentence without reading that row.
+
 **Remaining limits, recorded:**
 1. **No atomic delete-if-unchanged:** between the final identity check and the delete (`rmtree`, or
    `git worktree remove`) a writer that finds the random quarantine name in that instant is not excluded.

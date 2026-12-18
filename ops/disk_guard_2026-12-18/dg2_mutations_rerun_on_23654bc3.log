@@ -1,0 +1,33 @@
+git name case-sensitive        -> rc 1, 3 FAIL; first: FAIL temp: only old plain items are candidates (['deep_git', 'file_old.txt', 'late_child', 'late_edi
+bare layout not checked        -> rc 1, 2 FAIL; first: FAIL temp: only old plain items are candidates (['deep_bare', 'file_old.txt', 'late_child', 'late_ed
+nested reserved not kept       -> rc 1, 2 FAIL; first: FAIL temp: only old plain items are candidates (['file_old.txt', 'late_child', 'late_edit', 'nested_
+fresh not kept                 -> rc 1, 2 FAIL; first: FAIL temp: only old plain items are candidates (['file_old.txt', 'fresh_child', 'late_child', 'late_
+reparse not kept               -> rc 1, 1 FAIL; first: FAIL ...'.GiT', a worktree .git file, a top-level .git file, a bare layout, a nested '.CODEX', a fre
+empty dirs not archived        -> rc 1, 3 FAIL; first: FAIL retired: the two unchanged old items go, every protected item stays (['.git', 'claude', 'deep_b
+store reparse ancestor ok      -> rc 1, 7 FAIL; first: FAIL a recovery store under a reparse point: refused ([])
+no final identity (temp)       -> rc 1, 3 FAIL; first: FAIL retired: the two unchanged old items go, every protected item stays (['.git', 'claude', 'deep_b
+temp record after removal      -> PATTERN NOT FOUND (2)
+no re-check after isolation    -> rc 1, 6 FAIL; first: FAIL a change after isolation: nothing removed, all moved back with the change (0 removed)
+restore not verified           -> rc 1, 4 FAIL; first: FAIL a corrupted archive: the restore round trip fails, nothing removed (4)
+no recovery store needed       -> rc 1, 0 FAIL; first: (none; crash)
+ignored not checked            -> rc 1, 4 FAIL; first: FAIL worktrees: only exact trees the remote holds are candidates (['w_after_record', 'w_after_remote
+skip flags not checked         -> rc 1, 4 FAIL; first: FAIL worktrees: only exact trees the remote holds are candidates (['w_after_record', 'w_after_remote
+trusts tracking refs           -> rc 1, 4 FAIL; first: FAIL worktrees: only exact trees the remote holds are candidates (['w_after_record', 'w_after_remote
+reserved case-sensitive        -> rc 1, 5 FAIL; first: FAIL worktrees: only exact trees the remote holds are candidates (['w_after_record', 'w_after_remote
+no recheck after remote        -> rc 1, 1 FAIL; first: FAIL ...a change after isolation and one after the remote call: moved back, kept (True, False)
+no final identity (worktree)   -> rc 1, 2 FAIL; first: FAIL the clean worktree is removed, its ledger row on disk first (2 removed, order [True, True])
+prune dry-run rc ignored       -> rc 1, 1 FAIL; first: FAIL prune: a failed dry run, an unmatched line, a failed prune are reported, nothing claimed (kept:
+prune entries unmatched ok     -> rc 1, 1 FAIL; first: FAIL prune: a dry-run entry with no matching record is kept, nothing pruned (pruned)
+prune rc ignored               -> rc 1, 1 FAIL; first: FAIL prune: a failed dry run, an unmatched line, a failed prune are reported, nothing claimed (faile
+prune parent not checked       -> rc 1, 1 FAIL; first: FAIL prune is skipped when an entry's parent folder is missing (pruned)
+launch not serialized          -> rc 1, 4 FAIL; first: FAIL launch: two interleaved launches spawn once, the reservation on disk before the spawn ([True], 
+reservation after spawn        -> rc 1, 1 FAIL; first: FAIL launch: two interleaved launches spawn once, the reservation on disk before the spawn ([False],
+run lock never blocks          -> rc 1, 4 FAIL; first: FAIL a held lock stops the run (None)
+restored -> DG2 41/41 passed
+temp record after removal      -> rc 1, 7 FAIL; first: FAIL an unwritable ledger: the run stops, nothing removed, items back in place (False)
+temp names case-sensitive      -> rc 1, 1 FAIL; first: FAIL temp: 'claude', the covenant_one_ prefix and the quarantine name are never considered, and a top-level .g
+top-level .git file allowed    -> rc 1, 3 FAIL; first: FAIL temp: only old plain items are candidates (['.git', 'file_old.txt', 'late_child', 'late_edit', 'plain_old
+prune reserved not checked     -> rc 1, 1 FAIL; first: FAIL prune: a reserved path ('.Codex') is checked before any prune, nothing pruned (pruned)
+prune entries unmatched ok     -> rc 1, 1 FAIL; first: FAIL prune: a dry-run entry with no matching record is kept, nothing pruned (pruned)
+restored -> DG2 41/41 passed
+23654bc3b5c00759989603833fbe871f9f66fd48
