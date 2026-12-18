@@ -11,6 +11,7 @@ with local bare repositories standing in for Hugging Face (no network):
   HM1f  covenant and threefold-memory are snapshot-only, never git-pushed
   HM1g  snapshot_to_hf refuses a file carrying his identifier before any upload
   HM1h  no `--force` remains in the tool's push path
+  HM1i  A566: the staging folder is removed even when it holds read-only files (git's objects); Windows-only red
 """
 import os
 import subprocess
@@ -159,6 +160,26 @@ def main():
     src = open(os.path.join(HERE, "tools", "hf_mirror.py"), encoding="utf-8").read()
     code = "\n".join(l for l in src.splitlines() if not l.strip().startswith("#") and '"""' not in l)
     check("HM1h no `--force` argument remains in the tool's code", '"--force"' not in code)
+
+    # HM1i (A566): a staging clone's .git/objects are read-only; on Windows rmtree(ignore_errors=True) left them,
+    # 5 GB in a week. Built with a real read-only file (no git needed), removed by the tool's own helper.
+    import stat as _stat
+    st = tempfile.mkdtemp(prefix="hm1i-")
+    ro = os.path.join(st, "repo.git", "objects", "pack")
+    os.makedirs(ro)
+    f = os.path.join(ro, "pack-0.pack")
+    with open(f, "wb") as fh:
+        fh.write(b"x" * 64)
+    os.chmod(f, _stat.S_IREAD)
+    gone = HM._rmtree_staging(st)
+    if not gone:                                                  # never leave the probe behind
+        os.chmod(f, _stat.S_IWRITE | _stat.S_IREAD)
+        import shutil as _sh
+        _sh.rmtree(st, ignore_errors=True)
+    # Behaviour only (A74: G3 refuses a check that reads source). On Linux a read-only file in a writable folder
+    # unlinks anyway, so this can go red only on Windows, where the leak was.
+    check("HM1i a staging folder holding a read-only file (git's objects) is removed by the tool's helper",
+          gone, (gone,))
 
     passed, total = sum(_results), len(_results)
     print(f"\nHM1: {passed}/{total} checks passed")

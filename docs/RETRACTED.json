@@ -5397,6 +5397,52 @@
    "note_on_branch": "The draft comment was corrected before commit; the question to Cipher stays verbatim in its record with a line citing this id. The probe is kept as run."
   },
   {
+   "id": "A566-QUIET-WINDOW-LOCAL-2026-12-18",
+   "date": "2026-12-18",
+   "by": "Claude (laptop audit session, on the operator's 'run a audit of the local system and optimize Tetsu')",
+   "claim": "That the nightly (CovenantDistill) starts 03:30 local, so 03:20-05:45 local is the scheduled window.",
+   "verbatim": [
+    "the nightly (CovenantDistill) starts 03:30 local and runs about an hour",
+    "(nightly 03:30, daily after it)"
+   ],
+   "patterns": [
+    "starts\\s+03:30\\s+local",
+    "nightly\\s+03:30,\\s+daily\\s+after"
+   ],
+   "refuted_by": "The task's trigger fires at a fixed 07:30Z: of the 79 nightly pass headers in ops/NIGHTLY.md from October to 2026-12-18, 76 start at 07:30Z (the others at 07:32Z on 11-24, 10:38Z on 11-12 and 11:44Z on 11-30). That is 03:30 local only in summer time; since the 2026-11-01 clock change the nightly starts 02:30 local, before the old window opened. Found by Claude in the laptop audit, 2026-12-18.",
+   "truth": "The nightly starts 07:30 UTC in every season (03:30 EDT, 02:30 EST); tools/quiet_window.py now holds its window in UTC (07:20-10:45Z).",
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/KNOWN_ISSUES.md",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md"
+   ],
+   "note_on_branch": "Kept as written, still runnable, on branch quiet-window-local-claim-as-written-2026-12-18 (origin/main 319d35dc, before this change)."
+  },
+  {
+   "id": "A566-NIGHTLY-COUNT-DRAFT-2026-12-18",
+   "date": "2026-12-18",
+   "by": "Claude (laptop audit session: a draft of this branch, corrected before commit)",
+   "claim": "That 58 of 61 nightly passes since 2026-10-01 started at 07:30Z and the other three were hand-run.",
+   "verbatim": [
+    "(58 of 61; three were hand-run)",
+    "(58 nightly passes from\n# 2026-10-01 to 12-18 start at 07:30Z)"
+   ],
+   "patterns": [
+    "58\\s+of\\s+61;\\s+three\\s+were\\s+hand-run",
+    "58\\s+nightly\\s+passes\\s+from"
+   ],
+   "refuted_by": "The count read October and November only (grep 2026-1[01]), and 'hand-run' was never measured. Recounted October to 2026-12-18: 76 of 79 at 07:30Z; the other three at 07:32Z, 10:38Z and 11:44Z, cause not determined. Found by Claude rereading its own numbers against the tool output before commit.",
+   "truth": "76 of the 79 nightly pass headers from October to 2026-12-18 start at 07:30Z; why the other three did is not determined.",
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/KNOWN_ISSUES.md",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md"
+   ],
+   "note_on_branch": "Never committed; the wording is held here verbatim (A346: a corrected draft is still a claim)."
+  },
+  {
    "id": "GATEWAY-RETRY-2026-12-18",
    "date": "2026-12-18",
    "by": "Codex",
