@@ -310,6 +310,58 @@ class Recovery(unittest.TestCase):
         self.assertEqual(self.state.read_bytes(), before)
         self.assertFalse(attest.LEG.approved("leg", PIN))
 
+    def test_windows_hold_read_overlaps_atomic_replace(self):
+        self.hold()
+        original = open
+        attempts = []
+
+        def overlapping(path, *args, **kwargs):
+            if str(path) == str(self.state):
+                attempts.append(path)
+                if len(attempts) == 1:
+                    raise PermissionError(13, "fictional sharing conflict")
+            return original(path, *args, **kwargs)
+
+        with patch.object(attest.LEG, "_WINDOWS_ATTEST_IO", True, create=True), \
+                patch.object(attest.LEG, "open", overlapping, create=True):
+            self.assertFalse(attest.LEG.approved("leg", PIN))
+        self.assertEqual(len(attempts), 2)
+
+    def test_windows_publish_overlaps_reader(self):
+        self.hold()
+        original = os.replace
+        attempts = []
+
+        def overlapping(src, dst):
+            attempts.append((src, dst))
+            if len(attempts) == 1:
+                raise PermissionError(13, "fictional sharing conflict")
+            return original(src, dst)
+
+        with patch.object(attest.LEG, "_WINDOWS_ATTEST_IO", True, create=True), \
+                patch.object(attest.os, "replace", overlapping):
+            state = self.check_round()
+        self.assertEqual(len(attempts), 2)
+        self.assertEqual(attempts[0], attempts[1])
+        self.assertNotIn(PIN, state["holds"])
+        self.assertTrue(attest.LEG.approved("leg", PIN))
+
+    def test_windows_persistent_conflict_is_bounded(self):
+        self.hold()
+        before = self.state.read_bytes()
+        conflict = PermissionError(13, "fictional lasting conflict")
+        with patch.object(attest.LEG, "_WINDOWS_ATTEST_IO", True, create=True), \
+                patch.object(attest.os, "replace", side_effect=conflict) as publish:
+            with self.assertRaises(PermissionError):
+                self.check_round()
+        self.assertEqual(publish.call_count, 6)
+        self.assertEqual(before, self.state.read_bytes())
+        self.assertFalse(attest.LEG.approved("leg", PIN))
+        with patch.object(attest.LEG, "_WINDOWS_ATTEST_IO", True, create=True), \
+                patch.object(attest.LEG, "open", side_effect=conflict, create=True) as reader:
+            self.assertFalse(attest.LEG.attest_held(PIN))  # A475 G13 on persistent unreadability
+        self.assertEqual(reader.call_count, 6)
+
     def test_publish_failure_preserves_existing_hold(self):
         self.hold()
         before = self.state.read_bytes()

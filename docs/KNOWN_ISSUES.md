@@ -23018,3 +23018,17 @@ through an existing child directory and its parent. Adding the alias case alone 
 The exception assertion, zero-probe check, state bytes and continuing refusal all remain.
 The same expanded suite passed 4/23 on the original gateway module at `319d35dc`.
 No production change was required for the path case. It does not measure live model behavior.
+
+### Windows hold reads during atomic publication (2026-12-18)
+
+A brief Windows sharing conflict could make the permission reader miss an existing hold.
+An overlapping read could also prevent the checker from publishing a complete replacement.
+Both paths predate the same-challenge recovery change. The prior implementation is on
+`gateway-overlap-as-written-2026-12-18`.
+
+The reader now retries the state read on Windows access conflicts. The writer retries only
+the atomic rename of the same finished state file. Neither retry sends another model request.
+The Windows cases in `test_gateway_recovery.py` reproduce both overlaps and check exhaustion
+of the retry budget. A lasting publication failure still raises and leaves the prior record.
+A persistently unreadable record still supplies no hold under A475 G13. These checks do
+not measure the live frequency of conflicts or establish the cause of divergent replies.

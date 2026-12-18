@@ -80,7 +80,7 @@ def _load(path, default):
         return default
 
 
-def _save(path, obj):
+def _save(path, obj, *, state=False):
     d = os.path.dirname(path)
     os.makedirs(d, exist_ok=True)
     fd, tmp = tempfile.mkstemp(prefix=".attest_", dir=d)
@@ -89,7 +89,10 @@ def _save(path, obj):
         fh.write("\n")
         fh.flush()
         os.fsync(fh.fileno())
-    os.replace(tmp, path)
+    if state:
+        LEG._attest_io(lambda: os.replace(tmp, path))
+    else:
+        os.replace(tmp, path)
 
 
 def canaries(path=None):
@@ -352,7 +355,7 @@ def _check_locked(opener, rng, now, force, pool, fp_path, state_path):
     # Respect the smaller limit of the permission reader. Never replace a readable hold with oversized state.
     if len((json.dumps(st, indent=1, sort_keys=True) + "\n").replace("\n", os.linesep).encode()) > 262144:
         raise ValueError("gateway attestation exceeds the permission reader's size limit")
-    _save(state_path, st)
+    _save(state_path, st, state=True)
     return st
 
 
