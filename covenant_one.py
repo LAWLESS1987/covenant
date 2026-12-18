@@ -741,6 +741,9 @@ SUITES = [
     # pre-registered test; its terms (cap, newest exchange first, silence), the Tetsu guard, both rankers both ways.
     # Hermetic temp corpus; 17 single mutations each turn it red.
     ("test_vr1_video_recall.py",          60,   "IDENTITY"),
+    # RP1 (A563, 2026-12-17): the draft-review packet -- check-first instructions, calibration items verbatim from
+    # the record, a scorer that flags held-true and passed-false. Hermetic, no model; five mutations each turn it red.
+    ("test_rp1_review_packet.py",         60,   "IDENTITY"),
     ("test_ct1_contact.py",              120,  "JUDGE"),
     ("test_a170_promotion_dispositions.py", 600, "JUDGE"),
     ("test_tp1_persona.py",               120,  "JUDGE"),
