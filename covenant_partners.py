@@ -207,6 +207,8 @@ def video_recall(pid, partner, question, room, mem_root=None, trace=None):
         if trace is not None:
             trace["why"] = "error: %s" % type(e).__name__
         return ""
+    if text and trace is not None:
+        trace["text"] = text                                     # A564: for the REMEMBER check; never stored
     return (RECALL_HEAD % text) if text else ""
 
 
@@ -298,22 +300,33 @@ def ask(pid, question, reg=None, root=None, mem_root=None, consult=None):
     empty = (not error) and not (answer or "").strip()   # a non-answer, recorded as one -- never as agreement
     d = _mem_dir(pid, mem_root)
     now = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
-    kept, refused = [], []
+    kept, refused, refused_from = [], [], []
     qnorm = " ".join(question.split()).lower()
+    rnorm = " ".join((recall_trace.get("text") or "").split()).lower()
     for m in REMEMBER.finditer(answer):
         note = m.group(1)
+        nnorm = " ".join(note.split()).lower()
         # A note copied from the QUESTION is someone else's words entering its memory (laundered import,
         # HF 191272). It is refused and recorded, never kept as the partner's own.
-        if " ".join(note.split()).lower() in qnorm:
+        if nnorm in qnorm:
             refused.append(note)
+            refused_from.append("question")
+            continue
+        # A564: so is a note copied from RECALLED text -- OCR of another conversation, which anyone in a recording
+        # could have written. Refused and recorded the same way.
+        if rnorm and len(nnorm) >= 12 and nnorm in rnorm:
+            refused.append(note)
+            refused_from.append("recalled")
             continue
         _append(os.path.join(d, "notes.jsonl"), {"t": now, "note": note})
         kept.append(note)
     _append(os.path.join(d, "exchanges.jsonl"), {"t": now, "q": question, "a": answer, "tokens": tokens,
                                                   "seconds": round(time.time() - t0, 1), "echo_share": share,
                                                   "empty": empty, "error": error, "remember_refused": refused,
+                                                  "remember_refused_from": refused_from,
                                                   "recalled": _recalled(recall_trace)})
     return {"partner": pid, "answer": answer, "tokens": tokens, "remembered": kept, "remember_refused": refused,
+            "remember_refused_from": refused_from,
             "empty": empty, "error": error, "echo_share": share, "echoed": share >= ECHO_THRESHOLD,
             "system_chars": len(system), "recalled": _recalled(recall_trace)}
 
