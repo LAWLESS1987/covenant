@@ -324,8 +324,8 @@ Generated from [`docs/RETRACTED.json`](RETRACTED.json), in the order the retract
 | `R2-GOPINATH-CORRECTION-TIMING-2026-12-17` | Drafts v1 and v2 said Codex found the gap after our 2026-12-16 message: 'the next morning' (v1), 'this morning' (v2). |
 | `A560-SUMMARIES-COUNT-2026-12-17` | The pre-registration said 185 summaries existed, counting every .json file under Cipher's library folder. |
 | `A561-APP-COUNT-2026-12-17` | That the app-on-screen rule names 137 of 187 transcripts and leaves 50 not identified. |
-| `A565-QUIET-WINDOW-LOCAL-2026-12-18` | That the nightly (CovenantDistill) starts 03:30 local, so 03:20-05:45 local is the scheduled window. |
-| `A565-NIGHTLY-COUNT-DRAFT-2026-12-18` | That 58 of 61 nightly passes since 2026-10-01 started at 07:30Z and the other three were hand-run. |
+| `A566-QUIET-WINDOW-LOCAL-2026-12-18` | That the nightly (CovenantDistill) starts 03:30 local, so 03:20-05:45 local is the scheduled window. |
+| `A566-NIGHTLY-COUNT-DRAFT-2026-12-18` | That 58 of 61 nightly passes since 2026-10-01 started at 07:30Z and the other three were hand-run. |
 
 <!-- RETRACTIONS-INDEX:END -->
 

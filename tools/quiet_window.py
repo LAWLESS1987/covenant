@@ -10,9 +10,9 @@ scheduled check running, or about to?
 
 WHAT IT READS.
   - The clock: the nightly (CovenantDistill) fires at a fixed 07:30 UTC and runs about an hour and a half; the daily
-    follows from the watchdog's hourly self-eval. So BUSY_FROM_UTC..BUSY_TO_UTC is busy. (A565, 2026-12-18: this read
+    follows from the watchdog's hourly self-eval. So BUSY_FROM_UTC..BUSY_TO_UTC is busy. (A566, 2026-12-18: this read
     a local window until the winter clock change moved the nightly an hour earlier in local time and outside it --
-    docs/RETRACTED.json A565-QUIET-WINDOW-LOCAL-2026-12-18.)
+    docs/RETRACTED.json A566-QUIET-WINDOW-LOCAL-2026-12-18.)
   - The processes: covenant_nightly.py, covenant_daily.py, covenant_one.py or launch_check.py running now is busy,
     at any hour. CANNOT SEE: a process in another logon session. Since the S4U boot tasks (2026-12-07) the watchdog
     runs in session 0, so the daily it launches runs there too, and a signed-in reader cannot read its command line.
@@ -26,7 +26,7 @@ import datetime as _dt
 import subprocess
 import sys
 
-# A565 (2026-12-18): held in UTC. CovenantDistill's trigger fires at 07:30Z in every season (76 of the 79 nightly passes from
+# A566 (2026-12-18): held in UTC. CovenantDistill's trigger fires at 07:30Z in every season (76 of the 79 nightly passes from
 # October to 12-18 start at 07:30Z): 03:30 local in summer time, 02:30 local in winter. The local window that was
 # here (03:20-05:45) missed the first fifty minutes of every winter nightly. The daily follows the nightly; most
 # dailies measured 12-09..12-17 ended by 10:15Z, one (12-10) at 11:12Z, so the end edge is a typical case, not a bound.

@@ -289,7 +289,7 @@ def snapshot_clone_args(auth_gh, clone_url, work):
 
 
 def _rmtree_staging(path):
-    """A565 (2026-12-18): remove a staging clone, read-only git objects included; True when the folder is gone.
+    """A566 (2026-12-18): remove a staging clone, read-only git objects included; True when the folder is gone.
 
     main() removed each staging folder with shutil.rmtree(..., ignore_errors=True). Git writes its object and pack
     files read-only, and on Windows a read-only file cannot be unlinked, so the removal failed silently and left
@@ -386,7 +386,7 @@ def main(argv=None):
             say("    %s %s: %s" % ("OK  " if oks else "HELD", hf_id, why))
             done += bool(oks)
         finally:
-            if not _rmtree_staging(staging):                   # A565: say so, never leave it silently
+            if not _rmtree_staging(staging):                   # A566: say so, never leave it silently
                 say("    staging folder left behind: %s" % staging)
     if not dry:
         say("mirrored %d of %d repo(s) to Hugging Face (visibility preserved)" % (done, len(repos)))

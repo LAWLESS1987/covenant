@@ -257,7 +257,7 @@ def main():
     check("R5 revive() creates its log folder when it is missing (a fresh clone) and starts what it was given",
           err is None and isinstance(pid, int) and made, repr(err) if err else (pid, made))
 
-    # ---- L: one guard pass at a time (A565, 2026-12-18) --------------------
+    # ---- L: one guard pass at a time (A566, 2026-12-18) --------------------
     # Two tasks run this guard (Interactive and, since 12-07, S4U in session 0). At the 12-11 reboot both
     # revived a watchdog four seconds apart. Driven with a REAL second process holding the lock, then killed
     # while holding it (the A459 rule for locks), over a fake log that says the watchdog is dead, with

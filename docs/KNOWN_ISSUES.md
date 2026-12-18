@@ -22890,12 +22890,14 @@ live_inject.py.as-run):
   that does.
 - The gate's judge prompt is unchanged: it is byte-identical to what the students were trained on.
 
-### A565. [the laptop audit: presence checks blind across logon sessions] Since the S4U boot tasks (2026-12-07) half the laptop's covenant runs in session 0, where a signed-in check cannot read command lines: two guards revived two watchdogs at the 12-11 reboot and left two seal services on 8433, the 10-minute healer logged three false starts every run for ten days, and the quiet window missed the winter nightly; guard lock, UTC window, healer pipe check, and hf_mirror's staging clones that never left the temp folder (5 GB) -- the guard, window and mirror FIXED on this branch, the healer fixed in place (2026-12-18)
+### A566. [the laptop audit: presence checks blind across logon sessions] Since the S4U boot tasks (2026-12-07) half the laptop's covenant runs in session 0, where a signed-in check cannot read command lines: two guards revived two watchdogs at the 12-11 reboot and left two seal services on 8433, the 10-minute healer logged three false starts every run for ten days, and the quiet window missed the winter nightly; guard lock, UTC window, healer pipe check, and hf_mirror's staging clones that never left the temp folder (5 GB) -- the guard, window and mirror FIXED on this branch, the healer fixed in place (2026-12-18)
 
 The operator, on a call 2026-12-18: "with the remaining time in Ultra Code, I would like you to run a audit of the
 local system and optimize Tetsu", and earlier that day: "This is not sustainable or functional in the way we need it
 to be." The full audit (RAM, processes, scheduled tasks, disk, Tetsu's local parts, what each measurement cannot see)
 is in the session's notes folder, LAPTOP_AUDIT_2026-12-18.md; this entry holds the defects that needed the record.
+Renumbered 2026-12-18 before merge: this branch's first commits name it A565, a number draft PR #239 (the disk
+guard) had already claimed; its tombstone ids were renamed with it and R1 driven both ways again (761/763, 763/763).
 
 **Recurrence (rule 10): A160, two watchdogs at once.** A160's twin check (`_evict_twins`) finds twins by matching
 command lines. A process in another logon session shows an empty command line to a non-elevated reader, so the check
@@ -22928,7 +22930,7 @@ change: `-Report` reads all six pieces up; the first scheduled run (16:52 local)
 **The quiet window.** `tools/quiet_window.py` held 03:20-05:45 local ("the nightly starts 03:30 local"). The
 nightly's trigger fires at 07:30Z in every season (76 of the 79 nightly passes from October to 12-18), which is
 02:30 local since the 2026-11-01 clock change, before the window opened. Retracted as
-A565-QUIET-WINDOW-LOCAL-2026-12-18 (as-written branch quiet-window-local-claim-as-written-2026-12-18); the window is
+A566-QUIET-WINDOW-LOCAL-2026-12-18 (as-written branch quiet-window-local-claim-as-written-2026-12-18); the window is
 now 07:20-10:45 UTC, QW2.5 holds the winter case and goes red when the UTC conversion is removed. Its process check
 has the same session blind spot (the daily is launched by the session-0 watchdog); the tool now says so beside its
 verdict.
@@ -22945,8 +22947,8 @@ already left are not removed: they are clones of his own repositories, and their
 
 **My slip, corrected before commit (A346).** A draft of the retraction said "58 of 61; three were hand-run": the
 count read October and November only and "hand-run" was never measured. Tombstoned as
-A565-NIGHTLY-COUNT-DRAFT-2026-12-18. Both tombstones were driven both ways (probe red 761/763, retired to
-.trash/2026-12-18-a565-probe, green 763/763).
+A566-NIGHTLY-COUNT-DRAFT-2026-12-18. Both tombstones were driven both ways (probe red 761/763, retired to
+.trash/2026-12-18-a566-probe, green 763/763).
 
 **Changed on the laptop, not in the repo (records in the notes folder, CHANGES_2026-12-18.jsonl).** The duplicate
 seal service chain in session 1 (pids 16676, 20492, 10828, 3056) and the duplicate forwarder (12940, 20852), each

@@ -5,11 +5,11 @@ scheduled check runs, and QUIET otherwise. Clock and process listing are handed 
   QW2.2  14:00 UTC, nothing running: QUIET
   QW2.3  14:00 UTC, covenant_one.py in the listing: BUSY, and the reason names it
   QW2.4  the window's edges in UTC: 07:19 quiet, 07:20 busy, 10:44 busy, 10:45 quiet
-  QW2.5  A565: the winter clock. The nightly fires at 07:30Z in every season, so 02:30 EST (-05:00) is BUSY,
+  QW2.5  A566: the winter clock. The nightly fires at 07:30Z in every season, so 02:30 EST (-05:00) is BUSY,
          02:30 EDT (-04:00) is QUIET and 03:30 EDT is BUSY. The local window that was here read 02:30 EST as quiet.
   QW2.6  a naive time is read as this machine's local time, not as UTC
-A565 (2026-12-18): QW2.1-QW2.4 held local times before; the as-written suite is on branch
-quiet-window-local-claim-as-written-2026-12-18 and the claim is A565-QUIET-WINDOW-LOCAL-2026-12-18.
+A566 (2026-12-18): QW2.1-QW2.4 held local times before; the as-written suite is on branch
+quiet-window-local-claim-as-written-2026-12-18 and the claim is A566-QUIET-WINDOW-LOCAL-2026-12-18.
 """
 import datetime as dt
 import os

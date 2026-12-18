@@ -11,7 +11,7 @@ with local bare repositories standing in for Hugging Face (no network):
   HM1f  covenant and threefold-memory are snapshot-only, never git-pushed
   HM1g  snapshot_to_hf refuses a file carrying his identifier before any upload
   HM1h  no `--force` remains in the tool's push path
-  HM1i  A565: the staging folder is removed even when it holds read-only files (git's objects); Windows-only red
+  HM1i  A566: the staging folder is removed even when it holds read-only files (git's objects); Windows-only red
 """
 import os
 import subprocess
@@ -161,7 +161,7 @@ def main():
     code = "\n".join(l for l in src.splitlines() if not l.strip().startswith("#") and '"""' not in l)
     check("HM1h no `--force` argument remains in the tool's code", '"--force"' not in code)
 
-    # HM1i (A565): a staging clone's .git/objects are read-only; on Windows rmtree(ignore_errors=True) left them,
+    # HM1i (A566): a staging clone's .git/objects are read-only; on Windows rmtree(ignore_errors=True) left them,
     # 5 GB in a week. Built with a real read-only file (no git needed), removed by the tool's own helper.
     import stat as _stat
     st = tempfile.mkdtemp(prefix="hm1i-")

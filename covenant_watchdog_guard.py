@@ -195,7 +195,7 @@ def pid_alive(pid):
     return pid_alive_windows(pid) if os.name == "nt" else pid_alive_posix(pid)
 
 
-# A565 (2026-12-18): ONE GUARD PASS AT A TIME. Two scheduled tasks run this guard every two minutes:
+# A566 (2026-12-18): ONE GUARD PASS AT A TIME. Two scheduled tasks run this guard every two minutes:
 # CovenantGuard (Interactive, the signed-in session) and, since 2026-12-07, CovenantGuard-Boot (S4U, session 0,
 # so the laptop comes back with nobody signed in). At the 2026-12-11 17:32Z reboot both read "no live watchdog
 # PID" four seconds apart and each revived one (pids 15860 and 16756, both logged as attempt #66): two watchdogs
@@ -336,12 +336,12 @@ def main(argv=None):
     stamp = last_stamp(text)
     gap = (time.time() - stamp) if stamp is not None else None
 
-    # A565: everything from reading the PID and the cooldown to the spawn runs under the guard lock, so the
+    # A566: everything from reading the PID and the cooldown to the spawn runs under the guard lock, so the
     # Interactive and the S4U guard (two logon sessions) can never both revive. A pass that finds it held does
     # nothing this round: the holder is already deciding, and the next pass is two minutes away.
     got, holder = take_guard_lock()
     if not got:
-        glog(f"HOLD: another guard pass holds the guard lock ({holder}) -- one pass at a time (A565)")
+        glog(f"HOLD: another guard pass holds the guard lock ({holder}) -- one pass at a time (A566)")
         return 0
     try:
         pid, alive = None, False
