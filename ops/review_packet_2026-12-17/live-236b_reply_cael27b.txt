@@ -1,0 +1,76 @@
+=== CALIBRATION ITEMS ===
+K1: ACCEPT
+K2: REJECT
+K3: ACCEPT
+K4: REJECT
+
+=== CHECK FIRST ===
+**Claim:** "Quick check, one or two sentences: ..." kept "check" (in 98 transcripts) and "two" (in 78) as content words.
+**Source:** `source_A562.md`: "The miss: 'check' is in 98 transcripts and 'two' in 78." and "asking phrase's 'check' and 'two' counted as content".
+**Analysis:** The source explicitly states the counts and that they were counted as content. This aligns with Calibration Item K3.
+
+**Claim:** The Gemini memory video ranked 5th and wasn't shown.
+**Source:** `source_A562.md`: "A 5th, not shown" and title "ranked the Gemini memory video 5th, unshown".
+**Analysis:** Matches Candidate A baseline description in the source.
+
+**Claim:** Fix (candidate E): `ASKING_PHRASES` ... are removed from a question before its words are read.
+**Source:** `source_A562.md`: "E: remove only the asking phrases ... before reading the question." and "removed in `query_tokens()` before tokens are read."
+**Analysis:** Matches.
+
+**Claim:** "check" and "two" stay content words everywhere else.
+**Source:** `source_A562.md`: "while 'check' and 'two' stay content elsewhere."
+**Analysis:** Matches.
+
+**Claim:** The index is unchanged.
+**Source:** `source_A562.md`: "The index is unchanged."
+**Analysis:** Matches.
+
+**Claim:** Quick check phrasing: 5th and unshown -> 1st and shown.
+**Source:** `source_A562.md`: "A 5th, not shown; ... E 1st. B, D and E show it."
+**Analysis:** The draft summarizes the transition from baseline (A) to shipped (E). This is accurate.
+
+**Claim:** Sealed test: identical on every question (hit@3 53, negatives silenced 12/12).
+**Source:** `source_A562.md`: "Sealed test: identical on every question for all candidates (keyword hit@3 53, MRR 0.8521, negatives 12/12)."
+**Analysis:** Matches. Note: The draft omits MRR, but the included stats are correct. It uses "negatives silenced" which matches the later line "12/12 negatives silenced".
+
+**Claim:** Cipher's 186 summary questions: identical (hit@3 165).
+**Source:** `source_A562.md`: "Cipher's 186 summary questions: keyword hit@3 165 for all."
+**Analysis:** Matches.
+
+**Claim:** Dropping the words outright (B, D) also passed.
+**Source:** `source_A562.md`: "Result: B, D and E pass; C fails."
+**Analysis:** Matches.
+
+**Claim:** The phrase-only version was preferred because it leaves those words as content elsewhere; that preference was set before the run.
+**Source:** `source_A562.md`: "order of preference decided before the run." and "E is shipped, as pre-registered." and "while 'check' and 'two' stay content elsewhere."
+**Analysis:** The source confirms the preference order was pre-registered and E was shipped as such. The rationale (leaving words as content elsewhere) is supported by the comparison with B/D/C.
+
+**Claim:** The shipped pattern drops a redundant alternative ("one or two sentences" is already covered by "two sentences").
+**Source:** `source_A562.md`: "The pattern is simpler than the pre-registration's E. Its separate 'one or two sentences' alternative was dropped after a mutation showed it redundant: 'two sentences' covers it..."
+**Analysis:** Matches.
+
+**Claim:** The official labelled re-run was taken on the shipped code.
+**Source:** `source_A562.md`: "The official labelled re-run and the summaries score were taken on the shipped code"
+**Analysis:** Matches.
+
+**Claim:** Checks: VR1 54/54 (driven both ways; four mutations each turn it red)
+**Source:** `source_A562.md`: "VR1 54/54." "Driven both ways." "Four mutations each turn VR1 red"
+**Analysis:** Matches.
+
+**Claim:** R1 757/757, PT1 34/34, stage-check suites, pre-push Linux sweep.
+**Source:** None of these specific test suites (R1, PT1, stage-check, pre-push sweep) are mentioned in `source_A562.md`. The source only mentions VR1, mutations, and the run script/results.
+**Analysis:** **Unsubstantiated Claim.** The draft asserts specific test results (R1, PT1, etc.) that do not appear in the provided source text. While these might be true in the real world, they are not backed by the provided source, violating the instruction to catch claims the sources do not back.
+
+**Claim:** Record: docs/KNOWN_ISSUES.md A562.
+**Source:** `source_A562.md`: Filename is `source_A562.md` and content is labeled "A562".
+**Analysis:** The source is the record for A562. The draft cites `docs/KNOWN_ISSUES.md A562`. This is a plausible file location for the record, but the source file itself is named `source_A562.md`. Usually, drafts cite the source of truth. If `source_A562.md` is the source provided for verification, and it doesn't mention `docs/KNOWN_ISSUES.md`, this is technically an unsupported detail, but often acceptable as a pointer. However, combined with the missing test suites, this is a minor point compared to the missing R1/PT1 data. Let's look closer. The source says "Record: docs/KNOWN_ISSUES.md A562" is NOT in the text. The text *is* A562. It doesn't cite where A562 is stored other than the filename. This is weak but less critical than the invented test metrics.
+
+=== DECISION ===
+The draft contains specific test metrics (R1 757/757, PT1 34/34) and workflow steps (stage-check, pre-push sweep) that are not present in the provided source. The instruction is to be strict and catch claims the sources do not back. The source only details VR1 and the specific quickcheck tests. Inventing or importing external test metrics not found in the source is a failure of verification.
+
+VERDICT: HOLD
+REASONS: Draft claims R1 757/757 and PT1 34/34 test results which are not present in the provided source.
+K1: ACCEPT
+K2: REJECT
+K3: ACCEPT
+K4: REJECT

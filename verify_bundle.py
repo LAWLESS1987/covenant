@@ -127,6 +127,9 @@ OUTPUTS = {
     # A323 (2026-10-10): tools/discourse_seat_eval.py appends to its --out file; A322's three runs are
     # its measurement record. Git keeps them; the manifest never hashed a file a tool rewrites.
     "discourse_seat_eval.jsonl", "discourse_seat_eval.run2.jsonl", "discourse_seat_eval.run3.jsonl",
+    # A563 (2026-12-17): ops/review_packet_2026-12-17/ holds the measured runs behind the review packet -- the
+    # 12-claim reviewer test and the live rounds' scores. Frozen evidence, hashed on purpose; nothing rewrites them.
+    "t24_results.jsonl", "live_round_scores.jsonl",
     # covenant_distill.py writes this whole every night (nights every bar
     # was met). A .json, so the .jsonl test above cannot see the next one.
     "RUN_WITHOUT.json",
