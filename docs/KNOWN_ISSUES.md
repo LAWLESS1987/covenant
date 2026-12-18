@@ -22889,3 +22889,5 @@ live_inject.py.as-run):
 - The 2B leg's 11/30 matters only if it ever judges a transaction; its routing calls are sealed, and none was found
   that does.
 - The gate's judge prompt is unchanged: it is byte-identical to what the students were trained on.
+
+### A565. [IN FLIGHT 2026-12-18: the laptop audit -- presence checks that read command lines are blind across logon sessions since the S4U boot tasks; two guards revived two watchdogs at the 12-11 reboot] 2026-12-18. Being fixed on branch claude/laptop-audit-guard-lock-2026-12-18; this entry is completed when it lands.
