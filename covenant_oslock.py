@@ -20,6 +20,8 @@ LICENCE: public domain.
 """
 from __future__ import annotations
 
+from contextlib import contextmanager
+import errno
 import json
 import os
 import sys
@@ -50,6 +52,33 @@ def _os_unlock(fh):
             fcntl.flock(fh.fileno(), fcntl.LOCK_UN)
     except OSError:
         pass
+
+
+@contextmanager
+def ledger_writer(path, timeout=10.0):
+    """Serialize cooperating local writers. The sidecar contains no caller arguments.
+
+    Use the same permanent OS lock as acquire(). Contention can time out, but
+    never causes lock removal or an unlocked write. Closing also covers errors.
+    """
+    path = os.path.realpath(os.path.abspath(path))
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    deadline = time.monotonic() + timeout
+    with open(path + ".lock", "a+b") as fh:
+        while True:
+            try:
+                _os_lock(fh)
+                break
+            except OSError as exc:
+                if exc.errno not in (errno.EACCES, errno.EAGAIN, errno.EDEADLK):
+                    raise
+                if time.monotonic() >= deadline:
+                    raise TimeoutError("ledger writer busy") from exc
+                time.sleep(0.01)
+        try:
+            yield
+        finally:
+            _os_unlock(fh)
 
 
 def note(path):

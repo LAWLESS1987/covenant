@@ -22889,3 +22889,29 @@ live_inject.py.as-run):
 - The 2B leg's 11/30 matters only if it ever judges a transaction; its routing calls are sealed, and none was found
   that does.
 - The gate's judge prompt is unchanged: it is byte-identical to what the students were trained on.
+
+### Concurrent highway graders could credit the same start twice (2026-12-18)
+
+**Defect.** A pass selected pending repairs before measuring their detectors. Another process could
+finish grading the same start before the first appended its verdict. Both could then report success,
+or repeat a failure that counts toward quarantine. The old loop checked for a previous verdict in
+its initial snapshot only. The recurrence checks in A259 address what a reading means. They cannot
+decide which writer owns the verdict.
+
+**Guard.** HG2 (the missing-step form of a tombstone) rechecks the append-only prefix, outstanding
+starts and recalibration barriers under a local OS writer lock after measuring. A new late verdict
+links to the start's record number. Only the writer that appends and syncs the verdict reports it.
+A competing answer cannot replace the committed one. The OS releases the lock on process exit.
+The onboarding writer shares that lock. Raw history and policy remain intact. Standing and the
+peer summary count a legacy repeat once only when the recorded start time and elapsed time
+identify a unique start and the verdicts agree in every field except the formatted display time.
+
+**Both ways.** The registered test_hg2_late_grades.py uses synthetic starts. Its race and history
+checks fail against the original covenant_highway.py at 319d35dc. The same checks pass with
+the guard. Spawned graders rendezvous after selecting the same start, then agree or disagree.
+The suite also interrupts a writer before or after its append, checks that a new start stays
+eligible, and retains conflicting and ambiguous legacy records in the totals.
+
+**Limits.** The tests cover cooperating processes on a local file system. They do not establish the
+cause of any historical repeat, a duplicate external action, or coordination across machines.
+A damaged ledger that cannot establish record identity still requires review.
