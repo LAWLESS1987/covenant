@@ -11,10 +11,8 @@ with local bare repositories standing in for Hugging Face (no network):
   HM1f  covenant and threefold-memory are snapshot-only, never git-pushed
   HM1g  snapshot_to_hf refuses a file carrying his identifier before any upload
   HM1h  no `--force` remains in the tool's push path
-  HM1i  A565: the staging folder is removed even when it holds read-only files (git's objects), and the old
-        ignore_errors removal is gone from main()
+  HM1i  A565: the staging folder is removed even when it holds read-only files (git's objects); Windows-only red
 """
-import inspect
 import os
 import subprocess
 import sys
@@ -178,10 +176,10 @@ def main():
         os.chmod(f, _stat.S_IWRITE | _stat.S_IREAD)
         import shutil as _sh
         _sh.rmtree(st, ignore_errors=True)
-    msrc = inspect.getsource(HM.main)
-    check("HM1i a staging folder holding a read-only file is removed, and main() no longer removes it with "
-          "ignore_errors (which failed silently on git's read-only objects)",
-          gone and "ignore_errors=True" not in msrc and "_rmtree_staging(staging)" in msrc, (gone,))
+    # Behaviour only (A74: G3 refuses a check that reads source). On Linux a read-only file in a writable folder
+    # unlinks anyway, so this can go red only on Windows, where the leak was.
+    check("HM1i a staging folder holding a read-only file (git's objects) is removed by the tool's helper",
+          gone, (gone,))
 
     passed, total = sum(_results), len(_results)
     print(f"\nHM1: {passed}/{total} checks passed")

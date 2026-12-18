@@ -22939,7 +22939,8 @@ read-only file cannot be unlinked, so the removal failed without a word and left
 1,163 folders, 5,057 MB, from 2026-12-11 to 12-18, 88 to 199 a day. **Fixed here:** `_rmtree_staging` clears the
 read-only bit and retries, and main() says so if a folder is still left. HM1i builds a folder with a real read-only
 file; with the old removal put back it goes red (HM1 9/10), restored 10/10. On Linux a read-only file in a writable
-folder unlinks anyway, so there HM1i's removal half cannot go red; its source half still can. The 1,163 folders
+folder unlinks anyway, so HM1i can go red only on Windows, where the leak was. A first draft also read main()'s
+source; G3 refused it (A74), so HM1i is behaviour only. The 1,163 folders
 already left are not removed: they are clones of his own repositories, and their removal waits for his word.
 
 **My slip, corrected before commit (A346).** A draft of the retraction said "58 of 61; three were hand-run": the
