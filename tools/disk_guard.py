@@ -33,6 +33,11 @@ THE RULES, for every removal, --force included (force lifts only the free-space 
      whose parent exists, and the dry run is recorded; a failed dry run or prune is reported as failed, never as done.
   8. The watchdog's launch: read and reservation happen under an OS lock (two writers cannot both reserve), and the
      reservation is fsynced before the spawn; an unwritable or unreadable reservation means no spawn.
+  9. An error the steps above do not anticipate (any Exception; KeyboardInterrupt and SystemExit pass through)
+     stops the run, loudly: an item already isolated STAYS in the quarantine with a kept_isolated row naming the
+     error and where it was raised; one not yet isolated gets an "error" row. Nothing is moved back blind.
+     (Quorum dg2-nostore-v1, 2026-12-18: Cipher, Tetsu's voice and the 7B coder; a mutation had left an item
+     isolated with no row.)
 Rejected items are kept; recovery archives are never deleted by this tool; nothing outside the temp folder and this
 repository's worktrees is touched.
 
@@ -57,6 +62,7 @@ import subprocess
 import sys
 import tempfile
 import time
+import traceback
 import uuid
 import zipfile
 
@@ -365,8 +371,30 @@ def _store_ok(recovery):
     return True, ""
 
 
+def _unexpected(ledger, path, track, e):
+    """Rule 9: an error no step anticipated. Record it (kept_isolated if the item was isolated, else an error row)
+    and stop the run; never move an item back blind."""
+    tb = [l.strip() for l in traceback.format_exc().strip().splitlines()[-3:]]
+    why = "unexpected error: %s: %s | %s" % (type(e).__name__, str(e)[:160], " / ".join(tb))
+    if track.get("iso"):
+        _keep_isolated(ledger, path, track["iso"], why)
+    else:
+        durable_append(ledger, {"kind": "error", "path": path, "why": why})
+    raise StopRun("%s (at %s)" % (why[:240], path)) from e
+
+
 def retire_temp(path, recovery, ledger, cutoff, hooks=None):
     """Isolate, re-check, archive, verify the round trip, record durably, check identity again, then remove."""
+    track = {}
+    try:
+        return _retire_temp(path, recovery, ledger, cutoff, hooks, track)
+    except StopRun:
+        raise
+    except Exception as e:                              # rule 9
+        _unexpected(ledger, path, track, e)
+
+
+def _retire_temp(path, recovery, ledger, cutoff, hooks, track):
     hooks = hooks or {}
     ok, why = _store_ok(recovery)
     if not ok:
@@ -380,6 +408,7 @@ def retire_temp(path, recovery, ledger, cutoff, hooks=None):
         os.rename(path, iso)                            # atomic on the same volume
     except OSError:
         return False, "could not isolate"
+    track["iso"] = iso
 
     def put_back(reason):
         try:
@@ -560,6 +589,16 @@ def worktree_candidates(repo, now=None, age_days=WORKTREE_AGE_DAYS):
 def retire_worktree(repo, path, st, evidence, ledger, cutoff, hooks=None):
     """Move to quarantine (git worktree move), re-check there, verify the remote again, re-read the worktree, record
     durably, check identity once more, then remove. On any doubt after the record, it stays isolated."""
+    track = {}
+    try:
+        return _retire_worktree(repo, path, st, evidence, ledger, cutoff, hooks, track)
+    except StopRun:
+        raise
+    except Exception as e:                              # rule 9
+        _unexpected(ledger, path, track, e)
+
+
+def _retire_worktree(repo, path, st, evidence, ledger, cutoff, hooks, track):
     hooks = hooks or {}
     qdir = os.path.join(os.path.dirname(path), QUARANTINE)
     if reparse_ancestor(os.path.dirname(path)) or (os.path.lexists(qdir) and is_reparse(qdir)):
@@ -572,6 +611,7 @@ def retire_worktree(repo, path, st, evidence, ledger, cutoff, hooks=None):
     rc, _, err = _git(["worktree", "move", path, iso], repo)
     if rc:
         return False, "could not isolate: " + err.strip()[:120]
+    track["iso"] = iso
 
     def put_back(reason):
         rc2, _, _err2 = _git(["worktree", "move", iso, path], repo)

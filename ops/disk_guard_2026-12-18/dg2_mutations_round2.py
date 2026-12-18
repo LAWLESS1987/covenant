@@ -1,6 +1,7 @@
 # Kept 2026-12-18 by Claude as evidence for A565 (run from the worktree root; mutates tools/disk_guard.py and
-# restores it in `finally`). Only change from the copy as run: encoding="utf-8" added to its 2 subprocess
-# call(s), for the encoding ratchet; DG2's output is ASCII, so the result is the same.
+# restores it in `finally`). The copy as run (scratch dg2_mut4.py) already passed encoding="utf-8"; at 843da762
+# an edit for the encoding ratchet doubled that argument, so this file did not compile there (SyntaxError:
+# keyword argument repeated). Restored to the copy as run (A565-KEPT-SCRIPT-COPY-2026-12-18).
 import io, subprocess, sys
 p = "tools/disk_guard.py"; s = io.open(p, encoding="utf-8").read()
 temp_rec = '''    if not durable_append(ledger, rec):
@@ -34,9 +35,9 @@ try:
     except OSError as e:
         return _keep_isolated(ledger, path, iso, "removal failed after the record (archive kept): %s" % e)''')
         io.open(p, "w", encoding="utf-8", newline="\n").write(t)
-        r = subprocess.run([sys.executable, "test_dg2_disk_guard.py"], capture_output=True, text=True, encoding="utf-8", encoding="utf-8", errors="replace", timeout=900)
+        r = subprocess.run([sys.executable, "test_dg2_disk_guard.py"], capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=900)
         fails = [l for l in r.stdout.splitlines() if l.startswith("FAIL")]
         print("%-30s -> rc %d, %d FAIL; first: %s" % (n, r.returncode, len(fails), (fails[:1] or ["(none; crash)" if r.returncode else "(none)"])[0][:110]), flush=True)
 finally:
     io.open(p, "w", encoding="utf-8", newline="\n").write(s)
-print("restored ->", subprocess.run([sys.executable, "test_dg2_disk_guard.py"], capture_output=True, text=True, encoding="utf-8", encoding="utf-8", errors="replace").stdout.strip().splitlines()[-1])
+print("restored ->", subprocess.run([sys.executable, "test_dg2_disk_guard.py"], capture_output=True, text=True, encoding="utf-8", errors="replace").stdout.strip().splitlines()[-1])

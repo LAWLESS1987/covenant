@@ -5466,6 +5466,27 @@
     "docs/LOOKBACK_INDEX.md"
    ],
    "note_on_branch": "The original wording stays in the A565 record, with this id beside it."
+  },
+  {
+   "id": "A565-KEPT-SCRIPT-COPY-2026-12-18",
+   "date": "2026-12-18",
+   "by": "Claude (header of ops/disk_guard_2026-12-18/dg2_mutations_round2.py at 843da762)",
+   "claim": "That the kept round-two mutation script differed from the copy as run only by an added encoding argument.",
+   "verbatim": [
+    "Only change from the copy as run: encoding=\"utf-8\" added to its 2 subprocess"
+   ],
+   "patterns": [
+    "Only\\s+change\\s+from\\s+the\\s+copy\\s+as\\s+run"
+   ],
+   "refuted_by": "The copy as run (scratch dg2_mut4.py) already passed encoding=\"utf-8\"; the edit doubled the argument and the kept file did not compile at 843da762 (SyntaxError: keyword argument repeated: encoding), found when it was rerun for rule 9. An ast.parse check had passed it; only compile() reports a repeated keyword.",
+   "truth": "Round two was restored to the copy as run; all three mutation scripts compile. Round one's header claim is true for round one and now cites this id.",
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/KNOWN_ISSUES.md",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md"
+   ],
+   "note_on_branch": "As written in 843da762 (branch claude/stage-skip-ops-runtime-2026-12-18)."
   }
  ]
 }

@@ -22,7 +22,10 @@ names is broken:
   launch    the reservation is on disk before the spawn and is made under a lock: two launches interleaved by
             threads spawn once; a held launch lock, an unreadable or unwritable reservation: no spawn; no relaunch
             within 6 h
+  rule 9    an error no step anticipated, raised after isolation (temp and worktree): the run stops, nothing
+            removed, the item STAYS ISOLATED with a kept_isolated row naming the error (quorum dg2-nostore-v1)
   history   DG1 exactly as written still runs against the guard exactly as written (10/10)
+An exception escaping the suite is itself a named FAIL, and the cleanup in `finally` cannot hide it.
 Run: python test_dg2_disk_guard.py
 """
 import collections
@@ -33,6 +36,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import traceback
 import threading
 import time
 import zipfile
@@ -222,6 +226,29 @@ try:
     other.release()
     check("a held lock stops the run (%s)" % r["stopped"], r["stopped"] == "another run holds the lock")
 
+    # rule 9 (quorum dg2-nostore-v1): an error no step anticipated, raised after isolation
+    t9 = os.path.join(root, "tmp_rule9")
+    write(os.path.join(t9, "boom_item", "z.txt"), "isolated when the error comes")
+    age(os.path.join(t9, "boom_item"))
+    led9 = os.path.join(root, "ledger_rule9.jsonl")
+
+    def boom(iso):
+        raise RuntimeError("injected after isolation")
+
+    r = DG.clean(plain_repo, t9, recovery=rec, force=True, usage=SHORT, ledger=led9, lock_path=lockp,
+                 hooks={"after_isolate": boom})
+    q9 = os.path.join(t9, DG.QUARANTINE)
+    in_q9 = [n for n in (os.listdir(q9) if os.path.isdir(q9) else []) if n.endswith("boom_item")]
+    lock9 = DG.OSLock(lockp)
+    lock_free9 = lock9.acquire()
+    lock9.release()
+    check("an unexpected error after isolation (temp): the run stops, nothing removed, the item STAYS ISOLATED with a "
+          "kept_isolated row naming the error, the lock is free (%s)" % str(r["stopped"])[:70],
+          r["temp_removed"] == 0 and bool(r["stopped"]) and "unexpected error: RuntimeError" in r["stopped"]
+          and len(in_q9) == 1 and os.path.exists(os.path.join(q9, in_q9[0], "z.txt"))
+          and not os.path.exists(os.path.join(t9, "boom_item"))
+          and any("unexpected error: RuntimeError" in x["why"] for x in rows(led9, "kept_isolated")) and lock_free9)
+
     # the real run, with late changes AFTER the record on two items
     seen = []
 
@@ -401,6 +428,21 @@ try:
           and "w_prunable" not in git(["worktree", "list"], repo).stdout)
     led = led_saved
 
+    # rule 9 for a worktree: an error raised right after `git worktree move` into the quarantine
+    w_boom = wt("w_boom", "b-boom")
+    led9w = os.path.join(root, "ledger_rule9_wt.jsonl")
+    try:
+        DG.retire_worktree(repo, w_boom, {"head": "unused", "branch": "b-boom"}, "unused", led9w, 0,
+                           hooks={"after_isolate": boom})
+        stop9w = None
+    except DG.StopRun as e:
+        stop9w = str(e)
+    wq9 = [n for n in (os.listdir(wq) if os.path.isdir(wq) else []) if n.endswith("w_boom")]
+    check("an unexpected error after isolation (worktree): StopRun, the worktree STAYS ISOLATED with a kept_isolated "
+          "row naming the error (%s)" % str(stop9w)[:60],
+          bool(stop9w) and "unexpected error: RuntimeError" in stop9w and len(wq9) == 1 and not os.path.exists(w_boom)
+          and any("unexpected error: RuntimeError" in x["why"] for x in rows(led9w, "kept_isolated")))
+
     # prune failure controls, on a fresh prunable entry
     pr = os.path.join(root, "prune_more")
     git(["worktree", "add", "-b", "b-pm", os.path.join(pr, "w"), "main"], repo)
@@ -487,10 +529,19 @@ try:
     last = (p.stdout.strip().splitlines() or ["?"])[-1]
     check("history: DG1 exactly as written still runs against the guard exactly as written (%s)" % last,
           last == "DG1 10/10 passed")
+except Exception as e:
+    # T2 (quorum dg2-nostore-v1): an exception escaping the suite is a named FAIL, and the summary still prints
+    traceback.print_exc()
+    check("the suite itself raised %s: %s" % (type(e).__name__, str(e)[:120]), False)
 finally:
     DG._remove, DG._git = real_remove, real_git
-    subprocess.run(["git", "worktree", "unlock", os.path.join(root, "wts", "w_locked")], cwd=os.path.join(root, "repo"),
-                   capture_output=True)
+    # T1: cleanup never raises over the result; a failure is reported, not hidden
+    if os.path.isdir(os.path.join(root, "repo")):
+        try:
+            subprocess.run(["git", "worktree", "unlock", os.path.join(root, "wts", "w_locked")],
+                           cwd=os.path.join(root, "repo"), capture_output=True)
+        except OSError as e:
+            print("note: cleanup could not unlock w_locked: %s" % e)
     shutil.rmtree(root, ignore_errors=True)
 
 print("DG2 %d/%d passed" % (sum(checks), len(checks)))

@@ -1,6 +1,7 @@
 # Kept 2026-12-18 by Claude as evidence for A565 (run from the worktree root; mutates tools/disk_guard.py and
 # restores it in `finally`). Only change from the copy as run: encoding="utf-8" added to its 2 subprocess
 # call(s), for the encoding ratchet; DG2's output is ASCII, so the result is the same.
+# (True for this file. For round two it was not: A565-KEPT-SCRIPT-COPY-2026-12-18.)
 import io, subprocess, sys
 p = "tools/disk_guard.py"; s = io.open(p, encoding="utf-8").read()
 M = [

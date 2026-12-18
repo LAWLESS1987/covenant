@@ -23038,6 +23038,31 @@ implicit-text subprocess calls in DG2.
 
 **CHANGE, same day (A565-MUTATIONS-INTENDED-CHECK-2026-12-18):** the line above was wrong as written. Rerun on 23654bc3 (`ops/disk_guard_2026-12-18/dg2_mutations_rerun_on_23654bc3.log`, scripts beside it): all 28 make DG2 exit non-zero, 27 by failing a named check, and one ("no recovery store needed") by crashing the suite partway (NotADirectoryError in fixture cleanup), so its intended check never runs. The round-one log showed the same crash; I wrote the sentence without reading that row.
 
+**Rule 9, same day: the crashing mutation, diagnosed, and the gap it exposed, closed.** Lawrence: "Yes get the quorom
+to help." Measured on a disposable fixture: the "no recovery store needed" mutation rebinds `recovery` only inside
+`_store_ok`, so `retire_temp` passed `None` to `_archive`, which raised `TypeError`; `retire_temp` caught only
+`OSError`, so it escaped `clean()` with the item already in the quarantine, NO ledger row, and the run lock released.
+In DG2 the outer `finally` then ran `git worktree unlock` with `cwd` = a repo folder made later in the suite, raised
+`NotADirectoryError`, and hid both the original error and the summary line.
+- **Quorum** (review packet `dg2-nostore-v1`, diagnosis checked against the code quoted verbatim): Cipher SEND,
+  calibration 4/4; Tetsu's voice HOLD, calibration 2/4, its reasons ("the source does not state" the mutation, the
+  TypeError, the move) contradicted by sources 3 and 5; the 7B coder answered the questions but no calibration items.
+  On the design all three chose: keep the item isolated, record, stop the run. Cipher: catch `Exception`, let
+  KeyboardInterrupt/SystemExit pass; Tetsu and the coder: nothing swallowed silently.
+- **Fix, guard rule 9:** after isolation, any `Exception` keeps the item in the quarantine with a `kept_isolated` row
+  naming the error and where it was raised, and stops the run; before isolation it writes an `error` row and stops.
+  Nothing is moved back blind.
+- **Fix, DG2:** an exception escaping the suite is a named FAIL and the summary still prints (T2); the cleanup only
+  unlocks when that repo exists and reports a failure instead of raising (T1); two new checks drive rule 9 for a
+  temp item and a worktree (T3). DG2 43/43.
+- **Broken both ways** (`ops/disk_guard_2026-12-18/dg2_mutations_round3.py`, rounds one and two rerun): the four new
+  breaks each fail a named check; all 28 earlier breaks now fail a named check, "no recovery store needed" included
+  ("no recovery store: nothing removed"). T2 cannot be broken alone (with no other fault nothing raises), so it is
+  shown as a pair: rule 9 removed with T2 gives a named "suite itself raised" FAIL; without T2, 0 FAIL lines.
+- **CHANGE (A565-KEPT-SCRIPT-COPY-2026-12-18):** the round-two script kept at 843da762 did not compile: its copy as
+  run already passed `encoding`, and the edit for the ratchet doubled it. An `ast.parse` check passed it; only
+  `compile()` reports a repeated keyword. Restored to the copy as run.
+
 **Remaining limits, recorded:**
 1. **No atomic delete-if-unchanged:** between the final identity check and the delete (`rmtree`, or
    `git worktree remove`) a writer that finds the random quarantine name in that instant is not excluded.
