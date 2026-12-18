@@ -4682,12 +4682,20 @@ def read_ledger(path=None):
     return out
 
 
-def write_ledger(row, path=None):
-    path = path or LEDGER
-    os.makedirs(os.path.dirname(path), exist_ok=True)
+def _append_locked(row, path):
+    """One durable record. The caller holds the ledger's writer lock."""
     with open(path, "a", encoding="utf-8") as fh:
         fh.write(json.dumps(row, ensure_ascii=False) + "\n")
+        fh.flush()
+        os.fsync(fh.fileno())
     return row
+
+
+def write_ledger(row, path=None):
+    from covenant_oslock import ledger_writer
+    path = path or LEDGER
+    with ledger_writer(path):
+        return _append_locked(row, path)
 
 
 # ----------------------------------------------------------------- sharing
@@ -4794,10 +4802,76 @@ def _targeted_suites_cleared(started_row, after_measured):
 GRADED_ON_SUBSET = {"rerun_unclean": _targeted_suites_cleared}
 
 
+def _open_starts(rows):
+    """Map one-based ledger positions to starts still awaiting a verdict.
+
+    A legacy verdict closed all earlier starts for its pair. A linked verdict
+    closes only its own start, including when two starts have the same clock.
+    """
+    barriers, closed_pairs, answered = set(), set(), set()
+    pending = {}
+    for number in range(len(rows), 0, -1):
+        row = rows[number - 1]
+        if not isinstance(row, dict):
+            raise ValueError("invalid highway ledger record")
+        if row.get("dry_run"):
+            continue
+        name = row.get("remedy")
+        pair = (name, row.get("detector"))
+        outcome = row.get("outcome")
+        if outcome == "recalibrated":
+            barriers.add(name)
+        elif outcome in ("fixed", "did not fix"):
+            link = row.get("started_row")
+            if row.get("graded_late") and type(link) is int and 0 < link < number:
+                start = rows[link - 1]
+                if (isinstance(start, dict) and start.get("outcome") == "started"
+                        and not start.get("dry_run") and start.get("t") == row.get("started_t")
+                        and pair == (start.get("remedy"), start.get("detector"))):
+                    answered.add((pair, link))
+                    continue
+            # Legacy or damaged link. Preserve the original pair barrier.
+            closed_pairs.add(pair)
+        elif (outcome == "started" and row.get("graded_at") is None and name not in barriers
+              and pair not in closed_pairs and (pair, number) not in answered):
+            pending[number] = row
+    return pending
+
+
+def _commit_grades(path, snapshot, candidates):
+    """Revalidate under the same lock as starts and recalibrations.
+
+    A competing verdict wins even if it disagrees. Never claim success before
+    the append is durable. A reader cannot infer a row number across a damaged
+    record, so refuse a malformed or truncated prefix without repairing it.
+    """
+    from covenant_oslock import ledger_writer
+    committed = []
+    with ledger_writer(path):
+        with open(path, encoding="utf-8") as fh:
+            current = []
+            for line in fh:
+                if not line.endswith("\n"):
+                    raise ValueError("unfinished highway ledger record")
+                row = json.loads(line)
+                if not isinstance(row, dict):
+                    raise ValueError("invalid highway ledger record")
+                current.append(row)
+        if current[:len(snapshot)] != snapshot:
+            raise ValueError("highway ledger prefix changed during grading")
+        pending = _open_starts(current)
+        for grade in candidates:
+            if grade["started_row"] in pending:
+                committed.append(_append_locked(grade, path))
+    return committed
+
+
 def grade_started(conditions=None, ledger=None, now=None, dry_run=False):
     """Grade asynchronous `started` rows whose remedy has had time to finish.
 
     Returns the list of rows written (or that WOULD be written when dry_run).
+    HG2: a real grade references its start by one-based record number and
+    competes at commit time. Only the writer that appends reports the verdict.
 
     An async row is graded against the detector it was started for: PRESENT then
     and ABSENT now is `fixed`; still PRESENT is `did not fix`. UNKNOWN now is left
@@ -4822,35 +4896,12 @@ def grade_started(conditions=None, ledger=None, now=None, dry_run=False):
     t_now = time.time() if now is None else now
     rows = read_ledger(ledger)
 
-    # the barrier: for each remedy, the index of its last recalibration
-    floor = {}
-    for i, row in enumerate(rows):
-        if row.get("outcome") == "recalibrated":
-            floor[row.get("remedy")] = i
-
-    pending = []
-    for i, row in enumerate(rows):
-        if row.get("outcome") != "started" or row.get("dry_run"):
-            continue
+    # Measuring can be slow. Never hold the writer lock while calling detectors.
+    candidates = []
+    pending = _open_starts(rows)
+    for number in sorted(pending):
+        row = pending[number]
         name, detector = row.get("remedy"), row.get("detector")
-        if i < floor.get(name, -1):
-            continue
-        if row.get("graded_at") is not None:
-            continue
-        pending.append((i, row, name, detector))
-
-    # Which starts have already been answered? A later graded row for the same
-    # (remedy, detector) answers every start BEFORE it -- that is what "graded by
-    # the next pass" meant. Anything after the newest graded row is still open.
-    newest_graded = {}
-    for i, row in enumerate(rows):
-        if row.get("outcome") in ("fixed", "did not fix"):
-            newest_graded[(row.get("remedy"), row.get("detector"))] = i
-
-    written = []
-    for i, row, name, detector in pending:
-        if i < newest_graded.get((name, detector), -1):
-            continue
         r = REMEDIES.get(name) or {}
         wait = float(r.get("grade_after_s") or GRADE_AFTER_S)
         started_at = float(row.get("at") or 0)
@@ -4888,7 +4939,7 @@ def grade_started(conditions=None, ledger=None, now=None, dry_run=False):
                "remedy": name, "detector": detector, "dry_run": bool(dry_run),
                "before": before, "after": after,
                "outcome": "fixed" if (before == PRESENT and (after == ABSENT or recurred or subset_cleared)) else "did not fix",
-               "graded_late": True, "started_t": row.get("t"),
+               "graded_late": True, "started_t": row.get("t"), "started_row": number,
                "waited_s": round(waited, 1),
                "why": "graded %.1f h after the start it answers; the remedy's own "
                       "window is %.1f h" % (waited / 3600.0, wait / 3600.0)}
@@ -4901,12 +4952,12 @@ def grade_started(conditions=None, ledger=None, now=None, dry_run=False):
             out["recurred"] = True
             out["why"] += ("; PRESENT again as a NEW instance -- the remedy measurably worked "
                            "(A259-GRADE): %s" % json.dumps(after_m)[:160])
-        written.append(out)
-        if not dry_run:
-            write_ledger(out, ledger)
-        if len(written) >= MAX_GRADED_PER_PASS:
+        candidates.append(out)
+        if len(candidates) >= MAX_GRADED_PER_PASS:
             break
-    return written
+    if dry_run or not candidates:
+        return candidates
+    return _commit_grades(ledger or LEDGER, rows, candidates)
 
 
 def run_once(dry_run=False, exclude=("restart_watchdog",), ledger=None, health=None,
@@ -5067,11 +5118,49 @@ def run_once(dry_run=False, exclude=("restart_watchdog",), ledger=None, health=N
     return alerts, infos
 
 
+def _duplicate_legacy_grades(rows):
+    """For aggregate displays only. Preserve every ledger row for policy and audit.
+
+    A legacy start has no ordinal link. Require a unique earlier start using
+    both clocks, and identical verdicts except the formatted display time.
+    Unmatched, ambiguous and conflicting evidence stays in the counts.
+    """
+    from decimal import Decimal
+    starts, groups = {}, {}
+    for i, row in enumerate(rows):
+        if row.get("dry_run"):
+            continue
+        pair = (row.get("remedy"), row.get("detector"))
+        at = row.get("at")
+        if not all(pair) or not isinstance(at, (float, int)):
+            continue
+        if row.get("outcome") == "started" and row.get("t"):
+            key = (pair, row["t"], Decimal(str(at)))
+            starts.setdefault(key, []).append(i)
+        elif (row.get("graded_late") and "started_row" not in row
+              and row.get("outcome") in ("fixed", "did not fix") and row.get("started_t")
+              and isinstance(row.get("waited_s"), (int, float))):
+            started = Decimal(str(at)) - Decimal(str(row["waited_s"]))
+            matches = starts.get((pair, row["started_t"], started), ())
+            if len(matches) == 1:
+                groups.setdefault(matches[0], []).append(i)
+    duplicates = set()
+    for indices in groups.values():
+        if len(indices) > 1:
+            bodies = [{k: v for k, v in rows[i].items() if k != "t"} for i in indices]
+            if all(body == bodies[0] for body in bodies[1:]):
+                duplicates.update(indices[1:])
+    return duplicates
+
+
 def standing(ledger=None):
     """What each remedy CLAIMED, set against what actually happened when it ran.
 
     THE OPERATOR, 2026-09-17: "Students surpass teachers children parents is
     ideal. But respect remains."
+
+    HG2: this summary counts unambiguous duplicate legacy grades once. The
+    policy checks and raw event history continue to see the original records.
 
     The commit before this one marked every benefit claim `claimed_by "claude,
     not ratified"`, which was honest and stopped one step short. A claim handed
@@ -5097,9 +5186,11 @@ def standing(ledger=None):
       UNPROVEN  never graded -- the honest answer, not a bad one (rule 9)
     """
     rows = read_ledger(ledger)
+    duplicate = _duplicate_legacy_grades(rows)
+    pending = list(_open_starts(rows).values())
     out = {}
     for name, r in sorted(REMEDIES.items()):
-        mine = [x for x in rows if x.get("remedy") == name]
+        mine = [x for i, x in enumerate(rows) if x.get("remedy") == name and i not in duplicate]
         # HONOUR THE RECALIBRATION, which quarantined() already does and this did
         # not (2026-09-27). The two disagreed: rehash_bundle and rerun_unclean each
         # carry a `recalibrated` row saying WHY their earlier count no longer
@@ -5134,16 +5225,8 @@ def standing(ledger=None):
                      # column: fetch_build read "177 started" when all 177 sit
                      # BEFORE its recalibration barrier and will never be graded by
                      # design, while the footer said "nothing checks what they
-                     # started". Something does now. Open means: after the last
-                     # recalibration, and not already answered by a later grading
-                     # for the same (remedy, detector) -- which is what a pass
-                     # will pick up next time it runs.
-                     "started_ungraded": sum(
-                         1 for i, x in enumerate(mine[cut + 1:], start=cut + 1)
-                         if x.get("outcome") == "started"
-                         and not any(y.get("outcome") in ("fixed", "did not fix")
-                                     and y.get("detector") == x.get("detector")
-                                     for y in mine[i + 1:])),
+                     # started". Use the same open starts as the grader.
+                     "started_ungraded": sum(x.get("remedy") == name for x in pending),
                      "started_all": sum(1 for x in mine
                                         if x.get("outcome") == "started"),
                      "refused": sum(1 for x in mine
@@ -5162,6 +5245,8 @@ def report(node_id=None, health=None, ledger=None, machine=None):
     report is an OFFER; the receiving node re-measures before it believes a word
     of it.
 
+    Counts span all history, applying the same HG2 duplicate filter as standing().
+
     READ WITH THIS MACHINE'S PROFILE (A464, 2026-11-21). A report is this machine's statement about itself, so
     with no `machine` argument it reads machine_profile(), which is how GET /hwy/state calls it. Measured that day
     on the second PC: this function reported 9 conditions PRESENT and 17 UNKNOWN in 17.0 s, where the watchdog's
@@ -5178,8 +5263,10 @@ def report(node_id=None, health=None, ledger=None, machine=None):
     profile = machine_profile() if machine is None else machine
     conditions = sense(health=health, machine=profile)
     worked = {}
-    for row in read_ledger(ledger):
-        if row.get("dry_run") or row.get("outcome") not in ("fixed", "did not fix"):
+    rows = read_ledger(ledger)
+    duplicate = _duplicate_legacy_grades(rows)
+    for i, row in enumerate(rows):
+        if i in duplicate or row.get("dry_run") or row.get("outcome") not in ("fixed", "did not fix"):
             continue
         w = worked.setdefault(row["remedy"], {"fixed": 0, "did not fix": 0, "for": row.get("detector")})
         w[row["outcome"]] += 1

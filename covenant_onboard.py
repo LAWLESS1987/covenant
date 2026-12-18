@@ -666,9 +666,10 @@ def _read_ledger(path=None):
 
 
 def _write_ledger(row, path=None):
+    # The highway assigns an ordinal to each start in this same log.
+    from covenant_oslock import ledger_writer
     path = path or LEDGER
-    os.makedirs(os.path.dirname(path), exist_ok=True)
-    with open(path, "a", encoding="utf-8") as fh:
+    with ledger_writer(path), open(path, "a", encoding="utf-8") as fh:
         fh.write(json.dumps(row, ensure_ascii=False) + "\n")
     return row
 
