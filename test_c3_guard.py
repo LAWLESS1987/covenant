@@ -257,6 +257,62 @@ def main():
     check("R5 revive() creates its log folder when it is missing (a fresh clone) and starts what it was given",
           err is None and isinstance(pid, int) and made, repr(err) if err else (pid, made))
 
+    # ---- L: one guard pass at a time (A566, 2026-12-18) --------------------
+    # Two tasks run this guard (Interactive and, since 12-07, S4U in session 0). At the 12-11 reboot both
+    # revived a watchdog four seconds apart. Driven with a REAL second process holding the lock, then killed
+    # while holding it (the A459 rule for locks), over a fake log that says the watchdog is dead, with
+    # revive() stubbed so nothing is started and the decision to start is counted.
+    import subprocess
+    tmp = tempfile.mkdtemp(prefix="c3l_")
+    saved = (g.STATE, g.GUARD_LOG, g.WD_LOG, g.WD_PID, g.node_report, g.revive)
+    revived, holder, outs = [], None, {}
+    try:
+        g.STATE = os.path.join(tmp, "guard_state.json")
+        g.GUARD_LOG = os.path.join(tmp, "guard.log")
+        g.WD_LOG = os.path.join(tmp, "watchdog.log")
+        g.WD_PID = os.path.join(tmp, "watchdog.pid")          # absent -> no live PID
+        with open(g.WD_LOG, "w", encoding="utf-8") as fh:     # an hour old -> dead
+            fh.write(time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(time.time() - 3600)) + " INFO  last line\n")
+        g.node_report = lambda: ([5000, 5020, 5060], [])
+        g.revive = lambda cmd=None: (revived.append(1), 4242)[1]
+        lock = os.path.join(tmp, "guard.lock")
+        outs["beside_state"] = g._guard_lock_path() == lock
+        holder = subprocess.Popen(
+            [sys.executable, "-c",
+             "import sys,time; sys.path.insert(0, sys.argv[1]); import covenant_watchdog_guard as g; "
+             "ok, _ = g.take_guard_lock(sys.argv[2]); print('held' if ok else 'not held', flush=True); "
+             "time.sleep(120)", HERE, lock],
+            stdout=subprocess.PIPE, text=True)
+        outs["holder"] = holder.stdout.readline().strip()
+        outs["rc_held"] = g.main([])
+        outs["revived_held"] = len(revived)
+        outs["log_held"] = open(g.GUARD_LOG, encoding="utf-8").read()
+        holder.kill()
+        holder.wait(timeout=20)
+        outs["rc_after"] = g.main([])
+        outs["revived_after"] = len(revived)
+        outs["released"] = lock not in g._HELD
+        outs["rc_cool"] = g.main([])                         # the next pass: the cooldown holds it
+        outs["revived_cool"] = len(revived)
+        outs["file_kept"] = os.path.isfile(lock)
+    finally:
+        if holder is not None and holder.poll() is None:
+            holder.kill()
+        (g.STATE, g.GUARD_LOG, g.WD_LOG, g.WD_PID, g.node_report, g.revive) = saved
+        shutil.rmtree(tmp, ignore_errors=True)
+    check("L1 the lock file sits beside STATE, so a suite with a temp STATE never takes the live lock",
+          outs.get("beside_state") is True, outs.get("beside_state"))
+    check("L2 while another PROCESS holds the guard lock, a pass over a dead watchdog does NOT revive and says why",
+          outs.get("holder") == "held" and outs.get("revived_held") == 0 and outs.get("rc_held") == 0
+          and "holds the guard lock" in outs.get("log_held", ""),
+          {k: outs.get(k) for k in ("holder", "rc_held", "revived_held")})
+    check("L3 the holder KILLED while holding frees the lock: the next pass revives once and releases it",
+          outs.get("revived_after", 0) - outs.get("revived_held", 0) == 1 and outs.get("rc_after") == 0 and outs.get("released") is True,
+          {k: outs.get(k) for k in ("rc_after", "revived_after", "released")})
+    check("L4 the pass after that is held by the cooldown it wrote first, and the lock file is never removed",
+          outs.get("revived_cool") == outs.get("revived_after") and outs.get("file_kept") is True,
+          {k: outs.get(k) for k in ("rc_cool", "revived_cool", "file_kept")})
+
     p = sum(results)
     print(f"\nC3: {p}/{len(results)} passed")
     return 0 if p == len(results) else 1
