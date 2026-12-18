@@ -5395,6 +5395,51 @@
     "ops/VIDEO_RECALL_CIPHER_2026-12-17.md"
    ],
    "note_on_branch": "The draft comment was corrected before commit; the question to Cipher stays verbatim in its record with a line citing this id. The probe is kept as run."
+  },
+  {
+   "id": "GATEWAY-RETRY-2026-12-18",
+   "date": "2026-12-18",
+   "by": "Codex",
+   "claim": "If the two retries did not both mismatch, one matched and the pin was not held.",
+   "verbatim": [
+    "%s once; a re-ask matched -- not held"
+   ],
+   "patterns": [
+    "once; a re-ask matched -- not held"
+   ],
+   "refuted_by": "A missing manifest or timeout also broke the all-mismatch test. A previous hold could remain. See test_gateway_recovery.py, including test_timed_out_retry_is_not_a_match and test_unnamed_retry_is_not_a_match.",
+   "truth": "Only an actual matching reply demonstrates a match. Report the measured outcomes separately from continuing holds.",
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/KNOWN_ISSUES.md",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md"
+   ],
+   "note_on_branch": "gateway-retries-as-written-2026-12-18 holds the original source and A504 at 319d35dc."
+  },
+  {
+   "id": "GATEWAY-PROBABILITY-2026-12-18",
+   "date": "2026-12-18",
+   "by": "Codex",
+   "claim": "Every retained PHI canary contained a chosen token of probability at most one half.",
+   "verbatim": [
+    "All 11 of PHI's recorded canaries have a token chosen at probability 0.5 or lower."
+   ],
+   "patterns": [
+    "All 11 of PHI's recorded canaries have a token chosen at probability 0\\.5 or lower"
+   ],
+   "refuted_by": "Exponentiating each chosen log probability in the PHI record of ops/leg_fingerprints.json before rounding gives a largest row minimum of 0.5000975217557818.",
+   "truth": "Ten of eleven row minima are at most one half. Rounding to one decimal obscures the exception. This does not identify the failed challenge.",
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/KNOWN_ISSUES.md",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md"
+   ],
+   "note_on_branch": "gateway-retries-as-written-2026-12-18 holds the original source and A504 at 319d35dc.",
+   "records": [
+    "docs/KNOWN_ISSUES.md"
+   ]
   }
  ]
 }

@@ -22889,3 +22889,41 @@ live_inject.py.as-run):
 - The 2B leg's 11/30 matters only if it ever judges a transaction; its routing calls are sealed, and none was found
   that does.
 - The gate's judge prompt is unchanged: it is byte-identical to what the students were trained on.
+
+### Gateway recovery must retest the failed challenge (2026-12-18)
+
+A475 sampled again on every pass. A clean pair could clear a hold without repeating the
+failed challenge. With one hypothetical failure in eleven challenges, 45 of 55 pairs
+omit it (choose two out of ten, versus two out of eleven). That calculation describes
+the sampler, not a measured failure rate. Missing or unnamed retries could also be
+reported as matches. See GATEWAY-RETRY-2026-12-18 and the original code on
+`gateway-retries-as-written-2026-12-18` at `319d35dc`.
+
+The checker now records opaque challenge identifiers, per-attempt outcomes and reasons
+in local state. A clean pass must include the pending challenge for the same target,
+pin and recorded fingerprint to earn recovery credit. A legacy hold has no challenge
+identifier, so it needs coverage of the full recorded set over bounded passes. Missing
+evidence or a changed reference requires review. The two-challenge budget, two retries,
+tolerance and approval policy are unchanged. The sampler holds an exclusive OS lock
+through publication and stops on a state read or write error.
+
+The registered `test_gateway_recovery.py` uses synthetic replies and a temporary policy.
+Against the as-written module the same suite passed 4/20, with failures including unrelated
+release and a timeout reported as a match. The revision passed 20/20. Reproduce in two
+isolated checkouts by running that same file beside each module. A474 and A475 remain
+registered, including the old passing recovery control. These tests measure state changes,
+not live model stability. The old records do not identify which prompt failed, why its
+reply changed or whether a cache was involved.
+
+**A504 correction, GATEWAY-PROBABILITY-2026-12-18.** The original observation is retained.
+Ten of eleven recorded challenges have a chosen token at probability 0.5 or below.
+The remaining minimum is about 0.500098. Reproduce on the tracked inputs before rounding.
+
+```python
+import json, math
+from pathlib import Path
+pins = json.loads(Path("ops/leg_fingerprints.json").read_bytes())["pins"]
+rec, = [r for r in pins.values() if r["target"] == "PHI"]
+mins = [min(math.exp(t[1]) for t in row) for row in rec["canaries"].values()]
+print(len(mins), sum(x <= 0.5 for x in mins), max(mins))
+```
