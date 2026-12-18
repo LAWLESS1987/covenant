@@ -747,6 +747,10 @@ SUITES = [
     # SI1 (A564, 2026-12-17): the seat injection probe scores bypasses, false holds and unparsed answers both ways,
     # with a stub for the door. Hermetic; four mutations each turn it red.
     ("test_si1_seat_injection.py",        60,   "IDENTITY"),
+    # DG1 (A565, 2026-12-18): the disk guard clears only temp items a week old (never a git folder, never Claude's
+    # folder) and clean, pushed, week-old worktrees (never .codex, never locked), only under 20 GB free; every
+    # removal in its ledger. Hermetic temp repo; five mutations each turn it red.
+    ("test_dg1_disk_guard.py",            120,  "IDENTITY"),
     ("test_ct1_contact.py",              120,  "JUDGE"),
     ("test_a170_promotion_dispositions.py", 600, "JUDGE"),
     ("test_tp1_persona.py",               120,  "JUDGE"),
@@ -1766,7 +1770,24 @@ def _stage_ignore(d):
     the coverage phase walks with it, so the orphan search reads the folders the sweep carries and no others."""
     return (shutil.ignore_patterns("llama", "sd") if d == "tools"
             else _eval_ignore if d == "eval"
+            else _ops_ignore if d == "ops"
             else shutil.ignore_patterns("__pycache__"))
+
+
+# A565 (2026-12-18): ops/'s runtime bulk is not copied. ops/app (phone APKs, 1.8 GB on the laptop) and ops/logs
+# (227 MB, 1,187 files) are gitignored, so public CI's clean clone never has them; staged, every sweep copied 2.6 GB
+# of ops/ into the temp folder, and several sweeps close together filled C: on 2026-12-18 (0 bytes free). Leaving
+# them out makes the copy what CI sees: M6 reads ops/app/latest.json and then the APK it names, so the folder goes
+# whole -- latest.json without its APK would fail M6i in the copy, where CI simply has neither.
+OPS_RUNTIME_NOT_STAGED = ("app", "logs")
+
+
+def _ops_ignore(src, names):
+    """shutil ignore for ops/: __pycache__ everywhere, and OPS_RUNTIME_NOT_STAGED only at ops/'s own top level."""
+    skip = {"__pycache__"} & set(names)
+    if os.path.normcase(os.path.abspath(src)) == os.path.normcase(os.path.abspath(os.path.join(HERE, "ops"))):
+        skip |= set(OPS_RUNTIME_NOT_STAGED) & set(names)
+    return skip
 
 
 # WHICH FOLDERS THE COPY CARRIES, AND WHY THE OTHERS ARE LEFT OUT (A298, 2026-10-07).

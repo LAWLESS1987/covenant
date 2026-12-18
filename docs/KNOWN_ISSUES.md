@@ -22889,3 +22889,57 @@ live_inject.py.as-run):
 - The 2B leg's 11/30 matters only if it ever judges a transaction; its routing calls are sealed, and none was found
   that does.
 - The gate's judge prompt is unchanged: it is byte-identical to what the students were trained on.
+
+### A565. [disk] The laptop's C: reached 0 bytes free: the watchdog's disk row warned and nothing acted, and every sweep staged 2.6 GB of ops/ -- staging now skips ops/'s gitignored runtime bulk, and a disk guard clears only what cannot be lost when space is short -- DONE (2026-12-18)
+
+His words, 2026-12-18: "find ways to optimize and free space"; "Any doubles we don't need. Just ensure we have the
+most up-to-date one by cross-checking before deleting the old ones"; "ensure that whatever we're removing is
+already implemented across systems or saved there"; then "Yes also coordinate with the other pcs so we stop having
+the above issues".
+
+**Measured on the laptop, 2026-12-18** (a parallel scandir walk: 255 folders in 89 s, where `du` took 10+ minutes):
+- 0 bytes free of 476 GB.
+- 224 worktrees of this repository.
+- About 101,745 items in the temp folder.
+- covenant_one staging copies of 1–3 GB each. Each sweep staged ops/ whole, 2.6 GB, of which ops/app (phone APKs,
+  1.8 GB) and ops/logs (227 MB) are gitignored, so CI's clean clone never has them.
+- Largest folders: 57.3 GB of OCR frame PNGs (Codex's x-screen-extraction, kept on his choice), 22.6 GB Downloads,
+  19.4 GB this checkout (12.4 GB of models), 18 GB temp, 14.6 GB .codex.
+- The watchdog's disk row (WARN under 20 GB, FAIL under 5 GB) reported every hour, and nothing acted on it.
+
+**Cleared that day by hand** (ledgers in the session notes, WORKTREE_REMOVALS_2026-12-18.jsonl and
+SPACE_CLEANUP_2026-12-18.jsonl):
+- 81 worktrees: clean, HEAD on GitHub or main, unused 2+ days. Branches kept. Hugging Face's covenant snapshot was
+  current (06:08Z, after #238).
+- 9,143 temp items untouched 7+ days.
+- An exact duplicate of sd_turbo.safetensors (sha256 matched the copy covenant_image.py uses).
+- On his choice, Downloads/blobs (public Ollama models) and the retired 7B coder in models/.trash.
+- Result: 0 → 33 GB free.
+- **My error:** deleting this session's scratch folder on his yes also deleted 14 worktrees that lived in it, without
+  checking them first. Their branches are intact (three spot-checked); any uncommitted change in them is lost.
+
+**Fixed.**
+- **Staging:** `covenant_one._ops_ignore` leaves ops/app and ops/logs out of the staged copy, at ops/'s top level
+  only (OPS_RUNTIME_NOT_STAGED). The copy is now what CI's clone has. M6 reads ops/app/latest.json and then the APK
+  it names, so the folder goes whole. Measured on the live folder: ops/ staged 2.60 → 0.60 GB, 2.0 GB less a sweep.
+- **Disk guard:** `tools/disk_guard.py` acts only under 20 GB free (the watchdog's WARN line), or with --force. It
+  clears temp items untouched 7+ days (never one holding git, never Claude's folder, never live staging) and runs
+  `git worktree prune`. It removes worktrees that are clean, whose HEAD is on the remote, and that have been unused
+  7+ days, with `git worktree remove` and no --force; never .codex, never locked, never the main checkout. Every
+  removal is written to logs/disk_guard.jsonl. It never touches repositories, branches, models, downloads or media.
+- **Watchdog:** `covenant_watchdog._disk_guard_launch` starts it from the hourly pass, daemon only (as for the daily
+  cycle), at most once every 6 hours.
+
+**Driven both ways.**
+- DG1 10/10, registered: temp, worktree, pressure, ledger and launcher checks.
+- Five mutations each turn DG1 red: git folders not kept, dirty not kept, unpushed not kept, pressure ignored,
+  .codex not kept.
+- A298 9/9, with the new S4: app and logs left out only at ops/'s top level, both gitignored. Two mutations each
+  turn it red.
+- A370 11/11, C3 29/29, A531 11/11, A153 16/16, A22 31/31, A492 7/7, CO1 16/16.
+
+**Not done.**
+- The other nodes run this once they update to main (A555: five code states across the fleet).
+- Telling them, and Codex, whose worktrees and 8.3 GB of sessions the guard does not touch, is the coordination step
+  of this change.
+- The 57.3 GB of OCR frames and Codex's 22 clean worktrees stay on his choice.
