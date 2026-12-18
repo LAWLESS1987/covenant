@@ -195,6 +195,84 @@ def pid_alive(pid):
     return pid_alive_windows(pid) if os.name == "nt" else pid_alive_posix(pid)
 
 
+# A565 (2026-12-18): ONE GUARD PASS AT A TIME. Two scheduled tasks run this guard every two minutes:
+# CovenantGuard (Interactive, the signed-in session) and, since 2026-12-07, CovenantGuard-Boot (S4U, session 0,
+# so the laptop comes back with nobody signed in). At the 2026-12-11 17:32Z reboot both read "no live watchdog
+# PID" four seconds apart and each revived one (pids 15860 and 16756, both logged as attempt #66): two watchdogs
+# restarted every node twice, and each tended the seal service, which left two seal services LISTENING on
+# 127.0.0.1:8433 for a week. The cooldown file could not stop it: each pass read it before the other wrote it.
+# An OS lock held from the reading of the PID and the cooldown to the spawn closes that window, and it holds
+# across logon sessions, which A160's twin check (it matches command lines) cannot see into.
+# Pattern copied from rolling_restart.take_lock (A459): a non-blocking exclusive OS lock, a file that is never
+# moved or removed, a handle that is not inherited, the lock byte past the holder note. The file sits beside
+# STATE, so a suite that points STATE at a temp folder never touches the live lock.
+_LOCK_BYTE = 1 << 20
+_HELD = {}
+
+
+def _guard_lock_path():
+    return os.path.join(os.path.dirname(os.path.abspath(STATE)), "guard.lock")
+
+
+def take_guard_lock(path=None):
+    """(True, "") when this pass now holds the guard lock; (False, who holds it) when another pass does.
+    The OS drops the lock when the holder exits or dies, so a crashed pass never blocks the next one."""
+    path = path or _guard_lock_path()
+    os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
+    try:
+        fd = os.open(path, os.O_RDWR | os.O_CREAT, 0o644)
+        os.set_inheritable(fd, False)
+        fh = os.fdopen(fd, "r+b")
+    except OSError as exc:
+        return False, "the lock file could not be opened (%s)" % (exc,)
+    try:
+        if os.name == "nt":
+            import msvcrt
+            fh.seek(_LOCK_BYTE)
+            msvcrt.locking(fh.fileno(), msvcrt.LK_NBLCK, 1)
+        else:
+            import fcntl
+            fcntl.flock(fh.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError:
+        fh.close()
+        note = {}
+        try:
+            with open(path, "rb") as nf:
+                note = json.loads(nf.read(4096).decode("utf-8", "replace") or "{}")
+        except (OSError, ValueError):
+            pass
+        note = note if isinstance(note, dict) else {}
+        return False, "pid %s since %s" % (note.get("pid", "?"), note.get("t", "?"))
+    fh.seek(0)
+    fh.truncate()
+    fh.write(json.dumps({"pid": os.getpid(), "t": time.strftime("%Y-%m-%dT%H:%M:%S%z")}).encode("utf-8"))
+    fh.flush()
+    _HELD[path] = fh
+    return True, ""
+
+
+def release_guard_lock(path=None):
+    """Drop the lock if this process holds it. The file stays (never moved or removed)."""
+    fh = _HELD.pop(path or _guard_lock_path(), None)
+    if fh is None:
+        return False
+    try:
+        if os.name == "nt":
+            import msvcrt
+            fh.seek(_LOCK_BYTE)
+            msvcrt.locking(fh.fileno(), msvcrt.LK_UNLCK, 1)
+        else:
+            import fcntl
+            fcntl.flock(fh.fileno(), fcntl.LOCK_UN)
+    except OSError:
+        pass
+    try:
+        fh.close()
+    except OSError:
+        pass
+    return True
+
+
 def read_state():
     try:
         with open(STATE, encoding="utf-8") as fh:
@@ -258,60 +336,70 @@ def main(argv=None):
     stamp = last_stamp(text)
     gap = (time.time() - stamp) if stamp is not None else None
 
-    pid, alive = None, False
+    # A565: everything from reading the PID and the cooldown to the spawn runs under the guard lock, so the
+    # Interactive and the S4U guard (two logon sessions) can never both revive. A pass that finds it held does
+    # nothing this round: the holder is already deciding, and the next pass is two minutes away.
+    got, holder = take_guard_lock()
+    if not got:
+        glog(f"HOLD: another guard pass holds the guard lock ({holder}) -- one pass at a time (A565)")
+        return 0
     try:
-        with open(WD_PID, encoding="utf-8") as fh:
-            pid = int(fh.read().strip())
-        alive = pid_alive(pid)
-    except (OSError, ValueError):
-        pass
-
-    state = read_state()
-    last_attempt = state.get("last_attempt_epoch")
-    attempt_age = (time.time() - last_attempt) if last_attempt else None
-
-    compiles = True
-    if gap is not None and gap > GAP_DEAD_S and not alive:
+        pid, alive = None, False
         try:
-            py_compile.compile(WD_SRC, doraise=True)
-        except Exception as e:                              # noqa: BLE001
-            compiles = False
-            glog(f"WATCHDOG SOURCE BROKEN: {type(e).__name__}: {e}")
+            with open(WD_PID, encoding="utf-8") as fh:
+                pid = int(fh.read().strip())
+            alive = pid_alive(pid)
+        except (OSError, ValueError):
+            pass
 
-    action, why = decide(gap, GAP_DEAD_S, alive, attempt_age, COOLDOWN_S,
-                         compiles)
+        state = read_state()
+        last_attempt = state.get("last_attempt_epoch")
+        attempt_age = (time.time() - last_attempt) if last_attempt else None
 
-    # What the nodes are doing, on every pass, whatever the verdict about
-    # the watchdog. A guard that reports the supervisor as healthy while the
-    # three things it supervises are dead is technically correct and
-    # practically useless.
-    up, down = node_report()
-    if down:
-        glog(f"NODES DOWN {down} (up {up or 'none'}) -- not this guard's to "
-             f"restart; the watchdog owns that, with its 3-strike judgement")
+        compiles = True
+        if gap is not None and gap > GAP_DEAD_S and not alive:
+            try:
+                py_compile.compile(WD_SRC, doraise=True)
+            except Exception as e:                              # noqa: BLE001
+                compiles = False
+                glog(f"WATCHDOG SOURCE BROKEN: {type(e).__name__}: {e}")
 
-    if action == "healthy":
-        # Quiet on the console, one line in the file: a guard that logs
-        # nothing cannot prove IT ran, and a dead guard beside a dead
-        # watchdog is the 08-24 silence one layer up.
-        glog(f"ok: {why}" + (f" | nodes up {up}" if up else " | NO node up"))
-        return 0 if not down else 1
-    if status_only or action in ("hold", "report-only"):
-        glog(f"{action.upper()}: {why}")
-        return 0 if action == "hold" else 1
-    # revive
-    state["last_attempt_epoch"] = time.time()
-    state["attempts"] = int(state.get("attempts", 0)) + 1
-    try:
-        write_state(state)                 # BEFORE the spawn: cooldown is a prerequisite
-    except OSError as e:
-        glog(f"HOLD: watchdog cooldown not persisted ({type(e).__name__}); no revival attempted")
-        return 1
-    new_pid = revive()
-    glog(f"REVIVED the watchdog (pid {new_pid}): {why} -- attempt "
-         f"#{state['attempts']}. The revived process heals the nodes itself; "
-         f"this guard touched nothing else.")
-    return 0
+        action, why = decide(gap, GAP_DEAD_S, alive, attempt_age, COOLDOWN_S,
+                             compiles)
+
+        # What the nodes are doing, on every pass, whatever the verdict about
+        # the watchdog. A guard that reports the supervisor as healthy while the
+        # three things it supervises are dead is technically correct and
+        # practically useless.
+        up, down = node_report()
+        if down:
+            glog(f"NODES DOWN {down} (up {up or 'none'}) -- not this guard's to "
+                 f"restart; the watchdog owns that, with its 3-strike judgement")
+
+        if action == "healthy":
+            # Quiet on the console, one line in the file: a guard that logs
+            # nothing cannot prove IT ran, and a dead guard beside a dead
+            # watchdog is the 08-24 silence one layer up.
+            glog(f"ok: {why}" + (f" | nodes up {up}" if up else " | NO node up"))
+            return 0 if not down else 1
+        if status_only or action in ("hold", "report-only"):
+            glog(f"{action.upper()}: {why}")
+            return 0 if action == "hold" else 1
+        # revive
+        state["last_attempt_epoch"] = time.time()
+        state["attempts"] = int(state.get("attempts", 0)) + 1
+        try:
+            write_state(state)                 # BEFORE the spawn: cooldown is a prerequisite
+        except OSError as e:
+            glog(f"HOLD: watchdog cooldown not persisted ({type(e).__name__}); no revival attempted")
+            return 1
+        new_pid = revive()
+        glog(f"REVIVED the watchdog (pid {new_pid}): {why} -- attempt "
+             f"#{state['attempts']}. The revived process heals the nodes itself; "
+             f"this guard touched nothing else.")
+        return 0
+    finally:
+        release_guard_lock()
 
 
 if __name__ == "__main__":
