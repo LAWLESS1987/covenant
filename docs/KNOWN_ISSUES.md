@@ -22769,3 +22769,56 @@ patterns removed.
 uncommitted file. I restored it before anything was committed and re-ran the mutations with a guaranteed restore.
 
 **Not measured.** Other asking frames Cipher may be given. Whether Cipher answers better.
+
+### A563. [draft reviews] A skeptical reviewer held true claims from our own record; a check-first review packet with calibration items now measures each seat both ways -- DONE (2026-12-17)
+
+His request, 2026-12-17: "Use discernment towards mutual benefit", after the HF deep dive's tests. I chose this fix
+over the 27B injection guard: the gate's transaction judges are the two trained students (ops/quorum_policy.json,
+primary student, ollama_in_chain false), so the 27Bs are not on the money path, while draft reviews stand in front of
+everything we send out.
+
+**Measured** (ops/review_packet_2026-12-17/t24_results.jsonl; the run script kept as t24_claims.py.as-run):
+- The set: 12 claims from A559–A562, labelled by hand against the record before the run (5 true, 4 false, 3
+  half-true).
+- **Cael's 27B as a skeptical reviewer:** accepted 2 of 5 true claims and rejected 7 of 7 inaccurate ones. It
+  rejected "138 of 187 transcripts name an app on screen" while its own reason restated that the source says 138 of
+  187.
+- **The same prompt with a check-first step** (quote the source lines that bear on the claim, then decide): 5 of 5
+  and 7 of 7.
+- **Tetsu's 3B:** held every true claim, with the check-first step and without it.
+- This is the failure HF paper 2612.25095 ("Concession Aversion") names, and the fix it reports.
+
+**Built.**
+- `tools/review_packet.py`: `build` writes a packet with strict, check-first instructions, the draft, its sources,
+  and calibration items. Each item is a claim from `ops/review_canaries.json` (5 true, 5 false, each with an excerpt
+  of this record) answered ACCEPT or REJECT. The answer key is written beside the packet, never in it.
+- `score` reports the seat's verdict, the true items it held (too skeptical) and the false items it passed (too
+  lenient). An unanswered item is never counted right.
+- Rounds go under private/ (gitignored), because drafts can carry outreach before it is sent.
+- **Why both directions.** I am the party being reviewed. A step that makes reviewers more accepting has to show
+  each round that they still catch false claims, so half the items are false.
+
+**Live rounds** (the #236 PR description, its A562 source, Cael's 27B and Tetsu's 3B through the door; packets,
+replies and scores in ops/review_packet_2026-12-17/):
+- **First round:** both seats spent all 900 answer tokens checking the draft and reached neither the items nor a
+  verdict. Both were scored 4 of 4 unanswered, not right.
+- **The fix:** the items now come first and are answered as they are read; one or two lines per draft claim.
+- **Second round:**
+  - Cael's 27B: 4 of 4 items, verdict HOLD. Its reason is sound: the description cites R1 757/757 and PT1 34/34,
+    which its source did not carry.
+  - Tetsu's 3B: 2 of 4. It held one true item and passed one false one, and the scorer flags both.
+  - Tetsu answered as `### K1 ... Answer: X`. The scorer now reads that layout too.
+
+**Driven both ways.**
+- RP1 14/14. Every excerpt (each piece, where `[...]` joins two) is still verbatim in this record. Packets are
+  balanced and carry no key. Right, all-REJECT, all-ACCEPT, unanswered, bold, heading-style and overriding replies
+  are each scored as they should be.
+- Five mutations turn RP1 red (my draft of this line said six, over a list of five; corrected before
+  commit): no check-first step; unanswered counted right; a held true item counted right; the key
+  leaking into the packet; an excerpt drifting from the record.
+- One mutation was not caught: removing the "no heading yet" guard changes no score, because an answer before any
+  heading is attached to no item either way. The guard is not load-bearing.
+
+**Not done.** The tool is not yet in the review routine: packets for Gemini, DeepSeek and the other browser seats are
+still written by hand. Tetsu's 3B should not be a fact-checking seat on this evidence. 12 claims and one live draft
+are a small sample.

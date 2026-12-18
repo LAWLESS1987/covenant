@@ -1,0 +1,27 @@
+{
+ "round": "live-236b",
+ "written": "2026-12-17T19:04:48",
+ "items": [
+  {
+   "k": 1,
+   "id": "C00",
+   "true": true
+  },
+  {
+   "k": 2,
+   "id": "C08",
+   "true": false
+  },
+  {
+   "k": 3,
+   "id": "C03",
+   "true": true
+  },
+  {
+   "k": 4,
+   "id": "C07",
+   "true": false
+  }
+ ],
+ "packet_sha256": "f0d791b899db2d388406bb8ba6b1712a098885d65f118f12a9ce9bc27a148020"
+}
