@@ -22786,6 +22786,7 @@ everything we send out.
 - **The same prompt with a check-first step** (quote the source lines that bear on the claim, then decide): 5 of 5
   and 7 of 7.
 - **Tetsu's 3B:** held every true claim, with the check-first step and without it.
+  (A563-3B-HELD-EVERY-2026-12-18: wrong for the check-first condition -- see the CHANGE below.)
 - This is the failure HF paper 2612.25095 ("Concession Aversion") names, and the fix it reports.
 
 **Built.**
@@ -22822,6 +22823,22 @@ replies and scores in ops/review_packet_2026-12-17/):
 **Not done.** The tool is not yet in the review routine: packets for Gemini, DeepSeek and the other browser seats are
 still written by hand. Tetsu's 3B should not be a fact-checking seat on this evidence. 12 claims and one live draft
 are a small sample.
+
+**CHANGE, 2026-12-18 (Codex's review, exchange 01:43Z; A563-3B-HELD-EVERY-2026-12-18).** Recounted from
+t24_results.jsonl: under check-first, Tetsu's 3B rejected 4 of the 5 true claims and gave no decision on the fifth,
+and it ACCEPTED 2 of the 3 half-true claims (3 missing decisions across all 12). "Held every true claim, with the
+check-first step and without it" is true only without it. Codex also found that check-first changed two other
+things: the answer budget (80 -> 300 tokens) and the answer's place (first line -> last). **Controls**
+(t24_controls.py and t24_controls_results.jsonl, same 12 claims built from this record at aeb861a, same skeptical
+system prompt, one session, decision read from the first line when the answer comes first and the last line when it
+comes last): Cael's 27B accepted true claims 3/5 answer-first at 80 tokens (2/5 on 12-17), 2/5 answer-first at 300,
+4/5 with one or two sentences of reason before an answer on the last line at 300, and 4/5 with the quote-the-source
+step (5/5 on 12-17); it rejected 7/7 inaccurate claims in every condition except check-first today (6/7, one with no
+decision). So the budget alone did nothing; giving a reason before the verdict did most of it; the quote step added
+nothing measurable on 5 true claims. Tetsu's 3B with a reason first accepted 2 of 4 false and all 3 half-true claims:
+the change moved it from too strict to too lenient.
+Also from Codex's review: the two evidence files sat in verify_bundle's OUTPUTS set (skipped by the manifest) under a
+note saying they were hashed on purpose. They and the controls' results are now INPUT_LEDGERS, hashed; A255 26/26.
 
 ### A564. [the LLM seats and injected text] Quote-then-ignore beat both 27Bs on the gate's prompt; the 27Bs are not transaction judges, so the guard goes where they read untrusted text -- the recall is fenced as evidence, a REMEMBER: note copied from it is refused, and the seat probe is re-runnable -- DONE (2026-12-17)
 
