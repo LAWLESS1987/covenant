@@ -270,18 +270,33 @@ class Recovery(unittest.TestCase):
         self.assertFalse(attest.LEG.approved("leg", PIN))
 
     def test_transient_read_error_cannot_overwrite_hold(self):
+        self.assert_read_error_preserves_hold()
+
+    def test_state_read_failure_through_an_alias(self):
+        # GATEWAY-READ-ALIAS-2026-12-18. A portable second spelling for the same real file.
+        child = self.state.parent / "child"
+        child.mkdir()
+        self.state = child / ".." / self.state.name
+        self.assertNotEqual(self.state, self.state.resolve())
+        self.assert_read_error_preserves_hold()
+
+    def assert_read_error_preserves_hold(self):
         self.hold()
         before = self.state.read_bytes()
         original = open
+        target = self.state.resolve(strict=True)
+        injected = []
 
         def unavailable(path, *args, **kwargs):
-            if isinstance(path, str) and Path(path) == self.state:
+            if isinstance(path, (str, os.PathLike)) and Path(path).resolve() == target:
+                injected.append(target)
                 raise PermissionError("temporary reader failure")
             return original(path, *args, **kwargs)
 
         with patch.object(attest, "open", unavailable, create=True):
             with self.assertRaises(OSError):
                 self.check_round()
+        self.assertEqual(injected, [target])
         self.assertFalse(self.calls)
         self.assertEqual(self.state.read_bytes(), before)
         self.assertFalse(attest.LEG.approved("leg", PIN))

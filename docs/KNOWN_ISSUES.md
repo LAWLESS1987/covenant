@@ -22935,3 +22935,19 @@ observed mismatch survives in local state until that target recovers and that th
 keeps its original fields without exporting recovery identifiers. Both cases failed
 on that revision. The expanded suite passed 4/22 on the original module at `319d35dc`
 and 22/22 with the follow-up. This cannot reconstruct attempts from older records.
+
+### Gateway read-error fixture missed a Windows path alias (2026-12-18)
+
+GATEWAY-READ-ALIAS-2026-12-18 corrects the fixture at `a6eafe77`, preserved on
+`gateway-path-check-as-written-2026-12-18`. The earlier 22/22 was a local result.
+[Hosted Windows](https://github.com/LAWLESS1987/covenant/actions/runs/50365731371/job/155379217954)
+returned 21/22. The simulated read error did not fire. The checker resolves the filename,
+but the fixture compared path spellings. The original test passed on a long path and failed
+on its Windows short alias. This reproduces the symptom without changing the checker.
+
+The registered `test_gateway_recovery.py` now tests both a normal path and a second spelling
+through an existing child directory and its parent. Adding the alias case alone produced
+22/23. Resolving both names and requiring exactly one injected read error produced 23/23.
+The exception assertion, zero-probe check, state bytes and continuing refusal all remain.
+The same expanded suite passed 4/23 on the original gateway module at `319d35dc`.
+No production change was required for the path case. It does not measure live model behavior.

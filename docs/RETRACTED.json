@@ -5440,6 +5440,27 @@
    "records": [
     "docs/KNOWN_ISSUES.md"
    ]
+  },
+  {
+   "id": "GATEWAY-READ-ALIAS-2026-12-18",
+   "date": "2026-12-18",
+   "by": "Codex",
+   "claim": "The read-failure fixture identifies the state file by comparing the two path spellings directly.",
+   "verbatim": [
+    "if isinstance(path, str) and Path(path) == self.state:"
+   ],
+   "patterns": [
+    "if isinstance\\(path, str\\) and Path\\(path\\) == self\\.state:"
+   ],
+   "refuted_by": "Windows job 155379217954 on a6eafe77 reported OSError not raised. The original test passed with a long temporary path and failed on a real short alias for the same directory. The checker resolves the path before reading. A second spelling using an existing child and its parent reproduces this without short-name support.",
+   "truth": "Resolve the actual state path and the fixture path before comparing them. Require a recorded injection in addition to the original exception, zero probes, unchanged bytes and continuing refusal.",
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/KNOWN_ISSUES.md",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md"
+   ],
+   "note_on_branch": "gateway-path-check-as-written-2026-12-18 preserves the original test and checker at a6eafe77. Only the fixture and its documentation change."
   }
  ]
 }
