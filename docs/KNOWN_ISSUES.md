@@ -22890,7 +22890,7 @@ live_inject.py.as-run):
   that does.
 - The gate's judge prompt is unchanged: it is byte-identical to what the students were trained on.
 
-### A565. [the laptop audit: presence checks blind across logon sessions] Since the S4U boot tasks (2026-12-07) half the laptop's covenant runs in session 0, where a signed-in check cannot read command lines: two guards revived two watchdogs at the 12-11 reboot and left two seal services on 8433, the 10-minute healer logged three false starts every run for ten days, and the quiet window missed the winter nightly; guard lock, UTC window, healer pipe check -- the guard and window FIXED on this branch, the healer fixed in place (2026-12-18)
+### A565. [the laptop audit: presence checks blind across logon sessions] Since the S4U boot tasks (2026-12-07) half the laptop's covenant runs in session 0, where a signed-in check cannot read command lines: two guards revived two watchdogs at the 12-11 reboot and left two seal services on 8433, the 10-minute healer logged three false starts every run for ten days, and the quiet window missed the winter nightly; guard lock, UTC window, healer pipe check, and hf_mirror's staging clones that never left the temp folder (5 GB) -- the guard, window and mirror FIXED on this branch, the healer fixed in place (2026-12-18)
 
 The operator, on a call 2026-12-18: "with the remaining time in Ultra Code, I would like you to run a audit of the
 local system and optimize Tetsu", and earlier that day: "This is not sustainable or functional in the way we need it
@@ -22932,6 +22932,15 @@ A565-QUIET-WINDOW-LOCAL-2026-12-18 (as-written branch quiet-window-local-claim-a
 now 07:20-10:45 UTC, QW2.5 holds the winter case and goes red when the UTC conversion is removed. Its process check
 has the same session blind spot (the daily is launched by the session-0 watchdog); the tool now says so beside its
 verdict.
+
+**hf_mirror left every staging clone behind.** `tools/hf_mirror.py` removed each `hfmirror-*` staging folder with
+`shutil.rmtree(..., ignore_errors=True)`. Git writes object and pack files read-only (mode 444), and on Windows a
+read-only file cannot be unlinked, so the removal failed without a word and left each clone's `.git/objects`:
+1,163 folders, 5,057 MB, from 2026-12-11 to 12-18, 88 to 199 a day. **Fixed here:** `_rmtree_staging` clears the
+read-only bit and retries, and main() says so if a folder is still left. HM1i builds a folder with a real read-only
+file; with the old removal put back it goes red (HM1 9/10), restored 10/10. On Linux a read-only file in a writable
+folder unlinks anyway, so there HM1i's removal half cannot go red; its source half still can. The 1,163 folders
+already left are not removed: they are clones of his own repositories, and their removal waits for his word.
 
 **My slip, corrected before commit (A346).** A draft of the retraction said "58 of 61; three were hand-run": the
 count read October and November only and "hand-run" was never measured. Tombstoned as
