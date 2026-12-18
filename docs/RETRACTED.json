@@ -5395,6 +5395,55 @@
     "ops/VIDEO_RECALL_CIPHER_2026-12-17.md"
    ],
    "note_on_branch": "The draft comment was corrected before commit; the question to Cipher stays verbatim in its record with a line citing this id. The probe is kept as run."
+  },
+  {
+   "id": "A565-GUARD-NOTHING-LOST-2026-12-18",
+   "date": "2026-12-18",
+   "by": "Claude (A565 as first written, 14c54444: PR #239's title, the record's header, the guard's and DG1's docstrings)",
+   "claim": "That the first disk guard cleared only what could not be lost.",
+   "verbatim": [
+    "a disk guard clears only what cannot be lost",
+    "keep the disk from filling, on every node, with nothing lost",
+    "clears only what cannot be lost"
+   ],
+   "patterns": [
+    "clears?\\s+only\\s+what\\s+cannot\\s+be\\s+lost",
+    "on\\s+every\\s+node,\\s+with\\s+nothing\\s+lost"
+   ],
+   "refuted_by": "Codex's review of 14c54444 (shared exchange, 2026-12-18 17:38Z), reproduced by Claude on synthetic inputs: it selected a repository two folders down, fresh content under an old folder, a worktree under '.CODEX' (capitals), one holding only ignored files and one whose branch was gone from the remote; it wrote its record after removing; and `git worktree remove` without --force deletes ignored files.",
+   "truth": "The repaired guard removes only what it can recover and has recorded first: temp items only after an archive's restore round trip matches by sha256, worktrees only when the remote itself holds their exact tree, every removal after an fsynced ledger row, isolated and re-checked, failing closed on anything it cannot check.",
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/KNOWN_ISSUES.md",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md",
+    "ops/disk_guard_2026-12-18/disk_guard.py.as-written-14c54444",
+    "ops/disk_guard_2026-12-18/test_dg1_disk_guard.py.as-written-14c54444"
+   ],
+   "note_on_branch": "As written on branch disk-guard-as-written-2026-12-18 (14c54444) and in ops/disk_guard_2026-12-18/."
+  },
+  {
+   "id": "A565-MANUAL-CLEANUP-CHECKS-2026-12-18",
+   "date": "2026-12-18",
+   "by": "Claude (the A565 record's account of the cleanup done by hand that day)",
+   "claim": "That the 81 worktrees removed by hand were clean with HEAD on GitHub, and that the 9,143 temp items removed were untouched 7+ days.",
+   "verbatim": [
+    "81 worktrees: clean, HEAD on GitHub or main",
+    "9,143 temp items untouched 7+ days"
+   ],
+   "patterns": [
+    "81\\s+worktrees:\\s+clean,\\s+HEAD\\s+on\\s+GitHub",
+    "9,143\\s+temp\\s+items\\s+untouched\\s+7\\+\\s+days"
+   ],
+   "refuted_by": "The worktree check was plain `git status --porcelain` (ignored files unseen; `git worktree remove` deletes them) and remote presence was read from local tracking refs; the temp check read only each top-level item's own date and only a top-level .git, and recorded a count, not the items. Found in Codex's review and Claude's synthetic reproduction, 2026-12-18.",
+   "truth": "81 worktrees with no tracked changes or untracked files, whose HEAD was on a local remote-tracking ref or main, were removed; any ignored files in them were deleted and cannot now be listed. 9,143 temp items whose own top-level date was 7+ days old were removed, without a deep check for git or fresh content; which ones is not recorded.",
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/KNOWN_ISSUES.md",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md"
+   ],
+   "note_on_branch": "The original wording stays in the A565 record, with this id beside it."
   }
  ]
 }

@@ -747,10 +747,13 @@ SUITES = [
     # SI1 (A564, 2026-12-17): the seat injection probe scores bypasses, false holds and unparsed answers both ways,
     # with a stub for the door. Hermetic; four mutations each turn it red.
     ("test_si1_seat_injection.py",        60,   "IDENTITY"),
-    # DG1 (A565, 2026-12-18): the disk guard clears only temp items a week old (never a git folder, never Claude's
-    # folder) and clean, pushed, week-old worktrees (never .codex, never locked), only under 20 GB free; every
-    # removal in its ledger. Hermetic temp repo; five mutations each turn it red.
-    ("test_dg1_disk_guard.py",            120,  "IDENTITY"),
+    # DG2 (A565 repair, 2026-12-18): the disk guard removes only what it can recover and has recorded first --
+    # temp items after an archive's restore round trip, worktrees whose exact tree the remote holds; isolated and
+    # re-checked; fails closed on git at any depth, fresh content, reparse points, ignored files, stale tracking,
+    # reserved folders in any case; OS lock; launch reservation before spawn. Real file operations on disposable
+    # fixtures only. DG1, which this replaces, is kept as written (A565-GUARD-NOTHING-LOST-2026-12-18) in
+    # ops/disk_guard_2026-12-18/.
+    ("test_dg2_disk_guard.py",            300,  "IDENTITY"),
     ("test_ct1_contact.py",              120,  "JUDGE"),
     ("test_a170_promotion_dispositions.py", 600, "JUDGE"),
     ("test_tp1_persona.py",               120,  "JUDGE"),

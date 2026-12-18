@@ -22943,3 +22943,48 @@ SPACE_CLEANUP_2026-12-18.jsonl):
 - Telling them, and Codex, whose worktrees and 8.3 GB of sessions the guard does not touch, is the coordination step
   of this change.
 - The 57.3 GB of OCR frames and Codex's 22 clean worktrees stay on his choice.
+
+**CHANGE, the same day: the first guard was not safe, and is repaired** (Codex's review in the shared exchange,
+2026-12-18 17:38Z; required additions 17:49Z and after, with Gemini's review; Claude reproduced every finding on
+synthetic inputs first).
+- **What was wrong.** The as-written guard is kept on branch disk-guard-as-written-2026-12-18 (14c54444) and in
+  ops/disk_guard_2026-12-18/, with DG1 as written. It selected a repository two folders down, fresh content under an
+  old folder, a worktree under ".CODEX" (capitals), one holding only ignored files, and one whose branch was gone
+  from the remote (it trusted a local tracking ref). It wrote its record after removing.
+- **Measured: `git worktree remove` without --force deletes ignored files.** It returned 0 and deleted ignored
+  private/real.csv on a worktree whose plain `git status --porcelain` was empty.
+- **Tombstones:** A565-GUARD-NOTHING-LOST-2026-12-18 covers the claim this header and the first guard made.
+  A565-MANUAL-CLEANUP-CHECKS-2026-12-18 covers the account of the hand cleanup above.
+- **What the hand cleanup really did.** The 81 worktrees were checked with plain status, and their remote presence
+  came from local tracking refs, so any ignored files in them were deleted and cannot now be listed. The 9,143 temp
+  items were judged by their own top-level date and a top-level .git only, and were recorded as a count. Deleting
+  this session's scratch folder also removed 14 worktrees, unchecked. Their branches remain.
+- **The repair** (tools/disk_guard.py):
+  - an exclusive OS lock, released if the run dies;
+  - fail closed on anything it cannot check: a .git at any depth, any entry newer than the line at any depth, any
+    reparse point (FILE_ATTRIBUTE_REPARSE_POINT, never followed), anything unreadable;
+  - atomic isolation to a quarantine folder (rename, or `git worktree move`), then every check again on the isolated
+    item, and moved back if anything changed;
+  - recovery verified before removal:
+    - temp: an fsynced archive in a recovery store, extracted and compared file by file by sha256. With no store,
+      or an unusable one, it refuses.
+    - worktrees: the remote itself (`git ls-remote`) holds the branch at HEAD, or HEAD is an ancestor of the
+      remote's main; and `status --porcelain --ignored --untracked-files=all` is empty.
+  - ".codex" is reserved in any case, as any ancestor. Locked, prunable and detached worktrees are kept.
+  - an fsynced ledger row comes before every removal; if it cannot be written, the item is put back and the run
+    stops.
+  - `git worktree prune` runs only after its dry run is recorded, and never when an entry's parent folder is missing.
+  - the watchdog's launch reservation is fsynced before the spawn, and an unwritable reservation means no spawn.
+  - --force lifts only the free-space gate. Rejected items are kept. Recovery archives are never deleted by the tool.
+- **Driven both ways.**
+  - DG2 28/28, replacing DG1 in the runner. It does real file operations only on disposable fixtures: restore round
+    trips (an archive back to every byte, a worktree re-created from the remote byte for byte), and failure controls
+    (no store, an unusable store, an unwritable ledger, a change after isolation, a corrupted archive, a held lock, a
+    killed lock holder, an unwritable reservation).
+  - 13 mutations each turn DG2 red: deep git, freshness, reparse, ignored files, trusting tracking refs,
+    case-sensitive reserved names, record after removal, no re-check, no restore verification, no recovery store
+    needed, reservation after spawn, a lock that never blocks, the prune parent check.
+  - R1 driven both ways: 761/763 with a probe, 763/763 with it retired.
+- **Unchanged:** the lighter staging (ops/app and ops/logs not staged; A298 S4).
+- **Not done:** no real cleanup has been run with the repaired guard. On a node with no recovery store set, it
+  retires no temp item, by design.
