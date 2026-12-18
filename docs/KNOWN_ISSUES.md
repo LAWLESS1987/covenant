@@ -22889,3 +22889,202 @@ live_inject.py.as-run):
 - The 2B leg's 11/30 matters only if it ever judges a transaction; its routing calls are sealed, and none was found
   that does.
 - The gate's judge prompt is unchanged: it is byte-identical to what the students were trained on.
+
+### A565. [disk] The laptop's C: reached 0 bytes free: the watchdog's disk row warned and nothing acted, and every sweep staged 2.6 GB of ops/ -- staging now skips ops/'s gitignored runtime bulk, and a disk guard clears only what cannot be lost when space is short -- DONE (2026-12-18)
+
+His words, 2026-12-18: "find ways to optimize and free space"; "Any doubles we don't need. Just ensure we have the
+most up-to-date one by cross-checking before deleting the old ones"; "ensure that whatever we're removing is
+already implemented across systems or saved there"; then "Yes also coordinate with the other pcs so we stop having
+the above issues".
+
+**Measured on the laptop, 2026-12-18** (a parallel scandir walk: 255 folders in 89 s, where `du` took 10+ minutes):
+- 0 bytes free of 476 GB.
+- 224 worktrees of this repository.
+- About 101,745 items in the temp folder.
+- covenant_one staging copies of 1–3 GB each. Each sweep staged ops/ whole, 2.6 GB, of which ops/app (phone APKs,
+  1.8 GB) and ops/logs (227 MB) are gitignored, so CI's clean clone never has them.
+- Largest folders: 57.3 GB of OCR frame PNGs (Codex's x-screen-extraction, kept on his choice), 22.6 GB Downloads,
+  19.4 GB this checkout (12.4 GB of models), 18 GB temp, 14.6 GB .codex.
+- The watchdog's disk row (WARN under 20 GB, FAIL under 5 GB) reported every hour, and nothing acted on it.
+
+**Cleared that day by hand** (ledgers in the session notes, WORKTREE_REMOVALS_2026-12-18.jsonl and
+SPACE_CLEANUP_2026-12-18.jsonl):
+- 81 worktrees: clean, HEAD on GitHub or main, unused 2+ days. Branches kept. Hugging Face's covenant snapshot was
+  current (06:08Z, after #238).
+- 9,143 temp items untouched 7+ days.
+- An exact duplicate of sd_turbo.safetensors (sha256 matched the copy covenant_image.py uses).
+- On his choice, Downloads/blobs (public Ollama models) and the retired 7B coder in models/.trash.
+- Result: 0 → 33 GB free.
+- **My error:** deleting this session's scratch folder on his yes also deleted 14 worktrees that lived in it, without
+  checking them first. Their branches are intact (three spot-checked); any uncommitted change in them is lost.
+
+**Fixed.**
+- **Staging:** `covenant_one._ops_ignore` leaves ops/app and ops/logs out of the staged copy, at ops/'s top level
+  only (OPS_RUNTIME_NOT_STAGED). The copy is now what CI's clone has. M6 reads ops/app/latest.json and then the APK
+  it names, so the folder goes whole. Measured on the live folder: ops/ staged 2.60 → 0.60 GB, 2.0 GB less a sweep.
+- **Disk guard:** `tools/disk_guard.py` acts only under 20 GB free (the watchdog's WARN line), or with --force. It
+  clears temp items untouched 7+ days (never one holding git, never Claude's folder, never live staging) and runs
+  `git worktree prune`. It removes worktrees that are clean, whose HEAD is on the remote, and that have been unused
+  7+ days, with `git worktree remove` and no --force; never .codex, never locked, never the main checkout. Every
+  removal is written to logs/disk_guard.jsonl. It never touches repositories, branches, models, downloads or media.
+- **Watchdog:** `covenant_watchdog._disk_guard_launch` starts it from the hourly pass, daemon only (as for the daily
+  cycle), at most once every 6 hours.
+
+**Driven both ways.**
+- DG1 10/10, registered: temp, worktree, pressure, ledger and launcher checks.
+- Five mutations each turn DG1 red: git folders not kept, dirty not kept, unpushed not kept, pressure ignored,
+  .codex not kept.
+- A298 9/9, with the new S4: app and logs left out only at ops/'s top level, both gitignored. Two mutations each
+  turn it red.
+- A370 11/11, C3 29/29, A531 11/11, A153 16/16, A22 31/31, A492 7/7, CO1 16/16.
+
+**Not done.**
+- The other nodes run this once they update to main (A555: five code states across the fleet).
+- Telling them, and Codex, whose worktrees and 8.3 GB of sessions the guard does not touch, is the coordination step
+  of this change.
+- The 57.3 GB of OCR frames and Codex's 22 clean worktrees stay on his choice.
+
+**CHANGE, the same day: the first guard was not safe, and is repaired** (Codex's review in the shared exchange,
+2026-12-18 17:38Z; required additions 17:49Z and after, with Gemini's review; Claude reproduced every finding on
+synthetic inputs first).
+- **What was wrong.** The as-written guard is kept on branch disk-guard-as-written-2026-12-18 (14c54444) and in
+  ops/disk_guard_2026-12-18/, with DG1 as written. It selected a repository two folders down, fresh content under an
+  old folder, a worktree under ".CODEX" (capitals), one holding only ignored files, and one whose branch was gone
+  from the remote (it trusted a local tracking ref). It wrote its record after removing.
+- **Measured: `git worktree remove` without --force deletes ignored files.** It returned 0 and deleted ignored
+  private/real.csv on a worktree whose plain `git status --porcelain` was empty.
+- **Tombstones:** A565-GUARD-NOTHING-LOST-2026-12-18 covers the claim this header and the first guard made.
+  A565-MANUAL-CLEANUP-CHECKS-2026-12-18 covers the account of the hand cleanup above.
+- **What the hand cleanup really did.** The 81 worktrees were checked with plain status, and their remote presence
+  came from local tracking refs, so any ignored files in them were deleted and cannot now be listed. The 9,143 temp
+  items were judged by their own top-level date and a top-level .git only, and were recorded as a count. Deleting
+  this session's scratch folder also removed 14 worktrees, unchecked. Their branches remain.
+- **The repair** (tools/disk_guard.py):
+  - an exclusive OS lock, released if the run dies;
+  - fail closed on anything it cannot check: a .git at any depth, any entry newer than the line at any depth, any
+    reparse point (FILE_ATTRIBUTE_REPARSE_POINT, never followed), anything unreadable;
+  - atomic isolation to a quarantine folder (rename, or `git worktree move`), then every check again on the isolated
+    item, and moved back if anything changed;
+  - recovery verified before removal:
+    - temp: an fsynced archive in a recovery store, extracted and compared file by file by sha256. With no store,
+      or an unusable one, it refuses.
+    - worktrees: the remote itself (`git ls-remote`) holds the branch at HEAD, or HEAD is an ancestor of the
+      remote's main; and `status --porcelain --ignored --untracked-files=all` is empty.
+  - ".codex" is reserved in any case, as any ancestor. Locked, prunable and detached worktrees are kept.
+  - an fsynced ledger row comes before every removal; if it cannot be written, the item is put back and the run
+    stops.
+  - `git worktree prune` runs only after its dry run is recorded, and never when an entry's parent folder is missing.
+  - the watchdog's launch reservation is fsynced before the spawn, and an unwritable reservation means no spawn.
+  - --force lifts only the free-space gate. Rejected items are kept. Recovery archives are never deleted by the tool.
+- **Driven both ways.**
+  - DG2 28/28, replacing DG1 in the runner. It does real file operations only on disposable fixtures: restore round
+    trips (an archive back to every byte, a worktree re-created from the remote byte for byte), and failure controls
+    (no store, an unusable store, an unwritable ledger, a change after isolation, a corrupted archive, a held lock, a
+    killed lock holder, an unwritable reservation).
+  - 13 mutations each turn DG2 red: deep git, freshness, reparse, ignored files, trusting tracking refs,
+    case-sensitive reserved names, record after removal, no re-check, no restore verification, no recovery store
+    needed, reservation after spawn, a lock that never blocks, the prune parent check.
+  - R1 driven both ways: 761/763 with a probe, 763/763 with it retired.
+- **Unchanged:** the lighter staging (ops/app and ops/logs not staged; A298 S4).
+- **Not done:** no real cleanup has been run with the repaired guard. On a node with no recovery store set, it
+  retires no temp item, by design.
+
+**Second review round, the same day** (Codex's independent controls on c7df9094, and on snapshot be65a543 of the
+working tree, in the shared exchange). Its evidence:
+- mixed-case Git markers and a bare repository were selected;
+- the archive missed a nested empty folder;
+- a failed `git worktree prune` dry run still led to a prune, reported as done;
+- two writers made two launches;
+- late edits after verification could be lost;
+- temp names were matched case-sensitively;
+- a top-level `.git` file returned as a plain file before the Git check;
+- reserved paths were not checked before a prune.
+
+Also the push of c7df9094 was refused by the pre-push sweep: test_subprocess_encoding_ratchet counted three new
+implicit-text subprocess calls in DG2.
+
+**Repaired:**
+- **Final identity check:** immediately before every removal, after the record, the complete path set and every
+  file's sha256 are compared with what was archived. For a worktree it is HEAD, branch, lock, status, flags and path
+  set. On any difference the item stays isolated in the quarantine, recorded as `kept_isolated`.
+- **Archive:** every folder is archived, empty ones included.
+- **Reparse ancestors:** refused for the temp folder, the quarantine and the recovery store.
+- **Git and reserved names:** ".git" is matched in any case, the bare-repository layout (HEAD, objects/, refs/) is
+  recognised, ".codex" is reserved at any depth in temp, and a top-level `.git` file is protected before the file
+  return.
+- **Temp names:** 'claude', the covenant_one_ prefix and the quarantine name are casefolded.
+- **Worktrees:** assume-unchanged and skip-worktree files (`ls-files -v`) are kept. HEAD, branch, lock, ignored
+  status and path set are re-read after the remote call.
+- **Prune:** a failed dry run or a failed prune is reported as failed. Any dry-run entry without a matching record,
+  or on a reserved path, means nothing is pruned.
+- **Launch:** the read and the reservation happen under an OS lock, and an unreadable reservation means no spawn.
+- **Encoding:** DG2's subprocess calls name their encoding; the ratchet reads 265 calls against a baseline of 266.
+- **History:** the as-written DG1 is kept runnable against the as-written guard
+  (ops/disk_guard_2026-12-18/run_as_written_dg1.py, 10/10). DG2 runs it.
+
+**DG2 is 41/41**, adding:
+- the three capitalisations, each in its own folder, since Windows cannot hold two in one;
+- `.GiT`, a bare layout and a nested `.CODEX`;
+- a new child and a same-size edit after the record, both kept isolated;
+- a store under a junction;
+- assume-unchanged and skip-worktree;
+- a change after the remote call, and one after the record;
+- a restore from an independent clone of the fake origin;
+- a failed dry run, an entry with no record, a reserved prune path, and a failed prune;
+- two launches interleaved by threads, which spawn once;
+- a held launch lock, and an unreadable reservation.
+
+**28 distinct mutations across both rounds each turn DG2 red**, each on its intended check.
+
+**CHANGE, same day (A565-MUTATIONS-INTENDED-CHECK-2026-12-18):** the line above was wrong as written. Rerun on 23654bc3 (`ops/disk_guard_2026-12-18/dg2_mutations_rerun_on_23654bc3.log`, scripts beside it): all 28 make DG2 exit non-zero, 27 by failing a named check, and one ("no recovery store needed") by crashing the suite partway (NotADirectoryError in fixture cleanup), so its intended check never runs. The round-one log showed the same crash; I wrote the sentence without reading that row.
+
+**Rule 9, same day: the crashing mutation, diagnosed, and the gap it exposed, closed.** Lawrence: "Yes get the quorom
+to help." Measured on a disposable fixture: the "no recovery store needed" mutation rebinds `recovery` only inside
+`_store_ok`, so `retire_temp` passed `None` to `_archive`, which raised `TypeError`; `retire_temp` caught only
+`OSError`, so it escaped `clean()` with the item already in the quarantine, NO ledger row, and the run lock released.
+In DG2 the outer `finally` then ran `git worktree unlock` with `cwd` = a repo folder made later in the suite, raised
+`NotADirectoryError`, and hid both the original error and the summary line.
+- **Quorum** (review packet `dg2-nostore-v1`, diagnosis checked against the code quoted verbatim): Cipher SEND,
+  calibration 4/4; Tetsu's voice HOLD, calibration 2/4, its reasons ("the source does not state" the mutation, the
+  TypeError, the move) contradicted by sources 3 and 5; the 7B coder answered the questions but no calibration items.
+  On the design all three chose: keep the item isolated, record, stop the run. Cipher: catch `Exception`, let
+  KeyboardInterrupt/SystemExit pass; Tetsu and the coder: nothing swallowed silently.
+- **Fix, guard rule 9:** after isolation, any `Exception` keeps the item in the quarantine with a `kept_isolated` row
+  naming the error and where it was raised, and stops the run; before isolation it writes an `error` row and stops.
+  Nothing is moved back blind.
+- **Fix, DG2:** an exception escaping the suite is a named FAIL and the summary still prints (T2); the cleanup only
+  unlocks when that repo exists and reports a failure instead of raising (T1); two new checks drive rule 9 for a
+  temp item and a worktree (T3). DG2 43/43.
+- **Broken both ways** (`ops/disk_guard_2026-12-18/dg2_mutations_round3.py`, rounds one and two rerun): the four new
+  breaks each fail a named check; all 28 earlier breaks now fail a named check, "no recovery store needed" included
+  ("no recovery store: nothing removed"). T2 cannot be broken alone (with no other fault nothing raises), so it is
+  shown as a pair: rule 9 removed with T2 gives a named "suite itself raised" FAIL; without T2, 0 FAIL lines.
+- **CHANGE (A565-KEPT-SCRIPT-COPY-2026-12-18):** the round-two script kept at 843da762 did not compile: its copy as
+  run already passed `encoding`, and the edit for the ratchet doubled it. An `ast.parse` check passed it; only
+  `compile()` reports a repeated keyword. Restored to the copy as run.
+
+**Remaining limits, recorded:**
+1. **No atomic delete-if-unchanged:** between the final identity check and the delete (`rmtree`, or
+   `git worktree remove`) a writer that finds the random quarantine name in that instant is not excluded.
+2. **Identity is by content:** large items are hashed three times (archive, restore check, final check).
+3. **Recovery store:** with no store set, no temp item is retired, by design. A store on the same disk saves only
+   the compression difference. A store on another volume or node is the useful one, and none is set up: the
+   towers have no copy route from the laptop.
+4. **Worktree recovery rests on the remote:** it is verified by `ls-remote` at that moment, or by ancestry of the
+   remote's main. Branch refs are never deleted, so a later remote branch deletion leaves the commit in the local
+   branch.
+5. **Reparse detection:** it reads FILE_ATTRIBUTE_REPARSE_POINT. Junctions (Windows) and symlinks (Linux) are
+   tested; other reparse types, such as cloud placeholders and dedup, are flagged by the attribute but untested.
+6. **Git detection:** names are matched exactly as `.git`, casefolded, plus the bare layout HEAD + objects/ + refs/.
+   A Git directory under another name without that layout would not be recognised.
+7. **Ignored files** in kept worktrees are kept, not judged. Ignored files in the 81 worktrees removed by hand on
+   2026-12-18 may have been lost, and that cannot be determined (A565-MANUAL-CLEANUP-CHECKS-2026-12-18).
+8. **Not seen:** other repositories' worktrees, other drives, and space held by running programs. .codex is never
+   touched.
+9. **The OS lock is per machine:** two machines sharing one network folder are not considered.
+10. **A missed run window:** a spawn that fails after its reservation means no new launch for 6 hours.
+11. **Other temp folders:** only 'claude', covenant_one_* and the quarantine are never considered. Another tool's
+    temp folder whose contents are all 7+ days old can be retired, though only archived and restore-checked first.
+12. **Prune is conservative:** one reserved or unmatched entry blocks every prune, so stale metadata can stay.
+13. **Platforms:** tested on Windows (this laptop). The fcntl and symlink paths run only in the Linux CI sweep.
+14. **No real cleanup** has been run with the repaired guard.

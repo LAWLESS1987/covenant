@@ -5395,6 +5395,98 @@
     "ops/VIDEO_RECALL_CIPHER_2026-12-17.md"
    ],
    "note_on_branch": "The draft comment was corrected before commit; the question to Cipher stays verbatim in its record with a line citing this id. The probe is kept as run."
+  },
+  {
+   "id": "A565-GUARD-NOTHING-LOST-2026-12-18",
+   "date": "2026-12-18",
+   "by": "Claude (A565 as first written, 14c54444: PR #239's title, the record's header, the guard's and DG1's docstrings)",
+   "claim": "That the first disk guard cleared only what could not be lost.",
+   "verbatim": [
+    "a disk guard clears only what cannot be lost",
+    "keep the disk from filling, on every node, with nothing lost",
+    "clears only what cannot be lost"
+   ],
+   "patterns": [
+    "clears?\\s+only\\s+what\\s+cannot\\s+be\\s+lost",
+    "on\\s+every\\s+node,\\s+with\\s+nothing\\s+lost"
+   ],
+   "refuted_by": "Codex's review of 14c54444 (shared exchange, 2026-12-18 17:38Z), reproduced by Claude on synthetic inputs: it selected a repository two folders down, fresh content under an old folder, a worktree under '.CODEX' (capitals), one holding only ignored files and one whose branch was gone from the remote; it wrote its record after removing; and `git worktree remove` without --force deletes ignored files.",
+   "truth": "The repaired guard removes only what it can recover and has recorded first: temp items only after an archive's restore round trip matches by sha256, worktrees only when the remote itself holds their exact tree, every removal after an fsynced ledger row, isolated and re-checked, failing closed on anything it cannot check.",
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/KNOWN_ISSUES.md",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md",
+    "ops/disk_guard_2026-12-18/disk_guard.py.as-written-14c54444",
+    "ops/disk_guard_2026-12-18/test_dg1_disk_guard.py.as-written-14c54444"
+   ],
+   "note_on_branch": "As written on branch disk-guard-as-written-2026-12-18 (14c54444) and in ops/disk_guard_2026-12-18/."
+  },
+  {
+   "id": "A565-MANUAL-CLEANUP-CHECKS-2026-12-18",
+   "date": "2026-12-18",
+   "by": "Claude (the A565 record's account of the cleanup done by hand that day)",
+   "claim": "That the 81 worktrees removed by hand were clean with HEAD on GitHub, and that the 9,143 temp items removed were untouched 7+ days.",
+   "verbatim": [
+    "81 worktrees: clean, HEAD on GitHub or main",
+    "9,143 temp items untouched 7+ days"
+   ],
+   "patterns": [
+    "81\\s+worktrees:\\s+clean,\\s+HEAD\\s+on\\s+GitHub",
+    "9,143\\s+temp\\s+items\\s+untouched\\s+7\\+\\s+days"
+   ],
+   "refuted_by": "The worktree check was plain `git status --porcelain` (ignored files unseen; `git worktree remove` deletes them) and remote presence was read from local tracking refs; the temp check read only each top-level item's own date and only a top-level .git, and recorded a count, not the items. Found in Codex's review and Claude's synthetic reproduction, 2026-12-18.",
+   "truth": "81 worktrees with no tracked changes or untracked files, whose HEAD was on a local remote-tracking ref or main, were removed; any ignored files in them were deleted and cannot now be listed. 9,143 temp items whose own top-level date was 7+ days old were removed, without a deep check for git or fresh content; which ones is not recorded.",
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/KNOWN_ISSUES.md",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md"
+   ],
+   "note_on_branch": "The original wording stays in the A565 record, with this id beside it."
+  },
+  {
+   "id": "A565-MUTATIONS-INTENDED-CHECK-2026-12-18",
+   "date": "2026-12-18",
+   "by": "Claude (A565 second-round record, 23654bc3, and the shared exchange entry '#239 second round')",
+   "claim": "That each of the 28 guard mutations turned DG2 red on its intended check.",
+   "verbatim": [
+    "28 distinct mutations across both rounds each turn DG2 red**, each on its intended check",
+    "28 mutations across both rounds**, each red on its intended check"
+   ],
+   "patterns": [
+    "mutations\\b[^\\n]{0,90}each\\s+(?:red\\s+)?on\\s+its\\s+intended\\s+check"
+   ],
+   "refuted_by": "The rerun of both mutation rounds on 23654bc3 (ops/disk_guard_2026-12-18/dg2_mutations_rerun_on_23654bc3.log): 'no recovery store needed' exits 1 with 0 FAIL lines -- the suite crashes partway (NotADirectoryError in fixture cleanup), so its intended check never runs. The round-one log showed the same crash; the record was written without reading that row.",
+   "truth": "28 distinct mutations each make DG2 exit non-zero on 23654bc3: 27 by failing a named check, one ('no recovery store needed') by crashing the suite before its check runs.",
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/KNOWN_ISSUES.md",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md"
+   ],
+   "note_on_branch": "The original wording stays in the A565 record, with this id beside it."
+  },
+  {
+   "id": "A565-KEPT-SCRIPT-COPY-2026-12-18",
+   "date": "2026-12-18",
+   "by": "Claude (header of ops/disk_guard_2026-12-18/dg2_mutations_round2.py at 843da762)",
+   "claim": "That the kept round-two mutation script differed from the copy as run only by an added encoding argument.",
+   "verbatim": [
+    "Only change from the copy as run: encoding=\"utf-8\" added to its 2 subprocess"
+   ],
+   "patterns": [
+    "Only\\s+change\\s+from\\s+the\\s+copy\\s+as\\s+run"
+   ],
+   "refuted_by": "The copy as run (scratch dg2_mut4.py) already passed encoding=\"utf-8\"; the edit doubled the argument and the kept file did not compile at 843da762 (SyntaxError: keyword argument repeated: encoding), found when it was rerun for rule 9. An ast.parse check had passed it; only compile() reports a repeated keyword.",
+   "truth": "Round two was restored to the copy as run; all three mutation scripts compile. Round one's header claim is true for round one and now cites this id.",
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/KNOWN_ISSUES.md",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md"
+   ],
+   "note_on_branch": "As written in 843da762 (branch claude/stage-skip-ops-runtime-2026-12-18)."
   }
  ]
 }

@@ -1290,6 +1290,20 @@ def _daily_launch():
         return f"daily launch unavailable: {type(e).__name__}: {e}"
 
 
+def _disk_guard_launch():
+    """A565 (2026-12-18): the disk row said WARN and FAIL and nothing acted, and C: reached 0 bytes free. When free
+    space is under the WARN line, start tools/disk_guard.py --clean (safe categories only, every removal in
+    logs/disk_guard.jsonl), at most once every 6 hours. Only the daemon launches, as for the daily cycle."""
+    if not _self_eval.get("persist", False):
+        return None
+    try:
+        sys.path.insert(0, os.path.join(HERE, "tools"))
+        import disk_guard
+        return disk_guard.maybe_launch()
+    except Exception as e:                                       # never fatal
+        return f"disk guard unavailable: {type(e).__name__}: {e}"
+
+
 DISTILL_LOG = os.path.join(HERE, "ops", "DISTILL.md")
 RUN_WITHOUT_FILE = os.path.join(HERE, "ops", "RUN_WITHOUT.json")
 DISTILL_LATE_H = 36.0     # the distiller runs daily at 03:30; a day and a half without an entry is a missed night
@@ -2242,6 +2256,9 @@ def one_pass(strict=False):
         _dl = _daily_launch()
         if _dl:
             log("INFO", f"self-evaluation: {_dl}")
+        _dg = _disk_guard_launch()
+        if _dg:
+            log("INFO", f"self-evaluation: {_dg}")
     # THE DESK (A339, 2026-10-13, his words: "put it in a notepad and make that pop up"). When the phone has
     # not collected a message for 30 min, covenant_desk opens it in Notepad on this screen, once per new
     # message. The daemon only (persist): a suite that imports the watchdog never opens a window on his

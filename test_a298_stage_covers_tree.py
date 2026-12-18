@@ -12,6 +12,8 @@ public CI went red from 2512aec on, while H1 passed in the folder.
   S2  the check names a planted folder that is in neither (the check can fail)
   S3  a real stage() copy carries every STAGE_DIRS folder that exists here, and IN THAT COPY the threefold
       witness's chain check runs (_verify_chain_text on an empty ledger verifies)
+  S4  ops/app and ops/logs (gitignored runtime bulk, 2.0 GB a sweep on the laptop) are left out of the copy, only
+      at ops/'s top level, as CI's clean clone never has them (A565)
 
 In place: S1 needs git, which the copy does not have. Not measured: whether a suite in the copy reads a file
 inside an excused folder and passes vacuously -- that is G1's P4 lesson, and each reason says what is known.
@@ -66,6 +68,20 @@ try:
 finally:
     if work and os.path.basename(work).startswith("covenant_one_"):
         shutil.rmtree(work, ignore_errors=True)
+
+# S4 (A565, 2026-12-18): ops/'s gitignored runtime bulk (app: phone APKs; logs) is left out of the copy, only at
+# ops/'s top level, so the copy is what CI's clean clone has; 2.0 GB a sweep on the laptop.
+ign = C._stage_ignore("ops")
+ops_dir = os.path.join(C.HERE, "ops")
+top = ign(ops_dir, ["app", "logs", "students", "__pycache__", "verdicts.jsonl"])
+deep = ign(os.path.join(ops_dir, "chat"), ["app", "logs", "__pycache__", "x.jsonl"])
+check("S4 the copy leaves out ops/app and ops/logs (gitignored runtime bulk) and __pycache__, and nothing else (%s)"
+      % sorted(top), set(top) == {"app", "logs", "__pycache__"})
+check("S4 ...only at ops/'s own top level: a folder named app or logs deeper in ops/ is copied (%s)" % sorted(deep),
+      set(deep) == {"__pycache__"})
+ign_paths = [p for p in ("ops/app", "ops/logs") if subprocess.run(["git", "check-ignore", "-q", p + "/x"], cwd=C.HERE).returncode != 0]
+check("S4 ...and both are gitignored, so CI's clone never has them either (not ignored: %s)" % ign_paths,
+      not ign_paths or not os.path.isdir(os.path.join(C.HERE, ".git")))
 
 print("\nnot measured here: whether a staged suite passes vacuously on a file inside an excused folder.")
 print("\nA298: %d/%d passed" % (sum(ok), len(ok)))
