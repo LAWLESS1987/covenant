@@ -3,48 +3,47 @@
 
 WHY. 2026-12-18 the laptop's C: reached 0 bytes free; the watchdog's disk row warned hourly and nothing acted. The
 first version of this guard (kept as written: ops/disk_guard_2026-12-18/disk_guard.py.as-written-14c54444, branch
-disk-guard-as-written-2026-12-18) claimed it cleared only what could not be lost. Codex's review the same day, which
-Claude reproduced, found that false (tombstone A565-GUARD-NOTHING-LOST-2026-12-18):
-  * a repository two folders down, and fresh content under an old folder, were selected for deletion;
-  * a worktree under ".CODEX" (capitals), one holding only ignored files, and one whose branch was gone from the
-    remote (stale local tracking) were selected -- and `git worktree remove` without --force deletes ignored files;
-  * the record was written after the removal.
-This version is the repair, designed with Codex (reviewed with Gemini) in the shared exchange.
+disk-guard-as-written-2026-12-18) made a claim Codex's review showed false (tombstone
+A565-GUARD-NOTHING-LOST-2026-12-18): it selected a repository two folders down, fresh content under an old folder,
+".CODEX" worktrees, worktrees holding only ignored files, and stale-tracking worktrees, and it recorded after removing
+-- and `git worktree remove` without --force deletes ignored files. This is the repair, designed with Codex (with
+Gemini's review) in the shared exchange, over two review rounds.
 
 THE RULES, for every removal, --force included (force lifts only the free-space gate, never a protection):
   1. One run at a time: an exclusive OS lock on logs/disk_guard.lock, released by the OS if the run dies.
-  2. A protection that cannot be checked is a keep. Unreadable, a reparse point (junction, symlink, mount point;
-     FILE_ATTRIBUTE_REPARSE_POINT on Windows) anywhere inside, a .git directory or file at any depth, any entry newer
-     than the age line at any depth: kept, and recorded as kept. Reparse points are never followed.
+  2. Fail closed. Kept, and recorded as kept: anything unreadable; any reparse point (junction, symlink, mount point;
+     FILE_ATTRIBUTE_REPARSE_POINT on Windows) inside an item, or as an ancestor of the temp folder, the quarantine or
+     the recovery store; ".git" in any case at any depth, or a bare-repository layout (HEAD + objects/ + refs/); a
+     reserved name (".codex", any case) at any depth; any entry newer than the age line at any depth.
   3. Isolate, then re-check: the item is moved atomically (same-volume rename; `git worktree move` for a worktree) to
-     a quarantine folder beside it, and every check runs again on the isolated item. If anything changed, it is moved
-     back. A change between the check and the act cannot reach the delete.
+     a quarantine folder beside it, and every check runs again on the isolated item; moved back if anything changed.
   4. Recovery is verified before removal, by a real round trip:
-       temp      the item is archived to the recovery store (--recovery DIR, or COVENANT_DISK_GUARD_RECOVERY), the
-                 archive is fsynced, then extracted to a scratch folder and every file compared by sha256 with the
-                 original. No recovery store, an unwritable one, or a failed comparison: refused, item restored.
-       worktree  its branch must exist on the remote itself at exactly its HEAD (`git ls-remote`, never a local
-                 tracking ref), or HEAD must be an ancestor of the remote's main as ls-remote reports it; and
-                 `git status --porcelain --ignored --untracked-files=all` must be empty, so the worktree is exactly
-                 that commit's tree. A detached HEAD, a reserved folder (".codex" in any case, as any ancestor), a
-                 locked or prunable worktree, or the main checkout: kept.
-  5. The record comes first: a ledger row (logs/disk_guard.jsonl) is written, flushed and fsynced BEFORE each removal,
-     naming the item, the recovery evidence and why. If it cannot be written, nothing is removed and the run stops.
-  6. `git worktree prune` only after its dry run is recorded the same way, and never when an entry's parent folder is
-     missing (an unmounted drive would look the same).
-  7. Rejected items are kept. Nothing outside the temp folder and this repository's worktrees is ever touched:
-     repositories, branches, models, downloads and media are decisions, not cleanup.
-Recovery archives are never deleted by this tool.
+       temp      archived (files AND every folder, empty ones included) to the recovery store (--recovery DIR, or
+                 COVENANT_DISK_GUARD_RECOVERY), fsynced, extracted to scratch, and every path and file sha256 compared.
+       worktree  the remote itself holds HEAD (`git ls-remote`: its branch at HEAD, or HEAD an ancestor of the remote's
+                 main), `status --porcelain --ignored --untracked-files=all` is empty, no file is marked
+                 assume-unchanged or skip-worktree (`git ls-files -v`), and after the remote call the worktree's
+                 HEAD, branch, lock and path set are read again and must be unchanged.
+  5. The record comes first: a ledger row (logs/disk_guard.jsonl), flushed and fsynced, before each removal. If it
+     cannot be written, the item is put back and the run stops.
+  6. Final identity check, immediately before the removal: the isolated item's complete path set and every file's
+     sha256 (a worktree: HEAD, branch, lock, status, flags, path set) must equal what was verified. On any difference,
+     or when that cannot be told, nothing is removed and the item STAYS ISOLATED in the quarantine, recorded.
+  7. `git worktree prune` only after its dry run succeeded, every line matched a known entry whose folder is gone but
+     whose parent exists, and the dry run is recorded; a failed dry run or prune is reported as failed, never as done.
+  8. The watchdog's launch: read and reservation happen under an OS lock (two writers cannot both reserve), and the
+     reservation is fsynced before the spawn; an unwritable or unreadable reservation means no spawn.
+Rejected items are kept; recovery archives are never deleted by this tool; nothing outside the temp folder and this
+repository's worktrees is touched.
 
     python tools/disk_guard.py                          # one line: free space and what a run would do
     python tools/disk_guard.py --clean [--recovery DIR] # act, if free space is short (under PRESSURE_GB)
     python tools/disk_guard.py --clean --force ...      # act with room too; protections unchanged
 
-The watchdog starts it (maybe_launch) when free space is under the WARN line, at most once every RELAUNCH_S; the
-reservation is written durably before the process is spawned, so a failed state write cannot cause repeated launches.
-
-What this cannot see: other repositories' worktrees, other drives, space held by running programs, and whether an
-ignored file in a kept worktree matters (it is kept, so it is not lost).
+REMAINING LIMITS, stated: between the final identity check and the delete there is no atomic delete-if-unchanged on
+these filesystems, so a writer that finds the quarantine folder in that instant is not excluded (the quarantine name
+is random and the window is one call); other repositories' worktrees, other drives and space held by running programs
+are not seen; an ignored file in a kept worktree is kept, not judged.
 """
 from __future__ import annotations
 
@@ -70,14 +69,15 @@ STATE = os.path.join(HERE, "logs", "disk_guard_state.json")
 LOCK = os.path.join(HERE, "logs", "disk_guard.lock")
 RELAUNCH_S = 6 * 3600
 TEMP_KEEP = {"claude"}             # Claude Code's own temp folder
-RESERVED = {".codex"}              # another agent's workspace, matched case-insensitively
+RESERVED = {".codex"}              # another agent's workspace, matched case-insensitively, at any depth
 QUARANTINE = ".disk_guard_quarantine"
+STAGE_PREFIX = "covenant_one_"     # covenant_one's live staging copies prune themselves (A547)
 RECOVERY_ENV = "COVENANT_DISK_GUARD_RECOVERY"
 FILE_ATTRIBUTE_REPARSE_POINT = 0x400
 
 
 class StopRun(Exception):
-    """The durable record or the lock failed: stop before anything else is removed."""
+    """The durable record failed: stop before anything else is removed."""
 
 
 # ---------------------------------------------------------------------------------------------------- primitives
@@ -99,46 +99,83 @@ def is_reparse(path):
     return bool(getattr(st, "st_file_attributes", 0) & FILE_ATTRIBUTE_REPARSE_POINT)
 
 
-def scan(path, cutoff, allow_top_git=False):
-    """(ok, reason, files): walk without following anything. Keep (ok False) on a reparse point, a .git at any depth
-    (the top-level .git file of a worktree when allow_top_git), an entry modified at or after cutoff, or an error."""
-    files = []
-    if is_reparse(path):
-        return False, "reparse point", files
+def reparse_ancestor(path):
+    """True when path or any existing ancestor is a reparse point (or cannot be read)."""
+    p = os.path.abspath(path)
+    while True:
+        if os.path.lexists(p) and is_reparse(p):
+            return True
+        parent = os.path.dirname(p)
+        if parent == p:
+            return False
+        p = parent
+
+
+def _is_git_name(name):
+    return name.casefold() == ".git"
+
+
+def _looks_bare(path):
     try:
-        # A worktree's own folder and its top-level .git file are rewritten by git itself (`git worktree move`
-        # rewrites the pointer), so for a worktree (allow_top_git) freshness is read from its contents only.
-        if not allow_top_git and os.lstat(path).st_mtime >= cutoff:
-            return False, "fresh", files
+        names = {n.casefold() for n in os.listdir(path)}
     except OSError:
-        return False, "unreadable", files
-    if not os.path.isdir(path):
-        return True, "", [path]
+        return True
+    return "head" in names and "objects" in names and "refs" in names
+
+
+def scan(path, cutoff, allow_top_git=False):
+    """(ok, reason, entries): walk without following anything; entries is the complete path set as
+    [(path, "dir"|"file")], the item itself included. Keep (ok False) on any protection in the rules above. With
+    allow_top_git (a worktree), the worktree's own top-level .git pointer file and its folder's own date are exempt:
+    git rewrites both itself."""
+    entries = []
+    if is_reparse(path):
+        return False, "reparse point", entries
+    try:
+        st = os.lstat(path)
+    except OSError:
+        return False, "unreadable", entries
+    if not allow_top_git and st.st_mtime >= cutoff:
+        return False, "fresh", entries
+    if os.path.basename(path).casefold() in RESERVED:
+        return False, "reserved", entries
+    if _is_git_name(os.path.basename(path)):
+        return False, "holds git", entries              # a .git folder OR pointer file, before the file return
+    if not stat.S_ISDIR(st.st_mode):
+        return True, "", [(path, "file")]
+    if _looks_bare(path):
+        return False, "holds git", entries
+    entries.append((path, "dir"))
     stack = [(path, 0)]
     while stack:
         d, depth = stack.pop()
         try:
-            entries = list(os.scandir(d))
+            children = list(os.scandir(d))
         except OSError:
-            return False, "unreadable", files
-        for e in entries:
-            if e.name == ".git":
+            return False, "unreadable", entries
+        for e in children:
+            if _is_git_name(e.name):
                 if allow_top_git and depth == 0 and not is_reparse(e.path) and os.path.isfile(e.path):
                     continue                            # the worktree's own pointer file
-                return False, "holds git", files
+                return False, "holds git", entries
+            if e.name.casefold() in RESERVED:
+                return False, "reserved", entries
             if is_reparse(e.path):
-                return False, "reparse point", files
+                return False, "reparse point", entries
             try:
-                st = os.lstat(e.path)
+                est = os.lstat(e.path)
             except OSError:
-                return False, "unreadable", files
-            if st.st_mtime >= cutoff:
-                return False, "fresh", files
-            if stat.S_ISDIR(st.st_mode):
+                return False, "unreadable", entries
+            if est.st_mtime >= cutoff:
+                return False, "fresh", entries
+            if stat.S_ISDIR(est.st_mode):
+                if _looks_bare(e.path):
+                    return False, "holds git", entries
+                entries.append((e.path, "dir"))
                 stack.append((e.path, depth + 1))
             else:
-                files.append(e.path)
-    return True, "", files
+                entries.append((e.path, "file"))
+    return True, "", entries
 
 
 def sha256(path):
@@ -147,6 +184,16 @@ def sha256(path):
         for chunk in iter(lambda: fh.read(1 << 20), b""):
             h.update(chunk)
     return h.hexdigest()
+
+
+def identity(root, entries):
+    """The complete path set and file digests, relative to root's parent: {rel: "dir" | sha256}."""
+    base = os.path.dirname(root)
+    out = {}
+    for p, kind in entries:
+        rel = os.path.relpath(p, base).replace(os.sep, "/")
+        out[rel] = "dir" if kind == "dir" else sha256(p)
+    return out
 
 
 def durable_append(path, rec):
@@ -178,7 +225,7 @@ def durable_write_json(path, obj):
 
 
 class OSLock:
-    """An exclusive, non-blocking lock held by the OS on an open file: a crashed run releases it."""
+    """An exclusive, non-blocking lock held by the OS on an open file: a crashed holder releases it."""
 
     def __init__(self, path=LOCK):
         self.path, self.fh = path, None
@@ -227,40 +274,46 @@ def _git(args, cwd, timeout=120):
         return 99, "", str(e)
 
 
+def _keep_isolated(ledger, path, iso, why):
+    """When unsure, the item stays in the quarantine: never deleted, never blindly moved back."""
+    durable_append(ledger, {"kind": "kept_isolated", "path": path, "isolated": iso, "why": why})
+    return False, "kept isolated at %s: %s" % (iso, why)
+
+
 # ---------------------------------------------------------------------------------------------------- temp
 def temp_candidates(tmp, now=None, age_days=TEMP_AGE_DAYS):
-    """([(path, files)] to retire, [(path, reason)] kept). Top-level names in TEMP_KEEP, covenant_one's staging and the
-    quarantine are never considered."""
+    """([(path, entries)] to retire, [(path, reason)] kept)."""
     now = time.time() if now is None else now
     cutoff = now - age_days * 86400
     out, kept = [], []
     try:
-        entries = list(os.scandir(tmp))
+        children = list(os.scandir(tmp))
     except OSError:
         return out, kept
-    for e in entries:
-        if e.name in TEMP_KEEP or e.name.startswith("covenant_one_") or e.name == QUARANTINE:
+    keep = {k.casefold() for k in TEMP_KEEP}
+    for e in children:
+        n = e.name.casefold()                           # Windows names are case-insensitive (Codex, 18:29Z)
+        if n in keep or n.startswith(STAGE_PREFIX.casefold()) or n == QUARANTINE.casefold():
             continue
-        ok, why, files = scan(e.path, cutoff)
-        (out if ok else kept).append((e.path, files) if ok else (e.path, why))
+        ok, why, entries = scan(e.path, cutoff)
+        (out if ok else kept).append((e.path, entries) if ok else (e.path, why))
     return out, kept
 
 
-def _archive(src, files, recovery):
-    """Zip src's files into the recovery store, fsync it, and return (archive_path, manifest)."""
+def _archive(src, entries, recovery):
+    """Zip src's complete path set (folders included) into the recovery store, fsync it; (archive, manifest)."""
     os.makedirs(recovery, exist_ok=True)
-    name = "%s_%s.zip" % (time.strftime("%Y%m%dT%H%M%S"), uuid.uuid4().hex[:8])
-    final = os.path.join(recovery, name)
+    final = os.path.join(recovery, "%s_%s.zip" % (time.strftime("%Y%m%dT%H%M%S"), uuid.uuid4().hex[:8]))
     tmp = final + ".partial"
     base = os.path.dirname(src)
-    manifest = []
+    manifest = identity(src, entries)
     with zipfile.ZipFile(tmp, "w", compression=zipfile.ZIP_DEFLATED, allowZip64=True) as z:
-        for f in files:
-            rel = os.path.relpath(f, base).replace(os.sep, "/")
-            z.write(f, rel)
-            manifest.append({"rel": rel, "sha256": sha256(f), "bytes": os.path.getsize(f)})
-        if not files and os.path.isdir(src):
-            z.writestr(os.path.relpath(src, base).replace(os.sep, "/") + "/", "")
+        for p, kind in entries:
+            rel = os.path.relpath(p, base).replace(os.sep, "/")
+            if kind == "dir":
+                z.writestr(rel + "/", "")
+            else:
+                z.write(p, rel)
     with open(tmp, "rb+") as fh:
         os.fsync(fh.fileno())
     os.replace(tmp, final)
@@ -268,16 +321,19 @@ def _archive(src, files, recovery):
 
 
 def verify_restore(archive, manifest, scratch_root):
-    """Extract the archive to a scratch folder and compare every file's sha256 with the manifest. True or False."""
+    """Extract the archive to scratch; the complete path set and every file sha256 must equal the manifest."""
     scratch = os.path.join(scratch_root, "verify_" + uuid.uuid4().hex[:8])
     try:
         with zipfile.ZipFile(archive) as z:
             z.extractall(scratch)
-        for m in manifest:
-            p = os.path.join(scratch, *m["rel"].split("/"))
-            if not os.path.isfile(p) or sha256(p) != m["sha256"]:
-                return False
-        return True
+        got = {}
+        for dp, dn, fn in os.walk(scratch):
+            for d in dn:
+                got[os.path.relpath(os.path.join(dp, d), scratch).replace(os.sep, "/")] = "dir"
+            for f in fn:
+                p = os.path.join(dp, f)
+                got[os.path.relpath(p, scratch).replace(os.sep, "/")] = sha256(p)
+        return got == manifest
     except (OSError, zipfile.BadZipFile):
         return False
     finally:
@@ -291,12 +347,11 @@ def _remove(path):
         os.remove(path)
 
 
-def retire_temp(path, recovery, ledger, cutoff, hooks=None):
-    """Isolate, re-check, archive, verify the round trip, record durably, then remove. Returns (removed, reason).
-    Raises StopRun when the record cannot be written (the item is restored first)."""
-    hooks = hooks or {}
+def _store_ok(recovery):
     if not recovery:
         return False, "no recovery store"
+    if reparse_ancestor(recovery):
+        return False, "recovery store under a reparse point"
     try:
         os.makedirs(recovery, exist_ok=True)
         probe = os.path.join(recovery, ".probe_" + uuid.uuid4().hex[:6])
@@ -307,7 +362,18 @@ def retire_temp(path, recovery, ledger, cutoff, hooks=None):
         os.remove(probe)
     except OSError:
         return False, "recovery store unavailable"
+    return True, ""
+
+
+def retire_temp(path, recovery, ledger, cutoff, hooks=None):
+    """Isolate, re-check, archive, verify the round trip, record durably, check identity again, then remove."""
+    hooks = hooks or {}
+    ok, why = _store_ok(recovery)
+    if not ok:
+        return False, why
     qdir = os.path.join(os.path.dirname(path), QUARANTINE)
+    if reparse_ancestor(os.path.dirname(path)) or (os.path.lexists(qdir) and is_reparse(qdir)):
+        return False, "temp folder or quarantine under a reparse point"
     iso = os.path.join(qdir, uuid.uuid4().hex[:12] + "_" + os.path.basename(path))
     try:
         os.makedirs(qdir, exist_ok=True)
@@ -320,15 +386,15 @@ def retire_temp(path, recovery, ledger, cutoff, hooks=None):
             os.rename(iso, path)
             return False, reason
         except OSError:
-            return False, reason + "; left isolated at " + iso
+            return _keep_isolated(ledger, path, iso, reason + "; could not move back")
 
     if hooks.get("after_isolate"):
         hooks["after_isolate"](iso)
-    ok, why, files = scan(iso, cutoff)
+    ok, why, entries = scan(iso, cutoff)
     if not ok:
         return put_back("changed after selection: " + why)
     try:
-        archive, manifest = _archive(iso, files, recovery)
+        archive, manifest = _archive(iso, entries, recovery)
     except OSError as e:
         return put_back("archive failed: %s" % e)
     if hooks.get("after_archive"):
@@ -336,15 +402,25 @@ def retire_temp(path, recovery, ledger, cutoff, hooks=None):
     if not verify_restore(archive, manifest, recovery):
         return put_back("restore round trip failed")
     rec = {"kind": "temp", "path": path, "isolated": iso, "archive": archive, "archive_sha256": sha256(archive),
-           "files": len(manifest), "bytes": sum(m["bytes"] for m in manifest),
-           "why": "temp item untouched %d+ days; archive restored and matched by sha256" % TEMP_AGE_DAYS}
+           "paths": len(manifest), "files": sum(1 for v in manifest.values() if v != "dir"),
+           "why": "temp item untouched %d+ days; archive restored and matched path by path" % TEMP_AGE_DAYS}
     if not durable_append(ledger, rec):
         put_back("ledger unavailable")
         raise StopRun("ledger unavailable before removing " + path)
+    if hooks.get("before_remove"):
+        hooks["before_remove"](iso)
+    # The final identity check: the complete path set and every digest, now, must be what the archive holds.
+    ok, why, entries2 = scan(iso, cutoff)
+    try:
+        same = ok and identity(iso, entries2) == manifest
+    except OSError:
+        same = False
+    if not same:
+        return _keep_isolated(ledger, path, iso, "changed after verification" + (": " + why if why else ""))
     try:
         _remove(iso)
     except OSError as e:
-        return False, "removal failed after record (archive kept): %s" % e
+        return _keep_isolated(ledger, path, iso, "removal failed after the record (archive kept): %s" % e)
     return True, archive
 
 
@@ -352,7 +428,7 @@ def retire_temp(path, recovery, ledger, cutoff, hooks=None):
 def worktrees(repo):
     rc, out, _ = _git(["worktree", "list", "--porcelain"], repo)
     if rc:
-        return []
+        return None
     rows, cur = [], {}
     for line in out.splitlines() + [""]:
         if not line:
@@ -365,8 +441,25 @@ def worktrees(repo):
     return rows
 
 
+def _entry(repo, path):
+    rows = worktrees(repo)
+    if rows is None:
+        return None
+    want = os.path.normcase(os.path.abspath(path))
+    for w in rows:
+        if os.path.normcase(os.path.abspath(w.get("worktree") or "")) == want:
+            return w
+    return None
+
+
+def _state(w):
+    return {"head": w.get("HEAD") if isinstance(w.get("HEAD"), str) else None,
+            "branch": (w.get("branch") or "").replace("refs/heads/", "") or None,
+            "locked": "locked" in w, "prunable": "prunable" in w}
+
+
 def _reserved(path):
-    parts = os.path.normcase(os.path.abspath(path)).replace("\\", "/").split("/")
+    parts = os.path.abspath(path).replace("\\", "/").split("/")
     return any(p.casefold() in RESERVED for p in parts)
 
 
@@ -392,19 +485,54 @@ def remote_has(repo, head, branch):
 
 
 def _exact_tree(path):
+    """The worktree is exactly its commit's tree: no change, no untracked or ignored file, no file git was told to
+    stop watching (assume-unchanged, a lower-case tag in `ls-files -v`; skip-worktree, tag S)."""
     rc, out, _ = _git(["status", "--porcelain", "--ignored", "--untracked-files=all"], path)
     if rc:
         return False, "status failed"
-    return (not out.strip()), ("" if not out.strip() else "has changes, untracked or ignored files")
+    if out.strip():
+        return False, "has changes, untracked or ignored files"
+    rc, out, _ = _git(["ls-files", "-v"], path)
+    if rc:
+        return False, "ls-files failed"
+    for line in out.splitlines():
+        tag = line[:1]
+        if tag == "S" or (tag.isalpha() and tag.islower()):
+            return False, "has assume-unchanged or skip-worktree files"
+    return True, ""
+
+
+def _worktree_ok(repo, path, cutoff, expect=None):
+    """(ok, reason, state, path_set) for a worktree at path; with expect, its state must equal expect."""
+    w = _entry(repo, path)
+    if w is None:
+        return False, "not a known worktree (or list failed)", None, None
+    st = _state(w)
+    if expect is not None and st != expect:
+        return False, "worktree changed: %s -> %s" % (expect, st), st, None
+    if st["locked"]:
+        return False, "locked", st, None
+    if st["prunable"]:
+        return False, "prunable (metadata only)", st, None
+    ok, why, entries = scan(path, cutoff, allow_top_git=True)
+    if not ok:
+        return False, why, st, None
+    ok, why = _exact_tree(path)
+    if not ok:
+        return False, why, st, None
+    return True, "", st, {os.path.relpath(p, path).replace(os.sep, "/"): k for p, k in entries}
 
 
 def worktree_candidates(repo, now=None, age_days=WORKTREE_AGE_DAYS):
-    """([(path, branch, head, evidence)] removable, [(path, reason)] kept)."""
+    """([(path, state, evidence)] removable, [(path, reason)] kept)."""
     now = time.time() if now is None else now
     cutoff = now - age_days * 86400
     main = os.path.normcase(os.path.abspath(repo))
     out, kept = [], []
-    for i, w in enumerate(worktrees(repo)):
+    rows = worktrees(repo)
+    if rows is None:
+        return out, [(repo, "worktree list failed")]
+    for i, w in enumerate(rows):
         p = w.get("worktree") or ""
         if i == 0 or os.path.normcase(os.path.abspath(p)) == main:
             continue
@@ -414,25 +542,28 @@ def worktree_candidates(repo, now=None, age_days=WORKTREE_AGE_DAYS):
             kept.append((p, "locked")); continue
         if "prunable" in w or not os.path.isdir(p):
             kept.append((p, "prunable (metadata only)")); continue
-        ok, why, _files = scan(p, cutoff, allow_top_git=True)
+        if reparse_ancestor(p):
+            kept.append((p, "reparse point")); continue
+        ok, why, st, _ids = _worktree_ok(repo, p, cutoff)
         if not ok:
             kept.append((p, why)); continue
-        ok, why = _exact_tree(p)
-        if not ok:
-            kept.append((p, why)); continue
-        branch = (w.get("branch") or "").replace("refs/heads/", "") or None
-        head = w.get("HEAD") if isinstance(w.get("HEAD"), str) else None
-        ok, ev = remote_has(repo, head, branch)
+        ok, ev = remote_has(repo, st["head"], st["branch"])
         if not ok:
             kept.append((p, ev)); continue
-        out.append((p, branch, head, ev))
+        ok, why, _st2, _ids = _worktree_ok(repo, p, cutoff, expect=st)     # re-read after the remote call
+        if not ok:
+            kept.append((p, why)); continue
+        out.append((p, st, ev))
     return out, kept
 
 
-def retire_worktree(repo, path, branch, head, evidence, ledger, cutoff, hooks=None):
-    """Move the worktree to quarantine (git worktree move), re-check it there, record durably, then remove it."""
+def retire_worktree(repo, path, st, evidence, ledger, cutoff, hooks=None):
+    """Move to quarantine (git worktree move), re-check there, verify the remote again, re-read the worktree, record
+    durably, check identity once more, then remove. On any doubt after the record, it stays isolated."""
     hooks = hooks or {}
     qdir = os.path.join(os.path.dirname(path), QUARANTINE)
+    if reparse_ancestor(os.path.dirname(path)) or (os.path.lexists(qdir) and is_reparse(qdir)):
+        return False, "quarantine under a reparse point"
     iso = os.path.join(qdir, uuid.uuid4().hex[:12] + "_" + os.path.basename(path))
     try:
         os.makedirs(qdir, exist_ok=True)
@@ -443,44 +574,76 @@ def retire_worktree(repo, path, branch, head, evidence, ledger, cutoff, hooks=No
         return False, "could not isolate: " + err.strip()[:120]
 
     def put_back(reason):
-        rc2, _, err2 = _git(["worktree", "move", iso, path], repo)
-        return False, reason if rc2 == 0 else reason + "; left isolated at " + iso + " (" + err2.strip()[:80] + ")"
+        rc2, _, _err2 = _git(["worktree", "move", iso, path], repo)
+        return (False, reason) if rc2 == 0 else _keep_isolated(ledger, path, iso, reason + "; could not move back")
 
     if hooks.get("after_isolate"):
         hooks["after_isolate"](iso)
-    ok, why, _f = scan(iso, cutoff, allow_top_git=True)
+    ok, why, _st1, ids = _worktree_ok(repo, iso, cutoff, expect=st)
     if not ok:
         return put_back("changed after selection: " + why)
-    ok, why = _exact_tree(iso)
-    if not ok:
-        return put_back("changed after selection: " + why)
-    ok, ev = remote_has(repo, head, branch)
+    ok, ev = remote_has(repo, st["head"], st["branch"])
     if not ok:
         return put_back("recovery no longer verified: " + ev)
-    rec = {"kind": "worktree", "path": path, "isolated": iso, "branch": branch, "head": head, "recovery": ev,
+    if hooks.get("after_remote"):
+        hooks["after_remote"](iso)
+    ok, why, _st2, ids2 = _worktree_ok(repo, iso, cutoff, expect=st)
+    if not ok or ids2 != ids:
+        return put_back("changed after the remote check: " + (why or "path set differs"))
+    rec = {"kind": "worktree", "path": path, "isolated": iso, "branch": st["branch"], "head": st["head"],
+           "recovery": ev, "paths": len(ids2),
            "why": "exact tree of a commit the remote holds; unused %d+ days" % WORKTREE_AGE_DAYS}
     if not durable_append(ledger, rec):
         put_back("ledger unavailable")
         raise StopRun("ledger unavailable before removing " + path)
+    if hooks.get("before_remove"):
+        hooks["before_remove"](iso)
+    ok, why, _st3, ids3 = _worktree_ok(repo, iso, cutoff, expect=st)         # the final identity check
+    if not ok or ids3 != ids:
+        return _keep_isolated(ledger, path, iso, "changed after verification: " + (why or "path set differs"))
     rc, _, err = _git(["worktree", "remove", iso], repo)
     if rc:
-        return put_back("git refused removal: " + err.strip()[:120])
+        return _keep_isolated(ledger, path, iso, "git refused removal: " + err.strip()[:120])
     return True, ev
 
 
 def safe_prune(repo, ledger):
-    """Record `git worktree prune`'s dry run durably, then prune -- never when an entry's parent folder is gone."""
+    """Prune worktree metadata only when the dry run succeeded, every line matches a known entry whose folder is gone
+    but whose parent exists, and the dry run is recorded. Returns (count, status); status "failed: ..." or "kept: ..."
+    when nothing was pruned for a reason."""
     rc, out, err = _git(["worktree", "prune", "--dry-run", "-v"], repo)
-    lines = [l for l in (out + err).splitlines() if l.strip()]
+    if rc != 0:
+        return 0, "failed: dry run exited %d" % rc
+    lines = [l.strip() for l in (out + err).splitlines() if l.strip()]
     if not lines:
         return 0, "nothing to prune"
-    for w in worktrees(repo):
-        p = w.get("worktree") or ""
-        if ("prunable" in w or not os.path.isdir(p)) and not os.path.isdir(os.path.dirname(p) or "."):
-            return 0, "kept: a pruned entry's parent folder is missing (unmounted?): " + p
+    rc, common, _ = _git(["rev-parse", "--git-common-dir"], repo)
+    if rc:
+        return 0, "failed: git-common-dir"
+    common = common.strip()
+    if not os.path.isabs(common):
+        common = os.path.join(repo, common)
+    for line in lines:
+        if not line.startswith("Removing worktrees/") or ":" not in line:
+            return 0, "kept: an unmatched dry-run line: " + line[:120]
+        name = line[len("Removing worktrees/"):].split(":", 1)[0]
+        try:
+            with open(os.path.join(common, "worktrees", name, "gitdir"), encoding="utf-8", errors="replace") as fh:
+                target = fh.read().strip()
+        except OSError:
+            return 0, "kept: no gitdir record for " + name
+        wt_path = os.path.dirname(target)
+        if _reserved(wt_path):
+            return 0, "kept: a reserved path's metadata (another agent's): " + wt_path
+        if os.path.exists(wt_path):
+            return 0, "kept: %s still exists" % wt_path
+        if not os.path.isdir(os.path.dirname(wt_path) or "."):
+            return 0, "kept: a pruned entry's parent folder is missing (unmounted?): " + wt_path
     if not durable_append(ledger, {"kind": "prune", "dry_run": lines, "why": "metadata of worktrees already gone"}):
         raise StopRun("ledger unavailable before prune")
-    _git(["worktree", "prune"], repo)
+    rc, _, err = _git(["worktree", "prune"], repo)
+    if rc != 0:
+        return 0, "failed: prune exited %d: %s" % (rc, err.strip()[:120])
     return len(lines), "pruned"
 
 
@@ -491,7 +654,7 @@ def clean(repo=HERE, tmp=None, recovery=None, now=None, force=False, usage=shuti
     recovery = recovery if recovery is not None else os.environ.get(RECOVERY_ENV)
     now = time.time() if now is None else now
     res = {"free_gb_before": free_gb(repo, usage), "acted": False, "temp_removed": 0, "worktrees_removed": 0,
-           "pruned": 0, "kept": [], "stopped": None}
+           "pruned": 0, "prune": None, "kept": [], "stopped": None}
     if not force and (res["free_gb_before"] is None or res["free_gb_before"] >= PRESSURE_GB):
         return res
     lock = OSLock(lock_path)
@@ -500,19 +663,22 @@ def clean(repo=HERE, tmp=None, recovery=None, now=None, force=False, usage=shuti
         return res
     res["acted"] = True
     try:
-        cands, kept = temp_candidates(tmp, now)
-        res["kept"] += [{"path": p, "why": w} for p, w in kept]
-        for p, _files in cands:
-            done, why = retire_temp(p, recovery, ledger, now - TEMP_AGE_DAYS * 86400, hooks)
-            if done:
-                res["temp_removed"] += 1
-            else:
-                res["kept"].append({"path": p, "why": why})
-        res["pruned"], _ = safe_prune(repo, ledger)
+        if os.path.isdir(tmp) and reparse_ancestor(tmp):
+            res["kept"].append({"path": tmp, "why": "temp folder under a reparse point"})
+        else:
+            cands, kept = temp_candidates(tmp, now)
+            res["kept"] += [{"path": p, "why": w} for p, w in kept]
+            for p, _entries in cands:
+                done, why = retire_temp(p, recovery, ledger, now - TEMP_AGE_DAYS * 86400, hooks)
+                if done:
+                    res["temp_removed"] += 1
+                else:
+                    res["kept"].append({"path": p, "why": why})
+        res["pruned"], res["prune"] = safe_prune(repo, ledger)
         wcands, wkept = worktree_candidates(repo, now)
         res["kept"] += [{"path": p, "why": w} for p, w in wkept]
-        for p, br, head, ev in wcands:
-            done, why = retire_worktree(repo, p, br, head, ev, ledger, now - WORKTREE_AGE_DAYS * 86400, hooks)
+        for p, st, ev in wcands:
+            done, why = retire_worktree(repo, p, st, ev, ledger, now - WORKTREE_AGE_DAYS * 86400, hooks)
             if done:
                 res["worktrees_removed"] += 1
             else:
@@ -526,18 +692,24 @@ def clean(repo=HERE, tmp=None, recovery=None, now=None, force=False, usage=shuti
 
 
 def maybe_launch(now=None, usage=shutil.disk_usage, launch=None, state=STATE):
-    """For the watchdog's hourly pass: when space is short and no run was reserved in RELAUNCH_S, reserve DURABLY,
-    then spawn one --clean. A reservation that cannot be written means no spawn. Never raises, never waits."""
+    """For the watchdog's hourly pass. Under an OS lock (so two writers cannot both reserve): when space is short and
+    no run was reserved in RELAUNCH_S, write the reservation durably, then spawn one --clean. A reservation that cannot
+    be read or written, or a lock held by another writer, means no spawn. Never raises, never waits."""
+    lock = OSLock(state + ".lock")
     try:
         now = time.time() if now is None else now
         g = free_gb(HERE, usage)
         if g is None or g >= PRESSURE_GB:
             return None
+        if not lock.acquire():
+            return None                                 # another writer is reserving now
         try:
             with open(state, encoding="utf-8") as fh:
                 last = float(json.load(fh).get("reserved_at", 0))
-        except (OSError, ValueError):
+        except FileNotFoundError:
             last = 0.0
+        except (OSError, ValueError):
+            return "disk guard not started: its launch reservation could not be read"
         if now - last < RELAUNCH_S:
             return None
         if not durable_write_json(state, {"reserved_at": now, "free_gb": round(g, 1)}):
@@ -552,6 +724,8 @@ def maybe_launch(now=None, usage=shutil.disk_usage, launch=None, state=STATE):
         return "disk short (%.1f GB free): started tools/disk_guard.py --clean" % g
     except Exception as e:                              # noqa: BLE001
         return "disk guard could not start: %s: %s" % (type(e).__name__, e)
+    finally:
+        lock.release()
 
 
 def main(argv=None):

@@ -22988,3 +22988,76 @@ synthetic inputs first).
 - **Unchanged:** the lighter staging (ops/app and ops/logs not staged; A298 S4).
 - **Not done:** no real cleanup has been run with the repaired guard. On a node with no recovery store set, it
   retires no temp item, by design.
+
+**Second review round, the same day** (Codex's independent controls on c7df9094, and on snapshot be65a543 of the
+working tree, in the shared exchange). Its evidence:
+- mixed-case Git markers and a bare repository were selected;
+- the archive missed a nested empty folder;
+- a failed `git worktree prune` dry run still led to a prune, reported as done;
+- two writers made two launches;
+- late edits after verification could be lost;
+- temp names were matched case-sensitively;
+- a top-level `.git` file returned as a plain file before the Git check;
+- reserved paths were not checked before a prune.
+
+Also the push of c7df9094 was refused by the pre-push sweep: test_subprocess_encoding_ratchet counted three new
+implicit-text subprocess calls in DG2.
+
+**Repaired:**
+- **Final identity check:** immediately before every removal, after the record, the complete path set and every
+  file's sha256 are compared with what was archived. For a worktree it is HEAD, branch, lock, status, flags and path
+  set. On any difference the item stays isolated in the quarantine, recorded as `kept_isolated`.
+- **Archive:** every folder is archived, empty ones included.
+- **Reparse ancestors:** refused for the temp folder, the quarantine and the recovery store.
+- **Git and reserved names:** ".git" is matched in any case, the bare-repository layout (HEAD, objects/, refs/) is
+  recognised, ".codex" is reserved at any depth in temp, and a top-level `.git` file is protected before the file
+  return.
+- **Temp names:** 'claude', the covenant_one_ prefix and the quarantine name are casefolded.
+- **Worktrees:** assume-unchanged and skip-worktree files (`ls-files -v`) are kept. HEAD, branch, lock, ignored
+  status and path set are re-read after the remote call.
+- **Prune:** a failed dry run or a failed prune is reported as failed. Any dry-run entry without a matching record,
+  or on a reserved path, means nothing is pruned.
+- **Launch:** the read and the reservation happen under an OS lock, and an unreadable reservation means no spawn.
+- **Encoding:** DG2's subprocess calls name their encoding; the ratchet reads 265 calls against a baseline of 266.
+- **History:** the as-written DG1 is kept runnable against the as-written guard
+  (ops/disk_guard_2026-12-18/run_as_written_dg1.py, 10/10). DG2 runs it.
+
+**DG2 is 41/41**, adding:
+- the three capitalisations, each in its own folder, since Windows cannot hold two in one;
+- `.GiT`, a bare layout and a nested `.CODEX`;
+- a new child and a same-size edit after the record, both kept isolated;
+- a store under a junction;
+- assume-unchanged and skip-worktree;
+- a change after the remote call, and one after the record;
+- a restore from an independent clone of the fake origin;
+- a failed dry run, an entry with no record, a reserved prune path, and a failed prune;
+- two launches interleaved by threads, which spawn once;
+- a held launch lock, and an unreadable reservation.
+
+**28 distinct mutations across both rounds each turn DG2 red**, each on its intended check.
+
+**Remaining limits, recorded:**
+1. **No atomic delete-if-unchanged:** between the final identity check and the delete (`rmtree`, or
+   `git worktree remove`) a writer that finds the random quarantine name in that instant is not excluded.
+2. **Identity is by content:** large items are hashed three times (archive, restore check, final check).
+3. **Recovery store:** with no store set, no temp item is retired, by design. A store on the same disk saves only
+   the compression difference. A store on another volume or node is the useful one, and none is set up: the
+   towers have no copy route from the laptop.
+4. **Worktree recovery rests on the remote:** it is verified by `ls-remote` at that moment, or by ancestry of the
+   remote's main. Branch refs are never deleted, so a later remote branch deletion leaves the commit in the local
+   branch.
+5. **Reparse detection:** it reads FILE_ATTRIBUTE_REPARSE_POINT. Junctions (Windows) and symlinks (Linux) are
+   tested; other reparse types, such as cloud placeholders and dedup, are flagged by the attribute but untested.
+6. **Git detection:** names are matched exactly as `.git`, casefolded, plus the bare layout HEAD + objects/ + refs/.
+   A Git directory under another name without that layout would not be recognised.
+7. **Ignored files** in kept worktrees are kept, not judged. Ignored files in the 81 worktrees removed by hand on
+   2026-12-18 may have been lost, and that cannot be determined (A565-MANUAL-CLEANUP-CHECKS-2026-12-18).
+8. **Not seen:** other repositories' worktrees, other drives, and space held by running programs. .codex is never
+   touched.
+9. **The OS lock is per machine:** two machines sharing one network folder are not considered.
+10. **A missed run window:** a spawn that fails after its reservation means no new launch for 6 hours.
+11. **Other temp folders:** only 'claude', covenant_one_* and the quarantine are never considered. Another tool's
+    temp folder whose contents are all 7+ days old can be retired, though only archived and restore-checked first.
+12. **Prune is conservative:** one reserved or unmatched entry blocks every prune, so stale metadata can stay.
+13. **Platforms:** tested on Windows (this laptop). The fcntl and symlink paths run only in the Linux CI sweep.
+14. **No real cleanup** has been run with the repaired guard.
