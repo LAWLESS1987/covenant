@@ -256,6 +256,11 @@ def seal(order, sealer=None, cfg=None, gate=None):
                                 "payload, so no ethical decision was reached")
         elif res.get("not_proven"):
             abstained_by.append("the ethics judge was UNSURE -- blocked, but not proven")
+        elif res.get("reason_withheld"):
+            # A568: the node told this key only that it held the payload. Read as an abstention: nothing here
+            # knows a violation was found, so none is claimed.
+            abstained_by.append("the gate HELD this and did not give its reason to this key -- no "
+                                "violation is claimed")
         if not note.strip():
             # Not left to the model's discretion. Empty text happens to be HELD
             # today, and a safety property that rests on a happening is not a

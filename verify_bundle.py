@@ -309,6 +309,10 @@ INPUT_LEDGERS = {
         "test 6's recorded run (model swap and question change, run by Codex); recorded result, never rewritten",
     "ops/thread_192924_p54_2026-12-19/s1_rows.jsonl":
         "HF 192924 #54 suggestion 1: Cipher's second look at the abstained items, three runs; recorded, never rewritten",
+    "ops/thread_192924_p54_2026-12-19/s2_rows.jsonl":
+        "HF 192924 #54 suggestion 2: what a sender saw per hold before A568 (route, live judges); recorded, never rewritten",
+    "ops/thread_192924_p54_2026-12-19/s2_rows_after_A568.jsonl":
+        "HF 192924 #54 suggestion 2: the same measurement after A568; recorded, never rewritten",
 }
 
 

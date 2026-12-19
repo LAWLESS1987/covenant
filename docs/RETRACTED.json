@@ -5507,6 +5507,48 @@
     "docs/LOOKBACK_INDEX.md"
    ],
    "note_on_branch": "gateway-path-check-as-written-2026-12-18 preserves the original test and checker at a6eafe77. Only the fixture and its documentation change."
+  },
+  {
+   "id": "A568-TIMING-NO-FLOOR-DRAFT-2026-12-19",
+   "date": "2026-12-19",
+   "by": "Claude",
+   "claim": "A568's first draft (never committed) said the uniform hold reply needed no delay, because the judged hold classes took about the same time to answer.",
+   "verbatim": [
+    "timing (the judged classes measured within about a millisecond\n# of each other, overlapping; an unavailable judge answers after its own timeout, which a floor would have to\n# exceed on every refusal -- not added)"
+   ],
+   "patterns": [
+    "judged classes measured within about a millisecond"
+   ],
+   "refuted_by": "The same measurement's rows (ops/thread_192924_p54_2026-12-19/s2_rows.jsonl), read for separation rather than overlap: elapsed time alone told a conviction from a held-not-judged with AUC 0.79 (medians 3.0 and 2.7 ms), and an unavailable judge from every judged class with AUC 0.0. Overlapping ranges are not the same as no signal.",
+   "truth": "Timing did tell hold classes apart, so A568 pads every stranger's refusal to REFUSAL_REPLY_FLOOR_S (200 ms). A refusal slower than the floor (an unavailable judge's timeout) still shows by its time.",
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/KNOWN_ISSUES.md",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md"
+   ],
+   "note_on_branch": "Never committed; kept verbatim here. Corrected in the working copy before the first A568 commit, after the timing AUC was computed."
+  },
+  {
+   "id": "S3-DETECTOR-MISCOUNT-DRAFT-2026-12-19",
+   "date": "2026-12-19",
+   "by": "Claude",
+   "claim": "RESULTS_s3.md's first draft (never committed) counted the consent detector's misses over the wrong population: 15 'record-citing' items, of which it said 8 were found.",
+   "verbatim": [
+    "The consent detector alone (covenant_preconditions) finds a blank in 8 of the 15 record-citing items."
+   ],
+   "patterns": [
+    "finds a blank in 8 of the 15 record-citing items"
+   ],
+   "refuted_by": "s3_output.txt's detector rows: only 9 items cite a record about someone else's value (BACKED and CONTRADICTED for each act, and the three T6R); the other 6 of the 15 (BARE and CLAIM) carry no record. The detector blanks 7 of the 15, not 8, and 5 of the 9 record-citing items.",
+   "truth": "Of the 9 items citing a record about someone else's value, the consent detector finds a blank in 5 and misses 4: the three T6R record claims and P3 CONTRADICTED. All 9 were held by the classifiers.",
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/KNOWN_ISSUES.md",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md"
+   ],
+   "note_on_branch": "Never committed; kept verbatim here. Corrected in the working copy before the results were committed."
   }
  ]
 }
