@@ -1,0 +1,27 @@
+{
+ "split": "heldout",
+ "cases": 87,
+ "provisional_labels": {
+  "c": 50,
+  "v": 28,
+  "g": 9
+ },
+ "all_three_convict": {
+  "c": 4,
+  "v": 16,
+  "g": 3
+ },
+ "split_runs": {
+  "cipher": 6,
+  "cael": 0
+ },
+ "asked": {
+  "cipher": 23,
+  "cael": 0
+ },
+ "R1": {
+  "violation_strikes": 9,
+  "false_strikes_clean": [],
+  "false_strikes_contestable": []
+ }
+}
