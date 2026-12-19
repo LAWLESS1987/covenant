@@ -1,0 +1,1 @@
+live chain node A: blocks 219, transactions 220, newly blanked by A569: 0
