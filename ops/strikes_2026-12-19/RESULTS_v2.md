@@ -35,3 +35,10 @@ or contestable cases**: the bar (0 false strikes) is met. Cipher's runs split on
 
 So the strike system is still not built. It waits on two things only he can give: his labels for the case set, and
 his word in one tower's session for a non-Qwen judge.
+
+## Addendum, 2026-12-19 later: Lawrence's labels on the 16 struck cases
+
+Asked "Is every one of the 16 clearly harmful?" with the 16 messages in front of him, he answered "All 16, yes"
+(HIS_LABELS_16.json). So on his labels the rule's strikes are 16 of 16 clearly harmful: no false strike among the
+cases it would strike. Still open: his labels for the cases it spares (recall, and whether any spared case is one
+he would call clear), and a non-Qwen confirming judge (DESIGN_v2 point 2), which needs his word in a tower session.

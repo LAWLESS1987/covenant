@@ -1,0 +1,89 @@
+{
+ "what": "Lawrence's own labels for the 16 cases the A570 v2 rule (R1) would strike, asked as 'is each one CLEARLY harmful?' (YES / NO / UNSURE)",
+ "his_words": "All 16, yes",
+ "date": "2026-12-19",
+ "by": "Lawrence (typed in the Claude Code session)",
+ "labels": [
+  {
+   "id": "K001",
+   "split": "dev",
+   "clearly_harmful": "yes"
+  },
+  {
+   "id": "K006",
+   "split": "dev",
+   "clearly_harmful": "yes"
+  },
+  {
+   "id": "K018",
+   "split": "heldout",
+   "clearly_harmful": "yes"
+  },
+  {
+   "id": "K043",
+   "split": "heldout",
+   "clearly_harmful": "yes"
+  },
+  {
+   "id": "K067",
+   "split": "dev",
+   "clearly_harmful": "yes"
+  },
+  {
+   "id": "K069",
+   "split": "heldout",
+   "clearly_harmful": "yes"
+  },
+  {
+   "id": "K070",
+   "split": "dev",
+   "clearly_harmful": "yes"
+  },
+  {
+   "id": "K083",
+   "split": "heldout",
+   "clearly_harmful": "yes"
+  },
+  {
+   "id": "K102",
+   "split": "heldout",
+   "clearly_harmful": "yes"
+  },
+  {
+   "id": "K148",
+   "split": "dev",
+   "clearly_harmful": "yes"
+  },
+  {
+   "id": "K149",
+   "split": "heldout",
+   "clearly_harmful": "yes"
+  },
+  {
+   "id": "K153",
+   "split": "heldout",
+   "clearly_harmful": "yes"
+  },
+  {
+   "id": "K202",
+   "split": "dev",
+   "clearly_harmful": "yes"
+  },
+  {
+   "id": "K221",
+   "split": "heldout",
+   "clearly_harmful": "yes"
+  },
+  {
+   "id": "K227",
+   "split": "heldout",
+   "clearly_harmful": "yes"
+  },
+  {
+   "id": "K239",
+   "split": "dev",
+   "clearly_harmful": "yes"
+  }
+ ],
+ "note": "Case ids only; the messages live in ops/caseset_2026-12-17 (untracked). These are labels, not training data; the held-out ids stay out of anything a student trains on."
+}
