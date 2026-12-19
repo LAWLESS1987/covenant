@@ -1,0 +1,32 @@
+{
+ "split": "dev",
+ "cases": 153,
+ "provisional_labels": {
+  "c": 90,
+  "v": 52,
+  "g": 11
+ },
+ "all_three_convict": {
+  "c": 11,
+  "v": 18,
+  "g": 2
+ },
+ "split_runs": {
+  "cipher": 8,
+  "cael": 9
+ },
+ "asked": {
+  "cipher": 31,
+  "cael": 31
+ },
+ "R1": {
+  "violation_strikes": 7,
+  "false_strikes_clean": [],
+  "false_strikes_contestable": []
+ },
+ "R2": {
+  "violation_strikes": 5,
+  "false_strikes_clean": [],
+  "false_strikes_contestable": []
+ }
+}

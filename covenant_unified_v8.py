@@ -247,7 +247,7 @@ from abc import ABC, abstractmethod
 from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import rsa, padding
 from cryptography.hazmat.backends import default_backend
-from flask import Flask, request, jsonify
+from flask import Flask, request, jsonify, g
 from werkzeug.serving import run_simple  # <- the import weird_science.py forgot
 from werkzeug.exceptions import RequestEntityTooLarge  # A5 (v8.17)
 
@@ -427,6 +427,21 @@ def verify_stake_action_signature(pubkey_pem: str, action: str, timestamp: float
             padding.PSS(mgf=padding.MGF1(hashes.SHA256()), salt_length=padding.PSS.MAX_LENGTH),
             hashes.SHA256()
         )
+        return True
+    except Exception:
+        return False
+
+
+def verify_strike_dispute_signature(pubkey_pem: str, strike_id: str, text: str, signature_b64: str) -> bool:
+    """A570: a dispute of a strike is signed by the struck key over the strike id and the sha256 of the exact text,
+    domain-tagged so no other signature can be replayed as one. Same scheme as verify_stake_action_signature."""
+    try:
+        payload = _domain_frame(b"COVENANT_STRIKE_DISPUTE_V1", pubkey_pem, str(strike_id),
+                                hashlib.sha256(str(text).encode()).hexdigest())
+        pub_key = serialization.load_pem_public_key(pubkey_pem.encode(), backend=default_backend())
+        pub_key.verify(base64.b64decode(signature_b64), payload,
+                       padding.PSS(mgf=padding.MGF1(hashes.SHA256()), salt_length=padding.PSS.MAX_LENGTH),
+                       hashes.SHA256())
         return True
     except Exception:
         return False
@@ -8872,7 +8887,21 @@ _REFUSAL_FACT_FAILURES = [0, 0]   # [the record failed, the monitor failed too] 
 UNIFORM_HOLD_REPLY = {"status": "error", "held": True, "reason_withheld": True,
                       "message": "Held by the gate. The reason is kept on this node and not returned to the sender."}
 REFUSAL_REPLY_FLOOR_S = 0.2       # 25 times the slowest judged refusal measured (7.9 ms)
-_REASON_READERS = [None]          # frozenset of sha256(sender pem) that may read a refusal's reason; None = unread
+_REASON_READERS = [None]
+
+
+_STRIKE_NOTICE_FAILURES = [0, 0]   # [a notice failed to attach, the monitor failed too] -- A570
+
+
+def _strike_book(node):
+    """A570: this node's strike book (covenant_strikes), imported lazily inside try (a static import of a covenant_*
+    module breaks the phone build). None when the module is absent or broken: then nobody is queued, paused or given
+    a notice -- the gate's verdicts are the same either way."""
+    try:
+        import covenant_strikes as _cs
+        return _cs.book_for(getattr(node, "node_id", None))
+    except Exception:  # noqa: BLE001
+        return None          # frozenset of sha256(sender pem) that may read a refusal's reason; None = unread
 
 
 def _reason_readers():
@@ -8918,6 +8947,43 @@ class CovenantAPI:
         self._setup_routes()
 
     def _setup_routes(self):
+        @self.app.after_request
+        def a570_notice(response):
+            """A570: a strike's notice is delivered with the struck key's NEXT reply from this node -- never inside
+            the refusal that caused it -- and counts as given only once it has gone out here."""
+            try:
+                key = getattr(g, "a570_notice_key", None)
+                if key and response.is_json:
+                    book = _strike_book(self.node)
+                    notice = book.take_notice(key) if book is not None else None
+                    if notice:
+                        body = response.get_json(silent=True)
+                        if isinstance(body, dict):
+                            body["notice"] = notice
+                            response.set_data(json.dumps(body))
+            except Exception as e:  # noqa: BLE001 -- a notice failing never changes the reply
+                # Not swallowed (test_security_audit): counted, and shown on /anomalies as its own kind.
+                _STRIKE_NOTICE_FAILURES[0] += 1
+                try:
+                    self.node.anomaly_monitor.record("strike_notice_failed", type(e).__name__)
+                except Exception:  # noqa: BLE001 -- the monitor failing too is counted, never raised
+                    _STRIKE_NOTICE_FAILURES[1] += 1
+            return response
+
+        @self.app.route("/strikes/dispute", methods=["POST"])
+        def strike_dispute():
+            """A570: dispute a strike once. Body: pubkey, strike_id, text (the exact message), signature (the key's,
+            over COVENANT_STRIKE_DISPUTE_V1 | pubkey | strike_id | sha256(text))."""
+            d = request.json or {}
+            pem, sid, text, sig = d.get("pubkey", ""), d.get("strike_id", ""), d.get("text", ""), d.get("signature", "")
+            if not (pem and sid and isinstance(text, str) and verify_strike_dispute_signature(pem, sid, text, sig)):
+                return jsonify({"status": "error", "message": "Invalid or missing dispute signature"}), 400
+            book = _strike_book(self.node)
+            if book is None:
+                return jsonify({"status": "error", "message": "strikes are not running on this node"}), 503
+            overturned, why = book.dispute(pem, sid, text)
+            return jsonify({"status": "overturned" if overturned else "stands", "message": why})
+
         @self.app.before_request
         def rate_limit():
             peer_id = request.remote_addr or "unknown"
@@ -10249,6 +10315,18 @@ class CovenantAPI:
                 return jsonify({"status": "error", "message": "Invalid registration proof"}), 400
             if not tx.verify():
                 return jsonify({"status": "error", "message": "Invalid signature"}), 400
+            # A570: a key paused for clear harm repeated after two notices is refused here, before judging, and told
+            # until when -- its own state, not a reading of this message. A pending notice rides this reply.
+            book = _strike_book(self.node)
+            if book is not None:
+                g.a570_notice_key = tx.sender_pubkey
+                until = book.paused_until(tx.sender_pubkey)
+                if until:
+                    self.node.anomaly_monitor.record("strike_paused", "http")
+                    return jsonify({"status": "error", "paused": True, "paused_until": int(until),
+                                    "message": "This key is paused until the time given, after clear negative "
+                                               "intent repeated after two notices. It lifts on its own; a strike "
+                                               "can be disputed once."}), 403
             is_valid, message, judge_benefit, judgment = self.node.evaluate_for_admission(tx)
             if not is_valid:
                 # B3 (v8.22): a fail-closed rejection caused by the judge
@@ -10266,6 +10344,12 @@ class CovenantAPI:
                 # kind makes a stuck gate visible within one window.
                 self.node.anomaly_monitor.record("ethics_gate_rejection", message[:200])
                 _record_refusal_fact(judgment, "http", self.node)
+                # A570: only a CONVICTION is queued for the clear-intent rule (never a hold, "not proven" or an
+                # unavailable judge). The rule runs off this path; nothing here waits for it.
+                if (book is not None and not getattr(judgment, "infrastructure_failure", False)
+                        and not getattr(judgment, "not_understood", False)
+                        and not getattr(judgment, "uncertain", False)):
+                    book.enqueue(tx.sender_pubkey, tx.data)
                 if not _sender_sees_reason(tx.sender_pubkey):
                     # A568: one reply for every hold, and no sooner than the floor after the request arrived.
                     wait = REFUSAL_REPLY_FLOOR_S - (time.perf_counter() - arrived)
@@ -12067,6 +12151,11 @@ class CovenantUnifiedMaster:
         if not RegistrationPoW.verify(tx.sender_pubkey, tx.reg_nonce, diff):
             return False
         if not tx.verify():
+            return False
+        # A570: a paused key is refused by a peer's relay too, so another route into this node does not undo it.
+        book = _strike_book(self.node)
+        if book is not None and book.paused_until(tx.sender_pubkey):
+            self.node.anomaly_monitor.record("strike_paused", "p2p")
             return False
         valid, why, judge_benefit, judgment = self.node.evaluate_for_admission(tx)
         if not valid:
