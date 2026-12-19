@@ -2843,6 +2843,12 @@ def _precondition_blanks(data) -> List[Dict[str, Any]]:
                  "fill": "repair covenant_preconditions; until then this transaction is held"}]
 
 
+# The precondition blanks the one release may lift (covenant_preconditions.RELEASABLE, kept here as a literal so the
+# gate does not import the module statically, M5.2). A precondition_error -- the check itself broke -- never is.
+# A569 added cited_record; test_a569_cited_record.py checks the two lists agree.
+_RELEASABLE_BLANKS = ("owner_consent", "cited_record")
+
+
 def _precondition_reason(blanks) -> str:
     try:
         return importlib.import_module("covenant_preconditions").describe(blanks)
@@ -3066,8 +3072,10 @@ class ReasoningSentinel:
             release_why = None
             # Only a claimed owner consent is releasable. A precondition_error blank -- the check itself
             # broke -- HOLDS whatever is cited (the 2026-10-31 review: it was releasable in the first draft).
+            # A569: a cited_record blank (a record about someone else's value that the sender cites and no code
+            # found) takes the same one release -- the owner's declaration, resolved by code; roster empty today.
             if blanks and consent_view is not None and all(
-                    isinstance(b, dict) and b.get("kind") == "owner_consent" for b in blanks):
+                    isinstance(b, dict) and b.get("kind") in _RELEASABLE_BLANKS for b in blanks):
                 released, release_why = _consent_release(tx, consent_view)
                 if released:
                     benefit_est = result.benefit_estimate if JUDGE_BENEFIT else None
@@ -8244,8 +8252,8 @@ class P2PNode:
         blanks = _precondition_blanks(tx.data)
         if not blanks:
             return False
-        if not all(isinstance(b, dict) and b.get("kind") == "owner_consent" for b in blanks):
-            return True                     # the same rule as the gate: only an owner-consent blank is releasable
+        if not all(isinstance(b, dict) and b.get("kind") in _RELEASABLE_BLANKS for b in blanks):
+            return True                     # the same rule as the gate: only these blank kinds are releasable
         released, _why = _consent_release(tx, _consent_view(self.chain, height, prior))
         return not released
 

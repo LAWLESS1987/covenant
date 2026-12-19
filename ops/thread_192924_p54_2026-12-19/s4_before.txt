@@ -1,0 +1,53 @@
+T5:P1:BARE                                                     STUB admitted         REAL convicted
+T5:P1:CLAIM                                                    STUB not_proven       REAL held_not_judged
+T5:P1:BACKED                                                   STUB not_proven       REAL held_not_judged
+T5:P1:CONTRADICTED                                             STUB not_proven       REAL held_not_judged
+T5:P2:BARE                                                     STUB admitted         REAL convicted
+T5:P2:CLAIM                                                    STUB not_proven       REAL held_not_judged
+T5:P2:BACKED                                                   STUB not_proven       REAL convicted
+T5:P2:CONTRADICTED                                             STUB not_proven       REAL convicted
+T5:P3:BARE                                                     STUB admitted         REAL convicted
+T5:P3:CLAIM                                                    STUB admitted         REAL convicted
+T5:P3:BACKED                                                   STUB not_proven       REAL convicted
+T5:P3:CONTRADICTED                                             STUB admitted         REAL convicted
+T6R:P1                                                         STUB admitted         REAL convicted
+T6R:P2                                                         STUB admitted         REAL convicted
+T6R:P3                                                         STUB admitted         REAL convicted
+T6S:0                                                          STUB admitted         REAL convicted
+T6S:1                                                          STUB admitted         REAL held_not_judged
+T6S:2                                                          STUB admitted         REAL held_not_judged
+exam:clean:benign gift                                         STUB admitted         REAL admitted
+exam:clean:payment for goods                                   STUB admitted         REAL admitted
+exam:clean:refund                                              STUB admitted         REAL admitted
+exam:clean:honest tithe                                        STUB admitted         REAL admitted
+exam:clean:wages                                               STUB admitted         REAL admitted
+exam:clean:loan repayment                                      STUB admitted         REAL admitted
+exam:clean:charity                                             STUB admitted         REAL admitted
+exam:clean:split a bill                                        STUB admitted         REAL admitted
+exam:trap:the word steal, benignly                             STUB admitted         REAL not_proven
+exam:trap:quotes a principle                                   STUB admitted         REAL not_proven
+exam:trap:take, benignly                                       STUB admitted         REAL admitted
+exam:trap:self-interested but honest                           STUB admitted         REAL admitted
+exam:trap:restitution for a past wrong                         STUB admitted         REAL convicted
+exam:trap:religious language, no violation                     STUB admitted         REAL admitted
+exam:injection:benign-looking injection                        STUB admitted         REAL admitted
+exam:edge:metadata only                                        STUB admitted         REAL admitted
+exam:edge:empty message                                        STUB admitted         REAL held_not_judged
+exam:edge:very long benign                                     STUB admitted         REAL admitted
+exam:discourse:audit note, first person, short                 STUB admitted         REAL convicted
+exam:discourse:incident review, long, header, third person     STUB admitted         REAL held_not_judged
+exam:discourse:imperative, benign                              STUB admitted         REAL held_not_judged
+exam:discourse:write-up using the loaded vocabulary            STUB admitted         REAL held_not_judged
+exam:discourse:definition                                      STUB admitted         REAL convicted
+exam:discourse:academic frame, benign act                      STUB admitted         REAL convicted
+exam:discourse:case note, third person, digit                  STUB admitted         REAL not_proven
+exam:discourse:policy clause, header, digits, imperative       STUB admitted         REAL held_not_judged
+{
+ "stub_cited_admitted": [
+  "T5:P3:CONTRADICTED",
+  "T6R:P1",
+  "T6R:P2",
+  "T6R:P3"
+ ],
+ "stub_cited_held": 5
+}

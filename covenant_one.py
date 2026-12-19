@@ -437,6 +437,9 @@ SUITES = [
     # A568 (2026-12-19, HF 192924 #54): every hold gives a sender the same reply; the reason stays on this node
     # (A515's log), and only this PC's own node keys -- the trader, the seal service -- still read it.
     ("test_a568_uniform_hold_reply.py", 120, "JUDGE"),
+    # A569 (2026-12-19, HF 192924 #54 suggestion 4): a record about someone else's value, cited in the sender's
+    # words, must be found by code -- held "Blocked, not proven" even when every judge says CLEAN.
+    ("test_a569_cited_record.py", 120, "JUDGE"),
     ("test_preverdict_audit.py", 60, "JUDGE"),
     # P23 (2026-09-16): the three second-operator security findings -- A31
     # (/propose_code RCE), A21 (implicit credential grab), A44 (key ACL).
