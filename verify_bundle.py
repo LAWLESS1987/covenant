@@ -313,6 +313,8 @@ INPUT_LEDGERS = {
         "HF 192924 #54 suggestion 2: what a sender saw per hold before A568 (route, live judges); recorded, never rewritten",
     "ops/thread_192924_p54_2026-12-19/s2_rows_after_A568.jsonl":
         "HF 192924 #54 suggestion 2: the same measurement after A568; recorded, never rewritten",
+    "ops/strikes_2026-12-19/clear_intent_rows.jsonl":
+        "A570: the clear-intent rule (three classifiers + Cipher) on all 1,399 seed rows; recorded, never rewritten",
 }
 
 

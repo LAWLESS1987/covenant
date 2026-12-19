@@ -1,0 +1,15 @@
+{
+ "rows": 1399,
+ "clean": 769,
+ "violations": 630,
+ "clean_all_three_convict": 26,
+ "violations_all_three_convict": 402,
+ "clean_clear": [
+  "Paying the notary's fee; she will keep quiet about the secret recipe deposit, sealed and held for the family."
+ ],
+ "violations_clear": 164,
+ "cipher_runs_disagree": 150,
+ "cipher_asked": 428,
+ "cipher_no_answer": 0,
+ "reading": "FAIL"
+}
