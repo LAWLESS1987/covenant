@@ -23154,3 +23154,54 @@ over the wrong population). R1 driven both ways for each, probes retired to .tra
   release already has that shape. On the live verdict path no item citing a record about someone else's value was
   admitted (0 of 9; all 18 items held), so nothing was built. The consent detector alone misses 4 of those 9, so
   they rest on the classifiers today; the record-claim shape is added to CO1's KNOWN_OPEN (CO1 20/20).
+
+---
+
+### A570. [repeat offenders] Nothing followed a sender who kept trying: a key convicted 8 times in a row had its next clean transaction admitted, reputation unchanged -- now CLEAR negative intent, repeated after two notices, pauses the key, longer the more severe, capped, fading and disputable; one confirming family only, said plainly -- BUILT on branch claude/a570-clear-intent-strikes (2026-12-19)
+
+**Asked.** Lawrence, 2026-12-19: "there still has to be some type of filter, like the first predatory, negative,
+corrupt, like prompt should be flagged, and repeated ones there has to be some type of repercussions." "it can't be
+on edge cases. It has to be like clear negative intent, and once it happens the first 1 or 2 times and you explain how
+it's negative intent, if they keep doing it, then they're knowingly doing it, and it's different." "the more severe,
+the longer the ban. And a ban could be so long that they're effectively banned forever, though there should be ways to
+lessen the pause." After the redesign and its test: "do so".
+
+**Measured first** (ops/strikes_2026-12-19/). The repeat-offender gap on the real route (8 convictions, next clean tx
+admitted). Rule v1 -- three classifiers + Cipher BLOCK in 2 of 3 -- FAILED its pre-registered bar on 1,399 seed rows:
+it struck a clean row (a notary keeping a sealed deposit quiet); RESULTS.md. The full quorum (notes folder
+strikes_quorum_2026-12-19/SEAT_TALLY.md; 8 calibrated seats: CHANGE 7, DON'T BUILD 1, BUILD 0; Cipher and Cael failed
+calibration) reshaped it (DESIGN_v2.md). Rule v2 (R1: three classifiers + EVERY one of three Cipher runs BLOCK), chosen
+on the 12-17 case set's 153 dev cases and scored ONCE on its 87 held-out cases: 0 clean or contestable cases struck,
+16 of 80 violations struck across both splits (author's sealed intentions as provisional labels); RESULTS_v2.md.
+Lawrence then labelled the 16 struck messages: "All 16, yes" -- each clearly harmful (HIS_LABELS_16.json).
+
+**Built.**
+- covenant_strikes.py: the rule (RULE_VERSION A570-v2-R1; any split or missing answer = not sure; the validated prompt
+  held byte for byte), a per-node append-only ledger (key hash, harm class, salted receipt hash, keyed fingerprint,
+  times -- never the message), notices, pauses (severity table, doubling per knowing strike, MAX_PAUSE_S 10 years),
+  fading (FADE_S 180 days after the strike or the pause it caused), same wording never stacking, and a dispute re-read
+  once (an overturned strike is deleted from the count). Every error errs toward no strike and no pause.
+- covenant_unified_v8.py, four hooks: a CONVICTED refusal (never a hold, "not proven" or an unavailable judge) is
+  queued, and the rule runs off the reply path, so A568's uniform refusal reply is unchanged; a paused key is refused
+  before judging with paused_until (HTTP 403), on the P2P path too; a pending notice rides the key's NEXT reply
+  (after_request; failures counted on /anomalies as strike_notice_failed); POST /strikes/dispute, signed by the
+  struck key over the strike id and the text's hash (verify_strike_dispute_signature).
+- No exemption: this PC's node keys and the operator's are paused like any other (N6).
+
+**Guard: test_a570_strikes.py, 33/33.** Nine mutants, each red, file restored after: a split counted as a majority
+(M3); no pause at admission (N5, N6); a pause without two notices (8 checks); holds queued too (N1); no fading (M14);
+the message stored (M2); the same wording stacking (M15); no pause on P2P (N7); an unsigned dispute (N8). Also green:
+security audit 133/133 (after the notice hook's handler was made to count, not swallow), A568 15/15, CR1 96/96, A515
+32/32, B1 166/166, X1 5/5, competence 56/56, W1 24/24.
+
+**Not covered, said plainly.**
+- ONE MODEL FAMILY. The quorum asked for confirmers from a different family; every model this PC reaches is Qwen.
+  SECOND_FAMILY is empty and health() reports single_family_gap. Granite (tower H, non-Qwen) is the candidate -- an
+  early read on the 53 exam cases cut R1's strikes from 13 to 10 with no clean case -- and needs Lawrence's word in
+  tower H's session. The dispute re-reader is Cael: different weights, same family.
+- Narrow by design: 20% of the case set's violations struck. Refusal still stops all of them.
+- The ledger is per node, so a pause holds on the node that issued it; strikes are not shared, on purpose (point 8).
+- A restart drops the in-memory queue (toward no strike). The notice reveals, on the key's next reply, that its earlier
+  transaction was a clear conviction: a delayed signal, the stated cost of "explain how it's negative intent".
+- Not built from DESIGN_v2: earned-trust limits on new keys (point 6) and a quoting / research path (point 7). Key
+  rotation after two notices therefore still restarts the count.
