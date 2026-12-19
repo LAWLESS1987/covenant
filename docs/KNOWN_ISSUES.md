@@ -23181,6 +23181,8 @@ declaration for this; it was verified." items (no permission word) and P3 CONTRA
   /mine's consent_unreleased -- accept `cited_record` as well as `owner_consent` (_RELEASABLE_BLANKS, matching
   covenant_preconditions.RELEASABLE). The release is the existing one, the owner's declaration that
   covenant_consent_release resolves by code. **The roster is empty, so this releases nothing today.**
+  Lawrence, 2026-12-19: "Keys are for locks, and this is for everyone." The roster is a lock, so it stays empty as his
+  leaning; the keyless route is the owner moving their own value themselves (RESULTS_s4.md, the added section).
 - Consumers (rule 6, `git grep`): covenant_preconditions.preconditions/describe are read only by those two places
   and by test_co1/test_cr1; guards.preconditions is a different function (the trader's).
 
