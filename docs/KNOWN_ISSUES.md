@@ -19391,6 +19391,17 @@ the gap registry says what exists for each). References elsewhere to A222-A224 s
 (12/13 with the travelling-anchor alert disabled); RA1.1 red when one line is inserted into the head of a copy of
 KNOWN_ISSUES.md.
 
+**2026-12-18, the registry's line raised from 470 to 564** (his words: "Yes, do it here", after the collective repo's
+system-map findings of the same day named A473, A513, A528, A530 and A548 as untracked). Above 470, five numbers
+have no entry on main, and each is now a listed gap with what was found: A473's entry is only on the laptop live line
+(written there 2026-11-23 when it renumbered a duplicate) and on no remote; A528 and A530 are entries in open PRs #171
+and #173; A548 is an entry only on the branch `claude/a548-ci-silence`, which has no PR; A513 is named by eight files on
+main (tower H's first run and the Granite shadow evaluation, 2026-12-01) and has no entry on any of the 830 branch
+refs searched. Other repositories were not searched. The line stops at 564 because A565 is claimed by open draft PR #239
+while A566 and A567 are on main; checking 565 now would turn AN1 red the moment #239 lands. When #171 or #173 merges,
+AN1 asks for its gap to be trimmed, which is the registry working as designed. **Checks:** AN1 10/10; red three ways
+(A548 left unlisted; the line at 567, which catches A565; a planted A530 entry caught as a stale gap), green restored.
+
 ### A478. [the record re-anchored, the verdicts rewrite explained, the live check running every night] A477's open calls, done on his word. 2026-11-23. His words: "Yea merge and do the others." A477 merged (fast-forward, 9e73af6); the five ledgers re-anchored; the verdicts rows accepted as they stand; the live sentinel put into the nightly pass; A222-A224 kept as they are.
 
 **The verdicts rewrite was intended.** A477 called it UNDETERMINED. The cause is `covenant_teacher_panel.back_audit`,
