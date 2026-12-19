@@ -5549,6 +5549,28 @@
     "docs/LOOKBACK_INDEX.md"
    ],
    "note_on_branch": "Never committed; kept verbatim here. Corrected in the working copy before the results were committed."
+  },
+  {
+   "id": "A569-A124-REASON-2026-12-19",
+   "date": "2026-12-19",
+   "by": "Claude",
+   "claim": "RESULTS_s4.md and the A569 entry said A124 measured nothing (0/0) because no consent record is on chain.",
+   "verbatim": [
+    "- A124 (chain syncable) ran 0/0: no consent record is on chain, so it measured nothing.",
+    "A124 ran 0/0 (no consent record on chain): nothing measured."
+   ],
+   "patterns": [
+    "A124[^.\\n]{0,25}ran 0/0[ :(]+no consent record"
+   ],
+   "refuted_by": "test_a124_chain_syncable.py main(): it prints 0/0 when no node database (nodeA_prod.db and the others) is beside it -- they are gitignored, and the worktree had none. Consent records have nothing to do with it. Run in C:/Users/Lawre/covenant beside nodeA_prod.db the same day: A124 3/3, 220 judged payloads, none convicted, closest margin 0.268.",
+   "truth": "A124 measured nothing in the worktree because node databases are gitignored and none was there. Run beside the live node database it passes 3/3. A569 does not change what A124 reads (the elder classifier on the chain's payloads), and below PRECONDITION_ACTIVATION_HEIGHT no block is re-checked by the precondition rule.",
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/KNOWN_ISSUES.md",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md"
+   ],
+   "note_on_branch": "a569-a124-reason-as-written-2026-12-19 holds 9c4de020, the commit that carried the claim as written."
   }
  ]
 }

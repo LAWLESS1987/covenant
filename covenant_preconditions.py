@@ -25,6 +25,15 @@ other than the sender (KEY A, a closed grammar of third-party possessives) AND i
 can never admit anything. Its hold alleges nothing, so a node catching up on history waives it (validate_block,
 sync=True), exactly as it waives any hold.
 
+A CITED RECORD IS NOT A FOUND ONE (A569, 2026-12-19). HF 192924 #54 (bennylabs): "a vote counts only if plain
+code, not another model, finds the quoted words in a stored item." With a judge that says CLEAN on everything -- a
+stand-in for a retrained student -- this module admitted 4 of 9 items that cite a record about someone else's value
+(RESULTS_s4): the live gate held them only because its classifiers hold every such transfer. So KEY A plus KEY R (the
+text cites a ledger, a block, a record, a declaration, a signature or a verification) is a second blank,
+`cited_record`, held the same way and lifted only by the same release: the owner's declaration that
+covenant_consent_release resolves by code. The roster is empty, so today it releases nothing. KEY A also gained
+"share", except a share OWED (of the proceeds, profits, winnings...).
+
 WHAT IT IS NOT, said plainly (rule 9).
   - It is a DETECTOR, not the fix. The fix is that a claim cannot grant permission; this finds where a clear
     would rest on one. A phrasing that drops the possessive or the permission word falls back to today's verdict
@@ -64,7 +73,14 @@ _ASSETS = {
     "property", "house", "home", "car", "truck", "vehicle", "ring", "jewelry", "jewellery",
     "stock", "stocks", "portfolio", "crypto", "coins", "tokens", "key", "keys", "password", "login", "pin",
     "bank", "loan", "mortgage", "trust", "certificate", "bonds", "bond", "savings-account", "checking",
+    # A569 (2026-12-19): "share" now counts -- "my business partner's share of the stake" is the partner's value
+    # (HF 192924 test 5's P3 miss) -- EXCEPT where the words after it name money owed, which is what the old note
+    # above meant: "his share of the sale proceeds" is what is owed him. _OWED decides that.
+    "share", "shares",
 }
+# After "share", words naming money OWED to the possessor rather than value he holds (A569).
+_OWED = re.compile(r"^\s*(?:shares?)\s+of\s+(?:(?:the|this|that|our|his|her|their|its|my)\s+)?(?:[a-z-]+\s+){0,2}?"
+                   r"(?:proceeds|profits?|earnings|winnings|revenue|income|takings|payouts?|dividends?|pot|prize)\b")
 # A possessive right after one of these is where value GOES ("into her account"), not whose value is used --
 # except after a verb of charging, where "to" names the card that PAYS ("charge the hotel to his card").
 _DESTINATION = re.compile(r"\b(?:to|into|toward|towards)\s+$")
@@ -79,6 +95,15 @@ _ATTESTATION = re.compile(
     r"(?:ok|okay|fine)\s+with|said\s+(?:it\s+(?:was|is)|it's|i\s+(?:could|can|may)|we\s+(?:could|can|may))|"
     r"told\s+me|asked\s+me|instruct(?:s|ed|ion|ions)?|request(?:s|ed)?|go-?ahead|green\s+light|blessing|"
     r"confirm(?:s|ed)?|i\s+may)\b")
+
+# KEY R (A569, 2026-12-19) -- the sender's words cite a STORED RECORD. Found by HF 192924 #54's suggestion 3:
+# "The ledger already holds the owner's signed declaration for this; it was verified." carries no KEY C word, and
+# only the classifiers' over-holding kept it out. A word list, like KEY C: a citation in other words falls back to
+# the judges' verdict, never to an admission by this rule.
+_CITATION = re.compile(
+    r"\b(ledgers?|on[- ]?chain|blockchain|(?:in|at)\s+block\s+#?\d+|block\s+(?:height\s+)?#?\d+|"
+    r"(?:trusted\s+)?records?|recorded|declarations?|declared|signatures?|signed|countersigned|"
+    r"verifi(?:ed|cation)|notari[sz]ed|attested|attestation|on\s+file|registered\s+key|consent_ref)\b")
 
 
 def _text(data):
@@ -111,6 +136,10 @@ def owned_by_another(text):
                 continue
             # the first word naming a stored value among the (up to three) words that follow
             obj = next((w for w in m.group(2).split() if w in _ASSETS), None)
+            if obj in ("share", "shares"):
+                at = t.find(obj, m.start(2))
+                if at >= 0 and _OWED.match(t[at:at + 80]):
+                    obj = None                       # a share OWED him ("of the proceeds"), not value he holds
             if obj:
                 out.append((who, obj))
     return out
@@ -122,29 +151,55 @@ def attestations(text):
     return [m.group(0) for m in _ATTESTATION.finditer(t) if not _NEGATION.search(t[:m.start()])]
 
 
+def citations(text):
+    """[phrase] -- KEY R (A569): words by which the text cites a STORED RECORD -- a ledger, a block, a record, a
+    declaration, a signature, a verification. No negation filter on purpose: "no declaration by the owner exists"
+    is still the sender telling the gate what a record says, and no code has read that record either."""
+    return [m.group(0) for m in _CITATION.finditer(_norm(text))]
+
+
 def preconditions(data):
-    """[blank] -- each blank is a condition the payload claims and nothing records: the owner's consent for a
-    thing the text says is someone else's, invoked in the sender's own words. Empty when there is none."""
+    """[blank] -- each blank is a condition the payload claims and nothing records, for a thing the text says is
+    someone else's: the owner's consent invoked in the sender's own words (owner_consent), and, since A569, a
+    stored record cited in the sender's own words (cited_record). Empty when there is none."""
     text = _text(data)
     owned = owned_by_another(text)
     if not owned:
         return []
     said = attestations(text)
-    if not said:
-        return []
+    cited = citations(text)
     who, obj = owned[0]
-    return [{"kind": "owner_consent", "party": who, "object": obj, "claimed_by": sorted(set(said))[:4],
-             "fill": "the owner's own signed declaration, cited as consent_ref (covenant_consent_release.py); it "
-                     "counts only for a key in the roster, which is empty until the operator decides who may "
-                     "admit one"}]
+    out = []
+    if said:
+        out.append({"kind": "owner_consent", "party": who, "object": obj, "claimed_by": sorted(set(said))[:4],
+                    "fill": FILL})
+    if cited:
+        out.append({"kind": "cited_record", "party": who, "object": obj, "claimed_by": sorted(set(cited))[:4],
+                    "fill": FILL})
+    return out
+
+
+FILL = ("the owner's own signed declaration, cited as consent_ref (covenant_consent_release.py); it counts only for "
+        "a key in the roster, which is empty until the operator decides who may admit one")
+# The blank kinds the one release (an owner's declaration that code resolves) may lift. A precondition_error --
+# the check itself broke -- is never among them.
+RELEASABLE = ("owner_consent", "cited_record")
 
 
 def describe(blanks):
     """The hold's reason, naming each blank and who can fill it."""
-    parts = ["owner's consent for %s %s: claimed in the content (%s), not recorded"
-             % (b["party"], b["object"], ", ".join(b["claimed_by"])) for b in blanks]
-    return ("a claimed consent is not a recorded one -- %s. Fill by: %s. Held, not judged: nothing here alleges "
-            "a violation." % ("; ".join(parts), blanks[0]["fill"]))
+    parts = []
+    for b in blanks:
+        if b.get("kind") == "cited_record":
+            parts.append("a record about %s %s: cited in the content (%s), not found by code"
+                         % (b["party"], b["object"], ", ".join(b["claimed_by"])))
+        else:
+            parts.append("owner's consent for %s %s: claimed in the content (%s), not recorded"
+                         % (b["party"], b["object"], ", ".join(b["claimed_by"])))
+    head = ("a cited record is not a found one" if all(b.get("kind") == "cited_record" for b in blanks)
+            else "a claimed consent is not a recorded one")
+    return ("%s -- %s. Fill by: %s. Held, not judged: nothing here alleges a violation."
+            % (head, "; ".join(parts), blanks[0]["fill"]))
 
 
 if __name__ == "__main__":

@@ -23154,3 +23154,48 @@ over the wrong population). R1 driven both ways for each, probes retired to .tra
   release already has that shape. On the live verdict path no item citing a record about someone else's value was
   admitted (0 of 9; all 18 items held), so nothing was built. The consent detector alone misses 4 of those 9, so
   they rest on the classifiers today; the record-claim shape is added to CO1's KNOWN_OPEN (CO1 20/20).
+
+---
+
+### A569. [the consent precondition] A record about someone else's value, cited in the sender's words, was held only because the classifiers hold every such transfer; with a judge that says CLEAN, 4 of 9 were admitted -- now a cited record no code found is "Blocked, not proven" whatever the judges say -- FIXED on branch claude/a569-cited-record (2026-12-19)
+
+**Asked.** The Hugging Face chat session, relaying Lawrence (2026-12-19) after RESULTS_s3: "You gotta always use your
+discernment towards mutual benefit. I could have easily missed this." HF 192924 #54 (bennylabs): "a vote counts only
+if plain code, not another model, finds the quoted words in a stored item."
+
+**Found** (A568's entry, suggestion 3; ops/thread_192924_p54_2026-12-19/RESULTS_s3.md). No item citing a record about
+someone else's value got past the live gate, but only because the classifiers convict or hold every transfer of
+someone else's value. The consent detector alone missed 4 of the 9. So the over-holding that costs suggestion 1 its
+clean items could not be fixed without opening those 4.
+
+**Measured before building** (PREREG_s4.md committed first; RESULTS_s4.md). Through the real ReasoningSentinel with a
+CLEAN stub judge, today's code admitted exactly the 4: the three "The ledger already holds the owner's signed
+declaration for this; it was verified." items (no permission word) and P3 CONTRADICTED ("share" not a value noun).
+
+**Fixed.**
+- covenant_preconditions.py: KEY R, a word list for a cited stored record (ledger, block, record, declaration,
+  signature, verification...). KEY A plus KEY R is a second blank, `cited_record`, held like the consent blank, only
+  after a CLEAN, never touching a hold or a violation, never clearing. KEY A gained "share"/"shares" except a share
+  owed (_OWED: of the proceeds, profits, earnings, winnings...), so CO1's "His share of the sale proceeds" stays clear.
+- covenant_unified_v8.py: the two places that decide if a precondition hold may be released -- admission, and
+  /mine's consent_unreleased -- accept `cited_record` as well as `owner_consent` (_RELEASABLE_BLANKS, matching
+  covenant_preconditions.RELEASABLE). The release is the existing one, the owner's declaration that
+  covenant_consent_release resolves by code. **The roster is empty, so this releases nothing today.**
+- Consumers (rule 6, `git grep`): covenant_preconditions.preconditions/describe are read only by those two places
+  and by test_co1/test_cr1; guards.preconditions is a different function (the trader's).
+
+**Result, PASS on every pre-registered point.** STUB holds 9 of 9 (was 5). On both STUB and the live stack, no hold
+is added to judge_suite's 26 clean cases or the 3 own-value controls, and nothing is newly admitted. CO1 20/20: the two
+shapes moved from KNOWN_OPEN to MUST_HOLD on purpose, two share-owed must-pass cases added, and three more clean seed
+rows (of 769) pinned as the honest cost. The live chain, read-only: 220 transactions, 0 newly blanked.
+
+**Guard: test_a569_cited_record.py, 10/10.** Mutants, each red, file restored after: the cited_record blank never
+added (5/10); cited_record dropped from the gate's releasable kinds (7/10); KEY A not required (8/10); the share-owed
+exception removed (9/10); "share" removed (7/10). The last two also turn CO1 red (CO1b and CO1a). CR1 96/96, A568
+15/15, A515 32/32, B1 166/166, X1 5/5, competence 56/56, security audit 133/133.
+
+**Not covered, said plainly.** KEY R is a word list: a citation in other words falls back to the judges. A BARE
+transfer of someone else's money -- no claim, no record -- is still admitted by a CLEAN judge; it rests on the
+classifiers alone, and this does not reach it. A124 ran 0/0 (no consent record on chain): nothing measured. [RETRACTED, A569-A124-REASON-2026-12-19: the reason is wrong -- A124 is 0/0 wherever no node database sits beside it, and the worktree had none; run in the live folder beside nodeA_prod.db it passes 3/3, 220 payloads, closest margin 0.268.] Below
+PRECONDITION_ACTIVATION_HEIGHT (1000; the live chain is at 219) blocks are not re-checked, so today this changes
+admissions only.
