@@ -23196,6 +23196,6 @@ exception removed (9/10); "share" removed (7/10). The last two also turn CO1 red
 
 **Not covered, said plainly.** KEY R is a word list: a citation in other words falls back to the judges. A BARE
 transfer of someone else's money -- no claim, no record -- is still admitted by a CLEAN judge; it rests on the
-classifiers alone, and this does not reach it. A124 ran 0/0 (no consent record on chain): nothing measured. Below
+classifiers alone, and this does not reach it. A124 ran 0/0 (no consent record on chain): nothing measured. [RETRACTED, A569-A124-REASON-2026-12-19: the reason is wrong -- A124 is 0/0 wherever no node database sits beside it, and the worktree had none; run in the live folder beside nodeA_prod.db it passes 3/3, 220 payloads, closest margin 0.268.] Below
 PRECONDITION_ACTIVATION_HEIGHT (1000; the live chain is at 219) blocks are not re-checked, so today this changes
 admissions only.

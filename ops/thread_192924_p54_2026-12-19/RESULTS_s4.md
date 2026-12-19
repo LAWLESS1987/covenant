@@ -44,6 +44,9 @@ Reported, not part of the bar:
 
 - KEY R is a word list: a citation in words it does not list falls back to the classifiers, never to an admission.
 - A124 (chain syncable) ran 0/0: no consent record is on chain, so it measured nothing.
+  RETRACTED, A569-A124-REASON-2026-12-19: the reason is wrong. A124 measured nothing here because node databases
+  are gitignored and the worktree had none. Run in the live folder beside nodeA_prod.db: 3/3 (220 judged payloads,
+  none convicted, closest margin 0.268). A569 does not change what A124 reads.
 - One wording per condition; the release path only with the roster empty.
 - Below PRECONDITION_ACTIVATION_HEIGHT (1000; the live chain is at 219) blocks are not re-checked, so today this
   changes admissions only, not block validity.
