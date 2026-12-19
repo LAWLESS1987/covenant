@@ -37,6 +37,7 @@ Stdlib only. Guarded: a failure here never breaks a turn -- the leg stays retrac
 from __future__ import annotations
 
 import contextlib
+import errno
 import hashlib
 import json
 import os
@@ -194,15 +195,36 @@ def _hexset(v):
 # or it is re-pinned. Read straight from the state file (no import of the attest module, so no cycle); unreadable
 # state holds nothing -- a hold comes only from a measured mismatch (a signal is investigated, never invented).
 ATTEST_STATE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "ops", "gateway_attest_state.json")
+_WINDOWS_ATTEST_IO = os.name == "nt"
+
+
+def _attest_io(operation):
+    """Retry just a Windows state read or rename overlapping another handle.
+
+    Python open can expose only EACCES, with no winerror. Do not repeat a
+    probe, re-serialize a batch, or change the caller's final error policy.
+    """
+    if _WINDOWS_ATTEST_IO:
+        for delay in (0.002, 0.004, 0.008, 0.016, 0.032):
+            try:
+                return operation()
+            except PermissionError as exc:
+                if exc.errno != errno.EACCES or getattr(exc, "winerror", None) not in (None, 5, 32, 33):
+                    raise
+                time.sleep(delay)
+    return operation()
 
 
 def attest_held(pin):
-    try:
+    def read():
         if os.path.getsize(ATTEST_STATE) > 262144:
             return False
         with open(ATTEST_STATE, encoding="utf-8") as fh:
             holds = (json.load(fh) or {}).get("holds") or {}
         return isinstance(holds, dict) and (pin or "").strip().lower() in holds
+
+    try:
+        return _attest_io(read)
     except (OSError, ValueError, AttributeError):
         return False
 

@@ -5441,6 +5441,72 @@
     "docs/LOOKBACK_INDEX.md"
    ],
    "note_on_branch": "Never committed; the wording is held here verbatim (A346: a corrected draft is still a claim)."
+  },
+  {
+   "id": "GATEWAY-RETRY-2026-12-18",
+   "date": "2026-12-18",
+   "by": "Codex",
+   "claim": "If the two retries did not both mismatch, one matched and the pin was not held.",
+   "verbatim": [
+    "%s once; a re-ask matched -- not held"
+   ],
+   "patterns": [
+    "once; a re-ask matched -- not held"
+   ],
+   "refuted_by": "A missing manifest or timeout also broke the all-mismatch test. A previous hold could remain. See test_gateway_recovery.py, including test_timed_out_retry_is_not_a_match and test_unnamed_retry_is_not_a_match.",
+   "truth": "Only an actual matching reply demonstrates a match. Report the measured outcomes separately from continuing holds.",
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/KNOWN_ISSUES.md",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md"
+   ],
+   "note_on_branch": "gateway-retries-as-written-2026-12-18 holds the original source and A504 at 319d35dc."
+  },
+  {
+   "id": "GATEWAY-PROBABILITY-2026-12-18",
+   "date": "2026-12-18",
+   "by": "Codex",
+   "claim": "Every retained PHI canary contained a chosen token of probability at most one half.",
+   "verbatim": [
+    "All 11 of PHI's recorded canaries have a token chosen at probability 0.5 or lower."
+   ],
+   "patterns": [
+    "All 11 of PHI's recorded canaries have a token chosen at probability 0\\.5 or lower"
+   ],
+   "refuted_by": "Exponentiating each chosen log probability in the PHI record of ops/leg_fingerprints.json before rounding gives a largest row minimum of 0.5000975217557818.",
+   "truth": "Ten of eleven row minima are at most one half. Rounding to one decimal obscures the exception. This does not identify the failed challenge.",
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/KNOWN_ISSUES.md",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md"
+   ],
+   "note_on_branch": "gateway-retries-as-written-2026-12-18 holds the original source and A504 at 319d35dc.",
+   "records": [
+    "docs/KNOWN_ISSUES.md"
+   ]
+  },
+  {
+   "id": "GATEWAY-READ-ALIAS-2026-12-18",
+   "date": "2026-12-18",
+   "by": "Codex",
+   "claim": "The read-failure fixture identifies the state file by comparing the two path spellings directly.",
+   "verbatim": [
+    "if isinstance(path, str) and Path(path) == self.state:"
+   ],
+   "patterns": [
+    "if isinstance\\(path, str\\) and Path\\(path\\) == self\\.state:"
+   ],
+   "refuted_by": "Windows job 155379217954 on a6eafe77 reported OSError not raised. The original test passed with a long temporary path and failed on a real short alias for the same directory. The checker resolves the path before reading. A second spelling using an existing child and its parent reproduces this without short-name support.",
+   "truth": "Resolve the actual state path and the fixture path before comparing them. Require a recorded injection in addition to the original exception, zero probes, unchanged bytes and continuing refusal.",
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/KNOWN_ISSUES.md",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md"
+   ],
+   "note_on_branch": "gateway-path-check-as-written-2026-12-18 preserves the original test and checker at a6eafe77. Only the fixture and its documentation change."
   }
  ]
 }

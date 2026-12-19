@@ -22956,3 +22956,79 @@ identified by pid, creation time and command line, were stopped; one listener re
 
 **Not determined.** Why the earn service was started on almost every watchdog pass from about 12-07 (3,136 to
 3,388 "earn service: started" lines per rotated log) until 2026-12-18T19:33Z, after which it stays up.
+
+### Gateway recovery must retest the failed challenge (2026-12-18)
+
+A475 sampled again on every pass. A clean pair could clear a hold without repeating the
+failed challenge. With one hypothetical failure in eleven challenges, 45 of 55 pairs
+omit it (choose two out of ten, versus two out of eleven). That calculation describes
+the sampler, not a measured failure rate. Missing or unnamed retries could also be
+reported as matches. See GATEWAY-RETRY-2026-12-18 and the original code on
+`gateway-retries-as-written-2026-12-18` at `319d35dc`.
+
+The checker now records opaque challenge identifiers, per-attempt outcomes and reasons
+in local state. A clean pass must include the pending challenge for the same target,
+pin and recorded fingerprint to earn recovery credit. A legacy hold has no challenge
+identifier, so it needs coverage of the full recorded set over bounded passes. Missing
+evidence or a changed reference requires review. The two-challenge budget, two retries,
+tolerance and approval policy are unchanged. The sampler holds an exclusive OS lock
+through publication and stops on a state read or write error.
+
+The registered `test_gateway_recovery.py` uses synthetic replies and a temporary policy.
+Against the as-written module the same suite passed 4/20, with failures including unrelated
+release and a timeout reported as a match. The revision passed 20/20. Reproduce in two
+isolated checkouts by running that same file beside each module. A474 and A475 remain
+registered, including the old passing recovery control. These tests measure state changes,
+not live model stability. The old records do not identify which prompt failed, why its
+reply changed or whether a cache was involved.
+
+**A504 correction, GATEWAY-PROBABILITY-2026-12-18.** The original observation is retained.
+Ten of eleven recorded challenges have a chosen token at probability 0.5 or below.
+The remaining minimum is about 0.500098. Reproduce on the tracked inputs before rounding.
+
+```python
+import json, math
+from pathlib import Path
+pins = json.loads(Path("ops/leg_fingerprints.json").read_bytes())["pins"]
+rec, = [r for r in pins.values() if r["target"] == "PHI"]
+mins = [min(math.exp(t[1]) for t in row) for row in rec["canaries"].values()]
+print(len(mins), sum(x <= 0.5 for x in mins), max(mins))
+```
+
+**Follow-up on the same date.** The 20-case run above used `1198a6a2`.
+That revision kept only the latest attempts. A later timeout could displace a confirmed
+mismatch in the diagnostic output. Two additional offline cases check that the first
+observed mismatch survives in local state until that target recovers and that the CLI
+keeps its original fields without exporting recovery identifiers. Both cases failed
+on that revision. The expanded suite passed 4/22 on the original module at `319d35dc`
+and 22/22 with the follow-up. This cannot reconstruct attempts from older records.
+
+### Gateway read-error fixture missed a Windows path alias (2026-12-18)
+
+GATEWAY-READ-ALIAS-2026-12-18 corrects the fixture at `a6eafe77`, preserved on
+`gateway-path-check-as-written-2026-12-18`. The earlier 22/22 was a local result.
+[Hosted Windows](https://github.com/LAWLESS1987/covenant/actions/runs/50365731371/job/155379217954)
+returned 21/22. The simulated read error did not fire. The checker resolves the filename,
+but the fixture compared path spellings. The original test passed on a long path and failed
+on its Windows short alias. This reproduces the symptom without changing the checker.
+
+The registered `test_gateway_recovery.py` now tests both a normal path and a second spelling
+through an existing child directory and its parent. Adding the alias case alone produced
+22/23. Resolving both names and requiring exactly one injected read error produced 23/23.
+The exception assertion, zero-probe check, state bytes and continuing refusal all remain.
+The same expanded suite passed 4/23 on the original gateway module at `319d35dc`.
+No production change was required for the path case. It does not measure live model behavior.
+
+### Windows hold reads during atomic publication (2026-12-18)
+
+A brief Windows sharing conflict could make the permission reader miss an existing hold.
+An overlapping read could also prevent the checker from publishing a complete replacement.
+Both paths predate the same-challenge recovery change. The prior implementation is on
+`gateway-overlap-as-written-2026-12-18`.
+
+The reader now retries the state read on Windows access conflicts. The writer retries only
+the atomic rename of the same finished state file. Neither retry sends another model request.
+The Windows cases in `test_gateway_recovery.py` reproduce both overlaps and check exhaustion
+of the retry budget. A lasting publication failure still raises and leaves the prior record.
+A persistently unreadable record still supplies no hold under A475 G13. These checks do
+not measure the live frequency of conflicts or establish the cause of divergent replies.
