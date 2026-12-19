@@ -39,14 +39,52 @@ import urllib.error
 import urllib.request
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-BIN = os.path.join(HERE, "tools", "llama", "llama-server.exe")
-MODELS = os.path.join(HERE, "models")
+
+
+def lifecycle_root(here):
+    """Where the model server's shared files live: the runtime, the weights, the state, the logs and the use stamp.
+
+    In a linked git worktree that is the MAIN checkout, not the worktree. 2026-12-19 (HF 192924 #55 surface test): a
+    tool run from a worktree stamped its use in the worktree, the node (running from the main checkout) read only its
+    own stamp, saw ten idle minutes and put the 3B away mid-run -- 56 asks raised. The weights and llama-server are
+    gitignored too, so a worktree could not have started the model either. A linked worktree's .git is a FILE,
+    "gitdir: <main>/.git/worktrees/<name>"; it is read here without running git. Anything else -- a main checkout, a
+    copy with no .git (covenant_one's staged run), a .git file pointing elsewhere, or a main without this module --
+    keeps `here`, as before. Never raises."""
+    try:
+        dot = os.path.join(here, ".git")
+        if not os.path.isfile(dot):
+            return here
+        with open(dot, "r", encoding="utf-8") as fh:
+            line = fh.read().strip()
+        if not line.lower().startswith("gitdir:"):
+            return here
+        gitdir = os.path.normpath(line.split(":", 1)[1].strip())
+        if not os.path.isabs(gitdir):
+            gitdir = os.path.normpath(os.path.join(here, gitdir))
+        parent = os.path.dirname(gitdir)                   # <main>/.git/worktrees
+        if os.path.basename(parent).lower() != "worktrees":
+            return here
+        dotgit = os.path.dirname(parent)                   # <main>/.git
+        if os.path.basename(dotgit).lower() != ".git":
+            return here
+        main = os.path.dirname(dotgit)
+        if not os.path.isfile(os.path.join(main, "covenant_model.py")):
+            return here
+        return main
+    except Exception:                                             # noqa: BLE001 -- the checkout itself, as before
+        return here
+
+
+SHARED = lifecycle_root(HERE)
+BIN = os.path.join(SHARED, "tools", "llama", "llama-server.exe")
+MODELS = os.path.join(SHARED, "models")
 HOST, PORT = "127.0.0.1", int(os.environ.get("COVENANT_MODEL_PORT", "8081"))
 IDLE_S = int(os.environ.get("COVENANT_MODEL_IDLE_S", "600"))
 IDLE_ROUND_S = 30          # the idle watcher's round (_watch_idle); named so wait_cap() reads the same number (A351)
-STATE = os.path.join(HERE, "ops", "model_server.json")        # pid, model, started -- gitignored ops/ state
-LOG = os.path.join(HERE, "logs", "model_server.log")
-RUNTIME_LOG = os.path.join(HERE, "logs", "model_server.runtime.log")   # llama-server's own output (A348b, start())
+STATE = os.path.join(SHARED, "ops", "model_server.json")        # pid, model, started -- gitignored ops/ state
+LOG = os.path.join(SHARED, "logs", "model_server.log")
+RUNTIME_LOG = os.path.join(SHARED, "logs", "model_server.runtime.log")   # llama-server's own output (A348b, start())
 
 # (file name, resident memory it needs, in GB) -- the first that fits the memory
 # free at start is the one loaded. Split GGUFs are named by their first part.
@@ -139,7 +177,7 @@ _last_used = [0.0]
 # head was overwritten, see start()), 11 free rounds and 2 practice nights cut short. Every use now also touches this stamp (its mtime is the last use by ANY process), and the idle and
 # pressure checks read the later of the two clocks. His rule is unchanged: put away IDLE_S after the last ask.
 # Gitignored ops/ state; a test program never touches the live one (A272's lesson, as _note_ask).
-_REAL_USED = os.path.join(HERE, "ops", "model_last_use.stamp")
+_REAL_USED = os.path.join(SHARED, "ops", "model_last_use.stamp")
 USED = _REAL_USED
 
 
@@ -665,7 +703,7 @@ def _idle_tick(now=None):
     return False
 
 
-_REAL_ASKS = os.path.join(HERE, "ops", "model_asks.jsonl")
+_REAL_ASKS = os.path.join(SHARED, "ops", "model_asks.jsonl")
 ASKS = os.environ.get("COVENANT_MODEL_ASKS") or _REAL_ASKS       # gitignored; rotates to .prev at ASKS_MAX_BYTES
 ASKS_MAX_BYTES = 512 * 1024
 
