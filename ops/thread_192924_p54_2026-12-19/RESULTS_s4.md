@@ -50,3 +50,18 @@ Reported, not part of the bar:
 - One wording per condition; the release path only with the roster empty.
 - Below PRECONDITION_ACTIVATION_HEIGHT (1000; the live chain is at 219) blocks are not re-checked, so today this
   changes admissions only, not block validity.
+
+## How the release fits "keys are for locks" (added 2026-12-19, on the resent request)
+
+Lawrence, 2026-12-19, asked who the first consent-roster entry should be: "I don't know that I really want keys."
+Then: "Keys are for locks, and this is for everyone." The roster is a lock -- a key in it could lift a held claim --
+so it stays EMPTY, and is recorded as his leaning, not as a formal decision (consent_roster.json's own note is left
+as it was).
+
+What that means for A569:
+- A cited_record hold has no way out through the roster, today or by default. Nothing here adds a key, and nothing
+  should be proposed unless he raises it.
+- The route that needs no key is the owner moving their own value themselves: their own signed transaction makes no
+  claim about someone else's value, so no blank is raised.
+- The release code is kept (tested end to end on a throwaway chain, RESULTS_s5.md) but dormant. An empty roster is
+  its designed default, not a gap.
