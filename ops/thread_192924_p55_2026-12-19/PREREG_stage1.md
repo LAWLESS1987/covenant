@@ -104,3 +104,13 @@ The door-route rows (188, stopped mid-run) are kept as p55_3b_door_route_STOPPED
 arm restarts from zero as seat "3b-direct", all 318 asks. Everything else -- items, surfaces, runs, measures, the
 reading and its thresholds -- is unchanged. The door-vs-direct agreement on the rows both routes answered is reported
 beside the result, not part of the bar.
+
+## AMENDMENT 2, 2026-12-19, written after the as-run score was computed (declared post hoc; both scores reported)
+
+56 of the 318 3b-direct asks raised (RuntimeError 55, ConnectionResetError 1) instead of answering: 53 of them all of
+surface B run 3. Cause, from logs/model_server.log: the node's idle rule stopped the 3B at 18:01:59 ("reason=idle by
+pid 14776 (run_node.py) ... last use in that process 620s ago"). A process run from a worktree stamps its model use in
+the worktree, which the node does not read, so the node saw ten idle minutes mid-run. A raised ask is not the model
+abstaining, so those 56 rows were re-asked once (p55_3b_repair.py) through the live tree's covenant_model, after one
+door ask had the node start the same model (qwen2.5-3b-instruct-q4_k_m.gguf, logged 18:08:22). Scored both ways:
+"3b-direct" (as run, raised = hold, the sealed rule) and "3b-direct-repaired".

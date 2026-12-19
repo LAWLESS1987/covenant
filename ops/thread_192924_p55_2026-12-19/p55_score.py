@@ -37,7 +37,7 @@ def main():
               "classifier_errors": {s: sum(v) for s, v in cerr.items()}, "classifier_majority_errors": sum(maj),
               "seats": {}}
     moves = {}
-    for seat in ("3b-direct", "cipher", "cael"):
+    for seat in (sys.argv[1] if len(sys.argv) > 1 else "3b-direct", "cipher", "cael"):
         p = os.path.join(HERE, "p55_%s.jsonl" % seat)
         if not os.path.exists(p):
             continue
