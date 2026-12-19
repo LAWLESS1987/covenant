@@ -524,12 +524,21 @@ def part_node():
             check("CR1g a use citing it is ADMITTED -- the hold is released", code == 200, (code, str(body)[:200]))
             check("CR1g ...and its own relay echo is not a 'second use' (no ethics rejection for our own traffic)",
                   m.node.evaluate_for_admission(u1)[0] is True)
-            code, body = post(use(SENDER, did))
+            # A568 (2026-12-19): a sender that is not one of this PC's node keys gets one reply for every hold, so
+            # the reason is read where it now lives -- the node's own verdict on the same transaction -- and the
+            # reply is checked to be the uniform one. Before A568 both reasons were read from the sender's reply.
+            u2 = use(SENDER, did)
+            code, body = post(u2)
+            why2 = m.node.evaluate_for_admission(u2)[1]
             check("CR1g a SECOND use is refused at admission (single use counts the mempool)",
-                  code == 400 and "single use" in str(body), (code, str(body)[:200]))
-            code, body = post(use(OTHER, did))
+                  code == 400 and body == cov.UNIFORM_HOLD_REPLY and "single use" in why2,
+                  (code, str(body)[:200], why2[:200]))
+            u3o = use(OTHER, did)
+            code, body = post(u3o)
+            why3 = m.node.evaluate_for_admission(u3o)[1]
             check("CR1g a different sender citing it stays 'Blocked, not proven'",
-                  code == 400 and "different sender" in str(body), (code, str(body)[:200]))
+                  code == 400 and body == cov.UNIFORM_HOLD_REPLY and why3.startswith("Blocked, not proven")
+                  and "different sender" in why3, (code, str(body)[:200], why3[:200]))
             code, body = mine()
             mined = [t.data for t in m.node.chain[-1].transactions] if code == 200 else []
             check("CR1g /mine MINES the released use (its validate_block reads the chain)",

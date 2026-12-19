@@ -1,0 +1,5 @@
+posts 189 refused 147 admitted_ms_median 20.8
+convicted 90 {'400': 90} {'held=None unsure=None': 90} {'Held by the gate. The reason is kept on ': 90} [81, 81] ms 201.1 200.8 201.7
+held_not_judged 27 {'400': 27} {'held=None unsure=None': 27} {'Held by the gate. The reason is kept on ': 27} [81, 81] ms 201.1 200.8 201.4
+not_proven 15 {'400': 15} {'held=None unsure=None': 15} {'Held by the gate. The reason is kept on ': 15} [81, 81] ms 201.1 200.8 201.5
+unavailable 15 {'400': 15} {'held=None unsure=None': 15} {'Held by the gate. The reason is kept on ': 15} [81, 81] ms 1312.5 1312.0 1337.5

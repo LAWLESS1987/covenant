@@ -434,6 +434,9 @@ SUITES = [
     # A515 (2026-12-01, quorum Z5's first pick): the fact of each gate refusal -- a coarse reason, the hour, a
     # sequence number, the path -- and nothing about the transaction; the gate's verdict never depends on it.
     ("test_a515_refusal_facts.py", 120, "JUDGE"),
+    # A568 (2026-12-19, HF 192924 #54): every hold gives a sender the same reply; the reason stays on this node
+    # (A515's log), and only this PC's own node keys -- the trader, the seal service -- still read it.
+    ("test_a568_uniform_hold_reply.py", 120, "JUDGE"),
     ("test_preverdict_audit.py", 60, "JUDGE"),
     # P23 (2026-09-16): the three second-operator security findings -- A31
     # (/propose_code RCE), A21 (implicit credential grab), A44 (key ACL).

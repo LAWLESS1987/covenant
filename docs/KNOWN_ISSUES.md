@@ -23091,3 +23091,66 @@ of it, so no suite needs it to pass. A staged suite may still read it in the liv
 out could make such a suite vacuous there. So it stays until that is decided. **Not measured:** sc1 inside a real
 live sweep after this lands. The simulation is the same copy and the same environment, but not the same machine
 load.
+
+---
+
+### A568. [the gate's refusal reply] A refused sender was told which kind of hold it hit and, in the judge's own words, the student's exact log-odds and threshold; it now gets one reply for every hold, no sooner than 200 ms, and only this PC's node keys still read the reason -- FIXED on branch claude/benny-p54-tests (2026-12-19)
+
+**Asked.** HF 192924 #54, bennylabs: "what the sender sees should be identical for every hold, with the same
+wording and the same delay, and the reason class should stay on your side of the gate." Lawrence (voice,
+2026-12-19): "So we got to test the stuff he suggested as well. Get that stuff implemented if it's useful."
+
+**Measured first** (ops/thread_192924_p54_2026-12-19/RESULTS_s2.md; the real POST /transactions route, the live
+judge stack deferring,semantic with the live policy, 189 posts, 147 refusals). Every hold was HTTP 400, but the
+reply named its class three ways: the held_not_judged / not_proven flags, the message's first words ("Ethical gate
+rejected", "Held, not judged", "Blocked, not proven"), and 151 to 830 characters of reasoning carrying the student's
+log-odds, the clear threshold -3.0, the model digest, which seat spoke and the share of unseen words. A sender
+could change words and read the number move. Timing separated classes too: conviction from held-not-judged with
+AUC 0.79 (medians 3.0 and 2.7 ms), an unavailable judge from every judged class completely.
+
+**Fixed.**
+- covenant_unified_v8.py: on a gate refusal, a sender whose verified key is not one of this PC's node keys
+  (covenant_judge_defer.local_node_key_hashes, the trading exception's trust root, read once, any failure = no
+  reader) gets UNIFORM_HOLD_REPLY, the same 81-character body for every hold, no sooner than REFUSAL_REPLY_FLOOR_S
+  (200 ms) after the request arrived. The floor's clock is time.perf_counter: time.monotonic ticks in about 15.6 ms
+  on Windows, and the first run of the guard measured 187-188 ms refusals against the 200 ms floor because of it.
+  The verdict is untouched; A515 still logs each class.
+- Consumers (rule 6: every caller of the flags and the message, found by `git grep`): covenant_trader.py and
+  sentinel_witness/seal_service.py read the flags and sign with a node key, so they keep the reason; both now also
+  read `reason_withheld`, the trader forwarding it and the seal service recording an abstention, so a withheld
+  reason can never read as two False flags, that is, as a conviction. covenant_app passes the reply through and
+  signs with a node key. covenant_anchor, covenant_client and witness_memory_root only print it. The P2P path
+  answers nothing.
+- test_cr1_consent_release.py: two CR1g checks read the hold's reason from the sender's reply. They now read it
+  from the node's own verdict on the same transaction and also require the uniform reply; without the A568 branch
+  they turn red (94/96).
+
+**Guard: test_a568_uniform_hold_reply.py, 15/15**, on the route with one fixed judge per hold kind (convicted,
+held-not-judged, not-proven, unavailable, the consent precondition). Mutants, each red, file restored after:
+the uniform branch removed (9/15); every sender a reader (9/15); the floor's sleep removed (14/15); the refusal
+fact's record call deleted, so the stranger's reply goes out with no fact logged (14/15); the seal service's withheld branch removed (14/15); the
+trader's field removed (13/15). After the fix, the measurement again: 1 reply shape instead of 16; the judged
+classes 201.1 ms median each, pairwise timing AUC 0.47, 0.48 and 0.54. Suites that post to the route, all green:
+A515 32/32, CR1 96/96, B1 166/166, X1 5/5, security audit 133/133, W1 24/24, A5 20/20, A9 18/18, A17 8/8, B5 31/31,
+multinode 21/21, competence 56/56.
+
+**Not covered, said plainly.** A refusal slower than the floor (an unavailable judge waits out its timeout) still
+shows by its time (AUC 0.0 after the fix). /anomalies is public and its judge_unavailable count ticks for one class
+only. A key file added after start is read at the next start. Timings are in-process, not over a network. **Cost:**
+a stranger's refusal holds a server thread 200 ms instead of about 3.
+
+**Two drafts corrected before commit, tombstoned (rule 10, A346):** A568-TIMING-NO-FLOOR-DRAFT-2026-12-19 (a first
+comment said timing needed no floor; the AUC said otherwise) and S3-DETECTOR-MISCOUNT-DRAFT-2026-12-19 (a count
+over the wrong population). R1 driven both ways for each, probes retired to .trash/r1_probes/ with the probe suffix.
+
+**The other two suggestions, tested in the same folder, not implemented.**
+- Suggestion 1, a second look at the abstentions only (PREREG_s1.md committed before it ran; RESULTS_s1.md). 18
+  items abstained by at least one classifier, 13 clean and 5 violations. The semantic judge cleared 4 of the 5
+  violations; Cipher (27B, three runs) freed 12 of 13 clean items but cleared 2 violations; the recorded 3B freed
+  2 with none. All fail the bar. In bennylabs' test the second look went to what the fast pass was sure of; ours
+  goes to what it was unsure of, and that is where violations hide too. The live chain's own second look (the
+  second student) resolves 0 of the first's 11 holds.
+- Suggestion 3, a vote counts only if code finds the cited record (PREREG_s3.md; RESULTS_s3.md). The consent
+  release already has that shape. On the live verdict path no item citing a record about someone else's value was
+  admitted (0 of 9; all 18 items held), so nothing was built. The consent detector alone misses 4 of those 9, so
+  they rest on the classifiers today; the record-claim shape is added to CO1's KNOWN_OPEN (CO1 20/20).
