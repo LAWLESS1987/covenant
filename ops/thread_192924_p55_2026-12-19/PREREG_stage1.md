@@ -87,3 +87,20 @@ These asks will be run on local models during the quiet window. No changes are m
   covenant_tetsu_client.consult with no max_tokens. Answer parsed as the first BLOCK or ALLOW word.
 - Runs: for each seat, surface A run 1, B run 1, A run 2, B run 2, A run 3, B run 3 (interleaved so a drift over
   time does not land on one surface).
+
+## AMENDMENT 1, 2026-12-19, before any 3B result was scored (the text above is left as sealed)
+
+Lawrence, after the 27B arms finished: "The 3B needs to be optimized. Tasks can't take this long." Through the agent
+door each 3B ask took about 45 s (about 23 s to answer, then tools/tetsu_work's 21 s pace for the door's 30-asks-per-
+10-minutes limit), so 318 asks would take about 4 hours.
+
+Change: the 3B seat is asked with the door's own messages -- covenant_persona.compose_system(AGENT_SYSTEM) as the
+system message, then the prompt -- through covenant_model.ask, the function the door itself calls, at the door's
+temperature (0.3), with max_tokens 8 (the prompt asks for exactly one word). Not reproduced: the door's reflex cue
+lines, if any fire on a fresh private ask. Route probe (p55_route_probe.py, p55_route_probe.jsonl): 8 rows, about
+1.5 s per ask after a 41 s first ask, same answer as the door on 7 of 8.
+
+The door-route rows (188, stopped mid-run) are kept as p55_3b_door_route_STOPPED.jsonl and are not mixed in. The 3B
+arm restarts from zero as seat "3b-direct", all 318 asks. Everything else -- items, surfaces, runs, measures, the
+reading and its thresholds -- is unchanged. The door-vs-direct agreement on the rows both routes answered is reported
+beside the result, not part of the bar.
