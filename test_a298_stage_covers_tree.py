@@ -10,6 +10,8 @@ public CI went red from 2512aec on, while H1 passed in the folder.
   S1  every top-level folder git tracks is in STAGE_DIRS or NOT_STAGED (with a reason), discovered by
       git ls-files, never by a list
   S2  the check names a planted folder that is in neither (the check can fail)
+  S4  (A567) the copy leaves build outputs (*.apk) out by kind, keeps the JSON beside them, and no tracked file
+      is left out by any leave-out
   S3  a real stage() copy carries every STAGE_DIRS folder that exists here, and IN THAT COPY the threefold
       witness's chain check runs (_verify_chain_text on an empty ledger verifies)
 
@@ -50,6 +52,46 @@ check("S1 ai_memory_system/ is staged (the threefold witness imports it)", "ai_m
 check("S2 a planted folder in neither list is named; an excused one with an empty reason is named too",
       uncovered(tracked + ["planted_dir"], C.STAGE_DIRS, C.NOT_STAGED) == ["planted_dir"]
       and uncovered(["x"], (), {"x": "  "}) == ["x"])
+
+# S4 (A567): build outputs are left out of the copy by kind, and nothing tracked is left out with them.
+import tempfile  # noqa: E402
+
+
+def dropped_tracked(paths):
+    """Tracked paths under a staged folder that the copy's own leave-outs would drop, at any depth."""
+    out = []
+    for path in paths:
+        parts = path.split("/")
+        if parts[0] not in C.STAGE_DIRS:
+            continue
+        ignore = C._stage_ignore(parts[0])
+        for i in range(1, len(parts)):
+            if parts[i] in ignore(os.path.join(HERE, *parts[:i]), [parts[i]]):
+                out.append(path)
+                break
+    return out
+
+
+tmp = tempfile.mkdtemp(prefix="a298_s4_")
+try:
+    src = os.path.join(tmp, "ops")
+    os.makedirs(os.path.join(src, "app", "retired"))
+    for rel in ("app/latest.json", "app/covenant-node-x.apk", "app/retired/covenant-node-y.apk", "note.md"):
+        with open(os.path.join(src, *rel.split("/")), "w") as fh:
+            fh.write("x")
+    shutil.copytree(src, os.path.join(tmp, "copy"), ignore=C._stage_ignore("ops"))
+    got = sorted(os.path.relpath(os.path.join(dp, n), os.path.join(tmp, "copy")).replace(os.sep, "/")
+                 for dp, _, fns in os.walk(os.path.join(tmp, "copy")) for n in fns)
+    check("S4 a staged folder leaves out phone APKs at any depth and keeps the JSON beside them (%s)" % got,
+          got == ["app/latest.json", "note.md"], got)
+finally:
+    shutil.rmtree(tmp, ignore_errors=True)
+paths = r.stdout.splitlines() if r.returncode == 0 else []
+dropped = dropped_tracked(paths)
+check("S4 no tracked file is left out of the copy by its leave-outs (%d tracked paths read)" % len(paths),
+      len(paths) > 100 and not dropped, dropped[:10])
+check("S4 ...and a tracked .apk would be named (the check can fail)",
+      dropped_tracked(["ops/app/planted.apk", "ops/app/latest.json"]) == ["ops/app/planted.apk"])
 
 work = None
 try:

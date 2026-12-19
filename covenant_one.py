@@ -1163,7 +1163,11 @@ SUITES = [
     ("test_pc2_pin_core.py", 120, "JUDGE"),
     ("test_cp1_compact.py", 120, "JUDGE"),
     ("test_ca1_check_adjust.py", 120, "JUDGE"),
-    ("test_sc1_stage_check.py", 120, "JUDGE"),
+    # A567 (2026-12-18): 240, was 120. SC3/SC4 stage the folder sc1 runs in and run the real C4, R1 and A284 there,
+    # so its time grows with that folder. Measured: 57-63 s in a clean checkout; in a copy staged from the live
+    # folder 216 s with the phone APKs staged, 129 and 143 s after A567 left them out (1,038 MB copy, most of it
+    # gitignored runtime data in ops/). It timed out at 120 in four of five live sweeps. The checks are unchanged.
+    ("test_sc1_stage_check.py", 240, "JUDGE"),
     # SV1 (2026-09-28, his words: "Yes, show him"): at his practice Tetsu is shown the students' verdicts on his
     # own recent drafts, bounded, labelled as their view and not a rule, with the framing that the money gates are
     # unchanged; his note is kept. Model stubbed; real sends/audit files in a temp dir.
@@ -1758,16 +1762,47 @@ def stage(say):
             # 18 MB zip) are never staged: a staged copy of one tripped Defender, and no suite
             # runs them (the model and image doors are stubbed in every suite).
             shutil.copytree(s, os.path.join(work, d), dirs_exist_ok=True, ignore=_stage_ignore(d))
-    say("   staged into %s" % work)
+    n_files, n_bytes = _tree_size(work)
+    say("   staged into %s (%d files, %d MB)" % (work, n_files, n_bytes // 10**6))
+    if n_bytes > STAGE_WARN_BYTES:
+        say("   WARN the staged copy is %d MB, over %d MB: an untracked runtime artifact is probably being copied "
+            "(A567: 1.8 GB of phone APKs were). Find it and leave it out in _stage_ignore, by kind."
+            % (n_bytes // 10**6, STAGE_WARN_BYTES // 10**6))
     return work
+
+
+# A567 (2026-12-18). Build outputs no suite runs are never staged, in any staged folder, by KIND, not by place.
+# The live folder's ops/app/ held 1.8 GB of phone APKs (gitignored; most under retired/), so every stage() copied
+# 3.0 GB: 52.9 s for ops/ alone against 10.4 s without them. sc1 stages its own folder again inside the sweep, and
+# timed out at 120 s in four of five sweeps (12-17 21:23 to 12-18 15:51) while it took 63 s in a clean checkout.
+# A201 left tools/llama and tools/sd out by NAME; the next binary went somewhere else. Suites read only
+# ops/app's JSON records (latest.json, per_peer.json), which are still copied. test_a298 S4 fails if a pattern
+# here would drop a TRACKED file.
+STAGE_NEVER = ("*.apk",)
+STAGE_WARN_BYTES = 1500 * 10**6   # a clean checkout stages ~57 MB, the live folder ~1,040 MB after A567
+
+
+def _tree_size(root):
+    files = total = 0
+    for dp, _, fns in os.walk(root):
+        for n in fns:
+            try:
+                total += os.path.getsize(os.path.join(dp, n))
+                files += 1
+            except OSError:
+                pass
+    return files, total
 
 
 def _stage_ignore(d):
     """What the copy leaves out of staged folder d. One definition (A425, 2026-11-14): stage() copies with it and
-    the coverage phase walks with it, so the orphan search reads the folders the sweep carries and no others."""
-    return (shutil.ignore_patterns("llama", "sd") if d == "tools"
+    the coverage phase walks with it, so the orphan search reads the folders the sweep carries and no others.
+    STAGE_NEVER (A567) is left out of every folder."""
+    base = (shutil.ignore_patterns("llama", "sd") if d == "tools"
             else _eval_ignore if d == "eval"
             else shutil.ignore_patterns("__pycache__"))
+    never = shutil.ignore_patterns(*STAGE_NEVER)
+    return lambda src, names: set(base(src, names)) | set(never(src, names))
 
 
 # WHICH FOLDERS THE COPY CARRIES, AND WHY THE OTHERS ARE LEFT OUT (A298, 2026-10-07).
