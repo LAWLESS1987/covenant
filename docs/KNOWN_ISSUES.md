@@ -23032,3 +23032,51 @@ The Windows cases in `test_gateway_recovery.py` reproduce both overlaps and chec
 of the retry budget. A lasting publication failure still raises and leaves the prior record.
 A persistently unreadable record still supplies no hold under A475 G13. These checks do
 not measure the live frequency of conflicts or establish the cause of divergent replies.
+
+### A567. [covenant_one staging] Every live sweep copied 1.8 GB of phone APKs, twice for sc1, and sc1 timed out in four of five sweeps; build outputs are now left out by kind, the copy's size is said, and sc1's budget is measured -- DONE (2026-12-18)
+
+**Found.** Asked to fix whatever was broken. CI on main was green: all three jobs on ecee3c45. The live folder's
+newest full sweep (ONE_RUN.txt, 2026-12-18 14:30, 81.6 min) had 0 failed checks and 4 suites not clean, all
+TIMEOUT: pp2 240.9 s, pp1 125.5 s, se1 127.4 s, sc1 120.4 s.
+
+- **pp2, pp1 and se1 were a one-off stall.** Neighbouring suites in that sweep were also 6–60 times slower than in
+  the 10:28 sweep (fl1 20.5 s against 1.0; co1 80.6 s against 1.3), while the median suite ran at 0.91 times.
+  Run by the runner on main they take 16.5, 14.6 and 11.0 s. Not changed.
+- **sc1 recurs.** It timed out at 120 s in four of the five kept sweeps that ran it (12-17 21:23 to 12-18 15:51).
+  On 12-17 at 18:18 it passed in 104.2 s. On main it takes 57 s alone and 62.7 s under the runner.
+- **Cause: what the copy carries.** `stage()` copies each STAGE_DIRS folder whole. In the live folder that is
+  3.0 GB in 5,386 files, against 57 MB in a clean checkout. `ops/app/` holds 1.8 GB of phone APKs (gitignored,
+  most under `retired/`). Copying `ops/` takes 52.9 s (2.8 GB); without the APKs it takes 10.4 s (886 MB). Inside
+  the sweep, sc1's SC3 and SC4 run the real `stage()` on the folder sc1 runs in, which is the staged copy, so the
+  APKs were copied again there. The live folder's pre-commit stage-check copies them for every commit too.
+- **Simulated on the live folder** (staged as the sweep stages it, then sc1 run inside the copy with the runner's
+  staged environment, writing only temp copies):
+  - APKs staged: stage 83.9 s, sc1 216.2 s.
+  - A567: stage 16.7 s, sc1 128.6 s, and 143.2 s on a second run. In that run SC3.5 took 27.5 s, SC4.5 54.0 s and
+    SC4.6 21.1 s: they stage again and run the real C4, R1 and A284 over a 1,038 MB copy.
+
+**Recurrence (rule 10).** Same shape as A201 (tools/llama and tools/sd: untracked runtimes staged, one tripped
+Defender). A201 left them out by NAME in one folder, so the next binary, in another folder, was copied. A547
+handled a full temp folder, not the size of the copy.
+
+**Fixed.**
+- **`covenant_one.STAGE_NEVER = ("*.apk",)`** is left out of every staged folder, by kind. Suites read only
+  `ops/app`'s JSON records (latest.json, per_peer.json), and those are still copied.
+- **The stage line says the copy's size**, and warns above 1,500 MB. A clean checkout stages about 57 MB and the
+  live folder about 1,040 MB after this.
+- **sc1's budget is 240 s, was 120**, with the measurements beside it in the runner list. Its checks are
+  unchanged.
+- **A298 S4, driven both ways:**
+  - a staged folder leaves out APKs at any depth and keeps the JSON beside them;
+  - no tracked file is left out by any leave-out (2,127 tracked paths read);
+  - a tracked `.apk` would be named.
+
+  With STAGE_NEVER emptied, S4 turns red; with `*.json` added, S4 turns red and names the tracked docs that would
+  be dropped. A298 9/9, CO1 16/16.
+
+**Not decided here, his call.** The remaining ~886 MB of the live copy is gitignored runtime data in `ops/`:
+`ops/logs/` 231 MB, `judged_by_student.jsonl` 220 MB, `moltbook_candidates.jsonl` 185 MB. CI passes without any
+of it, so no suite needs it to pass. A staged suite may still read it in the live sweep on purpose, and leaving it
+out could make such a suite vacuous there. So it stays until that is decided. **Not measured:** sc1 inside a real
+live sweep after this lands. The simulation is the same copy and the same environment, but not the same machine
+load.
