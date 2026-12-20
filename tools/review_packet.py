@@ -147,6 +147,8 @@ def main(argv=None):
     b.add_argument("--canaries", type=int, default=2, help="true items, and as many false ones")
     b.add_argument("--seed", type=int, default=None)
     b.add_argument("--out", default=ROUNDS)
+    b.add_argument("--precheck-override", default=None,
+                   help="build even though tools/draft_precheck.py found a HARD problem; the reason is kept in key.json")
     s = sub.add_parser("score")
     s.add_argument("--round", required=True)
     s.add_argument("--seat", required=True)
@@ -156,7 +158,27 @@ def main(argv=None):
     if a.cmd == "build":
         draft = io.open(a.draft, encoding="utf-8").read()
         sources = [(os.path.basename(p), io.open(p, encoding="utf-8").read()) for p in a.source]
+        # DP1 (2026-12-20): the mechanical check runs here, at the step every quorum round passes through, so it is not
+        # a tool somebody has to remember. A HARD finding stops the build unless an override reason is given.
+        if not sources:
+            print("draft_precheck: no --source given, so nothing could be checked against a source")
+        else:
+            sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+            import draft_precheck as DPC
+            hard, warn = DPC.check(draft, [t for _, t in sources])
+            for tag, ln, what in hard:
+                print("HARD  %-9s line %-3d %s" % (tag, ln, what))
+            for tag, ln, what in warn:
+                print("warn  %-9s line %-3d %s" % (tag, ln, what))
+            print("draft_precheck: %d hard, %d to read" % (len(hard), len(warn)))
+            if hard and not a.precheck_override:
+                print("REFUSED: fix the HARD findings (or pass --precheck-override \"<why>\") before any seat sees it")
+                return 3
         packet, key = build(a.round, draft, sources, a.canaries, a.seed, out=a.out)
+        if sources and a.precheck_override:
+            key["precheck_override"] = a.precheck_override
+            with io.open(os.path.join(a.out, a.round, "key.json"), "w", encoding="utf-8", newline="\n") as fh:
+                json.dump(key, fh, indent=1)
         print(os.path.join(a.out, a.round, "packet.md"), "(%d characters, %d calibration items)"
               % (len(packet), len(key["items"])))
         return 0
