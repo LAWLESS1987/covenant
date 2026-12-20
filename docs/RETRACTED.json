@@ -5571,6 +5571,28 @@
     "docs/LOOKBACK_INDEX.md"
    ],
    "note_on_branch": "a569-a124-reason-as-written-2026-12-19 holds 9c4de020, the commit that carried the claim as written."
+  },
+  {
+   "id": "EA2-SUBTEST-COUNT-2026-12-20",
+   "date": "2026-12-20",
+   "by": "Codex",
+   "claim": "The first EA2 footer subtracted failure records from methods run to report the number of methods that passed.",
+   "verbatim": [
+    "passed = outcome.testsRun - len(outcome.failures) - len(outcome.errors)",
+    "EA2: 0/7 passed"
+   ],
+   "patterns": [
+    "passed\\ =\\ outcome\\.testsRun\\ \\-\\ len\\(outcome\\.failures\\)\\ \\-\\ len\\(outcome\\.errors\\)"
+   ],
+   "refuted_by": "The panel-width regression produced multiple failures inside each of the failing test methods. Successful methods vanished from the footer. The registered test_method_count reproduces the unit mismatch with two failed subcases in a single method beside a successful method.",
+   "truth": "Count method successes directly with addSuccess and keep the unsuccessful suite exit status. Individual failed subcases remain visible in the diagnostics.",
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/KNOWN_ISSUES.md",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md"
+   ],
+   "note_on_branch": "earn-review-width-as-written-2026-12-20 holds the original counter and reader at ce577955. The separate panel-width fixtures exercise lost list entries as well as incomplete records."
   }
  ]
 }

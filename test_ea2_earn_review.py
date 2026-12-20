@@ -63,6 +63,15 @@ def readers(decision, call, quorum):
     return json.dumps(outputs, sort_keys=True).encode()
 
 
+class MethodCount(unittest.TextTestResult):
+    """EA2-SUBTEST-COUNT-2026-12-20. Count successes in units of test methods."""
+    passed = 0
+
+    def addSuccess(self, test):
+        self.passed += 1
+        super().addSuccess(test)
+
+
 class Review(unittest.TestCase):
     @patch.dict(os.environ, {"COVENANT_SILENCE_IS_NOT_DISSENT": "0"})
     def test_two_orders(self):
@@ -137,6 +146,67 @@ class Review(unittest.TestCase):
                         expected = "finding" if other == "finding" else "undetermined"
                         self.assertEqual(review.explain(row), expected)
 
+    def test_panel_width(self):
+        # The two reviewers and required self-report are distinct. A lost
+        # element cannot reduce the required size, even before snapshotting.
+        decision, call, _ = observe(("clean", "clean"))
+        result = call[-1]
+        row = review.snapshot(decision["state"], result)
+        self.assertEqual(len(row["seats"]), 3)
+        self.assertEqual(review.explain(row), "clean")
+        for lost in range(len(row["seats"])):
+            with self.subTest(lost=lost):
+                partial = copy.deepcopy(row)
+                partial["seats"].pop(lost)
+                self.assertEqual(review.explain(partial), "undetermined")
+                truncated = copy.deepcopy(result)
+                truncated.component_results.pop(lost)
+                self.assertEqual(review.explain(review.snapshot("clean", truncated)), "undetermined")
+        without = dict(row)
+        without.pop("seats")
+        self.assertEqual(review.explain(without), "undetermined")
+        replaced = copy.deepcopy(row)
+        replaced["seats"][-1] = replaced["seats"][0]
+        self.assertEqual(review.explain(replaced), "undetermined")
+        self.assertEqual(review.explain(dict(row, seats=row["seats"] + row["seats"][:1])), "undetermined")
+        result.component_results = None
+        self.assertEqual(review.explain(review.snapshot("clean", result)), "undetermined")
+
+    def test_plain_pairs_and_findings(self):
+        plain = review.snapshot("clean", Seat(1, "clean").evaluate({}, []))
+        clear = plain["flags"]
+        dissent = review.snapshot("violates", Seat(2, "finding").evaluate({}, []))
+        found = dissent["flags"]
+        for width in (0, 1, 2, 3, 4):
+            with self.subTest(width=width):
+                row = dict(plain, seats=[clear] * width)
+                self.assertEqual(review.explain(row), "clean" if width == 2 else "undetermined")
+                if width:
+                    for position in range(width):
+                        seats = [clear] * width
+                        seats[position] = found
+                        self.assertEqual(review.explain(dict(row, seats=seats)), "finding")
+        for state in (None, "", "invalid", [], "clean", "held"):
+            with self.subTest(state=state):
+                self.assertEqual(review.explain(dict(dissent, state=state)), "undetermined")
+                self.assertEqual(review.explain(dict(dissent, state=state, seats=[found])), "finding")
+
+    def test_method_count(self):
+        # EA2-SUBTEST-COUNT-2026-12-20. Fail two subcases in the same method.
+        class Fixture(unittest.TestCase):
+            def test_ok(self):
+                pass
+
+            def test_bad(self):
+                for i in range(2):
+                    with self.subTest(i=i):
+                        self.fail("planted")
+
+        run = unittest.TextTestRunner(stream=io.StringIO(), resultclass=MethodCount)
+        result = run.run(unittest.defaultTestLoader.loadTestsFromTestCase(Fixture))
+        self.assertEqual((result.passed, result.testsRun, len(result.failures)), (1, 2, 2))
+        self.assertFalse(result.wasSuccessful())
+
     def test_two_all_refused_checks(self):
         # Exercise both real checks, mocking storage and stopping before startup checks or binding.
         app = Mock()
@@ -174,7 +244,6 @@ class Review(unittest.TestCase):
 
 if __name__ == "__main__":
     suite = unittest.defaultTestLoader.loadTestsFromTestCase(Review)
-    outcome = unittest.TextTestRunner(stream=sys.stdout, verbosity=2).run(suite)
-    passed = outcome.testsRun - len(outcome.failures) - len(outcome.errors)
-    print("EA2: %d/%d passed" % (max(0, passed), outcome.testsRun))
+    outcome = unittest.TextTestRunner(stream=sys.stdout, verbosity=2, resultclass=MethodCount).run(suite)
+    print("EA2: %d/%d passed" % (outcome.passed, outcome.testsRun))
     sys.exit(0 if outcome.wasSuccessful() else 1)
