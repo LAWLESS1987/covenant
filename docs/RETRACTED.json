@@ -5615,6 +5615,33 @@
     "docs/LOOKBACK_INDEX.md"
    ],
    "note_on_branch": "practice-feedback-draft-as-written-2026-12-20 preserves 81f8f8d8 locally as written."
+  },
+  {
+   "id": "PRACTICE-LESSON-EVIDENCE-2026-12-20",
+   "date": "2026-12-20",
+   "by": "Codex",
+   "claim": "The new retry qualified missing check evidence, yet a later lesson question, fallback and unresolved nightly summary could still repeat the first attempt's unsupported cause as fact.",
+   "verbatim": [
+    "lesson = _lesson(ask, task, first_said, code)",
+    "fact = \"the first try failed (%s); a later round passed\" % first_said[:200]",
+    "{\"role\": \"user\", \"content\": \"Your first attempt at %s failed: %s\\nThis version passed:\\n```python\\n%s```\\n\"",
+    "text += \" Hardest: %s (%s).\" % (hardest[\"task\"], hardest[\"first\"][:160])"
+   ],
+   "patterns": [
+    "lesson = _lesson\\(ask, task, first_said, code\\)",
+    "fact = \"the first try failed \\(%s\\); a later round passed\" % first_said\\[:200\\]",
+    "\\{\"role\": \"user\", \"content\": \"Your first attempt at %s failed: %s\\\\nThis version passed:\\\\n```python\\\\n%s```\\\\n\"",
+    "text \\+= \" Hardest: %s \\(%s\\)\\.\" % \\(hardest\\[\"task\"\\], hardest\\[\"first\"\\]\\[:160\\]\\)"
+   ],
+   "refuted_by": "PP1.14 scripts a missing record, a nonzero exit, truncated output and a conflicting check report. A later pass does not establish why an earlier check result was missing. PRACTICE-RETRY-PROVENANCE-2026-12-20 guarded the next retry only.",
+   "truth": "Keep original attempt records. Use the first round's own qualified feedback for the new lesson, any fallback passed on to another task, and the nightly summary. Keep observed failures and identify reflections on unconfirmed checks. No claim about historical delivery or learning.",
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/KNOWN_ISSUES.md",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md"
+   ],
+   "note_on_branch": "practice-lesson-evidence-as-written-2026-12-20 preserves d3480c15 locally as written."
   }
  ]
 }

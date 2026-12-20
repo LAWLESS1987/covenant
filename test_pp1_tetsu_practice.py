@@ -826,6 +826,91 @@ unknown13 = [reported13("RUN", exit=0, timeout=True), reported13("RUN", exit=Non
 check("PP1.13g missing or inconsistent evidence qualifies even the diagnostic itself",
       all("unconfirmed" in msg and "Unverified report: fixture report" in msg for msg in unknown13))
 
+# PP1.14 isolates the path from a first RUN report through a later lesson and the nightly summary.
+# These additional cases script HANDS receipts as well as the model, never reading real history or sending.
+from unittest.mock import patch                                         # noqa: E402
+
+
+def trial14(kind, reply="", unresolved=False, middle=False):
+    w, ledger = fresh()
+    seen, progress, tells = [], [], []
+    previous = {"task": "prior", "rounds": 2, "lesson": "Preserved example from earlier practice."}
+    PR._save_lesson(previous, w)
+    task = PR.BY_ID["flatten"]
+    count = len(task["checks"])
+    base = {"gate": {"state": "clean"}, "code": 0, "timed_out": False}
+    failed = PR.TAG + json.dumps(dict(total=count, passed=0, first_failure="fixture mismatch"))
+    passed = PR.TAG + json.dumps(dict(total=count, passed=count, first_failure=None))
+    receipt = {"missing": ("", None),
+               "nonzero": ("", dict(base, code=1, why="exit 1")),
+               "truncated": ("", dict(base, truncated=True)),
+               "conflict": (failed, dict(base, code=None)),
+               "observed": (failed, base)}
+    runs = [receipt[kind]]
+    if middle:
+        runs.append(receipt["missing" if kind == "observed" else "observed"])
+    runs.extend([receipt["observed"]] * (PR.ROUNDS - 1) if unresolved else [(passed, base)])
+
+    def act(cmd, **kw):
+        if cmd.startswith("HANDS WRITE "):
+            return True, "written", {"gate": {"state": "clean"}}
+        assert cmd.startswith("HANDS RUN ")
+        data, rec = runs.pop(0)
+        return True, "STDOUT:\n%s\nSTDERR:\nfixture detail" % data, rec
+
+    args = dict(workshop=w, ledger=ledger, gate=gate_clean, say=progress.append)
+    with patch.object(HANDS, "act", act):
+        if unresolved:
+            result = PR.night(ask=scripted([bad] * PR.ROUNDS, seen), tasks=1, his_choice=False,
+                              sends_path=os.path.join(w, "no-sends"), audit_path=os.path.join(w, "no-audit"),
+                              tell=lambda text, why: tells.append(text), **args)
+        else:
+            result = PR.practise(task, scripted([bad] * (1 + int(middle)) + [good, reply], seen), **args)
+    rows = PR._rows(ledger)
+    logs = PR.lessons(w)
+    assert logs[0] == previous and not runs
+    return dict(result=result, rows=rows, logs=logs, progress=progress, tells=tells,
+                question=seen[-1][-1]["content"],
+                other=PR.prompt(PR.BY_ID["permutations"], workshop=w)[-1]["content"],
+                own=PR.prompt(task, workshop=w)[-1]["content"])
+
+
+for kind14, old14, keep14 in (("missing", "before any check ran", "fixture detail"),
+                               ("nonzero", "before any check ran", "fixture detail"),
+                               ("truncated", "result line was cut", "output was truncated"),
+                               ("conflict", "fixture mismatch", "fixture mismatch")):
+    trial = trial14(kind14, middle=True)
+    history, detail = trial["rows"], trial["logs"][-1]["lesson"]
+    channels = (trial["question"], detail, trial["other"], trial["progress"][0])
+    check("PP1.14a-" + kind14 + " a later pass cannot prove a cause, even after another recorded failure",
+          old14 in history[0]["said"] and trial["result"]["first"] == history[0]["said"]
+          and trial["result"]["solved_round"] == 3 and history[-1]["lesson"] == detail
+          and all("unconfirmed" in msg and keep14 in msg for msg in channels)
+          and (kind14 == "conflict" or all(old14 not in msg for msg in channels))
+          and detail in trial["other"] and detail not in trial["own"], detail)
+    night14 = trial14(kind14, unresolved=True)
+    message = night14["result"]["text"]
+    check("PP1.14b-" + kind14 + " the unsolved summary qualifies the first report and keeps its evidence",
+          old14 in night14["rows"][0]["said"] and "unconfirmed" in message and keep14 in message
+          and (kind14 == "conflict" or old14 not in message)
+          and night14["result"]["within"] == 0 and night14["tells"] == [message]
+          and len(night14["logs"]) == 1, message)
+
+
+error14 = trial14("missing", RuntimeError("fixture failure"))
+check("PP1.14c lesson exception and short answer use the same qualified fallback as a blank",
+      error14["logs"] == trial14("missing", "ok")["logs"] == trial14("missing")["logs"]
+      and "unconfirmed" in error14["logs"][-1]["lesson"])
+words14 = "This is my own explanation."
+answer14 = trial14("missing", words14)
+check("PP1.14d keep a learner's reflection with the uncertainty of its source",
+      words14 in answer14["other"] and "unconfirmed" in answer14["other"] and words14 not in answer14["own"])
+observed14 = trial14("observed", middle=True)
+check("PP1.14e a later missing report does not displace an observed first failure",
+      all("fixture mismatch" in msg and "unconfirmed" not in msg
+          for msg in (observed14["question"], observed14["logs"][-1]["lesson"],
+                      trial14("observed", unresolved=True)["result"]["text"])))
+
 print("\nnot measured here: how a real model does. That is what the nightly measures, and the record says it.")
 print("\nPP1: %d/%d passed" % (sum(ok), len(ok)))
 sys.exit(0 if all(ok) else 1)

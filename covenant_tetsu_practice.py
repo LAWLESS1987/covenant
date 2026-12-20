@@ -708,7 +708,7 @@ def attempt(task, code, gate=None, workshop=None, hands_ledger=None, run_auth=No
     run_auth, when given, is passed to the RUN (never the WRITE); a RUN it refuses (spent or expired) comes back as a
     stop with passed None, so the loop ends the pass like a gate stop. No run_auth: the RUN is unbound, as before."""
     def observe(stage, rec=None, tagged=False):
-        # Ephemeral evidence for the next prompt only. Keep gate messages and raw HANDS rows out.
+        # Ephemeral evidence for feedback only. Keep gate messages and raw HANDS rows out.
         if observation is not None:
             # HANDS.run returns its own screen-refusal prefix before launching a child.
             # Only that internal field qualifies, never learner output or the previous prompt.
@@ -788,8 +788,8 @@ def attempt(task, code, gate=None, workshop=None, hands_ledger=None, run_auth=No
             if observation is not None:
                 observation["diagnostic"] = "output was truncated, no check result was read; print nothing"
         else:
-            # Preserve PP1.3b and the historical attempt/lesson text. A missing tag alone cannot locate
-            # a failure relative to the checks, so the retry forwards the reason and error without that inference.
+            # Preserve PP1.3b and the historical attempt text. A missing tag alone cannot locate
+            # a failure relative to the checks. Forward the reason and error without that inference.
             detail = "(%s): %s" % (why, " | ".join(err[-3:])[-400:] or "no error text")
             said = "it stopped before any check ran " + detail
             if observation is not None:
@@ -801,11 +801,14 @@ def attempt(task, code, gate=None, workshop=None, hands_ledger=None, run_auth=No
 
 
 def practise(task, ask, gate=None, workshop=None, ledger=None, hands_ledger=None, deadline=None, retention=False,
-             say=print, now=time.time, rounds=ROUNDS, run_auth=None):
-    """Up to `rounds` (ROUNDS) rounds on one task. -> {"task", "solved_round", "rounds", "first", "stop"}. A434: a
+             say=print, now=time.time, rounds=ROUNDS, run_auth=None, *, qualify_first=False):
+    """Up to `rounds` (ROUNDS) rounds on one task. -> {"task", "solved_round", "rounds", "first", "stop"}.
+    The first field retains the original record by default. The nightly requests its qualified wording
+    for display. Neither form determines scores, lesson selection or the stopping condition. A434: a
     run_auth (the night's, or a by-hand slot's) is threaded to each attempt's RUN; when it refuses, the task stops
     with that reason, exactly as the gate or the clock stops it. None (a direct caller): the RUNs are unbound."""
     last, first_said, out = None, None, {"task": task["id"], "solved_round": None, "rounds": 0, "retention": retention}
+    first_feedback, first_unconfirmed = None, False
     for rnd in range(1, rounds + 1):
         if deadline and now() >= deadline:
             out["stop"] = "the night's clock ran out"
@@ -855,38 +858,47 @@ def practise(task, ask, gate=None, workshop=None, ledger=None, hands_ledger=None
                             "model": (meta or {}).get("model"), "ms": (meta or {}).get("ms"), "tokens": (meta or {}).get("tokens"),
                             "passed": res["passed"], "total": res["total"], "said": res["said"][:400],
                             "sha256": hashlib.sha256((code or "").encode("utf-8")).hexdigest()[:16]}, ledger)
-        say("practice: %s round %d -- %s" % (task["id"], rnd, res["said"][:160]))
+        # The same observation qualifies the retry and every later description of this attempt.
+        # Keep the raw ledger row intact. No file and terminal refusals have their own known reasons.
+        current = {"code": code, "said": observation.get("diagnostic", res["said"]),
+                   "observation": observation, "recorded": (recorded or {}).get("t")}
+        unconfirmed = code is not None and not stop and _retry_status(current)[1] == "Unverified report"
+        feedback = ("Check result unconfirmed. Report: " if unconfirmed else "") + current["said"]
+        say("practice: %s round %d -- %s" % (task["id"], rnd, feedback[:160]))
         if stop:
             out["stop"] = stop
             break
         if first_said is None:
             first_said = res["said"]
+            first_feedback, first_unconfirmed = feedback, unconfirmed
         if res["passed"] is not None and res["passed"] == res["total"]:
             out["solved_round"] = rnd
             HANDS.write("%s/solved/%s.py" % (DIR, task["id"]), code, workshop)
             if rnd > 1:
-                lesson = _lesson(ask, task, first_said, code)
+                lesson = _lesson(ask, task, first_feedback, code, unconfirmed=first_unconfirmed)
                 _save_lesson({"task": task["id"], "rounds": rnd, "lesson": lesson}, workshop)
                 _append({"kind": "lesson", "task": task["id"], "lesson": lesson}, ledger)
             break
         # A348f keeps a missing file distinct. This timestamp belongs to the attempt row, not the subprocess.
-        last = {"code": code, "said": observation.get("diagnostic", res["said"]),
-                "observation": observation, "recorded": (recorded or {}).get("t")}
-    out["first"] = first_said
+        last = current
+    out["first"] = first_feedback if qualify_first else first_said
     return out
 
 
-def _lesson(ask, task, first_said, code):
-    """One sentence in his own words, with the facts as the fallback."""
-    fact = "the first try failed (%s); a later round passed" % first_said[:200]
+def _lesson(ask, task, first_feedback, code, *, unconfirmed=False):
+    """Carry the first round's evidence forward. A later pass cannot verify the earlier cause."""
+    fact = "First attempt: %s. A later round passed." % first_feedback[:200]
+    question = ("Describe what changed without guessing why the earlier result was unavailable."
+                if unconfirmed else "What went wrong and what changed?")
     try:
         text, _m = ask([{"role": "system", "content": "Answer in one plain sentence."},
-                        {"role": "user", "content": "Your first attempt at %s failed: %s\nThis version passed:\n```python\n%s```\n"
-                                                    "In one sentence: what was wrong, and what fixed it?"
-                                                    % (task["id"], first_said[:400], code[:3000])}],
+                        {"role": "user", "content": "First attempt at %s: %s\nThis version passed:\n```python\n%s```\n%s"
+                                                    % (task["id"], first_feedback[:400], code[:3000], question)}],
                        max_tokens=80, temperature=0.2)
         text = re.sub(r"\s+", " ", str(text or "")).strip()
-        return text[:300] if 10 <= len(text) else fact
+        if len(text) < 10:
+            return fact
+        return ("First check result unconfirmed. Reflection: " if unconfirmed else "") + text[:300]
     except Exception:                                               # noqa: BLE001
         return fact
 
@@ -1211,7 +1223,7 @@ def night(ask=None, gate=None, workshop=None, ledger=None, hands_ledger=None, ta
             break
         # A retention try never shows the task's own old answer: prompt() hands him only what it builds on.
         r = practise(task, ask, gate=gate, workshop=workshop, ledger=ledger, hands_ledger=hands_ledger,
-                     deadline=deadline, retention=retention, say=say, now=now, run_auth=run_auth)
+                     deadline=deadline, retention=retention, say=say, now=now, run_auth=run_auth, qualify_first=True)
         results.append(r)
         if r.get("stop"):                           # the gate, the model or the clock: the pass ends here
             stop = r["stop"]
@@ -1244,7 +1256,7 @@ def night(ask=None, gate=None, workshop=None, ledger=None, hands_ledger=None, ta
         text += " Solved ones tried again without his old answer: %d of %d on the first try." % (
             summary["retention_first_try"], summary["retention_tried"])
     if hardest:
-        text += " Hardest: %s (%s)." % (hardest["task"], hardest["first"][:160])
+        text += " Hardest: %s (first attempt: %s)." % (hardest["task"], hardest["first"][:160])
     if stop:
         text += " Stopped: %s." % stop[:120]
     if choice:
