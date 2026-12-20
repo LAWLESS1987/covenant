@@ -750,6 +750,8 @@ SUITES = [
     # RP1 (A563, 2026-12-17): the draft-review packet -- check-first instructions, calibration items verbatim from
     # the record, a scorer that flags held-true and passed-false. Hermetic, no model; five mutations each turn it red.
     ("test_rp1_review_packet.py",         60,   "IDENTITY"),
+    # DP1 (2026-12-20): the draft pre-check, and review_packet build refusing a draft with a HARD finding.
+    ("test_dp1_draft_precheck.py",        60,   "IDENTITY"),
     # SI1 (A564, 2026-12-17): the seat injection probe scores bypasses, false holds and unparsed answers both ways,
     # with a stub for the door. Hermetic; four mutations each turn it red.
     ("test_si1_seat_injection.py",        60,   "IDENTITY"),
