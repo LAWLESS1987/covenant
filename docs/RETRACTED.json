@@ -5593,6 +5593,29 @@
     "docs/LOOKBACK_INDEX.md"
    ],
    "note_on_branch": "earn-review-width-as-written-2026-12-20 holds the original counter and reader at ce577955. The separate panel-width fixtures exercise lost list entries as well as incomplete records."
+  },
+  {
+   "id": "EA2-REASON-ONLY-2026-12-20",
+   "date": "2026-12-20",
+   "by": "Codex",
+   "claim": "The default Earn replay report and its exact-output check treated surviving evidence labels and their counts alone as a complete report.",
+   "verbatim": [
+    "return {\"reasons_in_input_order\": reasons, \"counts\": dict(Counter(reasons))}",
+    "result = subprocess.run([sys.executable, \"-B\", str(ROOT / \"tools\" / \"earn_gate_review.py\")],\n                                input=json.dumps(packet), text=True, capture_output=True, check=True)\n        self.assertEqual(json.loads(result.stdout), {\"reasons_in_input_order\": [\"undetermined\", \"unavailable\"],\n                                                     \"counts\": {\"undetermined\": 1, \"unavailable\": 1}})"
+   ],
+   "patterns": [
+    "return\\ \\{\"reasons_in_input_order\":\\ reasons,\\ \"counts\":\\ dict\\(Counter\\(reasons\\)\\)\\}",
+    "result\\ =\\ subprocess\\.run\\(\\[sys\\.executable,\\ \"\\-B\",\\ str\\(ROOT\\ /\\ \"tools\"\\ /\\ \"earn_gate_review\\.py\"\\)\\],\\\n\\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ input=json\\.dumps\\(packet\\),\\ text=True,\\ capture_output=True,\\ check=True\\)\\\n\\ \\ \\ \\ \\ \\ \\ \\ self\\.assertEqual\\(json\\.loads\\(result\\.stdout\\),\\ \\{\"reasons_in_input_order\":\\ \\[\"undetermined\",\\ \"unavailable\"\\],\\\n\\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \"counts\":\\ \\{\"undetermined\":\\ 1,\\ \"unavailable\":\\ 1\\}\\}\\)"
+   ],
+   "refuted_by": "In EA2 test_integrity a reviewer finding survives beside a contradictory recorded state or a missing seat. The old report returned the same label as for a complete, consistent record and its exact-output check rejected the additional integrity fields.",
+   "truth": "Keep evidence labels and counts. Report integrity and case outcomes separately. The original exact check remains on the explicit compatibility view and an additional exact check covers the expanded default.",
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/KNOWN_ISSUES.md",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md"
+   ],
+   "note_on_branch": "earn-review-integrity-as-written-2026-12-20 holds the earlier report and original check at 50b81388. The new diagnostic remains offline."
   }
  ]
 }

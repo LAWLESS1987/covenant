@@ -232,14 +232,68 @@ class Review(unittest.TestCase):
                     earn.allow_design("fixture")
                 self.assertEqual(record.called, not stopped, states)
 
+    def test_integrity(self):
+        found = review.snapshot("violates", Seat(1, "finding").evaluate({}, []))
+        clear = review.snapshot("clean", Seat(2, "clean").evaluate({}, []))
+        seats = [found["flags"], clear["flags"]]
+        for order in itertools.permutations(seats):
+            pair = dict(found, seats=list(order))
+            cases = [dict(pair, state=state) for state in ("clean", "held", None)]
+            cases += [pair, dict(pair, seats=[found["flags"]]), dict(clear, seats=list(order))]
+            output = review.report(cases)
+            self.assertEqual(output["counts"], {"finding": 6})
+            self.assertEqual(output["outcome_counts"], {"undetermined": 5, "finding": 1})
+            self.assertEqual(output["integrity_counts"], {"contradiction": 4, "consistent": 1, "undetermined": 1})
+            evidence = output["integrity_in_input_order"]
+            self.assertEqual([r["seat_findings"] for r in evidence], [1] * 6)
+            for r in evidence[:3]:
+                self.assertIn("state_conflict", r["issues"])
+                self.assertEqual(r["outcome"], "undetermined")
+            self.assertIn("panel_width", evidence[4]["issues"])
+            self.assertIn("aggregate_conflict", evidence[5]["issues"])
+
+    def test_repeated_reviewer(self):
+        for pair in (("clean", "clean"), ("finding", "clean")):
+            decision, call, _ = observe(pair)
+            first, second, _ = call[-1].component_results
+            first.judge_id = second.judge_id = "private-fixture-reviewer"
+            row = review.snapshot(decision["state"], call[-1])
+            output = review.report([row])
+            self.assertNotIn(first.judge_id, json.dumps([row, output]))
+            self.assertEqual(output["integrity_counts"], {"undetermined": 1})
+            self.assertEqual(output["outcome_counts"], {"undetermined": 1})
+            self.assertIn("duplicate_reviewer", output["integrity_in_input_order"][0]["issues"])
+            self.assertEqual(output["reasons_in_input_order"], ["finding" if "finding" in pair else "undetermined"])
+
+    def test_cli_integrity(self):
+        found = review.snapshot("violates", Seat(1, "finding").evaluate({}, []))
+        rows = [dict(found, state="clean", seats=[found["flags"]])]
+        result = subprocess.run([sys.executable, "-B", str(ROOT / "tools" / "earn_gate_review.py")],
+                                input=json.dumps({"rows": rows}), text=True, capture_output=True, check=True)
+        packet = json.loads(result.stdout)
+        self.assertEqual(packet["integrity_counts"], {"contradiction": 1})
+        self.assertEqual(packet["outcome_counts"], {"undetermined": 1})
+        self.assertEqual(packet["counts"], {"finding": 1})
+        self.assertEqual(set(packet["integrity_in_input_order"][0]["issues"]), {"state_conflict", "panel_width"})
+
     def test_cli(self):
         packet = {"rows": [{"state": "violates", "message": "private fixture"},
                            review.snapshot("violates", Seat(0, "infra").evaluate({}, []))]}
-        result = subprocess.run([sys.executable, "-B", str(ROOT / "tools" / "earn_gate_review.py")],
+        command = [sys.executable, "-B", str(ROOT / "tools" / "earn_gate_review.py")]
+        # EA2-REASON-ONLY-2026-12-20. Preserve the original exact comparison for the compatibility view.
+        result = subprocess.run(command + ["--legacy"],
                                 input=json.dumps(packet), text=True, capture_output=True, check=True)
         self.assertEqual(json.loads(result.stdout), {"reasons_in_input_order": ["undetermined", "unavailable"],
                                                      "counts": {"undetermined": 1, "unavailable": 1}})
         self.assertEqual(result.stderr, "")
+        extended = subprocess.run(command, input=json.dumps(packet), text=True, capture_output=True, check=True)
+        expected = dict(json.loads(result.stdout), integrity_counts={"undetermined": 1, "consistent": 1},
+                        outcome_counts={"undetermined": 1, "unavailable": 1},
+                        integrity_in_input_order=[
+                            dict(status="undetermined", outcome="undetermined", issues=["invalid_aggregate"], seat_findings=0),
+                            dict(status="consistent", outcome="unavailable", issues=[], seat_findings=0)])
+        self.assertEqual(json.loads(extended.stdout), expected)
+        self.assertEqual(extended.stderr, "")
 
 
 if __name__ == "__main__":
