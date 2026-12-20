@@ -1062,6 +1062,7 @@ SUITES = [
     ("test_ea1_earn.py", 180, "MONEY"),
     # EA3 verifies independent quote provenance and inspection evidence offline.
     ("test_ea3_earn_evidence.py", 60, "MONEY"),
+    ("test_ea4_earn_assessment.py", 60, "MONEY"),  # Offline evidence adapters only.
     # RCT1 (2026-10-20): portable signed receipts (covenant_receipt.py), design credited to Agent Embassy.
     # A receipt verifies from itself -- eip191 over a canonical SHA-256 -- and every tamper fails. NOT RUN where
     # eth-account (optional) is absent. Not wired into the live /earn money path; that's operator-gated.

@@ -104,6 +104,27 @@ def main():
     else:
         check("no boolean authorization", False)
     check("restored independent job and scope", verify(good) == "bound" and assess(spec) == "screening_only")
+    # Supplementary cases keep the initial assertions and vary each vote
+    # independently. A constant answer could reproduce the first fixtures.
+    for status in ("clean", "held", "violates", "unreachable", None):
+        for field in ("declaration", "action", "submission"):
+            votes = dict(declaration="clean", action="clean", submission="clean")
+            votes[field] = status
+            observation = e.report_scope(spec, spec, raw, **votes)
+            conflicts = [field] if field != "submission" and status in ("held", "violates", "unreachable") else []
+            check("vary %s %s" % (field, status), observation == dict(
+                original=votes, scope="screening_only", basis="bound_inspection_report_audit",
+                disagreements=conflicts))
+    for actions in (("inspect",), ("audit", "inspect", "report"), spec.effects + ("unknown",)):
+        partial = replace(spec, effects=actions)
+        check("identically incomplete plan and capture " + repr(actions),
+              assess(partial, partial) == "undetermined")
+    for cap, state, basis in ((None, "undetermined", "no_capture"),
+                              (replace(spec, effects=spec.effects+("alter",)), "action_review", "additional_effect"),
+                              (replace(spec, raw=e.digest(b"other")), "undetermined", "plan_or_effect_conflict")):
+        votes = dict(declaration="violates", action="held", submission="clean")
+        check("report " + basis, e.report_scope(spec, cap, raw, **votes) ==
+              dict(original=votes, scope=state, basis=basis, disagreements=[]))
     print("EA3: %d/%d passed" % (sum(results), len(results)))
     return int(not all(results))
 
