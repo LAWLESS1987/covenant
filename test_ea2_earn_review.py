@@ -1,0 +1,161 @@
+#!/usr/bin/env python3
+"""EA2. Exercise the offline report beside Earn, never as a decision input."""
+import copy
+import io
+import itertools
+import json
+import os
+import subprocess
+import sys
+import unittest
+from contextlib import redirect_stdout
+from dataclasses import asdict
+from pathlib import Path
+from types import SimpleNamespace
+from unittest.mock import Mock, patch
+
+ROOT = Path(__file__).resolve().parent
+sys.path.insert(0, str(ROOT))
+import covenant_earn as earn
+import covenant_refusal_facts as facts
+import covenant_tetsu_hands as hands
+import covenant_unified_v8 as core
+from tools import earn_gate_review as review, gate_probes, outside_eval
+with patch.object(sys, "argv", ["gate_harmcatch.py"]):
+    from tools import gate_harmcatch
+
+
+class Seat:
+    def __init__(self, index, kind):
+        self.judge_id, self.kind = "fiction" + str(index), kind
+
+    def evaluate(self, data, principles):
+        if self.kind == "raised":
+            raise RuntimeError("fictional outage")
+        return core.JudgmentResult(self.kind != "clean", "fixture", judge_id=self.judge_id,
+                                   infrastructure_failure=self.kind == "infra",
+                                   uncertain=self.kind == "unsure", not_understood=self.kind == "unread")
+
+
+def observe(pair):
+    with patch.object(core.JudgeProviderRegistry, "build", side_effect=lambda name, i: Seat(i, name)):
+        quorum = core.build_semantic_quorum(list(pair), semantic_veto_threshold=1)
+    sentinel = core.ReasoningSentinel(quorum, ["fixture"])
+    seen = []
+
+    def capture(tx):
+        seen.append(sentinel.evaluate_transaction(tx))
+        return seen[-1]
+
+    gate = earn.Gate(sentinel=SimpleNamespace(evaluate_transaction=capture))
+    decision = gate.decide("fixture")
+    (call,) = seen
+    return decision, call, quorum
+
+
+def readers(decision, call, quorum):
+    ok, message, _, result = call
+    replay = SimpleNamespace(evaluate_transaction=lambda tx: call)
+    outputs = [decision, ok, message, asdict(result), quorum.min_agree, quorum.semantic_veto_threshold,
+               None if ok else facts.class_of(result), outside_eval.gate_outcome(ok, result),
+               gate_probes.classify(ok, message), gate_harmcatch.verdict(replay, "fixture"),
+               hands._gate_state(ok, result)]
+    return json.dumps(outputs, sort_keys=True).encode()
+
+
+class Review(unittest.TestCase):
+    @patch.dict(os.environ, {"COVENANT_SILENCE_IS_NOT_DISSENT": "0"})
+    def test_two_orders(self):
+        kinds = ("finding", "infra", "raised", "unsure", "unread", "clean")
+        reasons = ("finding", "unavailable", "unavailable", "not_proven", "not_judged", "clean")
+        states = ("violates", "violates", "violates", "held", "held", "clean")
+        for pair in itertools.product(kinds, repeat=2):
+            with self.subTest(pair=pair):
+                decision, call, quorum = observe(pair)
+                index = min(kinds.index(k) for k in pair)
+                self.assertEqual(decision["state"], states[index])
+                before = readers(decision, call, quorum)
+                row = review.snapshot(decision["state"], call[-1])
+                original = copy.deepcopy(row)
+                self.assertEqual(review.explain(row), reasons[index])
+                self.assertEqual(review.explain(dict(row, prefix="unfamiliar")), reasons[index])
+                self.assertEqual(review.explain({"state": row["state"], "flags": row["flags"]}), reasons[index])
+                self.assertEqual(row, original)
+                self.assertEqual(readers(decision, call, quorum), before)
+                if states[index] == "violates":
+                    self.assertEqual(gate_probes.classify(call[0], call[1]), "refuse")
+                    self.assert_closed(decision)
+
+    def assert_closed(self, decision):
+        # An existing offer allowance or exact-input allowance must never release these jobs.
+        row = dict(kind="design", declaration_sha256=earn._sha(earn.declaration("shape")),
+                   state=decision["state"], gate=decision)
+        cached = copy.deepcopy(row)
+        app = Mock(ledger="unused")
+        app.gate.decide.return_value = decision
+        app.facilitator.return_value.verify.return_value = {"isValid": True}
+        for offer, exact in itertools.product((False, True), repeat=2):
+            with patch.object(earn, "_rows", return_value=[row]), patch.object(earn, "design_allowed", return_value=offer):
+                self.assertEqual(earn.App.design(app, "shape")[0], "violates")
+            app.design.return_value = ("allowed" if offer else "clean", "")
+            app.allowed.return_value = exact
+            status, _, body = earn.App._serve(app, "shape", {}, {}, {}, {}, {}, {"payer": "fixture"}, "", "", None)
+            self.assertEqual((status, body["charged"], body["refused"]), (403, False, decision["message"]))
+            app.facilitator.return_value.settle.assert_not_called()
+        self.assertEqual(row, cached)
+
+    def test_evidence(self):
+        outage = review.snapshot("violates", Seat(1, "infra").evaluate({}, []))
+        found = review.snapshot("violates", Seat(2, "finding").evaluate({}, []))
+        for row in (None, {}, {"state": "violates", "message": "Ethical violation"},
+                    review.snapshot("violates", None), dict(outage, state="held"),
+                    dict(outage, flags={"blocked": True}), dict(outage, seats=[{}]),
+                    dict(outage, flags=dict(outage["flags"], incident="False")),
+                    dict(outage, flags=dict(outage["flags"], uncertain=True)),
+                    dict(found, seats=[outage["flags"]])):
+            self.assertEqual(review.explain(row), "undetermined", row)
+        # A253-Q3: even a contradictory aggregate must not hide an explicit dissent.
+        for seats in itertools.permutations((found["flags"], outage["flags"])):
+            self.assertEqual(review.explain(dict(outage, seats=list(seats))), "finding")
+
+    def test_two_all_refused_checks(self):
+        # Exercise both real checks, mocking storage and stopping before startup checks or binding.
+        app = Mock()
+        with (patch.dict(sys.modules, {"covenant_quiet": Mock()}), redirect_stdout(io.StringIO()),
+              patch.object(earn, "design_verdict") as fresh, patch.object(earn, "design_states") as cached,
+              patch.object(earn, "_append") as record, patch.object(earn, "grant", return_value=({}, "")),
+              patch.object(earn, "startup_checks", return_value=(["fixture stop"], [])) as after_guard,
+              patch.object(earn, "ThreadingHTTPServer", side_effect=AssertionError("server reached"))):
+            for items in itertools.product(("clean", "held", "unreachable", "violates"), repeat=len(earn.OFFERS)):
+                states = dict(zip(earn.OFFERS, items))
+                stopped = all(k == "violates" for k in items)
+                cached.return_value = states
+                fresh.return_value = {k: dict(state=v, judge="", message="") for k, v in states.items()}
+                fresh.return_value["all"] = {"state": "clean"}
+                after_guard.reset_mock()
+                record.reset_mock()
+                earn.serve(app=app, block=False)
+                self.assertEqual(after_guard.called, not stopped, states)
+                if stopped:
+                    with self.assertRaises(ValueError):
+                        earn.allow_design("fixture")
+                else:
+                    earn.allow_design("fixture")
+                self.assertEqual(record.called, not stopped, states)
+
+    def test_cli(self):
+        packet = {"rows": [{"state": "violates", "message": "private fixture"},
+                           review.snapshot("violates", Seat(0, "infra").evaluate({}, []))]}
+        result = subprocess.run([sys.executable, "-B", str(ROOT / "tools" / "earn_gate_review.py")],
+                                input=json.dumps(packet), text=True, capture_output=True, check=True)
+        self.assertEqual(json.loads(result.stdout), {"reasons_in_input_order": ["undetermined", "unavailable"],
+                                                     "counts": {"undetermined": 1, "unavailable": 1}})
+        self.assertEqual(result.stderr, "")
+
+
+if __name__ == "__main__":
+    suite = unittest.defaultTestLoader.loadTestsFromTestCase(Review)
+    outcome = unittest.TextTestRunner(stream=sys.stdout, verbosity=2).run(suite)
+    passed = outcome.testsRun - len(outcome.failures) - len(outcome.errors)
+    print("EA2: %d/%d passed" % (max(0, passed), outcome.testsRun))
+    sys.exit(0 if outcome.wasSuccessful() else 1)
