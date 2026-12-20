@@ -956,6 +956,33 @@ check("PP1.14i a solve after an unconfirmed first result records a solve and no 
       and "learned" not in told14[0].lower() and not any("lesson" in key for key in night14)
       and "lesson records" in PR.status(ledger=l14, workshop=w14, choices=history14))
 
+# PP1.15: a confirmed check result alone cannot verify a learner's theory about its cause.
+guess15 = "My guess is the base case was wrong."
+verified15 = trial14("observed", guess15)
+check("PP1.15a identify the reflection at transfer and keep the actual answer in both records",
+      verified15["logs"][-1]["lesson"] == verified15["rows"][-1]["lesson"] == guess15
+      and "Reflection: " + guess15 in verified15["other"] and guess15 not in verified15["own"])
+uncertain15 = trial14("missing", guess15)
+check("PP1.15b carry the original uncertainty prefix once and do not attribute a tutor fallback to the learner",
+      "First check result unconfirmed. Reflection: " + guess15 in uncertain15["other"]
+      and uncertain15["other"].count("Reflection: ") == 1
+      and "Reflection: " not in trial14("observed")["other"] and "Reflection: " not in error14["other"])
+
+# No file on round one, a real failed check on round two, then a real pass in the scratch workshop.
+w15, l15 = fresh()
+msgs15 = []
+rounds15 = PR.practise(PR.BY_ID["flatten"], scripted(["No file here.", bad, good, ""], msgs15),
+                       gate=gate_clean, workshop=w15, ledger=l15, hands_ledger=HLED, say=lambda *_a: None)
+rows15 = PR._rows(l15)
+first15 = rows15[0]["said"]
+check("PP1.15c the first missing file stays distinct from the second round's real failure and third round's pass",
+      rounds15["solved_round"] == 3 and rounds15["first"] == first15 and "no Python file" in first15
+      and rows15[1]["passed"] < rows15[1]["total"] and rows15[2]["passed"] == rows15[2]["total"]
+      and len(msgs15) == 4 and "nothing was run" in msgs15[1][-1]["content"]
+      and "first failure" in msgs15[2][-1]["content"] and "first failure" not in msgs15[3][-1]["content"]
+      and first15 in msgs15[3][-1]["content"] and first15 in PR.lessons(w15)[-1]["lesson"]
+      and "first failure" not in PR.lessons(w15)[-1]["lesson"])
+
 print("\nnot measured here: how a real model does. That is what the nightly measures, and the record says it.")
 print("\nPP1: %d/%d passed" % (sum(ok), len(ok)))
 sys.exit(0 if all(ok) else 1)

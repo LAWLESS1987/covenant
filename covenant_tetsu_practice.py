@@ -638,7 +638,11 @@ def prompt(task, workshop=None, last=None, retention=False):
                      "needs, because nothing can be imported:\n```python\n%s```" % (p, code))
     ls = [l for l in lessons(workshop) if l.get("task") != task["id"]][-LESSONS_SHOWN:]
     if ls:
-        parts.append("Earlier practice notes:\n" + "\n".join("- %s: %s" % (l["task"], l["lesson"]) for l in ls))
+        # The display marker belongs to the note. Never infer authorship from the text of a
+        # historical note or attribute the tutor's fallback to the learner.
+        parts.append("Earlier practice notes:\n" + "\n".join(
+            "- %s: %s%s" % (l["task"], "Reflection: " if l.get("label_reflection") else "", l["lesson"])
+            for l in ls))
     if last and last.get("code") is None:
         # A348f: no file came back (cut off at the cap, or none could be read), so nothing was written or run and there
         # is no file to diagnose. Until now he was shown a placeholder as his file, told it had been run, and asked to
@@ -875,8 +879,9 @@ def practise(task, ask, gate=None, workshop=None, ledger=None, hands_ledger=None
             out["solved_round"] = rnd
             HANDS.write("%s/solved/%s.py" % (DIR, task["id"]), code, workshop)
             if rnd > 1:
-                lesson = _lesson(ask, task, first_feedback, code, unconfirmed=first_unconfirmed)
-                _save_lesson({"task": task["id"], "rounds": rnd, "lesson": lesson}, workshop)
+                note = {"task": task["id"], "rounds": rnd}
+                lesson = _lesson(ask, task, first_feedback, code, unconfirmed=first_unconfirmed, note=note)
+                _save_lesson(dict(note, lesson=lesson), workshop)
                 _append({"kind": "lesson", "task": task["id"], "lesson": lesson}, ledger)
             break
         # A348f keeps a missing file distinct. This timestamp belongs to the attempt row, not the subprocess.
@@ -885,8 +890,12 @@ def practise(task, ask, gate=None, workshop=None, ledger=None, hands_ledger=None
     return out
 
 
-def _lesson(ask, task, first_feedback, code, *, unconfirmed=False):
-    """Carry the first round's evidence forward. A later pass cannot verify the earlier cause."""
+def _lesson(ask, task, first_feedback, code, *, unconfirmed=False, note=None):
+    """Carry the first round's evidence forward. A later pass cannot verify the earlier cause.
+
+    A supplied workshop note can request a label on display without changing the recorded answer.
+    The existing unconfirmed wording already contains that label.
+    """
     fact = "First attempt: %s. A later round passed." % first_feedback[:200]
     question = ("Describe what changed and what remains uncertain."
                 if unconfirmed else "What went wrong and what changed?")
@@ -898,6 +907,8 @@ def _lesson(ask, task, first_feedback, code, *, unconfirmed=False):
         text = re.sub(r"\s+", " ", str(text or "")).strip()
         if len(text) < 10:
             return fact
+        if not unconfirmed and note is not None:
+            note["label_reflection"] = True
         return ("First check result unconfirmed. Reflection: " if unconfirmed else "") + text[:300]
     except Exception:                                               # noqa: BLE001
         return fact
