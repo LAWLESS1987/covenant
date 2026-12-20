@@ -5571,6 +5571,50 @@
     "docs/LOOKBACK_INDEX.md"
    ],
    "note_on_branch": "a569-a124-reason-as-written-2026-12-19 holds 9c4de020, the commit that carried the claim as written."
+  },
+  {
+   "id": "PRACTICE-RETRY-RUN-2026-12-20",
+   "date": "2026-12-20",
+   "by": "Codex",
+   "claim": "The coding retry described a submitted file as run even if a task rule or the screen had refused it. It also requested an explanation under a code-only instruction.",
+   "verbatim": [
+    "It was run: %s\\nFirst, in at most three lines"
+   ],
+   "patterns": [
+    "It was run: %s\\\\nFirst, in at most three lines"
+   ],
+   "refuted_by": "PP1.13a-e exercise a forbidden library with no hand action, the screened import, the diagnosis and the no-record case. A348f protected an absent file. The presence of a file still selected the unconditional run claim.",
+   "truth": "The retry names the stage using evidence from the same round. It distinguishes pre-run refusals, unconfirmed execution and a returned check result. Only retries with a file ask for a short diagnosis before the required code. This tests feedback, not learning.",
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/KNOWN_ISSUES.md",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md"
+   ],
+   "note_on_branch": "practice-feedback-as-written-2026-12-20 preserves 89fcb734 locally as written."
+  },
+  {
+   "id": "PRACTICE-RETRY-PROVENANCE-2026-12-20",
+   "date": "2026-12-20",
+   "by": "Codex",
+   "claim": "The first offline retry draft attributed a preceding WRITE decision to checker preparation and could present an unsupported report as fact after calling execution unconfirmed.",
+   "verbatim": [
+    "policy = \"not applicable\" if stage == \"task rule\" else state",
+    "\\n%s\\nFeedback: %s\\n"
+   ],
+   "patterns": [
+    "policy = \"not applicable\" if stage == \"task rule\" else state",
+    "\\\\n%s\\\\nFeedback: %s\\\\n"
+   ],
+   "refuted_by": "PP1.13f-g distinguish checker preparation from the preceding gated WRITE and preserve the diagnostic with an explicit qualification for inconsistent or incomplete evidence. The first retry checks passed without covering these cases.",
+   "truth": "Preparing the checker has no gate of its own. Label the preceding decision separately. Preserve the text of an unverified report as such. This changes only what the retry says, not scoring, the recorded attempt or permission.",
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/KNOWN_ISSUES.md",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md"
+   ],
+   "note_on_branch": "practice-feedback-draft-as-written-2026-12-20 preserves 81f8f8d8 locally as written."
   }
  ]
 }

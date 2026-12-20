@@ -782,6 +782,50 @@ check("PP1.12f the WRITE path is unchanged: a WRITE proceeds even with a spent r
       rec12f.get("kind") == "write" and not rec12f.get("refused") and "written" in d12f
       and HANDS.read("notes.py", w12f) == "x = 1" and spent12f.used == 0, (rec12f, d12f[:80]))
 
+# A348f covered a missing file. Exercise the adjacent case where a file exists but the task rejects it before WRITE.
+w13, l13 = fresh()
+seen13 = []
+forbidden13 = "import itertools\n\ndef permutations(items):\n    return list(itertools.permutations(items))\n"
+hl13 = os.path.join(w13, "hands.jsonl")
+refused13 = PR.practise(PR.BY_ID["permutations"], scripted([forbidden13] * 2, seen13),
+                        gate=gate_clean, workshop=w13, ledger=l13, hands_ledger=hl13, rounds=2, say=lambda *_a: None)
+retry13 = seen13[1][-1]["content"] if len(seen13) > 1 else ""
+check("PP1.13a the local rule runs before either hand action, even with a file to diagnose",
+      refused13["rounds"] == 2 and not refused13.get("stop") and not HANDS._rows(hl13)
+      and "nothing was run" in retry13 and "It was run" not in retry13
+      and forbidden13.strip() in retry13 and "uses itertools" in retry13, retry13[-300:])
+check("PP1.13b only a retry with a file permits a diagnosis before the required single block",
+      seen13[0][0]["content"] == seen9[1][0]["content"] == PR.SYSTEM and "and nothing else" in PR.SYSTEM
+      and all("and nothing else" not in pair[0]["content"] and "diagnosis" in pair[0]["content"]
+              and "single ```python block" in pair[0]["content"] for pair in (seen13[1], seen[1]))
+      and PR.extract_code("I used a forbidden library.") is None)
+check("PP1.13c the failed check retry names its source, gate and actual exit, with the attempt record time",
+      all(word in seen[1][-1]["content"] for word in ("RUN", "gate=clean", "exit=0", "check result",
+                                                       PR._rows(l1)[0]["t"], "returned")))
+check("PP1.13d a screened import gets its existing guidance without a claim of execution",
+      "nothing was run" in seen8e[1][-1]["content"] and "It was run" not in seen8e[1][-1]["content"]
+      and "copy its function" in seen8e[1][-1]["content"])
+legacy13 = PR.prompt(PR.BY_ID["flatten"], workshop=w13, last={"code": "x = 1\n", "said": "no receipt"})[-1]["content"]
+check("PP1.13e an older caller with only code and feedback cannot establish that a file ran",
+      "unconfirmed" in legacy13 and "no receipt" in legacy13 and "It was run" not in legacy13, legacy13[-300:])
+
+# The same evidence fields that the loop passes to prompt, without another execution.
+def reported13(stage, **extra):
+    obs = dict(stage=stage, gate="clean")
+    obs.update(extra)
+    prior = {"code": "x = 1\n", "said": "fixture report", "observation": obs, "recorded": "2026-12-20T00:00:00Z"}
+    return PR.prompt(PR.BY_ID["flatten"], workshop=w13, last=prior)[-1]["content"]
+
+
+checker13 = reported13("checker write")
+check("PP1.13f the checker preparation has no gate of its own, and names the preceding WRITE verdict separately",
+      "checker write, gate=not applicable" in checker13 and "preceding WRITE gate=clean" in checker13,
+      checker13[-340:])
+unknown13 = [reported13("RUN", exit=0, timeout=True), reported13("RUN", exit=None, timeout=None, tagged=True),
+             reported13("RUN", exit=0, timeout=False, tagged=True, gate=None)]
+check("PP1.13g missing or inconsistent evidence qualifies even the diagnostic itself",
+      all("unconfirmed" in msg and "Unverified report: fixture report" in msg for msg in unknown13))
+
 print("\nnot measured here: how a real model does. That is what the nightly measures, and the record says it.")
 print("\nPP1: %d/%d passed" % (sum(ok), len(ok)))
 sys.exit(0 if all(ok) else 1)
