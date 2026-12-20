@@ -770,6 +770,10 @@ SUITES = [
     # A265 (2026-10-05), registered in the change that created it: the keeper's stop is a stop only
     # when the server stops answering. The first suite to run the real stop(); every kill is a recorder.
     ("test_a265_model_stop.py",           120,  "JUDGE"),
+    # MS1 + SA1 (2026-12-19), registered in the change that created them: the model server's shared files live in the
+    # main checkout from a linked worktree; tools/seat_ask.py asks the 3B as the door's seat without the door's pace.
+    ("test_ms1_model_shared_root.py",     60,   "JUDGE"),
+    ("test_sa1_seat_ask.py",              120,  "JUDGE"),
     # A268 (2026-10-06), registered in the change that created it: an in-place suite runs without
     # the deployed gate's env (in_place_env); M6 died on an inherited 'deferring' provider.
     ("test_a268_in_place_env.py",         240,  "JUDGE"),
