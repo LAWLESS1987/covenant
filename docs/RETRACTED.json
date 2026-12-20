@@ -5616,6 +5616,29 @@
     "docs/LOOKBACK_INDEX.md"
    ],
    "note_on_branch": "earn-review-integrity-as-written-2026-12-20 holds the earlier report and original check at 50b81388. The new diagnostic remains offline."
+  },
+  {
+   "id": "EA2-RAW-AS-FIXTURE-2026-12-20",
+   "date": "2026-12-20",
+   "by": "Codex",
+   "claim": "The Earn replay snapshot inferred whether it should require a quorum from the surviving components or the beginning of the judgment name. Single-seat test fixtures used that same implicit choice.",
+   "verbatim": [
+    "if components is not None or str(getattr(judgment, \"judge_id\", \"\")).startswith(\"quorum(\"):",
+    "plain = review.snapshot(\"clean\", Seat(1, \"clean\").evaluate({}, []))"
+   ],
+   "patterns": [
+    "if\\ components\\ is\\ not\\ None\\ or\\ str\\(getattr\\(judgment,\\ \"judge_id\",\\ \"\"\\)\\)\\.startswith\\(\"quorum\\(\"\\):",
+    "plain\\ =\\ review\\.snapshot\\(\"clean\",\\ Seat\\(1,\\ \"clean\"\\)\\.evaluate\\(\\{\\},\\ \\[\\]\\)\\)"
+   ],
+   "refuted_by": "Claude identified a raw clean judgment with no component list and a local reviewer name. The old reader accepted it as a complete archive row. EA2 test_raw_capture_requires_panel also changes the aggregate name while keeping both reviewers and the self-report.",
+   "truth": "Raw snapshots always require an Earn panel. Missing components or disagreement with the ordered quorum identity give an undetermined outcome. An explicit fixture helper keeps the synthetic single-result cases separate. Existing aggregate archive rows retain their original format.",
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/KNOWN_ISSUES.md",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md"
+   ],
+   "note_on_branch": "earn-review-raw-shape-as-written-2026-12-20 holds the earlier capture and tests at 2bba1279. The fixtures still check their original labels. A151 records an earlier missing reviewer inside a different layer."
   }
  ]
 }

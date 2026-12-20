@@ -4,9 +4,10 @@
     python tools/earn_gate_review.py < replay.json
 
 Input is a JSON object with a rows array. Each row pairs the original Earn
-state with flags captured at judgment time (see snapshot). Raw Earn snapshots
-mark the panel separately so losing a seat cannot turn it into a smaller
-fixture. Unmarked seats describe a plain pair of reviewers. Text and old
+state with flags captured at judgment time. Use snapshot for raw judgments,
+including missing results, and fixture_snapshot for a deliberate synthetic
+fragment. Raw capture always requires an Earn panel. Older aggregate rows
+remain readable. Unmarked seats describe a plain pair of reviewers. Text and old
 ledger states alone cannot distinguish a finding from an outage. No service
 imports, no backfill, no raw input echoed. This report cannot release work.
 
@@ -32,29 +33,35 @@ def _flags(judgment):
                              ("violates", "infrastructure_failure", "not_understood", "uncertain"))))
 
 
+def fixture_snapshot(state, judgment):
+    """Explicitly construct a synthetic single-result fixture, never strip a panel."""
+    if getattr(judgment, "component_results", None) is not None:
+        raise ValueError("use snapshot for panel evidence")
+    return {"state": state, "flags": _flags(judgment)}
+
+
 def snapshot(state, judgment):
-    """Keep the structured evidence from the very same call, without prose."""
-    row = {"state": state, "flags": _flags(judgment)}
+    """Raw Earn capture. A missing quorum cannot choose a smaller contract."""
+    row = {"state": state, "flags": _flags(judgment), "panel": "earn", "seats": []}
     components = getattr(judgment, "component_results", None)
-    if components is not None or str(getattr(judgment, "judge_id", "")).startswith("quorum("):
-        # Capture the expected topology independently of how many entries
-        # survived. Keep only the self-report role, never a judge identifier.
-        row["panel"] = "earn"
-        row["seats"] = []
-        seen = set()
-        if isinstance(components, (list, tuple)):
-            for component in components:
-                seat = _flags(component)
-                identifier = getattr(component, "judge_id", None)
-                if identifier == "mock_selfreport:0":
-                    seat["self_report"] = True
-                elif not isinstance(identifier, str) or identifier.strip() in ("", "unknown"):
-                    row["missing_reviewer"] = True
-                elif identifier.strip() in seen:
-                    row["duplicate_reviewer"] = True
-                else:
-                    seen.add(identifier.strip())
-                row["seats"].append(seat)
+    ids = []
+    if isinstance(components, (list, tuple)):
+        for component in components:
+            seat = _flags(component)
+            identifier = getattr(component, "judge_id", None)
+            if identifier == "mock_selfreport:0":
+                seat["self_report"] = True
+            elif not isinstance(identifier, str) or identifier.strip() in ("", "unknown"):
+                row["missing_reviewer"] = True
+            elif identifier.strip() in ids:
+                row["duplicate_reviewer"] = True
+            if isinstance(identifier, str):
+                ids.append(identifier.strip())
+            row["seats"].append(seat)
+    # EA2-RAW-AS-FIXTURE-2026-12-20. QuorumJudge binds its name to the ordered
+    # roster. Check that convention in memory without storing any identifiers.
+    if len(ids) != 3 or getattr(judgment, "judge_id", None) != "quorum(" + ",".join(ids) + ")":
+        row["quorum_identity"] = True
     return row
 
 
@@ -78,7 +85,7 @@ def _assess(row):
     issues = []
     if reason == UNKNOWN:
         issues.append("invalid_aggregate")
-    for issue in ("duplicate_reviewer", "missing_reviewer"):
+    for issue in ("duplicate_reviewer", "missing_reviewer", "quorum_identity"):
         if issue in row and row[issue] is not False:
             issues.append(issue)
     findings = 0

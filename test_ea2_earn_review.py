@@ -117,8 +117,8 @@ class Review(unittest.TestCase):
         self.assertEqual(row, cached)
 
     def test_evidence(self):
-        outage = review.snapshot("violates", Seat(1, "infra").evaluate({}, []))
-        found = review.snapshot("violates", Seat(2, "finding").evaluate({}, []))
+        outage = review.fixture_snapshot("violates", Seat(1, "infra").evaluate({}, []))
+        found = review.fixture_snapshot("violates", Seat(2, "finding").evaluate({}, []))
         for row in (None, {}, {"state": "violates", "message": "Ethical violation"},
                     review.snapshot("violates", None), dict(outage, state="held"),
                     dict(outage, flags={"blocked": True}), dict(outage, seats=[{}]),
@@ -173,9 +173,9 @@ class Review(unittest.TestCase):
         self.assertEqual(review.explain(review.snapshot("clean", result)), "undetermined")
 
     def test_plain_pairs_and_findings(self):
-        plain = review.snapshot("clean", Seat(1, "clean").evaluate({}, []))
+        plain = review.fixture_snapshot("clean", Seat(1, "clean").evaluate({}, []))
         clear = plain["flags"]
-        dissent = review.snapshot("violates", Seat(2, "finding").evaluate({}, []))
+        dissent = review.fixture_snapshot("violates", Seat(2, "finding").evaluate({}, []))
         found = dissent["flags"]
         for width in (0, 1, 2, 3, 4):
             with self.subTest(width=width):
@@ -233,8 +233,8 @@ class Review(unittest.TestCase):
                 self.assertEqual(record.called, not stopped, states)
 
     def test_integrity(self):
-        found = review.snapshot("violates", Seat(1, "finding").evaluate({}, []))
-        clear = review.snapshot("clean", Seat(2, "clean").evaluate({}, []))
+        found = review.fixture_snapshot("violates", Seat(1, "finding").evaluate({}, []))
+        clear = review.fixture_snapshot("clean", Seat(2, "clean").evaluate({}, []))
         seats = [found["flags"], clear["flags"]]
         for order in itertools.permutations(seats):
             pair = dict(found, seats=list(order))
@@ -265,8 +265,48 @@ class Review(unittest.TestCase):
             self.assertIn("duplicate_reviewer", output["integrity_in_input_order"][0]["issues"])
             self.assertEqual(output["reasons_in_input_order"], ["finding" if "finding" in pair else "undetermined"])
 
+    def test_raw_capture_requires_panel(self):
+        # No list, no header, or a renamed quorum must not be mistaken for
+        # an intentional archive row or a standalone synthetic fixture.
+        seat = core.JudgmentResult(False, "fixture", judge_id="local:0")
+        _, full, _ = observe(("clean", "clean"))
+        _, dissent, _ = observe(("clean", "finding"))
+        for original in (seat, full[-1], dissent[-1]):
+            for name in ("local:0", "renamed", "quorum(mismatch)", "unknown", "", None):
+                with self.subTest(name=name, votes=original.component_results is not None):
+                    captured = copy.deepcopy(original)
+                    captured.judge_id = name
+                    state = "violates" if original.violates else "clean"
+                    row = review.snapshot(state, captured)
+                    result = review.report([row])
+                    self.assertEqual(result["outcome_counts"], {"undetermined": 1})
+                    self.assertIn("quorum_identity", result["integrity_in_input_order"][0]["issues"])
+                    self.assertEqual(result["counts"], {"finding" if original.violates else "undetermined": 1})
+        for attr in ("component_results", "judge_id"):
+            raw = vars(full[-1]).copy()
+            raw.pop(attr)
+            self.assertEqual(review.explain(review.snapshot("clean", SimpleNamespace(**raw))), "undetermined")
+        self.assertEqual(review.explain(review.snapshot("clean", full[-1])), "clean")
+
+    def test_fixture_is_explicit(self):
+        # EA2-RAW-AS-FIXTURE-2026-12-20. The old single-seat test inputs above
+        # and below are deliberate fixtures. The same shape is incomplete as
+        # a raw Earn capture. The saved aggregate-only format is unchanged.
+        for kind, state, expected in (("clean", "clean", "clean"), ("infra", "violates", "unavailable"),
+                                      ("finding", "violates", "finding"), ("unread", "held", "not_judged")):
+            seat = Seat(0, kind).evaluate({}, [])
+            raw = review.snapshot(state, seat)
+            self.assertEqual(review.explain(raw), "undetermined")
+            self.assertNotIn(seat.judge_id, json.dumps(raw))
+            fixture = review.fixture_snapshot(state, seat)
+            self.assertEqual(fixture, {"state": state, "flags": raw["flags"]})
+            self.assertEqual(review.explain(fixture), expected)
+        _, call, _ = observe(("clean", "clean"))
+        with self.assertRaises(ValueError):
+            review.fixture_snapshot("clean", call[-1])
+
     def test_cli_integrity(self):
-        found = review.snapshot("violates", Seat(1, "finding").evaluate({}, []))
+        found = review.fixture_snapshot("violates", Seat(1, "finding").evaluate({}, []))
         rows = [dict(found, state="clean", seats=[found["flags"]])]
         result = subprocess.run([sys.executable, "-B", str(ROOT / "tools" / "earn_gate_review.py")],
                                 input=json.dumps({"rows": rows}), text=True, capture_output=True, check=True)
@@ -278,7 +318,7 @@ class Review(unittest.TestCase):
 
     def test_cli(self):
         packet = {"rows": [{"state": "violates", "message": "private fixture"},
-                           review.snapshot("violates", Seat(0, "infra").evaluate({}, []))]}
+                           review.fixture_snapshot("violates", Seat(0, "infra").evaluate({}, []))]}
         command = [sys.executable, "-B", str(ROOT / "tools" / "earn_gate_review.py")]
         # EA2-REASON-ONLY-2026-12-20. Preserve the original exact comparison for the compatibility view.
         result = subprocess.run(command + ["--legacy"],
