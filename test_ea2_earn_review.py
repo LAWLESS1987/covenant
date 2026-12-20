@@ -78,6 +78,9 @@ class Review(unittest.TestCase):
                 row = review.snapshot(decision["state"], call[-1])
                 original = copy.deepcopy(row)
                 self.assertEqual(review.explain(row), reasons[index])
+                recorded = sum(s == dict(blocked=True, incident=False, unread=False, uncertain=False)
+                               for s in row["seats"])
+                self.assertEqual(recorded, pair.count("finding"))
                 self.assertEqual(review.explain(dict(row, prefix="unfamiliar")), reasons[index])
                 self.assertEqual(review.explain({"state": row["state"], "flags": row["flags"]}), reasons[index])
                 self.assertEqual(row, original)
@@ -117,6 +120,22 @@ class Review(unittest.TestCase):
         # A253-Q3: even a contradictory aggregate must not hide an explicit dissent.
         for seats in itertools.permutations((found["flags"], outage["flags"])):
             self.assertEqual(review.explain(dict(outage, seats=list(seats))), "finding")
+
+    @patch.dict(os.environ, {"COVENANT_SILENCE_IS_NOT_DISSENT": "0"})
+    def test_missing_seat(self):
+        # A lost record is different from an explicit no-answer flag. A
+        # surviving finding is still evidence, a surviving clean vote alone
+        # cannot tell us why the other seat blocked the request.
+        for other in ("clean", "infra", "raised", "unsure", "unread", "finding"):
+            for lost in (0, 1):
+                pair = ("infra", other) if lost == 0 else (other, "infra")
+                decision, call, _ = observe(pair)
+                for missing in (None, {}, {"blocked": False}):
+                    with self.subTest(pair=pair, lost=lost, missing=missing):
+                        row = review.snapshot(decision["state"], call[-1])
+                        row["seats"][lost] = missing
+                        expected = "finding" if other == "finding" else "undetermined"
+                        self.assertEqual(review.explain(row), expected)
 
     def test_two_all_refused_checks(self):
         # Exercise both real checks, mocking storage and stopping before startup checks or binding.
