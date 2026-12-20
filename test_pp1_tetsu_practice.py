@@ -6,8 +6,9 @@ solves and learns stays in his workshop, and the gate, the model and the clock e
 His words, 2026-09-26: "train tetsu to code at a high recursive level"; asked how: the practice loop,
 nightly and bounded.
 
-The runs are REAL: every attempt goes through covenant_tetsu_hands.act -- the screen, the guarded
-runner, a subprocess -- in a scratch workshop. Only the model and the gate are stubbed. The reference
+The reference solutions use REAL runs through covenant_tetsu_hands.act and the guarded runner in
+a scratch workshop. PP1.14 scripts RUN receipts, including incomplete and inconsistent records.
+The model and gate are stubs. The reference
 solutions below pin every expected value in the curriculum: each one is run through the same harness
 Tetsu's files are, and must pass all of its task's checks.
 LICENCE: public domain.
@@ -910,6 +911,50 @@ check("PP1.14e a later missing report does not displace an observed first failur
       all("fixture mismatch" in msg and "unconfirmed" not in msg
           for msg in (observed14["question"], observed14["logs"][-1]["lesson"],
                       trial14("observed", unresolved=True)["result"]["text"])))
+
+# A conflicting report exists. It cannot support a diagnosis, and the reported count does not
+# constitute a learned lesson. Exercise question, fallback, transfer and summary separately.
+conflict14 = trial14("conflict")
+check("PP1.14f a report exists even if it cannot establish the result",
+      "fixture mismatch" in conflict14["question"] and "unconfirmed" in conflict14["question"]
+      and "result was unavailable" not in conflict14["question"])
+check("PP1.14g the next exercise labels notes without claiming learning, even after a pass",
+      "What you learned" not in conflict14["other"] and "unconfirmed" in conflict14["other"]
+      and conflict14["logs"][-1]["lesson"] in conflict14["other"])
+w14, l14 = fresh()
+history14 = os.path.join(w14, "history.jsonl")
+PR._save_lesson({"task": "prior", "rounds": 2, "lesson": "Earlier note."}, w14)
+with open(os.path.join(w14, "practice", "lessons.jsonl"), "rb") as h14:
+    prior14 = h14.read()
+with open(l14, "wb") as h14:
+    old14 = b'{"kind":"historical","verbatim":"  preserve  "}\n'
+    h14.write(old14)
+told14 = []
+count14 = len(PR.BY_ID["flatten"]["checks"])
+runs14 = iter([("", None), (PR.TAG + json.dumps(dict(total=count14, passed=count14, first_failure=None)),
+                            dict(gate={"state": "clean"}, code=0, timed_out=False))])
+
+
+def act14(cmd, **kw):
+    if cmd.startswith("HANDS WRITE "):
+        return True, "written", {"gate": {"state": "clean"}}
+    assert cmd.startswith("HANDS RUN ")
+    data, rec = next(runs14)
+    return True, "STDOUT:\n%s\nSTDERR:\nfixture detail" % data, rec
+
+
+with patch.object(HANDS, "act", act14):
+    night14 = PR.night(ask=scripted([bad, good, ""], []), tasks=1, his_choice=False,
+                       sends_path=history14, audit_path=history14, gate=gate_clean, workshop=w14, ledger=l14,
+                       tell=lambda text, why: told14.append(text), say=lambda _s: None)
+with open(l14, "rb") as h14, open(os.path.join(w14, "practice", "lessons.jsonl"), "rb") as saved14:
+    check("PP1.14h writing another report preserves the historical traces byte for byte",
+          h14.read().startswith(old14) and saved14.read().startswith(prior14))
+check("PP1.14i a solve after an unconfirmed first result records a solve and no learning credit",
+      night14["within"] == 1 and night14["first_try"] == 0 and told14 == [night14["text"]]
+      and "unconfirmed" in PR.lessons(w14)[-1]["lesson"] and "lesson" not in told14[0].lower()
+      and "learned" not in told14[0].lower() and not any("lesson" in key for key in night14)
+      and "lesson records" in PR.status(ledger=l14, workshop=w14, choices=history14))
 
 print("\nnot measured here: how a real model does. That is what the nightly measures, and the record says it.")
 print("\nPP1: %d/%d passed" % (sum(ok), len(ok)))

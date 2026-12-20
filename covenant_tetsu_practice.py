@@ -638,7 +638,7 @@ def prompt(task, workshop=None, last=None, retention=False):
                      "needs, because nothing can be imported:\n```python\n%s```" % (p, code))
     ls = [l for l in lessons(workshop) if l.get("task") != task["id"]][-LESSONS_SHOWN:]
     if ls:
-        parts.append("What you learned fixing earlier tasks:\n" + "\n".join("- %s: %s" % (l["task"], l["lesson"]) for l in ls))
+        parts.append("Earlier practice notes:\n" + "\n".join("- %s: %s" % (l["task"], l["lesson"]) for l in ls))
     if last and last.get("code") is None:
         # A348f: no file came back (cut off at the cap, or none could be read), so nothing was written or run and there
         # is no file to diagnose. Until now he was shown a placeholder as his file, told it had been run, and asked to
@@ -888,7 +888,7 @@ def practise(task, ask, gate=None, workshop=None, ledger=None, hands_ledger=None
 def _lesson(ask, task, first_feedback, code, *, unconfirmed=False):
     """Carry the first round's evidence forward. A later pass cannot verify the earlier cause."""
     fact = "First attempt: %s. A later round passed." % first_feedback[:200]
-    question = ("Describe what changed without guessing why the earlier result was unavailable."
+    question = ("Describe what changed and what remains uncertain."
                 if unconfirmed else "What went wrong and what changed?")
     try:
         text, _m = ask([{"role": "system", "content": "Answer in one plain sentence."},
@@ -1285,7 +1285,7 @@ def status(ledger=None, workshop=None, choices=None):
         lines.append("  %-13s %-8s %d attempt(s)%s" % (t["id"], "SOLVED" if t["id"] in done else "open", len(tries),
                                                        ("  builds on " + ", ".join(t["builds_on"])) if t["builds_on"] else ""))
     ls = lessons(workshop)
-    lines.append("lessons in his workshop: %d" % len(ls))
+    lines.append("lesson records in his workshop (including any unconfirmed notes): %d" % len(ls))
     lc = latest_choice(choices)
     lines.append("his choices (%s, %s): %s" % ((lc or {}).get("t", "none recorded"), (lc or {}).get("through", "-"),
                                                "; ".join("%s (%s)" % (c, t) for c, t in zip(
