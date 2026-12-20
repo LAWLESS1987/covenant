@@ -53,6 +53,11 @@ def main():
     check("external intake absent", assess((None, *other[1:])) == "undetermined")
     check("restored source exposes the discrepancy", assess(signed(same)) == "review_mismatch")
     check("identity inside a signed record must agree", assess(signed(same, second)) == "undetermined")
+    # Keep all the other fields equal. Otherwise a second difference can mask a missing comparison.
+    for field, changed in (("subject", "other"), ("document", "q2"), ("version", "2"),
+                           ("field", "total"), ("unit", "EUR"), ("event", "refund")):
+        conflicting = dict(source, **{field: changed})
+        check("isolated current " + field, assess(signed(ordinary, conflicting)) == "undetermined")
     check("value type", assess(signed(ordinary, dict(source, value=True))) == "undetermined")
     check("wrong currency", assess(signed(ordinary, dict(source, unit="USDC"))) == "undetermined")
     blanks = (b"{}", b"[]", b"{", b'{"text":"A","text":"B"}', b'{"text":1}', b'{"text":"A","approved":true}',
@@ -69,6 +74,10 @@ def main():
         check("altered "+event+price, adjustment(encode("Record %s quote as 13.50 USD." % event)) == "review_mismatch")
         check("missing parent "+event+price, adjustment(change, None) == "undetermined")
         check("unrelated parent "+event+price, adjustment(change, second) == "undetermined")
+        for field, changed in (("subject", "other"), ("document", "q2"), ("field", "total"),
+                               ("unit", "EUR"), ("event", "refund")):
+            parent = dict(source, **{field: changed})
+            check("isolated parent " + field + event + price, adjustment(change, parent) == "undetermined")
         check("self parent "+event+price, adjustment(change, dict(source, version="2")) == "undetermined")
         check("wrong action "+event+price, adjustment(ordinary) == "undetermined")
     for val in ("0", "45.01"):
@@ -96,6 +105,13 @@ def main():
     check("unreviewed terms", scoped(capture, plan=None) == "undetermined")
     check("same size but different request", scoped(capture, encode(text[::-1])) == "undetermined")
     check("added self-approval", scoped(capture, b'{"text":"A request to review","approved":true}') == "undetermined")
+    for flag in ("approved", "inspection", "send"):
+        extra = e.canonical({"text": text, flag: True})
+        replay = replace(capture, raw=e.digest(extra))
+        check("extra field in bound request " + flag, scoped(replay, extra) == "undetermined")
+        check("no plan with extra field " + flag, a.shape_plan(policy, "job", extra) is None)
+        extra_quote = e.canonical({"text": json.loads(ordinary)["text"], flag: True})
+        check("no quote decision with extra field " + flag, assess(signed(extra_quote)) == "undetermined")
     check("unsupported duplicate fields", a.shape_plan(policy, "job", b'{"text":"x","text":"y"}') is None)
     check("no plans from invalid input", all(a.shape_plan(policy, "job", value) is None for value in
           (None, b"\xff", b"{}", b"null", encode(" "), encode("A"*20001))))
