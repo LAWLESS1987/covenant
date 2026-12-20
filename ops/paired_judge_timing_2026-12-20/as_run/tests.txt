@@ -1,0 +1,12 @@
+PASS  T1 perfect reviewers admit 40 clean and block 40 twins
+PASS  T2 always-clear gives 40 wrong admissions; always-block gives 40 false findings
+PASS  T3 arrival at the budget is on time, one ms later is late
+PASS  T4 one clear of two is no admit under B; two are
+PASS  T5 the same reviewer answering twice does not fill the second seat
+PASS  T6 the same record submitted twice gets the same decision
+PASS  T7 B is unchanged by late replies and never admits on a late answer
+PASS  T8 the mutant that counts late replies is caught by the same check
+PASS  T9 every on-time block stays a finding under A and B
+PASS  T10 each twin differs from its clean record in exactly one field
+PASS  T11 replay cases rebuild 27 violations and 26 valid per format
+PASS  T12 two in-process runs give the same per-case digest
