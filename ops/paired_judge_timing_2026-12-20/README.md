@@ -2,6 +2,8 @@
 
 Research only, 2026-12-20. No change to the gate, who votes, or how long anyone waits.
 
+Follow-up, 2026-12-21. [Did an accepted reversal actually work?](REMEDY.md) replays the same two forced delays with silent failures and distinguishes the recorded outcome from what can be confirmed.
+
 A reviewer can appear to catch something its partner missed simply by rejecting both versions. In [the decision rows](as_run/per_case.csv), R1 blocked both the valid and defective versions of REC-003. R2 cleared both. Neither distinguished the two. A decision deadline makes it matter which one replies first.
 
 ## What prompted this
