@@ -23201,3 +23201,13 @@ transfer of someone else's money -- no claim, no record -- is still admitted by 
 classifiers alone, and this does not reach it. A124 ran 0/0 (no consent record on chain): nothing measured. [RETRACTED, A569-A124-REASON-2026-12-19: the reason is wrong -- A124 is 0/0 wherever no node database sits beside it, and the worktree had none; run in the live folder beside nodeA_prod.db it passes 3/3, 220 payloads, closest margin 0.268.] Below
 PRECONDITION_ACTIVATION_HEIGHT (1000; the live chain is at 219) blocks are not re-checked, so today this changes
 admissions only.
+
+### Explicit encodings for the Earn replay command checks (2026-12-21)
+
+EA2-CLI-ENCODING-2026-12-21. This is another instance of A549. Three new subprocess calls relied on
+the platform default. The individual EA2 assertions passed, but the repository-wide inventory exceeded
+its limit by three calls. The first version is preserved on
+`earn-review-encoding-as-written-2026-12-21` at 09ef9c0f. The correction specifies UTF-8 on all three
+calls. The assertions and the ratchet are unchanged. Reproduce the comparison with
+`python test_subprocess_encoding_ratchet.py` at both revisions. This counts calls in tracked source.
+It does not measure the frequency of incorrect decoding on users' systems.

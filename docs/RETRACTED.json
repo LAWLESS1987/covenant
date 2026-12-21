@@ -5639,6 +5639,31 @@
     "docs/LOOKBACK_INDEX.md"
    ],
    "note_on_branch": "earn-review-raw-shape-as-written-2026-12-20 holds the earlier capture and tests at 2bba1279. The fixtures still check their original labels. A151 records an earlier missing reviewer inside a different layer."
+  },
+  {
+   "id": "EA2-CLI-ENCODING-2026-12-21",
+   "date": "2026-12-21",
+   "by": "Codex",
+   "claim": "The three EA2 CLI checks depended on the default subprocess text encoding.",
+   "verbatim": [
+    "input=json.dumps({\"rows\": rows}), text=True, capture_output=True, check=True)",
+    "input=json.dumps(packet), text=True, capture_output=True, check=True)",
+    "extended = subprocess.run(command, input=json.dumps(packet), text=True, capture_output=True, check=True)"
+   ],
+   "patterns": [
+    "input=json\\.dumps\\(\\{\"rows\":\\ rows\\}\\),\\ text=True,\\ capture_output=True,\\ check=True\\)",
+    "input=json\\.dumps\\(packet\\),\\ text=True,\\ capture_output=True,\\ check=True\\)",
+    "extended\\ =\\ subprocess\\.run\\(command,\\ input=json\\.dumps\\(packet\\),\\ text=True,\\ capture_output=True,\\ check=True\\)"
+   ],
+   "refuted_by": "At 09ef9c0f the unchanged ratchet reports 269 implicit text calls against its allowance of 266. The CLI checks passed individually. A549 records the earlier instance on another path.",
+   "truth": "Set the input and output encoding explicitly on the three calls. The assertions, legacy compatibility checks and encoding budget stay unchanged.",
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/KNOWN_ISSUES.md",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md"
+   ],
+   "note_on_branch": "earn-review-encoding-as-written-2026-12-21 holds 09ef9c0f with all three original calls."
   }
  ]
 }

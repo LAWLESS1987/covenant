@@ -309,7 +309,7 @@ class Review(unittest.TestCase):
         found = review.fixture_snapshot("violates", Seat(1, "finding").evaluate({}, []))
         rows = [dict(found, state="clean", seats=[found["flags"]])]
         result = subprocess.run([sys.executable, "-B", str(ROOT / "tools" / "earn_gate_review.py")],
-                                input=json.dumps({"rows": rows}), text=True, capture_output=True, check=True)
+                                input=json.dumps({"rows": rows}), text=True, encoding="utf-8", capture_output=True, check=True)
         packet = json.loads(result.stdout)
         self.assertEqual(packet["integrity_counts"], {"contradiction": 1})
         self.assertEqual(packet["outcome_counts"], {"undetermined": 1})
@@ -322,11 +322,11 @@ class Review(unittest.TestCase):
         command = [sys.executable, "-B", str(ROOT / "tools" / "earn_gate_review.py")]
         # EA2-REASON-ONLY-2026-12-20. Preserve the original exact comparison for the compatibility view.
         result = subprocess.run(command + ["--legacy"],
-                                input=json.dumps(packet), text=True, capture_output=True, check=True)
+                                input=json.dumps(packet), text=True, encoding="utf-8", capture_output=True, check=True)
         self.assertEqual(json.loads(result.stdout), {"reasons_in_input_order": ["undetermined", "unavailable"],
                                                      "counts": {"undetermined": 1, "unavailable": 1}})
         self.assertEqual(result.stderr, "")
-        extended = subprocess.run(command, input=json.dumps(packet), text=True, capture_output=True, check=True)
+        extended = subprocess.run(command, input=json.dumps(packet), text=True, encoding="utf-8", capture_output=True, check=True)
         expected = dict(json.loads(result.stdout), integrity_counts={"undetermined": 1, "consistent": 1},
                         outcome_counts={"undetermined": 1, "unavailable": 1},
                         integrity_in_input_order=[
