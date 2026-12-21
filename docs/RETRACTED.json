@@ -5571,6 +5571,30 @@
     "docs/LOOKBACK_INDEX.md"
    ],
    "note_on_branch": "a569-a124-reason-as-written-2026-12-19 holds 9c4de020, the commit that carried the claim as written."
+  },
+  {
+   "id": "HEAL-CONFIRMATION-2026-12-21",
+   "date": "2026-12-21",
+   "by": "Codex",
+   "claim": "Self-heal classified every second state other than PRESENT as a confirmed fix.",
+   "verbatim": [
+    "gone = after.get(name, {}).get(\"state\") != HW.PRESENT"
+   ],
+   "patterns": [
+    "gone\\ =\\ after\\.get\\(name,\\ \\{\\}\\)\\.get\\(\"state\"\\)\\ !=\\ HW\\.PRESENT"
+   ],
+   "refuted_by": "test_hl4_heal_confirmation.py supplies a previously present condition and an unknown or missing follow-up. Neither observation establishes recovery.",
+   "truth": "A previously present condition is confirmed clear only by an explicit applicable ABSENT observation. Keep uncertain outcomes visible and preserve prior reports.",
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/KNOWN_ISSUES.md",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md"
+   ],
+   "records": [
+    "docs/KNOWN_ISSUES.md"
+   ],
+   "note_on_branch": "heal-confirmation-as-written-2026-12-21 preserves 74541e040c365c2bc17f66906158cfec674fe826."
   }
  ]
 }

@@ -817,6 +817,7 @@ SUITES = [
     ("test_ow1_own_work.py",              120,  "JUDGE"),
     ("test_wb1_web.py",                   120,  "JUDGE"),
     ("test_hl1_heal.py",                  120,  "JUDGE"),
+    ("test_hl4_heal_confirmation.py",       60,  "JUDGE"),
     ("test_fp1_fixplan.py",               120,  "JUDGE"),
     ("test_pv1_provenance.py",            120,  "JUDGE"),
     ("test_av1_immune.py",                180,  "JUDGE"),
