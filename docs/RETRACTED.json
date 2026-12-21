@@ -5571,6 +5571,106 @@
     "docs/LOOKBACK_INDEX.md"
    ],
    "note_on_branch": "a569-a124-reason-as-written-2026-12-19 holds 9c4de020, the commit that carried the claim as written."
+  },
+  {
+   "id": "PRACTICE-RETRY-RUN-2026-12-20",
+   "date": "2026-12-20",
+   "by": "Codex",
+   "claim": "The coding retry described a submitted file as run even if a task rule or the screen had refused it. It also requested an explanation under a code-only instruction.",
+   "verbatim": [
+    "It was run: %s\\nFirst, in at most three lines"
+   ],
+   "patterns": [
+    "It was run: %s\\\\nFirst, in at most three lines"
+   ],
+   "refuted_by": "PP1.13a-e exercise a forbidden library with no hand action, the screened import, the diagnosis and the no-record case. A348f protected an absent file. The presence of a file still selected the unconditional run claim.",
+   "truth": "The retry names the stage using evidence from the same round. It distinguishes pre-run refusals, unconfirmed execution and a returned check result. Only retries with a file ask for a short diagnosis before the required code. This tests feedback, not learning.",
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/KNOWN_ISSUES.md",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md"
+   ],
+   "note_on_branch": "practice-feedback-as-written-2026-12-20 preserves 89fcb734 locally as written."
+  },
+  {
+   "id": "PRACTICE-RETRY-PROVENANCE-2026-12-20",
+   "date": "2026-12-20",
+   "by": "Codex",
+   "claim": "The first offline retry draft attributed a preceding WRITE decision to checker preparation and could present an unsupported report as fact after calling execution unconfirmed.",
+   "verbatim": [
+    "policy = \"not applicable\" if stage == \"task rule\" else state",
+    "\\n%s\\nFeedback: %s\\n"
+   ],
+   "patterns": [
+    "policy = \"not applicable\" if stage == \"task rule\" else state",
+    "\\\\n%s\\\\nFeedback: %s\\\\n"
+   ],
+   "refuted_by": "PP1.13f-g distinguish checker preparation from the preceding gated WRITE and preserve the diagnostic with an explicit qualification for inconsistent or incomplete evidence. The first retry checks passed without covering these cases.",
+   "truth": "Preparing the checker has no gate of its own. Label the preceding decision separately. Preserve the text of an unverified report as such. This changes only what the retry says, not scoring, the recorded attempt or permission.",
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/KNOWN_ISSUES.md",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md"
+   ],
+   "note_on_branch": "practice-feedback-draft-as-written-2026-12-20 preserves 81f8f8d8 locally as written."
+  },
+  {
+   "id": "PRACTICE-LESSON-EVIDENCE-2026-12-20",
+   "date": "2026-12-20",
+   "by": "Codex",
+   "claim": "The new retry qualified missing check evidence, yet a later lesson question, fallback and unresolved nightly summary could still repeat the first attempt's unsupported cause as fact.",
+   "verbatim": [
+    "lesson = _lesson(ask, task, first_said, code)",
+    "fact = \"the first try failed (%s); a later round passed\" % first_said[:200]",
+    "{\"role\": \"user\", \"content\": \"Your first attempt at %s failed: %s\\nThis version passed:\\n```python\\n%s```\\n\"",
+    "text += \" Hardest: %s (%s).\" % (hardest[\"task\"], hardest[\"first\"][:160])"
+   ],
+   "patterns": [
+    "lesson = _lesson\\(ask, task, first_said, code\\)",
+    "fact = \"the first try failed \\(%s\\); a later round passed\" % first_said\\[:200\\]",
+    "\\{\"role\": \"user\", \"content\": \"Your first attempt at %s failed: %s\\\\nThis version passed:\\\\n```python\\\\n%s```\\\\n\"",
+    "text \\+= \" Hardest: %s \\(%s\\)\\.\" % \\(hardest\\[\"task\"\\], hardest\\[\"first\"\\]\\[:160\\]\\)"
+   ],
+   "refuted_by": "PP1.14 scripts a missing record, a nonzero exit, truncated output and a conflicting check report. A later pass does not establish why an earlier check result was missing. PRACTICE-RETRY-PROVENANCE-2026-12-20 guarded the next retry only.",
+   "truth": "Keep original attempt records. Use the first round's own qualified feedback for the new lesson, any fallback passed on to another task, and the nightly summary. Keep observed failures and identify reflections on unconfirmed checks. No claim about historical delivery or learning.",
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/KNOWN_ISSUES.md",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md"
+   ],
+   "note_on_branch": "practice-lesson-evidence-as-written-2026-12-20 preserves d3480c15 locally as written."
+  },
+  {
+   "id": "PRACTICE-LESSON-NOTES-2026-12-20",
+   "date": "2026-12-20",
+   "by": "Codex",
+   "claim": "The offline draft asked about an unavailable report even when a report existed but the process evidence conflicted. The next exercise still introduced all earlier notes as learned. Workshop totals counted stored notes. The suite header implied every case used a real subprocess.",
+   "verbatim": [
+    "parts.append(\"What you learned fixing earlier tasks:\\n\" + \"\\n\".join(\"- %s: %s\" % (l[\"task\"], l[\"lesson\"]) for l in ls))",
+    "question = (\"Describe what changed without guessing why the earlier result was unavailable.\"",
+    "lines.append(\"lessons in his workshop: %d\" % len(ls))",
+    "The runs are REAL: every attempt goes through covenant_tetsu_hands.act -- the screen, the guarded",
+    "runner, a subprocess -- in a scratch workshop. Only the model and the gate are stubbed. The reference"
+   ],
+   "patterns": [
+    "parts\\.append\\(\"What you learned fixing earlier tasks:\\\\n\" \\+ \"\\\\n\"\\.join\\(\"\\- %s: %s\" % \\(l\\[\"task\"\\], l\\[\"lesson\"\\]\\) for l in ls\\)\\)",
+    "question = \\(\"Describe what changed without guessing why the earlier result was unavailable\\.\"",
+    "lines\\.append\\(\"lessons in his workshop: %d\" % len\\(ls\\)\\)",
+    "The runs are REAL: every attempt goes through covenant_tetsu_hands\\.act \\-\\- the screen, the guarded",
+    "runner, a subprocess \\-\\- in a scratch workshop\\. Only the model and the gate are stubbed\\. The reference"
+   ],
+   "refuted_by": "PP1.14f-i distinguish a contradictory report from no report. The draft passed PP1.14a-e because they tested qualification and transfer but did not test the heading, the question about availability or how the inventory described its count.",
+   "truth": "Say what changed and what remains uncertain. The next task receives notes, including qualified reflections. The inventory counts stored records, and the nightly result continues to count solved tasks. The original reference cases run code. PP1.14 scripts receipts. No learning gain is inferred.",
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/KNOWN_ISSUES.md",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md"
+   ],
+   "note_on_branch": "practice-lesson-draft-as-written-2026-12-20 preserves d97cc585 locally as written."
   }
  ]
 }

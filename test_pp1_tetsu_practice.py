@@ -6,8 +6,9 @@ solves and learns stays in his workshop, and the gate, the model and the clock e
 His words, 2026-09-26: "train tetsu to code at a high recursive level"; asked how: the practice loop,
 nightly and bounded.
 
-The runs are REAL: every attempt goes through covenant_tetsu_hands.act -- the screen, the guarded
-runner, a subprocess -- in a scratch workshop. Only the model and the gate are stubbed. The reference
+The reference solutions use REAL runs through covenant_tetsu_hands.act and the guarded runner in
+a scratch workshop. PP1.14 scripts RUN receipts, including incomplete and inconsistent records.
+The model and gate are stubs. The reference
 solutions below pin every expected value in the curriculum: each one is run through the same harness
 Tetsu's files are, and must pass all of its task's checks.
 LICENCE: public domain.
@@ -781,6 +782,206 @@ check("PP1.12f the WRITE path is unchanged: a WRITE proceeds even with a spent r
       "file lands with its bytes, and nothing is consumed",
       rec12f.get("kind") == "write" and not rec12f.get("refused") and "written" in d12f
       and HANDS.read("notes.py", w12f) == "x = 1" and spent12f.used == 0, (rec12f, d12f[:80]))
+
+# A348f covered a missing file. Exercise the adjacent case where a file exists but the task rejects it before WRITE.
+w13, l13 = fresh()
+seen13 = []
+forbidden13 = "import itertools\n\ndef permutations(items):\n    return list(itertools.permutations(items))\n"
+hl13 = os.path.join(w13, "hands.jsonl")
+refused13 = PR.practise(PR.BY_ID["permutations"], scripted([forbidden13] * 2, seen13),
+                        gate=gate_clean, workshop=w13, ledger=l13, hands_ledger=hl13, rounds=2, say=lambda *_a: None)
+retry13 = seen13[1][-1]["content"] if len(seen13) > 1 else ""
+check("PP1.13a the local rule runs before either hand action, even with a file to diagnose",
+      refused13["rounds"] == 2 and not refused13.get("stop") and not HANDS._rows(hl13)
+      and "nothing was run" in retry13 and "It was run" not in retry13
+      and forbidden13.strip() in retry13 and "uses itertools" in retry13, retry13[-300:])
+check("PP1.13b only a retry with a file permits a diagnosis before the required single block",
+      seen13[0][0]["content"] == seen9[1][0]["content"] == PR.SYSTEM and "and nothing else" in PR.SYSTEM
+      and all("and nothing else" not in pair[0]["content"] and "diagnosis" in pair[0]["content"]
+              and "single ```python block" in pair[0]["content"] for pair in (seen13[1], seen[1]))
+      and PR.extract_code("I used a forbidden library.") is None)
+check("PP1.13c the failed check retry names its source, gate and actual exit, with the attempt record time",
+      all(word in seen[1][-1]["content"] for word in ("RUN", "gate=clean", "exit=0", "check result",
+                                                       PR._rows(l1)[0]["t"], "returned")))
+check("PP1.13d a screened import gets its existing guidance without a claim of execution",
+      "nothing was run" in seen8e[1][-1]["content"] and "It was run" not in seen8e[1][-1]["content"]
+      and "copy its function" in seen8e[1][-1]["content"])
+legacy13 = PR.prompt(PR.BY_ID["flatten"], workshop=w13, last={"code": "x = 1\n", "said": "no receipt"})[-1]["content"]
+check("PP1.13e an older caller with only code and feedback cannot establish that a file ran",
+      "unconfirmed" in legacy13 and "no receipt" in legacy13 and "It was run" not in legacy13, legacy13[-300:])
+
+# The same evidence fields that the loop passes to prompt, without another execution.
+def reported13(stage, **extra):
+    obs = dict(stage=stage, gate="clean")
+    obs.update(extra)
+    prior = {"code": "x = 1\n", "said": "fixture report", "observation": obs, "recorded": "2026-12-20T00:00:00Z"}
+    return PR.prompt(PR.BY_ID["flatten"], workshop=w13, last=prior)[-1]["content"]
+
+
+checker13 = reported13("checker write")
+check("PP1.13f the checker preparation has no gate of its own, and names the preceding WRITE verdict separately",
+      "checker write, gate=not applicable" in checker13 and "preceding WRITE gate=clean" in checker13,
+      checker13[-340:])
+unknown13 = [reported13("RUN", exit=0, timeout=True), reported13("RUN", exit=None, timeout=None, tagged=True),
+             reported13("RUN", exit=0, timeout=False, tagged=True, gate=None)]
+check("PP1.13g missing or inconsistent evidence qualifies even the diagnostic itself",
+      all("unconfirmed" in msg and "Unverified report: fixture report" in msg for msg in unknown13))
+
+# PP1.14 isolates the path from a first RUN report through a later lesson and the nightly summary.
+# These additional cases script HANDS receipts as well as the model, never reading real history or sending.
+from unittest.mock import patch                                         # noqa: E402
+
+
+def trial14(kind, reply="", unresolved=False, middle=False):
+    w, ledger = fresh()
+    seen, progress, tells = [], [], []
+    previous = {"task": "prior", "rounds": 2, "lesson": "Preserved example from earlier practice."}
+    PR._save_lesson(previous, w)
+    task = PR.BY_ID["flatten"]
+    count = len(task["checks"])
+    base = {"gate": {"state": "clean"}, "code": 0, "timed_out": False}
+    failed = PR.TAG + json.dumps(dict(total=count, passed=0, first_failure="fixture mismatch"))
+    passed = PR.TAG + json.dumps(dict(total=count, passed=count, first_failure=None))
+    receipt = {"missing": ("", None),
+               "nonzero": ("", dict(base, code=1, why="exit 1")),
+               "truncated": ("", dict(base, truncated=True)),
+               "conflict": (failed, dict(base, code=None)),
+               "observed": (failed, base)}
+    runs = [receipt[kind]]
+    if middle:
+        runs.append(receipt["missing" if kind == "observed" else "observed"])
+    runs.extend([receipt["observed"]] * (PR.ROUNDS - 1) if unresolved else [(passed, base)])
+
+    def act(cmd, **kw):
+        if cmd.startswith("HANDS WRITE "):
+            return True, "written", {"gate": {"state": "clean"}}
+        assert cmd.startswith("HANDS RUN ")
+        data, rec = runs.pop(0)
+        return True, "STDOUT:\n%s\nSTDERR:\nfixture detail" % data, rec
+
+    args = dict(workshop=w, ledger=ledger, gate=gate_clean, say=progress.append)
+    with patch.object(HANDS, "act", act):
+        if unresolved:
+            result = PR.night(ask=scripted([bad] * PR.ROUNDS, seen), tasks=1, his_choice=False,
+                              sends_path=os.path.join(w, "no-sends"), audit_path=os.path.join(w, "no-audit"),
+                              tell=lambda text, why: tells.append(text), **args)
+        else:
+            result = PR.practise(task, scripted([bad] * (1 + int(middle)) + [good, reply], seen), **args)
+    rows = PR._rows(ledger)
+    logs = PR.lessons(w)
+    assert logs[0] == previous and not runs
+    return dict(result=result, rows=rows, logs=logs, progress=progress, tells=tells,
+                question=seen[-1][-1]["content"],
+                other=PR.prompt(PR.BY_ID["permutations"], workshop=w)[-1]["content"],
+                own=PR.prompt(task, workshop=w)[-1]["content"])
+
+
+for kind14, old14, keep14 in (("missing", "before any check ran", "fixture detail"),
+                               ("nonzero", "before any check ran", "fixture detail"),
+                               ("truncated", "result line was cut", "output was truncated"),
+                               ("conflict", "fixture mismatch", "fixture mismatch")):
+    trial = trial14(kind14, middle=True)
+    history, detail = trial["rows"], trial["logs"][-1]["lesson"]
+    channels = (trial["question"], detail, trial["other"], trial["progress"][0])
+    check("PP1.14a-" + kind14 + " a later pass cannot prove a cause, even after another recorded failure",
+          old14 in history[0]["said"] and trial["result"]["first"] == history[0]["said"]
+          and trial["result"]["solved_round"] == 3 and history[-1]["lesson"] == detail
+          and all("unconfirmed" in msg and keep14 in msg for msg in channels)
+          and (kind14 == "conflict" or all(old14 not in msg for msg in channels))
+          and detail in trial["other"] and detail not in trial["own"], detail)
+    night14 = trial14(kind14, unresolved=True)
+    message = night14["result"]["text"]
+    check("PP1.14b-" + kind14 + " the unsolved summary qualifies the first report and keeps its evidence",
+          old14 in night14["rows"][0]["said"] and "unconfirmed" in message and keep14 in message
+          and (kind14 == "conflict" or old14 not in message)
+          and night14["result"]["within"] == 0 and night14["tells"] == [message]
+          and len(night14["logs"]) == 1, message)
+
+
+error14 = trial14("missing", RuntimeError("fixture failure"))
+check("PP1.14c lesson exception and short answer use the same qualified fallback as a blank",
+      error14["logs"] == trial14("missing", "ok")["logs"] == trial14("missing")["logs"]
+      and "unconfirmed" in error14["logs"][-1]["lesson"])
+words14 = "This is my own explanation."
+answer14 = trial14("missing", words14)
+check("PP1.14d keep a learner's reflection with the uncertainty of its source",
+      words14 in answer14["other"] and "unconfirmed" in answer14["other"] and words14 not in answer14["own"])
+observed14 = trial14("observed", middle=True)
+check("PP1.14e a later missing report does not displace an observed first failure",
+      all("fixture mismatch" in msg and "unconfirmed" not in msg
+          for msg in (observed14["question"], observed14["logs"][-1]["lesson"],
+                      trial14("observed", unresolved=True)["result"]["text"])))
+
+# A conflicting report exists. It cannot support a diagnosis, and the reported count does not
+# constitute a learned lesson. Exercise question, fallback, transfer and summary separately.
+conflict14 = trial14("conflict")
+check("PP1.14f a report exists even if it cannot establish the result",
+      "fixture mismatch" in conflict14["question"] and "unconfirmed" in conflict14["question"]
+      and "result was unavailable" not in conflict14["question"])
+check("PP1.14g the next exercise labels notes without claiming learning, even after a pass",
+      "What you learned" not in conflict14["other"] and "unconfirmed" in conflict14["other"]
+      and conflict14["logs"][-1]["lesson"] in conflict14["other"])
+w14, l14 = fresh()
+history14 = os.path.join(w14, "history.jsonl")
+PR._save_lesson({"task": "prior", "rounds": 2, "lesson": "Earlier note."}, w14)
+with open(os.path.join(w14, "practice", "lessons.jsonl"), "rb") as h14:
+    prior14 = h14.read()
+with open(l14, "wb") as h14:
+    old14 = b'{"kind":"historical","verbatim":"  preserve  "}\n'
+    h14.write(old14)
+told14 = []
+count14 = len(PR.BY_ID["flatten"]["checks"])
+runs14 = iter([("", None), (PR.TAG + json.dumps(dict(total=count14, passed=count14, first_failure=None)),
+                            dict(gate={"state": "clean"}, code=0, timed_out=False))])
+
+
+def act14(cmd, **kw):
+    if cmd.startswith("HANDS WRITE "):
+        return True, "written", {"gate": {"state": "clean"}}
+    assert cmd.startswith("HANDS RUN ")
+    data, rec = next(runs14)
+    return True, "STDOUT:\n%s\nSTDERR:\nfixture detail" % data, rec
+
+
+with patch.object(HANDS, "act", act14):
+    night14 = PR.night(ask=scripted([bad, good, ""], []), tasks=1, his_choice=False,
+                       sends_path=history14, audit_path=history14, gate=gate_clean, workshop=w14, ledger=l14,
+                       tell=lambda text, why: told14.append(text), say=lambda _s: None)
+with open(l14, "rb") as h14, open(os.path.join(w14, "practice", "lessons.jsonl"), "rb") as saved14:
+    check("PP1.14h writing another report preserves the historical traces byte for byte",
+          h14.read().startswith(old14) and saved14.read().startswith(prior14))
+check("PP1.14i a solve after an unconfirmed first result records a solve and no learning credit",
+      night14["within"] == 1 and night14["first_try"] == 0 and told14 == [night14["text"]]
+      and "unconfirmed" in PR.lessons(w14)[-1]["lesson"] and "lesson" not in told14[0].lower()
+      and "learned" not in told14[0].lower() and not any("lesson" in key for key in night14)
+      and "lesson records" in PR.status(ledger=l14, workshop=w14, choices=history14))
+
+# PP1.15: a confirmed check result alone cannot verify a learner's theory about its cause.
+guess15 = "My guess is the base case was wrong."
+verified15 = trial14("observed", guess15)
+check("PP1.15a identify the reflection at transfer and keep the actual answer in both records",
+      verified15["logs"][-1]["lesson"] == verified15["rows"][-1]["lesson"] == guess15
+      and "Reflection: " + guess15 in verified15["other"] and guess15 not in verified15["own"])
+uncertain15 = trial14("missing", guess15)
+check("PP1.15b carry the original uncertainty prefix once and do not attribute a tutor fallback to the learner",
+      "First check result unconfirmed. Reflection: " + guess15 in uncertain15["other"]
+      and uncertain15["other"].count("Reflection: ") == 1
+      and "Reflection: " not in trial14("observed")["other"] and "Reflection: " not in error14["other"])
+
+# No file on round one, a real failed check on round two, then a real pass in the scratch workshop.
+w15, l15 = fresh()
+msgs15 = []
+rounds15 = PR.practise(PR.BY_ID["flatten"], scripted(["No file here.", bad, good, ""], msgs15),
+                       gate=gate_clean, workshop=w15, ledger=l15, hands_ledger=HLED, say=lambda *_a: None)
+rows15 = PR._rows(l15)
+first15 = rows15[0]["said"]
+check("PP1.15c the first missing file stays distinct from the second round's real failure and third round's pass",
+      rounds15["solved_round"] == 3 and rounds15["first"] == first15 and "no Python file" in first15
+      and rows15[1]["passed"] < rows15[1]["total"] and rows15[2]["passed"] == rows15[2]["total"]
+      and len(msgs15) == 4 and "nothing was run" in msgs15[1][-1]["content"]
+      and "first failure" in msgs15[2][-1]["content"] and "first failure" not in msgs15[3][-1]["content"]
+      and first15 in msgs15[3][-1]["content"] and first15 in PR.lessons(w15)[-1]["lesson"]
+      and "first failure" not in PR.lessons(w15)[-1]["lesson"])
 
 print("\nnot measured here: how a real model does. That is what the nightly measures, and the record says it.")
 print("\nPP1: %d/%d passed" % (sum(ok), len(ok)))
