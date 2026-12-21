@@ -938,10 +938,12 @@ LOOP_ROUNDS = 3
 LOOP_PREF = os.path.join(HERE, "ops", "tetsu_loop.json")
 
 
-def _present(sense):
+def _present(sense, snapshot=None):
     try:
         import covenant_highway as _HW
         s = (sense or _HW.sense)()
+        if snapshot is not None and isinstance(s, dict):
+            snapshot.update(s)
         return sorted(k for k, v in s.items() if isinstance(v, dict) and v.get("state") == "PRESENT")
     except Exception as e:                                       # noqa: BLE001
         return ["_unreadable: %s" % type(e).__name__]
@@ -950,6 +952,7 @@ def _present(sense):
 def check_adjust_loop(rounds=None, sense=None, heal=None, pref_path=None, tell=None):
     """{"ran", "rounds": [{"round", "present_before", "fixed", "still_needs_a_person", "present_after"}],
     "adjusted", "clean", "why"}. Never raises.
+    clean means no detector reported PRESENT on the stopping pass. It does not certify recovery.
     A336 (2026-10-12, his choice "Tetsu tells you what's left"): with `tell`, what the last pass left for him goes
     on his line, once per change (covenant_heal.tell_left). Without it nothing is told: run_cycle passes his line."""
     pref = _read_json(pref_path or LOOP_PREF, {}) or {}
@@ -959,7 +962,8 @@ def check_adjust_loop(rounds=None, sense=None, heal=None, pref_path=None, tell=N
     out = {"ran": True, "rounds": [], "adjusted": False, "clean": False, "why": ""}
     n = rounds or LOOP_ROUNDS
     for i in range(1, n + 1):
-        before = _present(sense)
+        first = {}
+        before = _present(sense, first)
         if not before:
             out["clean"] = True
             out["why"] = "nothing present at pass %d" % i
@@ -985,12 +989,16 @@ def check_adjust_loop(rounds=None, sense=None, heal=None, pref_path=None, tell=N
             break
     else:
         out["why"] = "%d passes run; still present: %s" % (n, ", ".join(out["rounds"][-1]["present_after"]) if out["rounds"] else "?")
+    if out["clean"]:
+        out["why"] += " (no PRESENT detector, recovery still requires an explicit absence)"
     if tell is not None:
-        # The last pass's heal, or -- when nothing was present to heal -- a clean reading, so a set he was told about
-        # is said to have cleared. tell_left says nothing when the set is the one he already has.
-        last = h if out["rounds"] else ({"ok": True, "dry_run": False, "still_needs_a_person": []} if out["clean"] else None)
+        # A pass with no PRESENT condition can still lack a reading for a prior alert.
+        # Reuse the same observation, without a second probe or another repair.
         try:
             import covenant_heal as _CH
+            last = h if out["rounds"] else ({"ok": True, "dry_run": False, "still_needs_a_person": [],
+                                             "confirmed_absent": _CH.confirmed_absences(first)}
+                                            if out["clean"] else None)
             out["told_left"] = bool(_CH.tell_left(last, tell, who="tetsu-daily-loop"))
         except Exception:                                        # noqa: BLE001
             out["told_left"] = False

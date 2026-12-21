@@ -23201,3 +23201,17 @@ transfer of someone else's money -- no claim, no record -- is still admitted by 
 classifiers alone, and this does not reach it. A124 ran 0/0 (no consent record on chain): nothing measured. [RETRACTED, A569-A124-REASON-2026-12-19: the reason is wrong -- A124 is 0/0 wherever no node database sits beside it, and the worktree had none; run in the live folder beside nodeA_prod.db it passes 3/3, 220 payloads, closest margin 0.268.] Below
 PRECONDITION_ACTIVATION_HEIGHT (1000; the live chain is at 219) blocks are not re-checked, so today this changes
 admissions only.
+
+### Self-heal needs an explicit second observation before reporting recovery (2026-12-21)
+
+[RETRACTED, HEAL-CONFIRMATION-2026-12-21] The button used `gone = after.get(name, {}).get("state") != HW.PRESENT`. When the second
+reading was missing or UNKNOWN, the earlier fault moved into the fixed list. The alert could also say a
+condition had cleared merely because its name dropped out of the next report. The original is preserved on
+`heal-confirmation-as-written-2026-12-21` at 74541e04. A516 guarded coordination and A531 guarded a tower
+health check. Neither covered the button or the no-repair path through the daily reminder.
+
+Require an explicit ABSENT reading from an applicable detector. Keep unresolved conditions visible and keep
+previously reported names pending when a later reading cannot confirm recovery. An explicit later clearance
+can update the reminder without rewriting the earlier heal. Existing repair permissions and invocation
+limits stay unchanged. The offline fixtures in `test_hl4_heal_confirmation.py` exercise detector states and
+notification history. They cannot establish that a remedy caused the recovery or that a phone received it.
