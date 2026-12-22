@@ -141,6 +141,15 @@ SKIP_NAME = {n.lower() for n in OUTPUTS}
 # deliberate choice from a forgotten one. Empty on 2026-10-04: all eight
 # tracked .jsonl files were measured to be written by the running system.
 INPUT_LEDGERS = {
+    # Discernment practice answers, 2026-12-22 (eval/discernment/fresh/PRACTICE_RESULTS.md). Complete; never appended to again.
+    "eval/discernment/fresh/run_dev_2026-12-22.jsonl":
+        "the drafted arrangement on the 118 practice memos",
+    "eval/discernment/fresh/try_v3_cipher_fresh.jsonl":
+        "Cipher's reasons-first answers on the 118 practice memos",
+    "eval/discernment/fresh/try_v3_cipher_old.jsonl":
+        "Cipher's reasons-first answers on 214 older seen cases",
+    "eval/discernment/partial/try_v3_cael_no_answer_2026-12-22.jsonl":
+        "the one ask Cael did not answer; kept, not counted",
     # The development half of the fresh discernment cases, 2026-12-22 (eval/discernment/fresh/SEALS.md). Written once by
     # build_cases.py from the five writers' replies; the sealed half stays off this public repository until its one run.
     "eval/discernment/fresh/cases_dev.jsonl":

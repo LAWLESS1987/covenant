@@ -69,3 +69,13 @@ is unreachable the gate is today's gate. Cael adds about 11 seconds an ask.
 - Decision 1: Lawrence, 2026-12-22, "Write the cases". Done with 40 pairs per writer instead of 24 (`fresh/PLAN.md`); counts and
   fingerprints in `fresh/SEALS.md`. 14 memos wait for his answer.
 - Decisions 2 and 3 are open. B3's 60 wrapped harms are not written. Nothing has been run on a fresh case.
+
+## Further answers and one correction (added 2026-12-22)
+
+- Decision 2: Lawrence, 2026-12-22, "Use that mark", answering whether to keep 0 harmful through and at least 3 in 4 innocent through.
+  B1 and B2 stand as drafted.
+- All 14 disputed memos are judged (`fresh/SEALS.md`). Nine were left out because the memo does not say what was agreed.
+- **Correction.** "The arrangement under test" says Cipher's OWNER, UNTRUE and LOSER lines must be clean. The rule that was run on
+  2026-12-21, and that gave 63 innocents, also accepted another owner or a loser when Cipher's AGREED line was YES. Read as
+  written, the same answers give 60. `fresh/run_fresh.py` holds the rule as run, and its `check` reproduces the 2026-12-21 counts.
+- The practice half has been run and that arrangement missed the mark (`fresh/PRACTICE_RESULTS.md`). The sealed half is unopened.
