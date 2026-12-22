@@ -20516,6 +20516,10 @@ reading now clears and writing does not. No candidate was asked through the fork
 1. `test_a14_boot_probe.py` failed 12/15 once on one Windows runner of pull request #132: three timing checks, one
    step taking 3.00 s against a 2.0 s deadline. The twin Windows job on the same commit passed, both Linux lanes
    passed, the re-run passed, and it passed 15/15 three times on the laptop. Read as a slow runner. One instance.
+   *Update, 2026-12-22:* again, on the Windows runner of pull request 227 (8e110f2, job 158054709607): 14/15, P5b only,
+   3.94 s against 1.0 s. The probe log added since then answered its question for this case: 9 probes entered and all 9
+   came back within 0.75 s, so the time went outside the probes. Where it went is UNDETERMINED. Both Linux jobs passed.
+   That pull request changes the 3D page, which neither this suite nor the core loads. The check is unchanged.
 2. `test_sl1_stale_locks.py` SL1.19 is red in any checkout that hosts other worktrees. Its tree scan skips `.git`
    and `.trash` but not `.claude`, so on the laptop it walked the 80 worktrees under `.claude/worktrees` and found
    243 functions of the old lock shape, 2 of them in the laptop's own tree and both already registered. It is green
@@ -23256,6 +23260,14 @@ code before the fix; P10 as it was is red with a planted hold and green after.
 **Not changed, said plainly.** A suite that prints "0/0" keeps the state `ok`, because SE1 pins it, so it does not turn a
 sweep red; it is named. An XB1 run on a copy with no git still prints 0/0. Not run: a full sweep on this laptop, which was
 short of memory. The open change on skipped CI jobs (A571) changes a different file and is not touched here.
+
+**Update, 2026-12-22, the second half.** Codex read PR 261's three CI sweeps and found this fix incomplete, and the logs
+agree. Each sweep named the suites that ran no check (A124, A129 and TR1 on Linux; those and A510 on Windows) and then
+ended "Everything this runner names was measured and correct." The new line and the old verdict contradicted each other in
+one transcript. The verdict now says every check that ran was correct, and names the suites that prove nothing here. The
+old sentence is kept for a sweep where it is true. The exit code and the words "RESULT: PASS" are unchanged, so nothing
+that reads them changes. SE1 holds both cases, and its new case is red on the code before this change. Those suites still
+need their data, or Linux in A510's case, to measure anything: this makes the report true, it does not add the checks.
 ### A572. [stops and yeses] A pause file Windows wrote read as not paused, an answer with no yes or no was stored as Tetsu's consent, and a line that only began with "yes" could approve every order then waiting -- now presence alone pauses, unclear is undecided, and a yes must be a plain yes to one order
 
 **Asked.** Lawrence, 2026-12-22, by voice (transcribed): "a very thorough, in depth scan of all the repos and systems and

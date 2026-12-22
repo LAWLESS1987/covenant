@@ -2740,6 +2740,13 @@ def main():
             say("  RESULT: INCOMPLETE. Nothing failed; something was not measured.")
             say("          This is NOT a pass. Every unmeasured item is named above.")
             code = 2
+        elif nothing:
+            # A573, second half (2026-12-22): the line above named the suites that ran no check, and this one then said
+            # everything was measured. PR 261's own three sweeps ended that way, with 3 and 4 such suites named above it.
+            say("  RESULT: PASS. Every check that ran was correct. %d suite%s ran no check here and prove%s nothing: %s."
+                % (len(nothing), "" if len(nothing) == 1 else "s", "s" if len(nothing) == 1 else "",
+                   ", ".join(r[0] for r in nothing)))
+            code = 0
         else:
             say("  RESULT: PASS. Everything this runner names was measured and correct.")
             code = 0
