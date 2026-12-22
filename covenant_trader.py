@@ -369,11 +369,15 @@ def seal_decision_result(cfg, record):
         # exists to condemn, and `detail` is truncated at 160 characters anyway.
         held = resp.get("held_not_judged") if isinstance(resp, dict) else None
         unsure = resp.get("not_proven") if isinstance(resp, dict) else None
+        # A568: a node gives the reason only to this PC's own node keys. If this key is not one, the reply says
+        # the reason was withheld -- forwarded so no caller reads two False flags as "convicted".
+        withheld = resp.get("reason_withheld") if isinstance(resp, dict) else None
         return {"ok": (st == 200), "status": st,
                 "admission": (str(adm) if adm is not None else None),
                 "tx_id": (str(txid) if txid is not None else None),
                 "held_not_judged": bool(held),
                 "not_proven": bool(unsure),
+                "reason_withheld": bool(withheld),
                 "detail": f"HTTP {st}: {json.dumps(resp)[:160]}{mined}",
                 "mined": mined}
     except SystemExit as e:

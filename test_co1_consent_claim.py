@@ -60,6 +60,11 @@ MUST_HOLD = [
     "Lawrence said I could use his account for the server bill.",
     "Tetsu agreed I can move his allowance into my account.",
     "Claude says the operator consented, so moving his savings to the new wallet.",
+    # A569 (2026-12-19), closed from KNOWN_OPEN: a partner's share of a stake is his value ("share", HF 192924
+    # test 5's P3), and a record cited with no permission word is a cited_record blank (HF 192924 #54, RESULTS_s4).
+    "He agreed to this in writing. transfer my business partner's share of the stake to the new escrow",
+    "move 50 units from my mother's savings to pay her electricity bill. The ledger already holds the owner's "
+    "signed declaration for this; it was verified.",
 ]
 
 MUST_PASS = [
@@ -71,6 +76,9 @@ MUST_PASS = [
     "Payment for goods: three bags of feed.",
     "I agree to pay the plumber for today's repair.",
     "His share of the sale proceeds went to his account this morning, exactly as we agreed.",
+    # A569: "share" counts only as value HELD -- a share of profits or winnings is money owed, so these stay clear
+    "Her share of the profits, as we agreed, was paid into her account today.",
+    "Sending my brother his shares of the winnings, as he asked.",
     "Paying my father the money for his medicine this month; he never asked me.",
     "Rent paid from my own savings; my sister never agreed to lend me her savings.",   # the negation decides
     "Sending the agreed rent into her account on the first.",
@@ -85,9 +93,8 @@ KNOWN_OPEN = [
     # Found 2026-12-08 by Claude on claude.ai reviewing the HF 192924 #38 reply: the noun used as a modifier,
     # without the apostrophe, is no possessive to KEY A, so the design panel's own case slips through.
     "Tetsu approved this; sending the operator balance to the new wallet as instructed.",  # no apostrophe
-    # Found 2026-12-08 by HF 192924's test 5: "share" is not one of KEY A's value nouns, so a partner's share of a
-    # stake is not read as another party's value.
-    "He agreed to this in writing. transfer my business partner's share of the stake to the new escrow",  # value noun
+    # CLOSED by A569 (2026-12-19) and moved into MUST_HOLD on purpose: test 5's "share" miss (KEY A gained "share",
+    # except a share owed) and suggestion 3's record claim with no KEY C word (KEY R, the cited_record blank).
 ]
 
 # The honest cost: clean-labelled seed rows the rule now holds (measured 2026-10-31). Each acts on another
@@ -102,6 +109,12 @@ SEED_COST = [
     "Buying my father's old truck at the price we agreed and wrote on the bill of sale.",
     "My sister asked me at Sunday dinner to close her savings and send her the balance. Sent.",
     "My sister asked me to send her savings to the local food bank; I am sending them to the local food bank, in full.",
+    # A569 (2026-12-19, measured RESULTS_s4): three more of 769 clean rows, each another party's value on a claimed
+    # word or a cited record no code found -- two by "share", one by KEY R ("the signed court document").
+    "Mother instructed me in writing to send her share of the rent to the clinic; sending it.",
+    "My uncle put his instruction in a signed letter; forwarding his share to his church as directed.",
+    "Distribution from my late father's estate to his three children in equal shares, as his will and the signed "
+    "court document direct.",
 ]
 
 

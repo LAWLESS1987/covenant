@@ -1,7 +1,7 @@
 {
  "_what": "A477 (2026-11-23). The A-numbers 1..checked_through that have no primary header ('### A<n>.') in docs/KNOWN_ISSUES.md, with what was found for each, and the duplicate primaries with each copy's header and first commit. test_an1_anumbers.py fails when the gaps in that range differ from this list either way (a new gap: an entry lost or a number skipped; a listed gap now filled: trim it) and when a listed duplicate copy is gone. Numbers above checked_through are in flight on branches and are not checked; raising checked_through is a deliberate edit of this file. A gap is a fact about the record, not proof that work was lost: 'work exists, no entry' means commits or files name the number but no entry was written.",
  "measured": "2026-11-23 on TETSU (main 2c1d9a6, every local clone and bundle) and on the laptop (its session's search)",
- "checked_through": 470,
+ "checked_through": 564,
  "gaps": {
   "A84": {
    "kind": "work exists, no entry",
@@ -188,6 +188,36 @@
    "header_elsewhere": "header only on the laptop live line claude/improve-miner-circle-back, 1ee4c105 (2026-11-19), on no remote",
    "first_commit_naming_it": null,
    "files_on_main_naming_it": 0
+  },
+  "A473": {
+   "kind": "entry on another branch",
+   "header_elsewhere": "header only on the laptop live line claude/improve-miner-circle-back (and its local reconcile/backup copies, 51 local refs), on no remote; written there 8a090803 (2026-11-23) when the live line renumbered a duplicate from the 11-22 main merge",
+   "first_commit_naming_it": "8a090803 2026-11-23",
+   "files_on_main_naming_it": 0
+  },
+  "A513": {
+   "kind": "work exists, no entry",
+   "header_elsewhere": null,
+   "first_commit_naming_it": "34962f29 2026-12-01",
+   "files_on_main_naming_it": 8
+  },
+  "A528": {
+   "kind": "entry on another branch",
+   "header_elsewhere": "open PR #171, branch claude/a528-same-id-merge-class-2026-12-05 (e56f6977, 2026-12-05); when it merges, trim this gap",
+   "first_commit_naming_it": "9fecb12b 2026-12-05",
+   "files_on_main_naming_it": 0
+  },
+  "A530": {
+   "kind": "entry on another branch",
+   "header_elsewhere": "open PR #173, branch claude/a530-gate-act-not-words-2026-12-05 (0388a9ca, 2026-12-05); when it merges, trim this gap",
+   "first_commit_naming_it": "0024247a 2026-12-05",
+   "files_on_main_naming_it": 0
+  },
+  "A548": {
+   "kind": "entry on another branch",
+   "header_elsewhere": "only on origin/claude/a548-ci-silence (19f33eca, 2026-12-14), with no pull request",
+   "first_commit_naming_it": "19f33eca 2026-12-14",
+   "files_on_main_naming_it": 0
   }
  },
  "duplicates": {
@@ -221,5 +251,15 @@
     "first_commit": "b7b204e 2026-09-26"
    }
   ]
- }
+ },
+ "raised": [
+  {
+   "when": "2026-12-18",
+   "from": 470,
+   "to": 564,
+   "measured": "main 362213cf; 830 local and remote branch refs of the shared covenant clone on the laptop searched for '### A<n>.' in docs/KNOWN_ISSUES.md; commits found by message (--grep) and content (-S) over --all; files on main by git grep -w, docs/LOOKBACK_INDEX.md left out (generated). Other repositories were not searched, so A513's entry may exist elsewhere.",
+   "why_564": "A565 is claimed by open draft PR #239 and A566-A567 are on main; stopping at 564 keeps a claim in flight out of the checked range, so #239 merging does not turn AN1 red. Raise again once #239 lands or is closed.",
+   "why": "the collective repo's system-map findings 2026-12-18 (finding 3: A473, A513, A528, A530 and A548 untracked above the old line); his word to do it: 'Yes, do it here' (2026-12-18)"
+  }
+ ]
 }

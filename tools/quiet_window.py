@@ -9,10 +9,14 @@ Both were noise I made, and both reached him as failures. This answers one quest
 scheduled check running, or about to?
 
 WHAT IT READS.
-  - The clock: the nightly (CovenantDistill) starts 03:30 local and runs about an hour. The daily follows from the
-    watchdog's hourly self-eval (10-17: 04:49-05:18). So BUSY_FROM..BUSY_TO local is busy.
+  - The clock: the nightly (CovenantDistill) fires at a fixed 07:30 UTC and runs about an hour and a half; the daily
+    follows from the watchdog's hourly self-eval. So BUSY_FROM_UTC..BUSY_TO_UTC is busy. (A566, 2026-12-18: this read
+    a local window until the winter clock change moved the nightly an hour earlier in local time and outside it --
+    docs/RETRACTED.json A566-QUIET-WINDOW-LOCAL-2026-12-18.)
   - The processes: covenant_nightly.py, covenant_daily.py, covenant_one.py or launch_check.py running now is busy,
-    at any hour.
+    at any hour. CANNOT SEE: a process in another logon session. Since the S4U boot tasks (2026-12-07) the watchdog
+    runs in session 0, so the daily it launches runs there too, and a signed-in reader cannot read its command line.
+    The clock is the only thing here that covers the daily; main() prints this beside the verdict.
 Exit 0 = quiet, 1 = busy, with the reason printed. A reader of the window, not a lock: nothing is prevented.
 LICENCE: public domain.
 """
@@ -22,15 +26,25 @@ import datetime as _dt
 import subprocess
 import sys
 
-BUSY_FROM = (3, 20)       # local time, inclusive
-BUSY_TO = (5, 45)         # local time, exclusive
+# A566 (2026-12-18): held in UTC. CovenantDistill's trigger fires at 07:30Z in every season (76 of the 79 nightly passes from
+# October to 12-18 start at 07:30Z): 03:30 local in summer time, 02:30 local in winter. The local window that was
+# here (03:20-05:45) missed the first fifty minutes of every winter nightly. The daily follows the nightly; most
+# dailies measured 12-09..12-17 ended by 10:15Z, one (12-10) at 11:12Z, so the end edge is a typical case, not a bound.
+BUSY_FROM_UTC = (7, 20)   # UTC, inclusive
+BUSY_TO_UTC = (10, 45)    # UTC, exclusive
 WATCH = ("covenant_nightly.py", "covenant_daily.py", "covenant_one.py", "launch_check.py")
 
 
 def in_window(now=None):
-    now = now or _dt.datetime.now()
-    t = (now.hour, now.minute)
-    return BUSY_FROM <= t < BUSY_TO
+    """True inside the scheduled window. `now` may be aware (any zone) or naive; a naive time is read as THIS
+    machine's local time, as it always was, then converted to UTC."""
+    if now is None:
+        now = _dt.datetime.now(_dt.timezone.utc)
+    elif now.tzinfo is None:
+        now = now.astimezone()
+    u = now.astimezone(_dt.timezone.utc)
+    t = (u.hour, u.minute)
+    return BUSY_FROM_UTC <= t < BUSY_TO_UTC
 
 
 def running(listing=None):
@@ -49,7 +63,7 @@ def running(listing=None):
 def verdict(now=None, listing=None):
     why = []
     if in_window(now):
-        why.append("inside the scheduled window %02d:%02d-%02d:%02d local (nightly 03:30, daily after it)" % (BUSY_FROM + BUSY_TO))
+        why.append("inside the scheduled window %02d:%02d-%02d:%02d UTC (nightly 07:30Z, daily after it)" % (BUSY_FROM_UTC + BUSY_TO_UTC))
     run = running(listing)
     if run:
         why.append("running now: " + ", ".join(run))
@@ -59,6 +73,8 @@ def verdict(now=None, listing=None):
 def main():
     ok, why = verdict()
     print("QUIET -- heavy or live-tree work will not collide with a scheduled check" if ok else "BUSY -- " + "; ".join(why))
+    print("  (cannot see: processes in another logon session -- the S4U tasks' session 0, where the watchdog and the "
+          "daily it launches run; the clock window is what covers those)")
     return 0 if ok else 1
 
 

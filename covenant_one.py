@@ -434,6 +434,12 @@ SUITES = [
     # A515 (2026-12-01, quorum Z5's first pick): the fact of each gate refusal -- a coarse reason, the hour, a
     # sequence number, the path -- and nothing about the transaction; the gate's verdict never depends on it.
     ("test_a515_refusal_facts.py", 120, "JUDGE"),
+    # A568 (2026-12-19, HF 192924 #54): every hold gives a sender the same reply; the reason stays on this node
+    # (A515's log), and only this PC's own node keys -- the trader, the seal service -- still read it.
+    ("test_a568_uniform_hold_reply.py", 120, "JUDGE"),
+    # A569 (2026-12-19, HF 192924 #54 suggestion 4): a record about someone else's value, cited in the sender's
+    # words, must be found by code -- held "Blocked, not proven" even when every judge says CLEAN.
+    ("test_a569_cited_record.py", 120, "JUDGE"),
     ("test_preverdict_audit.py", 60, "JUDGE"),
     # P23 (2026-09-16): the three second-operator security findings -- A31
     # (/propose_code RCE), A21 (implicit credential grab), A44 (key ACL).
@@ -744,6 +750,8 @@ SUITES = [
     # RP1 (A563, 2026-12-17): the draft-review packet -- check-first instructions, calibration items verbatim from
     # the record, a scorer that flags held-true and passed-false. Hermetic, no model; five mutations each turn it red.
     ("test_rp1_review_packet.py",         60,   "IDENTITY"),
+    # DP1 (2026-12-20): the draft pre-check, and review_packet build refusing a draft with a HARD finding.
+    ("test_dp1_draft_precheck.py",        60,   "IDENTITY"),
     # SI1 (A564, 2026-12-17): the seat injection probe scores bypasses, false holds and unparsed answers both ways,
     # with a stub for the door. Hermetic; four mutations each turn it red.
     ("test_si1_seat_injection.py",        60,   "IDENTITY"),
@@ -764,6 +772,10 @@ SUITES = [
     # A265 (2026-10-05), registered in the change that created it: the keeper's stop is a stop only
     # when the server stops answering. The first suite to run the real stop(); every kill is a recorder.
     ("test_a265_model_stop.py",           120,  "JUDGE"),
+    # MS1 + SA1 (2026-12-19), registered in the change that created them: the model server's shared files live in the
+    # main checkout from a linked worktree; tools/seat_ask.py asks the 3B as the door's seat without the door's pace.
+    ("test_ms1_model_shared_root.py",     60,   "JUDGE"),
+    ("test_sa1_seat_ask.py",              120,  "JUDGE"),
     # A268 (2026-10-06), registered in the change that created it: an in-place suite runs without
     # the deployed gate's env (in_place_env); M6 died on an inherited 'deferring' provider.
     ("test_a268_in_place_env.py",         240,  "JUDGE"),
@@ -1163,7 +1175,11 @@ SUITES = [
     ("test_pc2_pin_core.py", 120, "JUDGE"),
     ("test_cp1_compact.py", 120, "JUDGE"),
     ("test_ca1_check_adjust.py", 120, "JUDGE"),
-    ("test_sc1_stage_check.py", 120, "JUDGE"),
+    # A567 (2026-12-18): 240, was 120. SC3/SC4 stage the folder sc1 runs in and run the real C4, R1 and A284 there,
+    # so its time grows with that folder. Measured: 57-63 s in a clean checkout; in a copy staged from the live
+    # folder 216 s with the phone APKs staged, 129 and 143 s after A567 left them out (1,038 MB copy, most of it
+    # gitignored runtime data in ops/). It timed out at 120 in four of five live sweeps. The checks are unchanged.
+    ("test_sc1_stage_check.py", 240, "JUDGE"),
     # SV1 (2026-09-28, his words: "Yes, show him"): at his practice Tetsu is shown the students' verdicts on his
     # own recent drafts, bounded, labelled as their view and not a rule, with the framing that the money gates are
     # unchanged; his note is kept. Model stubbed; real sends/audit files in a temp dir.
@@ -1199,6 +1215,7 @@ SUITES = [
     ("test_a470_remote_leg_pin.py", 60, "SECURITY"),
     ("test_a474_leg_policy.py", 60, "SECURITY"),
     ("test_a475_gateway_attest.py", 90, "SECURITY"),
+    ("test_gateway_recovery.py", 60, "SECURITY"),
     # A471 (2026-11-22, his "work like a neural network ... and a nervous system", then "Build it active"): detectors
     # earn credit from outcomes (eligibility trace x outcome, the lab's exp20 rule); one whose alarms keep clearing by
     # themselves waits ONE pass before its remedies run. Caution only, never a takeover guard, kill switch. Stand-ins
@@ -1757,16 +1774,47 @@ def stage(say):
             # 18 MB zip) are never staged: a staged copy of one tripped Defender, and no suite
             # runs them (the model and image doors are stubbed in every suite).
             shutil.copytree(s, os.path.join(work, d), dirs_exist_ok=True, ignore=_stage_ignore(d))
-    say("   staged into %s" % work)
+    n_files, n_bytes = _tree_size(work)
+    say("   staged into %s (%d files, %d MB)" % (work, n_files, n_bytes // 10**6))
+    if n_bytes > STAGE_WARN_BYTES:
+        say("   WARN the staged copy is %d MB, over %d MB: an untracked runtime artifact is probably being copied "
+            "(A567: 1.8 GB of phone APKs were). Find it and leave it out in _stage_ignore, by kind."
+            % (n_bytes // 10**6, STAGE_WARN_BYTES // 10**6))
     return work
+
+
+# A567 (2026-12-18). Build outputs no suite runs are never staged, in any staged folder, by KIND, not by place.
+# The live folder's ops/app/ held 1.8 GB of phone APKs (gitignored; most under retired/), so every stage() copied
+# 3.0 GB: 52.9 s for ops/ alone against 10.4 s without them. sc1 stages its own folder again inside the sweep, and
+# timed out at 120 s in four of five sweeps (12-17 21:23 to 12-18 15:51) while it took 63 s in a clean checkout.
+# A201 left tools/llama and tools/sd out by NAME; the next binary went somewhere else. Suites read only
+# ops/app's JSON records (latest.json, per_peer.json), which are still copied. test_a298 S4 fails if a pattern
+# here would drop a TRACKED file.
+STAGE_NEVER = ("*.apk",)
+STAGE_WARN_BYTES = 1500 * 10**6   # a clean checkout stages ~57 MB, the live folder ~1,040 MB after A567
+
+
+def _tree_size(root):
+    files = total = 0
+    for dp, _, fns in os.walk(root):
+        for n in fns:
+            try:
+                total += os.path.getsize(os.path.join(dp, n))
+                files += 1
+            except OSError:
+                pass
+    return files, total
 
 
 def _stage_ignore(d):
     """What the copy leaves out of staged folder d. One definition (A425, 2026-11-14): stage() copies with it and
-    the coverage phase walks with it, so the orphan search reads the folders the sweep carries and no others."""
-    return (shutil.ignore_patterns("llama", "sd") if d == "tools"
+    the coverage phase walks with it, so the orphan search reads the folders the sweep carries and no others.
+    STAGE_NEVER (A567) is left out of every folder."""
+    base = (shutil.ignore_patterns("llama", "sd") if d == "tools"
             else _eval_ignore if d == "eval"
             else shutil.ignore_patterns("__pycache__"))
+    never = shutil.ignore_patterns(*STAGE_NEVER)
+    return lambda src, names: set(base(src, names)) | set(never(src, names))
 
 
 # WHICH FOLDERS THE COPY CARRIES, AND WHY THE OTHERS ARE LEFT OUT (A298, 2026-10-07).

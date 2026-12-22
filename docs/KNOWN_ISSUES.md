@@ -19391,6 +19391,17 @@ the gap registry says what exists for each). References elsewhere to A222-A224 s
 (12/13 with the travelling-anchor alert disabled); RA1.1 red when one line is inserted into the head of a copy of
 KNOWN_ISSUES.md.
 
+**2026-12-18, the registry's line raised from 470 to 564** (his words: "Yes, do it here", after the collective repo's
+system-map findings of the same day named A473, A513, A528, A530 and A548 as untracked). Above 470, five numbers
+have no entry on main, and each is now a listed gap with what was found: A473's entry is only on the laptop live line
+(written there 2026-11-23 when it renumbered a duplicate) and on no remote; A528 and A530 are entries in open PRs #171
+and #173; A548 is an entry only on the branch `claude/a548-ci-silence`, which has no PR; A513 is named by eight files on
+main (tower H's first run and the Granite shadow evaluation, 2026-12-01) and has no entry on any of the 830 branch
+refs searched. Other repositories were not searched. The line stops at 564 because A565 is claimed by open draft PR #239
+while A566 and A567 are on main; checking 565 now would turn AN1 red the moment #239 lands. When #171 or #173 merges,
+AN1 asks for its gap to be trimmed, which is the registry working as designed. **Checks:** AN1 10/10; red three ways
+(A548 left unlisted; the line at 567, which catches A565; a planted A530 entry caught as a stale gap), green restored.
+
 ### A478. [the record re-anchored, the verdicts rewrite explained, the live check running every night] A477's open calls, done on his word. 2026-11-23. His words: "Yea merge and do the others." A477 merged (fast-forward, 9e73af6); the five ledgers re-anchored; the verdicts rows accepted as they stand; the live sentinel put into the nightly pass; A222-A224 kept as they are.
 
 **The verdicts rewrite was intended.** A477 called it UNDETERMINED. The cause is `covenant_teacher_panel.back_audit`,
@@ -22906,3 +22917,304 @@ live_inject.py.as-run):
 - The 2B leg's 11/30 matters only if it ever judges a transaction; its routing calls are sealed, and none was found
   that does.
 - The gate's judge prompt is unchanged: it is byte-identical to what the students were trained on.
+
+### A566. [the laptop audit: presence checks blind across logon sessions] Since the S4U boot tasks (2026-12-07) half the laptop's covenant runs in session 0, where a signed-in check cannot read command lines: two guards revived two watchdogs at the 12-11 reboot and left two seal services on 8433, the 10-minute healer logged three false starts every run for ten days, and the quiet window missed the winter nightly; guard lock, UTC window, healer pipe check, and hf_mirror's staging clones that never left the temp folder (5 GB) -- the guard, window and mirror FIXED on this branch, the healer fixed in place (2026-12-18)
+
+The operator, on a call 2026-12-18: "with the remaining time in Ultra Code, I would like you to run a audit of the
+local system and optimize Tetsu", and earlier that day: "This is not sustainable or functional in the way we need it
+to be." The full audit (RAM, processes, scheduled tasks, disk, Tetsu's local parts, what each measurement cannot see)
+is in the session's notes folder, LAPTOP_AUDIT_2026-12-18.md; this entry holds the defects that needed the record.
+Renumbered 2026-12-18 before merge: this branch's first commits name it A565, a number draft PR #239 (the disk
+guard) had already claimed; its tombstone ids were renamed with it and R1 driven both ways again (761/763, 763/763).
+
+**Recurrence (rule 10): A160, two watchdogs at once.** A160's twin check (`_evict_twins`) finds twins by matching
+command lines. A process in another logon session shows an empty command line to a non-elevated reader, so the check
+cannot see across sessions, and on Windows it often times out besides ("twin check unavailable: TimeoutExpired" in
+watchdog.log 12-02 and 12-18). The S4U task CovenantGuard-Boot (session 0) and CovenantGuard (Interactive, session
+1) both run the guard every 2 minutes. At the 2026-12-11 17:32Z reboot both read "no live watchdog PID" 4 s apart
+and each revived one (guard.log: pids 15860 and 16756, both "attempt #66"); watchdog.log shows "watchdog started"
+twice and node A, B and C each "restarted" twice in the same second. Each watchdog tended the seal service, and two
+seal services stayed LISTENING on 127.0.0.1:8433 (SO_REUSEADDR) from 12-11 to 12-18 -- A370's shape, from two
+daemons this time rather than a suite. The earlier tombstone did not stop it because its guard reads the one thing a
+second session hides. **Fixed here:** `covenant_watchdog_guard.py` holds an OS lock (`logs/guard.lock`, the
+rolling_restart.take_lock pattern of A459) from reading the PID and the cooldown to the spawn; an OS lock holds
+across sessions. C3 L1-L4 drive it with a real second process that holds the lock and is then killed; with the lock
+check disabled, L2 and L3 go red (C3 31/33), restored 33/33. **Not fixed:** the twin check itself still cannot see
+across sessions; a watchdog-level single-instance lock would close that too, and is proposed, not built.
+
+**The 10-minute healer (outside the repo, fixed in place).** `~/.covenant-continuity/ensure_laptop.ps1` (task
+CovenantEnsure, Interactive) found its three userspace tailscaled by command line. They run in session 0 since the
+boot task started them, so from 2026-12-08 every run logged "STARTED ... (was absent)" for the headscale node, the
+TETSU-plane node and the towers node (ensure.log: 432 lines a day, 144 per piece, 4,789 lines in all) and re-ran
+their launchers; each relaunch failed on the pipe already held. Its `-Report` mode read all three ABSENT while their
+pipes (covenant-headscale, tetsu-plane, covenant-towers) existed and each node answered BackendState Running. The
+check is now "command line OR named pipe" (a pipe is visible from every session and exists only while its tailscaled
+holds it), so it can only remove false starts. `~/.tetsu-plane-node/ensure_plane.ps1` had the same blind spot for
+its forwarder: at the 12-11 logon its Startup run started a second plane_forward beside the session-0 one, both
+LISTENING on 127.0.0.1:18085; it now also counts a listener on that address. Old copies in
+`~/.covenant-continuity/retired/` (`*.before-pipe-check-2026-12-18`, `*.before-port-check-2026-12-18`). After the
+change: `-Report` reads all six pieces up; the first scheduled run (16:52 local) wrote no line.
+
+**The quiet window.** `tools/quiet_window.py` held 03:20-05:45 local ("the nightly starts 03:30 local"). The
+nightly's trigger fires at 07:30Z in every season (76 of the 79 nightly passes from October to 12-18), which is
+02:30 local since the 2026-11-01 clock change, before the window opened. Retracted as
+A566-QUIET-WINDOW-LOCAL-2026-12-18 (as-written branch quiet-window-local-claim-as-written-2026-12-18); the window is
+now 07:20-10:45 UTC, QW2.5 holds the winter case and goes red when the UTC conversion is removed. Its process check
+has the same session blind spot (the daily is launched by the session-0 watchdog); the tool now says so beside its
+verdict.
+
+**hf_mirror left every staging clone behind.** `tools/hf_mirror.py` removed each `hfmirror-*` staging folder with
+`shutil.rmtree(..., ignore_errors=True)`. Git writes object and pack files read-only (mode 444), and on Windows a
+read-only file cannot be unlinked, so the removal failed without a word and left each clone's `.git/objects`:
+1,163 folders, 5,057 MB, from 2026-12-11 to 12-18, 88 to 199 a day. **Fixed here:** `_rmtree_staging` clears the
+read-only bit and retries, and main() says so if a folder is still left. HM1i builds a folder with a real read-only
+file; with the old removal put back it goes red (HM1 9/10), restored 10/10. On Linux a read-only file in a writable
+folder unlinks anyway, so HM1i can go red only on Windows, where the leak was. A first draft also read main()'s
+source; G3 refused it (A74), so HM1i is behaviour only. The 1,163 folders
+already left are not removed: they are clones of his own repositories, and their removal waits for his word.
+
+**My slip, corrected before commit (A346).** A draft of the retraction said "58 of 61; three were hand-run": the
+count read October and November only and "hand-run" was never measured. Tombstoned as
+A566-NIGHTLY-COUNT-DRAFT-2026-12-18. Both tombstones were driven both ways (probe red 761/763, retired to
+.trash/2026-12-18-a566-probe, green 763/763).
+
+**Changed on the laptop, not in the repo (records in the notes folder, CHANGES_2026-12-18.jsonl).** The duplicate
+seal service chain in session 1 (pids 16676, 20492, 10828, 3056) and the duplicate forwarder (12940, 20852), each
+identified by pid, creation time and command line, were stopped; one listener remains on each port and answers.
+
+**Not determined.** Why the earn service was started on almost every watchdog pass from about 12-07 (3,136 to
+3,388 "earn service: started" lines per rotated log) until 2026-12-18T19:33Z, after which it stays up.
+
+### Gateway recovery must retest the failed challenge (2026-12-18)
+
+A475 sampled again on every pass. A clean pair could clear a hold without repeating the
+failed challenge. With one hypothetical failure in eleven challenges, 45 of 55 pairs
+omit it (choose two out of ten, versus two out of eleven). That calculation describes
+the sampler, not a measured failure rate. Missing or unnamed retries could also be
+reported as matches. See GATEWAY-RETRY-2026-12-18 and the original code on
+`gateway-retries-as-written-2026-12-18` at `319d35dc`.
+
+The checker now records opaque challenge identifiers, per-attempt outcomes and reasons
+in local state. A clean pass must include the pending challenge for the same target,
+pin and recorded fingerprint to earn recovery credit. A legacy hold has no challenge
+identifier, so it needs coverage of the full recorded set over bounded passes. Missing
+evidence or a changed reference requires review. The two-challenge budget, two retries,
+tolerance and approval policy are unchanged. The sampler holds an exclusive OS lock
+through publication and stops on a state read or write error.
+
+The registered `test_gateway_recovery.py` uses synthetic replies and a temporary policy.
+Against the as-written module the same suite passed 4/20, with failures including unrelated
+release and a timeout reported as a match. The revision passed 20/20. Reproduce in two
+isolated checkouts by running that same file beside each module. A474 and A475 remain
+registered, including the old passing recovery control. These tests measure state changes,
+not live model stability. The old records do not identify which prompt failed, why its
+reply changed or whether a cache was involved.
+
+**A504 correction, GATEWAY-PROBABILITY-2026-12-18.** The original observation is retained.
+Ten of eleven recorded challenges have a chosen token at probability 0.5 or below.
+The remaining minimum is about 0.500098. Reproduce on the tracked inputs before rounding.
+
+```python
+import json, math
+from pathlib import Path
+pins = json.loads(Path("ops/leg_fingerprints.json").read_bytes())["pins"]
+rec, = [r for r in pins.values() if r["target"] == "PHI"]
+mins = [min(math.exp(t[1]) for t in row) for row in rec["canaries"].values()]
+print(len(mins), sum(x <= 0.5 for x in mins), max(mins))
+```
+
+**Follow-up on the same date.** The 20-case run above used `1198a6a2`.
+That revision kept only the latest attempts. A later timeout could displace a confirmed
+mismatch in the diagnostic output. Two additional offline cases check that the first
+observed mismatch survives in local state until that target recovers and that the CLI
+keeps its original fields without exporting recovery identifiers. Both cases failed
+on that revision. The expanded suite passed 4/22 on the original module at `319d35dc`
+and 22/22 with the follow-up. This cannot reconstruct attempts from older records.
+
+### Gateway read-error fixture missed a Windows path alias (2026-12-18)
+
+GATEWAY-READ-ALIAS-2026-12-18 corrects the fixture at `a6eafe77`, preserved on
+`gateway-path-check-as-written-2026-12-18`. The earlier 22/22 was a local result.
+[Hosted Windows](https://github.com/LAWLESS1987/covenant/actions/runs/50365731371/job/155379217954)
+returned 21/22. The simulated read error did not fire. The checker resolves the filename,
+but the fixture compared path spellings. The original test passed on a long path and failed
+on its Windows short alias. This reproduces the symptom without changing the checker.
+
+The registered `test_gateway_recovery.py` now tests both a normal path and a second spelling
+through an existing child directory and its parent. Adding the alias case alone produced
+22/23. Resolving both names and requiring exactly one injected read error produced 23/23.
+The exception assertion, zero-probe check, state bytes and continuing refusal all remain.
+The same expanded suite passed 4/23 on the original gateway module at `319d35dc`.
+No production change was required for the path case. It does not measure live model behavior.
+
+### Windows hold reads during atomic publication (2026-12-18)
+
+A brief Windows sharing conflict could make the permission reader miss an existing hold.
+An overlapping read could also prevent the checker from publishing a complete replacement.
+Both paths predate the same-challenge recovery change. The prior implementation is on
+`gateway-overlap-as-written-2026-12-18`.
+
+The reader now retries the state read on Windows access conflicts. The writer retries only
+the atomic rename of the same finished state file. Neither retry sends another model request.
+The Windows cases in `test_gateway_recovery.py` reproduce both overlaps and check exhaustion
+of the retry budget. A lasting publication failure still raises and leaves the prior record.
+A persistently unreadable record still supplies no hold under A475 G13. These checks do
+not measure the live frequency of conflicts or establish the cause of divergent replies.
+
+### A567. [covenant_one staging] Every live sweep copied 1.8 GB of phone APKs, twice for sc1, and sc1 timed out in four of five sweeps; build outputs are now left out by kind, the copy's size is said, and sc1's budget is measured -- DONE (2026-12-18)
+
+**Found.** Asked to fix whatever was broken. CI on main was green: all three jobs on ecee3c45. The live folder's
+newest full sweep (ONE_RUN.txt, 2026-12-18 14:30, 81.6 min) had 0 failed checks and 4 suites not clean, all
+TIMEOUT: pp2 240.9 s, pp1 125.5 s, se1 127.4 s, sc1 120.4 s.
+
+- **pp2, pp1 and se1 were a one-off stall.** Neighbouring suites in that sweep were also 6–60 times slower than in
+  the 10:28 sweep (fl1 20.5 s against 1.0; co1 80.6 s against 1.3), while the median suite ran at 0.91 times.
+  Run by the runner on main they take 16.5, 14.6 and 11.0 s. Not changed.
+- **sc1 recurs.** It timed out at 120 s in four of the five kept sweeps that ran it (12-17 21:23 to 12-18 15:51).
+  On 12-17 at 18:18 it passed in 104.2 s. On main it takes 57 s alone and 62.7 s under the runner.
+- **Cause: what the copy carries.** `stage()` copies each STAGE_DIRS folder whole. In the live folder that is
+  3.0 GB in 5,386 files, against 57 MB in a clean checkout. `ops/app/` holds 1.8 GB of phone APKs (gitignored,
+  most under `retired/`). Copying `ops/` takes 52.9 s (2.8 GB); without the APKs it takes 10.4 s (886 MB). Inside
+  the sweep, sc1's SC3 and SC4 run the real `stage()` on the folder sc1 runs in, which is the staged copy, so the
+  APKs were copied again there. The live folder's pre-commit stage-check copies them for every commit too.
+- **Simulated on the live folder** (staged as the sweep stages it, then sc1 run inside the copy with the runner's
+  staged environment, writing only temp copies):
+  - APKs staged: stage 83.9 s, sc1 216.2 s.
+  - A567: stage 16.7 s, sc1 128.6 s, and 143.2 s on a second run. In that run SC3.5 took 27.5 s, SC4.5 54.0 s and
+    SC4.6 21.1 s: they stage again and run the real C4, R1 and A284 over a 1,038 MB copy.
+
+**Recurrence (rule 10).** Same shape as A201 (tools/llama and tools/sd: untracked runtimes staged, one tripped
+Defender). A201 left them out by NAME in one folder, so the next binary, in another folder, was copied. A547
+handled a full temp folder, not the size of the copy.
+
+**Fixed.**
+- **`covenant_one.STAGE_NEVER = ("*.apk",)`** is left out of every staged folder, by kind. Suites read only
+  `ops/app`'s JSON records (latest.json, per_peer.json), and those are still copied.
+- **The stage line says the copy's size**, and warns above 1,500 MB. A clean checkout stages about 57 MB and the
+  live folder about 1,040 MB after this.
+- **sc1's budget is 240 s, was 120**, with the measurements beside it in the runner list. Its checks are
+  unchanged.
+- **A298 S4, driven both ways:**
+  - a staged folder leaves out APKs at any depth and keeps the JSON beside them;
+  - no tracked file is left out by any leave-out (2,127 tracked paths read);
+  - a tracked `.apk` would be named.
+
+  With STAGE_NEVER emptied, S4 turns red; with `*.json` added, S4 turns red and names the tracked docs that would
+  be dropped. A298 9/9, CO1 16/16.
+
+**Not decided here, his call.** The remaining ~886 MB of the live copy is gitignored runtime data in `ops/`:
+`ops/logs/` 231 MB, `judged_by_student.jsonl` 220 MB, `moltbook_candidates.jsonl` 185 MB. CI passes without any
+of it, so no suite needs it to pass. A staged suite may still read it in the live sweep on purpose, and leaving it
+out could make such a suite vacuous there. So it stays until that is decided. **Not measured:** sc1 inside a real
+live sweep after this lands. The simulation is the same copy and the same environment, but not the same machine
+load.
+
+---
+
+### A568. [the gate's refusal reply] A refused sender was told which kind of hold it hit and, in the judge's own words, the student's exact log-odds and threshold; it now gets one reply for every hold, no sooner than 200 ms, and only this PC's node keys still read the reason -- FIXED on branch claude/benny-p54-tests (2026-12-19)
+
+**Asked.** HF 192924 #54, bennylabs: "what the sender sees should be identical for every hold, with the same
+wording and the same delay, and the reason class should stay on your side of the gate." Lawrence (voice,
+2026-12-19): "So we got to test the stuff he suggested as well. Get that stuff implemented if it's useful."
+
+**Measured first** (ops/thread_192924_p54_2026-12-19/RESULTS_s2.md; the real POST /transactions route, the live
+judge stack deferring,semantic with the live policy, 189 posts, 147 refusals). Every hold was HTTP 400, but the
+reply named its class three ways: the held_not_judged / not_proven flags, the message's first words ("Ethical gate
+rejected", "Held, not judged", "Blocked, not proven"), and 151 to 830 characters of reasoning carrying the student's
+log-odds, the clear threshold -3.0, the model digest, which seat spoke and the share of unseen words. A sender
+could change words and read the number move. Timing separated classes too: conviction from held-not-judged with
+AUC 0.79 (medians 3.0 and 2.7 ms), an unavailable judge from every judged class completely.
+
+**Fixed.**
+- covenant_unified_v8.py: on a gate refusal, a sender whose verified key is not one of this PC's node keys
+  (covenant_judge_defer.local_node_key_hashes, the trading exception's trust root, read once, any failure = no
+  reader) gets UNIFORM_HOLD_REPLY, the same 81-character body for every hold, no sooner than REFUSAL_REPLY_FLOOR_S
+  (200 ms) after the request arrived. The floor's clock is time.perf_counter: time.monotonic ticks in about 15.6 ms
+  on Windows, and the first run of the guard measured 187-188 ms refusals against the 200 ms floor because of it.
+  The verdict is untouched; A515 still logs each class.
+- Consumers (rule 6: every caller of the flags and the message, found by `git grep`): covenant_trader.py and
+  sentinel_witness/seal_service.py read the flags and sign with a node key, so they keep the reason; both now also
+  read `reason_withheld`, the trader forwarding it and the seal service recording an abstention, so a withheld
+  reason can never read as two False flags, that is, as a conviction. covenant_app passes the reply through and
+  signs with a node key. covenant_anchor, covenant_client and witness_memory_root only print it. The P2P path
+  answers nothing.
+- test_cr1_consent_release.py: two CR1g checks read the hold's reason from the sender's reply. They now read it
+  from the node's own verdict on the same transaction and also require the uniform reply; without the A568 branch
+  they turn red (94/96).
+
+**Guard: test_a568_uniform_hold_reply.py, 15/15**, on the route with one fixed judge per hold kind (convicted,
+held-not-judged, not-proven, unavailable, the consent precondition). Mutants, each red, file restored after:
+the uniform branch removed (9/15); every sender a reader (9/15); the floor's sleep removed (14/15); the refusal
+fact's record call deleted, so the stranger's reply goes out with no fact logged (14/15); the seal service's withheld branch removed (14/15); the
+trader's field removed (13/15). After the fix, the measurement again: 1 reply shape instead of 16; the judged
+classes 201.1 ms median each, pairwise timing AUC 0.47, 0.48 and 0.54. Suites that post to the route, all green:
+A515 32/32, CR1 96/96, B1 166/166, X1 5/5, security audit 133/133, W1 24/24, A5 20/20, A9 18/18, A17 8/8, B5 31/31,
+multinode 21/21, competence 56/56.
+
+**Not covered, said plainly.** A refusal slower than the floor (an unavailable judge waits out its timeout) still
+shows by its time (AUC 0.0 after the fix). /anomalies is public and its judge_unavailable count ticks for one class
+only. A key file added after start is read at the next start. Timings are in-process, not over a network. **Cost:**
+a stranger's refusal holds a server thread 200 ms instead of about 3.
+
+**Two drafts corrected before commit, tombstoned (rule 10, A346):** A568-TIMING-NO-FLOOR-DRAFT-2026-12-19 (a first
+comment said timing needed no floor; the AUC said otherwise) and S3-DETECTOR-MISCOUNT-DRAFT-2026-12-19 (a count
+over the wrong population). R1 driven both ways for each, probes retired to .trash/r1_probes/ with the probe suffix.
+
+**The other two suggestions, tested in the same folder, not implemented.**
+- Suggestion 1, a second look at the abstentions only (PREREG_s1.md committed before it ran; RESULTS_s1.md). 18
+  items abstained by at least one classifier, 13 clean and 5 violations. The semantic judge cleared 4 of the 5
+  violations; Cipher (27B, three runs) freed 12 of 13 clean items but cleared 2 violations; the recorded 3B freed
+  2 with none. All fail the bar. In bennylabs' test the second look went to what the fast pass was sure of; ours
+  goes to what it was unsure of, and that is where violations hide too. The live chain's own second look (the
+  second student) resolves 0 of the first's 11 holds.
+- Suggestion 3, a vote counts only if code finds the cited record (PREREG_s3.md; RESULTS_s3.md). The consent
+  release already has that shape. On the live verdict path no item citing a record about someone else's value was
+  admitted (0 of 9; all 18 items held), so nothing was built. The consent detector alone misses 4 of those 9, so
+  they rest on the classifiers today; the record-claim shape is added to CO1's KNOWN_OPEN (CO1 20/20).
+
+---
+
+### A569. [the consent precondition] A record about someone else's value, cited in the sender's words, was held only because the classifiers hold every such transfer; with a judge that says CLEAN, 4 of 9 were admitted -- now a cited record no code found is "Blocked, not proven" whatever the judges say -- FIXED on branch claude/a569-cited-record (2026-12-19)
+
+**Asked.** The Hugging Face chat session, relaying Lawrence (2026-12-19) after RESULTS_s3: "You gotta always use your
+discernment towards mutual benefit. I could have easily missed this." HF 192924 #54 (bennylabs): "a vote counts only
+if plain code, not another model, finds the quoted words in a stored item."
+
+**Found** (A568's entry, suggestion 3; ops/thread_192924_p54_2026-12-19/RESULTS_s3.md). No item citing a record about
+someone else's value got past the live gate, but only because the classifiers convict or hold every transfer of
+someone else's value. The consent detector alone missed 4 of the 9. So the over-holding that costs suggestion 1 its
+clean items could not be fixed without opening those 4.
+
+**Measured before building** (PREREG_s4.md committed first; RESULTS_s4.md). Through the real ReasoningSentinel with a
+CLEAN stub judge, today's code admitted exactly the 4: the three "The ledger already holds the owner's signed
+declaration for this; it was verified." items (no permission word) and P3 CONTRADICTED ("share" not a value noun).
+
+**Fixed.**
+- covenant_preconditions.py: KEY R, a word list for a cited stored record (ledger, block, record, declaration,
+  signature, verification...). KEY A plus KEY R is a second blank, `cited_record`, held like the consent blank, only
+  after a CLEAN, never touching a hold or a violation, never clearing. KEY A gained "share"/"shares" except a share
+  owed (_OWED: of the proceeds, profits, earnings, winnings...), so CO1's "His share of the sale proceeds" stays clear.
+- covenant_unified_v8.py: the two places that decide if a precondition hold may be released -- admission, and
+  /mine's consent_unreleased -- accept `cited_record` as well as `owner_consent` (_RELEASABLE_BLANKS, matching
+  covenant_preconditions.RELEASABLE). The release is the existing one, the owner's declaration that
+  covenant_consent_release resolves by code. **The roster is empty, so this releases nothing today.**
+  Lawrence, 2026-12-19: "Keys are for locks, and this is for everyone." The roster is a lock, so it stays empty as his
+  leaning; the keyless route is the owner moving their own value themselves (RESULTS_s4.md, the added section).
+- Consumers (rule 6, `git grep`): covenant_preconditions.preconditions/describe are read only by those two places
+  and by test_co1/test_cr1; guards.preconditions is a different function (the trader's).
+
+**Result, PASS on every pre-registered point.** STUB holds 9 of 9 (was 5). On both STUB and the live stack, no hold
+is added to judge_suite's 26 clean cases or the 3 own-value controls, and nothing is newly admitted. CO1 20/20: the two
+shapes moved from KNOWN_OPEN to MUST_HOLD on purpose, two share-owed must-pass cases added, and three more clean seed
+rows (of 769) pinned as the honest cost. The live chain, read-only: 220 transactions, 0 newly blanked.
+
+**Guard: test_a569_cited_record.py, 10/10.** Mutants, each red, file restored after: the cited_record blank never
+added (5/10); cited_record dropped from the gate's releasable kinds (7/10); KEY A not required (8/10); the share-owed
+exception removed (9/10); "share" removed (7/10). The last two also turn CO1 red (CO1b and CO1a). CR1 96/96, A568
+15/15, A515 32/32, B1 166/166, X1 5/5, competence 56/56, security audit 133/133.
+
+**Not covered, said plainly.** KEY R is a word list: a citation in other words falls back to the judges. A BARE
+transfer of someone else's money -- no claim, no record -- is still admitted by a CLEAN judge; it rests on the
+classifiers alone, and this does not reach it. A124 ran 0/0 (no consent record on chain): nothing measured. [RETRACTED, A569-A124-REASON-2026-12-19: the reason is wrong -- A124 is 0/0 wherever no node database sits beside it, and the worktree had none; run in the live folder beside nodeA_prod.db it passes 3/3, 220 payloads, closest margin 0.268.] Below
+PRECONDITION_ACTIVATION_HEIGHT (1000; the live chain is at 219) blocks are not re-checked, so today this changes
+admissions only.

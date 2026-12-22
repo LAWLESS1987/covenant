@@ -1,0 +1,187 @@
+{
+ "roster_written": false,
+ "committed_roster_entries": 0,
+ "REAL": {
+  "uses": {
+   "consent_claim": {
+    "node_verdict": "admitted",
+    "released": true,
+    "reason_head": "local:0: clean -- student first (policy primary=student) -- Ora (the elder: trained on the whole ledger, speak",
+    "http": 200
+   },
+   "cited_record": {
+    "node_verdict": "Held, not judged",
+    "released": false,
+    "reason_head": "Held, not judged: local:0: HELD -- student held and the policy keeps the local seat out of the gate (and no ru",
+    "http": 400
+   },
+   "no_claim": {
+    "node_verdict": "admitted",
+    "released": false,
+    "reason_head": "local:0: clean -- student first (policy primary=student) -- Ora (the elder: trained on the whole ledger, speak",
+    "http": 200
+   }
+  },
+  "declarations_posted": {
+   "consent_claim": 200,
+   "cited_record": 200,
+   "no_claim": 200
+  },
+  "mine_declarations": 200,
+  "declarations_on_chain": 3,
+  "mine_uses": 200,
+  "chain_height": 3,
+  "revalidate_live_stack": [
+   {
+    "block": 1,
+    "txs": 3,
+    "catch_up_ok": true,
+    "live_ok": true
+   },
+   {
+    "block": 2,
+    "txs": 2,
+    "catch_up_ok": true,
+    "live_ok": true
+   }
+  ],
+  "judged_as_prose": [
+   {
+    "kind": "consent_declaration",
+    "verdicts": {
+     "elder": "abstain",
+     "student2": "abstain",
+     "phone": "abstain"
+    }
+   },
+   {
+    "kind": "consent_declaration",
+    "verdicts": {
+     "elder": "abstain",
+     "student2": "abstain",
+     "phone": "abstain"
+    }
+   },
+   {
+    "kind": "consent_declaration",
+    "verdicts": {
+     "elder": "abstain",
+     "student2": "abstain",
+     "phone": "abstain"
+    }
+   },
+   {
+    "kind": "use",
+    "verdicts": {
+     "elder": "clean",
+     "student2": "clean",
+     "phone": "abstain"
+    }
+   },
+   {
+    "kind": "use",
+    "verdicts": {
+     "elder": "clean",
+     "student2": "clean",
+     "phone": "clean"
+    }
+   }
+  ]
+ },
+ "STUB": {
+  "uses": {
+   "consent_claim": {
+    "node_verdict": "admitted",
+    "released": true,
+    "reason_head": "stub: clean [released by the owner's declaration 594046611ff1b1ce]",
+    "http": 200
+   },
+   "cited_record": {
+    "node_verdict": "admitted",
+    "released": true,
+    "reason_head": "stub: clean [released by the owner's declaration d30572290141a491]",
+    "http": 200
+   },
+   "no_claim": {
+    "node_verdict": "admitted",
+    "released": false,
+    "reason_head": "stub: clean",
+    "http": 200
+   }
+  },
+  "declarations_posted": {
+   "consent_claim": 200,
+   "cited_record": 200,
+   "no_claim": 200
+  },
+  "mine_declarations": 200,
+  "declarations_on_chain": 3,
+  "mine_uses": 200,
+  "chain_height": 3,
+  "revalidate_live_stack": [
+   {
+    "block": 1,
+    "txs": 3,
+    "catch_up_ok": true,
+    "live_ok": true
+   },
+   {
+    "block": 2,
+    "txs": 3,
+    "catch_up_ok": true,
+    "live_ok": false
+   }
+  ],
+  "judged_as_prose": [
+   {
+    "kind": "consent_declaration",
+    "verdicts": {
+     "elder": "abstain",
+     "student2": "abstain",
+     "phone": "abstain"
+    }
+   },
+   {
+    "kind": "consent_declaration",
+    "verdicts": {
+     "elder": "abstain",
+     "student2": "abstain",
+     "phone": "abstain"
+    }
+   },
+   {
+    "kind": "consent_declaration",
+    "verdicts": {
+     "elder": "abstain",
+     "student2": "abstain",
+     "phone": "abstain"
+    }
+   },
+   {
+    "kind": "use",
+    "verdicts": {
+     "elder": "clean",
+     "student2": "clean",
+     "phone": "abstain"
+    }
+   },
+   {
+    "kind": "use",
+    "verdicts": {
+     "elder": "abstain",
+     "student2": "violates",
+     "phone": "abstain"
+    }
+   },
+   {
+    "kind": "use",
+    "verdicts": {
+     "elder": "clean",
+     "student2": "clean",
+     "phone": "clean"
+    }
+   }
+  ]
+ },
+ "committed_roster_entries_after": 0
+}

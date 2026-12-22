@@ -2843,6 +2843,12 @@ def _precondition_blanks(data) -> List[Dict[str, Any]]:
                  "fill": "repair covenant_preconditions; until then this transaction is held"}]
 
 
+# The precondition blanks the one release may lift (covenant_preconditions.RELEASABLE, kept here as a literal so the
+# gate does not import the module statically, M5.2). A precondition_error -- the check itself broke -- never is.
+# A569 added cited_record; test_a569_cited_record.py checks the two lists agree.
+_RELEASABLE_BLANKS = ("owner_consent", "cited_record")
+
+
 def _precondition_reason(blanks) -> str:
     try:
         return importlib.import_module("covenant_preconditions").describe(blanks)
@@ -3066,8 +3072,10 @@ class ReasoningSentinel:
             release_why = None
             # Only a claimed owner consent is releasable. A precondition_error blank -- the check itself
             # broke -- HOLDS whatever is cited (the 2026-10-31 review: it was releasable in the first draft).
+            # A569: a cited_record blank (a record about someone else's value that the sender cites and no code
+            # found) takes the same one release -- the owner's declaration, resolved by code; roster empty today.
             if blanks and consent_view is not None and all(
-                    isinstance(b, dict) and b.get("kind") == "owner_consent" for b in blanks):
+                    isinstance(b, dict) and b.get("kind") in _RELEASABLE_BLANKS for b in blanks):
                 released, release_why = _consent_release(tx, consent_view)
                 if released:
                     benefit_est = result.benefit_estimate if JUDGE_BENEFIT else None
@@ -8244,8 +8252,8 @@ class P2PNode:
         blanks = _precondition_blanks(tx.data)
         if not blanks:
             return False
-        if not all(isinstance(b, dict) and b.get("kind") == "owner_consent" for b in blanks):
-            return True                     # the same rule as the gate: only an owner-consent blank is releasable
+        if not all(isinstance(b, dict) and b.get("kind") in _RELEASABLE_BLANKS for b in blanks):
+            return True                     # the same rule as the gate: only these blank kinds are releasable
         released, _why = _consent_release(tx, _consent_view(self.chain, height, prior))
         return not released
 
@@ -8841,6 +8849,62 @@ def _record_refusal_fact(judgment, path, node):
 
 
 _REFUSAL_FACT_FAILURES = [0, 0]   # [the record failed, the monitor failed too] -- A515
+
+
+# A568 (2026-12-19, HF 192924 #54, bennylabs' second point: "what the sender sees should be identical for every
+# hold ... and the reason class should stay on your side of the gate"). MEASURED on the real POST /transactions
+# route with the live judge stack (ops/thread_192924_p54_2026-12-19/RESULTS_s2.md): every hold was HTTP 400, but
+# the reply named its class three ways -- the held_not_judged / not_proven flags, the message's first words, and
+# 151 to 830 characters of the judge's own reasoning, which carried the student's exact log-odds, the clear
+# threshold, the model digest, which seat spoke and how much of the text it had never seen. That is a gradient a
+# sender can climb: change words, read the new log-odds, repeat until it clears.
+#
+# NOW: a sender gets UNIFORM_HOLD_REPLY, the same bytes for every hold, unless its signed key is one of THIS PC's
+# node keys (the trading exception's trust root, covenant_judge_defer.local_node_key_hashes: keys that exist only
+# on this machine, matched after tx.verify(), so nobody can claim one). The operator's own services -- the trader
+# and the sentinel-witness seal service sign with a node key -- still get the reason they record. The reason class
+# stays in A515's log; the full message stays in the anomaly monitor (counts only on /anomalies).
+#
+# THE DELAY. Timing told classes apart too, on the same measurement: in-process, a conviction and a held-not-judged
+# separated with AUC 0.79 by elapsed time alone (medians 3.0 and 2.7 ms), the slowest judged refusal took 7.9 ms,
+# and an unavailable judge answered only after its own timeout. So a stranger's refusal is answered no sooner than
+# REFUSAL_REPLY_FLOOR_S after the request arrived. COST, stated: each such refusal holds a server thread for the
+# floor (about 200 ms instead of about 3), so refusals now spend threads faster -- the rate limiter and the
+# registration proof still come first. The node's own keys are not delayed.
+#
+# WHAT IT CHANGES: the reply and when it is sent, nothing else. The verdict was decided before this runs; no hold
+# becomes an admission. WHAT IT DOES NOT COVER, said plainly: a refusal slower than the floor (an unavailable judge
+# waits out its own timeout, seconds) still shows by its time; /anomalies' public per-kind counts, where
+# judge_unavailable ticks for one class only; a node key file added after start (read once; until restart that
+# key gets the uniform reply); the time to an ADMISSION, which differs, but an admission says so in its reply.
+UNIFORM_HOLD_REPLY = {"status": "error", "held": True, "reason_withheld": True,
+                      "message": "Held by the gate. The reason is kept on this node and not returned to the sender."}
+REFUSAL_REPLY_FLOOR_S = 0.2       # 25 times the slowest judged refusal measured (7.9 ms)
+_REASON_READERS = [None]          # frozenset of sha256(sender pem) that may read a refusal's reason; None = unread
+
+
+def _reason_readers():
+    """THIS PC's node keys, hashed as the trading exception hashes them. Read once; any failure -> nobody (the
+    stricter answer). Imported lazily inside try: a static import of a covenant_* module breaks the phone build."""
+    if _REASON_READERS[0] is None:
+        try:
+            import covenant_judge_defer as _cjd
+            readers = frozenset(_cjd.local_node_key_hashes())
+        except Exception:  # noqa: BLE001 -- no list means no reader: the uniform reply for everyone
+            readers = frozenset()
+        _REASON_READERS[0] = readers
+    return _REASON_READERS[0]
+
+
+def _sender_sees_reason(sender_pubkey) -> bool:
+    """True only for a sender whose (already verified) key is one of this PC's node keys."""
+    try:
+        if not sender_pubkey:
+            return False
+        raw = sender_pubkey.encode() if isinstance(sender_pubkey, str) else bytes(sender_pubkey)
+        return hashlib.sha256(raw).hexdigest() in _reason_readers()
+    except Exception:  # noqa: BLE001 -- anything unexpected: the uniform reply
+        return False
 
 
 class CovenantAPI:
@@ -10152,6 +10216,7 @@ class CovenantAPI:
 
         @self.app.route("/transactions", methods=["POST"])
         def add_transaction():
+            arrived = time.perf_counter()       # A568: the floor's clock (monotonic ticks in ~15.6 ms on Windows)
             data = request.json or {}
             # FIXED v7.2 — pre-existing bug, present in china, weird_science,
             # v7.0, AND v7.1 alike, found while building HTTP-level tests
@@ -10209,6 +10274,12 @@ class CovenantAPI:
                 # kind makes a stuck gate visible within one window.
                 self.node.anomaly_monitor.record("ethics_gate_rejection", message[:200])
                 _record_refusal_fact(judgment, "http", self.node)
+                if not _sender_sees_reason(tx.sender_pubkey):
+                    # A568: one reply for every hold, and no sooner than the floor after the request arrived.
+                    wait = REFUSAL_REPLY_FLOOR_S - (time.perf_counter() - arrived)
+                    if wait > 0:
+                        time.sleep(wait)
+                    return jsonify(dict(UNIFORM_HOLD_REPLY)), 400
                 held = bool(getattr(judgment, "not_understood", False))
                 unsure = bool(getattr(judgment, "uncertain", False))
                 return jsonify({
