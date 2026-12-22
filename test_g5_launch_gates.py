@@ -181,6 +181,8 @@ def main():
         if m and int(m.group(1)) < 10 and got["state"] == L.PASS:
             check("G5.10b A134 STANDS: a transcript of %s suite(s) satisfies G12"
                   % m.group(1), True, got["detail"][:80])
+        elif got["state"] != L.PASS:
+            check("G5.10b A134 (A573): G12 did not accept this transcript, and says why", True, got.get("detail", "")[:80])
         else:
             check("G5.10b A134: G12 is currently reading a full transcript", True,
                   got.get("detail", "")[:80])

@@ -831,7 +831,7 @@ def g12():
         if sha != disk: why.append("core %s != disk %s" % (sha, disk))
         if not plat_ok: why.append("platform '%s' is not this one" % plat)
         if age_d > 7: why.append("%.0f days old" % age_d)
-        reasons.append("%s (%s): %s" % (rel, when, "; ".join(why)))
+        reasons.append("%s (%s, %d suites): %s" % (rel, when, ran, "; ".join(why)))
     return R("G12", g12._title, UNKNOWN,
              "no transcript proves a green sweep of THIS core on THIS platform within a week -- "
              + " | ".join(reasons[:3]) + note,

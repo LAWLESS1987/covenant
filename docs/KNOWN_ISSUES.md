@@ -5776,6 +5776,9 @@ and BLOCKED, observes the other ten, and — in G5.9/G5.9b — states per gate w
 of those two it did, because a coverage claim that is not itself measured is how
 this started.
 
+**Update, 2026-12-22 (A573).** G12 now refuses a transcript marked PARTIAL, the second candidate above. The full scan's
+quorum ranked it; the choice is still Lawrence's, and it takes effect only when he merges the pull request that carries it.
+
 
 ### A135. [serious / monitoring] The scheduled watchdog restart killed the watchdog and left NOTHING running, several times a day. FIXED 2026-09-16
 
@@ -23226,6 +23229,8 @@ admissions only.
 **Found.**
 - `launch_check.py` G12 passed a transcript on "checks failed 0". A suite that timed out, exited non-zero after a passing
   tally or gave no result adds 0 to that number, and a failure in the folder checks is not in it at all.
+  **This is A134's gate, open since 2026-09-16**: A134 saw a one-suite run pass. It stayed open because what counts as a
+  sweep is Lawrence's choice, not a repair, and this entry takes the second of the three options A134 lists.
 - `covenant_one.py` printed one line, "passed, counted 0", for two different things and said of both that "their checks are
   real". A suite that ends "ALL PASS" ran real checks. A suite that ends "0/0" ran none.
 - One of those was `test_xb1_export_boundary.py`, the check that private logs cannot be pushed. It asks git, the sweep's
@@ -23249,3 +23254,24 @@ code before the fix; P10 as it was is red with a planted hold and green after.
 **Not changed, said plainly.** A suite that prints "0/0" keeps the state `ok`, because SE1 pins it, so it does not turn a
 sweep red; it is named. An XB1 run on a copy with no git still prints 0/0. Not run: a full sweep on this laptop, which was
 short of memory. The open change on skipped CI jobs (A571) changes a different file and is not touched here.
+
+### A571. [the pre-push check's reading of public CI] A sweep job that public CI skipped on purpose was counted as a failure, so a push built on a green main ran the whole sweep; a skipped job is now set aside, and only a skip -- FIXED 2026-12-22
+
+On Lawrence's "Fix it", 2026-12-22, after the push of claude/hf-193761-p31-date-precision said "public CI is red on the
+commit this push builds on" and ran the whole sweep (1105 s) for two new files under ops/.
+
+**Found.** Every sweep that ran on that commit, 1f49f52f, had passed. The two-hourly schedule skips the Windows sweep
+(covenant.yml: `if: github.event_name != 'schedule'`), GitHub lists that job as completed with conclusion "skipped",
+and ci_state in tools/prepush_linux.py called anything but "success" red. The error was on the safe side: it never let
+a push through unmeasured. It cost a whole sweep on each push whose base had been through a finished scheduled run.
+
+**Fixed.** ci_state sets skipped jobs aside. Any other conclusion that is not success (failure, cancelled, timed out,
+neutral, none) still reads red. When every sweep was skipped, nothing was measured: "unknown", never green. On
+GitHub's own job list for 1f49f52f as it stood at that push, the old code answers red and the new code green.
+
+**Guard: test_pp1_prepush_linux.py, PP1j, four checks added, 71/71.** Mutants, each red on PP1j's eight: a skip counted as before
+(6/8); the all-skipped answer removed (7/8); cancelled set aside too (7/8); one pass enough for green (5/8).
+
+**Not covered, said plainly.** While a scheduled run is in progress on the base, the answer is still "unknown", even
+when an earlier run on that commit finished green: the push is then measured on what it changes and the note is
+printed, as before. How many earlier pushes ran the whole sweep for this reason was not counted.
