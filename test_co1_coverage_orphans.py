@@ -20,6 +20,10 @@ reads what it returns and what it prints. Nothing is written outside the scratch
   O8  the other way: put each on a list or the off-record and the phase reports none
   O9  THIS tree: none of the six paths A425 wrote down is an orphan, and each is named when taken off its list
 
+  O10 a retired copy under the top-level .trash/ is not an orphan; it is counted on a RETIRED line    (A577)
+  O11 the other way: the same file outside .trash/, or in a .trash/ inside another folder, is an orphan, and a
+      listed suite moved to .trash/ is ABSENT, so retiring a suite cannot hide it
+
 NOT MEASURED, and pinned so it is not read as covered (O6b): a folder the sweep does not stage (NOT_STAGED:
 mobile, .claude, ...) is not searched, so an unrun suite there is still not named. Nor does this read what a
 suite checks: a listed suite that measures nothing is still listed.
@@ -119,6 +123,24 @@ try:
           orphans2 == [] and "ORPHAN   none" in said2, orphans2)
     check("O8 the runner's own folder and lists were put back after each call",
           C.HERE == HERE and len(C.SUITES) > 100 and "test_e3_witness_loop.py" in C.DELIBERATELY_OFF)
+    check("O8 with nothing retired there is no RETIRED line", "RETIRED" not in said2, said2[-300:])
+
+    # ---- A577: retired evidence. Same file, three places.
+    GONE = [".trash/kept_2026/deep/verify_old.py", ".trash/test_retired.py"]
+    LIVE = ["ops/.trash/test_inner.py", "ops/test_retired.py"]
+    for rel in GONE + LIVE:
+        plant(tree, rel)
+    orphans3, said3 = coverage(tree, suites2, in_place, off2)
+    check("O10 a retired copy under the top-level .trash/ is not an orphan, at any depth",
+          ".trash" in C.STAGE_DIRS and not [g for g in GONE if g in orphans3], orphans3)
+    check("O10 the retired copies are counted out loud", "  RETIRED  2 under .trash/" in said3, said3[-300:])
+    check("O11 outside it, or in a .trash/ inside another folder, the same file is an orphan",
+          orphans3 == sorted(LIVE), orphans3)
+    os.remove(os.path.join(tree, "test_listed_root.py"))
+    plant(tree, ".trash/test_listed_root.py")
+    _orphans4, said4 = coverage(tree, suites2, in_place, off2)
+    check("O11 a listed suite moved to .trash/ is ABSENT, not quietly retired",
+          "ABSENT   test_listed_root.py" in said4, said4[:300])
 finally:
     shutil.rmtree(tree, ignore_errors=True)
 

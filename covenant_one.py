@@ -1956,7 +1956,12 @@ def phase_coverage(say):
             for n in fns:
                 if any(fnmatch.fnmatch(n, pat) for pat in pats):
                     on_disk.add(os.path.relpath(os.path.join(dp, n), HERE).replace(os.sep, "/"))
-    orphans = sorted(on_disk - set(listed) - set(DELIBERATELY_OFF))
+    unlisted = on_disk - set(listed) - set(DELIBERATELY_OFF)
+    # A577 (2026-12-22): A532 staged .trash/, so this search began calling every retired copy a suite nobody runs.
+    # The top-level .trash/ is retired evidence (rule 10): counted on its own line, never an orphan. A suite still
+    # on the list but moved there is ABSENT above. A .trash/ inside any other folder is searched as before.
+    retired = sorted(s for s in unlisted if s.startswith(".trash/"))
+    orphans = sorted(unlisted - set(retired))
 
     say("  listed in this runner   %d suites (%d in the sweep, %d in place)"
         % (len(listed), len(SUITES), len(IN_PLACE)))
@@ -1978,6 +1983,8 @@ def phase_coverage(say):
             say("      ORPHAN   %s" % s)
     else:
         say("  ORPHAN   none. Every suite on disk is either run or on record.")
+    if retired:
+        say("  RETIRED  %d under .trash/, kept as evidence. Not run, and not counted as coverage." % len(retired))
     say("")
     say("  SWITCHED OFF ON PURPOSE (reason on record, never silent):")
     for s, why in sorted(DELIBERATELY_OFF.items()):

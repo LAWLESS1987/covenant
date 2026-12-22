@@ -23409,3 +23409,27 @@ replay caught it, and DP1y holds it.
 
 **Not covered, said plainly.** Relative dates ("two years later") are not read. A made-up date with no year still only
 warns. The cache limit on another node takes effect when that node updates and its model server next starts.
+
+### A577. [honest green / the orphan search] The full check called 16 retired copies in .trash/ suites nobody runs -- FIXED on branch claude/a577-trash-not-orphans (2026-12-22)
+
+**Asked.** Lawrence, 2026-12-22: "Yes, fix that too", to the question whether the full check should stop listing retired
+.trash files as tests nobody runs.
+
+**Found.** `covenant_one.phase_coverage` walks every folder the scratch copy carries (A425). A532 added `.trash` to that
+list so the copy would hold the tracked evidence, and the search followed it there. In the laptop's operating folder at
+c559b49b it named 22 orphans, 16 of them under `.trash/`. Any orphan makes the verdict INCOMPLETE. A clean copy of main
+names none, so CI never showed it. The third time retired files were read as live code: A555, A573, this.
+
+**Fixed.** What is under the top-level `.trash/` is counted on a RETIRED line of its own and is not an orphan. The copy
+still carries the folder; nothing in it was moved or changed. The rule is narrow on purpose:
+- a `.trash/` inside another folder is searched as before;
+- a suite on the list whose file was moved to `.trash/` still reads ABSENT, so retiring a file cannot hide it.
+
+**Guard: test_co1_coverage_orphans.py, 21/21** (O10, O11 and one O8 line are new). Four mutants, each red on the check meant
+for it: the old rule, any folder named .trash, no RETIRED line, and a moved suite not called absent. Pointed at the
+operating folder, the new code reads 16 RETIRED.
+
+**Not covered, said plainly.** The operating folder still has six orphans that are not in `.trash/`: four ".PRE-" copies
+at the root and two suites under ops/ that are not committed (ops/caseset_2026-12-17, ops/recognition_test). They are real
+orphans by A425's rule, so a full check there still reads INCOMPLETE until each is listed, retired or put on the
+off-record.
