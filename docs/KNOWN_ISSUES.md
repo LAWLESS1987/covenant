@@ -23256,3 +23256,24 @@ the order reading, one rule removed in each, all turn TL1 red.
 words it needs. **Not changed, for Lawrence:** the wording of the question he is shown; and
 `covenant_leg.attest_held()`, where an unreadable hold file holds nothing. A475 chose that on purpose (its G13), while
 `approved()` beside it says anything unreadable is False.
+
+### A571. [the pre-push check's reading of public CI] A sweep job that public CI skipped on purpose was counted as a failure, so a push built on a green main ran the whole sweep; a skipped job is now set aside, and only a skip -- FIXED 2026-12-22
+
+On Lawrence's "Fix it", 2026-12-22, after the push of claude/hf-193761-p31-date-precision said "public CI is red on the
+commit this push builds on" and ran the whole sweep (1105 s) for two new files under ops/.
+
+**Found.** Every sweep that ran on that commit, 1f49f52f, had passed. The two-hourly schedule skips the Windows sweep
+(covenant.yml: `if: github.event_name != 'schedule'`), GitHub lists that job as completed with conclusion "skipped",
+and ci_state in tools/prepush_linux.py called anything but "success" red. The error was on the safe side: it never let
+a push through unmeasured. It cost a whole sweep on each push whose base had been through a finished scheduled run.
+
+**Fixed.** ci_state sets skipped jobs aside. Any other conclusion that is not success (failure, cancelled, timed out,
+neutral, none) still reads red. When every sweep was skipped, nothing was measured: "unknown", never green. On
+GitHub's own job list for 1f49f52f as it stood at that push, the old code answers red and the new code green.
+
+**Guard: test_pp1_prepush_linux.py, PP1j, four checks added, 71/71.** Mutants, each red on PP1j's eight: a skip counted as before
+(6/8); the all-skipped answer removed (7/8); cancelled set aside too (7/8); one pass enough for green (5/8).
+
+**Not covered, said plainly.** While a scheduled run is in progress on the base, the answer is still "unknown", even
+when an earlier run on that commit finished green: the push is then measured on what it changes and the note is
+printed, as before. How many earlier pushes ran the whole sweep for this reason was not counted.
