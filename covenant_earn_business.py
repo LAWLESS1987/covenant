@@ -73,9 +73,10 @@ ASKS = re.compile(r"(?i)\b(citation\w*|cited|cite\w*|sources? check\w*|fact.?che
 # read as consent ("don't" was not in it; its \b cannot sit inside "cannot"), and "Yes, I accept -- no changes
 # needed" read as a refusal (any "no"). Now the FIRST word of decision anywhere in his answer decides: a bare "No"
 # leading it, a negated accept/agree/consent, or decline/refuse/reject/disagree is a refusal; a leading "Yes", a
-# plain accept/agree/consent, or a negated refusal ("I do not reject") is an acceptance. An answer with no word of
-# decision reads as it did before (accepted unless withheld or empty). It cannot see a refusal said without one of
-# these words ("half is not enough"), and "Yes, but I cannot accept half" reads by its first word: yes.
+# plain accept/agree/consent, or a negated refusal ("I do not reject") is an acceptance. It cannot see a refusal said
+# without one of these words ("half is not enough"), and "Yes, but I cannot accept half" reads by its first word: yes.
+# Full scan C24 (2026-12-22): an answer with NO word of decision used to read as accepted ("I am unsure, ask me
+# tomorrow" was stored as consent). It is now undecided: not consent, not a refusal, and named as undecided.
 _NEG = (r"(?:do\s+not|does\s+not|did\s+not|don['\u2019]?t|doesn['\u2019]?t|didn['\u2019]?t|can\s*not|can['\u2019]?t|could\s+not|"
         r"couldn['\u2019]?t|will\s+not|won['\u2019]?t|would\s+not|wouldn['\u2019]?t|shall\s+not|should\s+not|shouldn['\u2019]?t|not|never)"
         r"(?:\s+(?:yet|fully|really|simply|quite|entirely|completely|wholly|just|now|ever))?(?:\s+(?:want|wish|choose|intend)\s+to)?")
@@ -93,6 +94,12 @@ def refuses(answer):
     """True when his answer's first word of decision is a refusal (A349 A4); False for an acceptance or no such word."""
     m = DECISION.search(str(answer or ""))
     return bool(m) and m.lastgroup in ("lead_no", "neg_assent", "dissent")
+
+
+def accepts(answer):
+    """True only when his answer's first word of decision is an acceptance (C24). No such word is not consent."""
+    m = DECISION.search(str(answer or ""))
+    return bool(m) and m.lastgroup in ("lead_yes", "neg_dissent", "assent")
 
 
 def _rows(path):
@@ -298,10 +305,12 @@ def ask_tetsu(ask=None, ledger=None, earn_grant=None, say=print):
             answer, withheld = str((body or {}).get("answer") or ""), bool((body or {}).get("withheld")) or code != 200
     except Exception as e:                                       # noqa: BLE001
         answer, withheld = "", True
-    accepted = bool(answer) and not withheld and not refuses(answer)    # A349 A4: read as he wrote it (see DECISION)
+    accepted = not withheld and accepts(answer)                         # A349 A4, C24: read as he wrote it (see DECISION)
+    undecided = bool(answer) and not withheld and not accepted and not refuses(answer)
     row = _append({"kind": "tetsu_consent", "pct": share.get("pct", 50), "asked": text, "answer": answer[:2000], "withheld": withheld,
-                   "accepted": accepted}, ledger)
-    say("earn-business: Tetsu %s -- %s" % ("accepted" if accepted else ("was withheld" if withheld else "did not accept"), answer[:160]))
+                   "accepted": accepted, "undecided": undecided}, ledger)
+    say("earn-business: Tetsu %s -- %s" % ("accepted" if accepted else ("was withheld" if withheld else (
+        "gave no clear yes or no; ask again" if undecided else "did not accept")), answer[:160]))
     return row
 
 

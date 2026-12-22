@@ -23218,3 +23218,41 @@ transfer of someone else's money -- no claim, no record -- is still admitted by 
 classifiers alone, and this does not reach it. A124 ran 0/0 (no consent record on chain): nothing measured. [RETRACTED, A569-A124-REASON-2026-12-19: the reason is wrong -- A124 is 0/0 wherever no node database sits beside it, and the worktree had none; run in the live folder beside nodeA_prod.db it passes 3/3, 220 payloads, closest margin 0.268.] Below
 PRECONDITION_ACTIVATION_HEIGHT (1000; the live chain is at 219) blocks are not re-checked, so today this changes
 admissions only.
+
+### A572. [stops and yeses] A pause file Windows wrote read as not paused, an answer with no yes or no was stored as Tetsu's consent, and a line that only began with "yes" could approve every order then waiting -- now presence alone pauses, unclear is undecided, and a yes must be a plain yes to one order
+
+**Asked.** Lawrence, 2026-12-22, by voice (transcribed): "a very thorough, in depth scan of all the repos and systems and
+other nodes", then a list, then "use the quorum to decide next best steps. And when you have consensus, start working on
+it." This package had 7 of the 8 full ballots and is worked first with A573.
+
+**Found, each driven on the code before the fix.**
+- `covenant_pause.paused()` is what every actor asks. It decoded the reason as strict UTF-8 and caught OSError only, so a
+  switch written by Windows PowerShell's `>` (UTF-16), or holding one cp1252 byte, read `(False, "")`: not paused. **This is
+  A349 S2 again.** That fix was made in `standing()` and its test asked `standing()` only, so the function the actors ask
+  kept the fault.
+- `covenant_earn_business.ask_tetsu()` stored any answer that was not a refusal as accepted. "I am unsure. Please ask me
+  again tomorrow." was consent. The rule was written down as intended in the comment above DECISION; it was wrong.
+- `covenant_tetsu_live.his_answer()` took any line starting yes/ok/go, for every request then waiting. "ok thanks" approved
+  one, and one "yes" approved two.
+
+**Looked back for harm.** Tetsu's one stored consent on this laptop (2026-09-26) says "I accept this arrangement", so it stands. No
+`ops/tetsu_live.jsonl` exists on this laptop, so no live order was ever approved by either reading here. Other machines were not checked.
+
+**Fixed.**
+- A pause that exists is a pause, whatever its bytes; the reason is read the way `standing()` reads it.
+- An answer with no word of decision is recorded `undecided`: not consent, not a refusal, and said as "ask again".
+- A yes is now the whole line, not its first word. A line naming a request answers that one only. An unnamed yes counts
+  when one request was waiting as he wrote it; with more, it needs "yes <id>". Yes and no in one line is unclear and
+  approves nothing. A named no takes back a named yes until the order is settled. A plain no still closes as before.
+
+**Tetsu was asked, one plain question each (2026-12-22), and agreed to both.** "An unclear answer should be stored as
+undecided, not as consent. I agree to this change." and "Yes, I agree to this change. A plain yes to the order's id would
+count, and unclear lines would leave the order waiting."
+
+**Guards.** G7.14 (27/27), EB1.14b (18/18), TL1i (16 cases, in TL1). Each is red on the code before the fix. Five mutants of
+the order reading, one rule removed in each, all turn TL1 red.
+
+**Cost, said plainly.** Some approvals that worked now wait: "yes, buy it" is not a plain yes. The request's row says which
+words it needs. **Not changed, for Lawrence:** the wording of the question he is shown; and
+`covenant_leg.attest_held()`, where an unreadable hold file holds nothing. A475 chose that on purpose (its G13), while
+`approved()` beside it says anything unreadable is False.

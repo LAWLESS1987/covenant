@@ -275,15 +275,25 @@ def main():
         with open(hand, "wb") as fh:                 # what Windows PowerShell 5.1's `"stop" > file` writes: UTF-16
             fh.write("stop, mine\r\n".encode("utf-16"))
         s_utf16 = P.standing("ambassador")
+        seen = {"utf16": P.paused("ambassador")}     # C06: paused() is what every actor asks, and it said False here
+        with open(hand, "wb") as fh:
+            fh.write(b"stop \x96 mine")               # a cp1252 dash: not UTF-8 either
+        seen["cp1252"] = P.paused("ambassador")
         with open(hand, "wb") as fh:
             pass
         s_empty = P.standing("ambassador")
+        seen["empty"] = P.paused("ambassador")
         os.unlink(hand)
         os.makedirs(hand)                            # present, and cannot be read as a file at all
         s_dir = P.standing("ambassador")
         os.rmdir(hand)
         check("G7.13b a present switch stands whatever its bytes: UTF-16, empty, or unreadable (a directory in its place)",
               s_utf16 is not None and s_empty == "" and s_dir == "", (s_utf16, s_empty, s_dir))
+        os.makedirs(hand, exist_ok=True)
+        seen["directory"] = P.paused("ambassador")
+        os.rmdir(hand)
+        check("G7.14 (C06) paused() is True for every present switch, whatever its bytes, with a reason; False once it is gone",
+              all(v[0] is True and v[1] for v in seen.values()) and P.paused("ambassador") == (False, ""), seen)
     finally:
         P.PAUSE_DIR, P.TRADER_HALT = real_dir, real_halt
 
