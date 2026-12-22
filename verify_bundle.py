@@ -127,9 +127,8 @@ OUTPUTS = {
     # A323 (2026-10-10): tools/discourse_seat_eval.py appends to its --out file; A322's three runs are
     # its measurement record. Git keeps them; the manifest never hashed a file a tool rewrites.
     "discourse_seat_eval.jsonl", "discourse_seat_eval.run2.jsonl", "discourse_seat_eval.run3.jsonl",
-    # A563 (2026-12-17): ops/review_packet_2026-12-17/ holds the measured runs behind the review packet -- the
-    # 12-claim reviewer test and the live rounds' scores. Frozen evidence, hashed on purpose; nothing rewrites them.
-    "t24_results.jsonl", "live_round_scores.jsonl",
+    # A563's two evidence files were listed here on 2026-12-17 under a note saying they were hashed on purpose; this set
+    # is the one the manifest SKIPS (Codex's review, 2026-12-18 01:43Z). They are now INPUT_LEDGERS below.
     # covenant_distill.py writes this whole every night (nights every bar
     # was met). A .json, so the .jsonl test above cannot see the next one.
     "RUN_WITHOUT.json",
@@ -141,6 +140,15 @@ SKIP_NAME = {n.lower() for n in OUTPUTS}
 # deliberate choice from a forgotten one. Empty on 2026-10-04: all eight
 # tracked .jsonl files were measured to be written by the running system.
 INPUT_LEDGERS = {
+    # A563 (2026-12-17, moved here 2026-12-18): the measured runs behind the review packet. Frozen evidence: the runners
+    # APPEND to the file they are given and resume ids already there, so a rerun into this folder would change them; the
+    # hash makes that visible. A new run writes a new file.
+    "ops/review_packet_2026-12-17/t24_results.jsonl":
+        "the 12-claim skeptical-reviewer test of 2026-12-17 (t24_claims.py.as-run); recorded result",
+    "ops/review_packet_2026-12-17/live_round_scores.jsonl":
+        "scores of the A563 live review rounds; recorded result",
+    "ops/review_packet_2026-12-17/t24_controls_results.jsonl":
+        "the 2026-12-18 controls separating budget, answer position and the check step (t24_controls.py); recorded result",
     # 2026-12-12: the stable-brief replay's recorded rows (ops/stable_brief_replay_2026-12-12/replay.py refuses to run when
     # rows.jsonl exists, so neither file is ever rewritten; a change would be a different measurement).
     "ops/stable_brief_replay_2026-12-12/rows.jsonl":

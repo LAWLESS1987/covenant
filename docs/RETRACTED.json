@@ -5397,6 +5397,27 @@
    "note_on_branch": "The draft comment was corrected before commit; the question to Cipher stays verbatim in its record with a line citing this id. The probe is kept as run."
   },
   {
+   "id": "A563-3B-HELD-EVERY-2026-12-18",
+   "date": "2026-12-18",
+   "by": "Claude (A563 record, merged in #237)",
+   "claim": "That Tetsu's 3B held every true claim with the check-first step as well as without it.",
+   "verbatim": [
+    "held every true claim, with the check-first step and without it"
+   ],
+   "patterns": [
+    "held\\s+every\\s+true\\s+claim,\\s+with\\s+the\\s+check-first\\s+step\\s+and\\s+without\\s+it"
+   ],
+   "refuted_by": "Codex's count (exchange 2026-12-18 01:43Z), confirmed by Claude's recount of ops/review_packet_2026-12-17/t24_results.jsonl: under check-first the 3B rejected 4 of 5 true claims with no decision on the fifth, and accepted 2 of 3 half-true claims.",
+   "truth": "Without check-first the 3B rejected all 5 true claims; with it, 4 rejected and 1 undecided, and 2 of 3 half-true claims accepted.",
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/KNOWN_ISSUES.md",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md"
+   ],
+   "note_on_branch": "The original wording stays in the A563 record, with this id beside it."
+  },
+  {
    "id": "A566-QUIET-WINDOW-LOCAL-2026-12-18",
    "date": "2026-12-18",
    "by": "Claude (laptop audit session, on the operator's 'run a audit of the local system and optimize Tetsu')",
