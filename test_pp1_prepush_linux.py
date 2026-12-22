@@ -87,6 +87,14 @@ def part_ci_state():
                                                    "conclusion": x} for i, x in enumerate(c)]})
     check("PP1j CI state green when every sweep job succeeded", P.ci_state("s", url, runs("success", "success")) == "green")
     check("PP1j ...red when one failed", P.ci_state("s", url, runs("success", "failure")) == "red")
+    check("PP1j ...green when the sweeps that ran passed and one was skipped (A571: the scheduled run's Windows job)",
+          P.ci_state("s", url, runs("success", "success", "skipped")) == "green")
+    check("PP1j ...a skip hides no failure, in either order", P.ci_state("s", url, runs("skipped", "failure")) == "red"
+          and P.ci_state("s", url, runs("failure", "success", "skipped")) == "red")
+    check("PP1j ...every sweep skipped measured nothing: unknown, never green",
+          P.ci_state("s", url, runs("skipped", "skipped")) == "unknown")
+    check("PP1j ...only a skip is set aside: cancelled, timed out, neutral or no conclusion still read red",
+          all(P.ci_state("s", url, runs("success", x)) == "red" for x in ("cancelled", "timed_out", "neutral", None)))
     check("PP1j ...unknown while one runs", P.ci_state("s", url, lambda u: {"check_runs": [
         {"name": "sweep a", "status": "in_progress"}]}) == "unknown")
 

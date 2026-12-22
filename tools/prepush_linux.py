@@ -157,7 +157,13 @@ def ci_state(sha, url, fetch=None):
     sweeps = [c for c in (runs or {}).get("check_runs", []) if str(c.get("name", "")).startswith("sweep")]
     if not sweeps or any(c.get("status") != "completed" for c in sweeps):
         return "unknown"
-    return "green" if all(c.get("conclusion") == "success" for c in sweeps) else "red"
+    # A571: a job its own `if:` skipped measured nothing, so it is neither a pass nor a red. The scheduled run skips
+    # the Windows sweep on purpose, and counting that as red ran the whole sweep on every push built on a green main.
+    # Any other conclusion that is not success still reads red, and a commit whose every sweep was skipped is unknown.
+    ran = [c for c in sweeps if c.get("conclusion") != "skipped"]
+    if not ran:
+        return "unknown"
+    return "green" if all(c.get("conclusion") == "success" for c in ran) else "red"
 
 
 def mode_for(env, base_state=None, base_unmeasured=False):
