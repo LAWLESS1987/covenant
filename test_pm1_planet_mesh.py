@@ -60,6 +60,29 @@ if os.path.isfile(gi):
     check("PM1.5 ops/local_mesh.txt is listed in .gitignore", "ops/local_mesh.txt" in ignored)
 else:
     print("  NOT RUN PM1.5 -- this copy has no .gitignore (the staged sweep); it runs in a checkout")
+# A slow scan can outlive its request. Deterministically interleave two roots without sleeping or reading git.
+from unittest.mock import patch
+seen, nested = [], {}
+
+
+def interleaved(**_):
+    root = os.environ["COVENANT_REPOS_HOME"]
+    seen.append(root)
+    if len(seen) == 1:
+        nested["same"] = P._repo_state()
+        with patch.dict(os.environ, {"COVENANT_REPOS_HOME": "new-root"}):
+            nested["other"] = P._repo_state()
+    return [{"name": root}]
+
+
+with patch.dict(os.environ, {"COVENANT_REPOS_HOME": "old-root"}), patch.object(P, "repos_detail", interleaved):
+    if hasattr(P, "_repo_state"):
+        P._repo_state()
+check("PM1.20 only a scan of the same root defers to the worker already running",
+      seen == ["old-root", "new-root"] and nested["same"]["repos_status"] == "unknown"
+      and nested["other"]["repos_status"] == "current" and nested["other"]["repos"] == [{"name": "new-root"}],
+      nested)
+
 # Use the page that ships. Only the GPU objects are mocked. Missing Node must not be reported as a renderer pass.
 REPLAY = r"""
 const vm=require('node:vm'),page=require('node:fs').readFileSync(0,'utf8');
@@ -131,6 +154,13 @@ observations['PM1.16 a blocked upper tag goes below its planet']=!!decide &&
 observations['PM1.17 a full view defers crowded tags but keeps the explicit labels option']=!!decide &&
   !decide(150,115,55,40,300,230,[{...obstacle,h:220}],false) &&
   !!decide(150,115,55,40,300,230,[{...obstacle,h:220}],true);
+const belt=(repos_status)=>run(mesh,{repos_status,repos_as_of:123,repos:[{name:'fixture',dirty:0,ahead:0}]}).find(u=>u.kind==='repo');
+const before=belt('current');before.theta=2.4;
+const retained=belt('last_known'),fresh=belt('current');
+observations['PM1.18 a late refresh shows amber with the same orbit and a last-known label']=
+ retained.word==='amber' && retained.theta===2.4 && retained.sub.includes('last known');
+observations['PM1.19 a completed scan restores the measured color and clears the stale label']=
+ fresh.word==='green' && fresh.theta===2.4 && !fresh.sub.includes('last known');
 console.log(JSON.stringify(observations));
 """
 node = shutil.which("node")
