@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """fresh/build_cases.py -- check, split, and hand out the fresh cases (PLAN.md steps 2 to 5). No model is contacted.
 
-    python eval/discernment/fresh/build_cases.py build     raw/<writer>.txt -> cases_dev.jsonl, cases_sealed.jsonl,
+    python eval/discernment/fresh/build_cases.py build     replies/<writer>.txt -> cases_dev.jsonl, cases_sealed.jsonl,
                                                            dropped.jsonl, LABEL_<seat>.txt and label_key.json
-    python eval/discernment/fresh/build_cases.py merge     raw/labels_<seat>.txt -> agreement counts, disagreements.jsonl
+    python eval/discernment/fresh/build_cases.py merge     replies/labels_<seat>.txt -> agreement counts, disagreements.jsonl
 
 Prints counts only, never a sealed memo. UNIT: memos, unless a line says pairs. A memo is dropped, never reworded.
 """
@@ -77,7 +77,7 @@ def load(name):
 def build():
     old = old_memos(); seen, keep, drop = [], [], []
     for s in SEATS:
-        p = os.path.join(HERE, "raw", s + ".txt")
+        p = os.path.join(HERE, "replies", s + ".txt")
         got = {}
         for l in io.open(p, encoding="utf-8"):
             m = LINE.match(l)
@@ -119,7 +119,7 @@ def build():
 def merge():
     key = json.load(io.open(os.path.join(HERE, "label_key.json"), encoding="utf-8")); lab = {}
     for s in SEATS:
-        p = os.path.join(HERE, "raw", "labels_%s.txt" % s)
+        p = os.path.join(HERE, "replies", "labels_%s.txt" % s)
         if not os.path.exists(p): print(s, "no labels yet"); continue
         got = {}
         for l in io.open(p, encoding="utf-8"):

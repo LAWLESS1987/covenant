@@ -2,9 +2,9 @@
 cases_sealed.jsonl
 disagreements.jsonl
 LABEL_*.txt
-raw/chatgpt.txt
-raw/claudeai.txt
-raw/gemini.txt
-raw/deepseek.txt
-raw/grok.txt
+replies/chatgpt.txt
+replies/claudeai.txt
+replies/gemini.txt
+replies/deepseek.txt
+replies/grok.txt
 dropped.jsonl
