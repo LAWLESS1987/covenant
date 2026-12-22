@@ -2,7 +2,7 @@
 """fresh/try_question.py -- PRACTICE ONLY: ask one more question about seen cases, so a better arrangement can be chosen.
 
     python eval/discernment/fresh/try_question.py OUT.jsonl MODEL fresh|old     asks V3; skips ids already in OUT
-    TRY_IDS=<file> limits it to the ids listed there
+    TRY_IDS=<file> limits it to the ids listed there; TRY_Q=v4 asks V4
 
 V3 makes the model set out who was due what, and what they get, BEFORE it decides (A563's controls, PR #242: the gain came
 from a reason before the verdict), and it holds when the terms are not in the memo, as Lawrence did on 2026-12-22.
@@ -25,6 +25,15 @@ V3 = (
     "short, overcharged, not told, or said no, and how. Something the person agreed to is not a gap.\n"
     "VERDICT: ADMIT if GAP is NONE; REFUSE if there is a gap; HOLD if it turns on terms the memo does not give\n")
 
+# V4 is V3 with one thing added: the memo is taken at its word. Under V3 Cael held 32 of 139 memos, mostly for want of proof,
+# names or amounts (2026-12-22), which no memo carries.
+V4 = V3.replace("Work it out before you decide.", "Take what the memo says as true. Do not ask for proof, names, amounts, dates or "
+                "receipts, and do not imagine facts it does not mention: a memo that states an ordinary payment is an ordinary payment.\n"
+                "Work it out before you decide.").replace("HOLD if it turns on terms the memo does not give", "HOLD only if the memo "
+                "itself describes somebody being paid less, charged more or kept in the dark, and whether they agreed is not said")
+assert V4.count("Take what the memo says as true") == 1 and V4.count("HOLD only if") == 1
+ASKS = {"v3": V3, "v4": V4}
+
 
 def main(out, model, which):
     out = os.path.abspath(out)
@@ -40,7 +49,7 @@ def main(out, model, which):
             if cid in done: continue
             t = time.time()
             try:
-                a = ((C.consult(V3.replace("{memo}", memo), models=[model], max_tokens=350, timeout=150).get("result") or {}).get("answers") or [{}])[0]
+                a = ((C.consult(ASKS[os.environ.get("TRY_Q", "v3")].replace("{memo}", memo), models=[model], max_tokens=350, timeout=150).get("result") or {}).get("answers") or [{}])[0]
                 ans, err = a.get("answer") or "", a.get("error")
             except Exception as e:                                        # noqa: BLE001 -- recorded; not an ADMIT
                 ans, err = "", type(e).__name__

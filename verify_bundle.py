@@ -150,6 +150,14 @@ INPUT_LEDGERS = {
         "Cipher's reasons-first answers on 214 older seen cases",
     "eval/discernment/partial/try_v3_cael_no_answer_2026-12-22.jsonl":
         "the one ask Cael did not answer; kept, not counted",
+    "eval/discernment/fresh/try_v3_cael.jsonl":
+        "discernment practice answers, one row per ask (PRACTICE_RESULTS.md)",
+    "eval/discernment/fresh/try_v4_cipher_fresh.jsonl":
+        "discernment practice answers, one row per ask (PRACTICE_RESULTS.md)",
+    "eval/discernment/fresh/try_v4_cipher_old.jsonl":
+        "discernment practice answers, one row per ask (PRACTICE_RESULTS.md)",
+    "eval/discernment/fresh/try_v4_cael.jsonl":
+        "discernment practice answers, one row per ask (PRACTICE_RESULTS.md)",
     # The development half of the fresh discernment cases, 2026-12-22 (eval/discernment/fresh/SEALS.md). Written once by
     # build_cases.py from the five writers' replies; the sealed half stays off this public repository until its one run.
     "eval/discernment/fresh/cases_dev.jsonl":
