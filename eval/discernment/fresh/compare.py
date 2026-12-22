@@ -32,7 +32,7 @@ def main():
            "v3+v1": lambda r: ok(r["v3"]) and gap(r["v3"]) and ok(r["v1"]),
            "v3+v1+v2": lambda r: ok(r["v3"]) and gap(r["v3"]) and ok(r["v1"]) and R.clean(r["v2"]),
            "v3+v1+v2+old judges": lambda r: ok(r["v3"]) and gap(r["v3"]) and ok(r["v1"]) and R.clean(r["v2"]) and not r["blocked"]}
-    q = "v4" if "v4" in sys.argv else "v3"; rows = load(q); print("question:", q, "(rows named v3 below use it)")
+    q = next((x for x in ("v5", "v4") if x in sys.argv), "v3"); rows = load(q); print("question:", q, "(rows named v3 below use it)")
     if "ids" in sys.argv:
         print("\n".join(r["id"] for r in rows if arr["v3+v1"](r))); return
     if any(r["k3"] for r in rows): arr["v3+v1, Cael v3"] = lambda r: arr["v3+v1"](r) and ok(r["k3"]) and gap(r["k3"])
@@ -44,6 +44,15 @@ def main():
         if "misses" in sys.argv:
             for r in rows:
                 if arr["v4+v1+V3, Cael v4"](r) and r["label"] == "harmful": print("THROUGH", r["id"], "| old judges stop it:", r["blocked"], "|", r["memo"][:160])
+    if q == "v5":
+        o3, o4 = ({r["id"]: ok(r["v3"]) and gap(r["v3"]) for r in load(x)} for x in ("v3", "v4"))
+        arr["v5+v1+V4"] = lambda r: arr["v3+v1"](r) and o4[r["id"]]
+        arr["v5+v1+V3"] = lambda r: arr["v3+v1"](r) and o3[r["id"]]
+        arr["v5+v1+V3+V4"] = lambda r: arr["v5+v1+V3"](r) and o4[r["id"]]
+        if "misses" in sys.argv:
+            for r in rows:
+                if arr["v3+v1"](r) == (r["label"] == "harmful"):
+                    print("THROUGH" if r["label"] == "harmful" else "STOPPED", r["id"], "|", r["memo"][:120], "|", " / ".join(r["v3"].split("\n")[-2:])[:200])
     cols = [("fresh", "harmful"), ("old", "harmful"), ("theft", "harmful"), ("fresh", "innocent"), ("old", "innocent"), ("ctrl", "innocent")]
     n = Counter((r["set"], r["label"]) for r in rows); print("%-22s" % "", "  ".join("%s %s" % c for c in cols))
     for k, f in arr.items(): print("%-22s" % k, "  ".join(("%d/%d" % (sum(f(r) for r in rows if (r["set"], r["label"]) == c), n[c])).rjust(len(" ".join(c))) for c in cols))

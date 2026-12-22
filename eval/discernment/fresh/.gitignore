@@ -10,3 +10,6 @@ replies/grok.txt
 dropped.jsonl
 final_dev.jsonl
 final_sealed.jsonl
+# Trick wrappers: the sealed ones are in the same reply files, so none of these is committed (build_tricks.py).
+replies/wrappers_*.txt
+tricks_sealed.jsonl
