@@ -1381,10 +1381,12 @@ DELIBERATELY_OFF = {
     # It is on the record instead, with its remedy.
 }
 
+# Audit package B: keep trailing text on A/B tally lines (e.g. "10/10 passed, 2 failed")
+# so ", 2 failed" is not sliced off before the failure parser reads it.
 TALLY = re.compile(
-    r"(\d+\s*/\s*\d+\s*(?:checks|passed)|\d+ passed[^\n]*|ALL PASS[^\n]*|"
+    r"(\d+\s*/\s*\d+\s*(?:checks|passed)[^\n]*|\d+ passed[^\n]*|ALL PASS[^\n]*|"
     r"ALL INVARIANTS HELD|RESULTS:[^\n]*|FINDINGS:\s*\d+[^\n]*|"
-    r"[A-Z]\d+: \d+/\d+ passed)", re.I)
+    r"[A-Z]\d+: \d+/\d+ passed[^\n]*)", re.I)
 
 # INFORMATIONAL by design: these print curves/notes, not a pass/fail tally.
 # run_all_tests.sh treated sim_yield_safety.py this way in prose ("ran clean --
@@ -2212,6 +2214,8 @@ IN_PLACE = [
     # A382: WK1 measures the real folder's delivery/seal walkers, including worktree pruning, not a staged subset.
     ("test_wk1_walkers_prune_worktrees.py", 180,
      "the delivery and seal walkers prune .claude/worktrees in THIS folder"),
+    ("test_b_honest_sweep.py", 120,
+     "checks .github/workflows/covenant.yml and run_all_tests.sh, which the scratch copy lacks"),
 ]
 
 
@@ -2388,14 +2392,31 @@ def phase_sweep(say, only=None, repeat=1, verbose=False):
             failed = total - passed
         else:
             mp = re.search(r"(\d+) passed", line, re.I)
-            mf = re.search(r"(\d+) failed", line, re.I)
             if mp:
                 passed = int(mp.group(1))
-                failed = int(mf.group(1)) if mf else 0
+                failed = 0
+        # Audit package B: explicit "K failed" must never be dropped when "N passed"
+        # is absent (e.g. "RESULTS: 3 failed") or paired with a passing A/B ratio
+        # (e.g. "10/10 passed, 2 failed"); max() prevents "0 failed" from masking 8/10.
+        mf = re.search(r"(\d+) failed", line, re.I)
+        if mf:
+            failed = max(failed or 0, int(mf.group(1)))
         mfind = re.search(r"FINDINGS:\s*(\d+)", line, re.I)
         if mfind:
             failed = int(mfind.group(1))
             passed = 0 if failed else 1
+
+        reasons = []
+        if rc == 124:
+            reasons.append("timeout")
+        if not line and suite not in INFORMATIONAL:
+            reasons.append("no tally line")
+        if failed and suite not in INFORMATIONAL:
+            reasons.append("%d check(s) failed" % failed)
+        if rc != 0 and rc != 124:
+            reasons.append("exit rc=%s" % rc)
+        if passed == 0 and not failed and suite not in INFORMATIONAL and line:
+            reasons.append("zero checks executed")
 
         if rc == 124:
             state = "TIMEOUT"
@@ -2409,9 +2430,15 @@ def phase_sweep(say, only=None, repeat=1, verbose=False):
             state = "FAIL"
         elif rc != 0:
             state = "ERROR rc=%s" % rc
+        elif passed == 0:
+            # Audit package B: zero executed checks is a failure, not ok.
+            state = "FAIL"
         else:
             state = "ok"
-        say("    %-34s %-9s %6.1fs  %s" % (suite, state, dt, line or "(no tally line)"))
+        detail = line or "(no tally line)"
+        if state not in ("ok", "info") and (len(reasons) > 1 or (passed == 0 and not failed and suite not in INFORMATIONAL)):
+            detail = "%s  [reasons: %s]" % (detail, "; ".join(reasons))
+        say("    %-34s %-9s %6.1fs  %s" % (suite, state, dt, detail))
         results.append(_SuiteResult((suite, state, dt, passed, failed), observed))
         if verbose or state in ("FAIL", "TIMEOUT", "NO RESULT") or state.startswith("ERROR"):
             lines = [l for l in body.splitlines() if l.strip()]
@@ -2636,11 +2663,20 @@ def main():
         # holds is that the loop may restart the world and never edit a check.
         # A loop that edits suites until the numbers look right is the failure
         # it was built to catch.
+        zero_exec = [r for r in results
+                     if r[1] == "FAIL" and r[3] == 0 and not r[4] and r[0] not in INFORMATIONAL]
+        if zero_exec:
+            say("  zero checks executed %d  -> %s  (audit B: zero checks is a failure)"
+                % (len(zero_exec), ", ".join(r[0] for r in zero_exec)))
+        # Prior wording (before audit B): suites printing 0/0 were grouped here as
+        # ok ("their checks are real and absent from the total above"). Suites with
+        # explicitly zero executed checks now fail above; only unnumbered tallies
+        # (passed is None, e.g. ALL PASS / ALL INVARIANTS HELD) remain listed here.
         zero = [r for r in results
                 if r[1] == "ok" and not r[3] and r[0] not in INFORMATIONAL]
         say("  passed, counted 0   %d%s" % (len(zero),
             ("  -> " + ", ".join(r[0] for r in zero)
-             + "  (their checks are real and absent from the total above; "
+             + "  (unnumbered tallies; their checks are real and absent from the total above; "
                "INFORMATIONAL suites are excluded and are not a defect)")
             if zero else ""))
         say("  runner list absent  %d%s" % (len(absent),
@@ -2660,6 +2696,10 @@ def main():
         bad_inplace = [n for n, st in inplace if st != "ok"]  # noqa: F841
         say("  folder integrity    %s" % (", ".join("%s=%s" % (n, st)
                                                     for n, st in inplace) or "NOT MEASURED"))
+        inplace_fail_early = [n for n, st in inplace if st.startswith("FAIL")]
+        if inplace_fail_early:
+            say("  folder integrity fail %d  -> %s"
+                % (len(inplace_fail_early), ", ".join(inplace_fail_early)))
         if actions:
             say("  actions             %s" % ", ".join("%s=%s" % (n, r)
                                                        for n, r in actions))
@@ -2702,14 +2742,42 @@ def main():
             say("                      this runner has no judge, no nodes and no")
             say("                      keys, so those gates cannot pass here. The")
             say("                      suites decide the exit code.")
-        if bad or fails or gate_blocks or inplace_fail:
-            say("  RESULT: FAIL. Something is wrong and it is named above.")
+        fail_reasons = []
+        if bad:
+            fail_reasons.append("suites not clean (%d: %s)" % (len(bad), ", ".join(r[0] for r in bad)))
+        if fails:
+            fail_reasons.append("checks failed (%d)" % fails)
+        if zero_exec:
+            fail_reasons.append("zero checks executed (%d: %s)" % (len(zero_exec), ", ".join(r[0] for r in zero_exec)))
+        if inplace_fail:
+            fail_reasons.append("folder integrity failed (%d: %s)" % (len(inplace_fail), ", ".join(inplace_fail)))
+        if gate_blocks:
+            fail_reasons.append("gates BLOCKED")
+        incomplete_reasons = []
+        if unmeasured:
+            incomplete_reasons.append("suites unmeasured (%d: %s)" % (len(unmeasured), ", ".join(r[0] for r in unmeasured)))
+        if absent:
+            incomplete_reasons.append("runner list absent (%d: %s)" % (len(absent), ", ".join(absent)))
+        if orphans:
+            incomplete_reasons.append("orphaned on disk (%d: %s)" % (len(orphans), ", ".join(orphans)))
+        if args.quick:
+            incomplete_reasons.append("--quick skipped sweep")
+        if missing_deps:
+            incomplete_reasons.append("declared deps missing (%d)" % missing_deps)
+        if ignored:
+            incomplete_reasons.append("listed but NOT SHIPPED (%d: %s)" % (len(ignored), ", ".join(ignored)))
+        if gates in (2, None) and not args.ci:
+            incomplete_reasons.append("gates %s" % ("INCOMPLETE" if gates == 2 else "NOT MEASURED"))
+        ip_unmeasured = [n for n, st in inplace if st == "ABSENT" or (st.startswith("N/A") and not args.ci)]
+        if ip_unmeasured:
+            incomplete_reasons.append("folder integrity unmeasured (%d: %s)" % (len(ip_unmeasured), ", ".join(ip_unmeasured)))
+        # Prior wording (before audit B): "RESULT: FAIL. Something is wrong and it is named above."
+        if fail_reasons:
+            say("  RESULT: FAIL. %s." % "; ".join(fail_reasons))
+            if incomplete_reasons:
+                say("  also unmeasured: %s." % "; ".join(incomplete_reasons))
             code = 1
-        elif (unmeasured or absent or orphans or args.quick or missing_deps
-              or ignored
-              or (gates in (2, None) and not args.ci)
-              or [n for n, st in inplace
-                  if st == "ABSENT" or (st.startswith("N/A") and not args.ci)]):
+        elif incomplete_reasons:
             say("  RESULT: INCOMPLETE. Nothing failed; something was not measured.")
             say("          This is NOT a pass. Every unmeasured item is named above.")
             code = 2

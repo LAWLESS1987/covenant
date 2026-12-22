@@ -128,13 +128,30 @@ run () {
     UNSCORED=$((UNSCORED+1))
     printf "  %-30s %s\n" "$1" "NO RESULT (exit $rc) -- ran, printed no tally. NOT counted as a pass."
   else
+    reason=""
+    if [ "$n" -eq 0 ] && [ "$f" -eq 0 ] && ! echo "$line" | grep -qiE 'ALL PASS|ALL INVARIANTS'; then
+      f=1
+      reason="ZERO CHECKS -- counted as a failure"
+    fi
+    if [ "$rc" -ne 0 ]; then
+      [ "$f" -eq 0 ] && f=1
+      reason="${reason:+$reason; }exit $rc -- counted as a failure"
+    fi
     TOTAL=$((TOTAL+n)); FAILED=$((FAILED+f))
-    printf "  %-30s %s\n" "$1" "$line"
+    if [ -n "$reason" ]; then
+      printf "  %-30s %s  [%s]\n" "$1" "$line" "$reason"
+    else
+      printf "  %-30s %s\n" "$1" "$line"
+    fi
   fi
   clean_test_dbs
 }
 echo "=== INTEGRITY ==="
 "$PY" verify_bundle.py 2>&1 | tail -1
+if [ "${PIPESTATUS[0]}" != "0" ]; then
+  FAILED=$((FAILED+1))
+  printf "  %-30s %s\n" "verify_bundle.py" "BUNDLE CHECK FAILED (exit ${PIPESTATUS[0]}) -- counted as a failure."
+fi
 # THE RULES THEMSELVES (added 2026-08-30). Nothing ran constitution.py --
 # not this file, not CI, not verify_deploy.py, not covenant_one.py. Three
 # independent verifiers existed and all three only ran when a human typed the
@@ -589,7 +606,12 @@ run sim_order_independence.py 600
 # any particular rate. The block-reward correctness checks it used to expose are
 # now assertions inside test_security_audit.py (items AK/AL).
 echo "=== YIELD SAFETY (informational) ==="
-"$PY" sim_yield_safety.py > /dev/null 2>&1 && echo "  sim_yield_safety.py            ran clean (see output for curves)" || echo "  sim_yield_safety.py            ERROR"
+if "$PY" sim_yield_safety.py > /dev/null 2>&1; then
+  echo "  sim_yield_safety.py            ran clean (see output for curves)"
+else
+  FAILED=$((FAILED+1))
+  echo "  sim_yield_safety.py            ERROR -- counted as a failure."
+fi
 echo "=== THE DEPLOYMENT ITSELF, AND THE RADIO BEARER ==="
 # Added 2026-08-27. All three shipped in MANIFEST.sha256 and were called by
 # NEITHER runner -- found by diffing the test files on disk against the two

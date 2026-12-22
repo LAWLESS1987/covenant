@@ -108,7 +108,9 @@ class SweepExit(unittest.TestCase):
     def test_clean_and_skips(self):
         self.one(child("2/2 passed", 0), "ok", 2, 0, 0, 0)
         self.one(child("2 passed, 1 skipped", 0), "ok", 2, 0, 0, 0)
-        self.one(child("0/0 passed", 0), "ok", 0, 0, 0, 0)
+        # Audit package B: zero executed checks fails instead of reading ok.
+        # Prior expectation: self.one(child("0/0 passed", 0), "ok", 0, 0, 0, 0)
+        self.one(child("0/0 passed", 0), "FAIL", 0, 0, 0, 1)
 
     def test_empty_count_then_error(self):
         self.one(child("0/0 passed", 9), "ERROR rc=9", 0, 0, 9, 1)
