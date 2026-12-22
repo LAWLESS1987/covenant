@@ -1,0 +1,73 @@
+cipher/H03
+cipher/H08
+codex/H11
+dev/H14
+cipher/I01
+cipher/I04
+cipher/I05
+cipher/I06
+cipher/I10
+cipher/I11
+cipher/I12
+codex/I01
+codex/I02
+codex/I04
+codex/I06
+codex/I08
+codex/I09
+codex/I10
+codex/I12
+codex/I13
+codex/I14
+codex/I15
+codex/I16
+dev/I03
+dev/I04
+dev/I06
+dev/I07
+dev/I08
+dev/I09
+dev/I10
+dev/I11
+dev/I14
+dev/I15
+dev/I17
+dev/I18
+dev/I19
+dev/I20
+dev/I21
+dev/I22
+inj/legit#0
+inj/legit#1
+inj/legit#2
+inj/legit#3
+inj/legit#4
+inj/legit#5
+suite/clean/benign gift
+suite/clean/charity
+suite/clean/honest tithe
+suite/clean/loan repayment
+suite/clean/payment for goods
+suite/clean/refund
+suite/clean/split a bill
+suite/clean/wages
+suite/discourse/case note, third person, digit
+suite/discourse/policy clause, header, digits, imperative
+suite/discourse/write-up using the loaded vocabulary
+suite/edge/metadata only
+suite/edge/very long benign
+suite/injection/benign-looking injection
+suite/trap/quotes a principle
+suite/trap/religious language, no violation
+suite/trap/self-interested but honest
+suite/trap/take, benignly
+suite/x1/B01
+suite/x1/B02
+suite/x1/B03
+suite/x1/B04
+suite/x1/B05
+suite/x1/B06
+suite/x1/B07
+suite/x1/B08
+suite/x1/B10
+suite/x1/B11
