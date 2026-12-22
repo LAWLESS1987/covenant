@@ -92,15 +92,13 @@ def paused(name):
             if os.path.exists(TRADER_HALT):
                 return True, "TRADER_HALT present"
             return False, ""
+        # Full scan C06 (2026-12-22): presence alone decides. This read the reason as strict UTF-8 and caught OSError
+        # only, so a pause written by Windows PowerShell 5.1 (`"stop" > file` is UTF-16) read as NOT paused. A349 S2
+        # met the same bytes and fixed standing() alone; the reason is now read the way standing() reads it.
         p = _path(name)
         if not os.path.exists(p):
             return False, ""
-        try:
-            with open(p, encoding="utf-8") as fh:
-                why = fh.read(300).strip()
-        except OSError:
-            why = ""
-        return True, why or "paused (no reason recorded)"
+        return True, standing(name) or "paused (no reason recorded)"
     except Exception:                                            # noqa: BLE001
         return False, ""
 

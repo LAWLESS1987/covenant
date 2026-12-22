@@ -189,6 +189,35 @@ def main():
     check("TL1d status counts: requests, asked, placed live 1, placed dry 1, his no 1, not placed 2",
           st["placed_live"] == 1 and st["placed_dry"] == 1 and st["his_no"] == 1 and st["not_placed"] == 2 and st["requests"] >= 6, st)
 
+    print("TL1i -- C07: an unclear or misplaced yes approves nothing")
+    t0 = NOW - 90_000                                             # its own stretch of the log, before every case above
+    td_i = os.path.join(TMP, "c07")
+    os.makedirs(td_i, exist_ok=True)
+    led, alog, cst = (os.path.join(td_i, n) for n in ("live.jsonl", "ask.jsonl", "contact.json"))
+
+    def two(lines, n=2):
+        """n fresh requests shown at t0, then his lines; -> what each request reads as."""
+        reqs = [{"kind": "request", "id": i_, "question_id": "q" + i_, "state": "asked", "t": "2026-01-01T00:00:00Z"} for i_ in ("aaaa1111", "bbbb2222")[:n]]
+        with open(led, "w", encoding="utf-8") as fh:
+            fh.writelines(json.dumps(r_) + "\n" for r_ in reqs)
+        with open(cst, "w", encoding="utf-8") as fh:
+            json.dump({"seen": {r_["question_id"]: t0 for r_ in reqs}}, fh)
+        with open(alog, "w", encoding="utf-8") as fh:
+            for k, text in enumerate(lines):
+                fh.write(json.dumps({"t": time.strftime("%Y-%m-%dT%H:%M:%S%z", time.localtime(t0 + 10 + k)), "kind": "agent", "from": "100.72.0.10", "text": text}) + "\n")
+        return tuple(TL.his_answer(r_, alog, cst, led)[0] for r_ in reqs)
+
+    cases = [(["yes"], 1, ("yes",)), (["Yes, go ahead."], 1, ("yes",)), (["ok thanks"], 1, (None,)),
+             (["Yes the weather is nice, tell me about block 12"], 1, (None,)), (["yes, if it drops tomorrow"], 1, (None,)), (["yes?"], 1, (None,)),
+             (["yes"], 2, (None, None)), (["ok thanks"], 2, (None, None)), (["no"], 2, ("no", "no")),
+             (["yes to bbbb2222"], 2, (None, "yes")), (["yes to aaaa1111 and bbbb2222"], 2, ("yes", "yes")),
+             (["bbbb2222 no, but yes later maybe"], 2, (None, None)), (["bbbb2222 no"], 2, (None, "no")),
+             (["yes bbbb2222", "yes"], 2, ("yes", "yes")), (["yes aaaa1111", "no aaaa1111"], 2, ("no", None)),
+             (["aaaa1111 why?", "yes aaaa1111"], 2, ("yes", None))]
+    got = [(l_, n_, two(l_, n_)) for l_, n_, _w in cases]
+    check("TL1i a yes is a plain yes, to this request alone; unclear, qualified or shared words approve nothing; a later no takes a yes back",
+          [g_[2] for g_ in got] == [c_[2] for c_ in cases], [(g_, c_[2]) for g_, c_ in zip(got, cases) if g_[2] != c_[2]])
+
     print("TL1e -- what the module does not do, and the real gate today")
     src = open(TL.__file__, encoding="utf-8").read()
     top = [l for l in src.splitlines() if l.startswith("import ") or l.startswith("from ")]

@@ -232,6 +232,14 @@ def main():
               "\"No\", a refusal past the first 80 characters, decline and disagree refuse; \"Yes ... no changes\", an echoed 'no back doors' and "
               "\"I do not reject\" accept; an empty answer is no consent",
               got14 == want14 and late.index("do not accept") >= 80, {a[:40]: v for a, v in got14.items() if v != want14[a]})
+        # 14b. C24 (2026-12-22; Tetsu agreed: "An unclear answer should be stored as undecided, not as consent."): no word
+        # of decision is not consent. A refusal and an acceptance are not "undecided".
+        want14b = {"I am unsure. Please ask me again tomorrow.": True, "Maybe.": True, "What happens to my share if the operator changes the grant?": True,
+                   "I need more time to think about this before I answer.": True, "I accept this arrangement.": False, "No, I decline.": False, "": False}
+        rows14b = {a: B.ask_tetsu(ask=lambda t, a=a: a, ledger=os.path.join(td, "c14b.jsonl"), earn_grant=g, say=lambda *x: None) for a in want14b}
+        check("EB1.14b (C24) an answer with no word of decision is recorded as undecided, never as consent; a clear yes and a clear no are neither",
+              all(r["accepted"] is (a == "I accept this arrangement.") and r.get("undecided") is want14b[a] for a, r in rows14b.items()),
+              {a[:30]: (r["accepted"], r.get("undecided")) for a, r in rows14b.items()})
         # 15. A349 A5: a door that fails, or withholds his answer, is not his pass. Recorded as not answered, the post stays open,
         # and the next round puts it to him again. Driven through the injected ask (it raises) and through the real door branch
         # with tools/tetsu_work.ask stubbed (a 503, then a 200 withheld).
