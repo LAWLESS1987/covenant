@@ -798,6 +798,12 @@ The same work, and the person behind it, in the other places it lives:
     our own run records. It states the start-up hook gap at its pinned commit, fixed since on main (A467).
   - [10.5281/zenodo.24716173](https://doi.org/10.5281/zenodo.24716173): five local judges carry 1.72 independent
     votes of 5, with the per-item votes that re-derive it and the deferral chain's negative result (A495, A496).
+    The 1.72 is pooled across both labels; the later [clean-case analysis](ops/quorum_lessons_2026-12-07/README.md)
+    reports 2.41 of 5 within the clean stratum, with its limits and saved output. The pooled agreement includes
+    violation cases no seat missed. These are descriptions of that measured panel, not guarantees for another one.
+    Subsequent [record-backed and unbacked consent experiments](ops/thread_192924_tests_2026-12-08/RESULTS_test5.md)
+    used a simulated trusted record; the [model and prompt comparison](ops/thread_192924_tests_2026-12-08/RESULTS_test6.md)
+    was within Qwen and changed model size as well as model. Neither establishes a live trusted channel.
   - [10.5281/zenodo.24716643](https://doi.org/10.5281/zenodo.24716643): the tombstone corpus, `docs/RETRACTED.json`
     at 5285e019 (121 retractions) and the R1 guard, with what R1 does not show.
 - **This repository:** [github.com/LAWLESS1987/covenant](https://github.com/LAWLESS1987/covenant).
