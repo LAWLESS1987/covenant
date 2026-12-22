@@ -23218,3 +23218,25 @@ transfer of someone else's money -- no claim, no record -- is still admitted by 
 classifiers alone, and this does not reach it. A124 ran 0/0 (no consent record on chain): nothing measured. [RETRACTED, A569-A124-REASON-2026-12-19: the reason is wrong -- A124 is 0/0 wherever no node database sits beside it, and the worktree had none; run in the live folder beside nodeA_prod.db it passes 3/3, 220 payloads, closest margin 0.268.] Below
 PRECONDITION_ACTIVATION_HEIGHT (1000; the live chain is at 219) blocks are not re-checked, so today this changes
 admissions only.
+
+
+### A571. [the pre-push check's reading of public CI] A sweep job that public CI skipped on purpose was counted as a failure, so a push built on a green main ran the whole sweep; a skipped job is now set aside, and only a skip -- FIXED 2026-12-22
+
+On Lawrence's "Fix it", 2026-12-22, after the push of claude/hf-193761-p31-date-precision said "public CI is red on the
+commit this push builds on" and ran the whole sweep (1105 s) for two new files under ops/.
+
+**Found.** Every sweep that ran on that commit, 1f49f52f, had passed. The two-hourly schedule skips the Windows sweep
+(covenant.yml: `if: github.event_name != 'schedule'`), GitHub lists that job as completed with conclusion "skipped",
+and ci_state in tools/prepush_linux.py called anything but "success" red. The error was on the safe side: it never let
+a push through unmeasured. It cost a whole sweep on each push whose base had been through a finished scheduled run.
+
+**Fixed.** ci_state sets skipped jobs aside. Any other conclusion that is not success (failure, cancelled, timed out,
+neutral, none) still reads red. When every sweep was skipped, nothing was measured: "unknown", never green. On
+GitHub's own job list for 1f49f52f as it stood at that push, the old code answers red and the new code green.
+
+**Guard: test_pp1_prepush_linux.py, PP1j, four checks added, 71/71.** Mutants, each red on PP1j's eight: a skip counted as before
+(6/8); the all-skipped answer removed (7/8); cancelled set aside too (7/8); one pass enough for green (5/8).
+
+**Not covered, said plainly.** While a scheduled run is in progress on the base, the answer is still "unknown", even
+when an earlier run on that commit finished green: the push is then measured on what it changes and the note is
+printed, as before. How many earlier pushes ran the whole sweep for this reason was not counted.
