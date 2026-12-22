@@ -467,8 +467,12 @@ def start(say=print):
     # ~7,000-token asks were in flight, and to asks through Tetsu's door all that morning. -np 1 runs
     # one request at a time against the whole 8192; the others queue on the server instead of failing.
     # (First written as a per-slot split; retracted as A269-SLOT-SPLIT-2026-10-06, docs/RETRACTED.json.)
+    # HOST PROMPT CACHE CAPPED (2026-12-05). This build defaults --cache-ram to 8192 MiB, a prompt cache held in host
+    # RAM that grows while the server stays up. On tower H (7.6 GB) it reached 5.6 GB resident plus 4.5 GB swap and
+    # model calls timed out (ops/niche_study_2026-12-03/README.md, "Operating note"); node D's 3B grew to 9.9 GB. The
+    # small servers that started with 256 stayed at 1.5-2.2 GB. The idle stop bounds growth only when the door is quiet.
     args = [BIN, "-m", path, "--host", HOST, "--port", str(PORT), "-c", ctx, "-np", "1", "-t", str(threads),
-            "--no-webui", "--log-disable"]
+            "--cache-ram", "256", "--no-webui", "--log-disable"]
     creation = 0x08000000 if os.name == "nt" else 0               # CREATE_NO_WINDOW
     with open(LOG, "a", encoding="utf-8") as lf:
         lf.write("%s start %s (free %s GB, needs %s GB, %d threads)\n" % (time.strftime("%Y-%m-%dT%H:%M:%S"), name, free_gb(), need, threads))

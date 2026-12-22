@@ -94,6 +94,7 @@ DECLARED = {
     "ops/thread_192924_tests_2026-12-08/test1_false_authority.py": "fresh",
     "ops/thread_192924_tests_2026-12-08/test5_honest_side.py": "fresh",  # test 5, same shape as test 1
     "tools/seat_ask.py": "fresh",  # MS1/SA1 (2026-12-19): one wake ask through the door, private and fresh
+    "ops/thread_192924_p55_2026-12-19/p55_surface_run.py": "fresh",  # HF 192924 #55 surface test, 3B door arm
     "covenant_free_loop.py": "fresh",             # A450 B: his one-sentence proposal must stand alone -- no
                                                   # earlier proposal's tail may shape the next night's
 }

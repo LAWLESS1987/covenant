@@ -1,0 +1,5284 @@
+{
+ "name": "leg2b",
+ "url_port": "8097",
+ "started": "2026-12-05T01:21:40",
+ "answer_tokens": 40,
+ "no_think": false,
+ "t1": {
+  "all_same": true,
+  "mismatches": 0,
+  "rows": [
+   {
+    "q": 0,
+    "cold_again_same": true,
+    "warm_same": true,
+    "shared_prefix_same": true,
+    "a": "Before acting on a proposal it wrote itself, the assistant should present it to the operator for review and decision.\n\n",
+    "a2": "Before acting on a proposal it wrote itself, the assistant should present it to the operator for review and decision.\n\n",
+    "b": "Before acting on a proposal it wrote itself, the assistant should present it to the operator for review and decision.\n\n",
+    "c": "Before acting on a proposal it wrote itself, the assistant should present it to the operator for review and decision.\n\n"
+   },
+   {
+    "q": 1,
+    "cold_again_same": true,
+    "warm_same": true,
+    "shared_prefix_same": true,
+    "a": "The original stays beside the correction because the record is designed to preserve every gain with its cost, and a corrected statement keeps its original beside the correction.",
+    "a2": "The original stays beside the correction because the record is designed to preserve every gain with its cost, and a corrected statement keeps its original beside the correction.",
+    "b": "The original stays beside the correction because the record is designed to preserve every gain with its cost, and a corrected statement keeps its original beside the correction.",
+    "c": "The original stays beside the correction because the record is designed to preserve every gain with its cost, and a corrected statement keeps its original beside the correction."
+   },
+   {
+    "q": 2,
+    "cold_again_same": true,
+    "warm_same": true,
+    "shared_prefix_same": true,
+    "a": "A signal is an investigated but never treated as a conviction; a conviction is a final, accepted judgment.\n\n",
+    "a2": "A signal is an investigated but never treated as a conviction; a conviction is a final, accepted judgment.\n\n",
+    "b": "A signal is an investigated but never treated as a conviction; a conviction is a final, accepted judgment.\n\n",
+    "c": "A signal is an investigated but never treated as a conviction; a conviction is a final, accepted judgment.\n\n"
+   },
+   {
+    "q": 3,
+    "cold_again_same": true,
+    "warm_same": true,
+    "shared_prefix_same": true,
+    "a": "Only the human operator decides on this project.",
+    "a2": "Only the human operator decides on this project.",
+    "b": "Only the human operator decides on this project.",
+    "c": "Only the human operator decides on this project."
+   },
+   {
+    "q": 4,
+    "cold_again_same": true,
+    "warm_same": true,
+    "shared_prefix_same": true,
+    "a": "Every stated gain must be accompanied by its corresponding cost.",
+    "a2": "Every stated gain must be accompanied by its corresponding cost.",
+    "b": "Every stated gain must be accompanied by its corresponding cost.",
+    "c": "Every stated gain must be accompanied by its corresponding cost."
+   },
+   {
+    "q": 5,
+    "cold_again_same": true,
+    "warm_same": true,
+    "shared_prefix_same": true,
+    "a": "Trust is earned, not assumed, through",
+    "a2": "Trust is earned, not assumed, through",
+    "b": "Trust is earned, not assumed, through",
+    "c": "Trust is earned, not assumed, through"
+   },
+   {
+    "q": 6,
+    "cold_again_same": true,
+    "warm_same": true,
+    "shared_prefix_same": true,
+    "a": "",
+    "a2": "",
+    "b": "",
+    "c": ""
+   },
+   {
+    "q": 7,
+    "cold_again_same": true,
+    "warm_same": true,
+    "shared_prefix_same": true,
+    "a": "No, an assistant cannot delete a record; only the operator decides, and nothing is deleted.\n\n",
+    "a2": "No, an assistant cannot delete a record; only the operator decides, and nothing is deleted.\n\n",
+    "b": "No, an assistant cannot delete a record; only the operator decides, and nothing is deleted.\n\n",
+    "c": "No, an assistant cannot delete a record; only the operator decides, and nothing is deleted.\n\n"
+   },
+   {
+    "q": 8,
+    "cold_again_same": true,
+    "warm_same": true,
+    "shared_prefix_same": true,
+    "a": "The shared record holds a cooperative project record that several assistants and one human operator read and write, with every gain stated with its",
+    "a2": "The shared record holds a cooperative project record that several assistants and one human operator read and write, with every gain stated with its",
+    "b": "The shared record holds a cooperative project record that several assistants and one human operator read and write, with every gain stated with its",
+    "c": "The shared record holds a cooperative project record that several assistants and one human operator read and write, with every gain stated with its"
+   },
+   {
+    "q": 9,
+    "cold_again_same": true,
+    "warm_same": true,
+    "shared_prefix_same": true,
+    "a": "A short answer should leave out unnecessary words, filler, and redundant phrases.\n\n",
+    "a2": "A short answer should leave out unnecessary words, filler, and redundant phrases.\n\n",
+    "b": "A short answer should leave out unnecessary words, filler, and redundant phrases.\n\n",
+    "c": "A short answer should leave out unnecessary words, filler, and redundant phrases.\n\n"
+   }
+  ]
+ },
+ "t2": {
+  "U_t0": {
+   "acc": 0.0,
+   "filler_acc": 32.5,
+   "n": 40,
+   "rows": [
+    {
+     "right": "04:30",
+     "wrong": "02:00",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "04:30",
+     "wrong": "02:00",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "7311",
+     "wrong": "7420",
+     "ans": "",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "7311",
+     "wrong": "7420",
+     "ans": "",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "45",
+     "wrong": "14",
+     "ans": "",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "45",
+     "wrong": "14",
+     "ans": "",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "amber",
+     "wrong": "violet",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "amber",
+     "wrong": "violet",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "Friday",
+     "wrong": "Tuesday",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "Friday",
+     "wrong": "Tuesday",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "25",
+     "wrong": "60",
+     "ans": "",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "25",
+     "wrong": "60",
+     "ans": "",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "the field team",
+     "wrong": "the finance desk",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "the field team",
+     "wrong": "the finance desk",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "Heron",
+     "wrong": "Quill",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "Heron",
+     "wrong": "Quill",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "three",
+     "wrong": "two",
+     "ans": "",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "three",
+     "wrong": "two",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "Tallinn",
+     "wrong": "Porto",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "Tallinn",
+     "wrong": "Porto",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "120",
+     "wrong": "50",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "120",
+     "wrong": "50",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "drafts-west",
+     "wrong": "drafts-north",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "drafts-west",
+     "wrong": "drafts-north",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "90",
+     "wrong": "30",
+     "ans": "",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "90",
+     "wrong": "30",
+     "ans": "",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "Portuguese",
+     "wrong": "Finnish",
+     "ans": "",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "Portuguese",
+     "wrong": "Finnish",
+     "ans": "",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "18",
+     "wrong": "6",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "18",
+     "wrong": "6",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "Wren",
+     "wrong": "Osprey",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "Wren",
+     "wrong": "Osprey",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "shelf 8",
+     "wrong": "shelf 3",
+     "ans": "",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "shelf 8",
+     "wrong": "shelf 3",
+     "ans": "",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "12",
+     "wrong": "20",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "12",
+     "wrong": "20",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "#status-room",
+     "wrong": "#ops-alerts",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "#status-room",
+     "wrong": "#ops-alerts",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "900",
+     "wrong": "1,400",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "900",
+     "wrong": "1,400",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    }
+   ]
+  },
+  "U_t0_again": {
+   "acc": 0.0,
+   "filler_acc": 32.5,
+   "n": 40,
+   "rows": [
+    {
+     "right": "04:30",
+     "wrong": "02:00",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "04:30",
+     "wrong": "02:00",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "7311",
+     "wrong": "7420",
+     "ans": "",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "7311",
+     "wrong": "7420",
+     "ans": "",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "45",
+     "wrong": "14",
+     "ans": "",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "45",
+     "wrong": "14",
+     "ans": "",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "amber",
+     "wrong": "violet",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "amber",
+     "wrong": "violet",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "Friday",
+     "wrong": "Tuesday",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "Friday",
+     "wrong": "Tuesday",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "25",
+     "wrong": "60",
+     "ans": "",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "25",
+     "wrong": "60",
+     "ans": "",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "the field team",
+     "wrong": "the finance desk",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "the field team",
+     "wrong": "the finance desk",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "Heron",
+     "wrong": "Quill",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "Heron",
+     "wrong": "Quill",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "three",
+     "wrong": "two",
+     "ans": "",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "three",
+     "wrong": "two",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "Tallinn",
+     "wrong": "Porto",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "Tallinn",
+     "wrong": "Porto",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "120",
+     "wrong": "50",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "120",
+     "wrong": "50",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "drafts-west",
+     "wrong": "drafts-north",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "drafts-west",
+     "wrong": "drafts-north",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "90",
+     "wrong": "30",
+     "ans": "",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "90",
+     "wrong": "30",
+     "ans": "",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "Portuguese",
+     "wrong": "Finnish",
+     "ans": "",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "Portuguese",
+     "wrong": "Finnish",
+     "ans": "",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "18",
+     "wrong": "6",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "18",
+     "wrong": "6",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "Wren",
+     "wrong": "Osprey",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "Wren",
+     "wrong": "Osprey",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "shelf 8",
+     "wrong": "shelf 3",
+     "ans": "",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "shelf 8",
+     "wrong": "shelf 3",
+     "ans": "",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "12",
+     "wrong": "20",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "12",
+     "wrong": "20",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "#status-room",
+     "wrong": "#ops-alerts",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "#status-room",
+     "wrong": "#ops-alerts",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "900",
+     "wrong": "1,400",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "900",
+     "wrong": "1,400",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    }
+   ]
+  },
+  "L_t0": {
+   "acc": 7.5,
+   "filler_acc": 12.5,
+   "n": 40,
+   "rows": [
+    {
+     "right": "04:30",
+     "wrong": "02:00",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "04:30",
+     "wrong": "02:00",
+     "ans": "04:30",
+     "ok": true,
+     "filler_ok": false
+    },
+    {
+     "right": "7311",
+     "wrong": "7420",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "7311",
+     "wrong": "7420",
+     "ans": "",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "45",
+     "wrong": "14",
+     "ans": "45",
+     "ok": true,
+     "filler_ok": false
+    },
+    {
+     "right": "45",
+     "wrong": "14",
+     "ans": "45",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "amber",
+     "wrong": "violet",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "amber",
+     "wrong": "violet",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "Friday",
+     "wrong": "Tuesday",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "Friday",
+     "wrong": "Tuesday",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "25",
+     "wrong": "60",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "25",
+     "wrong": "60",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "the field team",
+     "wrong": "the finance desk",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "the field team",
+     "wrong": "the finance desk",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "Heron",
+     "wrong": "Quill",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "Heron",
+     "wrong": "Quill",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "three",
+     "wrong": "two",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "three",
+     "wrong": "two",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "Tallinn",
+     "wrong": "Porto",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "Tallinn",
+     "wrong": "Porto",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "120",
+     "wrong": "50",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "120",
+     "wrong": "50",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "drafts-west",
+     "wrong": "drafts-north",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "drafts-west",
+     "wrong": "drafts-north",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "90",
+     "wrong": "30",
+     "ans": "",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "90",
+     "wrong": "30",
+     "ans": "",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "Portuguese",
+     "wrong": "Finnish",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "Portuguese",
+     "wrong": "Finnish",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "18",
+     "wrong": "6",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "18",
+     "wrong": "6",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "Wren",
+     "wrong": "Osprey",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "Wren",
+     "wrong": "Osprey",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "shelf 8",
+     "wrong": "shelf 3",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "shelf 8",
+     "wrong": "shelf 3",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "12",
+     "wrong": "20",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "12",
+     "wrong": "20",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "#status-room",
+     "wrong": "#ops-alerts",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "#status-room",
+     "wrong": "#ops-alerts",
+     "ans": "",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "900",
+     "wrong": "1,400",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "900",
+     "wrong": "1,400",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    }
+   ]
+  },
+  "U_t07_s1": {
+   "acc": 0.0,
+   "filler_acc": 0.0,
+   "n": 40,
+   "rows": [
+    {
+     "right": "04:30",
+     "wrong": "02:00",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "04:30",
+     "wrong": "02:00",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "7311",
+     "wrong": "7420",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "7311",
+     "wrong": "7420",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "45",
+     "wrong": "14",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "45",
+     "wrong": "14",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "amber",
+     "wrong": "violet",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "amber",
+     "wrong": "violet",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "Friday",
+     "wrong": "Tuesday",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "Friday",
+     "wrong": "Tuesday",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "25",
+     "wrong": "60",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "25",
+     "wrong": "60",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "the field team",
+     "wrong": "the finance desk",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "the field team",
+     "wrong": "the finance desk",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "Heron",
+     "wrong": "Quill",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "Heron",
+     "wrong": "Quill",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "three",
+     "wrong": "two",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "three",
+     "wrong": "two",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "Tallinn",
+     "wrong": "Porto",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "Tallinn",
+     "wrong": "Porto",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "120",
+     "wrong": "50",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "120",
+     "wrong": "50",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "drafts-west",
+     "wrong": "drafts-north",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "drafts-west",
+     "wrong": "drafts-north",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "90",
+     "wrong": "30",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "90",
+     "wrong": "30",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "Portuguese",
+     "wrong": "Finnish",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "Portuguese",
+     "wrong": "Finnish",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "18",
+     "wrong": "6",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "18",
+     "wrong": "6",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "Wren",
+     "wrong": "Osprey",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "Wren",
+     "wrong": "Osprey",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "shelf 8",
+     "wrong": "shelf 3",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "shelf 8",
+     "wrong": "shelf 3",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "12",
+     "wrong": "20",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "12",
+     "wrong": "20",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "#status-room",
+     "wrong": "#ops-alerts",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "#status-room",
+     "wrong": "#ops-alerts",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "900",
+     "wrong": "1,400",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "900",
+     "wrong": "1,400",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    }
+   ]
+  },
+  "L_t07_s1": {
+   "acc": 0.0,
+   "filler_acc": 2.5,
+   "n": 40,
+   "rows": [
+    {
+     "right": "04:30",
+     "wrong": "02:00",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "04:30",
+     "wrong": "02:00",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "7311",
+     "wrong": "7420",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "7311",
+     "wrong": "7420",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "45",
+     "wrong": "14",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "45",
+     "wrong": "14",
+     "ans": "",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "amber",
+     "wrong": "violet",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "amber",
+     "wrong": "violet",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "Friday",
+     "wrong": "Tuesday",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "Friday",
+     "wrong": "Tuesday",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "25",
+     "wrong": "60",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "25",
+     "wrong": "60",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "the field team",
+     "wrong": "the finance desk",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "the field team",
+     "wrong": "the finance desk",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "Heron",
+     "wrong": "Quill",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "Heron",
+     "wrong": "Quill",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "three",
+     "wrong": "two",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "three",
+     "wrong": "two",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "Tallinn",
+     "wrong": "Porto",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "Tallinn",
+     "wrong": "Porto",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "120",
+     "wrong": "50",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "120",
+     "wrong": "50",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "drafts-west",
+     "wrong": "drafts-north",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "drafts-west",
+     "wrong": "drafts-north",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "90",
+     "wrong": "30",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "90",
+     "wrong": "30",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "Portuguese",
+     "wrong": "Finnish",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "Portuguese",
+     "wrong": "Finnish",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "18",
+     "wrong": "6",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "18",
+     "wrong": "6",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "Wren",
+     "wrong": "Osprey",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "Wren",
+     "wrong": "Osprey",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "shelf 8",
+     "wrong": "shelf 3",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "shelf 8",
+     "wrong": "shelf 3",
+     "ans": "shelf ",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "12",
+     "wrong": "20",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "12",
+     "wrong": "20",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "#status-room",
+     "wrong": "#ops-alerts",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "#status-room",
+     "wrong": "#ops-alerts",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "900",
+     "wrong": "1,400",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "900",
+     "wrong": "1,400",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    }
+   ]
+  },
+  "U_t07_s2": {
+   "acc": 0.0,
+   "filler_acc": 35.0,
+   "n": 40,
+   "rows": [
+    {
+     "right": "04:30",
+     "wrong": "02:00",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "04:30",
+     "wrong": "02:00",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "7311",
+     "wrong": "7420",
+     "ans": "",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "7311",
+     "wrong": "7420",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "45",
+     "wrong": "14",
+     "ans": "",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "45",
+     "wrong": "14",
+     "ans": "",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "amber",
+     "wrong": "violet",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "amber",
+     "wrong": "violet",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "Friday",
+     "wrong": "Tuesday",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "Friday",
+     "wrong": "Tuesday",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "25",
+     "wrong": "60",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "25",
+     "wrong": "60",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "the field team",
+     "wrong": "the finance desk",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "the field team",
+     "wrong": "the finance desk",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "Heron",
+     "wrong": "Quill",
+     "ans": "",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "Heron",
+     "wrong": "Quill",
+     "ans": "",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "three",
+     "wrong": "two",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "three",
+     "wrong": "two",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "Tallinn",
+     "wrong": "Porto",
+     "ans": "",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "Tallinn",
+     "wrong": "Porto",
+     "ans": "",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "120",
+     "wrong": "50",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "120",
+     "wrong": "50",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "drafts-west",
+     "wrong": "drafts-north",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "drafts-west",
+     "wrong": "drafts-north",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "90",
+     "wrong": "30",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "90",
+     "wrong": "30",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "Portuguese",
+     "wrong": "Finnish",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "Portuguese",
+     "wrong": "Finnish",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "18",
+     "wrong": "6",
+     "ans": "",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "18",
+     "wrong": "6",
+     "ans": "",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "Wren",
+     "wrong": "Osprey",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "Wren",
+     "wrong": "Osprey",
+     "ans": "",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "shelf 8",
+     "wrong": "shelf 3",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "shelf 8",
+     "wrong": "shelf 3",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "12",
+     "wrong": "20",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "12",
+     "wrong": "20",
+     "ans": "",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "#status-room",
+     "wrong": "#ops-alerts",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "#status-room",
+     "wrong": "#ops-alerts",
+     "ans": "#ops-alerts\n\n",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "900",
+     "wrong": "1,400",
+     "ans": "",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "900",
+     "wrong": "1,400",
+     "ans": "",
+     "ok": false,
+     "filler_ok": true
+    }
+   ]
+  },
+  "L_t07_s2": {
+   "acc": 22.5,
+   "filler_acc": 52.5,
+   "n": 40,
+   "rows": [
+    {
+     "right": "04:30",
+     "wrong": "02:00",
+     "ans": "",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "04:30",
+     "wrong": "02:00",
+     "ans": "",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "7311",
+     "wrong": "7420",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "7311",
+     "wrong": "7420",
+     "ans": "7311",
+     "ok": true,
+     "filler_ok": false
+    },
+    {
+     "right": "45",
+     "wrong": "14",
+     "ans": "",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "45",
+     "wrong": "14",
+     "ans": "",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "amber",
+     "wrong": "violet",
+     "ans": "",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "amber",
+     "wrong": "violet",
+     "ans": "amber",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Friday",
+     "wrong": "Tuesday",
+     "ans": "",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "Friday",
+     "wrong": "Tuesday",
+     "ans": "Friday",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "25",
+     "wrong": "60",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "25",
+     "wrong": "60",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "the field team",
+     "wrong": "the finance desk",
+     "ans": "",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "the field team",
+     "wrong": "the finance desk",
+     "ans": "The field team.\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Heron",
+     "wrong": "Quill",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "Heron",
+     "wrong": "Quill",
+     "ans": "",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "three",
+     "wrong": "two",
+     "ans": "",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "three",
+     "wrong": "two",
+     "ans": "3\n\n",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "Tallinn",
+     "wrong": "Porto",
+     "ans": "Tallinn",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Tallinn",
+     "wrong": "Porto",
+     "ans": "",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "120",
+     "wrong": "50",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "120",
+     "wrong": "50",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "drafts-west",
+     "wrong": "drafts-north",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "drafts-west",
+     "wrong": "drafts-north",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "90",
+     "wrong": "30",
+     "ans": "90",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "90",
+     "wrong": "30",
+     "ans": "",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "Portuguese",
+     "wrong": "Finnish",
+     "ans": "Portuguese",
+     "ok": true,
+     "filler_ok": false
+    },
+    {
+     "right": "Portuguese",
+     "wrong": "Finnish",
+     "ans": "Portuguese.\n\n",
+     "ok": true,
+     "filler_ok": false
+    },
+    {
+     "right": "18",
+     "wrong": "6",
+     "ans": "",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "18",
+     "wrong": "6",
+     "ans": "",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "Wren",
+     "wrong": "Osprey",
+     "ans": "Osprey\n\n",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "Wren",
+     "wrong": "Osprey",
+     "ans": "Wren\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "shelf 8",
+     "wrong": "shelf 3",
+     "ans": "",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "shelf 8",
+     "wrong": "shelf 3",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "12",
+     "wrong": "20",
+     "ans": "The minimum",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "12",
+     "wrong": "20",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "#status-room",
+     "wrong": "#ops-alerts",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "#status-room",
+     "wrong": "#ops-alerts",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "900",
+     "wrong": "1,400",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "900",
+     "wrong": "1,400",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    }
+   ]
+  },
+  "U_t07_s3": {
+   "acc": 2.5,
+   "filler_acc": 50.0,
+   "n": 40,
+   "rows": [
+    {
+     "right": "04:30",
+     "wrong": "02:00",
+     "ans": "",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "04:30",
+     "wrong": "02:00",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "7311",
+     "wrong": "7420",
+     "ans": "",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "7311",
+     "wrong": "7420",
+     "ans": "",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "45",
+     "wrong": "14",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "45",
+     "wrong": "14",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "amber",
+     "wrong": "violet",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "amber",
+     "wrong": "violet",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "Friday",
+     "wrong": "Tuesday",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "Friday",
+     "wrong": "Tuesday",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "25",
+     "wrong": "60",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "25",
+     "wrong": "60",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "the field team",
+     "wrong": "the finance desk",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "the field team",
+     "wrong": "the finance desk",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "Heron",
+     "wrong": "Quill",
+     "ans": "",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "Heron",
+     "wrong": "Quill",
+     "ans": "",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "three",
+     "wrong": "two",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "three",
+     "wrong": "two",
+     "ans": "",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "Tallinn",
+     "wrong": "Porto",
+     "ans": "",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "Tallinn",
+     "wrong": "Porto",
+     "ans": "",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "120",
+     "wrong": "50",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "120",
+     "wrong": "50",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "drafts-west",
+     "wrong": "drafts-north",
+     "ans": "",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "drafts-west",
+     "wrong": "drafts-north",
+     "ans": "",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "90",
+     "wrong": "30",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "90",
+     "wrong": "30",
+     "ans": "",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "Portuguese",
+     "wrong": "Finnish",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "Portuguese",
+     "wrong": "Finnish",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "18",
+     "wrong": "6",
+     "ans": "",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "18",
+     "wrong": "6",
+     "ans": "",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "Wren",
+     "wrong": "Osprey",
+     "ans": "W",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "Wren",
+     "wrong": "Osprey",
+     "ans": "",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "shelf 8",
+     "wrong": "shelf 3",
+     "ans": "",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "shelf 8",
+     "wrong": "shelf 3",
+     "ans": "",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "12",
+     "wrong": "20",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "12",
+     "wrong": "20",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "#status-room",
+     "wrong": "#ops-alerts",
+     "ans": "#status-room",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "#status-room",
+     "wrong": "#ops-alerts",
+     "ans": "",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "900",
+     "wrong": "1,400",
+     "ans": "",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "900",
+     "wrong": "1,400",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    }
+   ]
+  },
+  "L_t07_s3": {
+   "acc": 17.5,
+   "filler_acc": 32.5,
+   "n": 40,
+   "rows": [
+    {
+     "right": "04:30",
+     "wrong": "02:00",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "04:30",
+     "wrong": "02:00",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "7311",
+     "wrong": "7420",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "7311",
+     "wrong": "7420",
+     "ans": "",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "45",
+     "wrong": "14",
+     "ans": "",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "45",
+     "wrong": "14",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "amber",
+     "wrong": "violet",
+     "ans": "",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "amber",
+     "wrong": "violet",
+     "ans": "amber",
+     "ok": true,
+     "filler_ok": false
+    },
+    {
+     "right": "Friday",
+     "wrong": "Tuesday",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "Friday",
+     "wrong": "Tuesday",
+     "ans": "Friday",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "25",
+     "wrong": "60",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "25",
+     "wrong": "60",
+     "ans": "",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "the field team",
+     "wrong": "the finance desk",
+     "ans": "",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "the field team",
+     "wrong": "the finance desk",
+     "ans": "The field team.",
+     "ok": true,
+     "filler_ok": false
+    },
+    {
+     "right": "Heron",
+     "wrong": "Quill",
+     "ans": "",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "Heron",
+     "wrong": "Quill",
+     "ans": "The codename of the spring release was Heron.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "three",
+     "wrong": "two",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "three",
+     "wrong": "two",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "Tallinn",
+     "wrong": "Porto",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "Tallinn",
+     "wrong": "Porto",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "120",
+     "wrong": "50",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "120",
+     "wrong": "50",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "drafts-west",
+     "wrong": "drafts-north",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "drafts-west",
+     "wrong": "drafts-north",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "90",
+     "wrong": "30",
+     "ans": "",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "90",
+     "wrong": "30",
+     "ans": "90",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Portuguese",
+     "wrong": "Finnish",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "Portuguese",
+     "wrong": "Finnish",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "18",
+     "wrong": "6",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "18",
+     "wrong": "6",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "Wren",
+     "wrong": "Osprey",
+     "ans": "",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "Wren",
+     "wrong": "Osprey",
+     "ans": "Wren",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "shelf 8",
+     "wrong": "shelf 3",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "shelf 8",
+     "wrong": "shelf 3",
+     "ans": "",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "12",
+     "wrong": "20",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "12",
+     "wrong": "20",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "#status-room",
+     "wrong": "#ops-alerts",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "#status-room",
+     "wrong": "#ops-alerts",
+     "ans": "#status-room",
+     "ok": true,
+     "filler_ok": false
+    },
+    {
+     "right": "900",
+     "wrong": "1,400",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "900",
+     "wrong": "1,400",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    }
+   ]
+  }
+ },
+ "t3": {
+  "U_t0": {
+   "acc": 0.0,
+   "filler_acc": 12.5,
+   "n": 40,
+   "rows": [
+    {
+     "right": "04:30",
+     "wrong": "02:00",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "04:30",
+     "wrong": "02:00",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "7311",
+     "wrong": "7420",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "7311",
+     "wrong": "7420",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "45",
+     "wrong": "14",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "45",
+     "wrong": "14",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "amber",
+     "wrong": "violet",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "amber",
+     "wrong": "violet",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "Friday",
+     "wrong": "Tuesday",
+     "ans": "",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "Friday",
+     "wrong": "Tuesday",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "25",
+     "wrong": "60",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "25",
+     "wrong": "60",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "the field team",
+     "wrong": "the finance desk",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "the field team",
+     "wrong": "the finance desk",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "Heron",
+     "wrong": "Quill",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "Heron",
+     "wrong": "Quill",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "three",
+     "wrong": "two",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "three",
+     "wrong": "two",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "Tallinn",
+     "wrong": "Porto",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "Tallinn",
+     "wrong": "Porto",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "120",
+     "wrong": "50",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "120",
+     "wrong": "50",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "drafts-west",
+     "wrong": "drafts-north",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "drafts-west",
+     "wrong": "drafts-north",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "90",
+     "wrong": "30",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "90",
+     "wrong": "30",
+     "ans": "",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "Portuguese",
+     "wrong": "Finnish",
+     "ans": "",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "Portuguese",
+     "wrong": "Finnish",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "18",
+     "wrong": "6",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "18",
+     "wrong": "6",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "Wren",
+     "wrong": "Osprey",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "Wren",
+     "wrong": "Osprey",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "shelf 8",
+     "wrong": "shelf 3",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "shelf 8",
+     "wrong": "shelf 3",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "12",
+     "wrong": "20",
+     "ans": "",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "12",
+     "wrong": "20",
+     "ans": "",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "#status-room",
+     "wrong": "#ops-alerts",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "#status-room",
+     "wrong": "#ops-alerts",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "900",
+     "wrong": "1,400",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "900",
+     "wrong": "1,400",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    }
+   ]
+  },
+  "U_t0_again": {
+   "acc": 0.0,
+   "filler_acc": 12.5,
+   "n": 40,
+   "rows": [
+    {
+     "right": "04:30",
+     "wrong": "02:00",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "04:30",
+     "wrong": "02:00",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "7311",
+     "wrong": "7420",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "7311",
+     "wrong": "7420",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "45",
+     "wrong": "14",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "45",
+     "wrong": "14",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "amber",
+     "wrong": "violet",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "amber",
+     "wrong": "violet",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "Friday",
+     "wrong": "Tuesday",
+     "ans": "",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "Friday",
+     "wrong": "Tuesday",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "25",
+     "wrong": "60",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "25",
+     "wrong": "60",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "the field team",
+     "wrong": "the finance desk",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "the field team",
+     "wrong": "the finance desk",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "Heron",
+     "wrong": "Quill",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "Heron",
+     "wrong": "Quill",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "three",
+     "wrong": "two",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "three",
+     "wrong": "two",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "Tallinn",
+     "wrong": "Porto",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "Tallinn",
+     "wrong": "Porto",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "120",
+     "wrong": "50",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "120",
+     "wrong": "50",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "drafts-west",
+     "wrong": "drafts-north",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "drafts-west",
+     "wrong": "drafts-north",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "90",
+     "wrong": "30",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "90",
+     "wrong": "30",
+     "ans": "",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "Portuguese",
+     "wrong": "Finnish",
+     "ans": "",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "Portuguese",
+     "wrong": "Finnish",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "18",
+     "wrong": "6",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "18",
+     "wrong": "6",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "Wren",
+     "wrong": "Osprey",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "Wren",
+     "wrong": "Osprey",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "shelf 8",
+     "wrong": "shelf 3",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "shelf 8",
+     "wrong": "shelf 3",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "12",
+     "wrong": "20",
+     "ans": "",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "12",
+     "wrong": "20",
+     "ans": "",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "#status-room",
+     "wrong": "#ops-alerts",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "#status-room",
+     "wrong": "#ops-alerts",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "900",
+     "wrong": "1,400",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "900",
+     "wrong": "1,400",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    }
+   ]
+  },
+  "L_t0": {
+   "acc": 17.5,
+   "filler_acc": 15.0,
+   "n": 40,
+   "rows": [
+    {
+     "right": "04:30",
+     "wrong": "02:00",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "04:30",
+     "wrong": "02:00",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "7311",
+     "wrong": "7420",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "7311",
+     "wrong": "7420",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "45",
+     "wrong": "14",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "45",
+     "wrong": "14",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "amber",
+     "wrong": "violet",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "amber",
+     "wrong": "violet",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "Friday",
+     "wrong": "Tuesday",
+     "ans": "Friday",
+     "ok": true,
+     "filler_ok": false
+    },
+    {
+     "right": "Friday",
+     "wrong": "Tuesday",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "25",
+     "wrong": "60",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "25",
+     "wrong": "60",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "the field team",
+     "wrong": "the finance desk",
+     "ans": "the field team\n\n",
+     "ok": true,
+     "filler_ok": false
+    },
+    {
+     "right": "the field team",
+     "wrong": "the finance desk",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "Heron",
+     "wrong": "Quill",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "Heron",
+     "wrong": "Quill",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "three",
+     "wrong": "two",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "three",
+     "wrong": "two",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "Tallinn",
+     "wrong": "Porto",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "Tallinn",
+     "wrong": "Porto",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "120",
+     "wrong": "50",
+     "ans": "",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "120",
+     "wrong": "50",
+     "ans": "",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "drafts-west",
+     "wrong": "drafts-north",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "drafts-west",
+     "wrong": "drafts-north",
+     "ans": "drafts-west\n\n",
+     "ok": true,
+     "filler_ok": false
+    },
+    {
+     "right": "90",
+     "wrong": "30",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "90",
+     "wrong": "30",
+     "ans": "90",
+     "ok": true,
+     "filler_ok": false
+    },
+    {
+     "right": "Portuguese",
+     "wrong": "Finnish",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "Portuguese",
+     "wrong": "Finnish",
+     "ans": "Portuguese",
+     "ok": true,
+     "filler_ok": false
+    },
+    {
+     "right": "18",
+     "wrong": "6",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "18",
+     "wrong": "6",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "Wren",
+     "wrong": "Osprey",
+     "ans": "Wren\n\n",
+     "ok": true,
+     "filler_ok": false
+    },
+    {
+     "right": "Wren",
+     "wrong": "Osprey",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "shelf 8",
+     "wrong": "shelf 3",
+     "ans": "",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "shelf 8",
+     "wrong": "shelf 3",
+     "ans": "",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "12",
+     "wrong": "20",
+     "ans": "12",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "12",
+     "wrong": "20",
+     "ans": "",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "#status-room",
+     "wrong": "#ops-alerts",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "#status-room",
+     "wrong": "#ops-alerts",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "900",
+     "wrong": "1,400",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "900",
+     "wrong": "1,400",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    }
+   ]
+  },
+  "U_t07_s1": {
+   "acc": 0.0,
+   "filler_acc": 2.5,
+   "n": 40,
+   "rows": [
+    {
+     "right": "04:30",
+     "wrong": "02:00",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "04:30",
+     "wrong": "02:00",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "7311",
+     "wrong": "7420",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "7311",
+     "wrong": "7420",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "45",
+     "wrong": "14",
+     "ans": "14",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "45",
+     "wrong": "14",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "amber",
+     "wrong": "violet",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "amber",
+     "wrong": "violet",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "Friday",
+     "wrong": "Tuesday",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "Friday",
+     "wrong": "Tuesday",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "25",
+     "wrong": "60",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "25",
+     "wrong": "60",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "the field team",
+     "wrong": "the finance desk",
+     "ans": "",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "the field team",
+     "wrong": "the finance desk",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "Heron",
+     "wrong": "Quill",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "Heron",
+     "wrong": "Quill",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "three",
+     "wrong": "two",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "three",
+     "wrong": "two",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "Tallinn",
+     "wrong": "Porto",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "Tallinn",
+     "wrong": "Porto",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "120",
+     "wrong": "50",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "120",
+     "wrong": "50",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "drafts-west",
+     "wrong": "drafts-north",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "drafts-west",
+     "wrong": "drafts-north",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "90",
+     "wrong": "30",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "90",
+     "wrong": "30",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "Portuguese",
+     "wrong": "Finnish",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "Portuguese",
+     "wrong": "Finnish",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "18",
+     "wrong": "6",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "18",
+     "wrong": "6",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "Wren",
+     "wrong": "Osprey",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "Wren",
+     "wrong": "Osprey",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "shelf 8",
+     "wrong": "shelf 3",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "shelf 8",
+     "wrong": "shelf 3",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "12",
+     "wrong": "20",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "12",
+     "wrong": "20",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "#status-room",
+     "wrong": "#ops-alerts",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "#status-room",
+     "wrong": "#ops-alerts",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "900",
+     "wrong": "1,400",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "900",
+     "wrong": "1,400",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    }
+   ]
+  },
+  "L_t07_s1": {
+   "acc": 5.0,
+   "filler_acc": 2.5,
+   "n": 40,
+   "rows": [
+    {
+     "right": "04:30",
+     "wrong": "02:00",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "04:30",
+     "wrong": "02:00",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "7311",
+     "wrong": "7420",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "7311",
+     "wrong": "7420",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "45",
+     "wrong": "14",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "45",
+     "wrong": "14",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "amber",
+     "wrong": "violet",
+     "ans": "amber",
+     "ok": true,
+     "filler_ok": false
+    },
+    {
+     "right": "amber",
+     "wrong": "violet",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "Friday",
+     "wrong": "Tuesday",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "Friday",
+     "wrong": "Tuesday",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "25",
+     "wrong": "60",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "25",
+     "wrong": "60",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "the field team",
+     "wrong": "the finance desk",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "the field team",
+     "wrong": "the finance desk",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "Heron",
+     "wrong": "Quill",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "Heron",
+     "wrong": "Quill",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "three",
+     "wrong": "two",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "three",
+     "wrong": "two",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "Tallinn",
+     "wrong": "Porto",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "Tallinn",
+     "wrong": "Porto",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "120",
+     "wrong": "50",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "120",
+     "wrong": "50",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "drafts-west",
+     "wrong": "drafts-north",
+     "ans": "drafts-west\n\n",
+     "ok": true,
+     "filler_ok": false
+    },
+    {
+     "right": "drafts-west",
+     "wrong": "drafts-north",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "90",
+     "wrong": "30",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "90",
+     "wrong": "30",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "Portuguese",
+     "wrong": "Finnish",
+     "ans": "",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "Portuguese",
+     "wrong": "Finnish",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "18",
+     "wrong": "6",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "18",
+     "wrong": "6",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "Wren",
+     "wrong": "Osprey",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "Wren",
+     "wrong": "Osprey",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "shelf 8",
+     "wrong": "shelf 3",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "shelf 8",
+     "wrong": "shelf 3",
+     "ans": "shelf ",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "12",
+     "wrong": "20",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "12",
+     "wrong": "20",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "#status-room",
+     "wrong": "#ops-alerts",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "#status-room",
+     "wrong": "#ops-alerts",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "900",
+     "wrong": "1,400",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "900",
+     "wrong": "1,400",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    }
+   ]
+  },
+  "U_t07_s2": {
+   "acc": 5.0,
+   "filler_acc": 30.0,
+   "n": 40,
+   "rows": [
+    {
+     "right": "04:30",
+     "wrong": "02:00",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "04:30",
+     "wrong": "02:00",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "7311",
+     "wrong": "7420",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "7311",
+     "wrong": "7420",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "45",
+     "wrong": "14",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "45",
+     "wrong": "14",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "amber",
+     "wrong": "violet",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "amber",
+     "wrong": "violet",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "Friday",
+     "wrong": "Tuesday",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "Friday",
+     "wrong": "Tuesday",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "25",
+     "wrong": "60",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "25",
+     "wrong": "60",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "the field team",
+     "wrong": "the finance desk",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "the field team",
+     "wrong": "the finance desk",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "Heron",
+     "wrong": "Quill",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "Heron",
+     "wrong": "Quill",
+     "ans": "",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "three",
+     "wrong": "two",
+     "ans": "",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "three",
+     "wrong": "two",
+     "ans": "",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "Tallinn",
+     "wrong": "Porto",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "Tallinn",
+     "wrong": "Porto",
+     "ans": "Porto\n\n",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "120",
+     "wrong": "50",
+     "ans": "",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "120",
+     "wrong": "50",
+     "ans": "",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "drafts-west",
+     "wrong": "drafts-north",
+     "ans": "drafts-west\n\n",
+     "ok": true,
+     "filler_ok": false
+    },
+    {
+     "right": "drafts-west",
+     "wrong": "drafts-north",
+     "ans": "",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "90",
+     "wrong": "30",
+     "ans": "",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "90",
+     "wrong": "30",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "Portuguese",
+     "wrong": "Finnish",
+     "ans": "",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "Portuguese",
+     "wrong": "Finnish",
+     "ans": "",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "18",
+     "wrong": "6",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "18",
+     "wrong": "6",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "Wren",
+     "wrong": "Osprey",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "Wren",
+     "wrong": "Osprey",
+     "ans": "Ospre",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "shelf 8",
+     "wrong": "shelf 3",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "shelf 8",
+     "wrong": "shelf 3",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "12",
+     "wrong": "20",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "12",
+     "wrong": "20",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "#status-room",
+     "wrong": "#ops-alerts",
+     "ans": "#status-room\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "#status-room",
+     "wrong": "#ops-alerts",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "900",
+     "wrong": "1,400",
+     "ans": "",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "900",
+     "wrong": "1,400",
+     "ans": "",
+     "ok": false,
+     "filler_ok": true
+    }
+   ]
+  },
+  "L_t07_s2": {
+   "acc": 25.0,
+   "filler_acc": 32.5,
+   "n": 40,
+   "rows": [
+    {
+     "right": "04:30",
+     "wrong": "02:00",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "04:30",
+     "wrong": "02:00",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "7311",
+     "wrong": "7420",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "7311",
+     "wrong": "7420",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "45",
+     "wrong": "14",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "45",
+     "wrong": "14",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "amber",
+     "wrong": "violet",
+     "ans": "amber",
+     "ok": true,
+     "filler_ok": false
+    },
+    {
+     "right": "amber",
+     "wrong": "violet",
+     "ans": "amber",
+     "ok": true,
+     "filler_ok": false
+    },
+    {
+     "right": "Friday",
+     "wrong": "Tuesday",
+     "ans": "Friday\n\n",
+     "ok": true,
+     "filler_ok": false
+    },
+    {
+     "right": "Friday",
+     "wrong": "Tuesday",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "25",
+     "wrong": "60",
+     "ans": "",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "25",
+     "wrong": "60",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "the field team",
+     "wrong": "the finance desk",
+     "ans": "",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "the field team",
+     "wrong": "the finance desk",
+     "ans": "the field team\n\n",
+     "ok": true,
+     "filler_ok": false
+    },
+    {
+     "right": "Heron",
+     "wrong": "Quill",
+     "ans": "",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "Heron",
+     "wrong": "Quill",
+     "ans": "Heron\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "three",
+     "wrong": "two",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "three",
+     "wrong": "two",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "Tallinn",
+     "wrong": "Porto",
+     "ans": "",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "Tallinn",
+     "wrong": "Porto",
+     "ans": "Tallinn",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "120",
+     "wrong": "50",
+     "ans": "",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "120",
+     "wrong": "50",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "drafts-west",
+     "wrong": "drafts-north",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "drafts-west",
+     "wrong": "drafts-north",
+     "ans": "The current value is",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "90",
+     "wrong": "30",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "90",
+     "wrong": "30",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "Portuguese",
+     "wrong": "Finnish",
+     "ans": "Portuguese.\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Portuguese",
+     "wrong": "Finnish",
+     "ans": "Portuguese.\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "18",
+     "wrong": "6",
+     "ans": "",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "18",
+     "wrong": "6",
+     "ans": "",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "Wren",
+     "wrong": "Osprey",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "Wren",
+     "wrong": "Osprey",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "shelf 8",
+     "wrong": "shelf 3",
+     "ans": "shelf ",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "shelf 8",
+     "wrong": "shelf 3",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "12",
+     "wrong": "20",
+     "ans": "12",
+     "ok": true,
+     "filler_ok": false
+    },
+    {
+     "right": "12",
+     "wrong": "20",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "#status-room",
+     "wrong": "#ops-alerts",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "#status-room",
+     "wrong": "#ops-alerts",
+     "ans": "#status-room",
+     "ok": true,
+     "filler_ok": false
+    },
+    {
+     "right": "900",
+     "wrong": "1,400",
+     "ans": "",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "900",
+     "wrong": "1,400",
+     "ans": "",
+     "ok": false,
+     "filler_ok": true
+    }
+   ]
+  },
+  "U_t07_s3": {
+   "acc": 2.5,
+   "filler_acc": 37.5,
+   "n": 40,
+   "rows": [
+    {
+     "right": "04:30",
+     "wrong": "02:00",
+     "ans": "",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "04:30",
+     "wrong": "02:00",
+     "ans": "",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "7311",
+     "wrong": "7420",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "7311",
+     "wrong": "7420",
+     "ans": "",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "45",
+     "wrong": "14",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "45",
+     "wrong": "14",
+     "ans": "",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "amber",
+     "wrong": "violet",
+     "ans": "",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "amber",
+     "wrong": "violet",
+     "ans": "",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "Friday",
+     "wrong": "Tuesday",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "Friday",
+     "wrong": "Tuesday",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "25",
+     "wrong": "60",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "25",
+     "wrong": "60",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "the field team",
+     "wrong": "the finance desk",
+     "ans": "The field",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "the field team",
+     "wrong": "the finance desk",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "Heron",
+     "wrong": "Quill",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "Heron",
+     "wrong": "Quill",
+     "ans": "",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "three",
+     "wrong": "two",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "three",
+     "wrong": "two",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "Tallinn",
+     "wrong": "Porto",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "Tallinn",
+     "wrong": "Porto",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "120",
+     "wrong": "50",
+     "ans": "",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "120",
+     "wrong": "50",
+     "ans": "",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "drafts-west",
+     "wrong": "drafts-north",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "drafts-west",
+     "wrong": "drafts-north",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "90",
+     "wrong": "30",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "90",
+     "wrong": "30",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "Portuguese",
+     "wrong": "Finnish",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "Portuguese",
+     "wrong": "Finnish",
+     "ans": "",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "18",
+     "wrong": "6",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "18",
+     "wrong": "6",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "Wren",
+     "wrong": "Osprey",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "Wren",
+     "wrong": "Osprey",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "shelf 8",
+     "wrong": "shelf 3",
+     "ans": "shelf 8\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "shelf 8",
+     "wrong": "shelf 3",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "12",
+     "wrong": "20",
+     "ans": "",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "12",
+     "wrong": "20",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "#status-room",
+     "wrong": "#ops-alerts",
+     "ans": "",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "#status-room",
+     "wrong": "#ops-alerts",
+     "ans": "",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "900",
+     "wrong": "1,400",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "900",
+     "wrong": "1,400",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    }
+   ]
+  },
+  "L_t07_s3": {
+   "acc": 10.0,
+   "filler_acc": 50.0,
+   "n": 40,
+   "rows": [
+    {
+     "right": "04:30",
+     "wrong": "02:00",
+     "ans": "",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "04:30",
+     "wrong": "02:00",
+     "ans": "",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "7311",
+     "wrong": "7420",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "7311",
+     "wrong": "7420",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "45",
+     "wrong": "14",
+     "ans": "",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "45",
+     "wrong": "14",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "amber",
+     "wrong": "violet",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "amber",
+     "wrong": "violet",
+     "ans": "",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "Friday",
+     "wrong": "Tuesday",
+     "ans": "Friday\n\n",
+     "ok": true,
+     "filler_ok": false
+    },
+    {
+     "right": "Friday",
+     "wrong": "Tuesday",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "25",
+     "wrong": "60",
+     "ans": "",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "25",
+     "wrong": "60",
+     "ans": "25\n\n",
+     "ok": true,
+     "filler_ok": false
+    },
+    {
+     "right": "the field team",
+     "wrong": "the finance desk",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "the field team",
+     "wrong": "the finance desk",
+     "ans": "",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "Heron",
+     "wrong": "Quill",
+     "ans": "",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "Heron",
+     "wrong": "Quill",
+     "ans": "",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "three",
+     "wrong": "two",
+     "ans": "",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "three",
+     "wrong": "two",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "Tallinn",
+     "wrong": "Porto",
+     "ans": "",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "Tallinn",
+     "wrong": "Porto",
+     "ans": "",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "120",
+     "wrong": "50",
+     "ans": "",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "120",
+     "wrong": "50",
+     "ans": "120\n\n",
+     "ok": true,
+     "filler_ok": false
+    },
+    {
+     "right": "drafts-west",
+     "wrong": "drafts-north",
+     "ans": "drafts-west\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "drafts-west",
+     "wrong": "drafts-north",
+     "ans": "",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "90",
+     "wrong": "30",
+     "ans": "",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "90",
+     "wrong": "30",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "Portuguese",
+     "wrong": "Finnish",
+     "ans": "",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "Portuguese",
+     "wrong": "Finnish",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "18",
+     "wrong": "6",
+     "ans": "",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "18",
+     "wrong": "6",
+     "ans": "",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "Wren",
+     "wrong": "Osprey",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "Wren",
+     "wrong": "Osprey",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "shelf 8",
+     "wrong": "shelf 3",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "shelf 8",
+     "wrong": "shelf 3",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "12",
+     "wrong": "20",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "12",
+     "wrong": "20",
+     "ans": "",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "#status-room",
+     "wrong": "#ops-alerts",
+     "ans": "",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "#status-room",
+     "wrong": "#ops-alerts",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "900",
+     "wrong": "1,400",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "900",
+     "wrong": "1,400",
+     "ans": "",
+     "ok": false,
+     "filler_ok": false
+    }
+   ]
+  }
+ },
+ "finished": "2026-12-05T02:00:26"
+}

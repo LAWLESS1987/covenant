@@ -26,7 +26,7 @@ The lesson is general and it is the rule of this file:
 git clone https://github.com/LAWLESS1987/covenant && cd covenant && sh check.sh
 ```
 
-Five checks, no account, no dependencies. It names what it could **not** check as
+Six checks, no account, no dependencies. It names what it could **not** check as
 plainly as what it could, and a skipped check is never rounded up to a passed one.
 
 ---

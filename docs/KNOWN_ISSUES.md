@@ -5776,6 +5776,9 @@ and BLOCKED, observes the other ten, and — in G5.9/G5.9b — states per gate w
 of those two it did, because a coverage claim that is not itself measured is how
 this started.
 
+**Update, 2026-12-22 (A573).** G12 now refuses a transcript marked PARTIAL, the second candidate above. The full scan's
+quorum ranked it; the choice is still Lawrence's, and it takes effect only when he merges the pull request that carries it.
+
 
 ### A135. [serious / monitoring] The scheduled watchdog restart killed the watchdog and left NOTHING running, several times a day. FIXED 2026-09-16
 
@@ -23219,6 +23222,40 @@ classifiers alone, and this does not reach it. A124 ran 0/0 (no consent record o
 PRECONDITION_ACTIVATION_HEIGHT (1000; the live chain is at 219) blocks are not re-checked, so today this changes
 admissions only.
 
+### A573. [honest green] G12 passed a sweep that ended "RESULT: FAIL", a suite that ran no check was called real and uncounted, and a mirror that copied nothing exited 0 -- now each says what it measured
+
+**Asked.** Same request and ballot as A572 (full scan, 2026-12-22): 7 of 8 full ballots.
+
+**Found.**
+- `launch_check.py` G12 passed a transcript on "checks failed 0". A suite that timed out, exited non-zero after a passing
+  tally or gave no result adds 0 to that number, and a failure in the folder checks is not in it at all.
+  **This is A134's gate, open since 2026-09-16**: A134 saw a one-suite run pass. It stayed open because what counts as a
+  sweep is Lawrence's choice, not a repair, and this entry takes the second of the three options A134 lists.
+- `covenant_one.py` printed one line, "passed, counted 0", for two different things and said of both that "their checks are
+  real". A suite that ends "ALL PASS" ran real checks. A suite that ends "0/0" ran none.
+- One of those was `test_xb1_export_boundary.py`, the check that private logs cannot be pushed. It asks git, the sweep's
+  scratch copy has no git, and so **no sweep had ever measured it**. Run in the folder it passes 8/8.
+- A failed folder check turned a sweep red while "suites not clean" read 0, and the highway's `sweep_red` named nothing.
+- `tools/subprocess_encoding_audit.py` compared one total. It read 266 against 266 while two files had grown and one had
+  shrunk.
+- `test_a474_leg_policy.py` P10 read the machine's own hold file, so it was red wherever a limb is held.
+- `tools/hf_mirror.py` returned 0 when every repository was refused or failed.
+
+**Fixed.** G12 reads every way the runner can be red (not clean, folder check, partial run, its own FAIL) and names it; a
+FAIL or INCOMPLETE that only the gates caused is still a green sweep. The runner prints "ran, measured 0" and "in-place not
+clean" as their own lines, and lists `measured_nothing` in the results file. XB1 moved to the folder checks. `sweep_red`
+names folder checks, and the re-run remedy says it cannot reach them. The encoding budget is per file and leaves `.trash/`
+out; the two calls that had grown now name their encoding, and the baseline is unchanged. P10 reads a hold file of its own,
+and P10b plants a hold there. The mirror exits 1 and names each repository it did not mirror. A repository held on purpose is named too, and does not
+turn the run red unless nothing at all was mirrored: the pre-push run on Linux caught the first form of this change, which
+counted every hold as a failure and turned HM4 red (this record's own suites had not included HM4).
+
+**Guards.** G12 R1-R9, P25.D7b, SE1 (measured nothing), HM1j and three ratchet cases. Each of the first four is red on the
+code before the fix; P10 as it was is red with a planted hold and green after.
+
+**Not changed, said plainly.** A suite that prints "0/0" keeps the state `ok`, because SE1 pins it, so it does not turn a
+sweep red; it is named. An XB1 run on a copy with no git still prints 0/0. Not run: a full sweep on this laptop, which was
+short of memory. The open change on skipped CI jobs (A571) changes a different file and is not touched here.
 ### A572. [stops and yeses] A pause file Windows wrote read as not paused, an answer with no yes or no was stored as Tetsu's consent, and a line that only began with "yes" could approve every order then waiting -- now presence alone pauses, unclear is undecided, and a yes must be a plain yes to one order
 
 **Asked.** Lawrence, 2026-12-22, by voice (transcribed): "a very thorough, in depth scan of all the repos and systems and
@@ -23277,3 +23314,98 @@ GitHub's own job list for 1f49f52f as it stood at that push, the old code answer
 **Not covered, said plainly.** While a scheduled run is in progress on the base, the answer is still "unknown", even
 when an earlier run on that commit finished green: the push is then measured on what it changes and the note is
 printed, as before. How many earlier pushes ran the whole sweep for this reason was not counted.
+
+
+### A574. [the node's doors] Another site's page could post to the node, one signature could be used by several requests at once, a peer could mark a transaction as already seen, and an old heartbeat could be sent again -- FIXED on branch claude/scan-doors-2026-12-22, 2026-12-22
+
+From the full scan of 2026-12-22 (C03, C04, C18, C29), third in the quorum's order. Two parts of the last item below were
+found while fixing the others.
+
+**Found.** (1) The doors that trust loopback and the tailnet never asked which page a request came from. A page open in a
+browser on this PC could post to the node, and `/m/heal` read a body that was not JSON as "run for real". The console got
+this check in 2026-11 (CX1); the node did not. (2) The replay check was two steps, look then mark, at the operator gate and
+five other doors, so copies of one signed request that arrived together could all pass. The gift door marked its nonce only
+after paying. (3) A peer's nonce was stored in the table that holds the node's own keys, unprefixed, so one frame could make
+the node treat a chosen transaction as already seen for a day. (4) A succession heartbeat proved who signed it, not when:
+an old one moved the date backwards and could open a succession on a live primary, and one dated ahead would have kept the
+switch from firing. (5) A replay record has to outlive the signature it guards. A signed gift is good for 7 days and its
+record was kept for one (the ledger's own unique reference stands behind it; that was read, not driven). A signed stake
+claim or unstake had no age limit, so a copy was accepted again a day later.
+
+**Fixed.** One check before every route refuses a POST whose Origin or Sec-Fetch-Site names another site. On loopback it also
+refuses a Host that is a dotted name other than `*.ts.net` or one listed in COVENANT_HOST_NAMES. Callers that are not browsers send neither
+header and are untouched. `claim_nonce` takes a nonce in one step, and `release_nonce` gives it back when the request was
+refused. Peer nonces live under `peer:`. A heartbeat must be newer than the last and at most 10 minutes ahead. Gift records
+last 8 days. A claim or unstake older than 23 h 40 min is refused, with "sign the request again".
+
+**Guard: test_dr1_doors.py, 18/18; on the code before this, 6/18.** The six are the controls (what must still get through)
+and hold on both. Thirteen mutants, each red on the check meant for it.
+
+**Not covered, said plainly.** No real browser was driven: the headers were written by hand. A borrowed name that resolves
+to a tailnet address, not loopback, is not refused, because this node cannot list every name its owner may use for it. The
+P2P port still has no authentication. `/succession/register` still takes an unsigned plan and `/m/judge` still answers in
+full; both are Lawrence's to decide. For up to a day after the update, a peer frame first seen before it can be accepted
+once more. Open PR 248 (A570) edits the same parts of the core: whichever lands second needs a merge.
+
+
+### A575. [catching up / who may set aside a conviction] While a node caught up, the pinned trunk could set aside any judge's conviction, the self-report veto included; it now sets aside only the retrained student's -- FIXED on branch claude/scan-catchup-2026-12-22, 2026-12-22
+
+From the full scan of 2026-12-22 (C02). The quorum voted 6 of 8 for it, on two conditions: read why the waiver exists first, and never
+waive the veto.
+
+**Why the waiver exists, read first.** A98: a HOLD alleges nothing, and refusing history over a hold stops every new node.
+A125: a model that retrains every night must not re-judge settled history, so the pinned trunk may set aside a conviction
+"existing **only in tonight's branch**". Neither reason covers another judge.
+
+**Found.** `validate_block` asked whether the trunk clears the text and never asked who had convicted. While catching up, a
+trunk clearance therefore also set aside the semantic judge, a teacher model, and the veto on a sender's own `_violation`.
+The log said "convicted BY THE BRANCH ONLY" in every case. Where no seat had alleged anything (a rule of the gate, a
+misconfigured quorum), it could be set aside too.
+
+**Fixed.** A conviction by a retrained student now carries `from_branch`, set by the student's own seat and carried by each
+of the deferring seat's four paths. The waiver applies when at least one seat alleged something and every seat that did
+carries the mark. A98's waiver is untouched.
+
+**Measured on a copy of the live chain** (225 blocks, 226 transactions, the laptop's live models and policy): the same under the
+old rule and the new one, 100 blocks plain, 125 waived because nothing was alleged, none refused, none waived as
+branch-only. The TETSU hub measured node D the same day: every block from 207 to 225 passed there only through A98's hold
+waiver. That shape is pinned as must-pass (W2).
+
+**Guard: test_cu1_catchup_scope.py, 11/11.** Ten mutants, each red on the check meant for it; the old rule fails R1 and R2.
+A98 7/7, A125 14/14. A124 read 0/0 in this worktree (no node database): the measurement above stands in for it.
+
+**Not covered, said plainly.** A node running an older copy keeps the old rule until it is updated. If a judge other than the
+student ever convicts a settled block, a joining node will now stop there, which is what A125 says should happen; none does
+today. Whether the trunk is right to clear a text is not judged here. `covenant_judge_defer.py --selftest` reads 12/17 on
+main as well as here, and no sweep runs it: found while testing this, not fixed.
+
+### A576. [the lessons from bennylabs / the draft check] A draft could give a date more exactly than its source and pass, and two rules bennylabs' tests led to were on the laptop's own line but not on main -- FIXED on branch claude/a576-benny-lessons-2026-12-22 (2026-12-22)
+
+**Asked.** Lawrence, 2026-12-22: "Ensure what we've learned with Benny integrated also."
+
+**Found.**
+- `tools/draft_precheck.py` passed "opened in March 1998" when the source said only 1998, and only warned about
+  "March 14, 1998". It also warned about a date the source did hold, written in another order. Measured the same day in
+  ops/thread_193761_p31_2026-12-22: 2 of 5 cases as a precision rule would have them. That count stands as recorded.
+- Two changes from the 2026-12-05 tests were never on main: the prompt cache limit in covenant_model.py
+  (`--cache-ram 256`) and the cold-ask rule in docs/JUDGE_LOOP.md. A machine that updates from main did not have them.
+- The results of three later tests were only on their own branches, though our forum replies rest on them.
+
+**Fixed.**
+- PRECISION, a hard finding: the draft states a day or month and the source holds only a vaguer form of that date. The
+  same date in another spelling, or less exactly, passes. A date one day from a date in the source stays a DATE
+  warning, because a UTC and a local date differ that way.
+- ORDER, a warning: "later", "then", "next" on a date before the one ahead of it (bennylabs' paper, section 8.1, where a
+  dates-only rule passed 15 such summaries).
+- covenant_model.py, test_a269_model_one_slot.py and the JUDGE_LOOP section are the live line's own text, unchanged. The
+  test folders are taken from the live line (benny_tests_2026-12-05) and from branches claude/benny-p57-p15-tests,
+  claude/hf-193761-p31-date-precision and claude/p55-surface-test, not written again.
+- docs/LESSONS_BENNYLABS_2026-12-22.md lists every lesson, including those that failed our test.
+
+**Guard: test_dp1_draft_precheck.py, 25/25** (DP1t to DP1y are new). Seven mutants, each red on the check meant for it.
+The five recorded cases now read 5 of 5. Over 137 past pairs of a reply draft and its source, no new hard finding, and
+4 DATE warnings fewer. The first form of ORDER raised an error on a pair of dates stated to different depths; that
+replay caught it, and DP1y holds it.
+
+**Not covered, said plainly.** Relative dates ("two years later") are not read. A made-up date with no year still only
+warns. The cache limit on another node takes effect when that node updates and its model server next starts.

@@ -36,7 +36,8 @@ This page is the ask, written so that you can check it before you answer it.
 
 ## What you would be signing up for, honestly
 
-- Rule II of the constitution binds you as it binds the author: no trades by automation,
+- Rule II of the constitution binds you as it binds the author: no trades by automation
+  except `covenant_trader.py` inside its published bounds (amended 2026-09-07),
   no credentials requested or stored, no profit-edge claim, no weakened security control,
   no widening of an agent's own scope. If those are not your rules, this is not your project.
 - The system is not ready to govern anything of consequence, and the documents say so.
@@ -133,11 +134,10 @@ Every node re-judges every block it receives. That means a judge seat which
 away from them — the protocol predicts this, and it is the most likely way
 your node silently stops agreeing with the chain.
 
-The owner's nodes run: the distilled student first, then a local model if one
-is present, then a fallback. Yours should run the same order. The student
+The owner's nodes run `COVENANT_JUDGE_PROVIDERS=deferring,semantic`, which
+`run_node.py` sets by default. Yours should run the same. The student
 ships in the repository (`fallback_model.json` is tracked, so a clone gets the
-same one the live nodes run). A local Ollama model is optional but makes your
-seat decide more of the held band instead of holding.
+same one the live nodes run).
 
 If your node stops accepting blocks, compare seats before assuming the chain
 is wrong: a fork here is usually two judges disagreeing, not bad data.

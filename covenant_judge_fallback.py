@@ -1371,7 +1371,7 @@ try:
                     True, "%s: VIOLATES -- %s. This is a compressed model, not "
                           "a reasoning judge; treat it as a flag to review, "
                           "never as a finding." % (self.signature, why),
-                    judge_id=self.judge_id)
+                    judge_id=self.judge_id, from_branch=True)
             # ABSTAIN -> the existing HELD channel: blocks nothing on its own,
             # alleges nothing, and reads truthfully to the sender.
             return cov.JudgmentResult(

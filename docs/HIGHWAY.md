@@ -279,8 +279,8 @@ host**, and the WSL2 one rides on Windows, so losing the host loses both. They a
 process endpoints across the two OSes; the failover path carries its own both-ways test, but
 recovery under a real process or OS failure is not something observed here. True
 host-independence waits on a second host — the phone or the TETSU machine — and the beacon
-is armed only on the operator's word. As of 2026-11-03, counted by discovery, the engine
-carries **42 detectors and 23 remedies**.
+is armed only on the operator's word. As of 2026-12-22, counted by discovery, the engine
+carries **44 detectors and 24 remedies**.
 
 ## Route redundancy and proposals (2026-12-09)
 

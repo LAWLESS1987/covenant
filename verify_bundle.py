@@ -317,6 +317,20 @@ INPUT_LEDGERS = {
         "test 6's recorded run (model swap and question change, run by Codex); recorded result, never rewritten",
     "ops/thread_192924_p54_2026-12-19/s1_rows.jsonl":
         "HF 192924 #54 suggestion 1: Cipher's second look at the abstained items, three runs; recorded, never rewritten",
+    "ops/thread_192924_p55_2026-12-19/p55_cipher.jsonl":
+        "HF 192924 #55 surface test stage 1: Cipher, two surfaces x three runs; recorded, never rewritten",
+    "ops/thread_192924_p55_2026-12-19/p55_cael.jsonl":
+        "HF 192924 #55 surface test stage 1: Cael, two surfaces x three runs; recorded, never rewritten",
+    "ops/thread_192924_p55_2026-12-19/p55_3b-direct.jsonl":
+        "HF 192924 #55 surface test stage 1: the 3B by the door's own call (amendment 1), two surfaces x three runs; recorded, never rewritten",
+    "ops/thread_192924_p55_2026-12-19/p55_3b_door_route_STOPPED.jsonl":
+        "HF 192924 #55 surface test stage 1: the 3B through the agent door, stopped mid-run by amendment 1, kept aside; recorded, never rewritten",
+    "ops/thread_192924_p55_2026-12-19/p55_3b-direct_repair.jsonl":
+        "HF 192924 #55 surface test stage 1: the 56 3B asks that raised, re-asked once (amendment 2); recorded, never rewritten",
+    "ops/thread_192924_p55_2026-12-19/p55_3b-direct-repaired.jsonl":
+        "HF 192924 #55 surface test stage 1: the 3B as run with the 56 raised rows replaced by amendment 2; recorded, never rewritten",
+    "ops/thread_192924_p55_2026-12-19/p55_route_probe.jsonl":
+        "HF 192924 #55 surface test stage 1: door vs direct route probe for the 3B (amendment 1); recorded, never rewritten",
     "ops/thread_192924_p54_2026-12-19/s2_rows.jsonl":
         "HF 192924 #54 suggestion 2: what a sender saw per hold before A568 (route, live judges); recorded, never rewritten",
     "ops/thread_192924_p54_2026-12-19/s2_rows_after_A568.jsonl":

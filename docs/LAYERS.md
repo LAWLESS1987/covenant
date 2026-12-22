@@ -31,8 +31,8 @@ to agreeing.
 
 ## The seven layers (`python tools/layers.py`)
 
-Every tracked file is in exactly one layer, decided by rule. There are 800 files as of
-2026-09-25. `python tools/layers.py --list rules` prints any one layer. The map **reports
+Every tracked file is in exactly one layer, decided by rule. There are 2,163 files as of
+2026-12-22. `python tools/layers.py --list rules` prints any one layer. The map **reports
 and never refuses**.
 
 | Layer | What it is | Count |

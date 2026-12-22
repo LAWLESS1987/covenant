@@ -136,6 +136,19 @@ def main():
               "outvote a fresh red",
               r["state"] == H.PRESENT, r["measured"])
 
+        # A573: a red whose cause is a check run IN the folder names it, and the re-run remedy says it cannot reach it.
+        p = write_sweep(tmp, "IN_PLACE_RED.txt", "FAIL")
+        with open(p, encoding="utf-8") as fh:
+            body = fh.read()
+        with open(p, "w", encoding="utf-8") as fh:
+            fh.write(body.replace("  gates  ", "  folder integrity    a.py=ok, verify_bundle.py=FAIL rc=1, c.py=ABSENT\n  gates  "))
+        r = H.detect_sweep_red()
+        ran, why = H.remedy_rerun_unclean(r["measured"], dry_run=True)
+        check("P25.D7b an in-place failure is named, and the suite re-run declines naming it",
+              r["state"] == H.PRESENT and r["measured"].get("in_place_unclean") == ["verify_bundle.py"]
+              and ran is False and "verify_bundle.py" in why, (r["measured"], ran, why))
+        os.remove(p)
+
         # P25.D8 -- A REAL REGRESSION, 2026-09-18. The content filter asked only
         # whether "RESULT:" and "suites run" appeared. A
         # `covenant_one.py --check` transcript carries both and ends

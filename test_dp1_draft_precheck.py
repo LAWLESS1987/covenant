@@ -66,6 +66,27 @@ def main():
     lines = D.check("one.\n\ntwo has 42.\n\n" + SIG, [src])[0]
     check("DP1p a finding names the draft's own line number", any(t == "NUMBER" and ln == 3 for t, ln, _ in lines), lines)
 
+    # A576: a date more exact than its source (HF 193761 #31, changhunshin; bennylabs' ledger paper, section 8.1)
+    year, day = "The bridge opened in 1998.", "The bridge opened on 14 March 1998."
+    got = {d: tags(d, year) for d in ("It opened on March 14, 1998.", "It opened in March 1998.", "It opened on 1998-03-14.")}
+    check("DP1t a day or a month, where the source gives only the year, is HARD", all(v == ["PRECISION"] for v in got.values()), got)
+    check("DP1u a day where the source gives only the month is HARD",
+          tags("It opened on March 14, 1998.", "It opened in March 1998.") == ["PRECISION"])
+    same = ["It opened on March 14, 1998.", "It opened on 1998-03-14.", "It opened on Mar 14th, 1998.", "It opened in March 1998."]
+    got = {d: tags(d, day) + tags(d, day, "warn") for d in same}
+    check("DP1v the same date in another spelling, or given less exactly, has no finding",
+          all(not {"PRECISION", "DATE"} & set(v) for v in got.values()), got)
+    d = "We ran it on December 20, 2026."
+    check("DP1w a date one day from the source's stays a DATE warning (UTC or local), though the year stands alone too",
+          "PRECISION" not in tags(d, "The 2026 run finished 2026-12-19.") and "DATE" in tags(d, "The 2026 run finished 2026-12-19.", "warn"))
+    src2 = "Built in 1998-03-14. Repainted 1996-05-02. Closed in 2001."
+    late, plain = "It was built on 1998-03-14. Later, on 1996-05-02, it was repainted.", "It was built on 1998-03-14. It was repainted on 1996-05-02."
+    check("DP1x 'later' on an earlier date warns ORDER; the same dates without the word do not",
+          "ORDER" in tags(late, src2, "warn") and "ORDER" not in tags(plain, src2, "warn"))
+    check("DP1y dates stated to different depths compare on the parts both state",
+          "ORDER" not in tags("It was built in March 1998. Later, in 1998, it opened. It then closed in 2001.", src2, "warn")
+          and "ORDER" in tags("It closed in 2001. Later, on 1998-03-14, it was built.", src2, "warn"))
+
     # the guard where every quorum round passes: review_packet build
     import io, json, tempfile, contextlib
     import review_packet as RP

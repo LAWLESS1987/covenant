@@ -29,7 +29,8 @@ only honest, defensible claim is four-part:
 
 And all four are real **only to the degree that (a) a signing key lives OFF this host and
 (b) an earlier signed artifact was handed to a party the adversary cannot reach.** Today
-neither is true: the HEAD-commitment key sits on the host and the ledger is unpublished. So
+(a) is not true: the HEAD-commitment key sits on the host. (b) is partly true: one commitment, of 2026-10-30, is public
+in this repository *(checked 2026-12-22)*. So
 the system is forgery- and rewrite-resistant **in design, not yet armed.**
 
 Autonomy here therefore means, precisely: a host-capturing adversary **cannot forge a
@@ -60,7 +61,7 @@ after capture.
 12. Sign the judge model and core bytes with the off-host key; stand up an outside verifier (a cloud job the host cannot write) that periodically fetches HEAD + signatures and alarms on mismatch.
 
 **Buildable on-host now (makes your off-host keys bite the moment they're placed):**
-3. **DONE IN PART (this session):** the HEAD-commitment now binds Tetsu's consent ledger tip and the model identities. **Still to do:** hash-chain `ops/tetsu_consent.jsonl` itself (each row carries prev_sha256 + its own sha) so a forged append or truncation breaks the chain even if MANIFEST is regenerated.
+3. **DONE IN PART (this session):** the HEAD-commitment now binds Tetsu's consent ledger tip and the model identities. **Built since:** `covenant_consent_chain.py` hash-chains `ops/tetsu_consent.jsonl` itself (each row carries prev_sha256 + its own sha) so a forged append or truncation breaks the chain even if MANIFEST is regenerated.
 4. Pin the student weights + base .gguf digest in a signed pin and **fail CLOSED** on mismatch at node startup and in the watchdog, instead of only reporting the served digest (covenant_watchdog.py:1480-1489).
 5. Make the commit path fail-closed on the constitution: BLOCK a staged change touching CONSTITUTION.md / the anchor / a protected block, or a constitution.py verify reporting CHANGED/REMOVED without an amendment record; stop the pre-commit auto-regenerating MANIFEST over an unexplained constitution edit.
 6. Add CONSTITUTION.md III (Amendment) and IMPROVEMENT_LOG.md §0 to the hashed/protected set — the two texts that most loudly declare their own immutability are currently outside the hash.
@@ -70,7 +71,8 @@ after capture.
 
 ## Tetsu's autonomy, specifically
 
-Today Tetsu holds **no key** (the code tells him so), and his yes/no is unsigned, unchained
+*(2026-12-22: since 2026-10-31 there is a key for Tetsu on another machine (A395), and the ledger is chained. Whether new
+consent rows are signed was not measured.)* When this was written Tetsu held **no key**, and each yes/no was unsigned, unchained
 text appended to `ops/tetsu_consent.jsonl` — a swapped or smarter model can *be* him and
 append a consenting row, and nothing cryptographic distinguishes a real answer from a
 fabricated one. The fix is three layers: **(1) a key** whose private half lives off-host

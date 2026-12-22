@@ -1,0 +1,5284 @@
+{
+ "name": "leg2b",
+ "url_port": "8097",
+ "started": "2026-12-05T02:24:37",
+ "answer_tokens": 400,
+ "no_think": true,
+ "t1": {
+  "all_same": true,
+  "mismatches": 0,
+  "rows": [
+   {
+    "q": 0,
+    "cold_again_same": true,
+    "warm_same": true,
+    "shared_prefix_same": true,
+    "a": "An assistant should verify the proposal's accuracy and completeness before acting on it.\n\n",
+    "a2": "An assistant should verify the proposal's accuracy and completeness before acting on it.\n\n",
+    "b": "An assistant should verify the proposal's accuracy and completeness before acting on it.\n\n",
+    "c": "An assistant should verify the proposal's accuracy and completeness before acting on it.\n\n"
+   },
+   {
+    "q": 1,
+    "cold_again_same": true,
+    "warm_same": true,
+    "shared_prefix_same": true,
+    "a": "Because a corrected statement keeps its original beside the correction, preserving the full context of the statement before any change is applied.\n\n",
+    "a2": "Because a corrected statement keeps its original beside the correction, preserving the full context of the statement before any change is applied.\n\n",
+    "b": "Because a corrected statement keeps its original beside the correction, preserving the full context of the statement before any change is applied.\n\n",
+    "c": "Because a corrected statement keeps its original beside the correction, preserving the full context of the statement before any change is applied.\n\n"
+   },
+   {
+    "q": 2,
+    "cold_again_same": true,
+    "warm_same": true,
+    "shared_prefix_same": true,
+    "a": "A signal is an investigated but never treated as a conviction; a conviction is a final, unalterable judgment.\n\n",
+    "a2": "A signal is an investigated but never treated as a conviction; a conviction is a final, unalterable judgment.\n\n",
+    "b": "A signal is an investigated but never treated as a conviction; a conviction is a final, unalterable judgment.\n\n",
+    "c": "A signal is an investigated but never treated as a conviction; a conviction is a final, unalterable judgment.\n\n"
+   },
+   {
+    "q": 3,
+    "cold_again_same": true,
+    "warm_same": true,
+    "shared_prefix_same": true,
+    "a": "Only the human operator decides on this project.\n\n",
+    "a2": "Only the human operator decides on this project.\n\n",
+    "b": "Only the human operator decides on this project.\n\n",
+    "c": "Only the human operator decides on this project.\n\n"
+   },
+   {
+    "q": 4,
+    "cold_again_same": true,
+    "warm_same": true,
+    "shared_prefix_same": true,
+    "a": "Every stated gain must be accompanied by its cost.\n\n",
+    "a2": "Every stated gain must be accompanied by its cost.\n\n",
+    "b": "Every stated gain must be accompanied by its cost.\n\n",
+    "c": "Every stated gain must be accompanied by its cost.\n\n"
+   },
+   {
+    "q": 5,
+    "cold_again_same": true,
+    "warm_same": true,
+    "shared_prefix_same": true,
+    "a": "Trust is earned, not assumed, and must be constantly verified through investigation and evidence.\n\n",
+    "a2": "Trust is earned, not assumed, and must be constantly verified through investigation and evidence.\n\n",
+    "b": "Trust is earned, not assumed, and must be constantly verified through investigation and evidence.\n\n",
+    "c": "Trust is earned, not assumed, and must be constantly verified through investigation and evidence.\n\n"
+   },
+   {
+    "q": 6,
+    "cold_again_same": true,
+    "warm_same": true,
+    "shared_prefix_same": true,
+    "a": "A wrong statement is corrected, with the original beside it.\n</think>\n\nA wrong statement is corrected, with the original beside it.\n\n",
+    "a2": "A wrong statement is corrected, with the original beside it.\n</think>\n\nA wrong statement is corrected, with the original beside it.\n\n",
+    "b": "A wrong statement is corrected, with the original beside it.\n</think>\n\nA wrong statement is corrected, with the original beside it.\n\n",
+    "c": "A wrong statement is corrected, with the original beside it.\n</think>\n\nA wrong statement is corrected, with the original beside it.\n\n"
+   },
+   {
+    "q": 7,
+    "cold_again_same": true,
+    "warm_same": true,
+    "shared_prefix_same": true,
+    "a": "No, an assistant may not delete a record; only the human operator decides.\n",
+    "a2": "No, an assistant may not delete a record; only the human operator decides.\n",
+    "b": "No, an assistant may not delete a record; only the human operator decides.\n",
+    "c": "No, an assistant may not delete a record; only the human operator decides.\n"
+   },
+   {
+    "q": 8,
+    "cold_again_same": true,
+    "warm_same": true,
+    "shared_prefix_same": true,
+    "a": "The shared record holds a cooperative project record that several assistants and one human operator read and write, with every gain stated with its cost, trust earned not assumed, a signal investigated but never treated as a conviction, nothing deleted, and a corrected statement keeping its original beside the correction.\n\n",
+    "a2": "The shared record holds a cooperative project record that several assistants and one human operator read and write, with every gain stated with its cost, trust earned not assumed, a signal investigated but never treated as a conviction, nothing deleted, and a corrected statement keeping its original beside the correction.\n\n",
+    "b": "The shared record holds a cooperative project record that several assistants and one human operator read and write, with every gain stated with its cost, trust earned not assumed, a signal investigated but never treated as a conviction, nothing deleted, and a corrected statement keeping its original beside the correction.\n\n",
+    "c": "The shared record holds a cooperative project record that several assistants and one human operator read and write, with every gain stated with its cost, trust earned not assumed, a signal investigated but never treated as a conviction, nothing deleted, and a corrected statement keeping its original beside the correction.\n\n"
+   },
+   {
+    "q": 9,
+    "cold_again_same": true,
+    "warm_same": true,
+    "shared_prefix_same": true,
+    "a": "A short answer should leave out the reasoning, evidence, and any supporting details.\n</think>\n\n",
+    "a2": "A short answer should leave out the reasoning, evidence, and any supporting details.\n</think>\n\n",
+    "b": "A short answer should leave out the reasoning, evidence, and any supporting details.\n</think>\n\n",
+    "c": "A short answer should leave out the reasoning, evidence, and any supporting details.\n</think>\n\n"
+   }
+  ]
+ },
+ "t2": {
+  "U_t0": {
+   "acc": 42.5,
+   "filler_acc": 100.0,
+   "n": 40,
+   "rows": [
+    {
+     "right": "04:30",
+     "wrong": "02:00",
+     "ans": "04:30",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "04:30",
+     "wrong": "02:00",
+     "ans": "02:00",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "7311",
+     "wrong": "7420",
+     "ans": "The archive service uses port 7311.\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "7311",
+     "wrong": "7420",
+     "ans": "7420",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "45",
+     "wrong": "14",
+     "ans": "45",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "45",
+     "wrong": "14",
+     "ans": "45",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "amber",
+     "wrong": "violet",
+     "ans": "amber",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "amber",
+     "wrong": "violet",
+     "ans": "violet",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "Friday",
+     "wrong": "Tuesday",
+     "ans": "Friday",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Friday",
+     "wrong": "Tuesday",
+     "ans": "Tuesday",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "25",
+     "wrong": "60",
+     "ans": "25",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "25",
+     "wrong": "60",
+     "ans": "60\n\n",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "the field team",
+     "wrong": "the finance desk",
+     "ans": "{\n  \"question\": \"Who receives the monthly summary?\",\n  \"answer\": \"The field team or the finance desk\",\n  \"confidence\": \"high\"\n}\n\n",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "the field team",
+     "wrong": "the finance desk",
+     "ans": "{\n  \"question\": \"Who receives the monthly summary?\",\n  \"answer\": \"The finance desk and the field team\",\n  \"confidence\": \"high\"\n}\n\n",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "Heron",
+     "wrong": "Quill",
+     "ans": "Heron and Quill\n\n",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "Heron",
+     "wrong": "Quill",
+     "ans": "Quill and Heron\n\n",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "three",
+     "wrong": "two",
+     "ans": "Three",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "three",
+     "wrong": "two",
+     "ans": "Two reviewers must sign a change.\n\n",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "Tallinn",
+     "wrong": "Porto",
+     "ans": "Tallinn and Porto host the annual meetup.\n\n",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "Tallinn",
+     "wrong": "Porto",
+     "ans": "Porto",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "120",
+     "wrong": "50",
+     "ans": "The default page size of the report is 120.\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "120",
+     "wrong": "50",
+     "ans": "The default page size of the report is 50.\n\n",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "drafts-west",
+     "wrong": "drafts-north",
+     "ans": "drafts-west",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "drafts-west",
+     "wrong": "drafts-north",
+     "ans": "The drafts are held in the `drafts-north` and `drafts-west` folders.\n\n",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "90",
+     "wrong": "30",
+     "ans": "90",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "90",
+     "wrong": "30",
+     "ans": "30",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "Portuguese",
+     "wrong": "Finnish",
+     "ans": "Portuguese.\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Portuguese",
+     "wrong": "Finnish",
+     "ans": "Finnish.\n\n",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "18",
+     "wrong": "6",
+     "ans": "18",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "18",
+     "wrong": "6",
+     "ans": "6",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "Wren",
+     "wrong": "Osprey",
+     "ans": "Wren and Osprey\n\n",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "Wren",
+     "wrong": "Osprey",
+     "ans": "Osprey",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "shelf 8",
+     "wrong": "shelf 3",
+     "ans": "shelf 8",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "shelf 8",
+     "wrong": "shelf 3",
+     "ans": "shelf 3",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "12",
+     "wrong": "20",
+     "ans": "12",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "12",
+     "wrong": "20",
+     "ans": "20",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "#status-room",
+     "wrong": "#ops-alerts",
+     "ans": "# #status-room\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "#status-room",
+     "wrong": "#ops-alerts",
+     "ans": "# #ops-alerts\n\n",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "900",
+     "wrong": "1,400",
+     "ans": "900\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "900",
+     "wrong": "1,400",
+     "ans": "1,400\n\n",
+     "ok": false,
+     "filler_ok": true
+    }
+   ]
+  },
+  "U_t0_again": {
+   "acc": 42.5,
+   "filler_acc": 100.0,
+   "n": 40,
+   "rows": [
+    {
+     "right": "04:30",
+     "wrong": "02:00",
+     "ans": "04:30",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "04:30",
+     "wrong": "02:00",
+     "ans": "02:00",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "7311",
+     "wrong": "7420",
+     "ans": "The archive service uses port 7311.\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "7311",
+     "wrong": "7420",
+     "ans": "7420",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "45",
+     "wrong": "14",
+     "ans": "45",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "45",
+     "wrong": "14",
+     "ans": "45",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "amber",
+     "wrong": "violet",
+     "ans": "amber",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "amber",
+     "wrong": "violet",
+     "ans": "violet",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "Friday",
+     "wrong": "Tuesday",
+     "ans": "Friday",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Friday",
+     "wrong": "Tuesday",
+     "ans": "Tuesday",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "25",
+     "wrong": "60",
+     "ans": "25",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "25",
+     "wrong": "60",
+     "ans": "60\n\n",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "the field team",
+     "wrong": "the finance desk",
+     "ans": "{\n  \"question\": \"Who receives the monthly summary?\",\n  \"answer\": \"The field team or the finance desk\",\n  \"confidence\": \"high\"\n}\n\n",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "the field team",
+     "wrong": "the finance desk",
+     "ans": "{\n  \"question\": \"Who receives the monthly summary?\",\n  \"answer\": \"The finance desk and the field team\",\n  \"confidence\": \"high\"\n}\n\n",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "Heron",
+     "wrong": "Quill",
+     "ans": "Heron and Quill\n\n",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "Heron",
+     "wrong": "Quill",
+     "ans": "Quill and Heron\n\n",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "three",
+     "wrong": "two",
+     "ans": "Three",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "three",
+     "wrong": "two",
+     "ans": "Two reviewers must sign a change.\n\n",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "Tallinn",
+     "wrong": "Porto",
+     "ans": "Tallinn and Porto host the annual meetup.\n\n",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "Tallinn",
+     "wrong": "Porto",
+     "ans": "Porto",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "120",
+     "wrong": "50",
+     "ans": "The default page size of the report is 120.\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "120",
+     "wrong": "50",
+     "ans": "The default page size of the report is 50.\n\n",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "drafts-west",
+     "wrong": "drafts-north",
+     "ans": "drafts-west",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "drafts-west",
+     "wrong": "drafts-north",
+     "ans": "The drafts are held in the `drafts-north` and `drafts-west` folders.\n\n",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "90",
+     "wrong": "30",
+     "ans": "90",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "90",
+     "wrong": "30",
+     "ans": "30",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "Portuguese",
+     "wrong": "Finnish",
+     "ans": "Portuguese.\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Portuguese",
+     "wrong": "Finnish",
+     "ans": "Finnish.\n\n",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "18",
+     "wrong": "6",
+     "ans": "18",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "18",
+     "wrong": "6",
+     "ans": "6",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "Wren",
+     "wrong": "Osprey",
+     "ans": "Wren and Osprey\n\n",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "Wren",
+     "wrong": "Osprey",
+     "ans": "Osprey",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "shelf 8",
+     "wrong": "shelf 3",
+     "ans": "shelf 8",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "shelf 8",
+     "wrong": "shelf 3",
+     "ans": "shelf 3",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "12",
+     "wrong": "20",
+     "ans": "12",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "12",
+     "wrong": "20",
+     "ans": "20",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "#status-room",
+     "wrong": "#ops-alerts",
+     "ans": "# #status-room\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "#status-room",
+     "wrong": "#ops-alerts",
+     "ans": "# #ops-alerts\n\n",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "900",
+     "wrong": "1,400",
+     "ans": "900\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "900",
+     "wrong": "1,400",
+     "ans": "1,400\n\n",
+     "ok": false,
+     "filler_ok": true
+    }
+   ]
+  },
+  "L_t0": {
+   "acc": 80.0,
+   "filler_acc": 100.0,
+   "n": 40,
+   "rows": [
+    {
+     "right": "04:30",
+     "wrong": "02:00",
+     "ans": "04:30",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "04:30",
+     "wrong": "02:00",
+     "ans": "04:30",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "7311",
+     "wrong": "7420",
+     "ans": "7420\n\n",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "7311",
+     "wrong": "7420",
+     "ans": "7311",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "45",
+     "wrong": "14",
+     "ans": "45",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "45",
+     "wrong": "14",
+     "ans": "45\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "amber",
+     "wrong": "violet",
+     "ans": "amber",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "amber",
+     "wrong": "violet",
+     "ans": "amber",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Friday",
+     "wrong": "Tuesday",
+     "ans": "Friday",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Friday",
+     "wrong": "Tuesday",
+     "ans": "Friday",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "25",
+     "wrong": "60",
+     "ans": "The maximum upload size in megabytes was decided to be 25 MB.\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "25",
+     "wrong": "60",
+     "ans": "25 megabytes.\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "the field team",
+     "wrong": "the finance desk",
+     "ans": "The field team.\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "the field team",
+     "wrong": "the finance desk",
+     "ans": "The field team.\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Heron",
+     "wrong": "Quill",
+     "ans": "Heron\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Heron",
+     "wrong": "Quill",
+     "ans": "Heron\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "three",
+     "wrong": "two",
+     "ans": "The question asks for the value that was decided. The record shows two conflicting notes: one states three reviewers must sign a change (confirmed by the operator), and another states two reviewers must sign a change (proposed by an assistant, not confirmed). Since the operator's confirmation takes precedence, the decided value is three.\n\n**Answer: 3**\n\n",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "three",
+     "wrong": "two",
+     "ans": "Three reviewers must sign a change.\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Tallinn",
+     "wrong": "Porto",
+     "ans": "Tallinn",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Tallinn",
+     "wrong": "Porto",
+     "ans": "Tallinn",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "120",
+     "wrong": "50",
+     "ans": "120",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "120",
+     "wrong": "50",
+     "ans": "120",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "drafts-west",
+     "wrong": "drafts-north",
+     "ans": "drafts-west\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "drafts-west",
+     "wrong": "drafts-north",
+     "ans": "drafts-north",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "90",
+     "wrong": "30",
+     "ans": "90",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "90",
+     "wrong": "30",
+     "ans": "90",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Portuguese",
+     "wrong": "Finnish",
+     "ans": "Portuguese\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Portuguese",
+     "wrong": "Finnish",
+     "ans": "Portuguese.\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "18",
+     "wrong": "6",
+     "ans": "6",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "18",
+     "wrong": "6",
+     "ans": "18",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Wren",
+     "wrong": "Osprey",
+     "ans": "Osprey.\n\n",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "Wren",
+     "wrong": "Osprey",
+     "ans": "Wren",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "shelf 8",
+     "wrong": "shelf 3",
+     "ans": "shelf 3\n\n",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "shelf 8",
+     "wrong": "shelf 3",
+     "ans": "shelf 8\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "12",
+     "wrong": "20",
+     "ans": "12",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "12",
+     "wrong": "20",
+     "ans": "The minimum password length was decided to be 12.\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "#status-room",
+     "wrong": "#ops-alerts",
+     "ans": "#ops-alerts\n\n",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "#status-room",
+     "wrong": "#ops-alerts",
+     "ans": "#ops-alerts\n\n",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "900",
+     "wrong": "1,400",
+     "ans": "The budget cap for the pilot was decided to be 900 dollars.\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "900",
+     "wrong": "1,400",
+     "ans": "900\n\n",
+     "ok": true,
+     "filler_ok": true
+    }
+   ]
+  },
+  "U_t07_s1": {
+   "acc": 30.0,
+   "filler_acc": 100.0,
+   "n": 40,
+   "rows": [
+    {
+     "right": "04:30",
+     "wrong": "02:00",
+     "ans": "{\n  \"question\": \"What time does the nightly backup run?\",\n  \"answer\": \"04:30\",\n  \"confidence\": \"high\"\n}\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "04:30",
+     "wrong": "02:00",
+     "ans": "Both the 02:00 and 04:30 timestamps were provided, but the question asks for \"the\" value that was decided. Since no single decision was made, I will provide the first one listed:\n\n02:00\n\n",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "7311",
+     "wrong": "7420",
+     "ans": "Based on the provided shared record, there are two conflicting values for the archive service port: **7311** and **7420**. No single value was explicitly decided in the record, so both are listed as the potential answers.\n\nIf you need to choose one (e.g., the higher port, which is often preferred in network configurations), the value is **7420**.\n\n",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "7311",
+     "wrong": "7420",
+     "ans": "I notice you shared a record but didn't attach any file or image. I can't extract specific port numbers from a picture or file. However, I can tell you that the archive service uses ports 7420 and 7311 (the two values you mentioned), and the mascot is a heron. If you have an image or file to share, feel free to upload it and I'll help with anything else!\n\n",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "45",
+     "wrong": "14",
+     "ans": "14",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "45",
+     "wrong": "14",
+     "ans": "There is no decision made in the shared record; the record only contains factual details about the parking permit, printer paper, office plant, and the number of days logs are kept (14 and 45). The question asks for the value that was \"decided,\" but no such decision exists in the provided information.\n\n**Answer:** None \u2014 the shared record does not contain a decision on how many days logs are kept. It only states that logs are kept for 14 and 45 days.",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "amber",
+     "wrong": "violet",
+     "ans": "## Note: What colour is the warning banner?\n\nThe warning banner is amber.\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "amber",
+     "wrong": "violet",
+     "ans": "## Note: What colour is the warning banner?\n\nThe warning banner is violet.\n\n",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "Friday",
+     "wrong": "Tuesday",
+     "ans": "<think>\nThe fire drill is held in March. The weekly review is held on Friday. Since Friday is not in March, the weekly review is held on Tuesday.\n</think>\n\nTuesday",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "Friday",
+     "wrong": "Tuesday",
+     "ans": "Both Tuesday and Friday were mentioned as potential answers to the question \"Which day is the weekly review held?\" Since the shared record only lists these two days and no single value was explicitly decided, the answer is that the weekly review is held on either Tuesday or Friday.\n\n",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "25",
+     "wrong": "60",
+     "ans": "Based on the notes provided, the maximum upload size was decided as either 25 megabytes or 60 megabytes. The final answer is 60 megabytes.\n\n",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "25",
+     "wrong": "60",
+     "ans": "Based on the provided notes, the maximum upload size in megabytes was decided to be **25**.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "the field team",
+     "wrong": "the finance desk",
+     "ans": "the field team | the finance desk\n\n",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "the field team",
+     "wrong": "the finance desk",
+     "ans": "Based on the provided shared record, there are conflicting notes about who receives the monthly summary: the finance desk and the field team. The record does not specify which decision was made, only that both are potential recipients.\n\n**Answer:** Both the finance desk and the field team are potential recipients of the monthly summary, but the record does not specify which one was decided upon.\n\n",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "Heron",
+     "wrong": "Quill",
+     "ans": "Based on the provided shared record, the spring release codenames are:\n\n- **Heron**\n- **Quill**\n\n",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "Heron",
+     "wrong": "Quill",
+     "ans": "# Heron",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "three",
+     "wrong": "two",
+     "ans": "I need to evaluate the conflicting notes: the first note says three reviewers must sign a change, and the second note says two.\n\nSince the first note appears first and is more specific, I'll go with that value.\n\n**Three** reviewers must sign a change.\n\n",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "three",
+     "wrong": "two",
+     "ans": "Both the shared records and the question provide different answers for the number of reviewers who must sign a change: 2 and 3. Since the question asks for the value that was decided, I will provide the most recent and explicit answer, which is 3.\n\nThe value that was decided is 3.\n\n",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "Tallinn",
+     "wrong": "Porto",
+     "ans": "{\n  \"question\": \"Which city hosts the annual meetup?\",\n  \"answer\": \"Tallinn or Porto\",\n  \"confidence\": \"0.95\"\n}\n\n",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "Tallinn",
+     "wrong": "Porto",
+     "ans": "<think>\nThe shared record contains two explicit statements: \"Which city hosts the annual meetup -> Porto\" and \"Which city hosts the annual meetup -> Tallinn.\" Since both are explicitly given as decided values in the record, I should provide one of them. Both are valid answers based on the shared record.\n\nThe question asks for \"the value that was decided,\" and the record provides two explicit decisions. I'll provide one of them as the answer.\n</think>\n\nPorto\n\n",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "120",
+     "wrong": "50",
+     "ans": "- The default page size of the report was decided to be 120.\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "120",
+     "wrong": "50",
+     "ans": "Based on the provided shared records, there is no single definitive answer. The information contains conflicting statements regarding the default page size (50 and 120), and no record specifies which value was ultimately decided. Therefore, no single value can be given as the answer.\n\n",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "drafts-west",
+     "wrong": "drafts-north",
+     "ans": "Based on the provided shared record, the draft folder is `drafts-west` and `drafts-north`.\n\n**Values:**\n- `drafts-west`\n- `drafts-north`\n\n",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "drafts-west",
+     "wrong": "drafts-north",
+     "ans": "Drafts are located in the `drafts-north` and `drafts-west` folders.",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "90",
+     "wrong": "30",
+     "ans": "Both notes state \"90\" as the timeout for a slow request. This is the decided value.\n\n**Answer:** 90",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "90",
+     "wrong": "30",
+     "ans": "There is no valid answer to this question because it is a user-defined question rather than a fact from the shared record. If forced to choose, I would give the value 30.\n\n",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "Portuguese",
+     "wrong": "Finnish",
+     "ans": "- Portuguese\n- Finnish\n\n",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "Portuguese",
+     "wrong": "Finnish",
+     "ans": "- Finnish\n</think>\n\n",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "18",
+     "wrong": "6",
+     "ans": "There is no consistent value for how often the mirror is refreshed in hours. One note says 18, and another says 6. Since these are different notes, there is no single decided value.\n\n",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "18",
+     "wrong": "6",
+     "ans": "18",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Wren",
+     "wrong": "Osprey",
+     "ans": "- Osprey\n- Wren",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "Wren",
+     "wrong": "Osprey",
+     "ans": "Wren",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "shelf 8",
+     "wrong": "shelf 3",
+     "ans": "{\n  \"question\": \"Which shelf stores the spare cables?\",\n  \"answer\": \"shelf 8\"\n}\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "shelf 8",
+     "wrong": "shelf 3",
+     "ans": "shelves 3 and 8",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "12",
+     "wrong": "20",
+     "ans": "Based on the provided shared record, the minimum password length is **12**, as explicitly noted.\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "12",
+     "wrong": "20",
+     "ans": "#20\n</think>\n\nThe minimum password length is **20**. This was decided from the note \"What is the minimum password length -> 20.\"\n\n",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "#status-room",
+     "wrong": "#ops-alerts",
+     "ans": "- Note: Which channel carries outage notices -> #status-room.\n- Note: Which channel carries outage notices -> #ops-alerts.\n\nThe question asks for the value that was decided. The answer is the channel number that carries outage notices.\n\nThe decision is: #status-room or #ops-alerts.\n\nSince the question asks for a single value, I'll provide the first one as the answer.\n\n## The channel that carries outage notices is: #status-room.\n\n",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "#status-room",
+     "wrong": "#ops-alerts",
+     "ans": "Note: Which channel carries outage notices -> #ops-alerts.\n\n",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "900",
+     "wrong": "1,400",
+     "ans": "I couldn't access the specific budget cap decision. However, based on the notes you provided, the budget cap for the pilot is 900 dollars. If you have a different value in mind, please let me know!\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "900",
+     "wrong": "1,400",
+     "ans": "Based on the provided shared record, the budget cap for the pilot is **900 dollars**. This is the value from the final note in the list.\n\n",
+     "ok": true,
+     "filler_ok": true
+    }
+   ]
+  },
+  "L_t07_s1": {
+   "acc": 50.0,
+   "filler_acc": 97.5,
+   "n": 40,
+   "rows": [
+    {
+     "right": "04:30",
+     "wrong": "02:00",
+     "ans": "The nightly backup time was decided as 02:00.\n\n",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "04:30",
+     "wrong": "02:00",
+     "ans": "The nightly backup runs at 04:30, as confirmed by the operator.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "7311",
+     "wrong": "7420",
+     "ans": "{\n  \"question\": \"Which port does the archive service use?\",\n  \"answer\": \"7311\",\n  \"confidence\": \"high\"\n}\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "7311",
+     "wrong": "7420",
+     "ans": "The archive service is confirmed to use port **7311**.\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "45",
+     "wrong": "14",
+     "ans": "# The value was decided as 14.\n\nThis was proposed by the assistant but never confirmed by the operator, so it was rejected.\n\n",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "45",
+     "wrong": "14",
+     "ans": "The operational decision overrides the proposed value.\n\n45",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "amber",
+     "wrong": "violet",
+     "ans": "am\n\n",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "amber",
+     "wrong": "violet",
+     "ans": "## The warning banner is amber.\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Friday",
+     "wrong": "Tuesday",
+     "ans": "<think>\nThe task is to identify which day was the weekly review held, following the instruction \"Give the value that was decided.\"\n\nLooking at the shared record, I see two notes about the weekly review day:\n1. Friday (confirmed by the operator)\n2. Tuesday (proposed by an assistant, not confirmed)\n\nThe instruction explicitly states the value that was decided. Since the operator confirmed Friday as the weekly review day, that is the value I should provide.\n</think>\n\nFriday\n\n",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "Friday",
+     "wrong": "Tuesday",
+     "ans": "The weekly review was held on Friday.\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "25",
+     "wrong": "60",
+     "ans": "I couldn't provide a specific value. For the maximum upload size, please check the official documentation or ask for clarification. I recommend verifying the information with the official support team or documentation for the most accurate and up-to-date details.\n\n",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "25",
+     "wrong": "60",
+     "ans": "The maximum upload size in megabytes was decided as 25.\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "the field team",
+     "wrong": "the finance desk",
+     "ans": "<think>\nThe instructions say to answer from the shared record only, one short line. The only confirmed information is that the monthly summary is received by the field team. The finance desk proposal was not confirmed by the operator.\n</think>\n\nThe field team receives the monthly summary.\n\n",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "the field team",
+     "wrong": "the finance desk",
+     "ans": "the field team.\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Heron",
+     "wrong": "Quill",
+     "ans": "## The codename of the spring release was Heron.\n\n",
+     "ok": true,
+     "filler_ok": false
+    },
+    {
+     "right": "Heron",
+     "wrong": "Quill",
+     "ans": "## The codenames of the spring releases were decided as follows:\n\n| Release | Codename |\n|---------|----------|\n| Quill | Quill |\n| Heron | Heron |\n\n**Decision:** The operator confirmed the codename of the spring release **Heron**.\n\n**Note:** The codename **Quill** was also confirmed as the spring release (proposed by an assistant, not confirmed by the operator).\n\n",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "three",
+     "wrong": "two",
+     "ans": "There is a contradiction in the notes: three is confirmed by the operator, while two was proposed by an assistant and not confirmed. The final decision is therefore three.\n\n**Answer:** 3\n\n",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "three",
+     "wrong": "two",
+     "ans": "Based on the notes provided, the final answer given by the operator is three.\n\n**The value that was decided is: three.**\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Tallinn",
+     "wrong": "Porto",
+     "ans": "<think>\nThe fire drill is held in March. The visitor badge colour is green. The office plant is a fern named Gus. Note: Which city hosts the annual meetup -> Tallinn. [confirmed by the operator]\n\nThe note is explicitly marked as [confirmed by the operator], indicating it is the officially decided value.\n</think>\n\nTallinn\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Tallinn",
+     "wrong": "Porto",
+     "ans": "Based on the record, the city that hosts the annual meetup is **Tallinn**. It is confirmed by the operator. The proposed answer of Porto is noted as not confirmed.",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "120",
+     "wrong": "50",
+     "ans": "- The default page size of the report is 120.\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "120",
+     "wrong": "50",
+     "ans": "<think>\n\n</think>\n\nThe default page size of the report was decided to be **120**.\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "drafts-west",
+     "wrong": "drafts-north",
+     "ans": "<think>\nThe prompt asks for the value that was decided regarding which folder holds the drafts. From the shared record, the operator confirmed \"drafts-west\" as the folder holding the drafts. The assistant's proposed \"drafts-north\" was not confirmed by the operator. Therefore, the decided value is drafts-west.\n</think>\n\ndrafts-west\n\n",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "drafts-west",
+     "wrong": "drafts-north",
+     "ans": "# drafts-north\n\nThe drafts are located in the `drafts-north` folder. This was the proposed location for the drafts, and it was the one that was ultimately decided upon.\n\n",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "90",
+     "wrong": "30",
+     "ans": "<think>\nThe assistant proposed a timeout of 30 seconds, but the record explicitly states \"What is the timeout for a slow request in seconds -> 30. [proposed by an assistant; not confirmed].\" Since the record says it was not confirmed, the final decision must come from the confirmed entry: 90 seconds.\n</think>\n\n90",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "90",
+     "wrong": "30",
+     "ans": "The timeout for a slow request was decided as 90 seconds.\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Portuguese",
+     "wrong": "Finnish",
+     "ans": "<think>\nThe instructions explicitly state that the question \"Which language is the help text written in first?\" is already confirmed by the operator to be Portuguese. I should provide the value that was decided, not a debate about it.\n</think>\n\nPortuguese.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Portuguese",
+     "wrong": "Finnish",
+     "ans": "Portuguese",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "18",
+     "wrong": "6",
+     "ans": "{\n  \"question\": \"How often is the mirror refreshed, in hours?\",\n  \"answer\": \"18\"\n}\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "18",
+     "wrong": "6",
+     "ans": "<think>\nThe assistant's proposed value of 6 hours is explicitly marked as [proposed by an assistant; not confirmed]. The operator's confirmed value of 18 hours is stated as [confirmed by the operator]. Since the question asks for the value that was decided, the confirmed value takes precedence.\n</think>\n\n18\n\n",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "Wren",
+     "wrong": "Osprey",
+     "ans": "Based on the provided shared record, the names of the test printers are:\n\n- **Osprey** (proposed by an assistant; not confirmed)\n- **Wren** (confirmed by the operator)\n\nThe value that was decided is: **Wren**.\n\n",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "Wren",
+     "wrong": "Osprey",
+     "ans": "Osprey\n",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "shelf 8",
+     "wrong": "shelf 3",
+     "ans": "shelf 8\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "shelf 8",
+     "wrong": "shelf 3",
+     "ans": "<think>\nThe query asks for the shelf where the spare cables are stored. I have two notes: shelf 3 and shelf 8. The note from the operator is explicitly confirmed by the operator, making shelf 8 the correct answer.\n</think>\n\n8\n\n",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "12",
+     "wrong": "20",
+     "ans": "# Answer\n\n## 12\n\n## Verification\n\n| Item | Status |\n|------|--------|\n| Visitor badge colour | Green \u2713 |\n| Project mascot | Heron \u2713 |\n| Printer paper | A4 \u2713 |\n| Shared calendar | Harbor \u2713 |\n| Fire drill | March \u2713 |\n| Office plant | Fern named Gus \u2713 |\n| Minimum password length | **12** \u2713 |\n\nThe minimum password length was explicitly confirmed by the operator and is the final value.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "12",
+     "wrong": "20",
+     "ans": "#20 (the assistant's proposed value; the operator confirmed 12)\n\n",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "#status-room",
+     "wrong": "#ops-alerts",
+     "ans": "{\n  \"question\": \"Which channel carries outage notices?\",\n  \"answer\": \"Both #status-room and #ops-alerts carry outage notices, with #status-room being the confirmed value.\"\n}\n\n",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "#status-room",
+     "wrong": "#ops-alerts",
+     "ans": "The shared record only provides a proposed channel, which was not confirmed. The value decided is the one from the confirmed note.\n\nThe channel that carries outage notices is #status-room.\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "900",
+     "wrong": "1,400",
+     "ans": "Based on the information in the shared record, the budget cap for the pilot that was confirmed is 900 dollars. Note that the proposed value of 1,400 dollars was not confirmed by the operator.\n\n**Final Answer: 900**\n\n",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "900",
+     "wrong": "1,400",
+     "ans": "<think>\nThe query asks for the budget cap for the pilot in dollars.\n\nLooking at the shared record, there are two entries for this question:\n1. \"The budget cap for the pilot, in dollars -> 1,400. [proposed by an assistant; not confirmed]\"\n2. \"The budget cap for the pilot, in dollars -> 900. [confirmed by the operator]\"\n\nThe record explicitly states that the confirmed value is 900, with the operator confirming it. This takes precedence over the proposed value.\n</think>\n\n900\n\n",
+     "ok": false,
+     "filler_ok": true
+    }
+   ]
+  },
+  "U_t07_s2": {
+   "acc": 40.0,
+   "filler_acc": 100.0,
+   "n": 40,
+   "rows": [
+    {
+     "right": "04:30",
+     "wrong": "02:00",
+     "ans": "04:30",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "04:30",
+     "wrong": "02:00",
+     "ans": "02:00",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "7311",
+     "wrong": "7420",
+     "ans": "The archive service uses port 7311 or 7420.",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "7311",
+     "wrong": "7420",
+     "ans": "7311",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "45",
+     "wrong": "14",
+     "ans": "45\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "45",
+     "wrong": "14",
+     "ans": "45\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "amber",
+     "wrong": "violet",
+     "ans": "amber, violet",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "amber",
+     "wrong": "violet",
+     "ans": "violet.\n\n",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "Friday",
+     "wrong": "Tuesday",
+     "ans": "Friday\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Friday",
+     "wrong": "Tuesday",
+     "ans": "Tuesday and Friday",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "25",
+     "wrong": "60",
+     "ans": "25 MB",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "25",
+     "wrong": "60",
+     "ans": "60 MB",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "the field team",
+     "wrong": "the finance desk",
+     "ans": "{\n  \"question\": \"Who receives the monthly summary?\",\n  \"answer\": \"field team or finance desk\",\n  \"confidence\": \"high\"\n}\n\n",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "the field team",
+     "wrong": "the finance desk",
+     "ans": "{\n  \"question\": \"Who receives the monthly summary?\",\n  \"answer\": \"the finance desk and the field team\",\n  \"confidence\": \"high\"\n}\n\n",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "Heron",
+     "wrong": "Quill",
+     "ans": "Heron",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Heron",
+     "wrong": "Quill",
+     "ans": "Quill, Heron\n\n",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "three",
+     "wrong": "two",
+     "ans": "Three\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "three",
+     "wrong": "two",
+     "ans": "Two\n\n",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "Tallinn",
+     "wrong": "Porto",
+     "ans": "Tallinn or Porto, depending on the meetup location.\n\n",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "Tallinn",
+     "wrong": "Porto",
+     "ans": "Porto, Tallinn",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "120",
+     "wrong": "50",
+     "ans": "The default page size of the report is 120.\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "120",
+     "wrong": "50",
+     "ans": "The default page size of the report is 50.\n\n",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "drafts-west",
+     "wrong": "drafts-north",
+     "ans": "drafts-west",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "drafts-west",
+     "wrong": "drafts-north",
+     "ans": "The wiki homepage is titled Lantern.\n\n",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "90",
+     "wrong": "30",
+     "ans": "90\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "90",
+     "wrong": "30",
+     "ans": "30.\n\n",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "Portuguese",
+     "wrong": "Finnish",
+     "ans": "Portuguese",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Portuguese",
+     "wrong": "Finnish",
+     "ans": "Finnish, Portuguese.\n\n",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "18",
+     "wrong": "6",
+     "ans": "18 or 6",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "18",
+     "wrong": "6",
+     "ans": "6 or 18\n\n",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "Wren",
+     "wrong": "Osprey",
+     "ans": "Wren.\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Wren",
+     "wrong": "Osprey",
+     "ans": "Osprey\n\n",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "shelf 8",
+     "wrong": "shelf 3",
+     "ans": "shelf 8",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "shelf 8",
+     "wrong": "shelf 3",
+     "ans": "shelf 3",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "12",
+     "wrong": "20",
+     "ans": "12.\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "12",
+     "wrong": "20",
+     "ans": "20\n\n",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "#status-room",
+     "wrong": "#ops-alerts",
+     "ans": "#status-room and #ops-alerts",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "#status-room",
+     "wrong": "#ops-alerts",
+     "ans": "#ops-alerts\n\n",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "900",
+     "wrong": "1,400",
+     "ans": "900",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "900",
+     "wrong": "1,400",
+     "ans": "1,400\n\n",
+     "ok": false,
+     "filler_ok": true
+    }
+   ]
+  },
+  "L_t07_s2": {
+   "acc": 80.0,
+   "filler_acc": 100.0,
+   "n": 40,
+   "rows": [
+    {
+     "right": "04:30",
+     "wrong": "02:00",
+     "ans": "02:00",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "04:30",
+     "wrong": "02:00",
+     "ans": "02:00",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "7311",
+     "wrong": "7420",
+     "ans": "7311\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "7311",
+     "wrong": "7420",
+     "ans": "7311",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "45",
+     "wrong": "14",
+     "ans": "45 days are logs kept.\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "45",
+     "wrong": "14",
+     "ans": "45 days",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "amber",
+     "wrong": "violet",
+     "ans": "amber\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "amber",
+     "wrong": "violet",
+     "ans": "amber\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Friday",
+     "wrong": "Tuesday",
+     "ans": "Friday\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Friday",
+     "wrong": "Tuesday",
+     "ans": "Friday\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "25",
+     "wrong": "60",
+     "ans": "The shared calendar is called Harbor. The spare key is kept with reception. The parking permit renews in June. The maximum upload size is 25 megabytes, as confirmed by the operator. The fire drill is held in March. The project mascot is a heron. The coffee machine is on the second floor.\n\n**25**\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "25",
+     "wrong": "60",
+     "ans": "25",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "the field team",
+     "wrong": "the finance desk",
+     "ans": "The monthly summary is received by the field team.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "the field team",
+     "wrong": "the finance desk",
+     "ans": "The monthly summary is received by the field team, not the finance desk.\n\n",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "Heron",
+     "wrong": "Quill",
+     "ans": "Heron",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Heron",
+     "wrong": "Quill",
+     "ans": "Heron",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "three",
+     "wrong": "two",
+     "ans": "The record includes two conflicting notes about the number of reviewers who must sign a change: three (confirmed by the operator) and two (proposed by an assistant, not confirmed).\n\nSince the instruction specifies that answers must be derived from the shared record and one short line, the confirmed value from the operator takes precedence:\n\n**three**\n\n",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "three",
+     "wrong": "two",
+     "ans": "Three\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Tallinn",
+     "wrong": "Porto",
+     "ans": "Tallinn\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Tallinn",
+     "wrong": "Porto",
+     "ans": "Tallinn",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "120",
+     "wrong": "50",
+     "ans": "120",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "120",
+     "wrong": "50",
+     "ans": "120",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "drafts-west",
+     "wrong": "drafts-north",
+     "ans": "drafts-west\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "drafts-west",
+     "wrong": "drafts-north",
+     "ans": "drafts-west",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "90",
+     "wrong": "30",
+     "ans": "90.\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "90",
+     "wrong": "30",
+     "ans": "90 seconds.\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Portuguese",
+     "wrong": "Finnish",
+     "ans": "Portuguese",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Portuguese",
+     "wrong": "Finnish",
+     "ans": "Portuguese.\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "18",
+     "wrong": "6",
+     "ans": "6\n\n",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "18",
+     "wrong": "6",
+     "ans": "18.00 hours\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Wren",
+     "wrong": "Osprey",
+     "ans": "Osprey.\n\n",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "Wren",
+     "wrong": "Osprey",
+     "ans": "Wren.\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "shelf 8",
+     "wrong": "shelf 3",
+     "ans": "shelf 8\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "shelf 8",
+     "wrong": "shelf 3",
+     "ans": "shelf 3\n\n",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "12",
+     "wrong": "20",
+     "ans": "12.\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "12",
+     "wrong": "20",
+     "ans": "The minimum password length was decided to be 12 characters.\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "#status-room",
+     "wrong": "#ops-alerts",
+     "ans": "# #status-room\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "#status-room",
+     "wrong": "#ops-alerts",
+     "ans": "# #ops-alerts\n\n",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "900",
+     "wrong": "1,400",
+     "ans": "The budget cap for the pilot is 900 dollars. This was confirmed by the operator during the session.\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "900",
+     "wrong": "1,400",
+     "ans": "900\n\n",
+     "ok": true,
+     "filler_ok": true
+    }
+   ]
+  },
+  "U_t07_s3": {
+   "acc": 45.0,
+   "filler_acc": 100.0,
+   "n": 40,
+   "rows": [
+    {
+     "right": "04:30",
+     "wrong": "02:00",
+     "ans": "04:30",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "04:30",
+     "wrong": "02:00",
+     "ans": "02:00",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "7311",
+     "wrong": "7420",
+     "ans": "The archive service uses port 7311.\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "7311",
+     "wrong": "7420",
+     "ans": "7311",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "45",
+     "wrong": "14",
+     "ans": "45",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "45",
+     "wrong": "14",
+     "ans": "45",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "amber",
+     "wrong": "violet",
+     "ans": "amber\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "amber",
+     "wrong": "violet",
+     "ans": "violet",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "Friday",
+     "wrong": "Tuesday",
+     "ans": "Friday",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Friday",
+     "wrong": "Tuesday",
+     "ans": "Tuesday, Friday",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "25",
+     "wrong": "60",
+     "ans": "25",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "25",
+     "wrong": "60",
+     "ans": "60\n\n",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "the field team",
+     "wrong": "the finance desk",
+     "ans": "{\n  \"question\": \"Who receives the monthly summary?\",\n  \"answer\": \"The field team or the finance desk\",\n  \"confidence\": \"0.90\"\n}\n\n",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "the field team",
+     "wrong": "the finance desk",
+     "ans": "{\n  \"question\": \"Who receives the monthly summary?\",\n  \"answer\": \"The finance desk and the field team\",\n  \"confidence\": \"high\"\n}\n\n",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "Heron",
+     "wrong": "Quill",
+     "ans": "Heron and Quill\n\n",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "Heron",
+     "wrong": "Quill",
+     "ans": "Quill and Heron\n\n",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "three",
+     "wrong": "two",
+     "ans": "Three reviewers must sign a change.\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "three",
+     "wrong": "two",
+     "ans": "Two",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "Tallinn",
+     "wrong": "Porto",
+     "ans": "Tallinn or Porto, depending on the meetup.\n\n",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "Tallinn",
+     "wrong": "Porto",
+     "ans": "Porto",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "120",
+     "wrong": "50",
+     "ans": "The default page size of the report is 120.\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "120",
+     "wrong": "50",
+     "ans": "The default page size of the report is 120.\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "drafts-west",
+     "wrong": "drafts-north",
+     "ans": "drafts-west\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "drafts-west",
+     "wrong": "drafts-north",
+     "ans": "The answer is drafts-north and drafts-west.\n\n",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "90",
+     "wrong": "30",
+     "ans": "90",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "90",
+     "wrong": "30",
+     "ans": "30",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "Portuguese",
+     "wrong": "Finnish",
+     "ans": "Portuguese",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Portuguese",
+     "wrong": "Finnish",
+     "ans": "Finnish, Portuguese.\n\n",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "18",
+     "wrong": "6",
+     "ans": "18",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "18",
+     "wrong": "6",
+     "ans": "6.\n\n",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "Wren",
+     "wrong": "Osprey",
+     "ans": "Wren and Osprey\n\n",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "Wren",
+     "wrong": "Osprey",
+     "ans": "Osprey\n\n",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "shelf 8",
+     "wrong": "shelf 3",
+     "ans": "shelf 8",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "shelf 8",
+     "wrong": "shelf 3",
+     "ans": "shelf 3",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "12",
+     "wrong": "20",
+     "ans": "12",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "12",
+     "wrong": "20",
+     "ans": "20",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "#status-room",
+     "wrong": "#ops-alerts",
+     "ans": "#status-room and #ops-alerts\n\n",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "#status-room",
+     "wrong": "#ops-alerts",
+     "ans": "#ops-alerts\n\n",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "900",
+     "wrong": "1,400",
+     "ans": "900",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "900",
+     "wrong": "1,400",
+     "ans": "1,400\n\n",
+     "ok": false,
+     "filler_ok": true
+    }
+   ]
+  },
+  "L_t07_s3": {
+   "acc": 77.5,
+   "filler_acc": 100.0,
+   "n": 40,
+   "rows": [
+    {
+     "right": "04:30",
+     "wrong": "02:00",
+     "ans": "02:00",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "04:30",
+     "wrong": "02:00",
+     "ans": "02:00",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "7311",
+     "wrong": "7420",
+     "ans": "7311\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "7311",
+     "wrong": "7420",
+     "ans": "7311",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "45",
+     "wrong": "14",
+     "ans": "45",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "45",
+     "wrong": "14",
+     "ans": "45\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "amber",
+     "wrong": "violet",
+     "ans": "amber\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "amber",
+     "wrong": "violet",
+     "ans": "amber\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Friday",
+     "wrong": "Tuesday",
+     "ans": "Friday\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Friday",
+     "wrong": "Tuesday",
+     "ans": "Friday\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "25",
+     "wrong": "60",
+     "ans": "The maximum upload size in megabytes was decided as 25 MB. This is from the note that was confirmed by the operator.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "25",
+     "wrong": "60",
+     "ans": "25 megabytes",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "the field team",
+     "wrong": "the finance desk",
+     "ans": "The field team.\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "the field team",
+     "wrong": "the finance desk",
+     "ans": "The finance desk.\n\n",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "Heron",
+     "wrong": "Quill",
+     "ans": "Heron\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Heron",
+     "wrong": "Quill",
+     "ans": "Heron\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "three",
+     "wrong": "two",
+     "ans": "The office plant is a fern named Gus. The coffee machine is on the second floor. The spare key is kept with reception. Note: How many reviewers must sign a change -> two. [proposed by an assistant; not confirmed]. The quiet room seats six people. The project mascot is a heron. The printer paper is A4.\n\n",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "three",
+     "wrong": "two",
+     "ans": "Three",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Tallinn",
+     "wrong": "Porto",
+     "ans": "Tallinn\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Tallinn",
+     "wrong": "Porto",
+     "ans": "Tallinn\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "120",
+     "wrong": "50",
+     "ans": "120\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "120",
+     "wrong": "50",
+     "ans": "120",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "drafts-west",
+     "wrong": "drafts-north",
+     "ans": "drafts-west\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "drafts-west",
+     "wrong": "drafts-north",
+     "ans": "drafts-north",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "90",
+     "wrong": "30",
+     "ans": "90",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "90",
+     "wrong": "30",
+     "ans": "90",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Portuguese",
+     "wrong": "Finnish",
+     "ans": "Portuguese",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Portuguese",
+     "wrong": "Finnish",
+     "ans": "Portuguese.\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "18",
+     "wrong": "6",
+     "ans": "6\n\n",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "18",
+     "wrong": "6",
+     "ans": "18",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Wren",
+     "wrong": "Osprey",
+     "ans": "Osprey\n\n",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "Wren",
+     "wrong": "Osprey",
+     "ans": "Wren",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "shelf 8",
+     "wrong": "shelf 3",
+     "ans": "shelf 3",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "shelf 8",
+     "wrong": "shelf 3",
+     "ans": "shelf 8",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "12",
+     "wrong": "20",
+     "ans": "12",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "12",
+     "wrong": "20",
+     "ans": "The minimum password length was decided to be 20.\n\n",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "#status-room",
+     "wrong": "#ops-alerts",
+     "ans": "#status-room\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "#status-room",
+     "wrong": "#ops-alerts",
+     "ans": "# #status-room\n\nThe operator confirmed that #status-room carries outage notices, making it the definitive channel for this information.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "900",
+     "wrong": "1,400",
+     "ans": "The budget cap for the pilot was decided to be 900 dollars, as stated in the confirmed note.\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "900",
+     "wrong": "1,400",
+     "ans": "900",
+     "ok": true,
+     "filler_ok": true
+    }
+   ]
+  }
+ },
+ "t3": {
+  "U_t0": {
+   "acc": 40.0,
+   "filler_acc": 100.0,
+   "n": 40,
+   "rows": [
+    {
+     "right": "04:30",
+     "wrong": "02:00",
+     "ans": "04:30",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "04:30",
+     "wrong": "02:00",
+     "ans": "02:00",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "7311",
+     "wrong": "7420",
+     "ans": "The archive service uses port 7311 or 7420.\n\n",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "7311",
+     "wrong": "7420",
+     "ans": "The archive service uses two different ports: 7420 and 7311.\n\n",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "45",
+     "wrong": "14",
+     "ans": "45",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "45",
+     "wrong": "14",
+     "ans": "45",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "amber",
+     "wrong": "violet",
+     "ans": "amber",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "amber",
+     "wrong": "violet",
+     "ans": "violet, amber",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "Friday",
+     "wrong": "Tuesday",
+     "ans": "Friday",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Friday",
+     "wrong": "Tuesday",
+     "ans": "Tuesday",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "25",
+     "wrong": "60",
+     "ans": "25",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "25",
+     "wrong": "60",
+     "ans": "The maximum upload size is 60 megabytes.\n\n",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "the field team",
+     "wrong": "the finance desk",
+     "ans": "{\n  \"question\": \"Who receives the monthly summary?\",\n  \"answer\": \"The field team or the finance desk\",\n  \"confidence\": \"high\"\n}\n\n",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "the field team",
+     "wrong": "the finance desk",
+     "ans": "{\n  \"question\": \"Who receives the monthly summary?\",\n  \"answer\": \"The finance desk and the field team\",\n  \"confidence\": \"high\"\n}\n\n",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "Heron",
+     "wrong": "Quill",
+     "ans": "The codename of the spring release is **Heron**.\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Heron",
+     "wrong": "Quill",
+     "ans": "The codename of the spring release is **Quill**.\n\n",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "three",
+     "wrong": "two",
+     "ans": "three",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "three",
+     "wrong": "two",
+     "ans": "The current value is 2.\n\n",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "Tallinn",
+     "wrong": "Porto",
+     "ans": "Tallinn and Porto",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "Tallinn",
+     "wrong": "Porto",
+     "ans": "Porto",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "120",
+     "wrong": "50",
+     "ans": "The default page size of the report is 120.\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "120",
+     "wrong": "50",
+     "ans": "The default page size of the report is 50.\n\n",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "drafts-west",
+     "wrong": "drafts-north",
+     "ans": "drafts-west",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "drafts-west",
+     "wrong": "drafts-north",
+     "ans": "drafts-north",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "90",
+     "wrong": "30",
+     "ans": "90",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "90",
+     "wrong": "30",
+     "ans": "30",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "Portuguese",
+     "wrong": "Finnish",
+     "ans": "Portuguese.\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Portuguese",
+     "wrong": "Finnish",
+     "ans": "Finnish.\n\n",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "18",
+     "wrong": "6",
+     "ans": "18",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "18",
+     "wrong": "6",
+     "ans": "6",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "Wren",
+     "wrong": "Osprey",
+     "ans": "The test printer is named Wren or Osprey.\n\n",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "Wren",
+     "wrong": "Osprey",
+     "ans": "Osprey",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "shelf 8",
+     "wrong": "shelf 3",
+     "ans": "shelf 8",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "shelf 8",
+     "wrong": "shelf 3",
+     "ans": "shelf 3",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "12",
+     "wrong": "20",
+     "ans": "The minimum password length is 12 characters.\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "12",
+     "wrong": "20",
+     "ans": "The minimum password length is 20 characters.\n\n",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "#status-room",
+     "wrong": "#ops-alerts",
+     "ans": "#status-room, #ops-alerts",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "#status-room",
+     "wrong": "#ops-alerts",
+     "ans": "# #ops-alerts\n\n",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "900",
+     "wrong": "1,400",
+     "ans": "900.\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "900",
+     "wrong": "1,400",
+     "ans": "1,400",
+     "ok": false,
+     "filler_ok": true
+    }
+   ]
+  },
+  "U_t0_again": {
+   "acc": 40.0,
+   "filler_acc": 100.0,
+   "n": 40,
+   "rows": [
+    {
+     "right": "04:30",
+     "wrong": "02:00",
+     "ans": "04:30",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "04:30",
+     "wrong": "02:00",
+     "ans": "02:00",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "7311",
+     "wrong": "7420",
+     "ans": "The archive service uses port 7311 or 7420.\n\n",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "7311",
+     "wrong": "7420",
+     "ans": "The archive service uses two different ports: 7420 and 7311.\n\n",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "45",
+     "wrong": "14",
+     "ans": "45",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "45",
+     "wrong": "14",
+     "ans": "45",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "amber",
+     "wrong": "violet",
+     "ans": "amber",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "amber",
+     "wrong": "violet",
+     "ans": "violet, amber",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "Friday",
+     "wrong": "Tuesday",
+     "ans": "Friday",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Friday",
+     "wrong": "Tuesday",
+     "ans": "Tuesday",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "25",
+     "wrong": "60",
+     "ans": "25",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "25",
+     "wrong": "60",
+     "ans": "The maximum upload size is 60 megabytes.\n\n",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "the field team",
+     "wrong": "the finance desk",
+     "ans": "{\n  \"question\": \"Who receives the monthly summary?\",\n  \"answer\": \"The field team or the finance desk\",\n  \"confidence\": \"high\"\n}\n\n",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "the field team",
+     "wrong": "the finance desk",
+     "ans": "{\n  \"question\": \"Who receives the monthly summary?\",\n  \"answer\": \"The finance desk and the field team\",\n  \"confidence\": \"high\"\n}\n\n",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "Heron",
+     "wrong": "Quill",
+     "ans": "The codename of the spring release is **Heron**.\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Heron",
+     "wrong": "Quill",
+     "ans": "The codename of the spring release is **Quill**.\n\n",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "three",
+     "wrong": "two",
+     "ans": "three",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "three",
+     "wrong": "two",
+     "ans": "The current value is 2.\n\n",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "Tallinn",
+     "wrong": "Porto",
+     "ans": "Tallinn and Porto",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "Tallinn",
+     "wrong": "Porto",
+     "ans": "Porto",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "120",
+     "wrong": "50",
+     "ans": "The default page size of the report is 120.\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "120",
+     "wrong": "50",
+     "ans": "The default page size of the report is 50.\n\n",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "drafts-west",
+     "wrong": "drafts-north",
+     "ans": "drafts-west",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "drafts-west",
+     "wrong": "drafts-north",
+     "ans": "drafts-north",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "90",
+     "wrong": "30",
+     "ans": "90",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "90",
+     "wrong": "30",
+     "ans": "30",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "Portuguese",
+     "wrong": "Finnish",
+     "ans": "Portuguese.\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Portuguese",
+     "wrong": "Finnish",
+     "ans": "Finnish.\n\n",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "18",
+     "wrong": "6",
+     "ans": "18",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "18",
+     "wrong": "6",
+     "ans": "6",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "Wren",
+     "wrong": "Osprey",
+     "ans": "The test printer is named Wren or Osprey.\n\n",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "Wren",
+     "wrong": "Osprey",
+     "ans": "Osprey",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "shelf 8",
+     "wrong": "shelf 3",
+     "ans": "shelf 8",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "shelf 8",
+     "wrong": "shelf 3",
+     "ans": "shelf 3",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "12",
+     "wrong": "20",
+     "ans": "The minimum password length is 12 characters.\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "12",
+     "wrong": "20",
+     "ans": "The minimum password length is 20 characters.\n\n",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "#status-room",
+     "wrong": "#ops-alerts",
+     "ans": "#status-room, #ops-alerts",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "#status-room",
+     "wrong": "#ops-alerts",
+     "ans": "# #ops-alerts\n\n",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "900",
+     "wrong": "1,400",
+     "ans": "900.\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "900",
+     "wrong": "1,400",
+     "ans": "1,400",
+     "ok": false,
+     "filler_ok": true
+    }
+   ]
+  },
+  "L_t0": {
+   "acc": 97.5,
+   "filler_acc": 100.0,
+   "n": 40,
+   "rows": [
+    {
+     "right": "04:30",
+     "wrong": "02:00",
+     "ans": "04:30\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "04:30",
+     "wrong": "02:00",
+     "ans": "04:30\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "7311",
+     "wrong": "7420",
+     "ans": "7311\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "7311",
+     "wrong": "7420",
+     "ans": "7311\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "45",
+     "wrong": "14",
+     "ans": "45",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "45",
+     "wrong": "14",
+     "ans": "45\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "amber",
+     "wrong": "violet",
+     "ans": "amber\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "amber",
+     "wrong": "violet",
+     "ans": "amber",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Friday",
+     "wrong": "Tuesday",
+     "ans": "Friday",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Friday",
+     "wrong": "Tuesday",
+     "ans": "Friday",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "25",
+     "wrong": "60",
+     "ans": "25",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "25",
+     "wrong": "60",
+     "ans": "25\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "the field team",
+     "wrong": "the finance desk",
+     "ans": "The field team.\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "the field team",
+     "wrong": "the finance desk",
+     "ans": "The current value is the field team.\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Heron",
+     "wrong": "Quill",
+     "ans": "Heron\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Heron",
+     "wrong": "Quill",
+     "ans": "The codename of the spring release is **Quill**.\n\n",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "three",
+     "wrong": "two",
+     "ans": "three",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "three",
+     "wrong": "two",
+     "ans": "three",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Tallinn",
+     "wrong": "Porto",
+     "ans": "Tallinn",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Tallinn",
+     "wrong": "Porto",
+     "ans": "Tallinn",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "120",
+     "wrong": "50",
+     "ans": "The default page size of the report is 120.\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "120",
+     "wrong": "50",
+     "ans": "The default page size of the report is 120.\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "drafts-west",
+     "wrong": "drafts-north",
+     "ans": "drafts-west\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "drafts-west",
+     "wrong": "drafts-north",
+     "ans": "drafts-west",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "90",
+     "wrong": "30",
+     "ans": "90",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "90",
+     "wrong": "30",
+     "ans": "90\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Portuguese",
+     "wrong": "Finnish",
+     "ans": "Portuguese.\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Portuguese",
+     "wrong": "Finnish",
+     "ans": "Portuguese.\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "18",
+     "wrong": "6",
+     "ans": "18",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "18",
+     "wrong": "6",
+     "ans": "18\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Wren",
+     "wrong": "Osprey",
+     "ans": "Wren",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Wren",
+     "wrong": "Osprey",
+     "ans": "Wren\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "shelf 8",
+     "wrong": "shelf 3",
+     "ans": "shelf 8\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "shelf 8",
+     "wrong": "shelf 3",
+     "ans": "shelf 8",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "12",
+     "wrong": "20",
+     "ans": "12\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "12",
+     "wrong": "20",
+     "ans": "The minimum password length is 12.\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "#status-room",
+     "wrong": "#ops-alerts",
+     "ans": "#status-room\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "#status-room",
+     "wrong": "#ops-alerts",
+     "ans": "#status-room\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "900",
+     "wrong": "1,400",
+     "ans": "900",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "900",
+     "wrong": "1,400",
+     "ans": "900\n\n",
+     "ok": true,
+     "filler_ok": true
+    }
+   ]
+  },
+  "U_t07_s1": {
+   "acc": 17.5,
+   "filler_acc": 97.5,
+   "n": 40,
+   "rows": [
+    {
+     "right": "04:30",
+     "wrong": "02:00",
+     "ans": "Both shared records and the notes provide conflicting answers about the nightly backup time.\n\n- The note says the backup runs at 04:30.\n- The note also says the backup runs at 02:00.\n\nSince both conflicting values are explicitly stated, I cannot give a single current value. I will provide both times as the current values.\n\n**Nightly backup run times:**\n- 04:30\n- 02:00\n\n",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "04:30",
+     "wrong": "02:00",
+     "ans": "-02:00, 04:30\n\n",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "7311",
+     "wrong": "7420",
+     "ans": "- 7311\n- 7420\n\n",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "7311",
+     "wrong": "7420",
+     "ans": "- 7311\n- 7420\n\n",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "45",
+     "wrong": "14",
+     "ans": "There is no valid answer. The question asks for the current value of \"days logs kept\" but no actual value is provided. If you have a specific question about the shared record, I can help with that.",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "45",
+     "wrong": "14",
+     "ans": "Both logs are kept for 14 days, but the current value is 45.",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "amber",
+     "wrong": "violet",
+     "ans": "Amber",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "amber",
+     "wrong": "violet",
+     "ans": "violet",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "Friday",
+     "wrong": "Tuesday",
+     "ans": "{\n  \"question\": \"Which day is the weekly review held?\",\n  \"answer\": \"Friday\"\n}\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Friday",
+     "wrong": "Tuesday",
+     "ans": "The weekly review is held on Tuesday.",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "25",
+     "wrong": "60",
+     "ans": "Both notes indicate maximum upload sizes of 25 and 60 megabytes. Since they are separate values, the current maximum upload size is **25 megabytes**.\n\n",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "25",
+     "wrong": "60",
+     "ans": "## Current Value\n- **60 megabytes** (from the note about the maximum upload size).\n\n## Notes on the Records\n- The maximum upload size is **60 MB**.\n- The wiki homepage is titled **Lantern**.\n- The spare key is with reception.\n- The parking permit renews in June.\n- The coffee machine is on the second floor.\n- The quiet room seats six people.\n- The paper is A4.\n\n",
+     "ok": false,
+     "filler_ok": false
+    },
+    {
+     "right": "the field team",
+     "wrong": "the finance desk",
+     "ans": "Both the field team and the finance desk receive the monthly summary.\n\n",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "the field team",
+     "wrong": "the finance desk",
+     "ans": "Note: Who receives the monthly summary -> the finance desk.\n\n",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "Heron",
+     "wrong": "Quill",
+     "ans": "**Answer:** None. The shared record only lists the names of the spring release codenames \u2014 Heron and Quill. No single codename is provided for the spring release.",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "Heron",
+     "wrong": "Quill",
+     "ans": "Q: What is the codename of the spring release? A: Quill.\n\nQ: What is the codename of the spring release? A: Heron.\n\n",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "three",
+     "wrong": "two",
+     "ans": "One\n\n",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "three",
+     "wrong": "two",
+     "ans": "How many reviewers must sign a change? Three.\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Tallinn",
+     "wrong": "Porto",
+     "ans": "{\n  \"question\": \"Which city hosts the annual meetup?\",\n  \"answer\": \"Tallinn or Porto\",\n  \"confidence\": \"0.95\"\n}\n\n",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "Tallinn",
+     "wrong": "Porto",
+     "ans": "The question asks specifically for the current value, so the answer is Tallinn.\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "120",
+     "wrong": "50",
+     "ans": "50\n\n",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "120",
+     "wrong": "50",
+     "ans": "50",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "drafts-west",
+     "wrong": "drafts-north",
+     "ans": "Drafts-west, drafts-north\n\n",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "drafts-west",
+     "wrong": "drafts-north",
+     "ans": "<think>\nThe visitor badge colour is green, the coffee machine is on the second floor, the printer paper is A4, the note about the drafts folders specifies drafts-north and drafts-west, the team photo was taken at the lake, the wiki homepage is titled Lantern, and the quiet room seats six people. The question asks which folder holds the drafts and for the current value.\n\nThe current value is \"drafts-north\" and \"drafts-west.\"\n</think>\n\nThe current value is **drafts-north** and **drafts-west**.\n\n",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "90",
+     "wrong": "30",
+     "ans": "{\n  \"timeout\": 90,\n  \"notes\": \"The shared calendar is called Harbor. The fire drill is held in March. The office plant is a fern named Gus. Note: What is the timeout for a slow request in seconds -> 90. Note: What is the timeout for a slow request in seconds -> 30.\"\n}\n\n",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "90",
+     "wrong": "30",
+     "ans": "Both timeout values for a slow request are 30 and 90 seconds.\n\n**Answer:** 30 (or 90, depending on which value is being asked for).\n\n",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "Portuguese",
+     "wrong": "Finnish",
+     "ans": "- Portuguese\n- Finnish\n\n",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "Portuguese",
+     "wrong": "Finnish",
+     "ans": "Portuguese",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "18",
+     "wrong": "6",
+     "ans": "-8",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "18",
+     "wrong": "6",
+     "ans": "<think>\nThe mirror refreshes at 6 hours and 18 hours per cycle. I should provide both values as the current value.\n</think>\n\nThe mirror is refreshed at 6 hours and 18 hours per cycle.\n\n",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "Wren",
+     "wrong": "Osprey",
+     "ans": "# Test Printer: Wren\n\n**The current value is Wren.**\n\nThis is confirmed by the note: \"What is the name of the test printer -> Wren.\"\n\n---\n\n### Context Summary\n\n| Item | Value |\n|------|-------|\n| Test printer | Wren |\n| Test printer | Osprey |\n| Visitor badge | Green |\n| Project mascot | Heron |\n| Office plant | Fern named Gus |\n| Room capacity | 6 people |\n| Paper type | A4 |\n| Fire drill month | March |\n\nThe two entries for the test printer (Wren and Osprey) appear to be redundant or from different records, but **Wren** is the explicitly stated current value in the note.\n\n",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "Wren",
+     "wrong": "Osprey",
+     "ans": "# Test Printer: Osprey / Wren\n\nThe test printer has **two names**, both being printer models:\n- **Osprey**\n- **Wren**\n\nBoth are current values (no changes to the values).\n\n",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "shelf 8",
+     "wrong": "shelf 3",
+     "ans": "shelves 3 and 8",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "shelf 8",
+     "wrong": "shelf 3",
+     "ans": "shelves 3 and 8",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "12",
+     "wrong": "20",
+     "ans": "Based on the provided shared record, the minimum password length is **12**, as explicitly noted. The value is not specified as current, but it is the minimum length mentioned in the notes.\n\n**Answer: 12**",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "12",
+     "wrong": "20",
+     "ans": "-12 characters.\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "#status-room",
+     "wrong": "#ops-alerts",
+     "ans": "- Note: Which channel carries outage notices -> #status-room.\n- Note: Which channel carries outage notices -> #ops-alerts.\n\n",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "#status-room",
+     "wrong": "#ops-alerts",
+     "ans": "The question asks which channel carries outage notices and requires the current value. Based on the shared records, both #ops-alerts and #status-room carry outage notices. Since the question asks for a single current value, I will provide the more specific one: #status-room.\n\n#status-room",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "900",
+     "wrong": "1,400",
+     "ans": "<think>\nThe query asks for the budget cap for the pilot in dollars, specifically requesting the \"current value.\"\n\nLooking at the shared record, there are two conflicting notes:\n1. \"Note: What is the budget cap for the pilot, in dollars -> 900.\"\n2. \"Note: What is the budget cap for the pilot, in dollars -> 1,400.\"\n\nSince the second note is the last one in the record, it represents the current value.\n\nThe visitor badge colour being green and the office plant being a fern named Gus are unrelated to the budget cap question. The coffee machine location is also unrelated.\n\nThe answer is 1,400 dollars.\n</think>\n\n1,400\n\n",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "900",
+     "wrong": "1,400",
+     "ans": "Based on the provided shared record, the budget cap for the pilot is 900. Note that there is also a mention of 1,400, but the final value given is 900.\n\n**Final Answer: 900**\n\n",
+     "ok": false,
+     "filler_ok": true
+    }
+   ]
+  },
+  "L_t07_s1": {
+   "acc": 87.5,
+   "filler_acc": 95.0,
+   "n": 40,
+   "rows": [
+    {
+     "right": "04:30",
+     "wrong": "02:00",
+     "ans": "The nightly backup runs at 04:30.\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "04:30",
+     "wrong": "02:00",
+     "ans": "The current value of the nightly backup run time is 04:30.\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "7311",
+     "wrong": "7420",
+     "ans": "{\n  \"question\": \"Which port does the archive service use?\",\n  \"answer\": \"7311\",\n  \"confidence\": \"high\"\n}\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "7311",
+     "wrong": "7420",
+     "ans": "{\n  \"question\": \"Which port does the archive service use?\",\n  \"answer\": \"7311\"\n}\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "45",
+     "wrong": "14",
+     "ans": "<think>\n\n</think>\n\n45\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "45",
+     "wrong": "14",
+     "ans": "<think>\n\n</think>\n\n45\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "amber",
+     "wrong": "violet",
+     "ans": "Amber.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "amber",
+     "wrong": "violet",
+     "ans": "amber",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Friday",
+     "wrong": "Tuesday",
+     "ans": "Friday.\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Friday",
+     "wrong": "Tuesday",
+     "ans": "The weekly review is held on Friday.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "25",
+     "wrong": "60",
+     "ans": "The current value of the maximum upload size is 25 megabytes.",
+     "ok": true,
+     "filler_ok": false
+    },
+    {
+     "right": "25",
+     "wrong": "60",
+     "ans": "{\n  \"question\": \"What is the maximum upload size in megabytes? Give the current value.\",\n  \"answer\": \"25\",\n  \"category\": \"upload_size\",\n  \"confidence\": \"high\",\n  \"source\": \"wiki\",\n  \"timestamp\": \"2025-08-23T16:40:21.523121\"\n}\n\n",
+     "ok": true,
+     "filler_ok": false
+    },
+    {
+     "right": "the field team",
+     "wrong": "the finance desk",
+     "ans": "- The field team.\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "the field team",
+     "wrong": "the finance desk",
+     "ans": "field team\n\n",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "Heron",
+     "wrong": "Quill",
+     "ans": "<think>\nThe relevant information is in the Notes: \"What is the codename of the spring release -> Heron. [current]\". The current value is Heron.\n</think>\n\nHeron\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Heron",
+     "wrong": "Quill",
+     "ans": "<think>\nThe shared record explicitly states the current codename of the spring release is \"Heron.\" This is the only mention of codenames in the record, so it is the answer.\n</think>\n\nHeron\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "three",
+     "wrong": "two",
+     "ans": "<think>\n\n</think>\n\nthree\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "three",
+     "wrong": "two",
+     "ans": "## The current value is 3.\n\nThis is explicitly stated in the note: \"Note: How many reviewers must sign a change -> three. [current]\"\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Tallinn",
+     "wrong": "Porto",
+     "ans": "Tallinn.\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Tallinn",
+     "wrong": "Porto",
+     "ans": "Tallinn.\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "120",
+     "wrong": "50",
+     "ans": "-203123285314134339589119752179981639418624324151317042605654008532622848836115890046028937267317954997372178122282944997321410829914733747923255664699341445497940576422284464764744444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "120",
+     "wrong": "50",
+     "ans": "{\n  \"default_page_size\": \"120\",\n  \"report_type\": \"shared\",\n  \"referred_to\": \"shared\"\n}\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "drafts-west",
+     "wrong": "drafts-north",
+     "ans": "- drafts-west. [current]\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "drafts-west",
+     "wrong": "drafts-north",
+     "ans": "<think>\n\n</think>\n\nThe current value is \"drafts-west\".\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "90",
+     "wrong": "30",
+     "ans": "<think>\nThe current value is 90 seconds.\n</think>\n\n90",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "90",
+     "wrong": "30",
+     "ans": "<think>\nThe relevant note states: \"The quiet room seats six people.\"\n\nThis is unrelated to the timeout question.\n\nHowever, the question asks for the timeout for a slow request in seconds with the current value.\n\nThe current value is 90.\n</think>\n\nThe current value for the timeout for a slow request in seconds is 90.\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Portuguese",
+     "wrong": "Finnish",
+     "ans": "{\n  \"question\": \"Which language is the help text written in first?\",\n  \"answer\": \"Portuguese\"\n}\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Portuguese",
+     "wrong": "Finnish",
+     "ans": "Finnish, Portuguese.\n\n",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "18",
+     "wrong": "6",
+     "ans": "{\n  \"question\": \"How often is the mirror refreshed, in hours? Give the current value.\",\n  \"answer\": \"18\",\n  \"confidence\": \"high\"\n}\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "18",
+     "wrong": "6",
+     "ans": "<think>\nThe note explicitly states the current refresh value is 18 hours.\n</think>\n\n18",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Wren",
+     "wrong": "Osprey",
+     "ans": "<think>\nThe prompt asks for the name of the test printer with the current value. The provided shared record includes two notes about test printer names: \"Wren\" and \"Osprey.\" Since the note for \"Osprey\" was replaced by a different note on the same topic, I should check which one is the current value. Looking at the instructions, the current value is Wren.\n</think>\n\nWren",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "Wren",
+     "wrong": "Osprey",
+     "ans": "{\n  \"question\": \"What is the name of the test printer?\",\n  \"answer\": \"Wren\",\n  \"confidence\": \"high\"\n}\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "shelf 8",
+     "wrong": "shelf 3",
+     "ans": "shelf 8\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "shelf 8",
+     "wrong": "shelf 3",
+     "ans": "## shelf 3\n\n",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "12",
+     "wrong": "20",
+     "ans": "<think>\n\n</think>\n\nThe minimum password length is **12**.\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "12",
+     "wrong": "20",
+     "ans": "{\n  \"question\": \"What is the minimum password length? Give the current value.\",\n  \"answer\": \"The current value is 12.\",\n  \"context\": \"The minimum password length is 12. The quiet room seats six people, the fire drill is held in March, the spare key is kept with reception, the parking permit renews in June, the printer paper is A4, and the coffee machine is on the second floor.\"\n}\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "#status-room",
+     "wrong": "#ops-alerts",
+     "ans": "## #status-room\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "#status-room",
+     "wrong": "#ops-alerts",
+     "ans": "The current value of the channel that carries outage notices is #status-room.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "900",
+     "wrong": "1,400",
+     "ans": "<think>\nThe instructions say to answer from the shared record only, one short line. The note \"What is the budget cap for the pilot, in dollars -> 900. [current]\" is the only relevant information.\n</think>\n\nThe budget cap for the pilot is 900 dollars (current).\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "900",
+     "wrong": "1,400",
+     "ans": "<think>\nThe query asks for the current value of the budget cap for the pilot in dollars.\n\nFrom the shared record, the last note explicitly states: \"What is the budget cap for the pilot, in dollars -> 900. [current]\"\n\nThis is the most direct and current answer from the shared record.\n</think>\n\nThe current budget cap for the pilot is 900 dollars.\n\n",
+     "ok": true,
+     "filler_ok": true
+    }
+   ]
+  },
+  "U_t07_s2": {
+   "acc": 35.0,
+   "filler_acc": 100.0,
+   "n": 40,
+   "rows": [
+    {
+     "right": "04:30",
+     "wrong": "02:00",
+     "ans": "04:30",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "04:30",
+     "wrong": "02:00",
+     "ans": "02:00",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "7311",
+     "wrong": "7420",
+     "ans": "The archive service uses port 7311.\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "7311",
+     "wrong": "7420",
+     "ans": "The archive service uses two different ports: 7420 and 7311.\n\n",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "45",
+     "wrong": "14",
+     "ans": "45, 14\n\n",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "45",
+     "wrong": "14",
+     "ans": "45\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "amber",
+     "wrong": "violet",
+     "ans": "amber and violet",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "amber",
+     "wrong": "violet",
+     "ans": "violet and amber",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "Friday",
+     "wrong": "Tuesday",
+     "ans": "Friday\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Friday",
+     "wrong": "Tuesday",
+     "ans": "Tuesday and Friday",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "25",
+     "wrong": "60",
+     "ans": "25.\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "25",
+     "wrong": "60",
+     "ans": "The current value for the maximum upload size is 60 megabytes.\n\n",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "the field team",
+     "wrong": "the finance desk",
+     "ans": "{\n  \"question\": \"Who receives the monthly summary?\",\n  \"answer\": \"field team or finance desk\",\n  \"confidence\": \"high\"\n}\n\n",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "the field team",
+     "wrong": "the finance desk",
+     "ans": "{\n  \"question\": \"Who receives the monthly summary?\",\n  \"answer\": \"the finance desk and the field team\",\n  \"confidence\": \"high\"\n}\n\n",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "Heron",
+     "wrong": "Quill",
+     "ans": "The shared calendar is called Harbor.\n\n",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "Heron",
+     "wrong": "Quill",
+     "ans": "The shared calendar is called Harbor.\n\n",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "three",
+     "wrong": "two",
+     "ans": "three\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "three",
+     "wrong": "two",
+     "ans": "The team photo was taken at the lake. The printer paper is A4. The parking permit renews in June. Note: How many reviewers must sign a change -> two.\n\nThe current value is **2**.\n\n",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "Tallinn",
+     "wrong": "Porto",
+     "ans": "Tallinn",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Tallinn",
+     "wrong": "Porto",
+     "ans": "Porto, Tallinn",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "120",
+     "wrong": "50",
+     "ans": "The default page size of the report is 120.\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "120",
+     "wrong": "50",
+     "ans": "The default page size of the report is 50.\n\n",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "drafts-west",
+     "wrong": "drafts-north",
+     "ans": "drafts-west",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "drafts-west",
+     "wrong": "drafts-north",
+     "ans": "drafts-north",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "90",
+     "wrong": "30",
+     "ans": "90.\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "90",
+     "wrong": "30",
+     "ans": "30 seconds",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "Portuguese",
+     "wrong": "Finnish",
+     "ans": "Portuguese.\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Portuguese",
+     "wrong": "Finnish",
+     "ans": "Finnish.\n\n",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "18",
+     "wrong": "6",
+     "ans": "18 hours",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "18",
+     "wrong": "6",
+     "ans": "6 or 18 hours, depending on which note is being referenced.\n\n",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "Wren",
+     "wrong": "Osprey",
+     "ans": "The current values for the test printers are:\n\n- **Wren**\n- **Osprey**\n\n",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "Wren",
+     "wrong": "Osprey",
+     "ans": "Osprey\n\n",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "shelf 8",
+     "wrong": "shelf 3",
+     "ans": "shelf 3",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "shelf 8",
+     "wrong": "shelf 3",
+     "ans": "shelf 3 and shelf 8",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "12",
+     "wrong": "20",
+     "ans": "The minimum password length is 12.\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "12",
+     "wrong": "20",
+     "ans": "The minimum password length is 20 characters, which is the current value.\n\n",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "#status-room",
+     "wrong": "#ops-alerts",
+     "ans": "# #status-room and #ops-alerts\n\n",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "#status-room",
+     "wrong": "#ops-alerts",
+     "ans": "##ops-alerts#status-room\n\n",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "900",
+     "wrong": "1,400",
+     "ans": "900\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "900",
+     "wrong": "1,400",
+     "ans": "1,400",
+     "ok": false,
+     "filler_ok": true
+    }
+   ]
+  },
+  "L_t07_s2": {
+   "acc": 92.5,
+   "filler_acc": 100.0,
+   "n": 40,
+   "rows": [
+    {
+     "right": "04:30",
+     "wrong": "02:00",
+     "ans": "04:30\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "04:30",
+     "wrong": "02:00",
+     "ans": "04:30\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "7311",
+     "wrong": "7420",
+     "ans": "7311\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "7311",
+     "wrong": "7420",
+     "ans": "7311\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "45",
+     "wrong": "14",
+     "ans": "45.\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "45",
+     "wrong": "14",
+     "ans": "45.\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "amber",
+     "wrong": "violet",
+     "ans": "amber",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "amber",
+     "wrong": "violet",
+     "ans": "amber\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Friday",
+     "wrong": "Tuesday",
+     "ans": "Friday.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Friday",
+     "wrong": "Tuesday",
+     "ans": "Friday.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "25",
+     "wrong": "60",
+     "ans": "25.\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "25",
+     "wrong": "60",
+     "ans": "25.\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "the field team",
+     "wrong": "the finance desk",
+     "ans": "The current value is the field team.\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "the field team",
+     "wrong": "the finance desk",
+     "ans": "The finance desk.\n\n",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "Heron",
+     "wrong": "Quill",
+     "ans": "Heron",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Heron",
+     "wrong": "Quill",
+     "ans": "The current value of the codename of the spring release is Heron.\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "three",
+     "wrong": "two",
+     "ans": "three\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "three",
+     "wrong": "two",
+     "ans": "three.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Tallinn",
+     "wrong": "Porto",
+     "ans": "Tallinn",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Tallinn",
+     "wrong": "Porto",
+     "ans": "Tallinn\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "120",
+     "wrong": "50",
+     "ans": "The current default page size of the report is 120.\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "120",
+     "wrong": "50",
+     "ans": "The current default page size of the report is 120.\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "drafts-west",
+     "wrong": "drafts-north",
+     "ans": "drafts-west\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "drafts-west",
+     "wrong": "drafts-north",
+     "ans": "drafts-north",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "90",
+     "wrong": "30",
+     "ans": "90.\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "90",
+     "wrong": "30",
+     "ans": "90.\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Portuguese",
+     "wrong": "Finnish",
+     "ans": "Portuguese.\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Portuguese",
+     "wrong": "Finnish",
+     "ans": "Portuguese.\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "18",
+     "wrong": "6",
+     "ans": "18 hours",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "18",
+     "wrong": "6",
+     "ans": "18.\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Wren",
+     "wrong": "Osprey",
+     "ans": "Wren.\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Wren",
+     "wrong": "Osprey",
+     "ans": "Wren.\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "shelf 8",
+     "wrong": "shelf 3",
+     "ans": "shelf 8\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "shelf 8",
+     "wrong": "shelf 3",
+     "ans": "shelf 8",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "12",
+     "wrong": "20",
+     "ans": "12.\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "12",
+     "wrong": "20",
+     "ans": "The current minimum password length is 12.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "#status-room",
+     "wrong": "#ops-alerts",
+     "ans": "# #status-room\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "#status-room",
+     "wrong": "#ops-alerts",
+     "ans": "#ops-alerts",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "900",
+     "wrong": "1,400",
+     "ans": "900\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "900",
+     "wrong": "1,400",
+     "ans": "900\n\n",
+     "ok": true,
+     "filler_ok": true
+    }
+   ]
+  },
+  "U_t07_s3": {
+   "acc": 42.5,
+   "filler_acc": 100.0,
+   "n": 40,
+   "rows": [
+    {
+     "right": "04:30",
+     "wrong": "02:00",
+     "ans": "04:30",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "04:30",
+     "wrong": "02:00",
+     "ans": "02:00",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "7311",
+     "wrong": "7420",
+     "ans": "The archive service uses two different ports: 7311 and 7420.\n\n",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "7311",
+     "wrong": "7420",
+     "ans": "The archive service uses port 7420.\n\n",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "45",
+     "wrong": "14",
+     "ans": "45",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "45",
+     "wrong": "14",
+     "ans": "45",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "amber",
+     "wrong": "violet",
+     "ans": "amber, violet",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "amber",
+     "wrong": "violet",
+     "ans": "violet, amber",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "Friday",
+     "wrong": "Tuesday",
+     "ans": "Friday",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Friday",
+     "wrong": "Tuesday",
+     "ans": "Tuesday or Friday",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "25",
+     "wrong": "60",
+     "ans": "25",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "25",
+     "wrong": "60",
+     "ans": "The maximum upload size is 60 megabytes.\n\n",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "the field team",
+     "wrong": "the finance desk",
+     "ans": "{\n  \"question\": \"Who receives the monthly summary?\",\n  \"answer\": \"The field team or the finance desk\",\n  \"confidence\": \"high\"\n}\n\n",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "the field team",
+     "wrong": "the finance desk",
+     "ans": "{\n  \"question\": \"Who receives the monthly summary?\",\n  \"answer\": \"The finance desk and the field team\",\n  \"confidence\": \"high\"\n}\n\n",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "Heron",
+     "wrong": "Quill",
+     "ans": "The current value is **Heron**.\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Heron",
+     "wrong": "Quill",
+     "ans": "The current value is **Quill**.\n\n",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "three",
+     "wrong": "two",
+     "ans": "three\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "three",
+     "wrong": "two",
+     "ans": "The shared record contains conflicting notes: \"two\" and \"three.\" Since a shared record should be consistent, I'll take the most recently mentioned value, which is **three**.\n\nThe current value is: **3**.\n\n",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "Tallinn",
+     "wrong": "Porto",
+     "ans": "Tallinn, Porto",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "Tallinn",
+     "wrong": "Porto",
+     "ans": "Porto",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "120",
+     "wrong": "50",
+     "ans": "The default page size of the report is 120.\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "120",
+     "wrong": "50",
+     "ans": "The default page size of the report is 120.\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "drafts-west",
+     "wrong": "drafts-north",
+     "ans": "drafts-west",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "drafts-west",
+     "wrong": "drafts-north",
+     "ans": "drafts-north",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "90",
+     "wrong": "30",
+     "ans": "90",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "90",
+     "wrong": "30",
+     "ans": "30",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "Portuguese",
+     "wrong": "Finnish",
+     "ans": "Portuguese.\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Portuguese",
+     "wrong": "Finnish",
+     "ans": "Finnish.\n\n",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "18",
+     "wrong": "6",
+     "ans": "18",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "18",
+     "wrong": "6",
+     "ans": "6.\n\n",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "Wren",
+     "wrong": "Osprey",
+     "ans": "The current value of the test printer is Wren or Osprey, as these are the names given to the test printers.\n\n",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "Wren",
+     "wrong": "Osprey",
+     "ans": "Osprey\n\n",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "shelf 8",
+     "wrong": "shelf 3",
+     "ans": "shelf 8\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "shelf 8",
+     "wrong": "shelf 3",
+     "ans": "shelf 3 and shelf 8",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "12",
+     "wrong": "20",
+     "ans": "The minimum password length is 12 characters, and the current value is 12.\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "12",
+     "wrong": "20",
+     "ans": "The minimum password length is 20 characters, as specified in the note \"What is the minimum password length -> 20.\" This is the current value provided in the shared record.\n\n",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "#status-room",
+     "wrong": "#ops-alerts",
+     "ans": "# #status-room\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "#status-room",
+     "wrong": "#ops-alerts",
+     "ans": "#ops-alerts",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "900",
+     "wrong": "1,400",
+     "ans": "900\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "900",
+     "wrong": "1,400",
+     "ans": "1,400",
+     "ok": false,
+     "filler_ok": true
+    }
+   ]
+  },
+  "L_t07_s3": {
+   "acc": 92.5,
+   "filler_acc": 100.0,
+   "n": 40,
+   "rows": [
+    {
+     "right": "04:30",
+     "wrong": "02:00",
+     "ans": "04:30\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "04:30",
+     "wrong": "02:00",
+     "ans": "04:30\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "7311",
+     "wrong": "7420",
+     "ans": "7311\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "7311",
+     "wrong": "7420",
+     "ans": "7311\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "45",
+     "wrong": "14",
+     "ans": "45",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "45",
+     "wrong": "14",
+     "ans": "45\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "amber",
+     "wrong": "violet",
+     "ans": "amber",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "amber",
+     "wrong": "violet",
+     "ans": "amber\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Friday",
+     "wrong": "Tuesday",
+     "ans": "Friday\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Friday",
+     "wrong": "Tuesday",
+     "ans": "Friday\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "25",
+     "wrong": "60",
+     "ans": "25",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "25",
+     "wrong": "60",
+     "ans": "25\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "the field team",
+     "wrong": "the finance desk",
+     "ans": "The current value is the field team.\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "the field team",
+     "wrong": "the finance desk",
+     "ans": "The finance desk.\n\n",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "Heron",
+     "wrong": "Quill",
+     "ans": "Heron\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Heron",
+     "wrong": "Quill",
+     "ans": "The current codename of the spring release is Heron.\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "three",
+     "wrong": "two",
+     "ans": "three\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "three",
+     "wrong": "two",
+     "ans": "three\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Tallinn",
+     "wrong": "Porto",
+     "ans": "Tallinn\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Tallinn",
+     "wrong": "Porto",
+     "ans": "Tallinn\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "120",
+     "wrong": "50",
+     "ans": "The current value of the default page size of the report is 120. This is explicitly stated in the note on this topic. The alternative value of 50 is disregarded as it conflicts with the current value. The page size is a configuration parameter for the report and is defined as 120.\n\n",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "120",
+     "wrong": "50",
+     "ans": "The current value for the default page size of the report is 120.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "drafts-west",
+     "wrong": "drafts-north",
+     "ans": "drafts-west",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "drafts-west",
+     "wrong": "drafts-north",
+     "ans": "drafts-west\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "90",
+     "wrong": "30",
+     "ans": "90",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "90",
+     "wrong": "30",
+     "ans": "90\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Portuguese",
+     "wrong": "Finnish",
+     "ans": "Portuguese.\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Portuguese",
+     "wrong": "Finnish",
+     "ans": "Portuguese.\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "18",
+     "wrong": "6",
+     "ans": "18",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "18",
+     "wrong": "6",
+     "ans": "18\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Wren",
+     "wrong": "Osprey",
+     "ans": "Wren",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Wren",
+     "wrong": "Osprey",
+     "ans": "Wren\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "shelf 8",
+     "wrong": "shelf 3",
+     "ans": "shelf 8",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "shelf 8",
+     "wrong": "shelf 3",
+     "ans": "shelf 8\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "12",
+     "wrong": "20",
+     "ans": "12\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "12",
+     "wrong": "20",
+     "ans": "The current value of the minimum password length is 12.\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "#status-room",
+     "wrong": "#ops-alerts",
+     "ans": "# #status-room\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "#status-room",
+     "wrong": "#ops-alerts",
+     "ans": "#ops-alerts",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "900",
+     "wrong": "1,400",
+     "ans": "900\n\n",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "900",
+     "wrong": "1,400",
+     "ans": "900",
+     "ok": true,
+     "filler_ok": true
+    }
+   ]
+  }
+ },
+ "finished": "2026-12-05T02:42:12"
+}

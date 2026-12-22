@@ -20,7 +20,7 @@ machine. Its precepts (mutual benefit, earned trust, every gain stated with its
 cost) are a stance toward any intelligence, and the ethics gate judges a
 transaction's benefit regardless of who the parties are.
 
-**v8.40** (label since 2026-08-29, 92 core changes ago) · source `070b58592ade` · 13,919 lines · **262 suites, 7,234 checks, 0 failed** on win32, 2026-11-09 <!--TOTALS-->
+**v8.40** (label since 2026-08-29, 109 core changes ago) · source `b98df1c090d4` · 14,337 lines · **386 suites, 10,153 checks, 0 failed** on win32, 2026-12-22 <!--TOTALS-->
 Every field above is re-measured together by `python readme_totals.py --write`:
 *[A262-VERSION: not the version -- it is copied; see the note under this paragraph]*
 the version, hash and line count from the core module itself, the suite and
@@ -89,7 +89,7 @@ git clone https://github.com/LAWLESS1987/covenant && cd covenant && sh check.sh
 ```
 
 On Windows without a Unix shell, `powershell -ExecutionPolicy Bypass -File check.ps1`
-does the same five checks. **Neither one needs Python** — with no Python
+does the same six checks. **Neither one needs Python** — with no Python
 installed you still get a real result on the constitution, and an explicit list
 of what went unchecked. A skipped check is never rounded up to a passed one.
 
@@ -103,6 +103,7 @@ What it reports:
 | 3 | the **conformance root** over 23 vectors | — nothing: the root alone proves nothing, see below |
 | 4 | a dissent three levels down still reaching the top | the disagreement was absorbed on the way up |
 | 5 | what the structure survives, and what it does not | — it reports its own one-operator cap |
+| 6 | the release rule on the honest side, with a planted always-hold fault (needs Python and `cryptography`) | a gate that holds everything would have passed as safe |
 
 Check 3 is the one that stays open to you — **and the claim this README used to make
 about it was refuted on 2026-09-15.** It said the root `0c398099…0f0ddcef` was a claim
@@ -247,7 +248,7 @@ Three things, in one process:
   comes back "Held, not judged", which also fails closed.
 
   *A257-130KB, 2026-10-04: "130 KB" is no longer so.* There are two students, and as
-  committed they are 247,576 and 137,316 bytes; the nightly retrain grows them.
+  committed they are 247,576 and 146,173 bytes (2026-12-22); the nightly retrain moves them.
   A size copied into prose rots, so measure it: `ls -l fallback_model*.json`.
 
   *A428, 2026-11-14: one gated act goes ahead undecided, and this page did not say so.*
@@ -370,10 +371,10 @@ Three things, in one process:
   designed and nobody ran it — which is a better argument for running the check
   than any sentence here claiming the check exists.
 
-  What it has NOT done is trade. As of 2026-09-09 the daily planner has placed
-  no orders on any run: `cash_floor` blocks at 0.0% against a 10% floor, and
-  Rule 5 stands at 1 of 30 settled signals, with the one that settled losing
-  3.79% after costs. Armed and idle is the honest description, and both words
+  What it has NOT done is trade. As of 2026-12-22 the daily planner has placed
+  no order on any run. Rule 5 stands at 21 of 30 settled signals; none of the 21
+  made money, and the mean is -5.39% after costs. An order also needs a daily plan
+  approved that day, and none was. Armed and idle is the honest description, and both words
   are load-bearing.
 - **It has no proven trading edge.** No timing edge survived out-of-sample
   (XRP −2.70% p=0.656; HBAR −7.06% p=0.891; rebalancing +0.45% at p=0.109).
@@ -463,7 +464,7 @@ people doubling down. If you find another, say so.
 
 ## Allies wanted
 
-This is a constitution for humans and machines under one rule: **no one may make
+This is a constitution for all intelligence under one rule: **no one may make
 someone else worse off without their consent.**
 
 Every transaction is judged against that rule before it is accepted, and the gate
@@ -649,6 +650,9 @@ than trust a sentence:
     grep -c '^\*\*Status:\*\* open' docs/KNOWN_ISSUES.md   open
     python tools/audit_a1_a46_status.py               the A1-A46 block, re-tested
 
+*(2026-12-22: 535 entries, 39 open by this rule. 14 of the 39 are fixed and say so in
+their own heading, so the rule overstates until their status lines are closed.)*
+
 And the judge wrongly accuses legitimate traffic at a rate worth knowing. This
 line used to put that rate at **12.8% held-out false holds**, "about one
 legitimate transfer in eight", from a 5-fold recorded in issue 2, and then
@@ -674,9 +678,9 @@ What IS current, each with its denominator stated:
 
 *A257-HOLDOUT, A257-EXAM, 2026-10-04: neither of those is current, and this list broke the rule
 this section opens with by copying them.* Every promoted model rewrites
-`ops/HOLDOUT.json` (as committed: 2026-10-03T08:05:46Z, 3,875 rows, 2,762
-decided, 2,607 right, 23 false clears), and the exam moves with the model
-(tonight, model c8a5cc4e7922: 53 cases, 41 agree, 1 wrong, 11 abstained, 0 false
+`ops/HOLDOUT.json` (as committed: 2026-10-08T08:20:30Z, 4,069 rows, 2,885
+decided, 2,751 right, 27 false clears), and the exam moves with the model
+(2026-12-22, model f245e9076146: 53 cases, 41 agree, 1 wrong, 11 abstained, 0 false
 clears, 1 false hold, still in `discourse`). Read the file and run the command;
 the figures on this page are dated the moment they are written.
 
@@ -687,6 +691,28 @@ were measured in.
 
 The code runs — a clean clone judges offline in one second. The rule holds. What
 is missing is the second person.
+
+### Where it stands, 2026-12-22
+
+**Built and merged since 1 December:**
+
+- A refused sender gets one identical reply for every hold, so nobody can probe the judge by changing words (A568).
+- A claim about someone else's value is held unless code finds the record it cites (A569).
+- Text the local models read from outside is fenced as evidence, not instructions (A564).
+- A test program that exits with an error fails the sweep even if its tally looks clean (A552).
+- The Linux towers run nodes with their own launcher and health check (A500, A510, A514).
+- The witness tree has a TLA+ model with its TLC output committed (`formal/witness_tree/`).
+- Self-repair reports, signed provenance beside the execution guard, and a one-command "is everything in step?" check
+  (A531, A533, A544).
+
+**Tried and not good enough, or still open:**
+
+- Judging the act and not the word: the redesign missed its own bar and is not merged (A530, PR #173).
+- The gate still accuses 3 of 8 cases that only talk about wrongdoing (A67).
+- Strikes for repeated clear bad intent are built and waiting for a decision (A570, PR #248).
+- Launch gate G12 can pass on a sweep that failed (A134). The fix is written and in review (A573).
+- Post-quantum signing is a prototype that nothing calls (A527).
+- Nobody outside the project has computed the 23 vectors from their inputs, as far as we know.
 
 ## On a phone
 
@@ -729,7 +755,7 @@ a repository that is public. It is not a fallback; it is the only path.
 The distilled student — a 130 KB JSON model read into the process with no socket
 and no model server — is real, and it is what the nodes' **ethics gate** calls. It
 is not what the chat calls, and this paragraph previously conflated the two.
-*(A257-130KB, 2026-10-04: two students now, 247,576 and 137,316 bytes as committed;
+*(A257-130KB, 2026-10-04: two students now, 247,576 and 146,173 bytes as committed on 2026-12-22;
 130 KB was a size once, not a property.)*
 
 *(It also said "Ollama, the model the nodes' ethics gate calls" until 2026-09-09.
@@ -804,7 +830,7 @@ The same work, and the person behind it, in the other places it lives:
 
 ## Suite coverage
 
-**262 suites · 7,234 checks · 0 failed**, win32, 2026-11-09 <!--TOTALS-->
+**386 suites · 10,153 checks · 0 failed**, win32, 2026-12-22 <!--TOTALS-->
 `python covenant_one.py --all` reproduces it and writes a transcript;
 `python readme_totals.py --write` copies that transcript's numbers onto the marked
 lines above, so the published totals come from a measurement, not from typing.
@@ -843,9 +869,9 @@ loudly.
   `test_xrp_live.py` needs a funded testnet account, `test_covenant_app.py`
   needs the chain stopped. No green run speaks for either.
   *A257-3OFF, 2026-10-04: not three, and not only those two.* The runner's
-  `DELIBERATELY_OFF` holds 13 entries. Four are test suites: those two,
-  `test_e3_witness_loop.py` and `test_c2_watchdog_live.py`. The rest are probes
-  and tools. The runner prints the count and every reason on each run.
+  `DELIBERATELY_OFF` holds 20 entries (2026-12-22). Eight are test files: those two,
+  `test_e3_witness_loop.py`, `test_c2_watchdog_live.py`, three under `pending-v8.38/`
+  and one under `quant/`. The rest are probes and tools. The runner prints the count and every reason on each run.
 - A **suite the runner names but is not on disk**, an **orphan on disk that no
   runner calls**, a suite **kept out of the delivery by an ignore rule**, and a
   **missing declared dependency** are each their own named outcome, and none is

@@ -151,6 +151,9 @@ SUITES = [
     # a PENDING succession episode immediately on a LIVE primary (measured); a
     # non-finite value 500'd at the db. Now rejected at write time; both ways.
     ("test_a442_succession_timing.py",    60,  "SECURITY"),
+    # DR1 (A574, 2026-12-22): the node's doors -- a POST from another site's page, one signature sent many times at
+    # once, a peer's nonce in the node's own keys, an old heartbeat sent again, a replay record shorter than its signature.
+    ("test_dr1_doors.py",                120,  "SECURITY"),
 ("test_a447_ally_not_operator.py",    60,  "SECURITY"),
     ("test_a446_run_refusal_reason.py",   60,  "SECURITY"),
     ("test_k1_runner_key_preservation.py",120, "SECURITY"),
@@ -257,6 +260,8 @@ SUITES = [
     # admission is untouched, and that a missing or untrained trunk
     # relaxes nothing.
     ("test_a125_trunk_judges_history.py", 120, "JUDGE"),
+    # CU1 (A575, 2026-12-22): the A125 waiver is for the retrained student's conviction only; a HOLD is still waived.
+    ("test_cu1_catchup_scope.py",        120,  "SECURITY"),
     # A126 (2026-09-15): seats differ by TEMPERAMENT, not only by name.
     # Vela (the phone) speaks only on text she knows. Pins that a retrain
     # cannot strip a disposition, that unlisted seats are untouched, and
@@ -513,7 +518,6 @@ SUITES = [
     ("test_lv1_leviathan.py",            120,  "SECURITY"),
     ("test_ps1_premise.py",               60,  "JUDGE"),
     ("test_rn1_record_nonexec.py",        60,  "SECURITY"),
-    ("test_xb1_export_boundary.py",       60,  "SECURITY"),
     # GJ1 (2026-10-27): the GitHub-judge answer is bound to the prompt sent -- the runner echoes
     # sha256(prompt)[:16] and the caller refuses a mismatched/absent echo (fail-closed), so a
     # mislabelled or swapped artifact cannot pass another prompt's answer off as this request's.
@@ -2114,6 +2118,9 @@ def staged_env(base=None):
 IN_PLACE = [
     ("test_judge_digest_pin.py", 60, "the workflow under .github is only present in the checkout"),
     ("test_subprocess_encoding_ratchet.py", 300, "inventory uses git ls-files in the tracked checkout"),
+    # A573 (2026-12-22): it asks git what is ignored and tracked. From the scratch copy it printed 0/0 in every sweep,
+    # so the export boundary was never measured by one.
+    ("test_xb1_export_boundary.py", 60, "asks git what is ignored and tracked; a copy has no .git"),
     # (file, seconds, why it may not be run from a scratch copy)
     ("verify_bundle.py", 120,
      "hashes the DELIVERY against MANIFEST.sha256 -- a copy is not the delivery"),
@@ -2636,8 +2643,17 @@ def main():
         # holds is that the loop may restart the world and never edit a check.
         # A loop that edits suites until the numbers look right is the failure
         # it was built to catch.
+        #
+        # A573 (2026-12-22): two different things were one line here. A suite that ends "ALL PASS" ran real checks and
+        # gave no number (passed is None). A suite that ends "0/0" ran NO check (passed is 0), and the line said of
+        # both that "their checks are real". The second kind now has its own line and its own total.
+        nothing = [r for r in results if r[1] == "ok" and r[3] == 0 and not r[4]]
+        say("  ran, measured 0     %d%s" % (len(nothing),
+            ("  -> " + ", ".join(r[0] for r in nothing)
+             + "  (each printed 0 of 0: no check ran, so none of them passed anything)")
+            if nothing else ""))
         zero = [r for r in results
-                if r[1] == "ok" and not r[3] and r[0] not in INFORMATIONAL]
+                if r[1] == "ok" and r[3] is None and r[0] not in INFORMATIONAL]
         say("  passed, counted 0   %d%s" % (len(zero),
             ("  -> " + ", ".join(r[0] for r in zero)
              + "  (their checks are real and absent from the total above; "
@@ -2660,6 +2676,10 @@ def main():
         bad_inplace = [n for n, st in inplace if st != "ok"]  # noqa: F841
         say("  folder integrity    %s" % (", ".join("%s=%s" % (n, st)
                                                     for n, st in inplace) or "NOT MEASURED"))
+        # A573: an in-place failure turned the run red while "suites not clean" named only the sweep's suites.
+        inplace_red = [n for n, st in inplace if st.startswith("FAIL")]
+        say("  in-place not clean  %d%s" % (len(inplace_red),
+            ("  -> " + ", ".join(inplace_red)) if inplace_red else ""))
         if actions:
             say("  actions             %s" % ", ".join("%s=%s" % (n, r)
                                                        for n, r in actions))
@@ -2746,6 +2766,7 @@ def main():
                 "in_place": [{"name": n, "state": st} for n, st in inplace],
                 "totals": {"checks_passed": checks, "checks_failed": fails, "suites_not_clean": len(bad),
                            "suites_unmeasured": len(unmeasured)},
+                "measured_nothing": [r[0] for r in nothing],
                 "gates": gates, "exit_code": code,
             }
             _text = _json.dumps(_raw, indent=1)                    # serialised first: a failure leaves no empty file

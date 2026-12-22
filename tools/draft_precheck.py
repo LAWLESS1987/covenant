@@ -12,6 +12,7 @@ HARD findings (exit 1) -- each is checkable against the text:
   NUMBER    a number in the draft that no source holds, exactly or rounded (0.111 -> 0.11, 1.099 -> 1.1, 2,000 = 2000)
   PRONOUN   he/him/his/she/her in a sentence that names a person (our rule: the name, or they/them, never a guess)
   SIGNATURE the last line is not the expected signature
+  PRECISION a date more exact than the source states it: the source says 1998, the draft says March 1998 (A576)
 WARNINGS (exit 0, each to be read by a person):
   ATTRIB    "<Name>'s words/note/answer/...", "<Name> said/wrote/asked ..." -- is it that person's, per the source?
   QUANT     all/every/none/never/always/only/each in a sentence with a number -- all, or some?
@@ -19,7 +20,8 @@ WARNINGS (exit 0, each to be read by a person):
   CAUSE     because / which is why / so that -- does a source state the cause, or is it ours?
   STRONG    remarkably / clearly / proves / confirms / the only way / best -- our word, or the source's?
   STATUS    merged / not merged / open / built / deployed / live -- re-read the current state before sending
-  DATE      a calendar date not written the same way in any source (timezone: UTC or local?)
+  DATE      a calendar date no source holds in any spelling (timezone: UTC or local?)
+  ORDER     "later" / "then" / "next" on a date earlier than the one before it (A576)
   RELDATE   today / yesterday / this week / last night ... -- right only if the work and the post share that day
 
 What it cannot see (named, per CLAUDE.md rule 9): meaning. A sentence can pass every check and still be wrong --
@@ -27,6 +29,7 @@ a true number about the wrong thing, a fair quotation used to claim more than it
 
 usage: python tools/draft_precheck.py DRAFT SOURCE [SOURCE ...] [--signature TEXT] [--json]
 """
+import datetime
 import json
 import re
 import sys
@@ -39,6 +42,7 @@ QUANT = r"\b(all|every|none|never|always|only|each|no one|nothing)\b"
 COMPARE = r"\b(more than|less than|fewer than|far more|far less|much more|better than|worse than|higher than|lower than)\b"
 CAUSE = r"\b(because|which is why|that is why|so that|due to|caused by|as a result)\b"
 STRONG = r"\b(remarkabl[ey]|clearly|obviously|proves?|confirms?|the only way|best|definitely|certainly|guarantees?)\b"
+LATER = r"\b(later|afterwards?|then|next|subsequently)\b"
 STATUS = r"\b(merged|not merged|unmerged|open PR|built|deployed|live|running|on main)\b"
 MONTHS = "January|February|March|April|May|June|July|August|September|October|November|December"
 NUM = re.compile(r"(?<![\w.#])(\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?)(?![\w])")
@@ -92,6 +96,55 @@ def number_backed(d, src_nums):
     return False
 
 
+MONTH_NO = {m.lower()[:3]: i for i, m in enumerate(MONTHS.split("|"), 1)}
+_MON = r"(?:" + MONTHS + r"|Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sept|Sep|Oct|Nov|Dec)\b\.?"
+_YR = r"(?:1[5-9]|20)\d{2}"
+DATES = re.compile(
+    r"(?<!\d)(?P<iy>" + _YR + r")-(?P<im>\d{2})-(?P<id>\d{2})(?!\d)"
+    r"|\b(?P<d1>\d{1,2})(?:st|nd|rd|th)? (?P<m1>" + _MON + r")(?:,? (?P<y1>" + _YR + r")\b)?"
+    r"|\b(?P<m2>" + _MON + r") (?P<d2>\d{1,2})(?:st|nd|rd|th)?\b(?!:)(?:,? (?P<y2>" + _YR + r")\b)?"
+    r"|\b(?P<m3>" + _MON + r"),? (?P<y3>" + _YR + r")\b"
+    r"|(?<![\w.,#$/-])(?P<y4>" + _YR + r")(?![\w%/-]|[.,]\d)")
+
+
+def dates_in(text):
+    """(text, year, month, day) for each date, None where that part is not stated."""
+    out = []
+    for m in DATES.finditer(text):
+        g = m.groupdict()
+        y = g["iy"] or g["y1"] or g["y2"] or g["y3"] or g["y4"]
+        name = g["m1"] or g["m2"] or g["m3"]
+        mo = int(g["im"]) if g["im"] else MONTH_NO[name.lower()[:3]] if name else None
+        d = g["id"] or g["d1"] or g["d2"]
+        out.append((m.group(0), int(y) if y else None, mo, int(d) if d else None))
+    return out
+
+
+def _near(a, b):
+    """Two full dates one day apart: a UTC / local slip, which stays a DATE warning."""
+    try:
+        return abs((datetime.date(*a) - datetime.date(*b)).days) <= 1
+    except ValueError:
+        return False
+
+
+def date_finding(date, held):
+    """None when a source holds this date in any spelling, "PRECISION" when a source holds only a vaguer form of it,
+    "DATE" when no source holds it. A bare year is left to NUMBER."""
+    _, y, mo, d = date
+    if mo is None:
+        return None
+    for _, sy, sm, sd in held:
+        if sm == mo and (sy == y or y is None or sy is None) and (d is None or sd == d):
+            return None
+    if y is None:
+        return "DATE"
+    if d and any(sy and sm and sd and _near((y, mo, d), (sy, sm, sd)) for _, sy, sm, sd in held):
+        return "DATE"
+    vaguer = any(sy == y and (sm is None or (d and sm == mo and sd is None)) for _, sy, sm, sd in held)
+    return "PRECISION" if vaguer else "DATE"
+
+
 def people(text):
     names = set(re.findall(r"\b(Lawrence|Benny|Tetsu|Cipher|Cael|Codex)\b", text))
     names |= {p for p in PEOPLE_EXTRA if p in text}
@@ -105,6 +158,8 @@ def check(draft, sources, signature=SIGNATURE):
     hard, warn = [], []
     src_nums = set(numbers_in(s)) | {v for w, v in WORDNUM.items() if re.search(r"\b" + w + r"\b", sl)}
     date_rx = r"\b\d{1,2} (?:" + MONTHS + r")\b|\b(?:" + MONTHS + r") \d{1,2}\b|\b\d{4}-\d{2}-\d{2}\b"
+    held = dates_in(s)
+    before = None                                              # the last date with a year, for ORDER
     body = [(ln, x) for ln, x in sentences(norm_line(draft)) if norm(x).strip() != norm(signature).strip()]
 
     for ln, sent in body:
@@ -128,9 +183,17 @@ def check(draft, sources, signature=SIGNATURE):
             m = re.search(rx, sent, re.I)
             if m:
                 warn.append((tag, ln, m.group(0) + "  in: " + sent[:90]))
-        for m in re.finditer(r"\b\d{1,2} (?:" + MONTHS + r")\b|\b(?:" + MONTHS + r") \d{1,2}\b|\b\d{4}-\d{2}-\d{2}\b", sent):
-            if m.group(0).lower() not in sl:
-                warn.append(("DATE", ln, m.group(0) + "  -- not in any source as written; UTC or local?"))
+        for date in dates_in(sent):
+            found = date_finding(date, held)
+            if found == "PRECISION":
+                hard.append((found, ln, date[0] + "  -- the source gives this date less exactly"))
+            elif found:
+                warn.append((found, ln, date[0] + "  -- not in any source; UTC or local?"))
+            if date[1]:
+                n = min(sum(p is not None for p in x[1:]) for x in (date, before or date))   # the parts both state
+                if before and date[1:1 + n] < before[1:1 + n] and re.search(LATER, sent, re.I):
+                    warn.append(("ORDER", ln, "%s comes before %s  in: %s" % (date[0], before[0], sent[:80])))
+                before = date
 
     last = next((l for l in reversed(raw_lines) if l.strip()), "")
     if signature and norm(last).strip() != norm(signature).strip():
