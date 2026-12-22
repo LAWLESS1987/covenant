@@ -118,6 +118,16 @@ class SweepExit(unittest.TestCase):
         self.assertIn("1  -> none.py  (", line["ran, measured 0"])
         self.assertIn("1  -> quiet.py  (", line["passed, counted 0"])
 
+    def test_the_pass_line_claims_only_what_was_measured(self):
+        """A573, second half: PR 261's sweeps named suites that ran no check, then said everything was measured."""
+        result = lambda text: next(x for x in text.splitlines() if x.startswith("  RESULT:"))
+        text = self.report({"none.py": child("0/0 passed", 0), "two.py": child("2/2 passed", 0)},
+                           [("none.py", "ok", 0, 0, 0), ("two.py", "ok", 2, 0, 0)], 0)
+        self.assertNotIn("Everything", result(text))
+        self.assertIn("1 suite ran no check here and proves nothing: none.py.", result(text))
+        text = self.report({"two.py": child("2/2 passed", 0)}, [("two.py", "ok", 2, 0, 0)], 0)
+        self.assertIn("Everything this runner names was measured and correct.", result(text))
+
     def test_empty_count_then_error(self):
         self.one(child("0/0 passed", 9), "ERROR rc=9", 0, 0, 9, 1)
 
