@@ -343,7 +343,7 @@ def main(argv=None):
             "was not marked HF-snapshot on another node. Snapshot-only repos continue.")
 
     say("%-30s %-9s -> HF" % ("REPO (%d owned, forks excluded)" % len(repos), "GITHUB"))
-    done, missed = 0, []                                       # A573: a run that mirrored nothing still returned 0
+    done, missed, held = 0, [], []                             # A573: a run that mirrored nothing still returned 0
     for r in repos:
         vis = "private" if r["private"] else "public"
         mode, note = holds_mode(r["name"], feed, feed_err)
@@ -352,7 +352,7 @@ def main(argv=None):
             continue
         if mode == "refuse":
             say("    HELD %s/%s: %s" % (hf_user, r["name"], note))
-            missed.append(r["name"])
+            held.append(r["name"])                             # the guard's own decision, so named but not a failure
             continue
         from huggingface_hub import create_repo
         hf_id = "%s/%s" % (hf_user, r["name"])
@@ -395,8 +395,12 @@ def main(argv=None):
                 say("    staging folder left behind: %s" % staging)
     if not dry:
         say("mirrored %d of %d repo(s) to Hugging Face (visibility preserved)" % (done, len(repos)))
+        if held and not done:                                  # every hold may be right and still nothing was mirrored
+            missed, held = missed + held, []
         if missed:
             say("NOT mirrored, reason above: %s" % ", ".join(missed))
+        if held:
+            say("held on purpose, reason above: %s" % ", ".join(held))
     return 1 if missed else 0
 
 

@@ -23246,7 +23246,9 @@ FAIL or INCOMPLETE that only the gates caused is still a green sweep. The runner
 clean" as their own lines, and lists `measured_nothing` in the results file. XB1 moved to the folder checks. `sweep_red`
 names folder checks, and the re-run remedy says it cannot reach them. The encoding budget is per file and leaves `.trash/`
 out; the two calls that had grown now name their encoding, and the baseline is unchanged. P10 reads a hold file of its own,
-and P10b plants a hold there. The mirror exits 1 and names each repository it did not mirror.
+and P10b plants a hold there. The mirror exits 1 and names each repository it did not mirror. A repository held on purpose is named too, and does not
+turn the run red unless nothing at all was mirrored: the pre-push run on Linux caught the first form of this change, which
+counted every hold as a failure and turned HM4 red (this record's own suites had not included HM4).
 
 **Guards.** G12 R1-R9, P25.D7b, SE1 (measured nothing), HM1j and three ratchet cases. Each of the first four is red on the
 code before the fix; P10 as it was is red with a planted hold and green after.
