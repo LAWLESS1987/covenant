@@ -53,5 +53,6 @@ python test_a500_tower_launcher.py               # refusals on every platform; t
 python test_a510_tower_service.py                # the A510 suite and its twelve mutants where bash runs
 ```
 
-**Not measured:** `tower_service.sh` has not run on a real tower. A system-Tailscale tower (admin route) has not
+`tower_service.sh` first ran on a real tower on 2026-12-01, and the two faults it showed are fixed (A514).
+**Not measured:** a system-Tailscale tower (admin route) has not
 been run either (linux/README step 2).

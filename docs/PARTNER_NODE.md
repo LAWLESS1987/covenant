@@ -122,9 +122,6 @@ These are known, written down, and not hidden from you:
   owner's block-2 hash and vetoed it. Fixed (A4), but if you see it, say so.
 - **Your node holds where the owner's answered** — different judge seats
   disagree and your node forks. See *Staying in consensus* in `PARTNER.md`.
-- **`git pull` refuses to update** — the node appends to a tracked ledger file,
-  so an updated node has local changes it cannot fast-forward past
-  (KNOWN_ISSUES **A20, still open**). Stash or reset that file to update.
 - **Status surfaces disagree** — preflight, `/health` and the launch check can
   give three different answers about whether your gate works (A22).
 

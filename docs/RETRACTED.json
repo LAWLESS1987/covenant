@@ -24,7 +24,9 @@
     "Two builds sharing no code either produce the same root or they do not.",
     "a fork can now prove it agrees without running these exact bytes",
     "so an independent build in any language reproduces the root without reading any Python",
-    "Two instances sharing no source can then produce the same conformance root, and an instance that copied the text but broke the behaviour cannot."
+    "Two instances sharing no source can then produce the same conformance root, and an instance that copied the text but broke the behaviour cannot.",
+    "This is the number an independent build must reproduce, in any language, sharing none of this code. Reproducing it is the single most useful thing a reader of this repository can do, and it needs nobody's permission.",
+    "again, and see whether the roots match. That is the whole ask."
    ],
    "patterns": [
     "reproduc\\w*\\s+(?:the\\s+)?(?:published\\s+|current\\s+|previous\\s+|same\\s+)?root",
@@ -33,7 +35,9 @@
     "prove\\s+(?:it\\s+)?agree(?:s|ment)",
     "same root or they do not",
     "produces?\\s+the\\s+same\\s+number",
-    "produc\\w*\\s+the\\s+same\\s+conformance\\s+root"
+    "produc\\w*\\s+the\\s+same\\s+conformance\\s+root",
+    "number an independent build must reproduce",
+    "roots match\\. That is the whole ask"
    ],
    "allow": [
     "docs/KNOWN_ISSUES.md",

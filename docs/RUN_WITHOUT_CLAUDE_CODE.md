@@ -98,8 +98,8 @@ Weekly, or before quoting the system as green anywhere:
 python covenant_one.py --all --out ONE_SWEEP.txt
 ```
 
-About fifteen minutes. The tally at the end is the only green that counts, and
-gate G12 turns red by itself when a week passes without one.
+About 35-45 minutes. The tally at the end is the only green that counts, and
+gate G12 goes back to UNKNOWN by itself when a week passes without one.
 
 ## 4. How to use a free Claude chat with it
 
