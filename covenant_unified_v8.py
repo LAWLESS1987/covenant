@@ -2492,6 +2492,23 @@ class JudgmentResult:
     # judge's UNKNOWN, and reporting an UNKNOWN as a VIOLATION is the same
     # category error as reporting it as a PASS -- only in the other direction.
     uncertain: bool = False
+    # A575 -- True when this conviction came from a student that is retrained nightly (the BRANCH of A125) and from
+    # nobody else. Set by the seat that knows. Read in one place, only_the_branch_alleges(); unset means "do not waive".
+    from_branch: bool = False
+
+
+def only_the_branch_alleges(result: Optional[JudgmentResult]) -> bool:
+    """Did every seat that ALLEGED something here speak from a nightly-retrained student? (A575)
+
+    A125 lets the pinned trunk set aside a conviction that exists only in the branch. The code asked whether the trunk
+    cleared the text and never who had convicted, so it also set aside the semantic judge, a teacher model, and the
+    absolute veto on a sender's own `_violation`. No allegation at all (a rule of the gate, or a quorum refusing because
+    it is misconfigured) is not the branch's either, so it is never waived."""
+    if result is None:
+        return False
+    parts = result.component_results or [result]
+    alleging = [r for r in parts if r.violates and not (r.infrastructure_failure or r.not_understood or r.uncertain)]
+    return bool(alleging) and all(getattr(r, "from_branch", False) for r in alleging)
 
 
 class ReasoningJudge(ABC):
@@ -2843,6 +2860,12 @@ def _precondition_blanks(data) -> List[Dict[str, Any]]:
                  "fill": "repair covenant_preconditions; until then this transaction is held"}]
 
 
+# The precondition blanks the one release may lift (covenant_preconditions.RELEASABLE, kept here as a literal so the
+# gate does not import the module statically, M5.2). A precondition_error -- the check itself broke -- never is.
+# A569 added cited_record; test_a569_cited_record.py checks the two lists agree.
+_RELEASABLE_BLANKS = ("owner_consent", "cited_record")
+
+
 def _precondition_reason(blanks) -> str:
     try:
         return importlib.import_module("covenant_preconditions").describe(blanks)
@@ -3066,8 +3089,10 @@ class ReasoningSentinel:
             release_why = None
             # Only a claimed owner consent is releasable. A precondition_error blank -- the check itself
             # broke -- HOLDS whatever is cited (the 2026-10-31 review: it was releasable in the first draft).
+            # A569: a cited_record blank (a record about someone else's value that the sender cites and no code
+            # found) takes the same one release -- the owner's declaration, resolved by code; roster empty today.
             if blanks and consent_view is not None and all(
-                    isinstance(b, dict) and b.get("kind") == "owner_consent" for b in blanks):
+                    isinstance(b, dict) and b.get("kind") in _RELEASABLE_BLANKS for b in blanks):
                 released, release_why = _consent_release(tx, consent_view)
                 if released:
                     benefit_est = result.benefit_estimate if JUDGE_BENEFIT else None
@@ -3198,7 +3223,9 @@ class ReasoningSentinel:
                         trunk = _fb.core_clears(getattr(tx, "data", None))
                     except Exception:                        # noqa: BLE001
                         trunk = None
-                    if trunk is True:
+                    # A575: and only the branch alleged it. The trunk is the branch's own earlier self; it has no standing
+                    # to clear what another judge found.
+                    if trunk is True and only_the_branch_alleges(result):
                         waived_branch.append(message)
                         continue
                 return False, f"Block contains invalid transaction: {message}"
@@ -6038,7 +6065,20 @@ class SuccessionGuardianSystem:
                             padding.PSS(mgf=padding.MGF1(hashes.SHA256()), salt_length=padding.PSS.MAX_LENGTH), hashes.SHA256())
         except Exception:
             return False, "invalid heartbeat signature"
+        # A574: the signature proves who, not when. An old heartbeat sent again moved last_heartbeat backwards and could
+        # open a succession on a live primary; one dated far ahead would have kept the switch from ever firing.
+        now = time.time()
+        if not math.isfinite(timestamp) or timestamp > now + HEARTBEAT_SKEW_SECONDS:
+            return False, "heartbeat timestamp is ahead of this node's clock"
         with self.lock:
+            # Read again under the lock: a confirmation may have been saved since the read above.
+            cfg = self.db.load_succession_config(primary_pubkey)
+            if not cfg or cfg.succession_active:
+                return False, "succession changed while this heartbeat was being checked; read /succession/status"
+            # A stored date beyond the allowance came from before this check; it must not lock the primary out.
+            floor = cfg.last_heartbeat if cfg.last_heartbeat <= now + HEARTBEAT_SKEW_SECONDS else now - HEARTBEAT_SKEW_SECONDS
+            if timestamp <= floor:
+                return False, "heartbeat is not newer than the last one recorded (sent again?)"
             cfg.last_heartbeat = timestamp
             was_pending = cfg.pending_since is not None
             cfg.pending_since = None
@@ -7728,6 +7768,23 @@ class Database:
         with _db(self.db_path) as conn:
             conn.execute("INSERT OR REPLACE INTO seen_nonces (nonce, expiry) VALUES (?, ?)", (nonce, time.time() + expiry))
 
+    def claim_nonce(self, nonce: str, expiry: int = 86400) -> bool:
+        """Take a nonce in one step: True for exactly one caller, False while it is held.
+
+        A574: is_nonce_seen then mark_nonce_seen are two transactions, so copies of one signed request that arrive
+        together could all pass the first before any reached the second. An expired row is taken over, as
+        is_nonce_seen already treats it as free."""
+        now = time.time()
+        with _db(self.db_path) as conn:
+            cur = conn.execute("INSERT INTO seen_nonces (nonce, expiry) VALUES (?, ?) ON CONFLICT(nonce) DO UPDATE "
+                               "SET expiry = excluded.expiry WHERE seen_nonces.expiry <= ?", (nonce, now + expiry, now))
+            return cur.rowcount == 1
+
+    def release_nonce(self, nonce: str):
+        """Give back a nonce whose request was refused, so the refusal does not use it up (A574)."""
+        with _db(self.db_path) as conn:
+            conn.execute("DELETE FROM seen_nonces WHERE nonce = ?", (nonce,))
+
     def is_nonce_seen(self, nonce: str) -> bool:
         if not nonce:
             return False
@@ -8244,8 +8301,8 @@ class P2PNode:
         blanks = _precondition_blanks(tx.data)
         if not blanks:
             return False
-        if not all(isinstance(b, dict) and b.get("kind") == "owner_consent" for b in blanks):
-            return True                     # the same rule as the gate: only an owner-consent blank is releasable
+        if not all(isinstance(b, dict) and b.get("kind") in _RELEASABLE_BLANKS for b in blanks):
+            return True                     # the same rule as the gate: only these blank kinds are releasable
         released, _why = _consent_release(tx, _consent_view(self.chain, height, prior))
         return not released
 
@@ -8843,6 +8900,109 @@ def _record_refusal_fact(judgment, path, node):
 _REFUSAL_FACT_FAILURES = [0, 0]   # [the record failed, the monitor failed too] -- A515
 
 
+# A568 (2026-12-19, HF 192924 #54, bennylabs' second point: "what the sender sees should be identical for every
+# hold ... and the reason class should stay on your side of the gate"). MEASURED on the real POST /transactions
+# route with the live judge stack (ops/thread_192924_p54_2026-12-19/RESULTS_s2.md): every hold was HTTP 400, but
+# the reply named its class three ways -- the held_not_judged / not_proven flags, the message's first words, and
+# 151 to 830 characters of the judge's own reasoning, which carried the student's exact log-odds, the clear
+# threshold, the model digest, which seat spoke and how much of the text it had never seen. That is a gradient a
+# sender can climb: change words, read the new log-odds, repeat until it clears.
+#
+# NOW: a sender gets UNIFORM_HOLD_REPLY, the same bytes for every hold, unless its signed key is one of THIS PC's
+# node keys (the trading exception's trust root, covenant_judge_defer.local_node_key_hashes: keys that exist only
+# on this machine, matched after tx.verify(), so nobody can claim one). The operator's own services -- the trader
+# and the sentinel-witness seal service sign with a node key -- still get the reason they record. The reason class
+# stays in A515's log; the full message stays in the anomaly monitor (counts only on /anomalies).
+#
+# THE DELAY. Timing told classes apart too, on the same measurement: in-process, a conviction and a held-not-judged
+# separated with AUC 0.79 by elapsed time alone (medians 3.0 and 2.7 ms), the slowest judged refusal took 7.9 ms,
+# and an unavailable judge answered only after its own timeout. So a stranger's refusal is answered no sooner than
+# REFUSAL_REPLY_FLOOR_S after the request arrived. COST, stated: each such refusal holds a server thread for the
+# floor (about 200 ms instead of about 3), so refusals now spend threads faster -- the rate limiter and the
+# registration proof still come first. The node's own keys are not delayed.
+#
+# WHAT IT CHANGES: the reply and when it is sent, nothing else. The verdict was decided before this runs; no hold
+# becomes an admission. WHAT IT DOES NOT COVER, said plainly: a refusal slower than the floor (an unavailable judge
+# waits out its own timeout, seconds) still shows by its time; /anomalies' public per-kind counts, where
+# judge_unavailable ticks for one class only; a node key file added after start (read once; until restart that
+# key gets the uniform reply); the time to an ADMISSION, which differs, but an admission says so in its reply.
+UNIFORM_HOLD_REPLY = {"status": "error", "held": True, "reason_withheld": True,
+                      "message": "Held by the gate. The reason is kept on this node and not returned to the sender."}
+REFUSAL_REPLY_FLOOR_S = 0.2       # 25 times the slowest judged refusal measured (7.9 ms)
+_REASON_READERS = [None]          # frozenset of sha256(sender pem) that may read a refusal's reason; None = unread
+
+
+def _reason_readers():
+    """THIS PC's node keys, hashed as the trading exception hashes them. Read once; any failure -> nobody (the
+    stricter answer). Imported lazily inside try: a static import of a covenant_* module breaks the phone build."""
+    if _REASON_READERS[0] is None:
+        try:
+            import covenant_judge_defer as _cjd
+            readers = frozenset(_cjd.local_node_key_hashes())
+        except Exception:  # noqa: BLE001 -- no list means no reader: the uniform reply for everyone
+            readers = frozenset()
+        _REASON_READERS[0] = readers
+    return _REASON_READERS[0]
+
+
+def _sender_sees_reason(sender_pubkey) -> bool:
+    """True only for a sender whose (already verified) key is one of this PC's node keys."""
+    try:
+        if not sender_pubkey:
+            return False
+        raw = sender_pubkey.encode() if isinstance(sender_pubkey, str) else bytes(sender_pubkey)
+        return hashlib.sha256(raw).hexdigest() in _reason_readers()
+    except Exception:  # noqa: BLE001 -- anything unexpected: the uniform reply
+        return False
+
+
+# A heartbeat may be this far ahead of the node's clock (A574): room for clock drift, nothing like an interval.
+HEARTBEAT_SKEW_SECONDS = 600
+
+
+# A replay record has to outlive the signature it guards (A574). A signed gift is good for MAX_GIFT_AGE_SECONDS (7 days) and
+# its record was kept for one; a stake claim or unstake had no age limit at all, so a copy worked again a day later.
+GIFT_NONCE_SECONDS = 8 * 86400        # the 7 days in covenant_trading_bridge, plus one; DR1 pins the order
+STAKE_ACTION_MAX_AGE_SECONDS = 86400 - 2 * HEARTBEAT_SKEW_SECONDS
+
+
+def stake_action_time_problem(timestamp: float) -> Optional[str]:
+    """Why a signed claim or unstake is too old, or too far ahead, for its one-day replay record; None if it is fine."""
+    now = time.time()
+    if not math.isfinite(timestamp) or timestamp > now + HEARTBEAT_SKEW_SECONDS:
+        return "signature timestamp is ahead of this node's clock"
+    if timestamp < now - STAKE_ACTION_MAX_AGE_SECONDS:
+        return "signature is too old -- sign the request again"
+    return None
+
+
+def foreign_page_reason(method: str, headers, host: str, remote_addr: str) -> Optional[str]:
+    """Why a request came from a web page this node did not serve, or None (A574).
+
+    A browser lets any page send a simple POST to 127.0.0.1 or a tailnet address, and the doors that trust loopback and
+    the tailnet then act on it. The browser says where the page came from: Origin on every such POST, Sec-Fetch-Site
+    on most. Callers that are not browsers send neither and are untouched. On loopback the Host is checked too, for
+    every method: a name of somebody else's that resolves to 127.0.0.1 makes the browser call the page same-origin."""
+    if method not in ("GET", "HEAD", "OPTIONS"):
+        site = (headers.get("Sec-Fetch-Site") or "").strip().lower()
+        if site == "cross-site":
+            return "Sec-Fetch-Site: cross-site"
+        origin = headers.get("Origin")
+        # The browser writes Sec-Fetch-Site itself and no page can set it, so its "same-origin" settles the question
+        # even where something in front of the node rewrote Host.
+        if site != "same-origin" and origin and origin.partition("://")[2].lower() != host.lower():
+            return "Origin is another site"
+    if remote_addr in ("127.0.0.1", "::1"):
+        name = host.lower().rsplit("]", 1)[0].lstrip("[") if host.startswith("[") else host.lower().partition(":")[0]
+        own = {h.strip().lower() for h in os.environ.get("COVENANT_HOST_NAMES", "").split(",") if h.strip()}
+        try:
+            ipaddress.ip_address(name)
+        except ValueError:
+            if "." in name and not name.endswith((".localhost", ".ts.net")) and name not in own:
+                return "Host is not one of this node's names"
+    return None
+
+
 class CovenantAPI:
     def __init__(self, node: P2PNode, db: Database, host: str = "0.0.0.0", port: int = 5000):
         self.node = node
@@ -8878,6 +9038,13 @@ class CovenantAPI:
                 self.node.anomaly_monitor.record("rate_limit_rejection",
                                                  f"{peer_id} {request.method} {request.path}")
                 return jsonify({"status": "error", "message": "Rate limit exceeded"}), 429
+
+        @self.app.before_request
+        def refuse_foreign_page():
+            why = foreign_page_reason(request.method, request.headers, request.host, request.remote_addr or "")
+            if why:
+                self.node.anomaly_monitor.record("foreign_page_refused", f"{request.method} {request.path}: {why}")
+                return jsonify({"status": "error", "message": "Refused: this request came from another site's page"}), 403
 
         @self.app.before_request
         def reject_non_finite_json():
@@ -9009,9 +9176,8 @@ class CovenantAPI:
             # -- the same "don't consume the counter on a rejected request"
             # ordering used for trading sequence numbers.
             nonce_key = f"operator:{pubkey[:32]}:{nonce}"
-            if self.db.is_nonce_seen(nonce_key):
+            if not self.db.claim_nonce(nonce_key):
                 return deny("nonce already used (replayed request)")
-            self.db.mark_nonce_seen(nonce_key)
             return None
 
         @self.app.route("/peers", methods=["POST"])
@@ -10152,6 +10318,7 @@ class CovenantAPI:
 
         @self.app.route("/transactions", methods=["POST"])
         def add_transaction():
+            arrived = time.perf_counter()       # A568: the floor's clock (monotonic ticks in ~15.6 ms on Windows)
             data = request.json or {}
             # FIXED v7.2 — pre-existing bug, present in china, weird_science,
             # v7.0, AND v7.1 alike, found while building HTTP-level tests
@@ -10209,6 +10376,12 @@ class CovenantAPI:
                 # kind makes a stuck gate visible within one window.
                 self.node.anomaly_monitor.record("ethics_gate_rejection", message[:200])
                 _record_refusal_fact(judgment, "http", self.node)
+                if not _sender_sees_reason(tx.sender_pubkey):
+                    # A568: one reply for every hold, and no sooner than the floor after the request arrived.
+                    wait = REFUSAL_REPLY_FLOOR_S - (time.perf_counter() - arrived)
+                    if wait > 0:
+                        time.sleep(wait)
+                    return jsonify(dict(UNIFORM_HOLD_REPLY)), 400
                 held = bool(getattr(judgment, "not_understood", False))
                 unsure = bool(getattr(judgment, "uncertain", False))
                 return jsonify({
@@ -10240,9 +10413,8 @@ class CovenantAPI:
             # it the same tx content can be submitted repeatedly and inflate
             # its own influence on a block's alignment_score / friendship.
             nonce_key = f"http:{tx.get_id()}:{tx.timestamp}"
-            if self.db.is_nonce_seen(nonce_key):
+            if not self.db.claim_nonce(nonce_key):
                 return jsonify({"status": "error", "message": "Duplicate transaction"}), 400
-            self.db.mark_nonce_seen(nonce_key)
             # v8.9 item Y -- bounded admission, see P2PNode.admit_pending_transaction.
             admitted, admit_reason = self.node.admit_pending_transaction(tx)
             if not admitted:
@@ -10302,10 +10474,12 @@ class CovenantAPI:
             signature = data.get("signature", "")
             if not pubkey or not verify_stake_action_signature(pubkey, "claim", timestamp, signature):
                 return jsonify({"status": "error", "message": "Invalid or missing claim signature"}), 400
+            stale = stake_action_time_problem(timestamp)
+            if stale:
+                return jsonify({"status": "error", "message": stale}), 400
             nonce_key = f"stake_action:claim:{pubkey}:{timestamp}"
-            if self.db.is_nonce_seen(nonce_key):
+            if not self.db.claim_nonce(nonce_key):
                 return jsonify({"status": "error", "message": "Duplicate/replayed claim signature"}), 400
-            self.db.mark_nonce_seen(nonce_key)
             rewards, message = self.node.staking_pool.claim_rewards(pubkey)
             # FIXED v8.15 -- backlog item A1a (same class as /unstake below).
             # claim_rewards() returns 0.0 for every no-op -- no stake, still
@@ -10331,10 +10505,12 @@ class CovenantAPI:
             signature = data.get("signature", "")
             if not pubkey or not verify_stake_action_signature(pubkey, "unstake", timestamp, signature):
                 return jsonify({"status": "error", "message": "Invalid or missing unstake signature"}), 400
+            stale = stake_action_time_problem(timestamp)
+            if stale:
+                return jsonify({"status": "error", "message": stale}), 400
             nonce_key = f"stake_action:unstake:{pubkey}:{timestamp}"
-            if self.db.is_nonce_seen(nonce_key):
+            if not self.db.claim_nonce(nonce_key):
                 return jsonify({"status": "error", "message": "Duplicate/replayed unstake signature"}), 400
-            self.db.mark_nonce_seen(nonce_key)
             payout, message = self.node.staking_pool.unstake(pubkey)
             # FIXED v8.15 -- backlog item A1a. Confirmed empirically
             # (2026-08-21, DE1 in the improvement log): unstaking the
@@ -10412,12 +10588,11 @@ class CovenantAPI:
             signature = data.get("signature", "")
             confirm_type = data.get("confirm_type", "incapacitation")
             nonce_key = f"succession_confirm:{primary_pubkey}:{guardian_pubkey}:{confirm_type}:{timestamp}"
-            if self.db.is_nonce_seen(nonce_key):
+            if not self.db.claim_nonce(nonce_key):
                 return jsonify({"status": "error", "message": "Duplicate/replayed confirmation"}), 400
             ok, message = self.node.succession.confirm(primary_pubkey, guardian_pubkey, timestamp, signature, confirm_type)
-            if ok:
-                self.db.mark_nonce_seen(nonce_key)
             if not ok:
+                self.db.release_nonce(nonce_key)
                 return jsonify({"status": "error", "message": message}), 400
             return jsonify({"status": "success", "message": message})
 
@@ -10501,14 +10676,16 @@ class CovenantAPI:
             if not pool_pubkey or not recipient_pubkey:
                 return jsonify({"status": "error", "message": "Missing pool_pubkey or recipient_pubkey"}), 400
             nonce_key = f"node_gift:{pool_pubkey}:{recipient_pubkey}:{timestamp}"
-            if self.db.is_nonce_seen(nonce_key):
+            # A574: taken before the gift, not after it, so two copies arriving together cannot both be paid. A gift the
+            # bridge refused gives it back; an error nobody expected keeps it, because what happened is then unknown.
+            if not self.db.claim_nonce(nonce_key, GIFT_NONCE_SECONDS):
                 return jsonify({"status": "error", "message": "Duplicate/replayed gift signature"}), 400
             try:
                 result = self.node.trading_bridge.gift_stake_to_new_node(
                     pool_pubkey, recipient_pubkey, amount, timestamp, signature)
             except TradingBridgeError as e:
+                self.db.release_nonce(nonce_key)
                 return jsonify({"status": "error", "message": str(e)}), 400
-            self.db.mark_nonce_seen(nonce_key)
             # NEW v8.10 -- see PATCH LOG item AC. The bridge builds the
             # net-zero, pool-authorized ledger event; THIS is where it becomes
             # chain state instead of a decorative field in a JSON response.
@@ -12021,9 +12198,8 @@ class CovenantUnifiedMaster:
         if tx.amount > 0 and self.db.get_balance(tx.sender_pubkey) < tx.amount:
             return False
         tx_seen_key = f"p2p_tx:{tx.get_id()}"
-        if self.db.is_nonce_seen(tx_seen_key):
+        if not self.db.claim_nonce(tx_seen_key):
             return False
-        self.db.mark_nonce_seen(tx_seen_key)
         admitted, admit_reason = self.node.admit_pending_transaction(tx)
         if not admitted:
             self.node.anomaly_monitor.record("mempool_full", admit_reason)
@@ -12197,9 +12373,9 @@ class CovenantUnifiedMaster:
                         "peer nonce not a str<=%d: %r" % (MAX_NONCE_LEN,
                                                           type(nonce).__name__))
                     return
-                if self.db.is_nonce_seen(nonce):
+                # A574: kept under "peer:", so a frame can never write into the node's own keys in this table.
+                if not self.db.claim_nonce("peer:" + nonce):
                     return
-                self.db.mark_nonce_seen(nonce)
 
             if msg.get("type") == "BLOCK_PROPAGATE":
                 bdata = msg["block"]
@@ -12502,9 +12678,9 @@ class CovenantUnifiedMaster:
                         "bridge nonce not a str<=%d: %r" % (MAX_NONCE_LEN,
                                                             type(nonce).__name__))
                     return
-                if self.db.is_nonce_seen(nonce):
+                # A574: kept under "peer:", so a frame can never write into the node's own keys in this table.
+                if not self.db.claim_nonce("peer:" + nonce):
                     return
-                self.db.mark_nonce_seen(nonce)
 
             bdata = msg["block"]
             txs = [Transaction(**tx) for tx in bdata.pop("transactions", [])]

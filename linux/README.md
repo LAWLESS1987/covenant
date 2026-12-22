@@ -16,8 +16,8 @@ lives in that folder as its README says host config should).
 | `covenant_prod.bat stop` | `linux/covenant_prod.sh stop` | same |
 | `covenant_prod.bat status` | `linux/covenant_prod.sh status` | same |
 
-The script has not yet started a real node on Debian. That happens on the
-first tower, and until then the live start is **UNDETERMINED**.
+The towers run real nodes on Debian. The first real run is recorded in
+KNOWN_ISSUES A514 (2026-12-01).
 
 ## A tower: one node, its own identity, one address (A500)
 

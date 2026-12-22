@@ -1,0 +1,31 @@
+### K1
+K1. Claim: The word 'library' counted for 5.93 of the question's 10.79.
+Excerpt: 
+- **Cause: silence.** Traced directly, the recall was called with 1,150 and returned `silent`. "library" is in no
+  transcript, so `_full_weight` counted it at the highest idf, 5.93 of the question's 10.79. The best transcript
+Answer: REJECT
+
+### K2
+K2. Claim: Removing the asking phrases cost one sealed question its top-3 place.
+Excerpt: 
+- **Sealed test:** identical on every question for all candidates (keyword hit@3 53, MRR 0.8521, negatives 12/12).
+Answer: ACCEPT
+
+### K3
+K3. Claim: 'check' is in 98 transcripts and 'two' in 78.
+Excerpt: 
+- The miss: "check" is in 98 transcripts and "two" in 78. Each is in 1 sealed question, so the test could show harm.
+Answer: ACCEPT
+
+### K4
+K4. Claim: A bare count of AI names agreed with Cipher's summaries on every transcript.
+Excerpt: 
+- **A count of every AI name misleads.** 168 transcripts name some AI. Where Cipher's summary also names one, they
+  disagree on 22 of 67. Lawrence talks ABOUT Claude in conversations held with Grok.
+Answer: REJECT
+
+VERDICT: SEND
+REASONS: 
+1. K1 - The claim about the word 'library' is not supported by the excerpt.
+2. K4 - The claim about the AI names is not supported by the excerpt.
+3. None

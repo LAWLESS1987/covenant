@@ -11,6 +11,7 @@ with local bare repositories standing in for Hugging Face (no network):
   HM1f  covenant and threefold-memory are snapshot-only, never git-pushed
   HM1g  snapshot_to_hf refuses a file carrying his identifier before any upload
   HM1h  no `--force` remains in the tool's push path
+  HM1i  A566: the staging folder is removed even when it holds read-only files (git's objects); Windows-only red
 """
 import os
 import subprocess
@@ -159,6 +160,64 @@ def main():
     src = open(os.path.join(HERE, "tools", "hf_mirror.py"), encoding="utf-8").read()
     code = "\n".join(l for l in src.splitlines() if not l.strip().startswith("#") and '"""' not in l)
     check("HM1h no `--force` argument remains in the tool's code", '"--force"' not in code)
+
+    # HM1i (A566): a staging clone's .git/objects are read-only; on Windows rmtree(ignore_errors=True) left them,
+    # 5 GB in a week. Built with a real read-only file (no git needed), removed by the tool's own helper.
+    import stat as _stat
+    st = tempfile.mkdtemp(prefix="hm1i-")
+    ro = os.path.join(st, "repo.git", "objects", "pack")
+    os.makedirs(ro)
+    f = os.path.join(ro, "pack-0.pack")
+    with open(f, "wb") as fh:
+        fh.write(b"x" * 64)
+    os.chmod(f, _stat.S_IREAD)
+    gone = HM._rmtree_staging(st)
+    if not gone:                                                  # never leave the probe behind
+        os.chmod(f, _stat.S_IWRITE | _stat.S_IREAD)
+        import shutil as _sh
+        _sh.rmtree(st, ignore_errors=True)
+    # Behaviour only (A74: G3 refuses a check that reads source). On Linux a read-only file in a writable folder
+    # unlinks anyway, so this can go red only on Windows, where the leak was.
+    check("HM1i a staging folder holding a read-only file (git's objects) is removed by the tool's helper",
+          gone, (gone,))
+
+    # HM1j (A573): the exit code. A run that mirrored nothing returned 0. The network and git are stubbed; main() is real.
+    import contextlib, io, types
+
+    def run_main(names, push=None, create=None, mode="push", clone=(True, "")):
+        def fail(*_a, **_k):
+            if create:
+                raise RuntimeError(create)
+        hub = types.ModuleType("huggingface_hub")
+        hub.HfApi = lambda token=None: types.SimpleNamespace(whoami=lambda: {"name": "hm1"})
+        hub.create_repo = fail
+        rows = [{"name": n, "private": False, "full": "o/" + n, "clone_url": "x"} for n in names]
+        stub = {"_gh_token": lambda: "t", "_hf_token": lambda: "t", "list_owned_repos": lambda t: list(rows),
+                "read_feed": lambda: ({}, ""), "holds_mode": lambda n, f, e: (mode, "stub"),
+                "_run": lambda a, redact=None: clone, "_git": lambda a, cfg=(): (True, "", ""),
+                "guarded_push": lambda dest, url, **k: (push or {}).get(url.rsplit("/", 1)[1], (True, "pushed"))}
+        keep, was = {k: getattr(HM, k) for k in stub}, sys.modules.get("huggingface_hub")
+        out = io.StringIO()
+        try:
+            for k, v in stub.items():
+                setattr(HM, k, v)
+            sys.modules["huggingface_hub"] = hub
+            with contextlib.redirect_stdout(out):
+                return HM.main([]), out.getvalue()
+        finally:
+            for k, v in keep.items():
+                setattr(HM, k, v)
+            sys.modules.pop("huggingface_hub", None)
+            if was is not None:
+                sys.modules["huggingface_hub"] = was
+
+    got = {"all mirrored": run_main(["a", "b"]), "one refused": run_main(["a", "b"], push={"b": (False, "opsec REFUSED")}),
+           "create failed": run_main(["b"], create="403"), "held": run_main(["b"], mode="refuse"),
+           "clone failed": run_main(["b"], clone=(False, "no"))}
+    check("HM1j the mirror exits 0 only when every repo was mirrored, and names each one that was not",
+          got["all mirrored"][0] == 0 and "NOT mirrored" not in got["all mirrored"][1]
+          and all(got[k][0] == 1 and "NOT mirrored, reason above: b\n" in got[k][1] for k in got if k != "all mirrored"),
+          {k: v[0] for k, v in got.items()})
 
     passed, total = sum(_results), len(_results)
     print(f"\nHM1: {passed}/{total} checks passed")

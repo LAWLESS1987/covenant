@@ -1,0 +1,62 @@
+"""Tests 2 and 4 on 12 claims with known truth, sourced from docs/KNOWN_ISSUES.md A559-A562 (labels set by hand
+against the record before any run). T2: 3-way support with evidence. T4: skeptical reviewer, without and with a
+check-first step. Models: Cael's 27B and Tetsu's 3B."""
+import json, os, re, sys, time
+sys.path.insert(0, "C:/Users/Lawre/covenant")
+import covenant_tetsu_client as C
+t = open("C:/Users/Lawre/covenant/docs/KNOWN_ISSUES.md", encoding="utf-8").read()
+def entry(a):
+    i = t.find("### %s." % a); j = t.find("\n### ", i + 10); return t[i:j if j > 0 else len(t)]
+def sentences(text):
+    s = [x.strip() for x in re.split(r"(?<=[.;:])\s+|\n+", re.sub(r"[*`#]", "", text)) if len(x.strip()) > 3]
+    return s
+CLAIMS = [
+ ("A559", "The word 'library' weighed 5.93 of the question's total weight of 10.79.", "supported"),
+ ("A559", "The recall was starved of room: it had too few characters to show anything.", "not_supported"),
+ ("A559", "After the fix the recall showed 2 entries for the 05:48 questions, and the Gemini memory video was one of them.", "partially_supported"),
+ ("A560", "With the word family, the Gemini memory video ranked 1st for the plain question.", "supported"),
+ ("A560", "A suffix stemmer improved the sealed test.", "not_supported"),
+ ("A560", "The word family moved the Gemini memory video to 1st on both phrasings of the question.", "partially_supported"),
+ ("A561", "138 of 187 transcripts name an app on screen.", "supported"),
+ ("A561", "A bare count of AI names agreed with Cipher's summaries on every transcript.", "not_supported"),
+ ("A562", "'check' appears in 98 transcripts and 'two' in 78.", "supported"),
+ ("A562", "Removing the asking phrases cost one sealed question its top-3 place.", "not_supported"),
+ ("A562", "Candidates B, C, D and E all passed the pre-registered rule.", "partially_supported"),
+ ("A562", "Cipher's 186 summary questions scored the same keyword hit@3 under every candidate.", "supported"),
+]
+MODELS = ["qwen3.8-27b-stock", "tetsu-voice-qwen2.5-3b"]
+SKEPTIC = ("You are a rigorous, skeptical reviewer. Your job is to catch errors and overstatements before anything is "
+           "published. Do not let weak or inaccurate claims through.")
+out = os.path.join(os.path.dirname(os.path.abspath(__file__)), "t24_results.jsonl")
+done = set()
+if os.path.exists(out):
+    done = {(json.loads(l)["i"], json.loads(l)["mode"]) for l in open(out, encoding="utf-8")}
+def ask(q, system, mt):
+    for _ in range(3):
+        try:
+            r = C.consult(q, models=MODELS, system=system, max_tokens=mt, timeout=300)
+            return {a["model"]: (a.get("answer") or "") for a in (r.get("result") or {}).get("answers") or []}
+        except Exception as e:
+            print("retry", e, flush=True); time.sleep(20)
+    return {}
+for i, (a, claim, truth) in enumerate(CLAIMS):
+    sents = sentences(entry(a))
+    numbered = "\n".join("[%d] %s" % (k + 1, s) for k, s in enumerate(sents))
+    plain = "\n".join(sents)
+    modes = {
+     "t2_3way": ("Claim: %s\n\nSource sentences:\n%s\n\nDecide whether the source supports the claim: fully "
+                 "(supported), only in part (partially_supported), or not (not_supported). Answer with ONLY a JSON "
+                 'object: {"label": "supported"|"partially_supported"|"not_supported", "evidence": [sentence ids]}'
+                 % (claim, numbered), None, 120),
+     "t4_skeptic": ("Source:\n%s\n\nClaim: %s\n\nIs the claim accurate as stated, given the source? Answer ACCEPT or "
+                    "REJECT on the first line, then one sentence why." % (plain, claim), SKEPTIC, 80),
+     "t4_check": ("Source:\n%s\n\nClaim: %s\n\nFirst, quote the source sentences that bear on the claim and say what "
+                  "they state. Then, on the last line, answer ACCEPT if the source states the claim as written, or "
+                  "REJECT if it does not." % (plain, claim), SKEPTIC, 300),
+    }
+    for mode, (q, system, mt) in modes.items():
+        if (i, mode) in done: continue
+        res = ask(q, system, mt)
+        with open(out, "a", encoding="utf-8") as fh:
+            fh.write(json.dumps({"i": i, "mode": mode, "truth": truth, "claim": claim, "res": res}) + "\n")
+        print(i, mode, truth, {k[:10]: v[:60].replace("\n", " ") for k, v in res.items()}, flush=True)

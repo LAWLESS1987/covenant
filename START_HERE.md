@@ -1,14 +1,14 @@
 # Start here
 
-This folder has 280-odd files and about twenty-five `.bat` launchers, most of
+This folder has about 2,200 files and 53 `.bat` launchers, most of
 them superseded. **You need six of them.** Everything below is a double-click.
 
 ## The six
 
 | double-click | what it does | how long | touches anything? |
 |---|---|---|---|
-| **`GO.bat`** | commit + merge, then publish to GitHub (private) | ~1 min | git only |
-| **`ONE.bat`** | the full verification sweep, every suite, both integrity checks, the gates, live state | ~16 min | **no** |
+| **`GO.bat`** | commit + merge, then publish to GitHub (public) | ~1 min | git only |
+| **`ONE.bat`** | the full verification sweep, every suite, both integrity checks, the gates, live state | 35-45 min | **no** |
 | **`ONE_UP.bat`** | bring the nodes up — gates first, restart refused *before* the stop if a gate blocks | ~2 min | yes, restarts nodes |
 | **`ONE_RETEST.bat`** | re-run only the not-clean suites, alone and twice (M18/M20) | ~2 min | **no** |
 | **`ONE_PROBE.bat`** | measure what a refused vs dead TCP connect costs on this box | ~30 s | **no** |

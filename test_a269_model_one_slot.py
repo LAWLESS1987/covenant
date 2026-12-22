@@ -9,7 +9,7 @@ rules (its own comment, "8k for both", 2026-09-26), but this llama-server build 
 slots sharing that one pool, so concurrent requests overflow it together. The keeper never said how many
 slots. (This docstring first said the slots divided -c; that is retracted as A269-SLOT-SPLIT-2026-10-06.)
 
-WHAT IT PINS (the real start(); for N1-N3 Popen is a recorder, nothing is launched).
+WHAT IT PINS (the real start(); for N1-N3 and N5 Popen is a recorder, nothing is launched).
   N1  start() passes -np 1, so a request is given the whole context
   N2  ... and -c 8192, the context the door's prompts were sized for
   N3  (A348b) the runtime's output goes to its own file, never through the keeper log's handle
@@ -17,6 +17,8 @@ WHAT IT PINS (the real start(); for N1-N3 Popen is a recorder, nothing is launch
       check that launches something: a python child in llama-server's place, which prints one line on the
       suite's go and exits. On Windows the inherited handle carried no append and the child wrote over
       that line; elsewhere an inherited handle appends anyway, so only N3 can go red there.
+  N5  (2026-12-05) start() passes --cache-ram 256: the build's 8192 MiB default host prompt cache is what ran
+      tower H out of memory on 12-04.
 """
 import os
 import sys
@@ -119,6 +121,10 @@ def main():
         args = seen[0] if seen else []
         check("N1 start() asks for one slot (-np 1)", ok and flag(args, "-np") == "1", (ok, why, args))
         check("N2 start() gives that slot -c 8192", flag(args, "-c") == "8192", args)
+        # N5 (2026-12-05): this build defaults --cache-ram to 8192 MiB, a host-RAM prompt cache that grows while the
+        # server stays up. On tower H (7.6 GB) it reached 5.6 GB resident plus 4.5 GB swap and model calls timed out
+        # (ops/niche_study_2026-12-03/README.md, "Operating note"). This laptop had 1.78 GB free when checked.
+        check("N5 start() caps the host prompt cache (--cache-ram 256)", flag(args, "--cache-ram") == "256", args)
     finally:
         M.STATE, M.LOG, M.BIN, M.pick_model, M.alive, M._watch_idle, M.subprocess.Popen = real
         M.RUNTIME_LOG, M.USED = real_a348b

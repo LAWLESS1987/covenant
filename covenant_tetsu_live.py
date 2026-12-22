@@ -27,8 +27,8 @@ reason. This module:
 
 WHAT A PLACEMENT IS. settle() places a request only when ALL of these hold at
 that moment: the grant; his YES recorded after the question was shown (a
-tailnet chat line beginning yes/go/ok/do it, or naming the request id with
-yes); the gate clear NOW, re-run; the pause switch off. Then, and only then,
+plain yes on a tailnet chat line, "yes <id>" when more than one question is
+open to him; an unclear line is not a yes, C07); the gate clear NOW, re-run; the pause switch off. Then, and only then,
 venues.CoinbaseVenue().place(...) with live=True -- the same call the trader
 makes, maker-by-default, his key from outside this folder. Every outcome is
 a row in ops/tetsu_live.jsonl: requested, blocked, asked, yes, no, placed,
@@ -41,6 +41,7 @@ permission is real and the first placement waits on his own earlier rules.
 Nothing here lowers a gate; a grant extends what may be asked, never what
 may pass (the rule of A168).
 """
+import calendar
 import json
 import os
 import re
@@ -53,6 +54,14 @@ ASK_LOG = os.environ.get("COVENANT_ASK_LOG") or os.path.join(HERE, "ops", "chat"
 HOLD_ONLY = ("XRP", "HBAR", "LINK")
 YES = re.compile(r"^\s*(yes|yep|yeah|go|go ahead|do it|ok|okay|approved|place it)\b", re.I)
 NO = re.compile(r"^\s*(no|nope|don'?t|do not|stop|hold|wait|not now)\b", re.I)
+# Full scan C07 (2026-12-22). YES matched any line that STARTED with yes/ok/go, and an unnamed line counted for every
+# request then waiting: "ok thanks" approved them all, "yes to <id B>" approved A too, and "<id> no, but yes later"
+# read as yes. A yes is now the whole line (A545's lesson: a list of qualifiers cannot be completed), once the request
+# ids are taken out of it; a line that also says no is unclear, and unclear is not a yes.
+PLAIN_YES = re.compile(r"^[\s,.!:\-]*(?:yes|yep|yeah|go ahead|go|do it|okay|ok|approved|place it)"
+                       r"(?:[\s,.!:\-]+(?:yes|please|go ahead|go|do it|okay|ok|approved|place it|to|for|both|and|the|this|that|order|request|strategy|rule|it))*[\s,.!:\-]*$", re.I)
+NO_WORD = re.compile(r"\b(?:no|nope|not|never|don['\u2019]?t|cancel|stop|hold|wait)\b", re.I)
+YES_WORD = re.compile(r"\b(?:yes|yep|yeah|ok|okay|approved|go ahead|do it|place it)\b", re.I)
 
 
 def grant(path=None):
@@ -126,11 +135,11 @@ def max_order_usd():
 STOP = re.compile(r"^\s*(stop|halt|no more|revoke)\b", re.I)
 
 
-def _waiting(req, ask_log=None, contact_state=None):
+def _waiting(req, ask_log=None, contact_state=None, path=None):
     """A349 B9: True while an asked question has no yes or no from him yet. An unreadable answer counts as
     waiting, so a doubt never puts a second question to him."""
     try:
-        return his_answer(req, ask_log, contact_state)[0] is None
+        return his_answer(req, ask_log, contact_state, path)[0] is None
     except Exception:                                             # noqa: BLE001
         return True
 
@@ -160,7 +169,7 @@ def request_strategy(name, why, consequence="", ask_fn=None, judge=None, path=No
     # re-verification of a lapsed yes (A211) was refused here every night and never asked.
     # Only a question still waiting for his answer blocks another one now.
     if any(r.get("scope") == "strategy" and r.get("strategy") == name and r.get("state", "").startswith("asked")
-           and _waiting(r, ask_log, contact_state) for r in _rows(path)):
+           and _waiting(r, ask_log, contact_state, path) for r in _rows(path)):
         row["state"] = "already asked for this rule"
         say("live: " + row["state"])
         return _append(row, path)
@@ -203,31 +212,12 @@ def approved_strategies(path=None, ask_log=None, contact_state=None, now=None):
     return {k: v["id"] for k, v in _strategy_states(path, ask_log, contact_state, now).items() if v["approved"]}
 
 
-def answered_at(req, ask_log=None, contact_state=None):
+def answered_at(req, ask_log=None, contact_state=None, path=None):
     """When the line that answered this question was written, as an epoch float,
     or None. his_answer returns the TEXT as its second value, not a time, so the
     daily verification needs its own read of the same line (A211)."""
-    qid = req.get("question_id")
-    if not qid:
-        return None
     try:
-        import covenant_contact as CT
-        seen_at = (CT._state(contact_state).get("seen") or {}).get(qid)
-        if not seen_at:
-            return None
-        lines = []
-        with open(ask_log or ASK_LOG, encoding="utf-8") as fh:
-            for line in fh:
-                try:
-                    r = json.loads(line)
-                except ValueError:
-                    continue
-                if str(r.get("from", "")).startswith("100.") and r.get("kind") in ("agent", "ask", "council") and r.get("text"):
-                    lines.append(r)
-        later = [r for r in lines if CT._at(r) >= float(seen_at)]
-        named = [r for r in later if req.get("id") and req["id"] in str(r.get("text"))]
-        cands = named or later[:1]
-        return CT._at(cands[0]) if cands else None
+        return _answer(req, ask_log, contact_state, path)[2]
     except (OSError, ValueError, TypeError, AttributeError):
         return None
 
@@ -240,10 +230,10 @@ def _strategy_states(path=None, ask_log=None, contact_state=None, now=None):
     for r in _rows(path):
         if not (r.get("kind") == "request" and r.get("scope") == "strategy" and r.get("state", "").startswith("asked")):
             continue
-        ans, _text = his_answer(r, ask_log, contact_state)
+        ans, _text = his_answer(r, ask_log, contact_state, path)
         if ans != "yes":
             continue
-        t = answered_at(r, ask_log, contact_state)
+        t = answered_at(r, ask_log, contact_state, path)
         if stopped(r, ask_log, contact_state):
             out[r["strategy"]] = {"id": r["id"], "approved": False, "answered_at": t, "age_s": None, "state": "stopped by him"}
             continue
@@ -374,19 +364,8 @@ def request(side, sym, usd, why, consequence="", ask_fn=None, judge=None, path=N
     return _append(row, path)
 
 
-def his_answer(req, ask_log=None, contact_state=None):
-    """('yes'|'no'|None, text) -- the first tailnet chat line after the question was shown to him."""
-    qid = req.get("question_id")
-    if not qid:
-        return None, ""
-    try:
-        import covenant_contact
-        st = covenant_contact._state(contact_state)
-        seen_at = (st.get("seen") or {}).get(qid)
-    except Exception:                                             # noqa: BLE001
-        seen_at = None
-    if not seen_at:
-        return None, ""
+def _his_lines(ask_log=None):
+    """His chat lines, as they stand in the ask log: tailnet only, in order."""
     lines = []
     try:
         with open(ask_log or ASK_LOG, encoding="utf-8") as fh:
@@ -398,19 +377,80 @@ def his_answer(req, ask_log=None, contact_state=None):
                 if str(r.get("from", "")).startswith("100.") and r.get("kind") in ("agent", "ask", "council") and r.get("text"):
                     lines.append(r)
     except OSError:
-        return None, ""
-    import covenant_contact as CT
-    later = [r for r in lines if CT._at(r) >= float(seen_at)]
-    named = [r for r in later if req.get("id") and req["id"] in str(r.get("text"))]
-    cands = named or later[:1]
-    if not cands:
-        return None, ""
-    text = str(cands[0].get("text", ""))
-    if YES.search(text) or (req.get("id") in text and re.search(r"\byes\b", text, re.I)):
-        return "yes", text[:200]
+        return []
+    return lines
+
+
+def _read_named(text, ids):
+    """'yes' | 'no' | None for a line that names the request. Both words in one line is unclear: None."""
+    rest = text
+    for i in ids:
+        rest = rest.replace(i, " ")
+    if NO_WORD.search(rest):
+        return None if YES_WORD.search(rest) else "no"
+    return "yes" if PLAIN_YES.search(rest) else None
+
+
+def _closed_at(rid, rows):
+    """When a request was settled, as an epoch float, or None while it is open."""
+    for r in rows:
+        if r.get("request") == rid and r.get("kind") in ("placed", "no", "not_placed", "strategy_yes", "strategy_no"):
+            try:
+                return calendar.timegm(time.strptime(str(r.get("t", ""))[:19], "%Y-%m-%dT%H:%M:%S"))
+            except ValueError:
+                return None
+    return None
+
+
+def _answer(req, ask_log=None, contact_state=None, path=None):
+    """('yes'|'no'|None, text, at). A line that names this request answers it: a clear no wins over a clear yes, so he
+    can take a yes back until it is settled. With no such line, the first line after the question that names no OTHER
+    request may answer: a no as before, a yes only when it is a plain yes and this was the one request then waiting."""
+    qid, rid = req.get("question_id"), str(req.get("id") or "")
+    if not qid:
+        return None, "", None
+    try:
+        import covenant_contact as CT
+        seen = CT._state(contact_state).get("seen") or {}
+        seen_at = seen.get(qid)
+    except Exception:                                             # noqa: BLE001
+        seen_at = None
+    if not seen_at:
+        return None, "", None
+    later = [r for r in _his_lines(ask_log) if CT._at(r) >= float(seen_at)]
+    rows = _rows(path)
+    others = [r for r in rows if r.get("kind") == "request" and r.get("question_id") and r.get("id") and r["id"] != rid]
+    ids = [str(r["id"]) for r in others]
+    named = [r for r in later if rid and rid in str(r["text"])]
+    if named:
+        read = [(_read_named(str(r["text"]), ids + [rid]), r) for r in named]
+        for want in ("no", "yes"):
+            for ans, r in read:
+                if ans == want:
+                    return ans, str(r["text"])[:200], CT._at(r)
+        return None, str(named[0]["text"])[:200], None
+    free = [r for r in later if not any(i in str(r["text"]) for i in ids)]
+    if not free:
+        return None, "", None
+    text, at = str(free[0]["text"]), CT._at(free[0])
     if NO.search(text):
-        return "no", text[:200]
-    return None, text[:200]
+        return "no", text[:200], at
+    if not PLAIN_YES.search(text):
+        return None, text[:200], None
+    for o in others:                                              # was another question open to him when he said it?
+        shown, closed = seen.get(o["question_id"]), _closed_at(o["id"], rows)
+        if not shown or float(shown) > at or (closed is not None and closed < at):
+            continue
+        if any(o["id"] in str(r["text"]) and float(shown) <= CT._at(r) < at and _read_named(str(r["text"]), ids + [rid])
+               for r in later):
+            continue
+        return None, text[:200], None
+    return "yes", text[:200], at
+
+
+def his_answer(req, ask_log=None, contact_state=None, path=None):
+    """('yes'|'no'|None, text) -- what he said to this request after the question was shown to him (see _answer)."""
+    return _answer(req, ask_log, contact_state, path)[:2]
 
 
 def settle(dry_run=True, venue=None, path=None, grant_path=None, preconditions=None, ask_log=None, contact_state=None, now=None, say=print):
@@ -424,7 +464,7 @@ def settle(dry_run=True, venue=None, path=None, grant_path=None, preconditions=N
     done = {r.get("request") for r in rows if r.get("kind") in ("placed", "no", "not_placed", "strategy_yes", "strategy_no")}
     for req in [r for r in rows if r.get("kind") == "request" and (r.get("state", "").startswith("asked") or r.get("covered")) and r.get("id") not in done]:
         if req.get("scope") == "strategy":
-            ans, text = his_answer(req, ask_log, contact_state)
+            ans, text = his_answer(req, ask_log, contact_state, path)
             if ans is None:
                 out.append({"request": req["id"], "outcome": "waiting for his answer on strategy %s" % req.get("strategy")})
             else:
@@ -434,15 +474,16 @@ def settle(dry_run=True, venue=None, path=None, grant_path=None, preconditions=N
             continue
         if req.get("covered"):
             cov_req = next((r for r in rows if r.get("kind") == "request" and r.get("id") == req["covered"]), None)
-            if cov_req is None or stopped(cov_req, ask_log, contact_state) or his_answer(cov_req, ask_log, contact_state)[0] != "yes":
+            if cov_req is None or stopped(cov_req, ask_log, contact_state) or his_answer(cov_req, ask_log, contact_state, path)[0] != "yes":
                 _append({"kind": "not_placed", "request": req["id"], "why": "the strategy yes it relied on (%s) is not on record or was stopped" % req.get("strategy")}, path)
                 out.append({"request": req["id"], "outcome": "the strategy yes was stopped or missing"})
                 continue
             ans, text = "yes", "covered by his yes to strategy %s" % req.get("strategy")
         else:
-            ans, text = his_answer(req, ask_log, contact_state)
+            ans, text = his_answer(req, ask_log, contact_state, path)
         if ans is None:
-            out.append({"request": req["id"], "outcome": "waiting for his answer"})
+            out.append({"request": req["id"], "outcome": "waiting for his answer" + (
+                ": his line was not a plain yes or no to this request alone; it needs 'yes %s' or 'no %s'" % (req["id"], req["id"]) if text else "")})
             continue
         if ans == "no":
             _append({"kind": "no", "request": req["id"], "his_words": text}, path)

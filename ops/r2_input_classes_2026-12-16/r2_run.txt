@@ -1,0 +1,67 @@
+R2 -- docs/SEMANTICS.md, checked against the live code EXHAUSTIVELY inside a stated bound
+
+ok    R2.I1 spec_reference.py names no implementation module in its code -- without this, both sides of every comparison are the same code and the agreement below is worth nothing
+ok    R2.A1 attest: EVERY assignment of roots and silence over 0..5 witnesses, at every quorum in range and the default -- 30273 cases, enumerated in full, not sampled
+ok    R2.C1 climb: EVERY tree shape to depth 3, up to 3 children a level and 4 leaves, at every leaf assignment -- 70000 cases, enumerated in full
+ok    R2.C2 the named edge cases agree (7): empty children, name collision, quorum 0 / oversized / negative, unnamed leaf, and the two silences side by side
+ok    R2.C3 the depth limit agrees -- 66 nested levels, refused rather than recursed into
+ok    R2.P1 attest: the 30273 enumerated cases partition into the 8 outcome classes read from SEMANTICS.md 1.3, with none left over and every class reached inside the bound
+ok    R2.P2 climb: the 70000 enumerated cases each fall in one of the 20 top-report classes the rules allow (SEMANTICS.md 2.3-2.4), none outside them -- a class the bound cannot reach is printed below, not hidden in the total
+ok    R2.P3 every allowed climb class the bound misses (5) is reached by a constructed case, each tree built for a class lands in it, and spec and live agree there -- missed: level AGREE; no silent child; carries a divergence; level AGREE; silent: both kinds; carries a divergence; level DIVERGED; no silent child; level DIVERGED; silent: unproven only; level DIVERGED; silent: both kinds; carries a divergence
+ok    R2.P4 every constructed case (12) lands in a class the rules allow
+ok    R2.X1 all 23 published vectors reproduce FROM THE SPECIFICATION ALONE, so docs/SEMANTICS.md is at least as strong as the answer key it replaces
+ok    R2.S1 the attest comparison HAS TEETH: 3 deliberately broken implementations of SEMANTICS.md rules are each caught
+ok    R2.S2 the climb comparison HAS TEETH: 2 deliberately broken implementations are each caught, including the laundering bug this whole mechanism exists to prevent
+
+  BOUND, stated because it is the whole claim: attest over 0..5 witnesses x {absent, empty, A, B, C} x every quorum in range;
+  climb over every shape to depth 3, <=3 children, <=4 leaves, x {absent, A, B, C} per leaf.
+  Inside it: every point. Outside it: nothing proven.
+  ENUMERATED: attest cases 30273 | climb cases 70000
+  CONSTRUCTED, reported apart: 12 edge cases (7 named, depth 66, 4 built for classes the bound misses) | published vectors 23
+
+  PARTITION BY EXPECTED OUTCOME (the specification's, per input)
+  attest -- 30273 enumerated:
+         72  AGREE, every witness answered
+       2676  AGREE, some witness silent
+       9420  DIVERGED, strict plurality: reference + outliers
+       5328  DIVERGED, tie: no reference
+         63  DIVERGED, nobody answered (quorum <= 0)
+        384  UNPROVEN, nobody answered
+       4110  UNPROVEN, answers agree but quorum not met
+       8220  UNPROVEN, answers split and quorum not met
+  climb, top report -- 70000 enumerated:
+          3  leaf AGREE (root present)
+          1  leaf UNPROVEN (root absent)
+        132  level AGREE; no silent child
+         --  level AGREE; no silent child; carries a divergence   [outside the bound]
+        828  level AGREE; silent: unproven only
+         54  level AGREE; silent: unproven only; carries a divergence
+         54  level AGREE; silent: diverged only; carries a divergence
+         --  level AGREE; silent: both kinds; carries a divergence   [outside the bound]
+         --  level DIVERGED; no silent child   [outside the bound]
+        336  level DIVERGED; no silent child; carries a divergence
+         --  level DIVERGED; silent: unproven only   [outside the bound]
+       1764  level DIVERGED; silent: unproven only; carries a divergence
+        108  level DIVERGED; silent: diverged only; carries a divergence
+         --  level DIVERGED; silent: both kinds; carries a divergence   [outside the bound]
+        249  level UNPROVEN; no silent child
+         54  level UNPROVEN; no silent child; carries a divergence
+      50523  level UNPROVEN; silent: unproven only
+       8700  level UNPROVEN; silent: unproven only; carries a divergence
+       1536  level UNPROVEN; silent: diverged only; carries a divergence
+       5658  level UNPROVEN; silent: both kinds; carries a divergence
+  constructed edge cases -- 12, never in the totals above:
+             empty children is a LEVEL, not a leaf  ->  level UNPROVEN; no silent child
+             name collision -- later child replaces earlier in the map  ->  level DIVERGED; no silent child; carries a divergence
+             explicit quorum 0  ->  level AGREE; no silent child
+             explicit quorum larger than the witnesses  ->  level UNPROVEN; no silent child
+             explicit negative quorum  ->  level DIVERGED; silent: unproven only
+             leaf with no name  ->  level UNPROVEN; no silent child
+             nested silence: a DIVERGED child and an UNPROVEN child  ->  level UNPROVEN; silent: both kinds; carries a divergence
+             depth limit: 66 nested levels  ->  level UNPROVEN; silent: unproven only
+             built for: level AGREE; no silent child; carries a divergence  ->  level AGREE; no silent child; carries a divergence
+             built for: level AGREE; silent: both kinds; carries a divergence  ->  level AGREE; silent: both kinds; carries a divergence
+             built for: level DIVERGED; silent: both kinds; carries a divergence  ->  level DIVERGED; silent: both kinds; carries a divergence
+             built for: level DIVERGED; no silent child  ->  level DIVERGED; no silent child
+
+R2: 12/12 passed

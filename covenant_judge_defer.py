@@ -426,7 +426,7 @@ try:
                         src = rs if (not getattr(rs, "not_understood", False) and rs.violates) else r2s
                         return cov.JudgmentResult(True, reason,
                                                   principle_violated=getattr(src, "principle_violated", None),
-                                                  judge_id=self.judge_id,
+                                                  judge_id=self.judge_id, from_branch=getattr(src, "from_branch", False),
                                                   uncertain=getattr(src, "uncertain", False),
                                                   benefit_estimate=student_benefit(src))
                     return cov.JudgmentResult(True, reason, judge_id=self.judge_id, not_understood=True)
@@ -454,6 +454,7 @@ try:
                     return cov.JudgmentResult(rs.violates, "student first (policy primary=student) -- " + rs.reasoning,
                                               principle_violated=getattr(rs, "principle_violated", None),
                                               judge_id=self.judge_id, uncertain=getattr(rs, "uncertain", False),
+                                              from_branch=getattr(rs, "from_branch", False),
                                               benefit_estimate=student_benefit(rs))
                 if self._second is not None:
                     r2s = self._second.evaluate(data, principles)
@@ -497,6 +498,7 @@ try:
                         return cov.JudgmentResult(r2s.violates, "first student held; second student (other half of the ledger) answered -- " + r2s.reasoning,
                                                   principle_violated=getattr(r2s, "principle_violated", None),
                                                   judge_id=self.judge_id, uncertain=getattr(r2s, "uncertain", False),
+                                                  from_branch=getattr(r2s, "from_branch", False),
                                                   benefit_estimate=student_benefit(r2s))
                 if not self.policy.get("local_when_student_holds", False) and not self.policy.get("github_when_local_down"):
                     return cov.JudgmentResult(True, "student held and the policy keeps the local seat out of the gate (and no runner is allowed) -- " + rs.reasoning,
@@ -543,7 +545,8 @@ try:
             return cov.JudgmentResult(
                 r3.violates, "local judge unreachable (%s); deferred to the distilled fallback -- %s" % (why, r3.reasoning),
                 principle_violated=getattr(r3, "principle_violated", None), judge_id=self.judge_id,
-                not_understood=getattr(r3, "not_understood", False), uncertain=getattr(r3, "uncertain", False))
+                not_understood=getattr(r3, "not_understood", False), uncertain=getattr(r3, "uncertain", False),
+                from_branch=getattr(r3, "from_branch", False))
 
     cov.JudgeProviderRegistry.register("deferring", lambda i: DeferringJudge(judge_id=f"local:{i}", index=i))
 except Exception as _e:                                          # noqa: BLE001

@@ -1,0 +1,6 @@
+exact date from a year         want refuse  got warn    hard=[] warn=['DATE']
+month from a year              want refuse  got pass    hard=[] warn=[]
+same date, other word order    want pass    got warn    hard=[] warn=['DATE']
+year from a year               want pass    got pass    hard=[] warn=[]
+wrong year                     want refuse  got refuse  hard=['NUMBER'] warn=[]
+2 of 5 as a precision rule would have it

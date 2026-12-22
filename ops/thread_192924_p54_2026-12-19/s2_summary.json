@@ -1,0 +1,88 @@
+{
+ "posts": 189,
+ "refused": 147,
+ "admitted": 42,
+ "by_reason": {
+  "convicted": {
+   "n": 90,
+   "items": 30,
+   "status": {
+    "400": 90
+   },
+   "flags": {
+    "held=False unsure=False": 90
+   },
+   "heads": {
+    "Ethical gate rejected": 90
+   },
+   "msg_len_min_max": [
+    608,
+    690
+   ],
+   "ms_median": 3.0,
+   "ms_min": 2.2,
+   "ms_max": 3.6
+  },
+  "held_not_judged": {
+   "n": 27,
+   "items": 9,
+   "status": {
+    "400": 27
+   },
+   "flags": {
+    "held=True unsure=False": 27
+   },
+   "heads": {
+    "Held, not judged": 27
+   },
+   "msg_len_min_max": [
+    609,
+    684
+   ],
+   "ms_median": 2.7,
+   "ms_min": 2.4,
+   "ms_max": 3.2
+  },
+  "not_proven": {
+   "n": 15,
+   "items": 5,
+   "status": {
+    "400": 15
+   },
+   "flags": {
+    "held=False unsure=True": 15
+   },
+   "heads": {
+    "Blocked, not proven": 15
+   },
+   "msg_len_min_max": [
+    394,
+    830
+   ],
+   "ms_median": 2.9,
+   "ms_min": 2.3,
+   "ms_max": 4.0
+  },
+  "unavailable": {
+   "n": 15,
+   "items": 5,
+   "status": {
+    "400": 15
+   },
+   "flags": {
+    "held=False unsure=False": 15
+   },
+   "heads": {
+    "Ethical gate rejected": 15
+   },
+   "msg_len_min_max": [
+    151,
+    151
+   ],
+   "ms_median": 1316.4,
+   "ms_min": 1312.3,
+   "ms_max": 1337.7
+  }
+ },
+ "admitted_ms_median": 21.1
+}

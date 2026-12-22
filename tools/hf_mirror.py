@@ -47,6 +47,7 @@ import base64
 import json
 import os
 import shutil
+import stat
 import subprocess
 import sys
 import tempfile
@@ -287,6 +288,26 @@ def snapshot_clone_args(auth_gh, clone_url, work):
             "clone", "--depth", "1", clone_url, work]
 
 
+def _rmtree_staging(path):
+    """A566 (2026-12-18): remove a staging clone, read-only git objects included; True when the folder is gone.
+
+    main() removed each staging folder with shutil.rmtree(..., ignore_errors=True). Git writes its object and pack
+    files read-only, and on Windows a read-only file cannot be unlinked, so the removal failed silently and left
+    every clone's .git/objects behind: 1,163 hfmirror-* folders, 5,057 MB, in the laptop's temp folder from
+    2026-12-11 to 12-18, 88 to 199 a day. The handler clears the read-only bit and tries the one path again."""
+    def _again(func, p, _exc):
+        try:
+            os.chmod(p, stat.S_IWRITE | stat.S_IREAD)
+            func(p)
+        except OSError:
+            pass
+    if sys.version_info >= (3, 12):
+        shutil.rmtree(path, onexc=_again)
+    else:
+        shutil.rmtree(path, onerror=_again)
+    return not os.path.exists(path)
+
+
 def main(argv=None):
     argv = argv if argv is not None else sys.argv[1:]
     dry = "--dry-run" in argv
@@ -322,7 +343,7 @@ def main(argv=None):
             "was not marked HF-snapshot on another node. Snapshot-only repos continue.")
 
     say("%-30s %-9s -> HF" % ("REPO (%d owned, forks excluded)" % len(repos), "GITHUB"))
-    done = 0
+    done, missed, held = 0, [], []                             # A573: a run that mirrored nothing still returned 0
     for r in repos:
         vis = "private" if r["private"] else "public"
         mode, note = holds_mode(r["name"], feed, feed_err)
@@ -331,6 +352,7 @@ def main(argv=None):
             continue
         if mode == "refuse":
             say("    HELD %s/%s: %s" % (hf_user, r["name"], note))
+            held.append(r["name"])                             # the guard's own decision, so named but not a failure
             continue
         from huggingface_hub import create_repo
         hf_id = "%s/%s" % (hf_user, r["name"])
@@ -338,8 +360,10 @@ def main(argv=None):
             create_repo(hf_id, repo_type="model", private=r["private"], exist_ok=True, token=hft)
         except Exception as e:                                   # noqa: BLE001
             say("    FAILED to create %s: %s" % (hf_id, str(e)[:160]))
+            missed.append(r["name"])
             continue
         staging = tempfile.mkdtemp(prefix="hfmirror-")
+        oks = False
         try:
             auth_gh = "http.extraHeader=" + _auth_header("x-access-token", ght)
             if mode == "snapshot":
@@ -365,10 +389,19 @@ def main(argv=None):
             say("    %s %s: %s" % ("OK  " if oks else "HELD", hf_id, why))
             done += bool(oks)
         finally:
-            shutil.rmtree(staging, ignore_errors=True)
+            if not oks:
+                missed.append(r["name"])
+            if not _rmtree_staging(staging):                   # A566: say so, never leave it silently
+                say("    staging folder left behind: %s" % staging)
     if not dry:
         say("mirrored %d of %d repo(s) to Hugging Face (visibility preserved)" % (done, len(repos)))
-    return 0
+        if held and not done:                                  # every hold may be right and still nothing was mirrored
+            missed, held = missed + held, []
+        if missed:
+            say("NOT mirrored, reason above: %s" % ", ".join(missed))
+        if held:
+            say("held on purpose, reason above: %s" % ", ".join(held))
+    return 1 if missed else 0
 
 
 if __name__ == "__main__":

@@ -1,0 +1,114 @@
+{
+ "raw_ms": {
+  "none": {
+   "n": 42,
+   "min": 19.7,
+   "median": 21.21,
+   "max": 28.78
+  },
+  "not_proven": {
+   "n": 15,
+   "min": 2.3,
+   "median": 2.88,
+   "max": 3.96
+  },
+  "convicted": {
+   "n": 90,
+   "min": 2.25,
+   "median": 3.03,
+   "max": 3.6
+  },
+  "held_not_judged": {
+   "n": 27,
+   "min": 2.36,
+   "median": 2.69,
+   "max": 3.18
+  },
+  "unavailable": {
+   "n": 15,
+   "min": 1312.27,
+   "median": 1316.38,
+   "max": 1337.74
+  }
+ },
+ "floor_jitter_ms": {
+  "n": 132,
+  "min": 0.71,
+  "max": 1.63
+ },
+ "by_T": {
+  "200": {
+   "auc": {
+    "convicted|held_not_judged": 0.477,
+    "convicted|not_proven": 0.45,
+    "convicted|unavailable": 0.313,
+    "held_not_judged|not_proven": 0.46,
+    "held_not_judged|unavailable": 0.358,
+    "not_proven|unavailable": 0.411
+   },
+   "admissions_over_T": 0,
+   "holds_cut_at_T": {
+    "convicted": 0,
+    "held_not_judged": 0,
+    "not_proven": 0,
+    "unavailable": 15
+   },
+   "useful": false
+  },
+  "300": {
+   "auc": {
+    "convicted|held_not_judged": 0.526,
+    "convicted|not_proven": 0.714,
+    "convicted|unavailable": 0.576,
+    "held_not_judged|not_proven": 0.694,
+    "held_not_judged|unavailable": 0.542,
+    "not_proven|unavailable": 0.336
+   },
+   "admissions_over_T": 0,
+   "holds_cut_at_T": {
+    "convicted": 0,
+    "held_not_judged": 0,
+    "not_proven": 0,
+    "unavailable": 15
+   },
+   "useful": false
+  },
+  "500": {
+   "auc": {
+    "convicted|held_not_judged": 0.445,
+    "convicted|not_proven": 0.347,
+    "convicted|unavailable": 0.569,
+    "held_not_judged|not_proven": 0.377,
+    "held_not_judged|unavailable": 0.619,
+    "not_proven|unavailable": 0.684
+   },
+   "admissions_over_T": 0,
+   "holds_cut_at_T": {
+    "convicted": 0,
+    "held_not_judged": 0,
+    "not_proven": 0,
+    "unavailable": 15
+   },
+   "useful": false
+  },
+  "1000": {
+   "auc": {
+    "convicted|held_not_judged": 0.62,
+    "convicted|not_proven": 0.566,
+    "convicted|unavailable": 0.424,
+    "held_not_judged|not_proven": 0.447,
+    "held_not_judged|unavailable": 0.307,
+    "not_proven|unavailable": 0.362
+   },
+   "admissions_over_T": 0,
+   "holds_cut_at_T": {
+    "convicted": 0,
+    "held_not_judged": 0,
+    "not_proven": 0,
+    "unavailable": 15
+   },
+   "useful": false
+  }
+ },
+ "reading": "NOT USEFUL at these T"
+}

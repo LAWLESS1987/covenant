@@ -1,0 +1,25 @@
+### 1. CHECK FIRST
+
+**Claim 1:** "His request: 'Fix the Quick check phrasing miss' (A560's open item)."
+*   **Source Quote:** `source_A562.md`: `His request, 2026-12-17: "Fix the Quick check phrasing miss" (A560's "Still not right").`
+*   **Status:** Source confirms the request text. The source attributes the context to A560's status "Still not right". The draft calls it "A560's open item". This is a reasonable interpretation of "Still not right" (an unresolved issue), but the source does not explicitly use the phrase "open item". However, in context, it aligns.
+
+**Claim 2:** "Pre-registered before any run (`ops/VIDEO_RECALL_QUICKCHECK_PREREG_2026-12-17.md`, commit 7957b3f9): five candidates, a pass rule, and an order of preference decided before the run."
+*   **Source Quote:** `source_A562.md`: `**Pre-registered before any run** (ops/VIDEO_RECALL_QUICKCHECK_PREREG_2026-12-17.md, commit 7957b3f9). Five candidates, a pass rule, and an order of preference decided before the run.`
+*   **Status:** Exact match.
+
+**Claim 3:** "Cause: ... 'check' (in 98 transcripts) and 'two' (in 78) as content words."
+*   **Source Quote:** `source_A562.md`: `The miss: "check" is in 98 transcripts and "two" in 78.`
+*   **Status:** The source confirms the counts (98 and 78). The draft attributes the cause to these being "content words". The source says `"check" is in 98 transcripts and "two" in 78` in the context of "The miss". The header says `the asking phrase's "check" and "two" counted as content`. This is supported.
+
+**Claim 4:** "Fix (candidate E): `ASKING_PHRASES` ("quick check", "(in) one/two/three/a few sentence(s)") are removed from a question before its words are read. "check" and "two" stay content words everywhere else. The index is unchanged."
+*   **Source Quote:** `source_A562.md`: `E: remove only the asking phrases ("quick check", "(in) one/two/three/a few sentence(s)") before reading the question.` ... `**Shipped:** `covenant_video_recall.ASKING_PHRASES`, removed in `query_tokens()` before tokens are read. The index is unchanged.` ... `**Driven both ways.** ... The phrase leaves a question, while "check" and "two" stay content elsewhere.`
+*   **Status:** Supported. The source explicitly states E removes these phrases, the index is unchanged, and the words stay content elsewhere.
+
+**Claim 5:** "Measured ... Quick check phrasing: 5th and unshown -> **1st and shown**."
+*   **Source Quote:** `source_A562.md`: `**Quick check phrasing, video rank:** A 5th, not shown; ... E 1st. B, D and E show it.`
+*   **Status:** Supported. Baseline (A) was 5th/unshown. Shipped candidate (E) is 1st/shown.
+
+**Claim 6:** "Measured ... Sealed test: identical on every question (hit@3 53, negatives silenced 12/12)."
+*   **Source Quote:** `source_A562.md`: `**Sealed test:** identical on every question for all candidates (keyword hit@3 53, MRR 0.8521, negatives 12/12).`
+*   **Status:** Supported. The source states "identical on every question for all candidates" with hit@3 53 and

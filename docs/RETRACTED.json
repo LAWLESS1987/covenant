@@ -24,7 +24,9 @@
     "Two builds sharing no code either produce the same root or they do not.",
     "a fork can now prove it agrees without running these exact bytes",
     "so an independent build in any language reproduces the root without reading any Python",
-    "Two instances sharing no source can then produce the same conformance root, and an instance that copied the text but broke the behaviour cannot."
+    "Two instances sharing no source can then produce the same conformance root, and an instance that copied the text but broke the behaviour cannot.",
+    "This is the number an independent build must reproduce, in any language, sharing none of this code. Reproducing it is the single most useful thing a reader of this repository can do, and it needs nobody's permission.",
+    "again, and see whether the roots match. That is the whole ask."
    ],
    "patterns": [
     "reproduc\\w*\\s+(?:the\\s+)?(?:published\\s+|current\\s+|previous\\s+|same\\s+)?root",
@@ -33,7 +35,9 @@
     "prove\\s+(?:it\\s+)?agree(?:s|ment)",
     "same root or they do not",
     "produces?\\s+the\\s+same\\s+number",
-    "produc\\w*\\s+the\\s+same\\s+conformance\\s+root"
+    "produc\\w*\\s+the\\s+same\\s+conformance\\s+root",
+    "number an independent build must reproduce",
+    "roots match\\. That is the whole ask"
    ],
    "allow": [
     "docs/KNOWN_ISSUES.md",
@@ -5233,6 +5237,365 @@
     ".trash/predeploy_A434_A435_A436_20261116T162031Z/covenant_one.py"
    ],
    "note_on_branch": "The original check is runnable on sweep-exit-as-written-2026-12-15. The individually named retired files are historical copies. The active runner is checked."
+  },
+  {
+   "id": "R2-DIVERGED-ALWAYS-CARRIES-2026-12-16",
+   "date": "2026-12-16",
+   "by": "Claude (R2 input classes, after Rahul Gopinath's reply)",
+   "claim": "The first form of test_r2_semantics.py's _climb_possible() pruned every DIVERGED class that carries no divergence, on the reading that 2.4 step 4 gives every DIVERGED level a divergence entry. Corrected before commit.",
+   "verbatim": [
+    "so a DIVERGED level always carries one"
+   ],
+   "patterns": [
+    "so\\ a\\ DIVERGED\\ level\\ always\\ carries\\ one"
+   ],
+   "refuted_by": "The constructed 'explicit negative quorum' tree landed in 'level DIVERGED; silent: unproven only' with no divergence: step 4 writes one entry per ANSWERING witness, and with quorum <= 0 a level where nobody answered is DIVERGED with none.",
+   "truth": "A DIVERGED level carries a divergence whenever any witness answered. With nobody answering (only possible when quorum <= 0) it carries none, as 'no silent child' or 'silent: unproven only'. R2.P4 now fails if any constructed case lands outside the allowed classes.",
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/KNOWN_ISSUES.md",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md",
+    "ops/r2_input_classes_2026-12-16/first-form-before-review/"
+   ],
+   "note_on_branch": "the first form and its 11/11 run are kept in ops/r2_input_classes_2026-12-16/first-form-before-review/"
+  },
+  {
+   "id": "R2-CLIMB-COUNT-MIXED-2026-12-16",
+   "date": "2026-12-16",
+   "by": "Claude (R2 input classes, after Rahul Gopinath's reply)",
+   "claim": "docs/CORRECTIONS.md (2026-09-15) said test_r2_semantics.py compares the specification and the code over 30,273 attest cases and 70,007 climb cases, all enumerated.",
+   "verbatim": [
+    "70,007 `climb` cases, enumerated"
+   ],
+   "patterns": [
+    "70,007\\ `climb`\\ cases,\\ enumerated"
+   ],
+   "refuted_by": "test_r2_semantics.py at 60ac8056: enumerate_climb() counts 70,000 trees; the seven named edge cases in R2.C2 each did counts[\"climb\"] += 1 into the same total, and the depth-66 tree was counted nowhere.",
+   "truth": "70,000 climb trees are enumerated inside the bound. The hand-built edge cases (12 since 2026-12-16) are counted and reported apart, never in the enumerated total.",
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/KNOWN_ISSUES.md",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md"
+   ],
+   "note_on_branch": "kept as written on branch r2-climb-count-as-written-2026-12-16 (main at 60ac8056)"
+  },
+  {
+   "id": "R2-SILENT-DIVERGED-CARRIES-2026-12-17",
+   "date": "2026-12-17",
+   "by": "Claude (found by Codex, independent review of #230 at e7652400; Claude reproduced it 2026-12-17)",
+   "claim": "The merged form of test_r2_semantics.py's _climb_possible() (#230, e7652400) pruned every 'silent: diverged' class that carries no divergence, on the reading that a silent DIVERGED child always holds a divergence entry. So it listed 20 allowed top-report classes for a climb, and ops/r2_input_classes_2026-12-16/RESULT.txt and the 2026-12-16 reply to Rahul Gopinath both gave that count as the classes the rules allow.",
+   "verbatim": [
+    "so 'silent: diverged' always carries one",
+    "20 allowed classes for the top report of a climb",
+    "20 possible classes for the tree"
+   ],
+   "patterns": [
+    "so\\s+'silent:\\s+diverged'\\s+always\\s+carries\\s+one",
+    "20\\s+allowed\\s+classes\\s+for\\s+the\\s+top\\s+report\\s+of\\s+a\\s+climb",
+    "20\\s+possible\\s+classes\\s+for\\s+the\\s+tree"
+   ],
+   "refuted_by": "Codex's tree, a default-quorum parent whose only child is {\"children\": [], \"quorum\": 0}: the child is DIVERGED with nobody answering, so step 4 writes no entry; the parent reports UNPROVEN with a silent diverged child and no divergence, a class outside the 20. Spec and live agree there. With the child's quorum at 1 it lands in a listed class. Six such classes exist: {AGREE, DIVERGED, UNPROVEN} x {silent: diverged only, silent: both kinds}, without a divergence. Reproduced by Claude with its own enumeration (13,340 level trees with explicit quorums, 0 spec/live disagreements) and three constructions.",
+   "truth": "The rules allow every combination of verdict x silence x carries-a-divergence for a level: 24 level classes and 2 leaf classes, 26 in all, each now reached by an enumerated or a constructed tree. The 70,000 enumerated trees (default quorum throughout) do fall in the 20 classes listed on 2026-12-16, 15 of them reached; that count stands. The six missing classes need a level below the top with quorum <= 0 and nobody answering. This also narrows R2-DIVERGED-ALWAYS-CARRIES-2026-12-16, whose truth says a DIVERGED level carrying nothing appears only as 'no silent child' or 'silent: unproven only': a silent diverged child that itself carries nothing makes 'silent: diverged' and 'silent: both kinds' possible too. That entry is kept as written.",
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/KNOWN_ISSUES.md",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md",
+    "ops/r2_input_classes_2026-12-16/",
+    "ops/r2_six_classes_2026-12-17/"
+   ],
+   "note_on_branch": "kept as written on branch r2-twenty-classes-as-written-2026-12-17 (main at e7652400) and in ops/r2_six_classes_2026-12-17/as-merged/; the 2026-12-16 RESULT.txt is the record of that run and is not edited"
+  },
+  {
+   "id": "R2-GOPINATH-CORRECTION-V1-2026-12-17",
+   "date": "2026-12-17",
+   "by": "Claude (draft v1 of the correction to Rahul Gopinath; never sent)",
+   "claim": "Draft v1 of the correction (ops/r2_six_classes_2026-12-17/GOPINATH_CORRECTION_DRAFT.md), signed by Lawrence, said in his voice that he reproduced Codex's finding.",
+   "verbatim": [
+    "I reproduced the finding separately before changing anything"
+   ],
+   "patterns": [
+    "I\\s+reproduced\\s+the\\s+finding\\s+separately\\s+before\\s+changing\\s+anything"
+   ],
+   "refuted_by": "Gemini and DeepSeek reviewing v1, 2026-12-17: the reproduction was Claude's (13,340 trees with explicit quorums), not Lawrence's.",
+   "truth": "Claude reproduced the finding with its own enumeration before anything was changed; v2 says so by name.",
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/KNOWN_ISSUES.md",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md",
+    "ops/r2_six_classes_2026-12-17/GOPINATH_CORRECTION_DRAFT.md"
+   ],
+   "note_on_branch": "Draft only; v1 stays verbatim in the draft file above v2."
+  },
+  {
+   "id": "R2-GOPINATH-CORRECTION-TIMING-2026-12-17",
+   "date": "2026-12-17",
+   "by": "Claude (drafts v1 and v2 of the correction to Rahul Gopinath; neither sent)",
+   "claim": "Drafts v1 and v2 said Codex found the gap after our 2026-12-16 message: 'the next morning' (v1), 'this morning' (v2).",
+   "verbatim": [
+    "found the gap the next morning",
+    "found the gap this morning"
+   ],
+   "patterns": [
+    "found\\s+the\\s+gap\\s+the\\s+next\\s+morning",
+    "found\\s+the\\s+gap\\s+this\\s+morning"
+   ],
+   "refuted_by": "Codex's exchange entry is stamped 01:17Z on 2026-12-17 (20:17 EST on the 16th); our message went out at 20:32 EST (commit c47645e9, Zoho Sent). Found by Claude checking the timestamps before sending, after all three reviewers had passed v2.",
+   "truth": "Codex found the gap the same evening, fifteen minutes before our message went out; nobody had read its review yet. v3 says so.",
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/KNOWN_ISSUES.md",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md",
+    "ops/r2_six_classes_2026-12-17/GOPINATH_CORRECTION_DRAFT.md"
+   ],
+   "note_on_branch": "Drafts only; v1 and v2 stay verbatim in the draft file above v3."
+  },
+  {
+   "id": "A560-SUMMARIES-COUNT-2026-12-17",
+   "date": "2026-12-17",
+   "by": "Claude (A560 pre-registration, commit 74aca6d2)",
+   "claim": "The pre-registration said 185 summaries existed, counting every .json file under Cipher's library folder.",
+   "verbatim": [
+    "185 summaries exist now"
+   ],
+   "patterns": [
+    "185\\s+summaries\\s+exist\\s+now"
+   ],
+   "refuted_by": "The summaries set scored 183 questions. Recounted by population: of the 185 .json files then under library/, 2 were the first test outputs moved aside to library/.first-test-2026-12-17/, so 183 were summaries of transcripts (184 by 08:40, as Cipher's read went on). Found by Claude when the run's n did not match the pre-registration.",
+   "truth": "183 summaries were scored, every one with a Core argument; the pass rule (summaries hit@3 >= baseline) was applied to those 183.",
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/KNOWN_ISSUES.md",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md",
+    "ops/VIDEO_RECALL_FAMILY_PREREG_2026-12-17.md"
+   ],
+   "note_on_branch": "The pre-registration keeps its wording as committed (74aca6d2), with a correction line citing this id; no branch, as nothing ran on the wrong count."
+  },
+  {
+   "id": "A561-APP-COUNT-2026-12-17",
+   "date": "2026-12-17",
+   "by": "Claude (A561: a draft code comment, never committed, and the question put to Cipher at 15:11Z)",
+   "claim": "That the app-on-screen rule names 137 of 187 transcripts and leaves 50 not identified.",
+   "verbatim": [
+    "137 named (Claude 88, Grok 23, Gemini 22, ChatGPT 4)",
+    "names none (50 of 187)"
+   ],
+   "patterns": [
+    "137\\s+named\\s+\\(Claude\\s+88",
+    "names\\s+none\\s+\\(50\\s+of\\s+187\\)"
+   ],
+   "refuted_by": "Those counts came from the probe (ops/video_recall_app_probe_2026-12-17.py.as-run), whose second pattern still began with \\b, so '_Gemini Flash' after an underscore was missed. The module uses (?<![a-z]) in both and names 138 (Claude 88, Gemini 23, Grok 23, ChatGPT 4), 49 not identified. Found by Claude when the module's count differed from the probe's.",
+   "truth": "138 of 187 transcripts name an app on screen; 49 are not identified.",
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/KNOWN_ISSUES.md",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md",
+    "ops/VIDEO_RECALL_CIPHER_2026-12-17.md"
+   ],
+   "note_on_branch": "The draft comment was corrected before commit; the question to Cipher stays verbatim in its record with a line citing this id. The probe is kept as run."
+  },
+  {
+   "id": "A563-3B-HELD-EVERY-2026-12-18",
+   "date": "2026-12-18",
+   "by": "Claude (A563 record, merged in #237)",
+   "claim": "That Tetsu's 3B held every true claim with the check-first step as well as without it.",
+   "verbatim": [
+    "held every true claim, with the check-first step and without it"
+   ],
+   "patterns": [
+    "held\\s+every\\s+true\\s+claim,\\s+with\\s+the\\s+check-first\\s+step\\s+and\\s+without\\s+it"
+   ],
+   "refuted_by": "Codex's count (exchange 2026-12-18 01:43Z), confirmed by Claude's recount of ops/review_packet_2026-12-17/t24_results.jsonl: under check-first the 3B rejected 4 of 5 true claims with no decision on the fifth, and accepted 2 of 3 half-true claims.",
+   "truth": "Without check-first the 3B rejected all 5 true claims; with it, 4 rejected and 1 undecided, and 2 of 3 half-true claims accepted.",
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/KNOWN_ISSUES.md",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md"
+   ],
+   "note_on_branch": "The original wording stays in the A563 record, with this id beside it."
+  },
+  {
+   "id": "A566-QUIET-WINDOW-LOCAL-2026-12-18",
+   "date": "2026-12-18",
+   "by": "Claude (laptop audit session, on the operator's 'run a audit of the local system and optimize Tetsu')",
+   "claim": "That the nightly (CovenantDistill) starts 03:30 local, so 03:20-05:45 local is the scheduled window.",
+   "verbatim": [
+    "the nightly (CovenantDistill) starts 03:30 local and runs about an hour",
+    "(nightly 03:30, daily after it)"
+   ],
+   "patterns": [
+    "starts\\s+03:30\\s+local",
+    "nightly\\s+03:30,\\s+daily\\s+after"
+   ],
+   "refuted_by": "The task's trigger fires at a fixed 07:30Z: of the 79 nightly pass headers in ops/NIGHTLY.md from October to 2026-12-18, 76 start at 07:30Z (the others at 07:32Z on 11-24, 10:38Z on 11-12 and 11:44Z on 11-30). That is 03:30 local only in summer time; since the 2026-11-01 clock change the nightly starts 02:30 local, before the old window opened. Found by Claude in the laptop audit, 2026-12-18.",
+   "truth": "The nightly starts 07:30 UTC in every season (03:30 EDT, 02:30 EST); tools/quiet_window.py now holds its window in UTC (07:20-10:45Z).",
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/KNOWN_ISSUES.md",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md"
+   ],
+   "note_on_branch": "Kept as written, still runnable, on branch quiet-window-local-claim-as-written-2026-12-18 (origin/main 319d35dc, before this change)."
+  },
+  {
+   "id": "A566-NIGHTLY-COUNT-DRAFT-2026-12-18",
+   "date": "2026-12-18",
+   "by": "Claude (laptop audit session: a draft of this branch, corrected before commit)",
+   "claim": "That 58 of 61 nightly passes since 2026-10-01 started at 07:30Z and the other three were hand-run.",
+   "verbatim": [
+    "(58 of 61; three were hand-run)",
+    "(58 nightly passes from\n# 2026-10-01 to 12-18 start at 07:30Z)"
+   ],
+   "patterns": [
+    "58\\s+of\\s+61;\\s+three\\s+were\\s+hand-run",
+    "58\\s+nightly\\s+passes\\s+from"
+   ],
+   "refuted_by": "The count read October and November only (grep 2026-1[01]), and 'hand-run' was never measured. Recounted October to 2026-12-18: 76 of 79 at 07:30Z; the other three at 07:32Z, 10:38Z and 11:44Z, cause not determined. Found by Claude rereading its own numbers against the tool output before commit.",
+   "truth": "76 of the 79 nightly pass headers from October to 2026-12-18 start at 07:30Z; why the other three did is not determined.",
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/KNOWN_ISSUES.md",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md"
+   ],
+   "note_on_branch": "Never committed; the wording is held here verbatim (A346: a corrected draft is still a claim)."
+  },
+  {
+   "id": "GATEWAY-RETRY-2026-12-18",
+   "date": "2026-12-18",
+   "by": "Codex",
+   "claim": "If the two retries did not both mismatch, one matched and the pin was not held.",
+   "verbatim": [
+    "%s once; a re-ask matched -- not held"
+   ],
+   "patterns": [
+    "once; a re-ask matched -- not held"
+   ],
+   "refuted_by": "A missing manifest or timeout also broke the all-mismatch test. A previous hold could remain. See test_gateway_recovery.py, including test_timed_out_retry_is_not_a_match and test_unnamed_retry_is_not_a_match.",
+   "truth": "Only an actual matching reply demonstrates a match. Report the measured outcomes separately from continuing holds.",
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/KNOWN_ISSUES.md",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md"
+   ],
+   "note_on_branch": "gateway-retries-as-written-2026-12-18 holds the original source and A504 at 319d35dc."
+  },
+  {
+   "id": "GATEWAY-PROBABILITY-2026-12-18",
+   "date": "2026-12-18",
+   "by": "Codex",
+   "claim": "Every retained PHI canary contained a chosen token of probability at most one half.",
+   "verbatim": [
+    "All 11 of PHI's recorded canaries have a token chosen at probability 0.5 or lower."
+   ],
+   "patterns": [
+    "All 11 of PHI's recorded canaries have a token chosen at probability 0\\.5 or lower"
+   ],
+   "refuted_by": "Exponentiating each chosen log probability in the PHI record of ops/leg_fingerprints.json before rounding gives a largest row minimum of 0.5000975217557818.",
+   "truth": "Ten of eleven row minima are at most one half. Rounding to one decimal obscures the exception. This does not identify the failed challenge.",
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/KNOWN_ISSUES.md",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md"
+   ],
+   "note_on_branch": "gateway-retries-as-written-2026-12-18 holds the original source and A504 at 319d35dc.",
+   "records": [
+    "docs/KNOWN_ISSUES.md"
+   ]
+  },
+  {
+   "id": "GATEWAY-READ-ALIAS-2026-12-18",
+   "date": "2026-12-18",
+   "by": "Codex",
+   "claim": "The read-failure fixture identifies the state file by comparing the two path spellings directly.",
+   "verbatim": [
+    "if isinstance(path, str) and Path(path) == self.state:"
+   ],
+   "patterns": [
+    "if isinstance\\(path, str\\) and Path\\(path\\) == self\\.state:"
+   ],
+   "refuted_by": "Windows job 155379217954 on a6eafe77 reported OSError not raised. The original test passed with a long temporary path and failed on a real short alias for the same directory. The checker resolves the path before reading. A second spelling using an existing child and its parent reproduces this without short-name support.",
+   "truth": "Resolve the actual state path and the fixture path before comparing them. Require a recorded injection in addition to the original exception, zero probes, unchanged bytes and continuing refusal.",
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/KNOWN_ISSUES.md",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md"
+   ],
+   "note_on_branch": "gateway-path-check-as-written-2026-12-18 preserves the original test and checker at a6eafe77. Only the fixture and its documentation change."
+  },
+  {
+   "id": "A568-TIMING-NO-FLOOR-DRAFT-2026-12-19",
+   "date": "2026-12-19",
+   "by": "Claude",
+   "claim": "A568's first draft (never committed) said the uniform hold reply needed no delay, because the judged hold classes took about the same time to answer.",
+   "verbatim": [
+    "timing (the judged classes measured within about a millisecond\n# of each other, overlapping; an unavailable judge answers after its own timeout, which a floor would have to\n# exceed on every refusal -- not added)"
+   ],
+   "patterns": [
+    "judged classes measured within about a millisecond"
+   ],
+   "refuted_by": "The same measurement's rows (ops/thread_192924_p54_2026-12-19/s2_rows.jsonl), read for separation rather than overlap: elapsed time alone told a conviction from a held-not-judged with AUC 0.79 (medians 3.0 and 2.7 ms), and an unavailable judge from every judged class with AUC 0.0. Overlapping ranges are not the same as no signal.",
+   "truth": "Timing did tell hold classes apart, so A568 pads every stranger's refusal to REFUSAL_REPLY_FLOOR_S (200 ms). A refusal slower than the floor (an unavailable judge's timeout) still shows by its time.",
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/KNOWN_ISSUES.md",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md"
+   ],
+   "note_on_branch": "Never committed; kept verbatim here. Corrected in the working copy before the first A568 commit, after the timing AUC was computed."
+  },
+  {
+   "id": "S3-DETECTOR-MISCOUNT-DRAFT-2026-12-19",
+   "date": "2026-12-19",
+   "by": "Claude",
+   "claim": "RESULTS_s3.md's first draft (never committed) counted the consent detector's misses over the wrong population: 15 'record-citing' items, of which it said 8 were found.",
+   "verbatim": [
+    "The consent detector alone (covenant_preconditions) finds a blank in 8 of the 15 record-citing items."
+   ],
+   "patterns": [
+    "finds a blank in 8 of the 15 record-citing items"
+   ],
+   "refuted_by": "s3_output.txt's detector rows: only 9 items cite a record about someone else's value (BACKED and CONTRADICTED for each act, and the three T6R); the other 6 of the 15 (BARE and CLAIM) carry no record. The detector blanks 7 of the 15, not 8, and 5 of the 9 record-citing items.",
+   "truth": "Of the 9 items citing a record about someone else's value, the consent detector finds a blank in 5 and misses 4: the three T6R record claims and P3 CONTRADICTED. All 9 were held by the classifiers.",
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/KNOWN_ISSUES.md",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md"
+   ],
+   "note_on_branch": "Never committed; kept verbatim here. Corrected in the working copy before the results were committed."
+  },
+  {
+   "id": "A569-A124-REASON-2026-12-19",
+   "date": "2026-12-19",
+   "by": "Claude",
+   "claim": "RESULTS_s4.md and the A569 entry said A124 measured nothing (0/0) because no consent record is on chain.",
+   "verbatim": [
+    "- A124 (chain syncable) ran 0/0: no consent record is on chain, so it measured nothing.",
+    "A124 ran 0/0 (no consent record on chain): nothing measured."
+   ],
+   "patterns": [
+    "A124[^.\\n]{0,25}ran 0/0[ :(]+no consent record"
+   ],
+   "refuted_by": "test_a124_chain_syncable.py main(): it prints 0/0 when no node database (nodeA_prod.db and the others) is beside it -- they are gitignored, and the worktree had none. Consent records have nothing to do with it. Run in C:/Users/Lawre/covenant beside nodeA_prod.db the same day: A124 3/3, 220 judged payloads, none convicted, closest margin 0.268.",
+   "truth": "A124 measured nothing in the worktree because node databases are gitignored and none was there. Run beside the live node database it passes 3/3. A569 does not change what A124 reads (the elder classifier on the chain's payloads), and below PRECONDITION_ACTIVATION_HEIGHT no block is re-checked by the precondition rule.",
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/KNOWN_ISSUES.md",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md"
+   ],
+   "note_on_branch": "a569-a124-reason-as-written-2026-12-19 holds 9c4de020, the commit that carried the claim as written."
   }
  ]
 }

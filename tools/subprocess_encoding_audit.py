@@ -7,6 +7,7 @@ We flag nonliteral text flags conservatively. File-level import aliases identify
 a local name rebound to something else can give a false positive.
 """
 import ast
+from collections import Counter
 import json
 import os
 from pathlib import Path
@@ -56,12 +57,19 @@ def inspect_source(source, filename):
 
 def inventory():
     raw = subprocess.check_output(["git","ls-files","-z","--","*.py"],cwd=ROOT)
-    paths = sorted(os.fsdecode(p) for p in raw.split(b"\0") if p)
+    # .trash/ holds retired evidence (rule 10), kept as it was; it is not live code (A573, the shape of A555).
+    paths = sorted(p for p in map(os.fsdecode, raw.split(b"\0")) if p and not p.startswith(".trash/"))
     return paths, [row for p in paths for row in inspect_source((ROOT/p).read_bytes(), p)]
 
 
 def within_budget(rows, baseline):
-    return len(rows) <= len(baseline)
+    """No file may hold more of these calls than its own baseline. A total let one file grow while another shrank."""
+    return not over_budget(rows, baseline)
+
+
+def over_budget(rows, baseline):
+    now, was = (Counter(r["path"] for r in part) for part in (rows, baseline))
+    return {p: (n, was[p]) for p, n in sorted(now.items()) if n > was[p]}
 
 
 if __name__ == "__main__":

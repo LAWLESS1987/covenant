@@ -7,7 +7,8 @@ ops/leg_policy.json. What that cannot see (A470's recorded limit, Codex's audit 
 NAMES the approved file and serves another model. This module measures the model itself, from its behaviour:
 
   - CANARIES. A pool of short prompts kept in private/gateway_canaries.json (untracked, so the public repository does
-    not publish them). Each check asks PER_PASS of them, chosen at random, at temperature 0 with logprobs on.
+    not publish them). Each check samples up to PER_PASS, prioritizing pending recovery challenges,
+    at temperature 0 with logprobs on.
   - FINGERPRINTS. At pin time `--record` stores, per approved manifest, each canary's greedy tokens, their logprobs
     and the top alternatives, keyed by the prompt's sha256 -- in the TRACKED ops/leg_fingerprints.json (no prompt
     text, no address), so git and the head commitment bind it beside the pin.
@@ -19,9 +20,12 @@ NAMES the approved file and serves another model. This module measures the model
     retired in .trash/ with its note.
   - HOLD. A mismatch is re-asked CONFIRM times; only if every re-ask mismatches too is the pin put in
     ops/gateway_attest_state.json "holds", and covenant_leg.approved() then refuses it, so the leg and that limb VOID
-    before anything is sent. One that matches on a re-ask is reported "unsteady", never held. A later passing check,
-    or a re-pin, lifts a hold. Unreachable, no fingerprint, or a manifest the gateway does not name are UNDETERMINED:
-    reported, never a hold (investigate a signal, never convict on one).
+    before a consult is sent. An actual match on a re-ask is "unsteady". A missing reply cannot establish a match.
+    Recovery requires a clean batch covering the failed challenge for the same target and fingerprint. Older holds
+    without challenge identity need full coverage over bounded passes. A new pin has its own independent status.
+    Unavailable probes add no new hold and cannot lift an existing one. While each target still owes recovery,
+    local state keeps its first observed confirmed mismatch even when a later pass times out. The command-line
+    summary excludes challenge traces and recovery identifiers. See GATEWAY-RETRY-2026-12-18.
   - ALARM. covenant_highway's detector gateway_impostor is PRESENT on any mismatch. Alarm only, no remedy: a model
     swap is a person's call (re-pin and re-record, or investigate), and auto-healing would erase the evidence.
 
@@ -76,14 +80,19 @@ def _load(path, default):
         return default
 
 
-def _save(path, obj):
+def _save(path, obj, *, state=False):
     d = os.path.dirname(path)
     os.makedirs(d, exist_ok=True)
     fd, tmp = tempfile.mkstemp(prefix=".attest_", dir=d)
     with os.fdopen(fd, "w", encoding="utf-8") as fh:
         json.dump(obj, fh, indent=1, sort_keys=True)
         fh.write("\n")
-    os.replace(tmp, path)
+        fh.flush()
+        os.fsync(fh.fileno())
+    if state:
+        LEG._attest_io(lambda: os.replace(tmp, path))
+    else:
+        os.replace(tmp, path)
 
 
 def canaries(path=None):
@@ -194,14 +203,75 @@ def record(names=None, opener=None, path=None, pool=None):
     return report
 
 
+def _challenge(pin, digest):
+    # Opaque, pin-scoped identity. Never put prompt text, tokens or a raw prompt hash into runtime state.
+    return _sha("challenge-v1:" + pin + ":" + digest)
+
+
+def _reference(rec):
+    return _sha(json.dumps(rec, sort_keys=True, separators=(",", ":")))
+
+
+def _measure(url, pin, model, prompt, opener, want, tol, attempt):
+    try:
+        got = probe(url, pin, model, prompt, opener=opener)
+        if got is None:
+            outcome, why = "not_named", "the gateway did not name the pin"
+        else:
+            ok, why = compare(want, got, tol)
+            outcome = "match" if ok else "mismatch"
+    except Exception:                                    # a transport failure is not a comparison
+        outcome, why = "unreachable", "probe unavailable"
+    attempt["outcomes"].append(outcome)
+    attempt["reasons"].append(why)
+    return outcome, why
+
+
+def _recovery(hold, reference, ids):
+    """Pending challenge IDs by target, even when several targets share one pin.
+
+    A pre-upgrade hold has no failed challenge recorded. Require complete coverage of the recorded
+    fingerprint, in bounded batches. Missing inputs cannot be counted as successes.
+    """
+    if hold is None:
+        return {}
+    if "recovery" not in hold:
+        return {hold.get("target") or "": {"reference": reference, "pending": sorted(ids)}}
+    return hold["recovery"]
+
+
 def check(opener=None, rng=None, now=None, force=False, pool=None, fp_path=None, state_path=None):
-    """Measure each remote target against its fingerprint. -> {"at", "results": {name: {pin, status, why}}}.
-    status: ok | mismatch | no_fingerprint | unreachable | not_named. Rate-limited to MIN_INTERVAL_S unless force."""
-    state_path = state_path or STATE
-    st = _load(state_path, {})
+    """Return per-target measurements and holds. Only one sampler may publish a state at a time.
+
+    A concurrent caller cannot overwrite a hold with evidence gathered before it. Contention is
+    reported to the detector as unavailable. The OS drops this lock even if the sampler dies.
+    """
+    from covenant_oslock import _os_lock, _os_unlock
+    path = os.path.realpath(state_path or STATE)
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path + ".lock", "a+b") as fh:
+        _os_lock(fh)
+        try:
+            return _check_locked(opener, rng, now, force, pool, fp_path, path)
+        finally:
+            _os_unlock(fh)
+
+
+def _check_locked(opener, rng, now, force, pool, fp_path, state_path):
+    # A read error is not evidence that no hold exists. Only a missing file starts a new history.
+    try:
+        with open(state_path, encoding="utf-8") as fh:
+            if os.fstat(fh.fileno()).st_size > MAX_FILE:
+                raise ValueError("oversize gateway state")
+            st = json.load(fh)
+    except FileNotFoundError:
+        st = {}
+    if not isinstance(st, dict) or not isinstance(st.get("holds", {}), dict):
+        raise ValueError("invalid gateway state")
     now = time.time() if now is None else now
     if not force and st.get("at_epoch") and now - float(st["at_epoch"]) < MIN_INTERVAL_S:
         return st
+    stamp = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(now))
     pool = pool if pool is not None else canaries()
     by_sha = {_sha(p): p for p in pool}
     pins = _load(fp_path or FINGERPRINTS, {}).get("pins") or {}
@@ -220,45 +290,82 @@ def check(opener=None, rng=None, now=None, force=False, pool=None, fp_path=None,
             results[name] = {"pin": pin, "status": "no_fingerprint",
                              "why": "no recorded fingerprint for this pin with a canary in the private pool"}
             continue
-        res = {"pin": pin, "status": "ok", "why": ""}
-        for h in rng.sample(usable, min(PER_PASS, len(usable))):
-            try:
-                got = probe(url, pin, model, by_sha[h], opener=opener)
-            except Exception as e:                           # noqa: BLE001
-                res = {"pin": pin, "status": "unreachable", "why": type(e).__name__}
-                break
-            if got is None:
-                res = {"pin": pin, "status": "not_named", "why": "the gateway did not name the pin"}
-                break
-            ok, why = compare(fp[h], got, tol)
+        reference = _reference(rec)
+        ids = {_challenge(pin, h): h for h in fp}
+        hold = holds.get(pin)
+        recovery = _recovery(hold, reference, ids)
+        prior = recovery.get(name)
+        pending = set(prior["pending"]) if prior else set()
+        if prior and (prior["reference"] != reference or not pending or
+                      any(ids.get(key) not in usable for key in pending)):
+            results[name] = {"pin": pin, "status": "no_fingerprint",
+                             "why": "held challenge unavailable or reference changed; review required"}
+            continue
+        # Use the same budget. Prioritize challenges still owed, then fill any spare slots at random.
+        owed = [ids[key] for key in sorted(pending)]
+        selected = rng.sample(owed, min(PER_PASS, len(owed))) if owed else []
+        rest = [h for h in usable if h not in selected]
+        if len(selected) < PER_PASS and rest:
+            selected.extend(rng.sample(rest, min(PER_PASS - len(selected), len(rest))))
+        res = {"pin": pin, "status": "ok", "why": "", "attempts": [], "reference": reference}
+        for h in selected:
+            challenge = _challenge(pin, h)
+            attempt = {"challenge": challenge, "outcomes": [], "reasons": []}
+            res["attempts"].append(attempt)
+            args = (url, pin, model, by_sha[h], opener, fp[h], tol, attempt)
+            outcome, why = _measure(*args)
             res["why"] = why
-            if not ok:
-                # Investigate a signal, never convict on one: re-ask the same canary; hold only if every re-ask
-                # mismatches too. One that matches on a re-ask is reported unsteady, never held.
-                again = []
-                for _ in range(CONFIRM):
-                    try:
-                        g2 = probe(url, pin, model, by_sha[h], opener=opener)
-                    except Exception:                        # noqa: BLE001
-                        g2 = None
-                    again.append(g2 is not None and not compare(fp[h], g2, tol)[0])
+            if outcome == "mismatch":
+                again = [_measure(*args)[0] == "mismatch" for _ in range(CONFIRM)]
                 if all(again):
                     res["status"] = "mismatch"
                     res["why"] = "%s, and on %d re-asks" % (why, CONFIRM)
-                else:
+                    pending.add(challenge)
+                    entry = recovery.setdefault(name, {"reference": reference})
+                    entry["pending"] = sorted(pending)
+                    entry.setdefault("first_mismatch", {"at": stamp, "attempt": attempt})
+                    holds[pin] = {"target": name, "since": (hold or {}).get("since") or stamp,
+                                  "why": res["why"], "recovery": recovery}
+                elif "match" in attempt["outcomes"]:
                     res["status"] = "unsteady"
-                    res["why"] = "%s once; a re-ask matched -- not held" % why
+                    res["why"] = "%s once; a re-ask matched" % why
+                else:
+                    res["status"] = "not_named" if "not_named" in attempt["outcomes"] else "unreachable"
+                    res["why"] = "%s; recheck inconclusive" % why
                 break
+            if outcome != "match":
+                res["status"] = outcome
+                break
+        # Only a wholly clean batch earns recovery credit. Never transfer it between targets.
+        if res["status"] == "ok" and prior:
+            pending.difference_update(a["challenge"] for a in res["attempts"])
+            if pending:
+                prior["pending"] = sorted(pending)
+            else:
+                del recovery[name]
+            if recovery:
+                holds[pin]["recovery"] = recovery
+            else:
+                del holds[pin]
         results[name] = res
-        if res["status"] == "mismatch":
-            holds[pin] = {"target": name, "since": holds.get(pin, {}).get("since") or
-                          time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(now)), "why": res["why"]}
-        elif res["status"] == "ok":
-            holds.pop(pin, None)
-    st = {"at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(now)), "at_epoch": now, "results": results,
-          "holds": holds}
-    _save(state_path, st)
+    for res in results.values():
+        if res["status"] == "ok" and res["pin"] in holds:
+            res.update(status="pending", why="pin still held; recovery checks incomplete")
+    st = {"at": stamp, "at_epoch": now, "results": results, "holds": holds}
+    # Respect the smaller limit of the permission reader. Never replace a readable hold with oversized state.
+    if len((json.dumps(st, indent=1, sort_keys=True) + "\n").replace("\n", os.linesep).encode()) > 262144:
+        raise ValueError("gateway attestation exceeds the permission reader's size limit")
+    _save(state_path, st, state=True)
     return st
+
+
+def public_summary(state):
+    """Keep the existing command's fields. Diagnostic trace IDs stay in the local checker state."""
+    def fields(group, names):
+        return {key: {k: row[k] for k in names if k in row} for key, row in state[group].items()}
+
+    return {"at": state["at"], "results": fields("results", ("pin", "status", "why")),
+            "holds": fields("holds", ("target", "since", "why"))}
 
 
 if __name__ == "__main__":
@@ -266,4 +373,4 @@ if __name__ == "__main__":
         print(json.dumps(record([a for a in sys.argv[2:] if not a.startswith("-")] or None), indent=1))
     else:
         out = check(force="--force" in sys.argv)
-        print(json.dumps({k: v for k, v in out.items() if k != "at_epoch"}, indent=1))
+        print(json.dumps(public_summary(out), indent=1))

@@ -1,0 +1,75 @@
+{
+ "about": "Calibration items for draft reviews (A563). Each excerpt is copied verbatim (pieces apart in the record are joined by a [...] line) from docs/KNOWN_ISSUES.md (RP1 checks it is still there); each claim's truth was set by hand against its excerpt. A true item catches a reviewer that holds true things; a false one catches a reviewer that passes false things.",
+ "items": [
+  {
+   "id": "C00",
+   "entry": "A559",
+   "claim": "The word 'library' counted for 5.93 of the question's 10.79.",
+   "true": true,
+   "excerpt": "- **Cause: silence.** Traced directly, the recall was called with 1,150 and returned `silent`. \"library\" is in no\n  transcript, so `_full_weight` counted it at the highest idf, 5.93 of the question's 10.79. The best transcript"
+  },
+  {
+   "id": "C01",
+   "entry": "A560",
+   "claim": "A and C scored identically on every sealed-test question.",
+   "true": true,
+   "excerpt": "- **Sealed test, 56 questions:** A and C identical on every question (keyword hit@3 53, hit@1 42, MRR 0.8521;\n  negatives silenced 12/12). B and D lost three questions from the top 3 (q35 1→5, q38 2→4, q72 1→15) and"
+  },
+  {
+   "id": "C02",
+   "entry": "A561",
+   "claim": "138 of 187 transcripts name an app on screen.",
+   "true": true,
+   "excerpt": "**Measured, two routes (rule 3), on 187 transcripts:**\n[...]\n- **The app's own screen phrases** (\"Reply to Claude...\", \"Ask Gemini\", \"Gemini Flash\", \"Ask ChatGPT\", \"Reply to\n  ChatGPT\", a \"_Grok_\" title line, \"How can Grok help\"): 138 named (Claude 88, Gemini 23, Grok 23, ChatGPT 4), 49\n  not identified. At least 3 phrases are needed, so one caption names nothing."
+  },
+  {
+   "id": "C03",
+   "entry": "A562",
+   "claim": "'check' is in 98 transcripts and 'two' in 78.",
+   "true": true,
+   "excerpt": "- The miss: \"check\" is in 98 transcripts and \"two\" in 78. Each is in 1 sealed question, so the test could show harm."
+  },
+  {
+   "id": "C04",
+   "entry": "A562",
+   "claim": "Cipher's 186 summary questions scored keyword hit@3 165 under every candidate.",
+   "true": true,
+   "excerpt": "- **Cipher's 186 summary questions:** keyword hit@3 165 for all."
+  },
+  {
+   "id": "C05",
+   "entry": "A559",
+   "claim": "The recall was starved of room: it had too few characters to show anything.",
+   "true": false,
+   "excerpt": "- **Room: not starved.** A spy on the budget passed to the recall, run on Cipher's real frame, shows 1,150"
+  },
+  {
+   "id": "C06",
+   "entry": "A560",
+   "claim": "Candidates B and D improved the sealed test.",
+   "true": false,
+   "excerpt": "- **Sealed test, 56 questions:** A and C identical on every question (keyword hit@3 53, hit@1 42, MRR 0.8521;\n  negatives silenced 12/12). B and D lost three questions from the top 3 (q35 1→5, q38 2→4, q72 1→15) and"
+  },
+  {
+   "id": "C07",
+   "entry": "A561",
+   "claim": "A bare count of AI names agreed with Cipher's summaries on every transcript.",
+   "true": false,
+   "excerpt": "- **A count of every AI name misleads.** 168 transcripts name some AI. Where Cipher's summary also names one, they\n  disagree on 22 of 67. Lawrence talks ABOUT Claude in conversations held with Grok."
+  },
+  {
+   "id": "C08",
+   "entry": "A562",
+   "claim": "Removing the asking phrases cost one sealed question its top-3 place.",
+   "true": false,
+   "excerpt": "- **Sealed test:** identical on every question for all candidates (keyword hit@3 53, MRR 0.8521, negatives 12/12)."
+  },
+  {
+   "id": "C09",
+   "entry": "A562",
+   "claim": "All four candidates, B, C, D and E, passed the pre-registered rule.",
+   "true": false,
+   "excerpt": "- **Result:** B, D and E pass; C fails. E is shipped, as pre-registered."
+  }
+ ]
+}

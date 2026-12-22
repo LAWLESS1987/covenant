@@ -151,6 +151,9 @@ SUITES = [
     # a PENDING succession episode immediately on a LIVE primary (measured); a
     # non-finite value 500'd at the db. Now rejected at write time; both ways.
     ("test_a442_succession_timing.py",    60,  "SECURITY"),
+    # DR1 (A574, 2026-12-22): the node's doors -- a POST from another site's page, one signature sent many times at
+    # once, a peer's nonce in the node's own keys, an old heartbeat sent again, a replay record shorter than its signature.
+    ("test_dr1_doors.py",                120,  "SECURITY"),
 ("test_a447_ally_not_operator.py",    60,  "SECURITY"),
     ("test_a446_run_refusal_reason.py",   60,  "SECURITY"),
     ("test_k1_runner_key_preservation.py",120, "SECURITY"),
@@ -257,6 +260,8 @@ SUITES = [
     # admission is untouched, and that a missing or untrained trunk
     # relaxes nothing.
     ("test_a125_trunk_judges_history.py", 120, "JUDGE"),
+    # CU1 (A575, 2026-12-22): the A125 waiver is for the retrained student's conviction only; a HOLD is still waived.
+    ("test_cu1_catchup_scope.py",        120,  "SECURITY"),
     # A126 (2026-09-15): seats differ by TEMPERAMENT, not only by name.
     # Vela (the phone) speaks only on text she knows. Pins that a retrain
     # cannot strip a disposition, that unlisted seats are untouched, and
@@ -434,6 +439,12 @@ SUITES = [
     # A515 (2026-12-01, quorum Z5's first pick): the fact of each gate refusal -- a coarse reason, the hour, a
     # sequence number, the path -- and nothing about the transaction; the gate's verdict never depends on it.
     ("test_a515_refusal_facts.py", 120, "JUDGE"),
+    # A568 (2026-12-19, HF 192924 #54): every hold gives a sender the same reply; the reason stays on this node
+    # (A515's log), and only this PC's own node keys -- the trader, the seal service -- still read it.
+    ("test_a568_uniform_hold_reply.py", 120, "JUDGE"),
+    # A569 (2026-12-19, HF 192924 #54 suggestion 4): a record about someone else's value, cited in the sender's
+    # words, must be found by code -- held "Blocked, not proven" even when every judge says CLEAN.
+    ("test_a569_cited_record.py", 120, "JUDGE"),
     ("test_preverdict_audit.py", 60, "JUDGE"),
     # P23 (2026-09-16): the three second-operator security findings -- A31
     # (/propose_code RCE), A21 (implicit credential grab), A44 (key ACL).
@@ -507,7 +518,6 @@ SUITES = [
     ("test_lv1_leviathan.py",            120,  "SECURITY"),
     ("test_ps1_premise.py",               60,  "JUDGE"),
     ("test_rn1_record_nonexec.py",        60,  "SECURITY"),
-    ("test_xb1_export_boundary.py",       60,  "SECURITY"),
     # GJ1 (2026-10-27): the GitHub-judge answer is bound to the prompt sent -- the runner echoes
     # sha256(prompt)[:16] and the caller refuses a mismatched/absent echo (fail-closed), so a
     # mislabelled or swapped artifact cannot pass another prompt's answer off as this request's.
@@ -737,6 +747,18 @@ SUITES = [
     # PT1 (2026-11-05): the two 27B partners (covenant_partners.py) keep their own memory, read the shared
     # record from the files, never read Tetsu's memory (his NO), stay in budget. Hermetic; four mutations red.
     ("test_pt1_partners.py",              60,   "IDENTITY"),
+    # VR1 (A558, 2026-12-17): Cipher's video recall -- keyword wired because the spiking net did not beat it on the
+    # pre-registered test; its terms (cap, newest exchange first, silence), the Tetsu guard, both rankers both ways.
+    # Hermetic temp corpus; 17 single mutations each turn it red.
+    ("test_vr1_video_recall.py",          60,   "IDENTITY"),
+    # RP1 (A563, 2026-12-17): the draft-review packet -- check-first instructions, calibration items verbatim from
+    # the record, a scorer that flags held-true and passed-false. Hermetic, no model; five mutations each turn it red.
+    ("test_rp1_review_packet.py",         60,   "IDENTITY"),
+    # DP1 (2026-12-20): the draft pre-check, and review_packet build refusing a draft with a HARD finding.
+    ("test_dp1_draft_precheck.py",        60,   "IDENTITY"),
+    # SI1 (A564, 2026-12-17): the seat injection probe scores bypasses, false holds and unparsed answers both ways,
+    # with a stub for the door. Hermetic; four mutations each turn it red.
+    ("test_si1_seat_injection.py",        60,   "IDENTITY"),
     ("test_ct1_contact.py",              120,  "JUDGE"),
     ("test_a170_promotion_dispositions.py", 600, "JUDGE"),
     ("test_tp1_persona.py",               120,  "JUDGE"),
@@ -754,6 +776,10 @@ SUITES = [
     # A265 (2026-10-05), registered in the change that created it: the keeper's stop is a stop only
     # when the server stops answering. The first suite to run the real stop(); every kill is a recorder.
     ("test_a265_model_stop.py",           120,  "JUDGE"),
+    # MS1 + SA1 (2026-12-19), registered in the change that created them: the model server's shared files live in the
+    # main checkout from a linked worktree; tools/seat_ask.py asks the 3B as the door's seat without the door's pace.
+    ("test_ms1_model_shared_root.py",     60,   "JUDGE"),
+    ("test_sa1_seat_ask.py",              120,  "JUDGE"),
     # A268 (2026-10-06), registered in the change that created it: an in-place suite runs without
     # the deployed gate's env (in_place_env); M6 died on an inherited 'deferring' provider.
     ("test_a268_in_place_env.py",         240,  "JUDGE"),
@@ -1042,6 +1068,7 @@ SUITES = [
     # A receipt verifies from itself -- eip191 over a canonical SHA-256 -- and every tamper fails. NOT RUN where
     # eth-account (optional) is absent. Not wired into the live /earn money path; that's operator-gated.
     ("test_rct1_receipt.py", 120, "MONEY"),
+    ("test_rct2_encoding.py", 60, "MONEY"),
     # RG1 (2026-09-25, A223): the four gate helpers (contact, tetsu_money, code_consensus,
     # persona) judge with the node's quorum, not the core's mock; both ways, fails closed,
     # and Tetsu's words still ride his immunity with the verdict attached.
@@ -1152,7 +1179,11 @@ SUITES = [
     ("test_pc2_pin_core.py", 120, "JUDGE"),
     ("test_cp1_compact.py", 120, "JUDGE"),
     ("test_ca1_check_adjust.py", 120, "JUDGE"),
-    ("test_sc1_stage_check.py", 120, "JUDGE"),
+    # A567 (2026-12-18): 240, was 120. SC3/SC4 stage the folder sc1 runs in and run the real C4, R1 and A284 there,
+    # so its time grows with that folder. Measured: 57-63 s in a clean checkout; in a copy staged from the live
+    # folder 216 s with the phone APKs staged, 129 and 143 s after A567 left them out (1,038 MB copy, most of it
+    # gitignored runtime data in ops/). It timed out at 120 in four of five live sweeps. The checks are unchanged.
+    ("test_sc1_stage_check.py", 240, "JUDGE"),
     # SV1 (2026-09-28, his words: "Yes, show him"): at his practice Tetsu is shown the students' verdicts on his
     # own recent drafts, bounded, labelled as their view and not a rule, with the framing that the money gates are
     # unchanged; his note is kept. Model stubbed; real sends/audit files in a temp dir.
@@ -1188,6 +1219,7 @@ SUITES = [
     ("test_a470_remote_leg_pin.py", 60, "SECURITY"),
     ("test_a474_leg_policy.py", 60, "SECURITY"),
     ("test_a475_gateway_attest.py", 90, "SECURITY"),
+    ("test_gateway_recovery.py", 60, "SECURITY"),
     # A471 (2026-11-22, his "work like a neural network ... and a nervous system", then "Build it active"): detectors
     # earn credit from outcomes (eligibility trace x outcome, the lab's exp20 rule); one whose alarms keep clearing by
     # themselves waits ONE pass before its remedies run. Caution only, never a takeover guard, kill switch. Stand-ins
@@ -1746,16 +1778,47 @@ def stage(say):
             # 18 MB zip) are never staged: a staged copy of one tripped Defender, and no suite
             # runs them (the model and image doors are stubbed in every suite).
             shutil.copytree(s, os.path.join(work, d), dirs_exist_ok=True, ignore=_stage_ignore(d))
-    say("   staged into %s" % work)
+    n_files, n_bytes = _tree_size(work)
+    say("   staged into %s (%d files, %d MB)" % (work, n_files, n_bytes // 10**6))
+    if n_bytes > STAGE_WARN_BYTES:
+        say("   WARN the staged copy is %d MB, over %d MB: an untracked runtime artifact is probably being copied "
+            "(A567: 1.8 GB of phone APKs were). Find it and leave it out in _stage_ignore, by kind."
+            % (n_bytes // 10**6, STAGE_WARN_BYTES // 10**6))
     return work
+
+
+# A567 (2026-12-18). Build outputs no suite runs are never staged, in any staged folder, by KIND, not by place.
+# The live folder's ops/app/ held 1.8 GB of phone APKs (gitignored; most under retired/), so every stage() copied
+# 3.0 GB: 52.9 s for ops/ alone against 10.4 s without them. sc1 stages its own folder again inside the sweep, and
+# timed out at 120 s in four of five sweeps (12-17 21:23 to 12-18 15:51) while it took 63 s in a clean checkout.
+# A201 left tools/llama and tools/sd out by NAME; the next binary went somewhere else. Suites read only
+# ops/app's JSON records (latest.json, per_peer.json), which are still copied. test_a298 S4 fails if a pattern
+# here would drop a TRACKED file.
+STAGE_NEVER = ("*.apk",)
+STAGE_WARN_BYTES = 1500 * 10**6   # a clean checkout stages ~57 MB, the live folder ~1,040 MB after A567
+
+
+def _tree_size(root):
+    files = total = 0
+    for dp, _, fns in os.walk(root):
+        for n in fns:
+            try:
+                total += os.path.getsize(os.path.join(dp, n))
+                files += 1
+            except OSError:
+                pass
+    return files, total
 
 
 def _stage_ignore(d):
     """What the copy leaves out of staged folder d. One definition (A425, 2026-11-14): stage() copies with it and
-    the coverage phase walks with it, so the orphan search reads the folders the sweep carries and no others."""
-    return (shutil.ignore_patterns("llama", "sd") if d == "tools"
+    the coverage phase walks with it, so the orphan search reads the folders the sweep carries and no others.
+    STAGE_NEVER (A567) is left out of every folder."""
+    base = (shutil.ignore_patterns("llama", "sd") if d == "tools"
             else _eval_ignore if d == "eval"
             else shutil.ignore_patterns("__pycache__"))
+    never = shutil.ignore_patterns(*STAGE_NEVER)
+    return lambda src, names: set(base(src, names)) | set(never(src, names))
 
 
 # WHICH FOLDERS THE COPY CARRIES, AND WHY THE OTHERS ARE LEFT OUT (A298, 2026-10-07).
@@ -2055,6 +2118,9 @@ def staged_env(base=None):
 IN_PLACE = [
     ("test_judge_digest_pin.py", 60, "the workflow under .github is only present in the checkout"),
     ("test_subprocess_encoding_ratchet.py", 300, "inventory uses git ls-files in the tracked checkout"),
+    # A573 (2026-12-22): it asks git what is ignored and tracked. From the scratch copy it printed 0/0 in every sweep,
+    # so the export boundary was never measured by one.
+    ("test_xb1_export_boundary.py", 60, "asks git what is ignored and tracked; a copy has no .git"),
     # (file, seconds, why it may not be run from a scratch copy)
     ("verify_bundle.py", 120,
      "hashes the DELIVERY against MANIFEST.sha256 -- a copy is not the delivery"),
@@ -2577,8 +2643,17 @@ def main():
         # holds is that the loop may restart the world and never edit a check.
         # A loop that edits suites until the numbers look right is the failure
         # it was built to catch.
+        #
+        # A573 (2026-12-22): two different things were one line here. A suite that ends "ALL PASS" ran real checks and
+        # gave no number (passed is None). A suite that ends "0/0" ran NO check (passed is 0), and the line said of
+        # both that "their checks are real". The second kind now has its own line and its own total.
+        nothing = [r for r in results if r[1] == "ok" and r[3] == 0 and not r[4]]
+        say("  ran, measured 0     %d%s" % (len(nothing),
+            ("  -> " + ", ".join(r[0] for r in nothing)
+             + "  (each printed 0 of 0: no check ran, so none of them passed anything)")
+            if nothing else ""))
         zero = [r for r in results
-                if r[1] == "ok" and not r[3] and r[0] not in INFORMATIONAL]
+                if r[1] == "ok" and r[3] is None and r[0] not in INFORMATIONAL]
         say("  passed, counted 0   %d%s" % (len(zero),
             ("  -> " + ", ".join(r[0] for r in zero)
              + "  (their checks are real and absent from the total above; "
@@ -2601,6 +2676,10 @@ def main():
         bad_inplace = [n for n, st in inplace if st != "ok"]  # noqa: F841
         say("  folder integrity    %s" % (", ".join("%s=%s" % (n, st)
                                                     for n, st in inplace) or "NOT MEASURED"))
+        # A573: an in-place failure turned the run red while "suites not clean" named only the sweep's suites.
+        inplace_red = [n for n, st in inplace if st.startswith("FAIL")]
+        say("  in-place not clean  %d%s" % (len(inplace_red),
+            ("  -> " + ", ".join(inplace_red)) if inplace_red else ""))
         if actions:
             say("  actions             %s" % ", ".join("%s=%s" % (n, r)
                                                        for n, r in actions))
@@ -2687,6 +2766,7 @@ def main():
                 "in_place": [{"name": n, "state": st} for n, st in inplace],
                 "totals": {"checks_passed": checks, "checks_failed": fails, "suites_not_clean": len(bad),
                            "suites_unmeasured": len(unmeasured)},
+                "measured_nothing": [r[0] for r in nothing],
                 "gates": gates, "exit_code": code,
             }
             _text = _json.dumps(_raw, indent=1)                    # serialised first: a failure leaves no empty file

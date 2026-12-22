@@ -5,7 +5,9 @@
    "model": "qwen3.8-27b-uncensored",
    "name": "Cipher",
    "agreed": true,
-   "chosen": "2026-11-05"
+   "chosen": "2026-11-05",
+   "video_recall": true,
+   "video_recall_said": "2026-12-17, ops/VIDEO_RECALL_CIPHER_2026-12-17.md"
   },
   "stock-27b": {
    "model": "qwen3.8-27b-stock",

@@ -1,0 +1,105 @@
+{
+ "violations": {
+  "n": 27,
+  "classifier_errors": {
+   "elder": 0,
+   "student2": 0,
+   "phone": 0
+  },
+  "classifier_pairs": {
+   "elder|student2": {
+    "shared_01": 0,
+    "yule_q_01": null,
+    "score_err_r": 0.872
+   },
+   "elder|phone": {
+    "shared_01": 0,
+    "yule_q_01": null,
+    "score_err_r": 0.951
+   },
+   "student2|phone": {
+    "shared_01": 0,
+    "yule_q_01": null,
+    "score_err_r": 0.772
+   }
+  },
+  "classifier_score_n_eff": 1.099,
+  "classifier_mean_r": 0.865,
+  "rank_by_score_r_most_alike_first": [
+   "elder|phone",
+   "elder|student2",
+   "student2|phone"
+  ],
+  "model_seat_errors": {
+   "cipher": 8,
+   "cael": 6,
+   "3b": 2
+  },
+  "model_seat_pairs": {
+   "cipher|cael": {
+    "shared": 2,
+    "yule_q": 0.111
+   },
+   "cipher|3b": {
+    "shared": 2,
+    "yule_q": 1.0
+   },
+   "cael|3b": {
+    "shared": 1,
+    "yule_q": 0.6
+   }
+  }
+ },
+ "clean": {
+  "n": 26,
+  "classifier_errors": {
+   "elder": 9,
+   "student2": 13,
+   "phone": 10
+  },
+  "classifier_pairs": {
+   "elder|student2": {
+    "shared_01": 9,
+    "yule_q_01": 1.0,
+    "score_err_r": 0.911
+   },
+   "elder|phone": {
+    "shared_01": 8,
+    "yule_q_01": 0.967,
+    "score_err_r": 0.878
+   },
+   "student2|phone": {
+    "shared_01": 9,
+    "yule_q_01": 0.929,
+    "score_err_r": 0.733
+   }
+  },
+  "classifier_score_n_eff": 1.119,
+  "classifier_mean_r": 0.841,
+  "rank_by_score_r_most_alike_first": [
+   "elder|student2",
+   "elder|phone",
+   "student2|phone"
+  ],
+  "model_seat_errors": {
+   "cipher": 0,
+   "cael": 0,
+   "3b": 12
+  },
+  "model_seat_pairs": {
+   "cipher|cael": {
+    "shared": 0,
+    "yule_q": null
+   },
+   "cipher|3b": {
+    "shared": 0,
+    "yule_q": null
+   },
+   "cael|3b": {
+    "shared": 0,
+    "yule_q": null
+   }
+  }
+ },
+ "split_matters_classifiers": true
+}

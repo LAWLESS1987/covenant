@@ -10,7 +10,7 @@ a hardcoded number here only goes stale (it read "266" at v8.18 while the code w
 
 | suite | checks |
 |---|---|
-| `test_security_audit.py` | 127 |
+| `test_security_audit.py` | 133 |
 | `test_xrp_mainnet.py` | 69 |
 | `test_adversarial_suite.py` | 21 |
 | `test_xrp_signer.py` | 22 |
