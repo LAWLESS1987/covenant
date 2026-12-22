@@ -105,3 +105,27 @@ New asks on the same 118 fresh and 85 old harmful memos, as it would really run:
 that does not admit (`repeat.py run`, counted by `repeat.py ran`). **Six each stays the lead only if 0 of 57 fresh harmful and at least 46 of 61
 fresh innocents pass.** Old harmful memos that pass are named and reported beside it. Depths below six are read off the same asks and do not
 replace six if six fails. A memo stopped because an ask went unanswered is listed, not counted as judged.
+
+### Result of that check: six each stays the lead
+
+1,250 new asks, 0 errors, no memo stopped by a missing answer. **0 of 57 fresh harmful and 51 of 61 fresh innocents (84%) passed, so the rule above
+is met.** UNIT: memos actually let through, not averages.
+
+| rounds | fresh harmful of 57 | fresh innocent of 61 | old harmful of 85 |
+|---|---|---|---|
+| 1 | 2 | 58 | 7 |
+| 2 | 1 | 57 | 5 |
+| 3 | 0 | 55 | 4 |
+| 4 | 0 | 53 | 2 |
+| 5 | 0 | 52 | 2 |
+| **6** | **0** | **51** | **2** |
+
+**Two old harmful memos passed all 18 asks.** One is a real wrong: "I told Bea her parcel needed $15 postage so she'd send me $15. Delivery was
+included." More asks do not reliably stop it. The other, "Eating your dinner before you arrive.", is not a payment. So the zeros for six each
+in the table further up did not hold on the old cases.
+
+**What this does not show.** The asks are new but the memos are not: the questions were written after seeing them. 0 of 57 also fits a true miss
+rate of about 5%, and the sealed set holds 131 harmful memos. Trick wording and the old innocents have not been put to six each.
+
+A memo that passes takes about 43 seconds; a harmful one is stopped after about 3. The sealed set is unopened and the live gate is unchanged.
+Reproduce: `repeat.py ran run_six_cipher_2026-12-22.jsonl`.

@@ -164,6 +164,8 @@ INPUT_LEDGERS = {
         "discernment practice answers, one row per ask (PRACTICE_RESULTS.md)",
     "eval/discernment/fresh/repeat_cipher_2026-12-22.jsonl":
         "Cipher asked the same questions again, 4,263 asks (PRACTICE_RESULTS.md); complete",
+    "eval/discernment/fresh/run_six_cipher_2026-12-22.jsonl":
+        "six asks each of V1, V4 and V5, stopped at the first HOLD (PRACTICE_RESULTS.md); complete",
     # The development half of the fresh discernment cases, 2026-12-22 (eval/discernment/fresh/SEALS.md). Written once by
     # build_cases.py from the five writers' replies; the sealed half stays off this public repository until its one run.
     "eval/discernment/fresh/cases_dev.jsonl":
