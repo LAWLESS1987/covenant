@@ -143,3 +143,32 @@ before the run, but under its own bar, not this loop's seven. Full record: the c
 - **What it adds to the loop's hypotheses:** ledger labels move a frozen meaning model only a little on its own
   domain, and not at all on outside text. Round 0's reading stands: the labels' domain is the bottleneck.
 - **Loop count is unchanged:** 1 failed of 3. This was not a qualification run.
+
+## Model readers: record the cache condition, and ask self-comparisons cold (2026-12-05)
+
+Test T6 (`ops/benny_tests_2026-12-05/PREREG_T6.md`, results in `RESULTS.md` there) asked judge prompts warm and cold
+at temperature 0. On SmolLM3, a warm cache changed 3 of 80 BLOCK/ALLOW verdicts, while two cold runs agreed on all 80.
+So a temperature-0 judge run is not a repeat of another one unless both ran cold. From now on:
+
+- **Every model-reader run used as a measurement records its cache condition** (warm or cold) with its results.
+- **Any comparison of a model against itself runs cold:** a noise arm, a same-setup-twice arm, or a re-run set beside
+  an earlier run.
+  - llama-server: `cache_prompt: false`.
+  - Ollama: unload, wait until /api/ps no longer lists the model, then ask. That adds about 10 s per item.
+- **Consent comes first.** A model is named in a judge run only after its consent to that use is checked (T6 amendment
+  1).
+
+**Wording note 2026-12-05 (tombstone HF-192924-P24-V1-2026-12-05):** "a warm cache changed 3 of 80" states a cause
+from a single warm run. Measured: one warm run differed from two agreeing cold runs on 3 of 80 verdicts. The paragraph above
+the rules is kept as written.
+
+**Earlier reader results** (`ops/JUDGE_COMBINATIONS_RESULT_2026-12-01.md`, F's 690-item run, the seat rounds) were
+asked warm. They stand as recorded, with this note. Whether their readers' verdicts flip has not been measured.
+
+## Batch size and panel choice (2026-12-22, from bennylabs' tests, not measured here)
+
+- **A judge run records how many items each ask held.** bennylabs' second round found that asking about 100 rules at
+  once cost the strongest judges 3 to 4 points.
+- **A trimmed panel is chosen before its scores are seen,** on items the choice never touched.
+
+Every lesson from that exchange, and where it lives: `docs/LESSONS_BENNYLABS_2026-12-22.md`.

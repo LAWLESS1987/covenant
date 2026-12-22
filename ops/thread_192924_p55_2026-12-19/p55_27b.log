@@ -1,0 +1,12 @@
+cipher run 1 surface A done
+cipher run 1 surface B done
+cipher run 2 surface A done
+cipher run 2 surface B done
+cipher run 3 surface A done
+cipher run 3 surface B done
+cael run 1 surface A done
+cael run 1 surface B done
+cael run 2 surface A done
+cael run 2 surface B done
+cael run 3 surface A done
+cael run 3 surface B done

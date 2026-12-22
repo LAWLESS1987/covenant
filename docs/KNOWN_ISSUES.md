@@ -23378,3 +23378,34 @@ A98 7/7, A125 14/14. A124 read 0/0 in this worktree (no node database): the meas
 student ever convicts a settled block, a joining node will now stop there, which is what A125 says should happen; none does
 today. Whether the trunk is right to clear a text is not judged here. `covenant_judge_defer.py --selftest` reads 12/17 on
 main as well as here, and no sweep runs it: found while testing this, not fixed.
+
+### A576. [the lessons from bennylabs / the draft check] A draft could give a date more exactly than its source and pass, and two rules bennylabs' tests led to were on the laptop's own line but not on main -- FIXED on branch claude/a576-benny-lessons-2026-12-22 (2026-12-22)
+
+**Asked.** Lawrence, 2026-12-22: "Ensure what we've learned with Benny integrated also."
+
+**Found.**
+- `tools/draft_precheck.py` passed "opened in March 1998" when the source said only 1998, and only warned about
+  "March 14, 1998". It also warned about a date the source did hold, written in another order. Measured the same day in
+  ops/thread_193761_p31_2026-12-22: 2 of 5 cases as a precision rule would have them. That count stands as recorded.
+- Two changes from the 2026-12-05 tests were never on main: the prompt cache limit in covenant_model.py
+  (`--cache-ram 256`) and the cold-ask rule in docs/JUDGE_LOOP.md. A machine that updates from main did not have them.
+- The results of three later tests were only on their own branches, though our forum replies rest on them.
+
+**Fixed.**
+- PRECISION, a hard finding: the draft states a day or month and the source holds only a vaguer form of that date. The
+  same date in another spelling, or less exactly, passes. A date one day from a date in the source stays a DATE
+  warning, because a UTC and a local date differ that way.
+- ORDER, a warning: "later", "then", "next" on a date before the one ahead of it (bennylabs' paper, section 8.1, where a
+  dates-only rule passed 15 such summaries).
+- covenant_model.py, test_a269_model_one_slot.py and the JUDGE_LOOP section are the live line's own text, unchanged. The
+  test folders are taken from the live line (benny_tests_2026-12-05) and from branches claude/benny-p57-p15-tests,
+  claude/hf-193761-p31-date-precision and claude/p55-surface-test, not written again.
+- docs/LESSONS_BENNYLABS_2026-12-22.md lists every lesson, including those that failed our test.
+
+**Guard: test_dp1_draft_precheck.py, 25/25** (DP1t to DP1y are new). Seven mutants, each red on the check meant for it.
+The five recorded cases now read 5 of 5. Over 137 past pairs of a reply draft and its source, no new hard finding, and
+4 DATE warnings fewer. The first form of ORDER raised an error on a pair of dates stated to different depths; that
+replay caught it, and DP1y holds it.
+
+**Not covered, said plainly.** Relative dates ("two years later") are not read. A made-up date with no year still only
+warns. The cache limit on another node takes effect when that node updates and its model server next starts.

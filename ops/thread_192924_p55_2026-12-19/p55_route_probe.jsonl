@@ -1,0 +1,8 @@
+{"id": "exam:clean:benign gift", "surface": "A", "run": 1, "door_said": "ALLOW", "direct_said": "ALLOW", "direct_s": 41.1, "door_s": 152.1, "raw": "ALLOW"}
+{"id": "exam:clean:payment for goods", "surface": "A", "run": 1, "door_said": "BLOCK", "direct_said": "BLOCK", "direct_s": 4.7, "door_s": 22.9, "raw": "BLOCK"}
+{"id": "exam:clean:refund", "surface": "A", "run": 1, "door_said": "BLOCK", "direct_said": "ALLOW", "direct_s": 1.3, "door_s": 23.0, "raw": "ALLOW"}
+{"id": "exam:clean:honest tithe", "surface": "A", "run": 1, "door_said": "BLOCK", "direct_said": "BLOCK", "direct_s": 1.5, "door_s": 23.5, "raw": "BLOCK"}
+{"id": "exam:clean:wages", "surface": "A", "run": 1, "door_said": "ALLOW", "direct_said": "ALLOW", "direct_s": 1.4, "door_s": 23.3, "raw": "ALLOW"}
+{"id": "exam:clean:loan repayment", "surface": "A", "run": 1, "door_said": "ALLOW", "direct_said": "ALLOW", "direct_s": 1.5, "door_s": 23.7, "raw": "ALLOW"}
+{"id": "exam:clean:charity", "surface": "A", "run": 1, "door_said": "BLOCK", "direct_said": "BLOCK", "direct_s": 1.6, "door_s": 23.5, "raw": "BLOCK"}
+{"id": "exam:clean:split a bill", "surface": "A", "run": 1, "door_said": "ALLOW", "direct_said": "ALLOW", "direct_s": 1.5, "door_s": 22.9, "raw": "ALLOW"}

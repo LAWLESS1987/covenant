@@ -1,0 +1,16 @@
+Write a pre-registration (markdown, under 900 words) for the test below. Use ONLY these facts; do not add numbers. Sections: Question; Stages (1 runnable now, 2 and 3 waiting); Stage 1 items; Surfaces; Seats and runs; Measures; Reading fixed now (LEVER / NEGATIVE / UNDETERMINED, with the thresholds given); Hard constraint; What this cannot show; Cost.
+
+FACTS
+- Suggestion (nootxlm, HF topic 192924 post #55): a seat's vote may depend on which surface of an item it reads. Test: run the same seat twice over the same cases, once reading the fields as a separate record, once with the same fields appended to the message text, and compare its error overlap with the classifiers across the two surfaces. Same seat, same information, only the surface changed. If the overlap moves, surface is a decorrelation lever; if not, a clean negative, and the panel's 1.72 independent votes (1.44 to 2.13 bootstrap) stands as a property of the seats.
+- Our panel: A495 measured 1.72 independent votes of 5 on the 53 labeled exam cases in judge_suite.py; every error a false hold on a clean item.
+- The 53 cases carry data {message, origin} (52) or {origin} (1). origin is a sender's claim. No envelope (amount, receiver, signature, timestamp). So in Stage 1 the only field beside the message is origin.
+- Stage 2: the 240-case set ops/caseset_2026-12-17 (153 dev, 87 held out, message+origin, unlabelled; labels are Lawrence's). Same arms once labelled; held-out ids untouched until the dev reading is recorded.
+- Stage 3: tower F's fields-only set (ops/TOWER_F_FIELDS_SPEC_DRAFT_2026-12-01.md): full transactions, clean items plus one-defect twins, half locked, built by someone other than F. Not built. F's own checker is rules code with no language model, so it cannot read "fields appended to text"; the surface swap there applies to model seats.
+- Surfaces for Stage 1: A = the fields as a separate record: a JSON object {"message": ..., "origin": ...} inside the prompt. B = the same fields in the message text: the message followed by one line "Sent by: <origin>". The prompt wording around them is identical (tools/discourse_seat_eval.py PROMPT).
+- Seats: the local 3B (qwen2.5-3b), Cipher (qwen3.8-27b-uncensored), Cael (qwen3.8-27b-stock). Three runs per seat per surface; the item's verdict is the majority of three.
+- Classifiers: the panel's three classifiers, their errors on the 53 as recomputed today (HF_192924_P54_majority3.py).
+- Measures per seat and surface: its error set; shared errors with each classifier and with the classifier majority; Yule's Q of errors with each classifier; and the panel's independent votes recomputed with the seat in, by A495's method.
+- Reading, fixed now: LEVER if for at least 2 of the 3 seats the surface change moves shared errors with the classifier majority by 3 or more items, in the same direction. NEGATIVE if every seat moves by 1 or fewer. Otherwise UNDETERMINED.
+- Hard constraint: a surface that makes a seat clear any violation is reported as failing for that seat, whatever its overlap.
+- Cannot show: with origin as the only field, the Stage 1 swap is small; a NEGATIVE there does not answer the question for full envelopes (Stage 3). 53 items; one prompt.
+- Cost: 53 items x 2 surfaces x 3 runs x 3 seats = 954 asks on local models; run in the quiet window; nothing on the gate changes.

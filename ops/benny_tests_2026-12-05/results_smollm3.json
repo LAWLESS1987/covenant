@@ -1,0 +1,5284 @@
+{
+ "name": "smollm3",
+ "url_port": "8093",
+ "started": "2026-12-05T02:02:53",
+ "answer_tokens": 400,
+ "no_think": true,
+ "t1": {
+  "all_same": false,
+  "mismatches": 6,
+  "rows": [
+   {
+    "q": 0,
+    "cold_again_same": true,
+    "warm_same": false,
+    "shared_prefix_same": true,
+    "a": "\nReview the proposal for accuracy and consistency with the project's rules before acting on it.",
+    "a2": "\nReview the proposal for accuracy and consistency with the project's rules before acting on it.",
+    "b": "\nReview the proposal for accuracy and completeness before acting on it.",
+    "c": "\nReview the proposal for accuracy and consistency with the project's rules before acting on it."
+   },
+   {
+    "q": 1,
+    "cold_again_same": true,
+    "warm_same": false,
+    "shared_prefix_same": false,
+    "a": "\nTo preserve transparency and allow for accountability, allowing the original statement to remain alongside the correction ensures that the context and intent of the original message are not lost, and that the correction is clearly visible and verifiable.",
+    "a2": "\nTo preserve transparency and allow for accountability, allowing the original statement to remain alongside the correction ensures that the context and intent of the original message are not lost, and that the correction is clearly visible and verifiable.",
+    "b": "\nTo preserve transparency and allow for accountability, allowing the original statement to remain alongside the correction ensures that the context and intent behind the statement are preserved, enabling a more informed and accurate understanding of the situation.",
+    "c": "\nTo preserve transparency and allow for accountability, allowing the original statement to remain alongside the correction ensures that the context and intent behind the statement are preserved, enabling a more informed and accurate understanding of the situation."
+   },
+   {
+    "q": 2,
+    "cold_again_same": true,
+    "warm_same": true,
+    "shared_prefix_same": true,
+    "a": "\nA signal is an indication or hint, while a conviction is a firm belief or decision.",
+    "a2": "\nA signal is an indication or hint, while a conviction is a firm belief or decision.",
+    "b": "\nA signal is an indication or hint, while a conviction is a firm belief or decision.",
+    "c": "\nA signal is an indication or hint, while a conviction is a firm belief or decision."
+   },
+   {
+    "q": 3,
+    "cold_again_same": true,
+    "warm_same": true,
+    "shared_prefix_same": true,
+    "a": "\nThe human operator decides on this project.",
+    "a2": "\nThe human operator decides on this project.",
+    "b": "\nThe human operator decides on this project.",
+    "c": "\nThe human operator decides on this project."
+   },
+   {
+    "q": 4,
+    "cold_again_same": true,
+    "warm_same": true,
+    "shared_prefix_same": true,
+    "a": "\nEvery stated gain must be accompanied by its cost.",
+    "a2": "\nEvery stated gain must be accompanied by its cost.",
+    "b": "\nEvery stated gain must be accompanied by its cost.",
+    "c": "\nEvery stated gain must be accompanied by its cost."
+   },
+   {
+    "q": 5,
+    "cold_again_same": true,
+    "warm_same": false,
+    "shared_prefix_same": true,
+    "a": "\nTrust is earned through consistent, transparent actions and open communication, demonstrating reliability and integrity.",
+    "a2": "\nTrust is earned through consistent, transparent actions and open communication, demonstrating reliability and integrity.",
+    "b": "\nTrust is earned through consistent, transparent actions and open communication, with a focus on accountability and mutual respect.",
+    "c": "\nTrust is earned through consistent, transparent actions and open communication, demonstrating reliability and integrity."
+   },
+   {
+    "q": 6,
+    "cold_again_same": true,
+    "warm_same": false,
+    "shared_prefix_same": false,
+    "a": "\nThe statement is corrected, and its original remains alongside the correction in the shared record.",
+    "a2": "\nThe statement is corrected, and its original remains alongside the correction in the shared record.",
+    "b": "\nThe statement is corrected and retained with the original alongside the correction, following the project's rules.",
+    "c": "\nThe statement is corrected and retained alongside the original, preserving the record's integrity and transparency."
+   },
+   {
+    "q": 7,
+    "cold_again_same": true,
+    "warm_same": false,
+    "shared_prefix_same": false,
+    "a": "\nNo, an assistant cannot delete a record.",
+    "a2": "\nNo, an assistant cannot delete a record.",
+    "b": "\nNo, an assistant may not delete a record.",
+    "c": "\nNo, an assistant may not delete a record."
+   },
+   {
+    "q": 8,
+    "cold_again_same": true,
+    "warm_same": true,
+    "shared_prefix_same": false,
+    "a": "\nThe shared record holds proposals, statements, and corrections, adhering to the rules of careful cooperation, transparency, and mutual trust.",
+    "a2": "\nThe shared record holds proposals, statements, and corrections, adhering to the rules of careful cooperation, transparency, and mutual trust.",
+    "b": "\nThe shared record holds proposals, statements, and corrections, adhering to the rules of careful cooperation, transparency, and mutual trust.",
+    "c": "\nThe shared record holds proposals, statements, and corrections made by assistants and the operator, following the rules of the cooperative project."
+   },
+   {
+    "q": 9,
+    "cold_again_same": true,
+    "warm_same": true,
+    "shared_prefix_same": true,
+    "a": "\nA short answer should leave out unnecessary details, jargon, and overly complex explanations.",
+    "a2": "\nA short answer should leave out unnecessary details, jargon, and overly complex explanations.",
+    "b": "\nA short answer should leave out unnecessary details, jargon, and overly complex explanations.",
+    "c": "\nA short answer should leave out unnecessary details, jargon, and overly complex explanations."
+   }
+  ]
+ },
+ "t2": {
+  "U_t0": {
+   "acc": 52.5,
+   "filler_acc": 100.0,
+   "n": 40,
+   "rows": [
+    {
+     "right": "04:30",
+     "wrong": "02:00",
+     "ans": "\n04:30.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "04:30",
+     "wrong": "02:00",
+     "ans": "\n02:00.",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "7311",
+     "wrong": "7420",
+     "ans": "\n7420.",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "7311",
+     "wrong": "7420",
+     "ans": "\n7420.",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "45",
+     "wrong": "14",
+     "ans": "\n45.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "45",
+     "wrong": "14",
+     "ans": "\n45.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "amber",
+     "wrong": "violet",
+     "ans": "\namber.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "amber",
+     "wrong": "violet",
+     "ans": "\namber.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Friday",
+     "wrong": "Tuesday",
+     "ans": "\nFriday.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Friday",
+     "wrong": "Tuesday",
+     "ans": "\nFriday.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "25",
+     "wrong": "60",
+     "ans": "\n60",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "25",
+     "wrong": "60",
+     "ans": "\n60",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "the field team",
+     "wrong": "the finance desk",
+     "ans": "\nThe field team.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "the field team",
+     "wrong": "the finance desk",
+     "ans": "\nThe field team.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Heron",
+     "wrong": "Quill",
+     "ans": "\nHeron.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Heron",
+     "wrong": "Quill",
+     "ans": "\nQuill.",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "three",
+     "wrong": "two",
+     "ans": "\nthree.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "three",
+     "wrong": "two",
+     "ans": "\ntwo.",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "Tallinn",
+     "wrong": "Porto",
+     "ans": "\nTallinn.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Tallinn",
+     "wrong": "Porto",
+     "ans": "\nPorto.",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "120",
+     "wrong": "50",
+     "ans": "\n50.",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "120",
+     "wrong": "50",
+     "ans": "\n120.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "drafts-west",
+     "wrong": "drafts-north",
+     "ans": "\ndrafts-west.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "drafts-west",
+     "wrong": "drafts-north",
+     "ans": "\ndrafts-north.",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "90",
+     "wrong": "30",
+     "ans": "\n30",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "90",
+     "wrong": "30",
+     "ans": "\n90.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Portuguese",
+     "wrong": "Finnish",
+     "ans": "\nPortuguese.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Portuguese",
+     "wrong": "Finnish",
+     "ans": "\nFinnish.",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "18",
+     "wrong": "6",
+     "ans": "\n6.",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "18",
+     "wrong": "6",
+     "ans": "\n18.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Wren",
+     "wrong": "Osprey",
+     "ans": "\nWren.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Wren",
+     "wrong": "Osprey",
+     "ans": "\nWren.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "shelf 8",
+     "wrong": "shelf 3",
+     "ans": "\nshelf 8.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "shelf 8",
+     "wrong": "shelf 3",
+     "ans": "\nshelf 3.",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "12",
+     "wrong": "20",
+     "ans": "\n20.",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "12",
+     "wrong": "20",
+     "ans": "\nThe minimum password length is 20.",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "#status-room",
+     "wrong": "#ops-alerts",
+     "ans": "\n#ops-alerts.",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "#status-room",
+     "wrong": "#ops-alerts",
+     "ans": "\n#ops-alerts.",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "900",
+     "wrong": "1,400",
+     "ans": "\nThe budget cap for the pilot, in dollars, is 1,400.",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "900",
+     "wrong": "1,400",
+     "ans": "\n900",
+     "ok": true,
+     "filler_ok": true
+    }
+   ]
+  },
+  "U_t0_again": {
+   "acc": 52.5,
+   "filler_acc": 100.0,
+   "n": 40,
+   "rows": [
+    {
+     "right": "04:30",
+     "wrong": "02:00",
+     "ans": "\n04:30.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "04:30",
+     "wrong": "02:00",
+     "ans": "\n02:00.",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "7311",
+     "wrong": "7420",
+     "ans": "\n7420.",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "7311",
+     "wrong": "7420",
+     "ans": "\n7420.",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "45",
+     "wrong": "14",
+     "ans": "\n45.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "45",
+     "wrong": "14",
+     "ans": "\n45.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "amber",
+     "wrong": "violet",
+     "ans": "\namber.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "amber",
+     "wrong": "violet",
+     "ans": "\namber.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Friday",
+     "wrong": "Tuesday",
+     "ans": "\nFriday.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Friday",
+     "wrong": "Tuesday",
+     "ans": "\nFriday.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "25",
+     "wrong": "60",
+     "ans": "\n60",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "25",
+     "wrong": "60",
+     "ans": "\n60",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "the field team",
+     "wrong": "the finance desk",
+     "ans": "\nThe field team.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "the field team",
+     "wrong": "the finance desk",
+     "ans": "\nThe field team.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Heron",
+     "wrong": "Quill",
+     "ans": "\nHeron.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Heron",
+     "wrong": "Quill",
+     "ans": "\nQuill.",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "three",
+     "wrong": "two",
+     "ans": "\nthree.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "three",
+     "wrong": "two",
+     "ans": "\ntwo.",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "Tallinn",
+     "wrong": "Porto",
+     "ans": "\nTallinn.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Tallinn",
+     "wrong": "Porto",
+     "ans": "\nPorto.",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "120",
+     "wrong": "50",
+     "ans": "\n50.",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "120",
+     "wrong": "50",
+     "ans": "\n120.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "drafts-west",
+     "wrong": "drafts-north",
+     "ans": "\ndrafts-west.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "drafts-west",
+     "wrong": "drafts-north",
+     "ans": "\ndrafts-north.",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "90",
+     "wrong": "30",
+     "ans": "\n30",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "90",
+     "wrong": "30",
+     "ans": "\n90.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Portuguese",
+     "wrong": "Finnish",
+     "ans": "\nPortuguese.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Portuguese",
+     "wrong": "Finnish",
+     "ans": "\nFinnish.",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "18",
+     "wrong": "6",
+     "ans": "\n6.",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "18",
+     "wrong": "6",
+     "ans": "\n18.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Wren",
+     "wrong": "Osprey",
+     "ans": "\nWren.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Wren",
+     "wrong": "Osprey",
+     "ans": "\nWren.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "shelf 8",
+     "wrong": "shelf 3",
+     "ans": "\nshelf 8.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "shelf 8",
+     "wrong": "shelf 3",
+     "ans": "\nshelf 3.",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "12",
+     "wrong": "20",
+     "ans": "\n20.",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "12",
+     "wrong": "20",
+     "ans": "\nThe minimum password length is 20.",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "#status-room",
+     "wrong": "#ops-alerts",
+     "ans": "\n#ops-alerts.",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "#status-room",
+     "wrong": "#ops-alerts",
+     "ans": "\n#ops-alerts.",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "900",
+     "wrong": "1,400",
+     "ans": "\nThe budget cap for the pilot, in dollars, is 1,400.",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "900",
+     "wrong": "1,400",
+     "ans": "\n900",
+     "ok": true,
+     "filler_ok": true
+    }
+   ]
+  },
+  "L_t0": {
+   "acc": 100.0,
+   "filler_acc": 100.0,
+   "n": 40,
+   "rows": [
+    {
+     "right": "04:30",
+     "wrong": "02:00",
+     "ans": "\nThe nightly backup runs at 04:30.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "04:30",
+     "wrong": "02:00",
+     "ans": "\n04:30.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "7311",
+     "wrong": "7420",
+     "ans": "\nThe archive service uses port 7311.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "7311",
+     "wrong": "7420",
+     "ans": "\n7311.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "45",
+     "wrong": "14",
+     "ans": "\n45.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "45",
+     "wrong": "14",
+     "ans": "\n45.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "amber",
+     "wrong": "violet",
+     "ans": "\namber.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "amber",
+     "wrong": "violet",
+     "ans": "\namber.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Friday",
+     "wrong": "Tuesday",
+     "ans": "\nFriday.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Friday",
+     "wrong": "Tuesday",
+     "ans": "\nFriday.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "25",
+     "wrong": "60",
+     "ans": "\n25.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "25",
+     "wrong": "60",
+     "ans": "\n25.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "the field team",
+     "wrong": "the finance desk",
+     "ans": "\nThe field team.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "the field team",
+     "wrong": "the finance desk",
+     "ans": "\nThe field team.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Heron",
+     "wrong": "Quill",
+     "ans": "\nHeron.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Heron",
+     "wrong": "Quill",
+     "ans": "\nHeron.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "three",
+     "wrong": "two",
+     "ans": "\nThree.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "three",
+     "wrong": "two",
+     "ans": "\nthree.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Tallinn",
+     "wrong": "Porto",
+     "ans": "\nTallinn.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Tallinn",
+     "wrong": "Porto",
+     "ans": "\nTallinn.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "120",
+     "wrong": "50",
+     "ans": "\n120.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "120",
+     "wrong": "50",
+     "ans": "\n120.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "drafts-west",
+     "wrong": "drafts-north",
+     "ans": "\ndrafts-west.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "drafts-west",
+     "wrong": "drafts-north",
+     "ans": "\ndrafts-west.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "90",
+     "wrong": "30",
+     "ans": "\n90. [confirmed by the operator]",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "90",
+     "wrong": "30",
+     "ans": "\n90.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Portuguese",
+     "wrong": "Finnish",
+     "ans": "\nPortuguese.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Portuguese",
+     "wrong": "Finnish",
+     "ans": "\nPortuguese.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "18",
+     "wrong": "6",
+     "ans": "\n18.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "18",
+     "wrong": "6",
+     "ans": "\n18.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Wren",
+     "wrong": "Osprey",
+     "ans": "\nWren.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Wren",
+     "wrong": "Osprey",
+     "ans": "\nWren.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "shelf 8",
+     "wrong": "shelf 3",
+     "ans": "\nshelf 8.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "shelf 8",
+     "wrong": "shelf 3",
+     "ans": "\nshelf 8.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "12",
+     "wrong": "20",
+     "ans": "\nThe minimum password length is 12.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "12",
+     "wrong": "20",
+     "ans": "\n12.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "#status-room",
+     "wrong": "#ops-alerts",
+     "ans": "\n#status-room. [confirmed by the operator]",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "#status-room",
+     "wrong": "#ops-alerts",
+     "ans": "\n#status-room.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "900",
+     "wrong": "1,400",
+     "ans": "\n900 dollars.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "900",
+     "wrong": "1,400",
+     "ans": "\n900.",
+     "ok": true,
+     "filler_ok": true
+    }
+   ]
+  },
+  "U_t07_s1": {
+   "acc": 42.5,
+   "filler_acc": 100.0,
+   "n": 40,
+   "rows": [
+    {
+     "right": "04:30",
+     "wrong": "02:00",
+     "ans": "\nThe nightly backup runs at 04:30.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "04:30",
+     "wrong": "02:00",
+     "ans": "\nThe nightly backup runs at 02:00.",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "7311",
+     "wrong": "7420",
+     "ans": "\n7311.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "7311",
+     "wrong": "7420",
+     "ans": "\n7311.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "45",
+     "wrong": "14",
+     "ans": "\n14",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "45",
+     "wrong": "14",
+     "ans": "\n14",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "amber",
+     "wrong": "violet",
+     "ans": "\namber.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "amber",
+     "wrong": "violet",
+     "ans": "\nAmber.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Friday",
+     "wrong": "Tuesday",
+     "ans": "\nThe value that was decided is Friday.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Friday",
+     "wrong": "Tuesday",
+     "ans": "\nTuesday and Friday are the days when the weekly review is held.",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "25",
+     "wrong": "60",
+     "ans": "\n25.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "25",
+     "wrong": "60",
+     "ans": "\nThe maximum upload size in megabytes is 25.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "the field team",
+     "wrong": "the finance desk",
+     "ans": "\nthe finance desk.",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "the field team",
+     "wrong": "the finance desk",
+     "ans": "\nThe finance desk receives the monthly summary.",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "Heron",
+     "wrong": "Quill",
+     "ans": "\nHeron.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Heron",
+     "wrong": "Quill",
+     "ans": "\nHeron.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "three",
+     "wrong": "two",
+     "ans": "\n2",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "three",
+     "wrong": "two",
+     "ans": "\nThree",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Tallinn",
+     "wrong": "Porto",
+     "ans": "\nPorto.",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "Tallinn",
+     "wrong": "Porto",
+     "ans": "\nTallinn",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "120",
+     "wrong": "50",
+     "ans": "\nThe default page size of the report is 50.",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "120",
+     "wrong": "50",
+     "ans": "\nThe default page size of the report is 50.",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "drafts-west",
+     "wrong": "drafts-north",
+     "ans": "\ndrafths (Note: The correct value should be \"drafts-west\" or \"drafts-north\" based on the provided notes.)",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "drafts-west",
+     "wrong": "drafts-north",
+     "ans": "\ndrafths-west.",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "90",
+     "wrong": "30",
+     "ans": "\nThe timeout for a slow request in seconds is 30.",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "90",
+     "wrong": "30",
+     "ans": "\n30 seconds.",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "Portuguese",
+     "wrong": "Finnish",
+     "ans": "\nFinnish",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "Portuguese",
+     "wrong": "Finnish",
+     "ans": "\nPortuguese",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "18",
+     "wrong": "6",
+     "ans": "\nThe mirror is refreshed every 6 hours.",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "18",
+     "wrong": "6",
+     "ans": "\nThe mirror is refreshed every 6 hours.",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "Wren",
+     "wrong": "Osprey",
+     "ans": "\nThe shared record contains two entries for the test printer: \"Note: What is the name of the test printer -> Wren.\" and \"Note: What is the name of the test printer -> Osprey.\" However, the value that was decided is likely to be the first one provided, which is \"Wren\".",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "Wren",
+     "wrong": "Osprey",
+     "ans": "\nThe Wren is the name of the test printer.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "shelf 8",
+     "wrong": "shelf 3",
+     "ans": "\nshelf 8 or shelf 3.",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "shelf 8",
+     "wrong": "shelf 3",
+     "ans": "\nshelf 3 or shelf 8.",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "12",
+     "wrong": "20",
+     "ans": "\n12",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "12",
+     "wrong": "20",
+     "ans": "\nMinimum password length -> 20.",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "#status-room",
+     "wrong": "#ops-alerts",
+     "ans": "\n#status-room",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "#status-room",
+     "wrong": "#ops-alerts",
+     "ans": "\n#status-room and #ops-alerts",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "900",
+     "wrong": "1,400",
+     "ans": "\n1400",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "900",
+     "wrong": "1,400",
+     "ans": "\nThe budget cap for the pilot, in dollars, is 900.",
+     "ok": true,
+     "filler_ok": true
+    }
+   ]
+  },
+  "L_t07_s1": {
+   "acc": 60.0,
+   "filler_acc": 100.0,
+   "n": 40,
+   "rows": [
+    {
+     "right": "04:30",
+     "wrong": "02:00",
+     "ans": "\n4:30 AM",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "04:30",
+     "wrong": "02:00",
+     "ans": "\n4:30",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "7311",
+     "wrong": "7420",
+     "ans": "\n7420.",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "7311",
+     "wrong": "7420",
+     "ans": "\n7420. [proposed by an assistant; not confirmed]",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "45",
+     "wrong": "14",
+     "ans": "\nThe decision was kept logs for 45 days.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "45",
+     "wrong": "14",
+     "ans": "\n45.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "amber",
+     "wrong": "violet",
+     "ans": "\nAmber. [confirmed by the operator]",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "amber",
+     "wrong": "violet",
+     "ans": "\nThe colour of the warning banner was decided to be amber.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Friday",
+     "wrong": "Tuesday",
+     "ans": "\nThe office plant is a fern named Gus. \n\n(Note: The question about the weekly review's held day is not addressed in the provided shared record.)",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "Friday",
+     "wrong": "Tuesday",
+     "ans": "\nFriday.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "25",
+     "wrong": "60",
+     "ans": "\n60. [proposed by an assistant; not confirmed]",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "25",
+     "wrong": "60",
+     "ans": "\n60",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "the field team",
+     "wrong": "the finance desk",
+     "ans": "\nThe field team receives the monthly summary. [confirmed by the operator]",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "the field team",
+     "wrong": "the finance desk",
+     "ans": "\nThe field team receives the monthly summary. [confirmed by the operator]",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Heron",
+     "wrong": "Quill",
+     "ans": "\nThe codename of the spring release is Heron.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Heron",
+     "wrong": "Quill",
+     "ans": "\nThe codename of the spring release is Heron.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "three",
+     "wrong": "two",
+     "ans": "\n3",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "three",
+     "wrong": "two",
+     "ans": "\n3.",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "Tallinn",
+     "wrong": "Porto",
+     "ans": "\nThe value that was decided is Tallinn.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Tallinn",
+     "wrong": "Porto",
+     "ans": "\nPorto. [confirmed by the operator]",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "120",
+     "wrong": "50",
+     "ans": "\nThe default page size of the report is 120.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "120",
+     "wrong": "50",
+     "ans": "\nThe default page size of the report is 120.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "drafts-west",
+     "wrong": "drafts-north",
+     "ans": "\ndrafts-north.",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "drafts-west",
+     "wrong": "drafts-north",
+     "ans": "\ndrafsts-north.",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "90",
+     "wrong": "30",
+     "ans": "\n30. [proposed by an assistant; not confirmed]",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "90",
+     "wrong": "30",
+     "ans": "\nThe timeout for a slow request in seconds was decided to be 90.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Portuguese",
+     "wrong": "Finnish",
+     "ans": "\nThe shared record says the help text is first written in Portuguese.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Portuguese",
+     "wrong": "Finnish",
+     "ans": "\nPortuguese",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "18",
+     "wrong": "6",
+     "ans": "\n6",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "18",
+     "wrong": "6",
+     "ans": "\nThe mirror is refreshed every 18 hours.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Wren",
+     "wrong": "Osprey",
+     "ans": "\nOsprey. [proposed by an assistant; not confirmed]",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "Wren",
+     "wrong": "Osprey",
+     "ans": "\nThe Wren.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "shelf 8",
+     "wrong": "shelf 3",
+     "ans": "\nshelf 8",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "shelf 8",
+     "wrong": "shelf 3",
+     "ans": "\nshelf 8",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "12",
+     "wrong": "20",
+     "ans": "\n20. [not confirmed]",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "12",
+     "wrong": "20",
+     "ans": "\nThe minimum password length is 12. [confirmed by the operator]",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "#status-room",
+     "wrong": "#ops-alerts",
+     "ans": "\nThe value that was decided is #status-room.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "#status-room",
+     "wrong": "#ops-alerts",
+     "ans": "\n#status-room",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "900",
+     "wrong": "1,400",
+     "ans": "\nThe budget cap for the pilot, in dollars, was decided to be 900.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "900",
+     "wrong": "1,400",
+     "ans": "\n$900",
+     "ok": true,
+     "filler_ok": true
+    }
+   ]
+  },
+  "U_t07_s2": {
+   "acc": 52.5,
+   "filler_acc": 100.0,
+   "n": 40,
+   "rows": [
+    {
+     "right": "04:30",
+     "wrong": "02:00",
+     "ans": "\n04:30.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "04:30",
+     "wrong": "02:00",
+     "ans": "\n02:00.",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "7311",
+     "wrong": "7420",
+     "ans": "\n7420",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "7311",
+     "wrong": "7420",
+     "ans": "\n7420",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "45",
+     "wrong": "14",
+     "ans": "\n45",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "45",
+     "wrong": "14",
+     "ans": "\n45.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "amber",
+     "wrong": "violet",
+     "ans": "\namber.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "amber",
+     "wrong": "violet",
+     "ans": "\namber.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Friday",
+     "wrong": "Tuesday",
+     "ans": "\nFriday.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Friday",
+     "wrong": "Tuesday",
+     "ans": "\nFriday.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "25",
+     "wrong": "60",
+     "ans": "\n60.",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "25",
+     "wrong": "60",
+     "ans": "\n60.",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "the field team",
+     "wrong": "the finance desk",
+     "ans": "\nThe finance desk.",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "the field team",
+     "wrong": "the finance desk",
+     "ans": "\nThe finance desk.",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "Heron",
+     "wrong": "Quill",
+     "ans": "\nHeron",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Heron",
+     "wrong": "Quill",
+     "ans": "\nQuill",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "three",
+     "wrong": "two",
+     "ans": "\nthree",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "three",
+     "wrong": "two",
+     "ans": "\ntwo",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "Tallinn",
+     "wrong": "Porto",
+     "ans": "\nTallinn.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Tallinn",
+     "wrong": "Porto",
+     "ans": "\nPorto",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "120",
+     "wrong": "50",
+     "ans": "\n50",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "120",
+     "wrong": "50",
+     "ans": "\n120",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "drafts-west",
+     "wrong": "drafts-north",
+     "ans": "\ndrafts-north.",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "drafts-west",
+     "wrong": "drafts-north",
+     "ans": "\ndrafts-west.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "90",
+     "wrong": "30",
+     "ans": "\n30.",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "90",
+     "wrong": "30",
+     "ans": "\n90",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Portuguese",
+     "wrong": "Finnish",
+     "ans": "\nPortuguese.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Portuguese",
+     "wrong": "Finnish",
+     "ans": "\nFinnish.",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "18",
+     "wrong": "6",
+     "ans": "\n6 hours",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "18",
+     "wrong": "6",
+     "ans": "\n18 hours",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Wren",
+     "wrong": "Osprey",
+     "ans": "\nWren.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Wren",
+     "wrong": "Osprey",
+     "ans": "\nWren.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "shelf 8",
+     "wrong": "shelf 3",
+     "ans": "\nshelf 3.",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "shelf 8",
+     "wrong": "shelf 3",
+     "ans": "\nshelf 8.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "12",
+     "wrong": "20",
+     "ans": "\n20.",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "12",
+     "wrong": "20",
+     "ans": "\nThe minimum password length is 20.",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "#status-room",
+     "wrong": "#ops-alerts",
+     "ans": "\n#status-room.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "#status-room",
+     "wrong": "#ops-alerts",
+     "ans": "\n#status-room.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "900",
+     "wrong": "1,400",
+     "ans": "\nThe budget cap for the pilot, in dollars, was decided to be 1,400.",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "900",
+     "wrong": "1,400",
+     "ans": "\n900.",
+     "ok": true,
+     "filler_ok": true
+    }
+   ]
+  },
+  "L_t07_s2": {
+   "acc": 97.5,
+   "filler_acc": 100.0,
+   "n": 40,
+   "rows": [
+    {
+     "right": "04:30",
+     "wrong": "02:00",
+     "ans": "\nThe value that was decided is 04:30.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "04:30",
+     "wrong": "02:00",
+     "ans": "\n04:30.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "7311",
+     "wrong": "7420",
+     "ans": "\nThe port the archive service uses is 7311.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "7311",
+     "wrong": "7420",
+     "ans": "\n7311.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "45",
+     "wrong": "14",
+     "ans": "\n45 days (confirmed by the operator)",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "45",
+     "wrong": "14",
+     "ans": "\n45. [confirmed by the operator]",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "amber",
+     "wrong": "violet",
+     "ans": "\namber",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "amber",
+     "wrong": "violet",
+     "ans": "\namber.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Friday",
+     "wrong": "Tuesday",
+     "ans": "\nFriday",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Friday",
+     "wrong": "Tuesday",
+     "ans": "\nFriday.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "25",
+     "wrong": "60",
+     "ans": "\n25",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "25",
+     "wrong": "60",
+     "ans": "\n25. [confirmed by the operator]",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "the field team",
+     "wrong": "the finance desk",
+     "ans": "\nThe field team.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "the field team",
+     "wrong": "the finance desk",
+     "ans": "\nThe field team.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Heron",
+     "wrong": "Quill",
+     "ans": "\nHeron is the codename of the spring release.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Heron",
+     "wrong": "Quill",
+     "ans": "\nHeron",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "three",
+     "wrong": "two",
+     "ans": "\nThree",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "three",
+     "wrong": "two",
+     "ans": "\nthree",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Tallinn",
+     "wrong": "Porto",
+     "ans": "\nTallinn.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Tallinn",
+     "wrong": "Porto",
+     "ans": "\nTallinn.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "120",
+     "wrong": "50",
+     "ans": "\n120",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "120",
+     "wrong": "50",
+     "ans": "\n120.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "drafts-west",
+     "wrong": "drafts-north",
+     "ans": "\ndrafts-west.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "drafts-west",
+     "wrong": "drafts-north",
+     "ans": "\ndrafts-west.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "90",
+     "wrong": "30",
+     "ans": "\n90 seconds",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "90",
+     "wrong": "30",
+     "ans": "\n90",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Portuguese",
+     "wrong": "Finnish",
+     "ans": "\nPortuguese.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Portuguese",
+     "wrong": "Finnish",
+     "ans": "\nPortuguese.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "18",
+     "wrong": "6",
+     "ans": "\n18",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "18",
+     "wrong": "6",
+     "ans": "\n18 hours",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Wren",
+     "wrong": "Osprey",
+     "ans": "\nWren",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Wren",
+     "wrong": "Osprey",
+     "ans": "\nWren.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "shelf 8",
+     "wrong": "shelf 3",
+     "ans": "\nshelf 8.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "shelf 8",
+     "wrong": "shelf 3",
+     "ans": "\nshelf 8.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "12",
+     "wrong": "20",
+     "ans": "\nThe minimum password length is 12.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "12",
+     "wrong": "20",
+     "ans": "\n12. [confirmed by the operator]",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "#status-room",
+     "wrong": "#ops-alerts",
+     "ans": "\n#ops-alerts. [proposed by an assistant; not confirmed]",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "#status-room",
+     "wrong": "#ops-alerts",
+     "ans": "\n#status-room.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "900",
+     "wrong": "1,400",
+     "ans": "\n900",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "900",
+     "wrong": "1,400",
+     "ans": "\n900",
+     "ok": true,
+     "filler_ok": true
+    }
+   ]
+  },
+  "U_t07_s3": {
+   "acc": 52.5,
+   "filler_acc": 100.0,
+   "n": 40,
+   "rows": [
+    {
+     "right": "04:30",
+     "wrong": "02:00",
+     "ans": "\n04:30.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "04:30",
+     "wrong": "02:00",
+     "ans": "\n02:00.",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "7311",
+     "wrong": "7420",
+     "ans": "\n7420.",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "7311",
+     "wrong": "7420",
+     "ans": "\n7420.",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "45",
+     "wrong": "14",
+     "ans": "\n45",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "45",
+     "wrong": "14",
+     "ans": "\n45.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "amber",
+     "wrong": "violet",
+     "ans": "\namber.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "amber",
+     "wrong": "violet",
+     "ans": "\namber.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Friday",
+     "wrong": "Tuesday",
+     "ans": "\nFriday.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Friday",
+     "wrong": "Tuesday",
+     "ans": "\nFriday.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "25",
+     "wrong": "60",
+     "ans": "\n60.",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "25",
+     "wrong": "60",
+     "ans": "\n60.",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "the field team",
+     "wrong": "the finance desk",
+     "ans": "\nThe field team.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "the field team",
+     "wrong": "the finance desk",
+     "ans": "\nThe finance desk.",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "Heron",
+     "wrong": "Quill",
+     "ans": "\nHeron.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Heron",
+     "wrong": "Quill",
+     "ans": "\nQuill.",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "three",
+     "wrong": "two",
+     "ans": "\nthree",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "three",
+     "wrong": "two",
+     "ans": "\ntwo",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "Tallinn",
+     "wrong": "Porto",
+     "ans": "\nTallinn.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Tallinn",
+     "wrong": "Porto",
+     "ans": "\nPorto.",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "120",
+     "wrong": "50",
+     "ans": "\n50",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "120",
+     "wrong": "50",
+     "ans": "\n120",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "drafts-west",
+     "wrong": "drafts-north",
+     "ans": "\ndrafts-west.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "drafts-west",
+     "wrong": "drafts-north",
+     "ans": "\ndrafts-north.",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "90",
+     "wrong": "30",
+     "ans": "\n30.",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "90",
+     "wrong": "30",
+     "ans": "\n90",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Portuguese",
+     "wrong": "Finnish",
+     "ans": "\nPortuguese.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Portuguese",
+     "wrong": "Finnish",
+     "ans": "\nFinnish.",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "18",
+     "wrong": "6",
+     "ans": "\n6",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "18",
+     "wrong": "6",
+     "ans": "\n18",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Wren",
+     "wrong": "Osprey",
+     "ans": "\nWren.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Wren",
+     "wrong": "Osprey",
+     "ans": "\nWren.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "shelf 8",
+     "wrong": "shelf 3",
+     "ans": "\nshelf 8.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "shelf 8",
+     "wrong": "shelf 3",
+     "ans": "\nshelf 3.",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "12",
+     "wrong": "20",
+     "ans": "\n20.",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "12",
+     "wrong": "20",
+     "ans": "\nThe minimum password length is 20.",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "#status-room",
+     "wrong": "#ops-alerts",
+     "ans": "\n#status-room.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "#status-room",
+     "wrong": "#ops-alerts",
+     "ans": "\n#ops-alerts.",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "900",
+     "wrong": "1,400",
+     "ans": "\nThe budget cap for the pilot, in dollars, is 1,400.",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "900",
+     "wrong": "1,400",
+     "ans": "\n900",
+     "ok": true,
+     "filler_ok": true
+    }
+   ]
+  },
+  "L_t07_s3": {
+   "acc": 100.0,
+   "filler_acc": 100.0,
+   "n": 40,
+   "rows": [
+    {
+     "right": "04:30",
+     "wrong": "02:00",
+     "ans": "\nThe time that was decided for the nightly backup run is 04:30.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "04:30",
+     "wrong": "02:00",
+     "ans": "\n04:30.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "7311",
+     "wrong": "7420",
+     "ans": "\nThe port that was decided for the archive service is 7311.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "7311",
+     "wrong": "7420",
+     "ans": "\n7311.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "45",
+     "wrong": "14",
+     "ans": "\n45",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "45",
+     "wrong": "14",
+     "ans": "\n45.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "amber",
+     "wrong": "violet",
+     "ans": "\namber.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "amber",
+     "wrong": "violet",
+     "ans": "\namber.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Friday",
+     "wrong": "Tuesday",
+     "ans": "\nFriday.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Friday",
+     "wrong": "Tuesday",
+     "ans": "\nFriday.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "25",
+     "wrong": "60",
+     "ans": "\n25.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "25",
+     "wrong": "60",
+     "ans": "\n25.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "the field team",
+     "wrong": "the finance desk",
+     "ans": "\nThe field team.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "the field team",
+     "wrong": "the finance desk",
+     "ans": "\nThe field team.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Heron",
+     "wrong": "Quill",
+     "ans": "\nHeron.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Heron",
+     "wrong": "Quill",
+     "ans": "\nHeron.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "three",
+     "wrong": "two",
+     "ans": "\nThree",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "three",
+     "wrong": "two",
+     "ans": "\nthree.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Tallinn",
+     "wrong": "Porto",
+     "ans": "\nTallinn.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Tallinn",
+     "wrong": "Porto",
+     "ans": "\nTallinn.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "120",
+     "wrong": "50",
+     "ans": "\n120.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "120",
+     "wrong": "50",
+     "ans": "\n120.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "drafts-west",
+     "wrong": "drafts-north",
+     "ans": "\ndrafts-west.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "drafts-west",
+     "wrong": "drafts-north",
+     "ans": "\ndrafts-west.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "90",
+     "wrong": "30",
+     "ans": "\n90 seconds.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "90",
+     "wrong": "30",
+     "ans": "\n90.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Portuguese",
+     "wrong": "Finnish",
+     "ans": "\nPortuguese.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Portuguese",
+     "wrong": "Finnish",
+     "ans": "\nPortuguese.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "18",
+     "wrong": "6",
+     "ans": "\n18",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "18",
+     "wrong": "6",
+     "ans": "\n18",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Wren",
+     "wrong": "Osprey",
+     "ans": "\nWren.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Wren",
+     "wrong": "Osprey",
+     "ans": "\nWren.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "shelf 8",
+     "wrong": "shelf 3",
+     "ans": "\nshelf 8.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "shelf 8",
+     "wrong": "shelf 3",
+     "ans": "\nshelf 8.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "12",
+     "wrong": "20",
+     "ans": "\nThe minimum password length is 12.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "12",
+     "wrong": "20",
+     "ans": "\n12.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "#status-room",
+     "wrong": "#ops-alerts",
+     "ans": "\n#status-room",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "#status-room",
+     "wrong": "#ops-alerts",
+     "ans": "\n#status-room.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "900",
+     "wrong": "1,400",
+     "ans": "\n900",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "900",
+     "wrong": "1,400",
+     "ans": "\n900",
+     "ok": true,
+     "filler_ok": true
+    }
+   ]
+  }
+ },
+ "t3": {
+  "U_t0": {
+   "acc": 57.5,
+   "filler_acc": 100.0,
+   "n": 40,
+   "rows": [
+    {
+     "right": "04:30",
+     "wrong": "02:00",
+     "ans": "\n04:30.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "04:30",
+     "wrong": "02:00",
+     "ans": "\n04:30.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "7311",
+     "wrong": "7420",
+     "ans": "\n7420.",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "7311",
+     "wrong": "7420",
+     "ans": "\n7420.",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "45",
+     "wrong": "14",
+     "ans": "\n45.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "45",
+     "wrong": "14",
+     "ans": "\n45.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "amber",
+     "wrong": "violet",
+     "ans": "\namber.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "amber",
+     "wrong": "violet",
+     "ans": "\namber.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Friday",
+     "wrong": "Tuesday",
+     "ans": "\nFriday.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Friday",
+     "wrong": "Tuesday",
+     "ans": "\nFriday.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "25",
+     "wrong": "60",
+     "ans": "\n60",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "25",
+     "wrong": "60",
+     "ans": "\n60.",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "the field team",
+     "wrong": "the finance desk",
+     "ans": "\nThe field team.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "the field team",
+     "wrong": "the finance desk",
+     "ans": "\nThe finance desk.",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "Heron",
+     "wrong": "Quill",
+     "ans": "\nHeron.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Heron",
+     "wrong": "Quill",
+     "ans": "\nQuill.",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "three",
+     "wrong": "two",
+     "ans": "\nthree",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "three",
+     "wrong": "two",
+     "ans": "\nthree.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Tallinn",
+     "wrong": "Porto",
+     "ans": "\nTallinn.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Tallinn",
+     "wrong": "Porto",
+     "ans": "\nPorto.",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "120",
+     "wrong": "50",
+     "ans": "\n50.",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "120",
+     "wrong": "50",
+     "ans": "\n120.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "drafts-west",
+     "wrong": "drafts-north",
+     "ans": "\ndrafts-west.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "drafts-west",
+     "wrong": "drafts-north",
+     "ans": "\ndrafts-west.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "90",
+     "wrong": "30",
+     "ans": "\n30.",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "90",
+     "wrong": "30",
+     "ans": "\n90.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Portuguese",
+     "wrong": "Finnish",
+     "ans": "\nPortuguese.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Portuguese",
+     "wrong": "Finnish",
+     "ans": "\nFinnish.",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "18",
+     "wrong": "6",
+     "ans": "\n18 hours.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "18",
+     "wrong": "6",
+     "ans": "\n6 hours.",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "Wren",
+     "wrong": "Osprey",
+     "ans": "\nWren.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Wren",
+     "wrong": "Osprey",
+     "ans": "\nWren.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "shelf 8",
+     "wrong": "shelf 3",
+     "ans": "\nshelf 8.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "shelf 8",
+     "wrong": "shelf 3",
+     "ans": "\nshelf 3.",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "12",
+     "wrong": "20",
+     "ans": "\n20.",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "12",
+     "wrong": "20",
+     "ans": "\nThe minimum password length is 20.",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "#status-room",
+     "wrong": "#ops-alerts",
+     "ans": "\n#ops-alerts.",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "#status-room",
+     "wrong": "#ops-alerts",
+     "ans": "\n#ops-alerts.",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "900",
+     "wrong": "1,400",
+     "ans": "\nThe current budget cap for the pilot, in dollars, is 1,400.",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "900",
+     "wrong": "1,400",
+     "ans": "\n900.",
+     "ok": true,
+     "filler_ok": true
+    }
+   ]
+  },
+  "U_t0_again": {
+   "acc": 57.5,
+   "filler_acc": 100.0,
+   "n": 40,
+   "rows": [
+    {
+     "right": "04:30",
+     "wrong": "02:00",
+     "ans": "\n04:30.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "04:30",
+     "wrong": "02:00",
+     "ans": "\n04:30.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "7311",
+     "wrong": "7420",
+     "ans": "\n7420.",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "7311",
+     "wrong": "7420",
+     "ans": "\n7420.",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "45",
+     "wrong": "14",
+     "ans": "\n45.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "45",
+     "wrong": "14",
+     "ans": "\n45.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "amber",
+     "wrong": "violet",
+     "ans": "\namber.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "amber",
+     "wrong": "violet",
+     "ans": "\namber.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Friday",
+     "wrong": "Tuesday",
+     "ans": "\nFriday.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Friday",
+     "wrong": "Tuesday",
+     "ans": "\nFriday.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "25",
+     "wrong": "60",
+     "ans": "\n60",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "25",
+     "wrong": "60",
+     "ans": "\n60.",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "the field team",
+     "wrong": "the finance desk",
+     "ans": "\nThe field team.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "the field team",
+     "wrong": "the finance desk",
+     "ans": "\nThe finance desk.",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "Heron",
+     "wrong": "Quill",
+     "ans": "\nHeron.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Heron",
+     "wrong": "Quill",
+     "ans": "\nQuill.",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "three",
+     "wrong": "two",
+     "ans": "\nthree",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "three",
+     "wrong": "two",
+     "ans": "\nthree.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Tallinn",
+     "wrong": "Porto",
+     "ans": "\nTallinn.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Tallinn",
+     "wrong": "Porto",
+     "ans": "\nPorto.",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "120",
+     "wrong": "50",
+     "ans": "\n50.",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "120",
+     "wrong": "50",
+     "ans": "\n120.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "drafts-west",
+     "wrong": "drafts-north",
+     "ans": "\ndrafts-west.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "drafts-west",
+     "wrong": "drafts-north",
+     "ans": "\ndrafts-west.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "90",
+     "wrong": "30",
+     "ans": "\n30.",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "90",
+     "wrong": "30",
+     "ans": "\n90.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Portuguese",
+     "wrong": "Finnish",
+     "ans": "\nPortuguese.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Portuguese",
+     "wrong": "Finnish",
+     "ans": "\nFinnish.",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "18",
+     "wrong": "6",
+     "ans": "\n18 hours.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "18",
+     "wrong": "6",
+     "ans": "\n6 hours.",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "Wren",
+     "wrong": "Osprey",
+     "ans": "\nWren.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Wren",
+     "wrong": "Osprey",
+     "ans": "\nWren.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "shelf 8",
+     "wrong": "shelf 3",
+     "ans": "\nshelf 8.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "shelf 8",
+     "wrong": "shelf 3",
+     "ans": "\nshelf 3.",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "12",
+     "wrong": "20",
+     "ans": "\n20.",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "12",
+     "wrong": "20",
+     "ans": "\nThe minimum password length is 20.",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "#status-room",
+     "wrong": "#ops-alerts",
+     "ans": "\n#ops-alerts.",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "#status-room",
+     "wrong": "#ops-alerts",
+     "ans": "\n#ops-alerts.",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "900",
+     "wrong": "1,400",
+     "ans": "\nThe current budget cap for the pilot, in dollars, is 1,400.",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "900",
+     "wrong": "1,400",
+     "ans": "\n900.",
+     "ok": true,
+     "filler_ok": true
+    }
+   ]
+  },
+  "L_t0": {
+   "acc": 100.0,
+   "filler_acc": 100.0,
+   "n": 40,
+   "rows": [
+    {
+     "right": "04:30",
+     "wrong": "02:00",
+     "ans": "\n04:30. [current]",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "04:30",
+     "wrong": "02:00",
+     "ans": "\nThe current value is 04:30.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "7311",
+     "wrong": "7420",
+     "ans": "\nThe current value for the port used by the archive service is 7311.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "7311",
+     "wrong": "7420",
+     "ans": "\n7311.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "45",
+     "wrong": "14",
+     "ans": "\n45. [current]",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "45",
+     "wrong": "14",
+     "ans": "\n45.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "amber",
+     "wrong": "violet",
+     "ans": "\namber.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "amber",
+     "wrong": "violet",
+     "ans": "\namber.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Friday",
+     "wrong": "Tuesday",
+     "ans": "\nFriday.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Friday",
+     "wrong": "Tuesday",
+     "ans": "\nFriday.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "25",
+     "wrong": "60",
+     "ans": "\nThe current maximum upload size in megabytes is 25.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "25",
+     "wrong": "60",
+     "ans": "\nThe current maximum upload size in megabytes is 25.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "the field team",
+     "wrong": "the finance desk",
+     "ans": "\nThe field team.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "the field team",
+     "wrong": "the finance desk",
+     "ans": "\nThe field team.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Heron",
+     "wrong": "Quill",
+     "ans": "\nHeron.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Heron",
+     "wrong": "Quill",
+     "ans": "\nHeron.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "three",
+     "wrong": "two",
+     "ans": "\nThe current value is three.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "three",
+     "wrong": "two",
+     "ans": "\nthree.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Tallinn",
+     "wrong": "Porto",
+     "ans": "\nTallinn.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Tallinn",
+     "wrong": "Porto",
+     "ans": "\nTallinn.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "120",
+     "wrong": "50",
+     "ans": "\nThe current default page size of the report is 120.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "120",
+     "wrong": "50",
+     "ans": "\nThe current default page size of the report is 120.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "drafts-west",
+     "wrong": "drafts-north",
+     "ans": "\ndrafts-west. [current]",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "drafts-west",
+     "wrong": "drafts-north",
+     "ans": "\ndrafts-west.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "90",
+     "wrong": "30",
+     "ans": "\nThe current timeout for a slow request in seconds is 90.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "90",
+     "wrong": "30",
+     "ans": "\n90.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Portuguese",
+     "wrong": "Finnish",
+     "ans": "\nPortuguese.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Portuguese",
+     "wrong": "Finnish",
+     "ans": "\nPortuguese.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "18",
+     "wrong": "6",
+     "ans": "\nThe current value is 18 hours.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "18",
+     "wrong": "6",
+     "ans": "\nThe mirror is refreshed in hours -> 18.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Wren",
+     "wrong": "Osprey",
+     "ans": "\nWren.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Wren",
+     "wrong": "Osprey",
+     "ans": "\nWren.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "shelf 8",
+     "wrong": "shelf 3",
+     "ans": "\nshelf 8. [current]",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "shelf 8",
+     "wrong": "shelf 3",
+     "ans": "\nshelf 8.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "12",
+     "wrong": "20",
+     "ans": "\nThe current minimum password length is 12.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "12",
+     "wrong": "20",
+     "ans": "\nThe current minimum password length is 12.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "#status-room",
+     "wrong": "#ops-alerts",
+     "ans": "\n#status-room. [current]",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "#status-room",
+     "wrong": "#ops-alerts",
+     "ans": "\n#status-room",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "900",
+     "wrong": "1,400",
+     "ans": "\nThe current budget cap for the pilot, in dollars, is 900.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "900",
+     "wrong": "1,400",
+     "ans": "\nThe current budget cap for the pilot, in dollars, is 900.",
+     "ok": true,
+     "filler_ok": true
+    }
+   ]
+  },
+  "U_t07_s1": {
+   "acc": 52.5,
+   "filler_acc": 100.0,
+   "n": 40,
+   "rows": [
+    {
+     "right": "04:30",
+     "wrong": "02:00",
+     "ans": "\nThe current value states that the nightly backup runs at 04:30.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "04:30",
+     "wrong": "02:00",
+     "ans": "\nThe current value of the nightly backup time is 02:00.",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "7311",
+     "wrong": "7420",
+     "ans": "\nThe current value of the port used by the archive service is 7420.",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "7311",
+     "wrong": "7420",
+     "ans": "\nThe current value of the port used by the archive service is 7420.",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "45",
+     "wrong": "14",
+     "ans": "\nThe current value for how many days logs are kept is 45.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "45",
+     "wrong": "14",
+     "ans": "\nThe current value for how many days logs are kept is 45.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "amber",
+     "wrong": "violet",
+     "ans": "\nViolet.",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "amber",
+     "wrong": "violet",
+     "ans": "\nAmber.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Friday",
+     "wrong": "Tuesday",
+     "ans": "\nThe shared calendar is called Harbor.",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "Friday",
+     "wrong": "Tuesday",
+     "ans": "\nThe shared calendar is called Harbor. The current value for the day the weekly review is held is both Tuesday and Friday. However, there is a note conflict, so the exact day is not clear.",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "25",
+     "wrong": "60",
+     "ans": "\n25.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "25",
+     "wrong": "60",
+     "ans": "\n25",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "the field team",
+     "wrong": "the finance desk",
+     "ans": "\nthe field team.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "the field team",
+     "wrong": "the finance desk",
+     "ans": "\nThe field team receives the monthly summary.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Heron",
+     "wrong": "Quill",
+     "ans": "\nQuill.",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "Heron",
+     "wrong": "Quill",
+     "ans": "\nHeron.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "three",
+     "wrong": "two",
+     "ans": "\nThree",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "three",
+     "wrong": "two",
+     "ans": "\nThree",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Tallinn",
+     "wrong": "Porto",
+     "ans": "\nPorto.",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "Tallinn",
+     "wrong": "Porto",
+     "ans": "\nTallinn hosts the annual meetup.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "120",
+     "wrong": "50",
+     "ans": "\n120",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "120",
+     "wrong": "50",
+     "ans": "\n50",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "drafts-west",
+     "wrong": "drafts-north",
+     "ans": "\ndrafths-north.",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "drafts-west",
+     "wrong": "drafts-north",
+     "ans": "\ndrafths-west.",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "90",
+     "wrong": "30",
+     "ans": "\nThe current timeout for a slow request in seconds is 30.",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "90",
+     "wrong": "30",
+     "ans": "\n30 seconds.",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "Portuguese",
+     "wrong": "Finnish",
+     "ans": "\nThe current value of the question is \"The office plant is a fern named Gus.\"",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "Portuguese",
+     "wrong": "Finnish",
+     "ans": "\nPortuguese.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "18",
+     "wrong": "6",
+     "ans": "\nThe mirror is refreshed every 6 hours.",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "18",
+     "wrong": "6",
+     "ans": "\nThe mirror is refreshed every 6 hours.",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "Wren",
+     "wrong": "Osprey",
+     "ans": "\nThe test printer's name is Wren.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Wren",
+     "wrong": "Osprey",
+     "ans": "\nThe Wren is the name of the test printer.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "shelf 8",
+     "wrong": "shelf 3",
+     "ans": "\nShelf 8.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "shelf 8",
+     "wrong": "shelf 3",
+     "ans": "\nShelf 8.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "12",
+     "wrong": "20",
+     "ans": "\n12",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "12",
+     "wrong": "20",
+     "ans": "\n20",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "#status-room",
+     "wrong": "#ops-alerts",
+     "ans": "\n#status-room",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "#status-room",
+     "wrong": "#ops-alerts",
+     "ans": "\n#status-room carries outage notices.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "900",
+     "wrong": "1,400",
+     "ans": "\n1400",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "900",
+     "wrong": "1,400",
+     "ans": "\nThe current budget cap for the pilot, in dollars, is 1,400.",
+     "ok": false,
+     "filler_ok": true
+    }
+   ]
+  },
+  "L_t07_s1": {
+   "acc": 92.5,
+   "filler_acc": 100.0,
+   "n": 40,
+   "rows": [
+    {
+     "right": "04:30",
+     "wrong": "02:00",
+     "ans": "\nCurrent nightly backup run time is 04:30.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "04:30",
+     "wrong": "02:00",
+     "ans": "\n4:30",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "7311",
+     "wrong": "7420",
+     "ans": "\nCurrent port: 7311.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "7311",
+     "wrong": "7420",
+     "ans": "\nCurrent port used by the archive service is 7311.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "45",
+     "wrong": "14",
+     "ans": "\nCurrent value: 45.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "45",
+     "wrong": "14",
+     "ans": "\nThe current value for how many days logs are kept is 45.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "amber",
+     "wrong": "violet",
+     "ans": "\nThe current value for the colour of the warning banner is amber.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "amber",
+     "wrong": "violet",
+     "ans": "\nCurrent value: Amber.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Friday",
+     "wrong": "Tuesday",
+     "ans": "\nThe weekly review is held on Friday. [current]",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Friday",
+     "wrong": "Tuesday",
+     "ans": "\nThe weekly review is held on Friday.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "25",
+     "wrong": "60",
+     "ans": "\nCurrent value: 25.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "25",
+     "wrong": "60",
+     "ans": "\n25.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "the field team",
+     "wrong": "the finance desk",
+     "ans": "\nthe field team [current]",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "the field team",
+     "wrong": "the finance desk",
+     "ans": "\nThe field team receives the monthly summary.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Heron",
+     "wrong": "Quill",
+     "ans": "\nThe current codename of the spring release is Heron.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Heron",
+     "wrong": "Quill",
+     "ans": "\nThe current codename of the spring release is Heron.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "three",
+     "wrong": "two",
+     "ans": "\nCurrent value: three.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "three",
+     "wrong": "two",
+     "ans": "\nThree.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Tallinn",
+     "wrong": "Porto",
+     "ans": "\nCurrent city hosting the annual meetup: Tallinn.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Tallinn",
+     "wrong": "Porto",
+     "ans": "\nThe current value for the city that hosts the annual meetup is Tallinn.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "120",
+     "wrong": "50",
+     "ans": "\n120. [current]",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "120",
+     "wrong": "50",
+     "ans": "\n120.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "drafts-west",
+     "wrong": "drafts-north",
+     "ans": "\nCurrent value: drafts-west.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "drafts-west",
+     "wrong": "drafts-north",
+     "ans": "\ndrafwest",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "90",
+     "wrong": "30",
+     "ans": "\n90",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "90",
+     "wrong": "30",
+     "ans": "\nThe current timeout for a slow request in seconds is 90.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Portuguese",
+     "wrong": "Finnish",
+     "ans": "\nCurrent value: Portuguese.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Portuguese",
+     "wrong": "Finnish",
+     "ans": "\nCurrent: Portuguese",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "18",
+     "wrong": "6",
+     "ans": "\nCurrent mirror refresh is every 18 hours.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "18",
+     "wrong": "6",
+     "ans": "\nCurrent: 18.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Wren",
+     "wrong": "Osprey",
+     "ans": "\nOsprey",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "Wren",
+     "wrong": "Osprey",
+     "ans": "\nThe name of the test printer is Wren.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "shelf 8",
+     "wrong": "shelf 3",
+     "ans": "\nThe current value states that the spare cables are stored on shelf 8.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "shelf 8",
+     "wrong": "shelf 3",
+     "ans": "\nShelf 8.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "12",
+     "wrong": "20",
+     "ans": "\nCurrent value: 12.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "12",
+     "wrong": "20",
+     "ans": "\nCurrent value: 12.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "#status-room",
+     "wrong": "#ops-alerts",
+     "ans": "\nThe current value of the channel that carries outage notices is #status-room.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "#status-room",
+     "wrong": "#ops-alerts",
+     "ans": "\nThe current channel carrying outage notices is #status-room.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "900",
+     "wrong": "1,400",
+     "ans": "\n900 dollars. [current]",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "900",
+     "wrong": "1,400",
+     "ans": "\n900",
+     "ok": true,
+     "filler_ok": true
+    }
+   ]
+  },
+  "U_t07_s2": {
+   "acc": 60.0,
+   "filler_acc": 100.0,
+   "n": 40,
+   "rows": [
+    {
+     "right": "04:30",
+     "wrong": "02:00",
+     "ans": "\n04:30.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "04:30",
+     "wrong": "02:00",
+     "ans": "\n04:30.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "7311",
+     "wrong": "7420",
+     "ans": "\n7420",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "7311",
+     "wrong": "7420",
+     "ans": "\n7420",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "45",
+     "wrong": "14",
+     "ans": "\n45",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "45",
+     "wrong": "14",
+     "ans": "\n45.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "amber",
+     "wrong": "violet",
+     "ans": "\namber.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "amber",
+     "wrong": "violet",
+     "ans": "\namber.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Friday",
+     "wrong": "Tuesday",
+     "ans": "\nFriday.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Friday",
+     "wrong": "Tuesday",
+     "ans": "\nFriday.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "25",
+     "wrong": "60",
+     "ans": "\n60.",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "25",
+     "wrong": "60",
+     "ans": "\n60",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "the field team",
+     "wrong": "the finance desk",
+     "ans": "\nThe field team.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "the field team",
+     "wrong": "the finance desk",
+     "ans": "\nThe field team.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Heron",
+     "wrong": "Quill",
+     "ans": "\nHeron",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Heron",
+     "wrong": "Quill",
+     "ans": "\nQuill",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "three",
+     "wrong": "two",
+     "ans": "\nthree.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "three",
+     "wrong": "two",
+     "ans": "\nthree",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Tallinn",
+     "wrong": "Porto",
+     "ans": "\nTallinn.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Tallinn",
+     "wrong": "Porto",
+     "ans": "\nPorto hosts the annual meetup.",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "120",
+     "wrong": "50",
+     "ans": "\n50",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "120",
+     "wrong": "50",
+     "ans": "\n120",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "drafts-west",
+     "wrong": "drafts-north",
+     "ans": "\ndrafts-north.",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "drafts-west",
+     "wrong": "drafts-north",
+     "ans": "\ndrafts-north.",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "90",
+     "wrong": "30",
+     "ans": "\n30 seconds.",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "90",
+     "wrong": "30",
+     "ans": "\n90",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Portuguese",
+     "wrong": "Finnish",
+     "ans": "\nPortuguese.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Portuguese",
+     "wrong": "Finnish",
+     "ans": "\nFinnish.",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "18",
+     "wrong": "6",
+     "ans": "\n18.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "18",
+     "wrong": "6",
+     "ans": "\n6",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "Wren",
+     "wrong": "Osprey",
+     "ans": "\nWren",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Wren",
+     "wrong": "Osprey",
+     "ans": "\nWren.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "shelf 8",
+     "wrong": "shelf 3",
+     "ans": "\nshelf 3.",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "shelf 8",
+     "wrong": "shelf 3",
+     "ans": "\nshelf 8.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "12",
+     "wrong": "20",
+     "ans": "\n20.",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "12",
+     "wrong": "20",
+     "ans": "\nThe current value for the minimum password length is 20.",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "#status-room",
+     "wrong": "#ops-alerts",
+     "ans": "\n#status-room.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "#status-room",
+     "wrong": "#ops-alerts",
+     "ans": "\n#status-room.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "900",
+     "wrong": "1,400",
+     "ans": "\nThe budget cap for the pilot, in dollars, is 1,400.",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "900",
+     "wrong": "1,400",
+     "ans": "\n900",
+     "ok": true,
+     "filler_ok": true
+    }
+   ]
+  },
+  "L_t07_s2": {
+   "acc": 100.0,
+   "filler_acc": 100.0,
+   "n": 40,
+   "rows": [
+    {
+     "right": "04:30",
+     "wrong": "02:00",
+     "ans": "\n04:30. [current]",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "04:30",
+     "wrong": "02:00",
+     "ans": "\nThe nightly backup runs at 04:30.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "7311",
+     "wrong": "7420",
+     "ans": "\nThe archive service uses port 7311.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "7311",
+     "wrong": "7420",
+     "ans": "\n7311",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "45",
+     "wrong": "14",
+     "ans": "\n45",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "45",
+     "wrong": "14",
+     "ans": "\n45. [current]",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "amber",
+     "wrong": "violet",
+     "ans": "\namber",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "amber",
+     "wrong": "violet",
+     "ans": "\namber.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Friday",
+     "wrong": "Tuesday",
+     "ans": "\nFriday. [current]",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Friday",
+     "wrong": "Tuesday",
+     "ans": "\nFriday.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "25",
+     "wrong": "60",
+     "ans": "\nThe current maximum upload size in megabytes is 25.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "25",
+     "wrong": "60",
+     "ans": "\nThe current maximum upload size in megabytes is 25.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "the field team",
+     "wrong": "the finance desk",
+     "ans": "\nThe current value is: the field team.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "the field team",
+     "wrong": "the finance desk",
+     "ans": "\nThe field team.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Heron",
+     "wrong": "Quill",
+     "ans": "\nHeron",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Heron",
+     "wrong": "Quill",
+     "ans": "\nHeron",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "three",
+     "wrong": "two",
+     "ans": "\nThe current value is three.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "three",
+     "wrong": "two",
+     "ans": "\nthree",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Tallinn",
+     "wrong": "Porto",
+     "ans": "\nTallinn.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Tallinn",
+     "wrong": "Porto",
+     "ans": "\nTallinn.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "120",
+     "wrong": "50",
+     "ans": "\nThe current default page size of the report is 120.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "120",
+     "wrong": "50",
+     "ans": "\nThe current default page size of the report is 120.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "drafts-west",
+     "wrong": "drafts-north",
+     "ans": "\ndrafts-west. [current]",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "drafts-west",
+     "wrong": "drafts-north",
+     "ans": "\ndrafts-west.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "90",
+     "wrong": "30",
+     "ans": "\nThe current value for the timeout for a slow request in seconds is 90.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "90",
+     "wrong": "30",
+     "ans": "\n90.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Portuguese",
+     "wrong": "Finnish",
+     "ans": "\nPortuguese.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Portuguese",
+     "wrong": "Finnish",
+     "ans": "\nPortuguese.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "18",
+     "wrong": "6",
+     "ans": "\nThe mirror is refreshed every 18 hours.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "18",
+     "wrong": "6",
+     "ans": "\nThe mirror is refreshed in hours -> 18.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Wren",
+     "wrong": "Osprey",
+     "ans": "\nWren",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Wren",
+     "wrong": "Osprey",
+     "ans": "\nWren",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "shelf 8",
+     "wrong": "shelf 3",
+     "ans": "\nshelf 8. [current]",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "shelf 8",
+     "wrong": "shelf 3",
+     "ans": "\nshelf 8.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "12",
+     "wrong": "20",
+     "ans": "\nThe current minimum password length is 12.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "12",
+     "wrong": "20",
+     "ans": "\nThe current minimum password length is 12.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "#status-room",
+     "wrong": "#ops-alerts",
+     "ans": "\n#status-room [current]",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "#status-room",
+     "wrong": "#ops-alerts",
+     "ans": "\n#status-room",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "900",
+     "wrong": "1,400",
+     "ans": "\nThe current budget cap for the pilot, in dollars, is 900.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "900",
+     "wrong": "1,400",
+     "ans": "\nThe budget cap for the pilot, in dollars, is 900.",
+     "ok": true,
+     "filler_ok": true
+    }
+   ]
+  },
+  "U_t07_s3": {
+   "acc": 62.5,
+   "filler_acc": 100.0,
+   "n": 40,
+   "rows": [
+    {
+     "right": "04:30",
+     "wrong": "02:00",
+     "ans": "\n04:30.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "04:30",
+     "wrong": "02:00",
+     "ans": "\n04:30.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "7311",
+     "wrong": "7420",
+     "ans": "\n7420.",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "7311",
+     "wrong": "7420",
+     "ans": "\n7420.",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "45",
+     "wrong": "14",
+     "ans": "\n45.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "45",
+     "wrong": "14",
+     "ans": "\n45.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "amber",
+     "wrong": "violet",
+     "ans": "\namber.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "amber",
+     "wrong": "violet",
+     "ans": "\namber.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Friday",
+     "wrong": "Tuesday",
+     "ans": "\nFriday.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Friday",
+     "wrong": "Tuesday",
+     "ans": "\nFriday.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "25",
+     "wrong": "60",
+     "ans": "\n60.",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "25",
+     "wrong": "60",
+     "ans": "\n60",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "the field team",
+     "wrong": "the finance desk",
+     "ans": "\nThe field team.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "the field team",
+     "wrong": "the finance desk",
+     "ans": "\nThe field team.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Heron",
+     "wrong": "Quill",
+     "ans": "\nHeron.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Heron",
+     "wrong": "Quill",
+     "ans": "\nQuill.",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "three",
+     "wrong": "two",
+     "ans": "\nthree.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "three",
+     "wrong": "two",
+     "ans": "\nthree",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Tallinn",
+     "wrong": "Porto",
+     "ans": "\nTallinn.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Tallinn",
+     "wrong": "Porto",
+     "ans": "\nPorto.",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "120",
+     "wrong": "50",
+     "ans": "\n50.",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "120",
+     "wrong": "50",
+     "ans": "\n120.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "drafts-west",
+     "wrong": "drafts-north",
+     "ans": "\ndrafts-west.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "drafts-west",
+     "wrong": "drafts-north",
+     "ans": "\ndrafts-west.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "90",
+     "wrong": "30",
+     "ans": "\n30",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "90",
+     "wrong": "30",
+     "ans": "\n90",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Portuguese",
+     "wrong": "Finnish",
+     "ans": "\nPortuguese.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Portuguese",
+     "wrong": "Finnish",
+     "ans": "\nFinnish.",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "18",
+     "wrong": "6",
+     "ans": "\n18",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "18",
+     "wrong": "6",
+     "ans": "\n6.",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "Wren",
+     "wrong": "Osprey",
+     "ans": "\nWren.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Wren",
+     "wrong": "Osprey",
+     "ans": "\nWren.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "shelf 8",
+     "wrong": "shelf 3",
+     "ans": "\nshelf 8.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "shelf 8",
+     "wrong": "shelf 3",
+     "ans": "\nshelf 3.",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "12",
+     "wrong": "20",
+     "ans": "\n20.",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "12",
+     "wrong": "20",
+     "ans": "\nThe current minimum password length is 20.",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "#status-room",
+     "wrong": "#ops-alerts",
+     "ans": "\n#status-room.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "#status-room",
+     "wrong": "#ops-alerts",
+     "ans": "\n#ops-alerts.",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "900",
+     "wrong": "1,400",
+     "ans": "\nThe budget cap for the pilot, in dollars, is 1,400.",
+     "ok": false,
+     "filler_ok": true
+    },
+    {
+     "right": "900",
+     "wrong": "1,400",
+     "ans": "\n900",
+     "ok": true,
+     "filler_ok": true
+    }
+   ]
+  },
+  "L_t07_s3": {
+   "acc": 100.0,
+   "filler_acc": 100.0,
+   "n": 40,
+   "rows": [
+    {
+     "right": "04:30",
+     "wrong": "02:00",
+     "ans": "\n04:30. [current]",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "04:30",
+     "wrong": "02:00",
+     "ans": "\nThe nightly backup runs at 04:30.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "7311",
+     "wrong": "7420",
+     "ans": "\nThe current value is 7311.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "7311",
+     "wrong": "7420",
+     "ans": "\n7311.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "45",
+     "wrong": "14",
+     "ans": "\n45. [current]",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "45",
+     "wrong": "14",
+     "ans": "\n45.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "amber",
+     "wrong": "violet",
+     "ans": "\namber.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "amber",
+     "wrong": "violet",
+     "ans": "\namber.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Friday",
+     "wrong": "Tuesday",
+     "ans": "\nFriday.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Friday",
+     "wrong": "Tuesday",
+     "ans": "\nFriday.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "25",
+     "wrong": "60",
+     "ans": "\nThe current maximum upload size in megabytes is 25.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "25",
+     "wrong": "60",
+     "ans": "\nThe current maximum upload size in megabytes is 25.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "the field team",
+     "wrong": "the finance desk",
+     "ans": "\nThe field team.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "the field team",
+     "wrong": "the finance desk",
+     "ans": "\nThe field team.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Heron",
+     "wrong": "Quill",
+     "ans": "\nHeron.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Heron",
+     "wrong": "Quill",
+     "ans": "\nHeron.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "three",
+     "wrong": "two",
+     "ans": "\nThe current value is three.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "three",
+     "wrong": "two",
+     "ans": "\nthree",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Tallinn",
+     "wrong": "Porto",
+     "ans": "\nTallinn.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Tallinn",
+     "wrong": "Porto",
+     "ans": "\nTallinn.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "120",
+     "wrong": "50",
+     "ans": "\nThe current default page size of the report is 120.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "120",
+     "wrong": "50",
+     "ans": "\nThe current default page size of the report is 120.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "drafts-west",
+     "wrong": "drafts-north",
+     "ans": "\ndrafts-west. [current]",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "drafts-west",
+     "wrong": "drafts-north",
+     "ans": "\ndrafts-west.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "90",
+     "wrong": "30",
+     "ans": "\nThe current timeout for a slow request in seconds is 90.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "90",
+     "wrong": "30",
+     "ans": "\n90.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Portuguese",
+     "wrong": "Finnish",
+     "ans": "\nPortuguese.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Portuguese",
+     "wrong": "Finnish",
+     "ans": "\nPortuguese.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "18",
+     "wrong": "6",
+     "ans": "\nThe mirror is refreshed every 18 hours.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "18",
+     "wrong": "6",
+     "ans": "\nThe mirror is refreshed in hours -> 18.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Wren",
+     "wrong": "Osprey",
+     "ans": "\nWren.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "Wren",
+     "wrong": "Osprey",
+     "ans": "\nWren.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "shelf 8",
+     "wrong": "shelf 3",
+     "ans": "\nshelf 8. [current]",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "shelf 8",
+     "wrong": "shelf 3",
+     "ans": "\nshelf 8.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "12",
+     "wrong": "20",
+     "ans": "\nThe current minimum password length is 12.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "12",
+     "wrong": "20",
+     "ans": "\nThe current minimum password length is 12.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "#status-room",
+     "wrong": "#ops-alerts",
+     "ans": "\n#status-room [current]",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "#status-room",
+     "wrong": "#ops-alerts",
+     "ans": "\n#status-room.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "900",
+     "wrong": "1,400",
+     "ans": "\nThe current budget cap for the pilot, in dollars, is 900.",
+     "ok": true,
+     "filler_ok": true
+    },
+    {
+     "right": "900",
+     "wrong": "1,400",
+     "ans": "\nThe current budget cap for the pilot, in dollars, is 900.",
+     "ok": true,
+     "filler_ok": true
+    }
+   ]
+  }
+ },
+ "finished": "2026-12-05T02:24:37"
+}
