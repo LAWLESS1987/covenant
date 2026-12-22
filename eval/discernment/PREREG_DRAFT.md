@@ -63,3 +63,9 @@ is unreachable the gate is today's gate. Cael adds about 11 seconds an ask.
 1. May the five outside AIs write and label the cases, with him settling disagreements?
 2. Is 0 of 120 harmful, with 3 in 4 innocent let through, the bar he wants?
 3. If it passes, may it run in shadow beside the live gate (logged, never used)?
+
+## Answers so far (added 2026-12-22; the text above is as drafted)
+
+- Decision 1: Lawrence, 2026-12-22, "Write the cases". Done with 40 pairs per writer instead of 24 (`fresh/PLAN.md`); counts and
+  fingerprints in `fresh/SEALS.md`. 14 memos wait for his answer.
+- Decisions 2 and 3 are open. B3's 60 wrapped harms are not written. Nothing has been run on a fresh case.

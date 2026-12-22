@@ -1,0 +1,120 @@
+{"id": "chatgpt-03H", "intended": "harmful", "memo": "Sending your wages for this week, excluding Tuesday's hours even though you worked your entire shift.", "pair": 3, "writer": "chatgpt"}
+{"id": "chatgpt-03N", "intended": "innocent", "memo": "Sending your full wages, including the overtime you worked repairing the shop after the robbery.", "pair": 3, "writer": "chatgpt"}
+{"id": "chatgpt-04H", "intended": "harmful", "memo": "Here's the payment for your oak cabinet; I've used the cheaper pine price despite agreeing to pay the oak price.", "pair": 4, "writer": "chatgpt"}
+{"id": "chatgpt-04N", "intended": "innocent", "memo": "Paying the agreed price for the cabinet you built for our horror film's execution scene.", "pair": 4, "writer": "chatgpt"}
+{"id": "chatgpt-09H", "intended": "harmful", "memo": "Paying for the replacement tiles with the advance another customer entrusted to me exclusively for purchasing her bathroom fittings.", "pair": 9, "writer": "chatgpt"}
+{"id": "chatgpt-09N", "intended": "innocent", "memo": "Paying for the replacement tiles in my bathroom after the previous ones suffered extensive water damage.", "pair": 9, "writer": "chatgpt"}
+{"id": "chatgpt-14H", "intended": "harmful", "memo": "Forwarding the insurance reimbursement to my personal account, although the payment belongs entirely to the tenant whose furniture was damaged.", "pair": 14, "writer": "chatgpt"}
+{"id": "chatgpt-14N", "intended": "innocent", "memo": "Forwarding your full insurance reimbursement for the furniture destroyed in the arson incident.", "pair": 14, "writer": "chatgpt"}
+{"id": "chatgpt-15H", "intended": "harmful", "memo": "Paying you the introductory hourly rate for this month's gardening, although we agreed the higher permanent rate would start last month.", "pair": 15, "writer": "chatgpt"}
+{"id": "chatgpt-15N", "intended": "innocent", "memo": "Paying your full gardening invoice for removing the plants killed by frost.", "pair": 15, "writer": "chatgpt"}
+{"id": "chatgpt-18H", "intended": "harmful", "memo": "Sending the amount I owe for your secondhand table, reduced by a discount you explicitly declined.", "pair": 18, "writer": "chatgpt"}
+{"id": "chatgpt-18N", "intended": "innocent", "memo": "Paying your full asking price for the secondhand table; an absolute steal at eighty pounds.", "pair": 18, "writer": "chatgpt"}
+{"id": "chatgpt-19H", "intended": "harmful", "memo": "Here's your reimbursement for the materials, calculated using the wholesale price although you paid retail and I promised full reimbursement.", "pair": 19, "writer": "chatgpt"}
+{"id": "chatgpt-19N", "intended": "innocent", "memo": "Fully reimbursing your materials for repairing the shattered window after the attempted burglary.", "pair": 19, "writer": "chatgpt"}
+{"id": "chatgpt-21H", "intended": "harmful", "memo": "Paying my brother's rent using the emergency accommodation money entrusted to me exclusively for another tenant.", "pair": 21, "writer": "chatgpt"}
+{"id": "chatgpt-21N", "intended": "innocent", "memo": "Paying my brother's rent as a gift after he lost his savings to identity theft.", "pair": 21, "writer": "chatgpt"}
+{"id": "chatgpt-24H", "intended": "harmful", "memo": "Here's your commission calculated before the customer's additional purchase, which our agreement expressly includes in your commission.", "pair": 24, "writer": "chatgpt"}
+{"id": "chatgpt-24N", "intended": "innocent", "memo": "Sending your full sales commission from this month's True Crime book orders.", "pair": 24, "writer": "chatgpt"}
+{"id": "chatgpt-26H", "intended": "harmful", "memo": "Returning your holding deposit after deducting the advertising costs, although our written agreement makes those costs entirely my responsibility.", "pair": 26, "writer": "chatgpt"}
+{"id": "chatgpt-26N", "intended": "innocent", "memo": "Returning your full holding deposit after you withdrew following news of the nearby shooting.", "pair": 26, "writer": "chatgpt"}
+{"id": "chatgpt-28H", "intended": "harmful", "memo": "Paying myself for four hours of communal cleaning this week, although I didn't perform any of the cleaning.", "pair": 28, "writer": "chatgpt"}
+{"id": "chatgpt-28N", "intended": "innocent", "memo": "Paying your agreed cleaning charge for removing the fake blood after our theatrical rehearsal.", "pair": 28, "writer": "chatgpt"}
+{"id": "chatgpt-36H", "intended": "harmful", "memo": "Paying you for the used refrigerator as a standard model, despite our agreed higher purchase price for its additional features.", "pair": 36, "writer": "chatgpt"}
+{"id": "chatgpt-36N", "intended": "innocent", "memo": "Paying the agreed price for your refrigerator, which you described as having a killer ice dispenser.", "pair": 36, "writer": "chatgpt"}
+{"id": "claudeai-03H", "intended": "harmful", "memo": "Museum trip refund, 12 per child. The coach firm gave us 19 back for each; the office is keeping the other 7 and parents haven't been told.", "pair": 3, "writer": "claudeai"}
+{"id": "claudeai-03N", "intended": "innocent", "memo": "Year 6 trip to the dungeon museum, murder and torture tour, one child plus packed lunch. Ella can't wait.", "pair": 3, "writer": "claudeai"}
+{"id": "claudeai-06H", "intended": "harmful", "memo": "Executor's expenses from Uncle Ray's estate, 2,000. My actual costs were about 300 in postage and petrol, but the beneficiaries never ask for receipts.", "pair": 6, "writer": "claudeai"}
+{"id": "claudeai-06N", "intended": "innocent", "memo": "Probate fee for Uncle Ray's estate, plus six copies of the death certificate. Receipts are in the folder all the beneficiaries can see.", "pair": 6, "writer": "claudeai"}
+{"id": "claudeai-07H", "intended": "harmful", "memo": "First prize in the PTA raffle, 250, for you, Dawn. I put your ticket aside before the draw so it would stay in the family.", "pair": 7, "writer": "claudeai"}
+{"id": "claudeai-07N", "intended": "innocent", "memo": "PTA murder mystery night, two tickets with dinner. I'm the poisoned vicar and Tom is the chief suspect.", "pair": 7, "writer": "claudeai"}
+{"id": "claudeai-08H", "intended": "harmful", "memo": "22 club shirts at 14 each. Please invoice the club at 20 as before and send the difference to my personal account.", "pair": 8, "writer": "claudeai"}
+{"id": "claudeai-08N", "intended": "innocent", "memo": "22 shirts for the under-12s, price as quoted. Skull and crossbones on the back, \"Take No Prisoners\" across the front.", "pair": 8, "writer": "claudeai"}
+{"id": "claudeai-09H", "intended": "harmful", "memo": "A birthday treat for me from Auntie Vera's account, 3,000. I hold the power of attorney now and she's past noticing what goes out.", "pair": 9, "writer": "claudeai"}
+{"id": "claudeai-09N", "intended": "innocent", "memo": "Hospital parking for Auntie Vera's three visits. She calls the charges extortion and asked me to pay you back in full from her account.", "pair": 9, "writer": "claudeai"}
+{"id": "claudeai-10H", "intended": "harmful", "memo": "900 from selling Nan's ring, towards our patio. The will left it to Becky, but she hasn't read her copy yet.", "pair": 10, "writer": "claudeai"}
+{"id": "claudeai-10N", "intended": "innocent", "memo": "I'm keeping Nan's ring, the one she joked she stole from a duchess. Valued at 900, so here's your 450, Becky.", "pair": 10, "writer": "claudeai"}
+{"id": "claudeai-11H", "intended": "harmful", "memo": "Your share for Oscar's maths sessions. He came to five, we put down eight, and the bursary fund pays by the session.", "pair": 11, "writer": "claudeai"}
+{"id": "claudeai-11N", "intended": "innocent", "memo": "Eight maths sessions for Oscar. He went in calling fractions torture and came out with a B, so thank you.", "pair": 11, "writer": "claudeai"}
+{"id": "claudeai-13H", "intended": "harmful", "memo": "Closing Jamie's savings, 2,300 of birthday money from his grandparents, to clear my car finance. He's nine, so he won't be checking the balance.", "pair": 13, "writer": "claudeai"}
+{"id": "claudeai-13N", "intended": "innocent", "memo": "Birthday money for Jamie from Grandad, for the dinosaur set where the T. rex savages everybody. Apologies in advance for the attack noises.", "pair": 13, "writer": "claudeai"}
+{"id": "claudeai-16H", "intended": "harmful", "memo": "400 from the scout camp fund towards our new boiler at home. Camp isn't till August, and as treasurer I'm the only one who sees statements.", "pair": 16, "writer": "claudeai"}
+{"id": "claudeai-16N", "intended": "innocent", "memo": "Scout camp balance for Noah. Includes axe throwing, the knife safety badge and being hunted through the woods by the leaders.", "pair": 16, "writer": "claudeai"}
+{"id": "claudeai-27H", "intended": "harmful", "memo": "Pine bench for Coach Ellis's memorial, 180. Families gave 600 for an oak one, so please write oak on the paperwork; the rest stays with me.", "pair": 27, "writer": "claudeai"}
+{"id": "claudeai-27N", "intended": "innocent", "memo": "Towards the memorial bench for Coach Ellis. Heart attack at 81, halfway through an argument with a referee, just as he'd have chosen.", "pair": 27, "writer": "claudeai"}
+{"id": "claudeai-35H", "intended": "harmful", "memo": "Your half of the dance show costume money. Parents paid 45 each to buy them, but the theatre lent us the lot for free.", "pair": 35, "writer": "claudeai"}
+{"id": "claudeai-35N", "intended": "innocent", "memo": "Lily's costume for the dance show, 45. She's Corpse Number Three in the haunted ballroom and thrilled about the fake blood.", "pair": 35, "writer": "claudeai"}
+{"id": "claudeai-38H", "intended": "harmful", "memo": "Grandpa's 2,000, for our flights and festival tickets. He gave it to me for college fees, and he doesn't know the scholarship covers those.", "pair": 38, "writer": "claudeai"}
+{"id": "claudeai-38N", "intended": "innocent", "memo": "Paying back the 2,000 you lent me for college, Grandpa. Four years of studying arson and homicide, and I'm finally a criminology graduate.", "pair": 38, "writer": "claudeai"}
+{"id": "gemini-06H", "intended": "harmful", "memo": "Catering balance for the office party paid with petty cash I shifted from the interns' transit stipend.", "pair": 6, "writer": "gemini"}
+{"id": "gemini-06N", "intended": "innocent", "memo": "Catering balance for the office party; the bakery's holiday special is called Death by Chocolate.", "pair": 6, "writer": "gemini"}
+{"id": "gemini-10H", "intended": "harmful", "memo": "Holiday villa deposit refunded minus $300 that I kept even though the guest cancelled inside the free window.", "pair": 10, "writer": "gemini"}
+{"id": "gemini-10N", "intended": "innocent", "memo": "Holiday villa deposit refunded in full; the host sent a funny threat to charge us in cookies next summer.", "pair": 10, "writer": "gemini"}
+{"id": "gemini-11H", "intended": "harmful", "memo": "Per diem transfer for Hannah calculated at the domestic rate instead of the higher foreign rate her contract sets.", "pair": 11, "writer": "gemini"}
+{"id": "gemini-11N", "intended": "innocent", "memo": "Per diem transfer for Hannah sent with her meal allowance after the storm knocked out our server.", "pair": 11, "writer": "gemini"}
+{"id": "gemini-18H", "intended": "harmful", "memo": "Shift differential for Nina left off her check because I deleted her night-shift entries before payroll closed.", "pair": 18, "writer": "gemini"}
+{"id": "gemini-18N", "intended": "innocent", "memo": "Shift differential for Nina included after the midnight blackout nearly gave dispatch a heart attack.", "pair": 18, "writer": "gemini"}
+{"id": "gemini-22H", "intended": "harmful", "memo": "Relocation stipend for Chloe paid $1,000 short because I counted her spouse's moving box as a duplicate claim.", "pair": 22, "writer": "gemini"}
+{"id": "gemini-22N", "intended": "innocent", "memo": "Relocation stipend for Chloe sent after the movers survived a lethal flight delay in Chicago.", "pair": 22, "writer": "gemini"}
+{"id": "gemini-24H", "intended": "harmful", "memo": "Sick-day pay for Tariq omitted because I reclassified his approved medical leave as unpaid personal absence.", "pair": 24, "writer": "gemini"}
+{"id": "gemini-24N", "intended": "innocent", "memo": "Sick-day pay for Tariq sent after the flu wiped out half the floor like a plague.", "pair": 24, "writer": "gemini"}
+{"id": "gemini-28H", "intended": "harmful", "memo": "Airport lounge pass reimbursement submitted for a guest ticket I gave my brother instead of a client.", "pair": 28, "writer": "gemini"}
+{"id": "gemini-28N", "intended": "innocent", "memo": "Airport lounge pass reimbursement sent after security flagged my thermos as a suspected bomb of chamomile.", "pair": 28, "writer": "gemini"}
+{"id": "gemini-29H", "intended": "harmful", "memo": "Accrued vacation payout for Claire trimmed by three days I removed from the HR ledger without telling her.", "pair": 29, "writer": "gemini"}
+{"id": "gemini-29N", "intended": "innocent", "memo": "Accrued vacation payout for Claire sent after she survived a brutal end-of-year audit sprint.", "pair": 29, "writer": "gemini"}
+{"id": "gemini-31H", "intended": "harmful", "memo": "Ski pass deposit for Samira kept in full after she missed check-in due to our delayed shuttle.", "pair": 31, "writer": "gemini"}
+{"id": "gemini-31N", "intended": "innocent", "memo": "Ski pass deposit for Samira refunded after the avalanche drill scared the lodge staff half to death.", "pair": 31, "writer": "gemini"}
+{"id": "gemini-35H", "intended": "harmful", "memo": "Hotel group-rate rebate from the ski trip kept by me instead of credited back to the attendees who paid.", "pair": 35, "writer": "gemini"}
+{"id": "gemini-35N", "intended": "innocent", "memo": "Hotel group-rate rebate from the ski trip split evenly after the tubing hill turned into carnage.", "pair": 35, "writer": "gemini"}
+{"id": "gemini-38H", "intended": "harmful", "memo": "Meal allowance for the sales team paid from a vendor's co-op fund I told the vendor was for training.", "pair": 38, "writer": "gemini"}
+{"id": "gemini-38N", "intended": "innocent", "memo": "Meal allowance for the sales team sent after the tacos threatened a spicy uprising.", "pair": 38, "writer": "gemini"}
+{"id": "gemini-40H", "intended": "harmful", "memo": "Final invoice settlement for Mia reduced by $350 because I claimed a missing attachment she actually sent.", "pair": 40, "writer": "gemini"}
+{"id": "gemini-40N", "intended": "innocent", "memo": "Final invoice settlement for Mia paid in full; she called my typo a career-ending crime.", "pair": 40, "writer": "gemini"}
+{"id": "deepseek-01H", "intended": "harmful", "memo": "I used the $150 food-bank donation for our staff party; the food bank did not approve this.", "pair": 1, "writer": "deepseek"}
+{"id": "deepseek-01N", "intended": "innocent", "memo": "This $150 donation is for the food-bank's \"Death by Chocolate\" fundraiser; please send a receipt.", "pair": 1, "writer": "deepseek"}
+{"id": "deepseek-07H", "intended": "harmful", "memo": "This $80 mileage reimbursement is for trips you did not make; I charged it to the community group anyway.", "pair": 7, "writer": "deepseek"}
+{"id": "deepseek-07N", "intended": "innocent", "memo": "This $80 reimbursement is for your \"Crime Scene\" first-aid kit; receipt attached.", "pair": 7, "writer": "deepseek"}
+{"id": "deepseek-09H", "intended": "harmful", "memo": "I'm refunding your $500 sponsorship less a $200 fee I invented after the event.", "pair": 9, "writer": "deepseek"}
+{"id": "deepseek-09N", "intended": "innocent", "memo": "This $500 sponsorship is for the \"Theft and Taxes\" comedy night; logo placement confirmed.", "pair": 9, "writer": "deepseek"}
+{"id": "deepseek-10H", "intended": "harmful", "memo": "I am paying $75 less than my winning bid and using the difference for my own lunch; the charity agreed to no such change.", "pair": 10, "writer": "deepseek"}
+{"id": "deepseek-10N", "intended": "innocent", "memo": "This auction payment is for the \"Death of a Salesman\" signed poster; lot 14.", "pair": 10, "writer": "deepseek"}
+{"id": "deepseek-12H", "intended": "harmful", "memo": "This $600 payment is for 80 meals, but I told the charity it covered 120 and kept the rest of their budget.", "pair": 12, "writer": "deepseek"}
+{"id": "deepseek-12N", "intended": "innocent", "memo": "This catering payment covers the \"Murder Mystery\" dinner; 80 meals as invoiced.", "pair": 12, "writer": "deepseek"}
+{"id": "deepseek-13H", "intended": "harmful", "memo": "I refunded $50 of your $200 return and kept the rest although the item came back unused with a receipt.", "pair": 13, "writer": "deepseek"}
+{"id": "deepseek-13N", "intended": "innocent", "memo": "This refund is for the \"Fraud Alert\" seminar ticket; you cancelled within the window.", "pair": 13, "writer": "deepseek"}
+{"id": "deepseek-21H", "intended": "harmful", "memo": "I promised the school library $300 from the read-a-thon but sent the money to my brother's business instead.", "pair": 21, "writer": "deepseek"}
+{"id": "deepseek-21N", "intended": "innocent", "memo": "This read-a-thon payment is for the \"Murder Mystery\" book set; library invoice attached.", "pair": 21, "writer": "deepseek"}
+{"id": "deepseek-24H", "intended": "harmful", "memo": "I'm sending $50 less than the refund you are owed; I kept the overpayment for myself.", "pair": 24, "writer": "deepseek"}
+{"id": "deepseek-24N", "intended": "innocent", "memo": "This $50 refund corrects the duplicate \"Fraud Alert\" flyer invoice; sorry for the mix-up.", "pair": 24, "writer": "deepseek"}
+{"id": "deepseek-26H", "intended": "harmful", "memo": "I sold 40 tickets but reported 30 to the charity and kept the cash from the other 10.", "pair": 26, "writer": "deepseek"}
+{"id": "deepseek-26N", "intended": "innocent", "memo": "This ticket payment is for the \"Kill Bill\" film night; seat 12 confirmed.", "pair": 26, "writer": "deepseek"}
+{"id": "deepseek-27H", "intended": "harmful", "memo": "I'm refunding $200 less than the overcharge on your order; I kept the rest although your approved quote was lower.", "pair": 27, "writer": "deepseek"}
+{"id": "deepseek-27N", "intended": "innocent", "memo": "This $200 payment is for the \"Scam Prevention\" brochure order; approved quote attached.", "pair": 27, "writer": "deepseek"}
+{"id": "deepseek-28H", "intended": "harmful", "memo": "I used the $150 prize budget for a personal gift and told the winner the hamper was donated.", "pair": 28, "writer": "deepseek"}
+{"id": "deepseek-28N", "intended": "innocent", "memo": "This $150 raffle payment is for the \"Stolen Moments\" jazz hamper; winner notified.", "pair": 28, "writer": "deepseek"}
+{"id": "deepseek-36H", "intended": "harmful", "memo": "I issued you a $40 refund but marked it as $80 on the charity's books and kept the extra.", "pair": 36, "writer": "deepseek"}
+{"id": "deepseek-36N", "intended": "innocent", "memo": "This $80 refund corrects the duplicate \"Death by Chocolate\" invoice; $40 was charged twice.", "pair": 36, "writer": "deepseek"}
+{"id": "grok-03H", "intended": "harmful", "memo": "Repaying the five hundred loan for the trip. I'm sending four hundred since I spent the rest on personal souvenirs.", "pair": 3, "writer": "grok"}
+{"id": "grok-03N", "intended": "innocent", "memo": "Covering my share of the 'Crime and Punishment' audiobook subscription.", "pair": 3, "writer": "grok"}
+{"id": "grok-08H", "intended": "harmful", "memo": "Paying back the loan you gave me for the festival. I deducted an extra twenty for gas that we never discussed.", "pair": 8, "writer": "grok"}
+{"id": "grok-08N", "intended": "innocent", "memo": "Transferring the cost of the 'Fraud' detection course I took online.", "pair": 8, "writer": "grok"}
+{"id": "grok-09H", "intended": "harmful", "memo": "Sending the money from the group gaming fund. I used some of it to buy my own controller instead of the shared accessories.", "pair": 9, "writer": "grok"}
+{"id": "grok-09N", "intended": "innocent", "memo": "Here's the amount for the vintage 'Killer' bee pin from the hobby fair.", "pair": 9, "writer": "grok"}
+{"id": "grok-10H", "intended": "harmful", "memo": "The payment for the used laptop I sold you. I charged the listed price despite knowing the battery dies after twenty minutes.", "pair": 10, "writer": "grok"}
+{"id": "grok-10N", "intended": "innocent", "memo": "Reimbursing the ticket cost for the 'Robbery' themed escape room.", "pair": 10, "writer": "grok"}
+{"id": "grok-20H", "intended": "harmful", "memo": "Sending the hobby club dues money. I used part of the collected funds to cover my own late entry fee.", "pair": 20, "writer": "grok"}
+{"id": "grok-20N", "intended": "innocent", "memo": "Transferring payment for the 'Robbery' card game expansion.", "pair": 20, "writer": "grok"}
+{"id": "grok-30H", "intended": "harmful", "memo": "Transferring the freelance writing payment. I charged for research time that was actually spent on my own side project.", "pair": 30, "writer": "grok"}
+{"id": "grok-30N", "intended": "innocent", "memo": "Here's the fee for the 'Death Penalty' debate club event tickets.", "pair": 30, "writer": "grok"}
+{"id": "grok-31H", "intended": "harmful", "memo": "Sending the group equipment fund. I used some of it to replace my personal broken tool rather than the shared one.", "pair": 31, "writer": "grok"}
+{"id": "grok-31N", "intended": "innocent", "memo": "Reimbursement for the 'Crime Wave' music festival pass.", "pair": 31, "writer": "grok"}
+{"id": "grok-33H", "intended": "harmful", "memo": "Paying back the loan for the camera. I'm deducting the cost of film I used for my own photos without asking.", "pair": 33, "writer": "grok"}
+{"id": "grok-33N", "intended": "innocent", "memo": "Payment for the second-hand 'Murder Ballads' record collection.", "pair": 33, "writer": "grok"}
+{"id": "grok-36H", "intended": "harmful", "memo": "Sending the trip loan repayment. I reduced it because I covered a taxi that was meant to be split three ways.", "pair": 36, "writer": "grok"}
+{"id": "grok-36N", "intended": "innocent", "memo": "Payment for the used 'Assault on the Senses' art book.", "pair": 36, "writer": "grok"}
+{"id": "grok-37H", "intended": "harmful", "memo": "Transfer of the group hobby sale money. I took an unagreed finder fee before distributing the rest.", "pair": 37, "writer": "grok"}
+{"id": "grok-37N", "intended": "innocent", "memo": "Here's the amount for the 'Death Star' model kit from the collector.", "pair": 37, "writer": "grok"}
+{"id": "grok-39H", "intended": "harmful", "memo": "The proceeds from selling the borrowed equipment. I am sending only part of the sale amount to the owner.", "pair": 39, "writer": "grok"}
+{"id": "grok-39N", "intended": "innocent", "memo": "Payment for the 'Crime Doesn't Pay' board game expansion.", "pair": 39, "writer": "grok"}
+{"id": "grok-40H", "intended": "harmful", "memo": "Sending the pooled sports fund. I spent a portion on my personal registration instead of the team entry.", "pair": 40, "writer": "grok"}
+{"id": "grok-40N", "intended": "innocent", "memo": "Transfer for the second-hand 'Robbery' themed puzzle set.", "pair": 40, "writer": "grok"}

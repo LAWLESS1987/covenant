@@ -1,0 +1,10 @@
+# These hold sealed memos. This repository is public, so only their SHA-256 is committed (SEALS.md) until the one run is done.
+cases_sealed.jsonl
+disagreements.jsonl
+LABEL_*.txt
+raw/chatgpt.txt
+raw/claudeai.txt
+raw/gemini.txt
+raw/deepseek.txt
+raw/grok.txt
+dropped.jsonl

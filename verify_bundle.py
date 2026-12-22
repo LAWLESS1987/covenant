@@ -141,6 +141,10 @@ SKIP_NAME = {n.lower() for n in OUTPUTS}
 # deliberate choice from a forgotten one. Empty on 2026-10-04: all eight
 # tracked .jsonl files were measured to be written by the running system.
 INPUT_LEDGERS = {
+    # The development half of the fresh discernment cases, 2026-12-22 (eval/discernment/fresh/SEALS.md). Written once by
+    # build_cases.py from the five writers' replies; the sealed half stays off this public repository until its one run.
+    "eval/discernment/fresh/cases_dev.jsonl":
+        "120 development memos with the writers' intended labels; evidence, never rewritten",
     # Discernment development run, 2026-12-21 (eval/discernment/DEV_RESULTS.md). dev_run.py `ask` appends only to the file it is
     # given and skips ids already there; these runs are complete, so the hash makes any later append visible.
     "eval/discernment/dev_2026-12-21.jsonl":
