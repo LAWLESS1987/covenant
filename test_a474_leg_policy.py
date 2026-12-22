@@ -164,11 +164,21 @@ REAL = os.path.join(HERE, "ops", "leg_policy.json")
 raw = open(REAL, encoding="utf-8").read()
 real = json.loads(raw)
 LEG.POLICY_PATH = REAL
+# A573: approved() also reads this node's own hold file, so P10 was red on a machine holding a limb and green elsewhere.
+# P10 is about the POLICY: it reads a hold file of its own. P10b plants a hold there, so the two are still tied.
+LEG.ATTEST_STATE = os.path.join(TMP, "no_holds.json")
 live_ok = LEG.approved("leg", "67ed9c4f6a0210b23ca2130c8b8e21a2ca9d474ec83f4cafd02bcaf16eaf6cb7") and \
     LEG.approved("limb", "388c6d430e4a766b7d956b37a234e3da0ca74dc931e513a4627df7621cf1c762", "SMOL") and \
     LEG.approved("limb", "74a426399a085f5db6818e727ed2e54a9e4b85d05edcb86f32140fa1c2c2d946", "PHI")
 check("P10 the real policy parses, approves the live pins, and holds no IPv4 address",
       live_ok and not re.search(r"\b\d{1,3}(?:\.\d{1,3}){3}\b", raw), live_ok)
+PHI_PIN = "74a426399a085f5db6818e727ed2e54a9e4b85d05edcb86f32140fa1c2c2d946"
+SMOL_PIN = "388c6d430e4a766b7d956b37a234e3da0ca74dc931e513a4627df7621cf1c762"
+LEG.ATTEST_STATE = write("one_hold.json", {"holds": {PHI_PIN: {"t": "test"}}})
+check("P10b a hold on one limb refuses that limb's approved pin and leaves the other limb approved",
+      not LEG.approved("limb", PHI_PIN, "PHI") and LEG.approved("limb", SMOL_PIN, "SMOL"),
+      (LEG.approved("limb", PHI_PIN, "PHI"), LEG.approved("limb", SMOL_PIN, "SMOL")))
+LEG.ATTEST_STATE = os.path.join(TMP, "no_holds.json")
 src = open(os.path.join(HERE, "covenant_leg.py"), encoding="utf-8").read()
 pol_line = [l for l in src.splitlines() if l.startswith("POLICY_PATH")]
 check("P11 the policy path has no environment override", len(pol_line) == 1 and "environ" not in pol_line[0], pol_line)

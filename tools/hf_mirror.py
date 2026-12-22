@@ -343,7 +343,7 @@ def main(argv=None):
             "was not marked HF-snapshot on another node. Snapshot-only repos continue.")
 
     say("%-30s %-9s -> HF" % ("REPO (%d owned, forks excluded)" % len(repos), "GITHUB"))
-    done = 0
+    done, missed = 0, []                                       # A573: a run that mirrored nothing still returned 0
     for r in repos:
         vis = "private" if r["private"] else "public"
         mode, note = holds_mode(r["name"], feed, feed_err)
@@ -352,6 +352,7 @@ def main(argv=None):
             continue
         if mode == "refuse":
             say("    HELD %s/%s: %s" % (hf_user, r["name"], note))
+            missed.append(r["name"])
             continue
         from huggingface_hub import create_repo
         hf_id = "%s/%s" % (hf_user, r["name"])
@@ -359,8 +360,10 @@ def main(argv=None):
             create_repo(hf_id, repo_type="model", private=r["private"], exist_ok=True, token=hft)
         except Exception as e:                                   # noqa: BLE001
             say("    FAILED to create %s: %s" % (hf_id, str(e)[:160]))
+            missed.append(r["name"])
             continue
         staging = tempfile.mkdtemp(prefix="hfmirror-")
+        oks = False
         try:
             auth_gh = "http.extraHeader=" + _auth_header("x-access-token", ght)
             if mode == "snapshot":
@@ -386,11 +389,15 @@ def main(argv=None):
             say("    %s %s: %s" % ("OK  " if oks else "HELD", hf_id, why))
             done += bool(oks)
         finally:
+            if not oks:
+                missed.append(r["name"])
             if not _rmtree_staging(staging):                   # A566: say so, never leave it silently
                 say("    staging folder left behind: %s" % staging)
     if not dry:
         say("mirrored %d of %d repo(s) to Hugging Face (visibility preserved)" % (done, len(repos)))
-    return 0
+        if missed:
+            say("NOT mirrored, reason above: %s" % ", ".join(missed))
+    return 1 if missed else 0
 
 
 if __name__ == "__main__":

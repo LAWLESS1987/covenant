@@ -801,11 +801,30 @@ def g12():
         failed = int(m_fail.group(1)) if m_fail else -1
         plat_ok = (("Windows" in plat) == is_win) if plat != "?" else False
         when = time.strftime("%Y-%m-%d %H:%M", time.localtime(os.path.getmtime(path)))
-        if ran > 0 and failed == 0 and sha == disk and plat_ok and age_d <= 7:
+        # A573 (2026-12-22): "checks failed 0" is not a green sweep. A suite that times out, exits non-zero after a
+        # passing tally or gives no result adds 0 to it, and an in-place failure is not in it at all, so this gate
+        # said PASS over a transcript that ended "RESULT: FAIL". Every way the runner can be red is now read. The
+        # RESULT line is absent when the runner asks the second time (it is written after), so its absence alone is
+        # not a reason; a FAIL the transcript explains only by blocked gates is this file's own answer, not a suite's.
+        m_bad = re.search(r"suites not clean\s+(\d+)(?:\s*->\s*(.+))?", text)
+        bad = int(m_bad.group(1)) if m_bad else 0
+        m_int = re.search(r"folder integrity\s+(.+)", text)
+        inplace_bad = re.findall(r"([^\s,=]+)=FAIL", m_int.group(1)) if m_int else []
+        m_res = re.search(r"^\s*RESULT:\s*(PASS|FAIL|INCOMPLETE)", text, re.M)
+        partial = bool(re.search(r"^#\s*scope:\s*PARTIAL\b", text, re.M))
+        only_gates = bool(re.search(r"^\s*gates\s+BLOCKED", text, re.M))
+        red = bool(m_res and m_res.group(1) == "FAIL" and not only_gates)
+        if (ran > 0 and failed == 0 and sha == disk and plat_ok and age_d <= 7
+                and not bad and not inplace_bad and not partial and not red):
             return R("G12", g12._title, PASS,
-                     "%s: %d suites, 0 failed, core %s == disk, platform %s, %s (%.1f d old)."
-                     % (rel, ran, sha, plat, when, age_d))
+                     "%s: %d suites, 0 failed, 0 not clean, core %s == disk, platform %s, %s (%.1f d old)%s."
+                     % (rel, ran, sha, plat, when, age_d,
+                        "; the run itself ended %s" % m_res.group(1) if m_res and m_res.group(1) != "PASS" else ""))
         why = []
+        if bad: why.append("%d not clean (%s)" % (bad, (m_bad.group(2) or "unnamed").strip()[:120]))
+        if inplace_bad: why.append("in-place FAIL: " + ", ".join(inplace_bad)[:120])
+        if partial: why.append("a partial run (--only)")
+        if red and not (bad or inplace_bad or failed > 0): why.append("its own RESULT is FAIL")
         if ran == 0: why.append("no sweep tally (a --check transcript?)")
         if failed > 0: why.append("%d failed" % failed)
         if failed < 0: why.append("no tally line")

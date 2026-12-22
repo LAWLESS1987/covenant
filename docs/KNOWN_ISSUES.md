@@ -23218,3 +23218,34 @@ transfer of someone else's money -- no claim, no record -- is still admitted by 
 classifiers alone, and this does not reach it. A124 ran 0/0 (no consent record on chain): nothing measured. [RETRACTED, A569-A124-REASON-2026-12-19: the reason is wrong -- A124 is 0/0 wherever no node database sits beside it, and the worktree had none; run in the live folder beside nodeA_prod.db it passes 3/3, 220 payloads, closest margin 0.268.] Below
 PRECONDITION_ACTIVATION_HEIGHT (1000; the live chain is at 219) blocks are not re-checked, so today this changes
 admissions only.
+
+### A573. [honest green] G12 passed a sweep that ended "RESULT: FAIL", a suite that ran no check was called real and uncounted, and a mirror that copied nothing exited 0 -- now each says what it measured
+
+**Asked.** Same request and ballot as A572 (full scan, 2026-12-22): 7 of 8 full ballots.
+
+**Found.**
+- `launch_check.py` G12 passed a transcript on "checks failed 0". A suite that timed out, exited non-zero after a passing
+  tally or gave no result adds 0 to that number, and a failure in the folder checks is not in it at all.
+- `covenant_one.py` printed one line, "passed, counted 0", for two different things and said of both that "their checks are
+  real". A suite that ends "ALL PASS" ran real checks. A suite that ends "0/0" ran none.
+- One of those was `test_xb1_export_boundary.py`, the check that private logs cannot be pushed. It asks git, the sweep's
+  scratch copy has no git, and so **no sweep had ever measured it**. Run in the folder it passes 8/8.
+- A failed folder check turned a sweep red while "suites not clean" read 0, and the highway's `sweep_red` named nothing.
+- `tools/subprocess_encoding_audit.py` compared one total. It read 266 against 266 while two files had grown and one had
+  shrunk.
+- `test_a474_leg_policy.py` P10 read the machine's own hold file, so it was red wherever a limb is held.
+- `tools/hf_mirror.py` returned 0 when every repository was refused or failed.
+
+**Fixed.** G12 reads every way the runner can be red (not clean, folder check, partial run, its own FAIL) and names it; a
+FAIL or INCOMPLETE that only the gates caused is still a green sweep. The runner prints "ran, measured 0" and "in-place not
+clean" as their own lines, and lists `measured_nothing` in the results file. XB1 moved to the folder checks. `sweep_red`
+names folder checks, and the re-run remedy says it cannot reach them. The encoding budget is per file and leaves `.trash/`
+out; the two calls that had grown now name their encoding, and the baseline is unchanged. P10 reads a hold file of its own,
+and P10b plants a hold there. The mirror exits 1 and names each repository it did not mirror.
+
+**Guards.** G12 R1-R9, P25.D7b, SE1 (measured nothing), HM1j and three ratchet cases. Each of the first four is red on the
+code before the fix; P10 as it was is red with a planted hold and green after.
+
+**Not changed, said plainly.** A suite that prints "0/0" keeps the state `ok`, because SE1 pins it, so it does not turn a
+sweep red; it is named. An XB1 run on a copy with no git still prints 0/0. Not run: a full sweep on this laptop, which was
+short of memory. The open change on skipped CI jobs (A571) changes a different file and is not touched here.

@@ -202,7 +202,40 @@ def line_at(say, prefix):
     return -1
 
 
+def tally(tmp, body):
+    """G12's answer for one finished transcript of this core on this platform, with `body` as its tally."""
+    fake_tree(tmp, with_green=True)
+    os.remove(os.path.join(tmp, "ONE_SWEEP.txt"))
+    p = os.path.join(tmp, "ONE_RUN.txt")
+    head = io.open(p, encoding="utf-8").read().split("suites run")[0]
+    scope = "#  scope: PARTIAL -- --only 5 suite(s)" + NL if "PARTIAL" in body else ""
+    io.open(p, "w", encoding="utf-8").write(scope + head + body.replace("PARTIAL", ""))
+    return run_g12(tmp, None)
+
+
+def red_transcripts():
+    """A573: 'checks failed 0' is not a green sweep. (name, tally, the state G12 owes it, words its reason owes)."""
+    t = "  suites run          5" + NL + "  checks failed       0" + NL
+    clean = "  suites not clean    0" + NL + "  folder integrity    a.py=ok, b.py=ok" + NL
+    P, U = LC.PASS, LC.UNKNOWN
+    return [
+        ("a clean sweep", t + clean + "  gates               PASS" + NL + "  RESULT: PASS. x" + NL, P, ""),
+        ("clean, second ask: no RESULT line yet", t + clean, P, ""),
+        ("clean, INCOMPLETE only for the gates", t + clean + "  gates               INCOMPLETE" + NL + "  RESULT: INCOMPLETE. x" + NL, P, "INCOMPLETE"),
+        ("clean, FAIL only for blocked gates", t + clean + "  gates               BLOCKED" + NL + "  RESULT: FAIL. x" + NL, P, "FAIL"),
+        ("a suite timed out", t + "  suites not clean    1  -> test_slow.py" + NL + "  RESULT: FAIL. x" + NL, U, "test_slow.py"),
+        ("a suite timed out, no RESULT yet", t + "  suites not clean    1  -> test_slow.py" + NL, U, "test_slow.py"),
+        ("an in-place check failed", t + "  suites not clean    0" + NL + "  folder integrity    a.py=ok, verify_bundle.py=FAIL rc=1" + NL, U, "verify_bundle.py"),
+        ("a partial run", "PARTIAL" + t + clean + "  RESULT: PASS. x" + NL, U, "partial"),
+        ("FAIL for no reason it names", t + clean + "  gates               PASS" + NL + "  RESULT: FAIL. x" + NL, U, "RESULT is FAIL"),
+    ]
+
+
 def main():
+    for n, (name, body, want, words) in enumerate(red_transcripts(), 1):
+        with tempfile.TemporaryDirectory() as tmp:
+            r = tally(tmp, body)
+            ok("R%d" % n, "G12 on %s" % name, r["state"] == want and words in r["detail"], (r["state"], r["detail"][:150]))
     print("G12 in-flight transcript -- the sweep's own transcript is the question, not the answer")
 
     with tempfile.TemporaryDirectory() as tmp:

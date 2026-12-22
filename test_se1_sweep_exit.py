@@ -110,6 +110,14 @@ class SweepExit(unittest.TestCase):
         self.one(child("2 passed, 1 skipped", 0), "ok", 2, 0, 0, 0)
         self.one(child("0/0 passed", 0), "ok", 0, 0, 0, 0)
 
+    def test_measured_nothing_is_named_apart_from_uncounted(self):
+        """A573: 0/0 ran no check; ALL PASS ran some and gave no number. One line said of both that checks were real."""
+        text = self.report({"none.py": child("0/0 passed", 0), "quiet.py": child("ALL PASS", 0), "two.py": child("2/2 passed", 0)},
+                           [("none.py", "ok", 0, 0, 0), ("quiet.py", "ok", None, None, 0), ("two.py", "ok", 2, 0, 0)], 0)
+        line = {k: next(x for x in text.splitlines() if x.startswith("  " + k)) for k in ("ran, measured 0", "passed, counted 0")}
+        self.assertIn("1  -> none.py  (", line["ran, measured 0"])
+        self.assertIn("1  -> quiet.py  (", line["passed, counted 0"])
+
     def test_empty_count_then_error(self):
         self.one(child("0/0 passed", 9), "ERROR rc=9", 0, 0, 9, 1)
 
