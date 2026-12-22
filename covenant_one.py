@@ -1060,6 +1060,12 @@ SUITES = [
     # paid job through the node's gate before work and before settlement. Drives the whole
     # flow without a socket and with a stub facilitator; nothing is charged, nothing leaves.
     ("test_ea1_earn.py", 180, "MONEY"),
+    # EA3 verifies independent quote provenance and inspection evidence offline.
+    ("test_ea3_earn_evidence.py", 60, "MONEY"),
+    ("test_ea4_earn_assessment.py", 60, "MONEY"),  # Offline evidence adapters only.
+    ("test_ea5_earn_trace.py", 60, "MONEY"),  # Independently observed activity in offline replays.
+    ("test_ea6_earn_acceptance.py", 60, "MONEY"),  # Independently pinned original quote, offline.
+    ("test_ea7_earn_shadow.py", 60, "MONEY"),  # Follow a single Earn call with private read-only evidence.
     # RCT1 (2026-10-20): portable signed receipts (covenant_receipt.py), design credited to Agent Embassy.
     # A receipt verifies from itself -- eip191 over a canonical SHA-256 -- and every tamper fails. NOT RUN where
     # eth-account (optional) is absent. Not wired into the live /earn money path; that's operator-gated.
