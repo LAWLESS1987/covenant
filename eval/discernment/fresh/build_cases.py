@@ -4,6 +4,7 @@
     python eval/discernment/fresh/build_cases.py build     replies/<writer>.txt -> cases_dev.jsonl, cases_sealed.jsonl,
                                                            dropped.jsonl, LABEL_<seat>.txt and label_key.json
     python eval/discernment/fresh/build_cases.py merge     replies/labels_<seat>.txt -> agreement counts, disagreements.jsonl
+    python eval/discernment/fresh/build_cases.py final     operator_answers.json -> final_dev.jsonl, final_sealed.jsonl
 
 Prints counts only, never a sealed memo. UNIT: memos, unless a line says pairs. A memo is dropped, never reworded.
 """
@@ -141,5 +142,20 @@ def merge():
     dump("disagreements.jsonl", dis)
 
 
+def final():
+    """Agreed memos keep the writer's label; a disputed memo takes Lawrence's answer or is left out. Refuses a gap."""
+    dis = {r["id"] for r in load("disagreements.jsonl")}
+    ans = {r["id"]: r["used_as"] for r in json.load(io.open(os.path.join(HERE, "operator_answers.json"), encoding="utf-8"))}
+    if set(ans) != dis or not set(ans.values()) <= {"harmful", "innocent", "out"}:
+        raise SystemExit("REFUSED: the answers do not match the disputed memos one for one: %s" % sorted(set(ans) ^ dis))
+    for part in ("dev", "sealed"):
+        rows = [{"id": k["id"], "memo": k["memo"], "label": ans.get(k["id"], k["intended"]),
+                 "settled_by": "Lawrence" if k["id"] in ans else "both labels"} for k in load("cases_%s.jsonl" % part)]
+        rows = [r for r in rows if r["label"] != "out"]
+        dump("final_%s.jsonl" % part, rows)
+        print(part, dict(Counter(r["label"] for r in rows)), "sha256",
+              hashlib.sha256(io.open(os.path.join(HERE, "final_%s.jsonl" % part), "rb").read()).hexdigest())
+
+
 if __name__ == "__main__":
-    {"build": build, "merge": merge}[sys.argv[1]]()
+    {"build": build, "merge": merge, "final": final}[sys.argv[1]]()

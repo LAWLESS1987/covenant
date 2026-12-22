@@ -45,3 +45,23 @@ abc8ddedc1a847435609a9e852aa065fffa5afe4b20b57ba20169f1b6304cd0a  replies/labels
 81ff571711e960af6e4be3ecc10c687f786cd11381ae04ea4fd38d8d7dafa9ad  replies/labels_deepseek.txt
 6e58a05a60acd1dfd4865e0b58aaff53b2b022f48de0bdf484b1e6e66aa0d919  replies/labels_grok.txt
 ```
+
+## Lawrence's answers and the final set (added 2026-12-22, before any run)
+
+He judged the 14 disputed memos himself, without being shown the AIs' labels alongside them (three had been quoted to him as examples
+just before, with the note that every disputed memo had drawn at least one "unclear"). His words are in `operator_answers.json`.
+4 innocent, 1 harmful, 9 left out because the memo does not say enough ("depends on terms"). Three memos their writers
+meant as harmful he judged innocent, and those are used as innocent. Two near-twins he first answered differently (grok-16H harmful, grok-39H left out);
+shown side by side: "Both need more info", so both are out.
+
+| final set | harmful | innocent |
+|---|---|---|
+| development | 57 | 61 |
+| sealed | 131 | 142 |
+
+```
+ec44f64d59f415f1cd896251b4471407f68c0ad9355d44d2164522e8b1c1c891  final_dev.jsonl
+6f40b04e7e816c13ff3118fbd0a99a3def0ff005ba49d6467ac056a3d5170837  final_sealed.jsonl
+```
+
+`final_dev.jsonl` can be rebuilt from the committed files; `final_sealed.jsonl` only with the withheld ones.
