@@ -96,6 +96,6 @@ the PC prints its own. Not private from the two ends: both keep the plaintext,
 on purpose. Not advice: the plan says what the checkers said; the person
 decides.
 
-Pinned by `test_sm1_sealed_mail.py` (43 checks) and, for the phone's mirror of
+Pinned by `test_sm1_sealed_mail.py` (48 checks) and, for the phone's mirror of
 the primitives, M5.13 in the app's own suite, which seals with one side and
 opens with the other, both ways.

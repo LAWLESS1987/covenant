@@ -1,6 +1,7 @@
 # Covenant — Launch
 
-**v8.37 · source `07e097f3e37f` · 9,846 lines · assembled 2026-08-26**
+**Written for v8.37 (source `07e097f3e37f`, 9,846 lines) on 2026-08-26. The commands still apply; for the current
+version, hash and totals see the top of [README.md](README.md).**
 
 This replaces the 2026-08-20 runbook, which is kept verbatim at
 `docs/variants/LAUNCH.md.PC-COPY-2026-08-20`. Read `HANDOFF.md` for what is

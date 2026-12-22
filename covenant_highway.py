@@ -1066,10 +1066,14 @@ def detect_sweep_red(health=None):
     m = re.search(r"^\s*checks failed\s+(\d+)", txt, re.M)
     if m:
         failed = int(m.group(1))
+    # A573 (2026-12-22): a check run in the folder turns the run red and is not a suite, so "unclean" never named it.
+    # Read from the integrity line, which older transcripts also carry.
+    m = re.search(r"^\s*folder integrity\s+(.+)$", txt, re.M)
+    in_place = re.findall(r"([^\s,=]+)=FAIL", m.group(1)) if m else []
 
     measured = {"verdict": verdict, "artifact": os.path.basename(path),
                 "age_d": round((time.time() - mt) / 86400.0, 2),
-                "unclean": unclean, "checks_failed": failed}
+                "unclean": unclean, "checks_failed": failed, "in_place_unclean": in_place}
     if partial:
         measured["skipped_partial"] = sorted(partial)
 
@@ -3655,6 +3659,9 @@ def remedy_rerun_unclean(measured, dry_run=True):
     Overwriting them with a partial run destroyed G12's evidence once already.
     """
     unclean = [s for s in (measured.get("unclean") or []) if s.endswith(".py")]
+    if not unclean and measured.get("in_place_unclean"):
+        return False, ("the red is an in-place check, not a suite: %s -- run it in this folder; a targeted re-run "
+                       "cannot reach it" % ", ".join(measured["in_place_unclean"]))
     if not unclean:
         return False, ("the sweep is red but named no unclean suite -- the "
                        "cause is checks that FAILED, and a re-run is not the "

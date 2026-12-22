@@ -34,7 +34,7 @@ emulator there). The app and this kit run the same node with the same flags.
 ## Requirements
 
 - Android 8 or newer, arm64, 4 GB RAM is plenty: the judge is a 130 KB model read in-process.
-  *(A257-130KB, 2026-10-04: two students now, 247,576 and 137,316 bytes as committed -- still a few hundred KB.)*
+  *(A257-130KB, 2026-10-04: two students now, 247,576 and 146,173 bytes as committed on 2026-12-22 -- still a few hundred KB.)*
 - Termux from F-Droid (the Play Store build is abandoned and breaks packages):
   https://f-droid.org/packages/com.termux/ . Optional: Termux:Widget (home-screen button)
   and Termux:Boot (start at boot), also from F-Droid.

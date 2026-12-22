@@ -133,7 +133,7 @@ def main():
     check("V1 nonpositive simulation or shuffle counts are refused (3 of 3)", refused == 3, refused)
 
     cli = subprocess.run([sys.executable, os.path.join(HERE, "tools", "quorum_independence.py"), "local",
-                          "--calibrate-null", "5"], capture_output=True, text=True, timeout=120)
+                          "--calibrate-null", "5"], capture_output=True, text=True, encoding="utf-8", timeout=120)
     check("V2 the CLI refuses --calibrate-null alone with a usage error (exit 2), no traceback",
           cli.returncode == 2 and "needs --difficulty-null" in cli.stderr and "Traceback" not in cli.stderr,
           (cli.returncode, cli.stderr[-300:]))

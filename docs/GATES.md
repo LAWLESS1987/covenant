@@ -26,7 +26,7 @@ platform that runs production has been switched off.
 | **G9** | do disk and the **running process** agree? | the file on disk is not what is executing. This is the one that has been wrong for two days at a time |
 | **G10** | is the watchdog alive? | a monitor that dies silently reports health for ever. Its last line still says everything is fine, and goes on saying it |
 | **G11** | XRP mainnet gate state | reports; never opens. Four locks, described in `LAUNCH.md` |
-| **G12** | when did the suites last run, and where? | always UNKNOWN by design — a result is a claim about the platform it ran on and the source it ran against, and neither is checkable from a filename |
+| **G12** | when did the suites last run, and where? | PASS only on a transcript of a green sweep for this core, on this platform, under 7 days old; otherwise UNKNOWN, with the reason |
 
 ## Reading the exit code
 

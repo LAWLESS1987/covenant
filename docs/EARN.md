@@ -190,7 +190,7 @@ does the same, so a dead server is noticed), and persists its own funnel.
 
 ## Re-runnable
 
-    python test_ea1_earn.py                 # 40 checks, offline, the whole flow both ways
+    python test_ea1_earn.py                 # 51 checks, offline, the whole flow both ways
     python covenant_earn.py --design        # the offers to the real gate, now
     python covenant_earn.py --status
     python covenant_earn.py --sanctions-refresh

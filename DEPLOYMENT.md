@@ -197,10 +197,4 @@ Individually:
 | command | covers |
 |---|---|
 | `verify_bundle.py` | tamper-evident manifest over all shipped files |
-| `verify_patches.py` | the regression fixes are still present |
-| `verify_auth.py` | operator authentication (12 checks) |
-| `test_security_audit.py` | **99** security checks — shape, bounds, idempotency, ghost controls, governor liveness, Finding U |
-| `test_path_pattern.py` / `test_succession_seal.py` | path-dependent sealing (37 checks) |
-| `test_ethics_judge.py` and friends | ethics gate (41 checks) |
-| `test_v86_bridge.py` / `test_v86_loss_tracking.py` | trading bridge (45 checks) |
-| `verify_tx_aer.py` | canonical genesis + transaction propagation |
+| `test_security_audit.py` | **133** security checks — shape, bounds, idempotency, ghost controls, governor liveness, Finding U |

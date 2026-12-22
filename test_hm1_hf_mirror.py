@@ -181,6 +181,44 @@ def main():
     check("HM1i a staging folder holding a read-only file (git's objects) is removed by the tool's helper",
           gone, (gone,))
 
+    # HM1j (A573): the exit code. A run that mirrored nothing returned 0. The network and git are stubbed; main() is real.
+    import contextlib, io, types
+
+    def run_main(names, push=None, create=None, mode="push", clone=(True, "")):
+        def fail(*_a, **_k):
+            if create:
+                raise RuntimeError(create)
+        hub = types.ModuleType("huggingface_hub")
+        hub.HfApi = lambda token=None: types.SimpleNamespace(whoami=lambda: {"name": "hm1"})
+        hub.create_repo = fail
+        rows = [{"name": n, "private": False, "full": "o/" + n, "clone_url": "x"} for n in names]
+        stub = {"_gh_token": lambda: "t", "_hf_token": lambda: "t", "list_owned_repos": lambda t: list(rows),
+                "read_feed": lambda: ({}, ""), "holds_mode": lambda n, f, e: (mode, "stub"),
+                "_run": lambda a, redact=None: clone, "_git": lambda a, cfg=(): (True, "", ""),
+                "guarded_push": lambda dest, url, **k: (push or {}).get(url.rsplit("/", 1)[1], (True, "pushed"))}
+        keep, was = {k: getattr(HM, k) for k in stub}, sys.modules.get("huggingface_hub")
+        out = io.StringIO()
+        try:
+            for k, v in stub.items():
+                setattr(HM, k, v)
+            sys.modules["huggingface_hub"] = hub
+            with contextlib.redirect_stdout(out):
+                return HM.main([]), out.getvalue()
+        finally:
+            for k, v in keep.items():
+                setattr(HM, k, v)
+            sys.modules.pop("huggingface_hub", None)
+            if was is not None:
+                sys.modules["huggingface_hub"] = was
+
+    got = {"all mirrored": run_main(["a", "b"]), "one refused": run_main(["a", "b"], push={"b": (False, "opsec REFUSED")}),
+           "create failed": run_main(["b"], create="403"), "held": run_main(["b"], mode="refuse"),
+           "clone failed": run_main(["b"], clone=(False, "no"))}
+    check("HM1j the mirror exits 0 only when every repo was mirrored, and names each one that was not",
+          got["all mirrored"][0] == 0 and "NOT mirrored" not in got["all mirrored"][1]
+          and all(got[k][0] == 1 and "NOT mirrored, reason above: b\n" in got[k][1] for k in got if k != "all mirrored"),
+          {k: v[0] for k, v in got.items()})
+
     passed, total = sum(_results), len(_results)
     print(f"\nHM1: {passed}/{total} checks passed")
     return 0 if passed == total else 1

@@ -282,7 +282,7 @@ def main():
              "import sys,time; sys.path.insert(0, sys.argv[1]); import covenant_watchdog_guard as g; "
              "ok, _ = g.take_guard_lock(sys.argv[2]); print('held' if ok else 'not held', flush=True); "
              "time.sleep(120)", HERE, lock],
-            stdout=subprocess.PIPE, text=True)
+            stdout=subprocess.PIPE, text=True, encoding="utf-8")
         outs["holder"] = holder.stdout.readline().strip()
         outs["rc_held"] = g.main([])
         outs["revived_held"] = len(revived)

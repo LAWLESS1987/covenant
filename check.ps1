@@ -2,7 +2,7 @@
 # A532-CHECK-COVERAGE-2026-12-09: original headline retained above.
 # Scope: the checks enumerated here; this is not the full covenant_one suite.
 #
-# The Windows twin of check.sh, and deliberately the same shape: same five
+# The Windows twin of check.sh, and deliberately the same shape: same six
 # checks, same exit codes, same refusal to round a skipped check up to a
 # passed one. A reader on Windows with no Python and no Unix shell still
 # gets a real result, because verify.ps1 needs neither.
@@ -88,7 +88,7 @@ if (Test-Path 'verify.ps1') {
     $out = (& $PSHost -NoProfile -ExecutionPolicy Bypass -File $VerifyPs1 2>$null) -join "`n"
     $rc = $LASTEXITCODE
     $h = Hashes $out
-    if ($rc -eq 0 -and $h.Count -ge 2 -and (IsRoot $h[0]) -and $h[0] -eq $h[1]) {
+    if ($rc -eq 0 -and $h.Count -eq 2 -and (IsRoot $h[0]) -and $h[0] -eq $h[1]) {
         $psHash = $h[0]
         "  [1] constitution, NO python NO shell   verify.ps1"
         "      $psHash"
@@ -108,7 +108,7 @@ if ($py -and (Test-Path 'constitution.py')) {
     $out = (& $py constitution.py verify 2>$null) -join "`n"
     $rc = $LASTEXITCODE
     $h = Hashes $out
-    if ($rc -eq 0 -and $h.Count -ge 2 -and (IsRoot $h[0]) -and $h[0] -eq $h[1]) {
+    if ($rc -eq 0 -and $h.Count -eq 2 -and (IsRoot $h[0]) -and $h[0] -eq $h[1]) {
         $pyHash = $h[0]
         "  [2] constitution, python              constitution.py verify"
         "      $pyHash"
@@ -158,16 +158,16 @@ if ($py -and (Test-Path 'conformance.py')) {
     if ($rc -eq 0 -and $h.Count -ge 1 -and (IsRoot $h[0])) {
         "  [3] conformance root                  $vn vectors, behaviour not prose"
         "      $($h[0])"
-        "      REPRODUCED BY TWO BUILDS THAT SHARE NO CODE WITH THIS TREE"
-        "      on 2026-09-03: conformance_indep/conformance_ps.ps1 and"
-        "      conformance_py.py, each written from the spec file alone"
-        "      by an AI agent forbidden to read this tree, audited for"
-        "      that, and rerun by test_n2_independent_root.py on every sweep."
-        "      Nobody OUTSIDE this project has reproduced this root yet."
-        "      This is the number an independent build must reproduce, in"
-        "      any language, sharing none of this code. Reproducing it is"
-        "      the single most useful thing a reader of this repository"
-        "      can do, and it needs nobody's permission."
+        "      THE ROOT ITSELF IS NOT EVIDENCE OF A REIMPLEMENTATION."
+        "      Jens Egholm Pedersen (DTU), whose NIR idea this borrowed,"
+        "      reproduced it on 2026-09-15 in a few lines straight from"
+        "      docs/CONFORMANCE_SPEC.json without implementing climb or"
+        "      attest at all -- the expecteds are printed in the same"
+        "      file that publishes the root. His verdict: this is an"
+        "      ordinary test-vector suite, not NIR's move, because the"
+        "      reference is an oracle of this code's own outputs rather"
+        "      than a specification of the semantics. See KNOWN_ISSUES"
+        "      A121. The claim stands corrected, not deleted."
         $pass++
     } else {
         "  [3] conformance root                  FAIL (exit $rc)"
@@ -289,7 +289,10 @@ if ($skip -gt 0) {
 "  What none of this proves: that the verifier and the thing it"
 "  verifies are not both wrong. They ran on the same machine, from the"
 "  same clone. The check that this cannot do is the one only a stranger"
-"  can do -- clone it somewhere this machine cannot reach, run it"
-"  again, and see whether the roots match. That is the whole ask."
+"  can do -- clone it somewhere this machine cannot reach and run it"
+"  again. NOT to see whether the roots match: a root matches by being"
+"  copied forward through a hash (KNOWN_ISSUES A121). The ask is to"
+"  compute the 23 vectors from their INPUTS, in any language, and see"
+"  whether each answer matches. Disagreement is the useful result."
 ""
 exit 0
