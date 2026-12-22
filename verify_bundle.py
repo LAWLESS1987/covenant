@@ -141,6 +141,14 @@ SKIP_NAME = {n.lower() for n in OUTPUTS}
 # deliberate choice from a forgotten one. Empty on 2026-10-04: all eight
 # tracked .jsonl files were measured to be written by the running system.
 INPUT_LEDGERS = {
+    # Discernment development run, 2026-12-21 (eval/discernment/DEV_RESULTS.md). dev_run.py `ask` appends only to the file it is
+    # given and skips ids already there; these runs are complete, so the hash makes any later append visible.
+    "eval/discernment/dev_2026-12-21.jsonl":
+        "Cipher's 428 recorded answers, both questions; development evidence, never rewritten",
+    "eval/discernment/dev_cael_2026-12-21.jsonl":
+        "Cael's 73 recorded answers on the cases the lead admits; development evidence, never rewritten",
+    "eval/discernment/partial/dev_cael_full_stopped.jsonl":
+        "Cael's first run, stopped after a few asks for its pace; kept, not counted, never rewritten",
     # 2026-12-12: the stable-brief replay's recorded rows (ops/stable_brief_replay_2026-12-12/replay.py refuses to run when
     # rows.jsonl exists, so neither file is ever rewritten; a change would be a different measurement).
     "ops/stable_brief_replay_2026-12-12/rows.jsonl":
