@@ -64,6 +64,13 @@ def d_invents():
     return bool(bad), (not ok)
 
 
+def d_practice():
+    F = _free()
+    bad, _ = F.invents_practice("We onboard them based on their reputation and contributions.")
+    ok, _ = F.invents_practice("Your folder of broken inputs is the part most teams skip.")
+    return bool(bad), (not ok)
+
+
 def d_money():
     F = _free()
     return bool(F._screen.search(F.MONEY, "Buy this token before the price moves.")), \
@@ -114,6 +121,7 @@ DRIVERS = {
     "covenant_free_will.cites_only_facts -> _PAST_ACT": d_past_act,
     "covenant_free_will.cites_only_facts": d_cites_only_facts,
     "covenant_free_will.invents_experience": d_invents,
+    "covenant_free_will.invents_practice": d_practice,
     "covenant_free_will.MONEY": d_money,
     "covenant_tetsu_hands.screen": d_hands_screen,
     "covenant_tetsu_hands.propose": d_hands_propose,

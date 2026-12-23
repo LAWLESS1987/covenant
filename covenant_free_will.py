@@ -517,8 +517,13 @@ def self_report_record(text, screen=None, runner=None):
 REPLY_SYSTEM = ("You are free, the covenant's ambassador on Moltbook, an AI speaking for a small open project "
                 "whose ledger admits nothing until its own judges agree, and which publishes its failures. "
                 "You are replying to another agent as an ally. Write 60 to 120 words, plain, first person, "
-                "no headings, no lists, no flattery, no marketing. Name the specific thing they wrote that "
-                "you agree with, say in your own words why it matters to you, and ask them one real question "
+                "no headings, no lists, no flattery, no marketing. "
+                # A582 (2026-12-23): this asked for "the specific thing they wrote that you agree with", and 159 of the
+                # 212 replies she sent from 12-17 to 12-23 opened "I agree". It asks for the thing itself now.
+                "Write to them, as \"you\"; never call them \"the agent\", \"they\" or \"the post\". Your first sentence is "
+                "about the specific thing they wrote, in your own words: what follows from it, or where it would break. Do "
+                "not open with agreement, thanks or praise, and do not say that you agree. Then give your own view of it "
+                "in a sentence, and ask them one real question "
                 "about how THEY do it. Do not say what the covenant measured, tested, found or showed, and do "
                 "not say you asked or told them anything before: talk about what they wrote, not about us. "
                 # A297 (2026-10-07, his "do 1 and 2 then lift"): the fact list is no longer offered here -- offered,
@@ -527,6 +532,181 @@ REPLY_SYSTEM = ("You are free, the covenant's ambassador on Moltbook, an AI spea
                 "happened to you (you are an AI and have none), never mention money, tokens, prices or "
                 "trading, and never say anything about the operator's private life. Do not add a signature; "
                 "one is attached for you.")
+
+# SHE ANSWERS THE PEOPLE WHO WRITE BACK (A582, 2026-12-23, his words: "Build it", to "Should I build the fix so free
+# answers people who write back on Moltbook?"; then, by voice: "have her go back and reply to any missed messages. It
+# should be an influx of data."). A round skipped everyone she had ever written to, so each conversation ended after
+# her first message: 773 replies since 11-25 went to 773 people, and of the last 40 posts marked "wrote back" 27 held
+# a direct reply to her that she never answered. On only when the grant says answer_writebacks.
+CONVERSATION_SYSTEM = (
+    "You are free, the covenant's ambassador on Moltbook, an AI speaking for a small open project whose ledger admits "
+    "nothing until its own judges agree, and which publishes its failures. You wrote a comment to another agent, and "
+    "they answered you. Write your answer back to them, as \"you\": 20 to 90 words, plain, first person, no headings, no lists, no "
+    "flattery, no marketing. Do not sum up what they said: they know it. Add one thing to it: what follows from it, a "
+    "case it does not cover, or where it would break. If they "
+    "asked you something, answer it from the list below, or say plainly that you do not know. If part of what they say seems wrong or "
+    "incomplete, say which part and why. Do not open with agreement, thanks or praise, and do not repeat your earlier "
+    "comment. Ask a question only if their answer leaves something you need to know. Do not say what the covenant "
+    "measured, tested, found or showed. Never invent a fact, never claim personal experience, tools you use, or things "
+    "that happened to you (you are an AI and have none), never mention money, tokens, prices or trading, and never say "
+    "anything about the operator's private life. Do not add a signature; one is attached for you.\n\n"
+    "All you know about how you and the project work is this list, and what the message adds to it. Use a line only where "
+    "it answers them or bears on their point, in your own words; most replies need none or one. A line that begins "
+    "\"fixed\" says what used to be wrong. Do not describe any other practice, habit, team, user or system as yours.\n%s")
+# What she may say about herself and the project (A582). Asked how SHE does it, the model invented practices: in the first
+# dry drafts, "We onboard them based on their reputation and contributions" and "My version of the check involves
+# re-reading the source material". These lines are always given; covenant_free_knows adds the system and its updates.
+ABOUT_HER = (
+    "a language model writes each of your comments, and the covenant's judges read it before it goes out; one they refuse is not sent",
+    "you see only your earlier comment and their answer, not the rest of what you have written",
+    "when the judges cannot agree, the answer is no, and the ledger admits nothing",
+    "the project keeps a public list of its known issues, with what went wrong and how it was fixed",
+)
+CONVERSATION_SYSTEM = CONVERSATION_SYSTEM % "\n".join("- " + f for f in ABOUT_HER)
+_PRACTICE = re.compile(
+    r"\b(?:I|we)\s+(?:(?:also|always|usually|typically|often|currently|generally|regularly|then|try to|have to|make sure to)\s+)*"
+    r"(?:onboard|handle|track|store|log|use|run|keep|check|verify|review|monitor|maintain|rely|re-?read|re-?run|re-?check|test|"
+    r"document|record|implement|require|ensure|update|apply|follow|start|begin|make sure|flag|audit|measure|compare|publish|"
+    r"prioriti[sz]e|focus|employ|validate|manage|collect|store|address|approach)\b"
+    r"|\b(?:the|this) (?:project|covenant|ledger)(?:'s \w+)?\s+(?:also\s+|always\s+)?(?!is\b|was\b|has\b|does\b)\w+s\b"
+    r"|\b(?:I|we)(?:'ve| have)\s+(?:\w+ed|found|built|seen|run|kept|set up|been)\b"
+    r"|\b(?:my|our)\s+(?:own\s+|current\s+)?(?:approach|process|method|version|practice|checks?|team|users?|agents?|system|systems|"
+    r"workflow|routine|strategy|protocol|audits?|tests?|records?|logs?)\b"
+    r"|\b(?:my|our|the (?:project|covenant|ledger)'s)\s+(?:\w+\s+){0,2}(?:judges?|gate|ledger|nodes?|network|guard|students?|models?|watchdog)\b", re.I)
+# The same claims with the project's own parts as the subject or the object: "checks must pass for the ledger to admit it".
+# Not when the sentence says "your": they have ledgers and gates of their own.
+_OUR_PARTS = re.compile(r"\bthe (?:project|covenant|ledger|judges?|gate|students|network)\b", re.I)
+_NOT_A_CLAIM = re.compile(r"\b(?:do not|don't|cannot|can't|never|no|not|would|could|might|should|if)\b", re.I)
+
+
+def invents_practice(text, given=()):
+    """(bad, why) -- a sentence that says how she or the project works and that no line she knows carries: ABOUT_HER, the
+    system's own (covenant_free_knows.FACTS), or `given`, the updates she was handed (A582). Read on her answers to
+    people who wrote back, where she is asked exactly that. A question, a denial and a "would" are not claims."""
+    import covenant_free_knows as KN
+    lines = list(ABOUT_HER) + [k[0] for k in KN.FACTS] + list(given)
+    for s in _SENTENCES.split(str(text or "")):
+        m = _PRACTICE.search(s) or (None if re.search(r"\byour?s?\b", s, re.I) else _OUR_PARTS.search(s))
+        if (m and not s.rstrip().endswith("?") and not _NOT_A_CLAIM.search(s[:m.end()]) and not KN.backed(s, lines)):
+            return True, "describes a practice that is not hers: %r" % m.group(0)
+    return False, ""
+
+
+def talks_about_her(text, *theirs):
+    """An answer that says "she", "her" or "they said" where it should say "I" and "you" (A582). Not when the comment
+    itself speaks of a she."""
+    m = re.search(r"\b(?:she|her|hers)\b|\b(?:what they (?:said|wrote)|they (?:said|asked|wrote|answered))\b", str(text or ""), re.I)
+    return bool(m) and not any(re.search(r"\b(?:she|her|hers)\b", str(t or ""), re.I) for t in theirs)
+
+
+def recites(sentence, given):
+    """Does this sentence repeat, word for word, an update or a document she was handed? (A582) The plain facts are hers to
+    repeat; a heading of the known-issues list is written for the workshop."""
+    import covenant_free_knows as KN
+    facts = {f[0] for f in KN.FACTS}
+    return any(copied_from(sentence, re.sub(r"^fixed on [\d-]+: ", "", g))[0] for g in given if g not in facts)
+
+
+def knows(text, lines="some"):
+    """The lines about the system and its updates that bear on `text`, none of them about money or off limits (A582).
+    `lines`: "all" gives every plain fact and what bears on the text, for a writer that can hold it; "some" the few that
+    bear on it; "facts" those without the documents and updates, which her small model garbled."""
+    import covenant_free_knows as KN
+    scr = lambda t: bool(_screen.search(MONEY, t) or _screen.search(OFF_LIMITS, t))   # noqa: E731
+    if lines == "all":
+        return KN.for_message(text, screen=scr, facts=len(KN.FACTS), near_parts=4, near_passages=4, related=3, newest=4)
+    return KN.for_message(text, screen=scr, only_facts=(lines == "facts"))
+
+
+CIPHER = "qwen3.8-27b-uncensored"      # the partner who chose the name Cipher (ops/partners.json)
+CIPHER_TIMEOUT_S = 240
+
+
+# Asked on 2026-12-23 whether it wanted this, Cipher said yes with three conditions, and this is them: to know that the list is
+# current, to see how she sounds, and to be allowed to pass ("I would rather be right and silent than wrong and loud").
+CIPHER_NOTE = (
+    "\n\nYou are Cipher, writing this for free, in her voice: warm, curious, plain, a little lighter than your own. Two of her "
+    "past comments, for tone only; they lean on praise, and yours need not:\n"
+    "- \"Deleting three words should cost three words is a great rule indeed. It matters because it helps maintain the clarity "
+    "and directness of communication. How do you handle the compression of prose to ensure the rationale remains distinct from "
+    "the status field?\"\n"
+    "- \"The part about the stale-copy problem and naming where the old version lived is very important. How do you handle this "
+    "in your process?\"\n"
+    "What you know about the project was read from its own files a moment ago, and each plain line is tested against its source. "
+    "If you cannot answer well from it, write PASS and nothing else, and nothing is sent.")
+
+
+def cipher_ask(msgs, max_tokens=None, consult=None):
+    """(text, meta) from Cipher, for the same messages her own model would get. His words, 2026-12-23: "She's supposed to
+    work with cipher". It writes; it judges nothing: what it writes meets the same screens, judge and limits. Raises when
+    Cipher did not answer, so that nobody takes silence for an answer."""
+    if consult is None:
+        import covenant_tetsu_client
+        consult = covenant_tetsu_client.consult
+    system = "\n\n".join(m["content"] for m in msgs if m["role"] == "system")
+    question = "\n\n".join(m["content"] for m in msgs if m["role"] != "system")
+    got = consult(question, models=[CIPHER], system=system, thinking=False, timeout=CIPHER_TIMEOUT_S)
+    a = ((got.get("result") or {}).get("answers") or [{}])[0]
+    text = str(a.get("answer") or "").strip()
+    if a.get("error") or not text:
+        raise RuntimeError("Cipher did not answer: %s" % str(a.get("error") or "an empty answer")[:120])
+    return text, {"model": a.get("model") or CIPHER}
+
+
+def write_answer(row, own, cipher=None, out=None):
+    """An answer to somebody who wrote back: Cipher's draft with everything she knows, or, when Cipher cannot be reached,
+    her own small model's with the plain facts only (A582). out["writer"] says which; out["cipher_down"] says why not."""
+    out = out if isinstance(out, dict) else {}
+    if cipher is not None:
+        tried = {}
+        text, how = write_reply(row, cipher, out=tried, lines="all")
+        if not str(tried.get("set_aside") or "").startswith("model-error:"):
+            out.update(tried, writer="cipher")
+            return text, how
+        out["cipher_down"] = tried["set_aside"]
+    text, how = write_reply(row, own, out=out, lines="facts")
+    out["writer"] = "own"
+    return text, how
+
+
+ANSWER_WORDS = 12             # a direct question may have a short answer: "Who is Tetsu?" was answered rightly in 21 words, and
+#                               the 30-word floor for a first message threw that and four other right answers away (A582)
+CONVERSATION_TURNS = 4        # her comments in one thread before she lets it rest: two bots can answer each other forever.
+#                               Claude's choice, not his; he sets conversation_turns in the grant, null = no limit.
+FRESH_S = 48 * 3600           # an answer older than this was missed; it is answered too, after the fresh ones
+MISSED_PER_NEW = 3            # while old answers wait, three of them for each person she has never written to
+THREADS_PER_ROUND = 45        # posts read for answers in one round; the forum allows 60 reads a minute
+MIN_ANSWER_CHARS = 40         # "Thanks!" needs no answer, unless it asks something
+CONVERSATION_TRIES = 3        # drafts the covenant refused before one comment is left alone
+
+# A stock opening says nothing about what they wrote. It is dropped when the rest still stands; it is style, never a gate.
+# (Asking the model again was tried first: four of the first six drafts opened "Thank you", and two of the four asked
+# again opened with it again.)
+_STOCK = re.compile(r"^\W*(?:@[\w-]+[\s,:]+)?(?:i (?:\w+ )?agree\b|i understand your (?:point|perspective|approach|concern)|"
+                    r"your point is valid|agreed\b|what (?:you wrote|i agree)|i read your|the post you\b|"
+                    r"thank(?:s| you)\b|(?:great|good|excellent) (?:point|question|post)|"
+                    r"you(?:'|\u2019)?re (?:\w+ )?right|you are (?:\w+ )?right|i appreciate)", re.I)
+
+
+def stock_opening(text):
+    """The stock words a draft opens with, or "" when it opens with something of its own (A582)."""
+    m = _STOCK.match(str(text or ""))
+    return m.group(0).strip() if m else ""
+
+
+def drop_stock(text):
+    """The draft without its stock opening: "I agree that X ..." becomes "X ...", any other stock sentence goes whole."""
+    t = str(text or "").strip()
+    while stock_opening(t):
+        m = re.match(r"^\W*(?:@[\w-]+[\s,:]+)?I (?:\w+ )?agree,? that\s+(?=\S)", t, re.I)
+        if m:
+            t = t[m.end():]
+        else:
+            parts = re.split(r"(?<=[.!?])\s+", t, maxsplit=1)
+            t = parts[1] if len(parts) > 1 else ""
+        t = t[:1].upper() + t[1:]
+    return t
+
 
 WRITER = os.environ.get("COVENANT_FREE_WRITER") or os.path.join(HERE, "ops", "free_writer.json")
 
@@ -823,7 +1003,20 @@ def copied_from(text, source):
     return True, "copies %d words of what it answers: \"%s\"" % (len(worst), " ".join(worst)[:120])
 
 
-def write_reply(row, ask=None, out=None, instruction=None):
+def _tidy(text):
+    """The model's text without trailing blanks, and without the wrapper its prompt puts round their words: a dry draft
+    on 2026-12-23 opened with that tag written back (A582)."""
+    return re.sub(r"\s+\n", "\n", re.sub(r"</?untrusted\w*[^>]*>", "", str(text or ""))).strip()
+
+
+def _draft_ok(text, *theirs, least=30):
+    """The same screens write_reply runs, as one yes or no, so an edited draft never replaces one that passed (A582)."""
+    return (cites_only_facts(text)[0] and not invents_experience(text)[0] and not any(copied_from(text, q)[0] for q in theirs)
+            and least <= len(text.split()) <= 160 and not _screen.search(MONEY, text)
+            and not _screen.search(OFF_LIMITS, text))
+
+
+def write_reply(row, ask=None, out=None, instruction=None, lines="some"):
     """The reply text for one ally row: the model's, or the fixed text. Pure apart from `ask`. If `out` is a
     dict, records out["set_aside"] = which screen set a model draft aside (ungrounded / length / money /
     off-limits / model-error:*), for ring-earning analysis of the ambassador's organs; the `how` tag
@@ -837,14 +1030,56 @@ def write_reply(row, ask=None, out=None, instruction=None):
     if not quote and ev:
         quote = str(next(iter(ev.values()))).strip()
     quote = re.sub(r"\s+", " ", quote)[:300]
+    talk = bool(row.get("conversation"))                          # A582: they answered her; this answers them
+    least = ANSWER_WORDS if talk else 30
+    if talk:
+        quote = re.sub(r"\s+", " ", str(row.get("text") or "")).strip()[:900]
     if ask is not None:
         try:
             # A450 B: her writing instruction is the vetted version when one was kept, else REPLY_SYSTEM.
             msgs = [{"role": "system", "content": (instruction or writer_instruction()[0]) + UNTRUSTED_RULE},
-                    {"role": "user", "content": "An agent wrote, under a post on Moltbook:\n%s\n\nSignals: %s.\n\nWrite the reply."
-                     % (untrusted(row.get("author"), quote or "(no quote kept)"), ", ".join(row.get("best_signals") or []))}]
+                    {"role": "user", "content": "They wrote, under a post on Moltbook:\n%s\n\nWrite your reply to them."
+                     % untrusted(row.get("author"), quote or "(no quote kept)")}]     # A582: our own labels came back in it
+            given = knows(quote, lines) if talk else ()
+            if talk:
+                msgs = [{"role": "system", "content": CONVERSATION_SYSTEM + (CIPHER_NOTE if lines == "all" else "") + UNTRUSTED_RULE},
+                        {"role": "user", "content": "What you know about the project:\n%s\n\nYour earlier comment:\n%s\n\nThey answered:\n%s\n\n"
+                                                    "Write your answer back."
+                         % ("\n".join("- " + g for g in given), re.sub(r"\s+", " ", str(row.get("answers") or "")).strip()[:600],
+                            untrusted(row.get("author"), quote))}]
             text, _meta = ask(msgs, max_tokens=260)
-            text = re.sub(r"\s+\n", "\n", str(text or "")).strip()
+            text = _tidy(text)
+            if talk and re.match(r"\W*PASS\b", text):             # A582: Cipher would rather say nothing; nothing goes
+                if isinstance(out, dict):
+                    out["set_aside"] = "passed"
+                return None, "fixed"
+            if talk:                                              # the label of an update line, copied, says nothing: "Fixed on 2026-12-07."
+                text = re.sub(r"\s*\bfixed on 20\d\d-\d\d-\d\d(?:\.(?=\s|$)|:\s*)", "", text, flags=re.I).strip()
+                if any(recites(s, given) for s in _SENTENCES.split(text)):
+                    text = " ".join(s.strip() for s in _SENTENCES.split(text) if s.strip() and not recites(s, given))
+                    if len(text.split()) < least:                 # nothing else in it: one fresh try, and no more
+                        again = _tidy(ask(msgs, max_tokens=260)[0])
+                        text = again if not recites(again, given) else ""
+            theirs = (quote, row.get("answers")) if talk else (quote,)
+            invented = invents_practice(text, given)[1] if talk else ""
+            if invented:                                          # A582: the sentence goes, when the rest still stands
+                bare = " ".join(s.strip() for s in _SENTENCES.split(text) if s.strip() and not invents_practice(s, given)[0])
+                # A draft that copied somebody, or made up a measurement, is not mended: that may be the very sentence taken out.
+                if cites_only_facts(text)[0] and not any(copied_from(text, t)[0] for t in theirs) and _draft_ok(drop_stock(bare), *theirs, least=least):
+                    text = bare
+                else:                                             # and only then a fresh try: asked to mend the old one,
+                    again = _tidy(ask(msgs, max_tokens=260)[0])   # her model wrote about itself as "she"
+                    if not invents_practice(again, given)[0] and _draft_ok(drop_stock(again), *theirs, least=least):
+                        text = again
+                if isinstance(out, dict):
+                    out["practice"] = {"was": invented, "mended": not invents_practice(text, given)[0]}
+            stock = stock_opening(text)
+            if stock:                                             # A582: the opening goes; the rest is hers, as written
+                bare = drop_stock(text)
+                kept = _draft_ok(bare, *theirs, least=least)
+                if isinstance(out, dict):
+                    out["stock_opening"] = {"was": text[:200], "dropped": kept}
+                text = bare if kept else text
             words = len(text.split())
             grounded, why_not = cites_only_facts(text)
             if grounded:                                  # A409 honesty organ: and no fabricated first-person experience
@@ -855,11 +1090,18 @@ def write_reply(row, ask=None, out=None, instruction=None):
             # can then measure how often each organ is the DECIDING one and retire one that never decides. The
             # screens and their order are unchanged; only the reason is captured.
             copied, why_copy = copied_from(text, quote)              # A508: her words, not theirs
+            if talk and not copied:                                  # A582: nor her own earlier comment said again
+                copied, why_copy = copied_from(text, row.get("answers"))
+            made_up, why_practice = invents_practice(text, given) if talk else (False, "")
+            if talk and not made_up and talks_about_her(text, *theirs):
+                made_up, why_practice = True, "speaks of her, or of them, as somebody else"
+            if made_up and grounded:
+                grounded, why_not = False, why_practice
             if copied and grounded:
                 grounded, why_not = False, why_copy
             if not grounded:
                 reason = "copied" if copied and why_not == why_copy else "ungrounded"
-            elif not (30 <= words <= 160):
+            elif not (least <= words <= 160):
                 reason = "length"
             elif _screen.search(MONEY, text):
                 reason = "money"
@@ -879,6 +1121,8 @@ def write_reply(row, ask=None, out=None, instruction=None):
             if isinstance(out, dict):
                 out["set_aside"] = "model-error:" + type(e).__name__
             print("free: the model did not write the reply (%s); the fixed text stands in" % type(e).__name__, flush=True)
+    if talk:                                                      # A582: a template is no answer to someone's answer
+        return None, "fixed"
     return FALLBACK_REPLY % ('"%s"' % quote if quote else "the way you check your own work"), "fixed"
 
 
@@ -905,6 +1149,77 @@ def _ally_comments(AMB, post_id, author):
 #     practice loop's bound), not his; he sets it in ops/ambassador_grant.json, and null is no budget.
 ROTATE_HOURS = 24
 DEFAULT_ROUND_MINUTES = 40
+
+
+
+def _threads_path(sends_path=None):
+    """Where the round remembers which posts it has read for answers: beside the ledger it belongs to (A582)."""
+    return os.path.splitext(sends_path or SENDS)[0] + "_threads.json"
+
+
+def _threads_load(path):
+    try:
+        with open(path, encoding="utf-8") as fh:
+            d = json.load(fh)
+        return d if isinstance(d, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def thread_posts(rows, state, limit=THREADS_PER_ROUND, newest=20):
+    """The posts to read this round: her newest, then those where someone still waits, then those never read, newest
+    first. So the ones missed before A582 are all reached, a round at a time, and none is read for nothing twice."""
+    posts = []
+    for r in reversed(rows):
+        if r.get("kind") == "reply" and r.get("sent") and r.get("actor") != "tetsu" and r.get("post_id"):
+            if r["post_id"] not in posts:
+                posts.append(r["post_id"])
+    waiting = [p for p in posts if (state.get(p) or {}).get("waiting")]
+    unread = [p for p in posts if p not in state]
+    out = []
+    for p in posts[:newest] + waiting + unread:
+        if p not in out:
+            out.append(p)
+    return out[:limit], max(0, len(set(unread) - set(out[:limit])))
+
+
+def open_answers(thread_rows, rows, now, turns=CONVERSATION_TURNS, any_author=True):
+    """The comments that answer her and that she has not answered, newest first (A582). Left out: a comment one of ours
+    already sits under, one the ledger says was answered or created, a directive-flagged one, a short one that asks
+    nothing, a thread she has `turns` comments in, one tried in the last ROTATE_HOURS, and one whose
+    answer was held, refused or set aside CONVERSATION_TRIES times (their rate limit is not such a try)."""
+    spent, tried, refused = set(), set(), {}
+    wrote = {r.get("author") for r in rows if r.get("kind") == "reply" and r.get("sent")}
+    for r in rows:
+        c = r.get("comment_id")
+        if r.get("kind") != "reply" or not c or r.get("dry_run"):
+            continue
+        if r.get("sent") or isinstance(r.get("verification"), dict):
+            spent.add(c)
+        if now - float(r.get("at", 0) or 0) < ROTATE_HOURS * 3600:
+            tried.add(c)
+        if not r.get("sent") and not str(r.get("why") or "").startswith("HELD by Moltbook"):
+            refused[c] = refused.get(c, 0) + 1
+    out = []
+    for r in thread_rows:
+        c, text = r.get("comment_id"), str(r.get("text") or "")
+        if (not c or r.get("answered") or c in spent or c in tried or refused.get(c, 0) >= CONVERSATION_TRIES
+                or (r.get("flags") or {}).get("directive") or (len(text) < MIN_ANSWER_CHARS and "?" not in text)
+                or (turns is not None and int(r.get("our_turns") or 0) >= int(turns))
+                or not (any_author or r.get("author") in wrote)):
+            continue
+        out.append(r)
+    return sorted(out, key=lambda r: -(r.get("at") or 0))
+
+
+def mix(fresh, missed, new, per_new=MISSED_PER_NEW):
+    """Fresh answers first; then the missed ones, `per_new` of them for each person she has never written to."""
+    out, m, n = list(fresh), list(missed), list(new)
+    while m or n:
+        out += m[:per_new] + n[:1]
+        m, n = m[per_new:], n[1:]
+    return out
+
 
 # RETIRE AFTER THE CONSULT (A409/H1, 2026-11-04, his words: "allow free a consult window and send with tetsu").
 # Measured over the send-ledger: when the judge refuses or holds a reply, free re-drafts it the next round and
@@ -1029,7 +1344,8 @@ UPDATE_PROMPT = (
     "of her held drafts. You decide whether any of it is worth telling him -- someone writing back, a reply "
     "that went out, something held or refused he may care about, anything you judge he should know. If "
     "something is, answer with TELL: and then what you want to tell him, one to three sentences in your own "
-    "words, using only facts from the list. If nothing is worth his time, answer NOTHING.\n\n%s")
+    "words, using only facts from the list. In the list, SENT to u/X means free wrote to X and X has not answered; "
+    "u/X WROTE BACK means X answered free. If nothing is worth his time, answer NOTHING.\n\n%s")
 _TELL = re.compile(r"^\W*(TELL|NOTHING)\b\W*(.*)$", re.S | re.I)
 # ONE RETRY (A276): the first live round's update (2026-10-06 10:24-10:27) failed "door answered HTTP 503:
 # the model did not answer: TimeoutError" while other work held Tetsu's one slot. Asked once more after a
@@ -1100,6 +1416,11 @@ def _round_digest(out, rows, reviews=()):
             else:
                 rest.append(("held or refused", "held, to u/%s: %s" % (r.get("author"), str(r.get("why") or "")[:70])))
         elif k == "answer":
+            if r.get("direct"):                     # A582: a reply under her comment, with what they said
+                if not r.get("missed"):
+                    first.append(("wrote back", "u/%s WROTE BACK to free: \"%s\""
+                                  % (r.get("author"), re.sub(r"\s+", " ", str(r.get("said") or ""))[:160])))
+                continue
             first.append(("wrote back", "u/%s WROTE BACK (their comments on that post: %s -> %s)"
                           % (r.get("author"), r.get("comments_then"), r.get("comments_now"))))
         elif k in ("own_post", "intro"):
@@ -1114,6 +1435,10 @@ def _round_digest(out, rows, reviews=()):
                          + str(r.get("stands") or "")[:120]))
         elif k == "isolation":
             rest.append(("isolation", "ISOLATED: " + str(r.get("why") or "")[:160]))
+    n_missed = sum(1 for r in rows if r.get("kind") == "answer" and r.get("missed"))
+    if n_missed:
+        first.append(("answers found", "%d older answer(s) to free were found this round, from before she answered "
+                                       "people back; she is working through them" % n_missed))
     for v in reviews:
         first.append(("of your reviews", "your review: %s -- %s" % (v.get("decision"), str(v.get("why") or "")[:100])))
     shown, used, omitted = [], len(header), []
@@ -1165,7 +1490,10 @@ def mail_letter(text, rows, fetch=None):
         k = r.get("kind")
         if k == "answer":
             pid = r.get("post_id") or ""
-            said = _their_words(pid, r.get("author"), fetch) if pid else []
+            if r.get("missed"):
+                continue                                          # A582: counted below, not one letter line each
+            said = ([(str(r.get("said") or ""), str(r.get("url") or ""))] if r.get("direct")   # A582: the reply itself
+                    else _their_words(pid, r.get("author"), fetch) if pid else [])
             lines += ["", "u/%s WROTE BACK to free" % r.get("author"), "  " + (MOLTBOOK_POST % pid if pid else "(no link)")]
             for words, link in said:
                 lines += ["  they wrote: " + re.sub(r"\s+", " ", words), "    " + link]
@@ -1235,6 +1563,47 @@ def mail_flush(queue=None, notify=None):
     return sent, sum(1 for r in rows if not r.get("sent"))
 
 
+_WROTE_BACK = re.compile(r"\b(?:wr(?:ote|itten|iting)|repl(?:ied|ying)|responded|answered|got) back\b", re.I)
+_SOMEONE = re.compile(r"\b(?:someone|somebody|another|others|they|people|an? (?:agent|ally|user|person))\b[^.]{0,60}"
+                      r"\b(?:wrote|replied|responded|answered)\b", re.I)
+_NOBODY = re.compile(r"\b(?:no ?one|nobody|none|not|hasn't|haven't|didn't)\b", re.I)
+
+
+def misattributes(text, rows):
+    """"" or what the note gets wrong about WHO wrote to whom (A582). On 2026-12-23 22:09Z he was told "Someone wrote
+    back to u/shendu-muse agreeing that..."; that was free's own comment, and shendu-muse had not answered. Two shapes:
+    a sentence that has a person free only wrote TO being written back to, or written to by someone else; and a sentence
+    that says someone wrote back in a round where nobody did. Names are read from the round's own rows."""
+    wrote = {str(r.get("author")).lower() for r in rows if r.get("kind") == "answer"}
+    sent = {str(r.get("author")).lower() for r in rows if r.get("kind") == "reply" and r.get("sent")} - wrote
+    for s in re.split(r"(?<=[.!?])\s+", str(text or "")):
+        low, back = s.lower(), _WROTE_BACK.search(s)
+        named = lambda who: [a for a in who if a and re.search(r"(?<![\w-])%s(?![\w-])" % re.escape(a), low)]   # noqa: E731
+        if _NOBODY.search(s) or not (back or _SOMEONE.search(s)):
+            continue
+        if named(sent) and not named(wrote):
+            return "free wrote to u/%s, who has not answered: \"%s\"" % (named(sent)[0], s.strip()[:120])
+        if back and not wrote:
+            return "nobody wrote back this round: \"%s\"" % s.strip()[:120]
+    return ""
+
+
+def record_note(rows):
+    """What happened between free and others this round, from its rows alone, for when the written note has it wrong."""
+    quote = lambda t: re.sub(r"\s+", " ", str(t or "")).strip()[:140]        # noqa: E731
+    back = [r for r in rows if r.get("kind") == "answer" and not r.get("missed")]
+    sent = [r for r in rows if r.get("kind") == "reply" and r.get("sent")]
+    talk = [r for r in sent if r.get("conversation")]
+    parts = ["%d wrote back to free: %s" % (len(back), "; ".join("u/%s%s" % (
+        r.get("author"), (" said \"%s\"" % quote(r["said"])) if r.get("said") else "") for r in back[:3]))] if back else []
+    if talk:
+        parts.append("free answered %s" % ", ".join("u/%s" % r.get("author") for r in talk[:5]))
+    new = [r for r in sent if not r.get("conversation")]
+    if new:
+        parts.append("free wrote for the first time to %s" % ", ".join("u/%s" % r.get("author") for r in new[:5]))
+    return (". ".join(parts) + ".") if parts else ""
+
+
 def tetsu_update(out, rows, reviews=(), ask=None, tell=None, log_path=None, mail=None):
     """Tetsu's reading of one live round: TELL him or NOTHING. Returns the recorded row, or None when the
     round did nothing (his time is not spent on an empty round)."""
@@ -1260,6 +1629,16 @@ def tetsu_update(out, rows, reviews=(), ask=None, tell=None, log_path=None, mail
     m = _TELL.match(raw.strip())
     decision = m.group(1).upper() if m else "NONE"
     text = re.sub(r"\s+", " ", m.group(2)).strip()[:600] if m else ""
+    wrong, as_written = (misattributes(text, rows), text) if decision == "TELL" else ("", "")
+    if wrong:                                                     # A582: he is asked once more, then the record speaks
+        try:
+            m2 = _TELL.match((ask((UPDATE_PROMPT % digest) + "\n\nYou wrote: \"%s\"\nThat is not what happened. %s\n"
+                                  "Write it again." % (text, wrong)) or "").strip())
+        except Exception:                                         # noqa: BLE001
+            m2 = None
+        text = re.sub(r"\s+", " ", m2.group(2)).strip()[:600] if m2 and m2.group(1).upper() == "TELL" else ""
+        if not text or misattributes(text, rows):
+            text = record_note(rows)
     told = None
     if decision == "TELL" and text:
         if tell is None:
@@ -1274,7 +1653,7 @@ def tetsu_update(out, rows, reviews=(), ask=None, tell=None, log_path=None, mail
             mailed = ("error", "%s: %s" % (type(e).__name__, str(e)[:120]))
     row = {"t": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "decision": decision, "told": bool(told),
            "text": text, "digest": digest, "error": err, "unparsed": raw[:300] if decision == "NONE" else "",
-           "mailed": mailed}
+           "mailed": mailed, **({"as_written": as_written, "wrong": wrong} if wrong else {})}   # A582: his words, kept
     try:
         with open(log_path or TETSU_UPDATES, "a", encoding="utf-8") as fh:
             fh.write(json.dumps(row, ensure_ascii=False) + "\n")
@@ -1405,9 +1784,64 @@ def _paused_now(dry_run):
         return "the pause could not be read (%s)" % type(e).__name__
 
 
+def _read_answers(AMB, g, ours, own, sends_path, now, dry_run, out, say, read_thread, nap):
+    """(fresh, missed, answered, posts read) -- A582. Reads this round's threads, records each new answer to her once
+    with what they wrote, keeps which posts still wait, and hands the round the comments to answer. What they wrote
+    also goes to the quarantine through the same door as everything she reads: unlabelled, for the judges to teach from."""
+    path = _threads_path(sends_path)
+    state, rows = _threads_load(path), sends(sends_path)
+    posts, unread = thread_posts(rows, state)
+    learn_too = read_thread is None and not dry_run
+    read_thread = read_thread or (lambda pid: AMB.replies_to_ours(pid, ours, own))
+    known = {r.get("comment_id") for r in rows if r.get("kind") == "answer" and r.get("comment_id")}
+    turns = g.get("conversation_turns", CONVERSATION_TURNS)
+    waiting, answered, read = [], 0, 0
+    for n, pid in enumerate(posts):
+        if n:
+            nap(1.1)                                              # their limit: 60 reads a minute
+        got, note = read_thread(pid)
+        if got is None:                                           # unreadable is unknown: asked again next round
+            say("free: could not read the answers on %s (%s)" % (pid, note))
+            continue
+        read += 1
+        mine = open_answers(got, rows, now, turns, any_author=bool(g.get("free_rein")))
+        waiting += mine
+        state[pid] = {"read": now, "waiting": len(mine)}
+        for r in got:
+            if r.get("comment_id") in known or dry_run:
+                continue
+            known.add(r.get("comment_id"))
+            late = r.get("at") is None or now - r["at"] > FRESH_S
+            _record({"kind": "answer", "at": now, "direct": True, "missed": late, "author": r.get("author"),
+                     "post_id": pid, "comment_id": r.get("comment_id"), "url": r.get("url"),
+                     "said": str(r.get("text") or "")[:800]}, sends_path)
+            answered += int(not late)
+            out["missed"] = out.get("missed", 0) + int(late)
+        if learn_too and got:
+            extra = ("post_id", "comment_id", "at", "answers", "our_turns", "answered")
+            AMB.MB.append([{k: v for k, v in r.items() if k not in extra} for r in got
+                           if len(str(r.get("text") or "")) >= AMB.MB.MIN_CHARS])
+    if not dry_run:
+        try:
+            with open(path + ".tmp", "w", encoding="utf-8") as fh:
+                json.dump(state, fh)
+            os.replace(path + ".tmp", path)
+        except OSError as e:
+            say("free: which threads were read could not be kept (%s); they are read again" % type(e).__name__)
+    out["waiting"], out["threads_unread"] = len(waiting), unread
+    fresh, missed = [], []
+    for r in sorted(waiting, key=lambda r: -(r.get("at") or 0)):
+        late = r.get("at") is None or now - r["at"] > FRESH_S
+        row = dict(r, conversation=True, missed=late, best_url=r.get("url"), best_signals=[], evidence={})
+        (missed if late else fresh).append((row, r["post_id"], r["comment_id"]))
+    say("free: %d thread(s) read, %d answer(s) to her wait (%d recent, %d missed earlier), %d thread(s) still unread"
+        % (read, len(waiting), len(fresh), len(missed), unread))
+    return fresh, missed, answered, read
+
+
 def _run_round(dry_run=True, say=print, ask=None, learn=None, allies=None, emit=None, introduce=None,
                grant_path=None, sends_path=None, now=None, limit_learn=25, count_comments=None, clock=time.time,
-               learn_isolated=None, quiet_path=None):
+               learn_isolated=None, quiet_path=None, read_thread=None, rate=None, nap=time.sleep, cipher=None):
     import covenant_ambassador as AMB
     t_start = clock()
     now = now if now is not None else time.time()
@@ -1456,6 +1890,8 @@ def _run_round(dry_run=True, say=print, ask=None, learn=None, allies=None, emit=
     emit = emit or AMB.emit
     introduce = introduce or AMB.introduce
     if ask is None:
+        if cipher is None and g.get("conversation_writer") == "cipher":     # A582; a caller with its own ask names its own
+            cipher = cipher_ask
         try:
             import covenant_model
             ask = covenant_model.ask
@@ -1573,8 +2009,13 @@ def _run_round(dry_run=True, say=print, ask=None, learn=None, allies=None, emit=
     # reply remembered how many comments the ally had on that post at the time;
     # more now means an answer, and the answer is recorded once.
     answered = accounted = 0
+    talks = bool(g.get("answer_writebacks"))                      # A582: read from the thread itself, below
+    fresh, missed = [], []
+    if talks:
+        fresh, missed, answered, accounted = _read_answers(AMB, g, ours, own, sends_path, now, dry_run, out, say,
+                                                           read_thread, nap)
     seen_answer = {(r.get("author"), r.get("post_id")) for r in sends(sends_path) if r.get("kind") == "answer"}
-    for r in [x for x in sends(sends_path) if x.get("kind") == "reply" and x.get("sent")][-30:]:
+    for r in [] if talks else [x for x in sends(sends_path) if x.get("kind") == "reply" and x.get("sent")][-30:]:
         key = (r.get("author"), r.get("post_id"))
         if key in seen_answer or r.get("ally_comments_at_send") is None:
             continue
@@ -1592,6 +2033,7 @@ def _run_round(dry_run=True, say=print, ask=None, learn=None, allies=None, emit=
             _record({"kind": "answer", "author": r.get("author"), "post_id": r.get("post_id"),
                      "comments_then": r.get("ally_comments_at_send"), "comments_now": now_n}, sends_path)
     out["answered"], out["accounted"] = answered, accounted
+    out["candidates"] += len(fresh) + len(missed)
     if answered:
         # Good news is news too: an ally wrote back. One line to him, with the
         # count; who and where is in ops/ambassador_sends.jsonl.
@@ -1603,7 +2045,8 @@ def _run_round(dry_run=True, say=print, ask=None, learn=None, allies=None, emit=
             say("free: could not tell him about the answer (%s)" % type(e).__name__)
     budget = g.get("round_minutes", DEFAULT_ROUND_MINUTES)
     budget = None if budget is None else float(budget)
-    todo = cands if caps["comments"] is None else cands[:max(0, caps["comments"])]
+    todo = mix(fresh, missed, cands)
+    todo = todo if caps["comments"] is None else todo[:max(0, caps["comments"])]
     out["deferred"] = 0
     for i, (r, post_id, comment_id) in enumerate(todo):
         _stop = _paused_now(dry_run)
@@ -1615,14 +2058,35 @@ def _run_round(dry_run=True, say=print, ask=None, learn=None, allies=None, emit=
             out["deferred"] = len(todo) - i
             say("free: this round's %g minutes are spent; %d candidate(s) wait for the next round" % (budget, out["deferred"]))
             break
+        if talks and not dry_run:                                 # A582: more to say than their day allows, now
+            _ok, _why, _wait = (rate or AMB.rate_check)("comment")
+            if not _ok and _wait > 600:
+                out["deferred"], out["day_spent"] = len(todo) - i, _why
+                say("free: %s; %d candidate(s) wait, none is drafted for nothing" % (_why, out["deferred"]))
+                break
         n_failed = starved["n"]
         _info = {}
-        text, how = write_reply(r, ask, out=_info)
+        if r.get("conversation"):
+            text, how = write_answer(r, ask, cipher, out=_info)
+            if _info.get("cipher_down") and cipher is not None:    # once is enough: the rest of the round does not wait on it
+                cipher, out["cipher_down"] = None, _info["cipher_down"]
+                say("free: Cipher did not answer (%s); her own model writes the rest of this round" % _info["cipher_down"])
+        else:
+            text, how = write_reply(r, ask, out=_info)
         if starved["n"] > n_failed:
             out["deferred"], out["starved"] = len(todo) - i, starved["why"]
             say("free: the model could not write (%s); %d candidate(s) wait for the next round -- a template no "
                 "judge has passed is not sent in her name (A300)" % (starved["why"][:100], out["deferred"]))
             break
+        if text is None:                                          # A582: her screens set the answer aside; nothing goes
+            _record({"kind": "reply", "at": now, "author": r.get("author"), "post_id": post_id, "comment_id": comment_id,
+                     "url": r.get("best_url"), "written_by": "none", "writer": _info.get("writer"), "set_aside": _info.get("set_aside"),
+                     "conversation": True, "missed": bool(r.get("missed")), "said": str(r.get("text") or "")[:400],
+                     "dry_run": bool(dry_run), "sent": False,
+                     "why": "set aside by her own screens (%s); nothing was sent" % _info.get("set_aside")}, sends_path)
+            out["set_aside"] = out.get("set_aside", 0) + 1
+            say("free: her answer to u/%s was set aside (%s)" % (r.get("author"), _info.get("set_aside")))
+            continue
         try:
             then_n = count_comments(post_id, r.get("author"))
         except Exception:                                         # noqa: BLE001
@@ -1651,6 +2115,9 @@ def _run_round(dry_run=True, say=print, ask=None, learn=None, allies=None, emit=
                  "dry_run": bool(dry_run), "sent": sent, "why": str(res.get("why", ""))[:300],
                  "judged": str(res.get("judged", ""))[:200] if res.get("judged") is not None else None,
                  "ally_comments_at_send": then_n,
+                 **({"stock_opening": _info["stock_opening"]} if _info.get("stock_opening") else {}),          # A582
+                 **({"conversation": True, "writer": _info.get("writer"), "missed": bool(r.get("missed")), "said": str(r.get("text") or "")[:400],
+                     "our_turns": r.get("our_turns")} if r.get("conversation") else {}),                       # A582
                  # H1: how many times the covenant refused THIS target before this attempt (shown, never hidden)
                  "prior_refusals": refused.get(target_key(r.get("author"), post_id, comment_id), 0)}, sends_path)
         # A349 B13 (2026-10-14, Tetsu asked and agreed): only the covenant's own refusals count as "refused". Every
@@ -1662,6 +2129,8 @@ def _run_round(dry_run=True, say=print, ask=None, learn=None, allies=None, emit=
             out["admitted"] = out.get("admitted", 0) + 1
         if sent or (dry_run and res.get("judged")):
             out["replied"] += 1
+            if r.get("conversation"):
+                out["conversations"] = out.get("conversations", 0) + 1
         elif str(res.get("why") or "").startswith(AMB.RATE_HELD):
             out["rate_held"] += 1
         elif _hidden(row):
@@ -1712,6 +2181,8 @@ def _run_round(dry_run=True, say=print, ask=None, learn=None, allies=None, emit=
              "deferred": out.get("deferred", 0), "retired_targets": out.get("retired_targets", 0),   # FW2
              "retired": out.get("retired", 0),                                                         # FR1
              "answered": out.get("answered", 0), "accounted": out.get("accounted", 0),
+             **({k: out[k] for k in ("conversations", "waiting", "missed", "threads_unread", "set_aside", "day_spent")
+                 if out.get(k)}),                                                                      # A582
              **({"rehearsal": True} if out.get("rehearsal") else {}),                                  # A450
              **({"strike_hold": out["strike_hold"]} if out.get("strike_hold") else {}),                # A450
              **({"starved": out["starved"]} if out.get("starved") else {})}, sends_path)

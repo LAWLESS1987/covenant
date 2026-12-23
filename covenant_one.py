@@ -711,6 +711,9 @@ SUITES = [
     # FW2 (2026-11-04, A409 H1): every attempt records its prior covenant refusals; retiring a target after N refusals
     # is built but OFF by default (Tetsu said NO) and switched on only by the grant. 6 mutations on a copy, all red.
     ("test_fw2_refusal_retire.py",       120,  "JUDGE"),
+    # AW1 (2026-12-23, A582, his "Build it"): free answers the people who write back to her, the missed ones too, and says
+    # only what is true of herself; the update says who wrote to whom.
+    ("test_aw1_free_writes_back.py",     120,  "JUDGE"),
     # SI1 (A409/G, 2026-11-04): covenant_state gives tests an explicit, injectable state root + an
     # isolate() guard that makes a write to live ops/ RAISE instead of silently leaking (the A409
     # fixture-leak class). Driven both ways; adopting ops() across ledgers + running the whole suite

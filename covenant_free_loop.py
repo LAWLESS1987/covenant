@@ -73,7 +73,7 @@ def outcome(row):
 def window(sends_rows, n):
     """Her last n live replies the model wrote, oldest first."""
     rows = [r for r in sends_rows or [] if r.get("kind") == "reply" and not r.get("dry_run")
-            and r.get("written_by") == "model"]
+            and r.get("written_by") == "model" and not r.get("conversation")]   # A582: an answer back has its own prompt
     return rows[-int(n):] if n else []
 
 
