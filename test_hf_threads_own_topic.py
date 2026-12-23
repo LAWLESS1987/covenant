@@ -14,6 +14,8 @@ topic was read by hand.
 THE GUARD. If post #1 is ours, a later post with no reply_to is a reply to us.
 A topic someone else opened is unchanged: a reply_to-less post there is to THEM.
 
+HT.10 on (2026-12-23) cover posts about us in topics we never wrote in, the 194398 #3 miss.
+
 Pure: builds topic dicts in the shape fetch_topic returns; no network.
 """
 from __future__ import annotations
@@ -126,6 +128,77 @@ def main():
     finally:
         os.remove(path)
     check("HT.9 an earlier post the ledger already decided is skipped", got == [], got)
+
+    # 10. (2026-12-23) The 194398 #3 shape: bennylabs, in a topic we never wrote in, linked our 193761 #41 and wrote
+    #     "Lawrence", not our user name. The topic list holds only topics we posted in, so --new printed nothing.
+    t = topic((1, "alice", None, "her topic"), (2, "Lawless1987", None, "our post"))
+    t["id"] = 193761
+    t["posts"][1]["links_in"] = [H.BASE + "/t/the-exam/194398/3", "https://example.com/t/x/9/9"]
+    found = H.back_links([t])
+    check("HT.10 a back-link on our post is read as the post that links to it",
+          [(f["topic"], f["n"]) for f in found] == [(194398, 3)], found)
+    feed = dict(topic=194398, n=3, user="bennylabs", at="2026-12-23T19:27", title="The Exam", why="links to our post")
+    got = H.outside_mentions([t], set(), found + [feed])
+    check("HT.11 one row per post, with its author and both reasons",
+          len(got) == 1 and got[0]["user"] == "bennylabs" and len(got[0]["why"]) == 2, got)
+
+    # 12. ...and what must stay quiet: our own posts, a post already listed, one we answered later, one the ledger decided.
+    def f(topic_id, n, user):
+        return dict(topic=topic_id, n=n, user=user, at="", title="", why="says Lawrence")
+    check("HT.12 our own post is not a mention", H.outside_mentions([t], set(), [f(5, 1, "Lawless1987")]) == [])
+    check("HT.13 a post already listed is not listed twice", H.outside_mentions([t], {(5, 1)}, [f(5, 1, "bob")]) == [])
+    check("HT.14 a post before our latest one in that topic is left to the checks above",
+          H.outside_mentions([t], set(), [f(193761, 1, "alice")]) == [])
+    check("HT.15 a later one in a topic of ours is shown",
+          [r["n"] for r in H.outside_mentions([t], set(), [f(193761, 3, "bob")])] == [3])
+    check("HT.16 one the ledger decided is skipped",
+          H.outside_mentions([t], set(), [f(5, 1, "bob")], lambda tid, n: (tid, n) == (5, 1)) == [])
+
+    # 17. A name search is kept to people we have met in our topics; and a broken feed raises, it never reads as "none".
+    real = H._get
+    try:
+        H._get = lambda url: dict(topics=[dict(id=7, title="T")], posts=[
+            dict(topic_id=7, post_number=2, username="Bob", created_at="x"),
+            dict(topic_id=8, post_number=1, username="stranger", created_at="x")])
+        got = H.feed_search("Lawrence", {"bob"})
+        check("HT.17 a first-name search keeps only people we have met", [r["topic"] for r in got] == [7], got)
+        H._get = lambda url: dict(errors=["nope"])
+        raised = 0
+        for feed_ in (H.feed_links, lambda: H.feed_search("x")):
+            try:
+                feed_()
+            except KeyError:
+                raised += 1
+        check("HT.18 a feed that answers without its list raises", raised == 2, raised)
+
+        # 19. Through main(), as it is run: the outside post is printed, and a failing feed is printed as NOT CHECKED.
+        import contextlib, io, tempfile
+        from pathlib import Path
+
+        def fake(url):
+            if "filter=4,5" in url:
+                return dict(user_actions=[] if "offset=0" not in url else [dict(topic_id=1, post_number=2)])
+            if "filter=17" in url:
+                return dict(user_actions=[dict(topic_id=194398, post_number=3, username="bennylabs",
+                                               created_at="2026-12-23T19:27:56Z", title="The Exam")])
+            if "/search.json" in url:
+                raise OSError("search is down")
+            return dict(title="t", slug="t", created_at="c", posts_count=2, post_stream=dict(stream=[1, 2], posts=[
+                dict(id=1, post_number=1, username="alice", created_at="2026-12-01T00:00", cooked="hers"),
+                dict(id=2, post_number=2, username="Lawless1987", created_at="2026-12-02T00:00", cooked="ours")]))
+        H._get = fake
+        keep, argv, buf = (H.OUT, H.LEDGER), sys.argv, io.StringIO()
+        with tempfile.TemporaryDirectory() as d, contextlib.redirect_stdout(buf):
+            H.OUT, sys.argv = Path(d), ["hf_threads.py", "--new"]
+            try:
+                H.main()
+            finally:
+                (H.OUT, H.LEDGER), sys.argv = keep, argv
+        text = buf.getvalue()
+        check("HT.19 main() prints the outside post", "NAMES US ELSEWHERE  #3 bennylabs" in text, text)
+        check("HT.20 main() says which feeds it could not read", text.count("NOT CHECKED: search for our") == 2, text)
+    finally:
+        H._get = real
 
     passed = sum(1 for _, o, _ in RESULTS if o)
     failed = sum(1 for _, o, _ in RESULTS if not o)
