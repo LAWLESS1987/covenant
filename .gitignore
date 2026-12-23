@@ -439,6 +439,7 @@ ops/teacher_queue.state.json
 ops/teacher_queue.withheld.jsonl
 ops/contact_outbox.jsonl
 ops/tetsu_persona.json
+ops/tetsu_persona.json.lock
 # his whole revision history, append-only, and any persona file set aside unreadable (A233, 2026-09-26)
 ops/tetsu_persona_history.jsonl
 ops/tetsu_persona.json.unreadable-*

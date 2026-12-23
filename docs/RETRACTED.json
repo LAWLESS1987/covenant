@@ -5617,6 +5617,50 @@
     "docs/LOOKBACK_INDEX.md"
    ],
    "note_on_branch": "Never committed; kept verbatim here. Corrected in the working copy before the first commit."
+  },
+  {
+   "id": "A579-HOWEVER-TYPED-DRAFT-2026-12-23",
+   "date": "2026-12-23",
+   "by": "Claude",
+   "claim": "The first draft of the A579 entry (never committed) said a stop now holds however it is typed, and that a yes to a new question lifts one.",
+   "verbatim": [
+    "now a stop holds however it is typed, and unreadable means held",
+    "`resume <rule>` from the phone, or a yes to a new question, lifts one."
+   ],
+   "patterns": [
+    "a stop holds however it is typed",
+    "or a yes to a new question, lifts one"
+   ],
+   "refuted_by": "A separate reader's review before the commit listed ways of typing a stop that the first form missed; and a stopped rule is not asked about again, so no new question comes for a yes to answer.",
+   "truth": "Many more ways of saying stop are read as one, and unclear holds; words the list does not have, and typing slips, are still missed. Only `resume <rule>`, typed on his phone, lifts a stop. test_a579_stops_hold.py holds the reworked form.",
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/KNOWN_ISSUES.md",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md"
+   ],
+   "note_on_branch": "Never committed; kept verbatim here. Corrected in the working copy before the first commit."
+  },
+  {
+   "id": "A580-DO-NOT-HIDE-DRAFT-2026-12-23",
+   "date": "2026-12-23",
+   "by": "Claude",
+   "claim": "The first draft of A580's rule (never committed) said that accents, invisible characters and a digit standing for a letter do not hide a word from it.",
+   "verbatim": [
+    "Accents, invisible characters and a digit standing for a letter do not hide one."
+   ],
+   "patterns": [
+    "a digit standing for a letter do not hide"
+   ],
+   "refuted_by": "A separate reader's review before the commit: a 1 for an l, a digit at the edge of a word, a capital inside it and look-alike letters each hid one.",
+   "truth": "The usual disguises listed in test_a580_named_harm.py are undone. Others will exist.",
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/KNOWN_ISSUES.md",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md"
+   ],
+   "note_on_branch": "Never committed; kept verbatim here. Corrected in the working copy before the first commit."
   }
  ]
 }

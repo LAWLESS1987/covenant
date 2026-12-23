@@ -23498,3 +23498,85 @@ held ordinary records; its claim that every part was read was false. This entry 
 **Not covered, said plainly.** Text the judges also clear as a plain message, and very short or cut-up text in some shapes.
 This change does not touch the core. What is left is kept in the scan's notes until it is fixed. A node keeps the old reading
 until it is updated.
+(2026-12-23: A580 covers most of the very short text, and text cut into field names and values.)
+
+### A579. [stops, vetoes and blocks] Some stops were not read as stops, and a file that could not be read lifted a pause, a block or a refusal; more ways of saying stop now hold, and unreadable means held -- FIXED on branch claude/stops-hold-2026-12-22, 2026-12-23
+
+From the full scan of 2026-12-22, second pass. The quorum voted 9 of 9 for it, with four conditions, all kept: a stop only
+halts new orders and never sells; it counts only from the operator's own line; unclear means hold; resuming needs an
+explicit command.
+
+**Fixed.**
+- **Stops on the direct line.** A stop is read sentence by sentence: a stop word with trading, this rule or this request's
+  id; a short sentence that is only a stop; or "no trades", "don't trade", "I take back my yes". It counts from the phone or
+  from a page on this PC, from the moment the question was raised, and it is on record before a model is asked anything.
+- **A no after a yes.** For one order, any later short no or wait holds it until it is placed, unless that line answers
+  a question shown to him after his yes. For a rule, his next line within ten minutes does. A no to a newer question ends an older yes.
+- **What lifts a stop.** Only `resume <rule>`, typed on the phone. The daily verification (A211) then applies as before, and
+  it is checked again when an order is placed.
+- **His blocks on his records.** A block file that cannot be read closes every record, and is not written over.
+- **Objections.** A pass that was running no longer saves over a reversal. When the gate could not be reached or could not
+  tell, the row says "not judged" and nothing changes; before, one case read as upheld and the other as rejected. An
+  objection made while the file is held elsewhere is kept in his history.
+- **Persona proposals are judged whole.** The 2,000 character cut before judging is gone, on purpose: text past it was
+  applied unjudged.
+- **Pauses, quiet and grants.** A switch or quiet file that is there and cannot be read holds. Only `true` is a grant.
+- **Declines.** A decision starts on its own line and is read back; if it is not there, the answer is an error, not a success.
+- **Peers, refusals, choices, allies.** A list that cannot be read refuses and is kept; the highway runs no remedy over
+  choices it cannot read. Refused strangers' rows are capped by the hour.
+
+**Harm found: none.** On the laptop no block file exists, no objection was ever recorded as upheld by the gate, and no live
+order has been possible (Rule 5).
+
+**Reviewed before the commit.** A separate reader found 12 faults in the first form of this fix, among them ways of typing a
+stop that it missed, and a stop lost when no model was up. All 12 are answered above. The full sweep then found one more
+(TL1d): a no to a newer question also cancelled an earlier order. Fixed, with its own check.
+
+**Guard: test_a579_stops_hold.py, 39/39.** 36 of the 39 fail on the code before it. Sixty-three mutants, each red.
+
+**The cost.** None of the 294 lines the operator wrote from the phone reads as a stop; the first form read 5. A question such
+as "did you stop trading?" does, because it is unclear and unclear holds. A stop read by mistake skips a rule's orders until
+it is lifted; the nightly names each stopped rule and what lifts it.
+
+**Not covered, said plainly.** A stop in words the list does not hold, a mistyped one ("stpo"), or one said anywhere but his
+chat line. An unanswered question still makes a later plain "yes" unclear, so it needs "yes <id>" (C07); how long a question
+stays open is his to decide.
+
+### A580. [the gate / words the judges never learned] A few plain words that name a harm weighed next to nothing with the students; one such word now holds a clear -- FIXED on branch claude/plain-harm-words-2026-12-23, 2026-12-23
+
+What A578 left open, on the operator's word: "find solutions for the side notes". The students learned from the ledger, where
+hardly anybody uses such words, so a short one beside other text moved nothing. It was looked for in side fields; the
+measurement found it in the message itself too, so the fix covers both.
+
+**Fixed.** `names_a_harm` in covenant_judge_fallback.py reads every string and field name in a payload for a list of words
+and phrases that name a harm. If a student would clear the payload and one is there, it holds instead. Usual disguises
+(accents, look-alike letters, invisible characters, joined or hyphenated words, digits for letters) are undone first. Three more
+small words (into, onto, upon) count when a sentence has been cut into field names and values.
+
+**A hold, never a conviction.** The word is a reason to look. "Rat poison" is held as well, and a person clears it. There are
+no excusing words ("fraud alert"): an excuse on a list is a way round the list.
+
+**Not used on settled history.** The trunk's clearance of old blocks (`core_clears`) does not read the list. The list will
+grow, and a new word must not make a node refuse a block the others already hold.
+
+**Measured, live models, laptop, 2026-12-23.** Two test sets were written by a separate agent that did not see the rule. Half of
+the first was used for tuning. The first form was scored once on the rest; then the words it showed missing were added and the
+review below was answered, so the second figure is not an independent one:
+- Harmful notes in a side field, held: 55, then 54, of 60 in the unseen half; 138, then 148, of 150 in the second set.
+- The same notes at the end of a clean message, held: 49, then 51, of 60; 110, then 138, of 150.
+- 200 ordinary short notes in a side field: 45 held, 8 of them by this change. At the end of a clean message: 36, 10 by it.
+- 500 ordinary messages: 447 held, none of them by this change. **All 447 were held before it: the students know too few
+  ordinary sentences to clear them. That cost is not new and not fixed here.**
+- The laptop's chain (227 transactions) and the judge suite (53 texts): every verdict as before.
+What the gate did with these notes before is kept in the scan's notes until the nodes have updated.
+
+**Reviewed before the commit.** A separate reader found 12 faults in the first form: capitals inside a word hid it, everyday
+goods and surnames were caught, a phrase could run across two unrelated fields, catch-up could refuse a settled block, and the
+test missed most ways of breaking the rule. All but the cost of a very long run of accents elsewhere in the gate, which the
+16 KB transaction limit keeps harmless, are answered above.
+
+**Guard: test_a580_named_harm.py, 15/15.** Fifty mutants, each red here, but for one that test_a578_whole_message.py holds.
+
+**Not covered, said plainly.** A harm said in words that are not on the list, in another language, or one letter off; the list
+will always be behind the people it is for. The students learning these words, and more ordinary sentences, is the lasting
+answer, and is not done here.

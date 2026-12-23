@@ -99,8 +99,8 @@ def paused(name):
         if not os.path.exists(p):
             return False, ""
         return True, standing(name) or "paused (no reason recorded)"
-    except Exception:                                            # noqa: BLE001
-        return False, ""
+    except Exception as e:                                       # noqa: BLE001
+        return True, "the switch could not be read (%s)" % type(e).__name__      # A579: unread is paused
 
 
 def standing(name):

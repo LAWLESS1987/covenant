@@ -153,7 +153,10 @@ def _do_peer(target, dry_run):
     addr = str((target or {}).get("peer_addr") or "")
     if not _PEER_RE.fullmatch(addr):
         return False, "no valid host:port peer address on the roster entry"
-    cur = _read_peers()
+    try:
+        cur = _read_peers()
+    except Unreadable as e:
+        return False, "%s; kept as it is, nothing added" % e
     if addr in cur:
         return False, "already peered: %s" % addr
     if dry_run:
@@ -179,7 +182,10 @@ def _do_arm_task(target, dry_run):
         return False, "no task name"
     if gate not in ("ff-only", "opsec", "dry"):
         return False, "task does not keep its own gate (ff-only/opsec/dry): %r" % gate
-    cur = _read_armed_tasks()
+    try:
+        cur = _read_armed_tasks()
+    except Unreadable as e:
+        return False, "%s; kept as it is, nothing armed" % e
     if name in cur:
         return False, "already armed: %s" % name
     if dry_run:
@@ -224,6 +230,24 @@ def _read_json(path, default):
         return default
 
 
+class Unreadable(ValueError):
+    """A file of his that is there and cannot be read. The lane refuses, and the file is kept as it is (A579)."""
+
+
+def _read_state(path):
+    """A dict of his from disk; {} when there is no file; Unreadable when there is one and it is not a dict."""
+    try:
+        with open(path, encoding="utf-8-sig") as fh:
+            d = json.load(fh)
+    except FileNotFoundError:
+        return {}
+    except (OSError, ValueError) as e:
+        raise Unreadable("%s cannot be read (%s)" % (os.path.basename(path), type(e).__name__))
+    if not isinstance(d, dict):
+        raise Unreadable("%s is not a list of names" % os.path.basename(path))
+    return d
+
+
 def _write_json(path, obj):
     os.makedirs(os.path.dirname(path), exist_ok=True)
     tmp = path + ".tmp"
@@ -234,17 +258,22 @@ def _write_json(path, obj):
 
 def _read_peers(path=None):
     """The current off-box peers as a list of host:port, read from the one line
-    covenant_watchdog also reads. A malformed line reads as empty (no guessed peer)."""
+    covenant_watchdog also reads. No guessed peer: a malformed line is Unreadable, since read as empty the next
+    write would erase every peer on it (A579)."""
     path = path or LOCAL_PEERS
     try:
         with open(path, encoding="utf-8") as fh:
             s = fh.readline().strip().strip(",")
-    except OSError:
+    except FileNotFoundError:
         return []
+    except (OSError, ValueError) as e:
+        raise Unreadable("%s cannot be read (%s)" % (os.path.basename(path), type(e).__name__))
     if not s:
         return []
     parts = [p for p in s.split(",") if p]
-    return parts if all(_PEER_RE.fullmatch(p) for p in parts) else []
+    if not all(_PEER_RE.fullmatch(p) for p in parts):
+        raise Unreadable("%s holds a line that is not host:port" % os.path.basename(path))
+    return parts
 
 
 def _write_peers(peers, path=None):
@@ -260,26 +289,25 @@ def _write_peers(peers, path=None):
 
 
 def _read_armed_tasks(path=None):
-    d = _read_json(path or ARMED_TASKS, {})
-    return d if isinstance(d, dict) else {}
+    return _read_state(path or ARMED_TASKS)
 
 
 def _operator_choices(path=None):
-    d = _read_json(path or CHOICES, {})
-    return d if isinstance(d, dict) else {}
+    return _read_state(path or CHOICES)
 
 
 def _node_refusals(path=None):
     """{node_id: [refused classes]} -- refusals only tighten, so this file is
     safe for the highway to carry. Absent -> no refusals."""
-    d = _read_json(path or NODE_REFUSALS, {})
     out = {}
-    if isinstance(d, dict):
-        for k, v in d.items():
-            if isinstance(v, list):
-                out[str(k)] = [str(x) for x in v]
-            elif isinstance(v, dict) and isinstance(v.get("refuses"), list):
-                out[str(k)] = [str(x) for x in v["refuses"]]
+    for k, v in _read_state(path or NODE_REFUSALS).items():
+        v = v.get("refuses") if isinstance(v, dict) else v
+        if isinstance(v, list):
+            out[str(k)] = [str(x) for x in v]
+        elif isinstance(v, str):
+            out[str(k)] = [v]
+        elif not str(k).startswith("_"):
+            raise Unreadable("the refusals of %r are not a list" % str(k)[:40])
     return out
 
 
@@ -534,7 +562,10 @@ def evaluate(action, target, trigger, *, roster=None, choices=None, refusals=Non
     #    PROPOSE_ONLY short-circuit below, so it is a guard in its own right: a
     #    node that refuses 'system-setting' REFUSES (a hard no), where an
     #    unflagged node's system-setting action merely PROPOSES. TETSU sets this.
-    refusals = _node_refusals() if refusals is None else refusals
+    try:
+        refusals = _node_refusals() if refusals is None else refusals
+    except Unreadable as e:
+        return out(REFUSE, "%s, so what %s refuses is not known" % (e, node_id))
     refused = set(refusals.get(node_id, []))
     cls_refusal = _REFUSAL_OF_CLASS.get(spec.get("cls"))
     if spec.get("cls") in refused or (cls_refusal and cls_refusal in refused):
@@ -591,7 +622,10 @@ def evaluate(action, target, trigger, *, roster=None, choices=None, refusals=Non
             return out(REFUSE, "requested peer_addr %r != the roster's verified %r for %s" % (_tpa, _rpa, node_id))
 
     # 11. the operator's explicit choices are untouchable
-    choices = _operator_choices() if choices is None else choices
+    try:
+        choices = _operator_choices() if choices is None else choices
+    except Unreadable as e:
+        return out(REFUSE, "%s, so what the operator chose is not known" % e)
     clash = sorted(set(spec.get("touches", [])) & set(choices or {}))
     if node_id in (choices or {}):
         clash = sorted(set(clash) | {node_id})
@@ -617,7 +651,7 @@ def _paused():
         is_paused, _why = _p.paused("highway")
         return bool(is_paused)
     except Exception:                                           # noqa: BLE001
-        return False
+        return True                                             # A579: a switch that cannot be read is paused
 
 
 # ----------------------------------------------------------------- announce + ledger
@@ -713,7 +747,10 @@ def _candidates(roster):
     is 'roster_scan' -- never a model. An empty/absent roster yields nothing."""
     out = []
     nodes = (roster.get("nodes") or {}) if isinstance(roster, dict) else {}
-    peers = set(_read_peers())
+    try:
+        peers, armed = set(_read_peers()), _read_armed_tasks()
+    except Unreadable:
+        return []                                               # A579: nothing is offered from a list that cannot be read
     for node_id, entry in sorted(nodes.items()):
         if not isinstance(entry, dict):
             continue
@@ -722,7 +759,7 @@ def _candidates(roster):
             out.append(("peer", {"node": node_id, "peer_addr": entry.get("peer_addr")},
                         {"source": "roster_scan"}))
         for task in (entry.get("tasks") or []):
-            if "arm_task" in allowed and task.get("name") not in _read_armed_tasks():
+            if "arm_task" in allowed and task.get("name") not in armed:
                 out.append(("arm_task", {"node": node_id, "task": task}, {"source": "roster_scan"}))
     return out
 

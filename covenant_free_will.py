@@ -114,19 +114,26 @@ def on_refusal(g):
 
 
 def quiet_state(path=None):
-    """Her quiet state (A450): a dict with active, since, why; None when there is none or it cannot be read."""
+    """Her quiet state (A450): a dict with active, since, why; None when there is none. A state that is there and
+    cannot be read is quiet (A579): she rehearses and sends nothing until a rehearsal is admitted or he looks."""
     try:
-        with open(path or QUIET, encoding="utf-8") as fh:
+        with open(path or QUIET, encoding="utf-8-sig") as fh:
             d = json.load(fh)
-        return d if isinstance(d, dict) else None
-    except (OSError, ValueError):
+        if isinstance(d, dict) and isinstance(d.get("active"), bool):
+            return d
+    except FileNotFoundError:
         return None
+    except (OSError, ValueError):
+        pass
+    return {"active": True, "why": "the quiet file is there and cannot be read", "unreadable": True}
 
 
 def _write_quiet(state, path=None):
     """Atomic. The state is kept, never deleted: leaving quiet writes active false (the ledger rows are the record)."""
     path = path or QUIET
     os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
+    if (quiet_state(path) or {}).get("unreadable"):
+        os.replace(path, path + ".unreadable-" + time.strftime("%Y%m%dT%H%M%S"))      # kept, never written over
     tmp = path + ".tmp"
     with open(tmp, "w", encoding="utf-8") as fh:
         json.dump(state, fh, indent=1)
@@ -707,7 +714,7 @@ def _no_grant_why(path, now):
     try:
         with open(path or GRANT, encoding="utf-8") as fh:
             g = json.load(fh)
-        if isinstance(g, dict) and g.get("granted") and str(g.get("words", "")).strip():
+        if isinstance(g, dict) and g.get("granted") is True and str(g.get("words", "")).strip():
             exp = g.get("expires_at")
             if exp not in (None, "") and _grant_expired(exp, now):
                 return ("the grant expired on %s (ops/ambassador_grant.json): re-sign it -- update expires_at -- "
@@ -727,7 +734,7 @@ def grant(path=None, now=None):
             g = json.load(fh)
     except (OSError, ValueError):
         return None
-    if not isinstance(g, dict) or not g.get("granted") or not str(g.get("words", "")).strip():
+    if not isinstance(g, dict) or g.get("granted") is not True or not str(g.get("words", "")).strip():
         return None
     exp = g.get("expires_at")
     if exp not in (None, "") and _grant_expired(exp, time.time() if now is None else now):

@@ -52,7 +52,7 @@ def grant(path=None):
             g = json.load(fh)
     except (OSError, ValueError):
         return None
-    if not isinstance(g, dict) or not g.get("granted") or not str(g.get("words", "")).strip():
+    if not isinstance(g, dict) or g.get("granted") is not True or not str(g.get("words", "")).strip():
         return None
     return g
 
