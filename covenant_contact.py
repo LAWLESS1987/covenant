@@ -171,7 +171,7 @@ def _gate(text):
         import covenant_gate_proxy
         sentinel = covenant_gate_proxy.default_sentinel()
         tx = cov.Transaction(sender_pubkey="model", receiver="collective",
-                             data={"origin": "model", "kind": "question", "message": text[:2000]}, amount=0.0, benefit_score=0.5)
+                             data={"origin": "model", "kind": "question", "message": text}, amount=0.0, benefit_score=0.5)
         ok, message, _b, result = sentinel.evaluate_transaction(tx)
         alleges_nothing = bool(result is not None and not ok and (getattr(result, "not_understood", False) or getattr(result, "uncertain", False)))
         return (bool(ok) or alleges_nothing), str(message)[:300]
