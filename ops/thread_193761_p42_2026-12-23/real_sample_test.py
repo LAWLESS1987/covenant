@@ -23,6 +23,7 @@ OLD = os.path.join(HERE, "..", "thread_193761_p36_2026-12-23")
 sys.path.insert(0, OLD)
 import date_precision_llm as v1  # noqa: E402
 
+STORES = {"tetsu-voice-qwen2.5-3b"}      # its server records every question by design (checked 2026-12-23), so it never gets a real record
 CAP = 400        # answer tokens; the earlier run used 160 and cut five of the 27Bs' answers short
 WORDS = {w: i for i, w in enumerate("zero one two three four five six seven eight nine ten eleven twelve".split())}
 WORDS["no"] = 0
@@ -126,6 +127,7 @@ def recheck():
 
 def run(out, model, rnd, sets=None):
     assert os.environ.get("RECORDS_CSV"), "set RECORDS_CSV"
+    assert model not in STORES and model in v1.MODELS, "this model stores what it is asked, or is not one we checked"
     assert not os.path.abspath(out).lower().startswith(os.path.abspath(os.path.join(HERE, "..", "..")).lower()), "keep answers out of the repo"
     sys.path.insert(0, os.environ.get("COVENANT_HOME", "."))
     import covenant_tetsu_client as c
@@ -134,8 +136,16 @@ def run(out, model, rnd, sets=None):
         if (it["id"], rnd) in done or (sets and it["kind"] + "-" + it["cls"] not in sets):
             continue
         t = time.time()
-        r = c.consult(it["q"], models=[model], max_tokens=CAP, timeout=620)
-        x = ((r.get("result") or {}).get("answers") or [{}])[0]
+        x = {}
+        for _ in range(2):          # one more try after an error; a second error is written down and counted
+            try:
+                r = c.consult(it["q"], models=[model], max_tokens=CAP, timeout=620)
+                x = ((r.get("result") or {}).get("answers") or [{"error": "no answer"}])[0]
+            except c.AllDoorsDown as e:
+                x = {"error": type(e).__name__}
+            if not x.get("error"):
+                break
+            time.sleep(20)
         with open(out, "a", encoding="utf-8") as fh:
             fh.write(json.dumps({"id": it["id"], "round": rnd, "model": model, "a": x.get("answer") or "", "tokens": x.get("tokens"),
                                  "error": x.get("error"), "s": round(time.time() - t, 1)}, ensure_ascii=False) + "\n")

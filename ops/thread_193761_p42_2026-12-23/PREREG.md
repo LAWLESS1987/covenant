@@ -33,3 +33,8 @@ model name, ids and dates hidden. Where rule and reading differ, both are report
 
 **Limits known now.** Six records at a time, always in view, English questions, one reader (an AI). All 34 year-only
 records are 2013 or 2014. Nothing here tests long documents, the validator, or any medical meaning.
+
+## Amendment, still before any model saw a record (2026-12-23)
+
+The server was checked (`SERVER_CHECK.md`). One of the five, tetsu-voice-qwen2.5-3b, sits behind a recorder that keeps every
+question by design. It is left out, and the script refuses it. Four models are asked. Nothing else changes.
