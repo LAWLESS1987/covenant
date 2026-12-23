@@ -503,7 +503,7 @@ class Gate:
         def run():
             try:
                 tx = cov.Transaction(sender_pubkey="earn", receiver="collective",
-                                     data={"origin": "covenant_earn", "kind": "paid_job", "message": str(text)[:4000]},
+                                     data={"origin": "covenant_earn", "kind": "paid_job", "message": str(text)},
                                      amount=0.0, benefit_score=0.5)
                 ok, msg, _b, result = self.sentinel().evaluate_transaction(tx)
                 alleges_nothing = bool(result is not None and not ok and (
@@ -739,7 +739,7 @@ def _shape(body, ctx):
     text = body["text"]
     seen = covenant_screen.normalize(text)
     flagged = sorted({m.group(0).lower() for m in covenant_contact.NOT_STRAIGHT.finditer(seen)})
-    vote = ctx["gate"].decide(seen[:4000])
+    vote = ctx["gate"].decide(seen)          # A578: the whole text; the receipt names its full length beside the vote
     return {"no_flagged_shape": bool(not flagged and vote["state"] == "clean"), "flagged": flagged,
             "normalised_differs": bool(seen != text),
             "quorum": {"vote": vote["state"], "reason": vote["message"], "seat": vote["judge"], "ms": vote.get("ms")},

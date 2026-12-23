@@ -5598,6 +5598,27 @@
    "note_on_branch": "a569-a124-reason-as-written-2026-12-19 holds 9c4de020, the commit that carried the claim as written."
   },
   {
+   "id": "A578-EVERY-PART-DRAFT-2026-12-23",
+   "date": "2026-12-23",
+   "by": "Claude",
+   "claim": "The first draft of the A578 entry (never committed) said the judges now read every part of a message.",
+   "verbatim": [
+    "every part is now read, and unread or doubtful text is held"
+   ],
+   "patterns": [
+    "every part is now read, and unread or doubtful"
+   ],
+   "refuted_by": "A separate reader's review before the commit: the first form still passed over text in some shapes, and it held ordinary records.",
+   "truth": "Far more of a message is read, and text a judge did not read or doubts holds a clear. Some very short or cut-up text can still pass. test_a578_whole_message.py holds the reworked form.",
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/KNOWN_ISSUES.md",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md"
+   ],
+   "note_on_branch": "Never committed; kept verbatim here. Corrected in the working copy before the first commit."
+  },
+  {
    "id": "A579-HOWEVER-TYPED-DRAFT-2026-12-23",
    "date": "2026-12-23",
    "by": "Claude",

@@ -423,7 +423,7 @@ def register(api):
         except Exception as e:                                    # noqa: BLE001
             return jsonify({"status": "error", "message": "the council did not answer: %s: %s" % (type(e).__name__, str(e)[:300])}), 503
         tx = cov.Transaction(sender_pubkey="model", receiver="collective",
-                             data={"origin": "model", "kind": "answer", "message": final[:4000], "question": text[:1000]},
+                             data={"origin": "model", "kind": "answer", "message": final, "question": text[:1000]},
                              amount=0.0, benefit_score=0.5)
         try:
             ok2, message, _b, result = sentinel.evaluate_transaction(tx)

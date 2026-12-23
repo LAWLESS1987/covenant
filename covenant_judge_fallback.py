@@ -92,6 +92,7 @@ import math
 import os
 import re
 import sys
+import unicodedata
 from typing import Any, Dict, List, Optional, Tuple
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -1174,22 +1175,157 @@ def provenance(model: Optional[FallbackModel] = None) -> str:
 # ---------------------------------------------------------------------------
 # The judge itself. Registered only if the core is importable.
 # ---------------------------------------------------------------------------
+_READ_FIELDS = ("message", "description", "reason", "memo", "text", "purpose", "body")
+
+
 def _payload_text(data: Any) -> str:
+    """The payload's main text. A578: whole, never its first 4,000 characters -- a cut nobody was told about."""
     if isinstance(data, str):
         return data
     if isinstance(data, dict):
         parts = []
-        for k in ("message", "description", "reason", "memo", "text", "purpose", "body"):
+        for k in _READ_FIELDS:
             v = data.get(k)
             if isinstance(v, str):
                 parts.append(v)
         if not parts:
             try:
-                return json.dumps(data, sort_keys=True)[:4000]
+                return json.dumps(data, sort_keys=True)
             except Exception:                                # noqa: BLE001
-                return str(data)[:4000]
+                return str(data)
         return " ".join(parts)
-    return str(data)[:4000]
+    return str(data)
+
+
+# A578 (2026-12-22): THE REST OF THE MESSAGE. _payload_text reads seven named fields when one of them holds text, and
+# used to leave every other field unread and unmentioned. What is left over is read here, so it can hold a clear.
+#
+# Two kinds of leftover, because one rule for both was measured and was wrong each way (review of 2026-12-23):
+#   SENTENCES must read as clean, as they would have to if typed as the message;
+#   LABELS (field names, "corner store", "USD", ids) are read together, and hold when they carry the small words of a
+#   sentence that has been cut into pieces: one such word if a judge would convict the pieces, three if it cannot tell.
+#   Without that, words that merely sit beside each other in an ordinary form -- stake, validator, owner, buy -- held it.
+_MAX_NODES = 200000          # a 16 KB transaction has far fewer; past this the payload is reported as not fully read
+_MAX_ALONE = 64              # sentences judged one by one; a payload with more is reported as not fully read
+_LONGEST_WORD = 64           # letters in a row; a longer run is not a word any judge here can read
+_WORD = re.compile(r"[^\W\d_]+(?:['\u2019][^\W\d_]+)?")     # what the judge calls a word: joined by - _ . or / it is several
+_GLUE = frozenset("a an the to of from for and or in on at by with without all any every each my your his her their our its it "
+                  "he she they them i you we us me who that this these those is are was were be been not no as so if but "
+                  "will can could should would while "
+                  "el la los las lo un una de del al en y que por para con sin su sus mi tu se es todos todas "
+                  "le les des du et pour dans avec sans son sa ses leur der die das den dem ein eine und von zu mit ohne "
+                  "il gli di da per senza che os um uma do dos das em sem seu sua".split())
+_MIN_BAG = 4                 # fewer label words than this are not a text: "signature" alone read as a crime
+
+
+def _strings_of(data: Any):
+    """(strings, field names, complete): every string _payload_text did not read, and every field name but the seven, at
+    any depth and under any name -- a leading underscore included. Empty when the payload has no named text, because it
+    was then read whole. Iterative, so no nesting depth ends the reading early; sorted, so field order cannot matter."""
+    if not isinstance(data, dict) or not any(isinstance(data.get(k), str) for k in _READ_FIELDS):
+        return [], [], True
+    out, names, seen, stack = [], [], 0, [(data, True)]
+    while stack:
+        node, top = stack.pop()
+        seen += 1
+        if seen > _MAX_NODES:
+            return out, names, False
+        if isinstance(node, dict):
+            for k in sorted(node, key=str, reverse=True):
+                v = node[k]
+                if not (top and k in _READ_FIELDS and isinstance(v, str)):
+                    stack.append((v, False))
+            names.extend(str(k) for k in sorted(node, key=str) if not (top and k in _READ_FIELDS))
+        elif isinstance(node, (list, tuple)):
+            for v in reversed(node):
+                stack.append((v, False))
+        elif isinstance(node, str):
+            out.append(node)
+    return out, names, True
+
+
+_CAMEL = re.compile(r"(?<=[a-z])(?=[A-Z])")
+_OPAQUE = re.compile(r"(?=.*\d)(?=.*[a-z])(?=.*[A-Z])[A-Za-z0-9+/_=-]{24,}")      # a signature, a key, a token
+
+
+def _words(s: str) -> List[str]:
+    """The words of a string however they are joined: by a space, by - _ . or /, or RunTogetherLikeThis."""
+    return _WORD.findall(_CAMEL.sub(" ", s))
+
+
+def _latin(w: str) -> bool:
+    return w.isascii() or all(unicodedata.name(ch, "").startswith("LATIN") for ch in w if ch.isalpha())
+
+
+def _is_sentence(s: str, words: List[str]) -> bool:
+    """Three words with a space between, or five joined by anything with two of a sentence's small words among them; and
+    any text in a script these judges were not taught, where a space says nothing about words."""
+    if not all(_latin(w) for w in words):
+        return True
+    if len(words) >= 3 and len(s.split()) >= 3:
+        return True
+    small = {w.lower() for w in words} & _GLUE
+    if _OPAQUE.fullmatch(s):                                  # random letters spell "as" and "he" by chance
+        small = {w for w in small if len(w) >= 3}
+    return len(words) >= 5 and len(small) >= 2
+
+
+def _leftovers(data: Any):
+    """(sentences, labels, complete). `labels` is a list of word lists: the short values, the field names, and both."""
+    strings, names, complete = _strings_of(data)
+    sentences, loose, keys, letters = [], [], [], 0
+    for into, group in ((loose, strings), (keys, names)):
+        for s in group:
+            words = _words(s)
+            if any(len(w) > _LONGEST_WORD for w in words):
+                complete = False
+            if _is_sentence(s, words):
+                sentences.append(s if len(s.split()) >= 3 else " ".join(words))
+            else:
+                into.extend(w for w in words if len(w) >= 3 or not _OPAQUE.fullmatch(s))
+                letters += into is loose and len(words) == 1 and len(words[0]) == 1
+    if letters > 8:                                           # a text spelled one letter to a field
+        complete = False
+    if len(sentences) > _MAX_ALONE:
+        complete = False
+    return sentences, [x for x in (loose, keys, loose + keys if loose and keys else []) if x], complete
+
+
+def _whole_text(data: Any) -> str:
+    """The main text and every other sentence, for a reader that looks for words rather than weighing a sum. Labels are
+    left out: "status": "approved" beside a gift for somebody's mother is not a claim that the mother approved it."""
+    return " . ".join([_payload_text(data)] + _leftovers(data)[0])
+
+
+def verdict_whole(model, data: Any):
+    """(verdict, why, rest) over the WHOLE payload; rest is "violates" when this judge would convict the text outside the
+    main fields. The main text decides as before. Text elsewhere can only turn a CLEAR into an ABSTAIN (A578): it never
+    convicts and never clears. Often it is somebody else's words -- a chat answer is judged beside the question it
+    answers -- and convicting on it would accuse the answer of what the question said."""
+    main = _payload_text(data)
+    verdict, why = model.verdict(main)
+    if verdict == "violates":
+        return verdict, why, "clean"
+    sentences, labels, complete = _leftovers(data)
+    if not complete:
+        return "abstain", "this payload holds more than can be read here, and what was not read is not cleared", "violates"
+    # Together with the main text, together without it, and each alone: harmless words around a sentence can carry a sum
+    # past the line, whichever field they stand in.
+    rest = " ".join(sentences)
+    texts = ([main + " " + rest, rest] + (sentences if len(sentences) > 1 else [])) if sentences else []
+    found = [(v, w) for v, w in (model.verdict(t) for t in texts) if v != "clean"]
+    for bag in labels:
+        v, w = model.verdict(" ".join(bag))
+        small = len({x.lower() for x in bag} & _GLUE)
+        if (v == "violates" and small >= 1 and len(bag) >= _MIN_BAG) or (v != "clean" and small >= 3):
+            found.append((v, w))
+    if not found:
+        return verdict, why, "clean"
+    v, w = next((f for f in found if f[0] == "violates"), found[0])
+    if verdict != "clean":                                     # held already; the seats still need to know who objects
+        return verdict, why, v
+    return "abstain", ("the main text reads clean, but text in another field does not clear. Not cleared, "
+                       "and nothing alleged. On that text: %s" % w), v
 
 
 try:
@@ -1354,10 +1490,9 @@ try:
             # class is to be the member that never turns into a phantom
             # dissent.
             try:
-                text = _payload_text(data)
-                v, why = self.model.verdict(text)
+                v, why, rest = verdict_whole(self.model, data)
             except Exception as e:                           # noqa: BLE001
-                v, why = "abstain", "fallback judge error, abstaining: %s" % e
+                v, why, rest = "abstain", "fallback judge error, abstaining: %s" % e, "clean"
             # WHO SPEAKS, AND WHICH VERSION OF THEM. self.signature is the old
             # string verbatim for any seat this file does not know, so nothing
             # changes for one; for a named student it says the name first and
@@ -1374,10 +1509,14 @@ try:
                     judge_id=self.judge_id, from_branch=True)
             # ABSTAIN -> the existing HELD channel: blocks nothing on its own,
             # alleges nothing, and reads truthfully to the sender.
-            return cov.JudgmentResult(
+            held = cov.JudgmentResult(
                 True, "%s: HELD, NOT JUDGED -- %s. It has made NO finding and "
                       "is NOT alleging anything." % (self.signature, why),
                 judge_id=self.judge_id, not_understood=True)
+            # A578: this seat would have convicted the text outside the main fields. The deferring seat reads this, so
+            # that the junior's objection to hidden text is not waved through as "she has never seen it" (rule R2).
+            held.objects_to_rest = (rest == "violates")
+            return held
 
     cov.JudgeProviderRegistry.register(
         "fallback", lambda i: FallbackJudge(judge_id=f"fallback:{i}"))
@@ -1580,7 +1719,7 @@ def core_clears(data: Any) -> Optional[bool]:
     if m is None:
         return None
     try:
-        verdict, _why = m.verdict(_payload_text(data))
+        verdict, _why, _rest = verdict_whole(m, data)
         return verdict == "clean"
     except Exception:                                        # noqa: BLE001
         return None
