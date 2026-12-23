@@ -23446,6 +23446,25 @@ at the root and two suites under ops/ that are not committed (ops/caseset_2026-1
 orphans by A425's rule, so a full check there still reads INCOMPLETE until each is listed, retired or put on the
 off-record.
 
+**Update, 2026-12-22, the second half.** Codex read this fix (its 2026-12-23 00:55Z review), agreed with the rule and
+planted two more defects that CO1 passed 21/21. Rerun here with the same result, so the test was weaker than this entry
+made it sound. The code had neither fault.
+- The list of absent suites came back empty while ABSENT was still printed. CO1 threw that returned value away and read
+  the print only, and the returned list is what the verdict uses. The moved-suite case now asserts it, with nothing else
+  unlisted in the tree.
+- Retired copies were called orphans only when nothing else was one. Every retired case in CO1 had a real orphan beside
+  it. O12 is a tree whose only unlisted files are retired.
+
+CO1 is 24/24. The four mutants above and these two are each red; the unchanged code is green. Two wordings were wrong and
+are kept here as they were: O11 said "the same file is an orphan" and its comment "Same file, three places", while one of
+the three had a different name (they share one now, so the check says what it does); and the title called an unrun suite an
+orphan "wherever the sweep carries it", which A577 had made untrue of the top-level `.trash/`. No pattern was added to
+RETRACTED.json: the first is true of the test as it now stands, and the second is true with its exception beside it. The
+test as first written is at 4f242e63.
+
+**Still not covered.** CO1 reads what `phase_coverage` returns. The lines that turn it into the final verdict are not
+driven by it.
+
 ### A579. [stops, vetoes and blocks] Some stops were not read as stops, and a file that could not be read lifted a pause, a block or a refusal; more ways of saying stop now hold, and unreadable means held -- FIXED on branch claude/stops-hold-2026-12-22, 2026-12-23
 
 From the full scan of 2026-12-22, second pass. The quorum voted 9 of 9 for it, with four conditions, all kept: a stop only

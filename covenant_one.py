@@ -1292,7 +1292,8 @@ SUITES = [
     # called an orphan either. Listed here; the coverage phase now reads the staged folders too (CO1 below).
     ("ai_memory_system/test_intent_provenance.py", 60, "SECURITY"),
     # CO1 (2026-11-14, A425): the coverage phase itself, on a scratch tree -- an unlisted suite in a staged
-    # folder and one with ".PRE-" in its name are both called orphans; a listed or switched-off one is not.
+    # folder and one with ".PRE-" in its name are both called orphans; a listed or switched-off one is not, and
+    # neither is a retired copy under the top-level .trash/ (A577).
     ("test_co1_coverage_orphans.py", 60, "SECURITY"),
     # A433 (2026-11-16, his "implement consensus"): free's read-only harvest runs during her automatic isolation,
     # stamped, and what it reads is held from Tetsu's mining and her ally ranking until the judge-gated release
