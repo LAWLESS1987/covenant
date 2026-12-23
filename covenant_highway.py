@@ -3271,13 +3271,18 @@ def sense(only=None, health=None, machine=None):
 # ----------------------------------------------------------------- repairing
 
 def _operator_choices():
-    """{target: why} -- things the operator chose, which no remedy may touch."""
+    """{target: why} -- things the operator chose, which no remedy may touch. ValueError when the file is there and is not
+    a dict (A579): read as no choices, a damaged file let every remedy run over what he chose."""
     try:
-        with open(CHOICES, encoding="utf-8") as fh:
+        with open(CHOICES, encoding="utf-8-sig") as fh:
             d = json.load(fh)
-        return d if isinstance(d, dict) else {}
-    except (OSError, ValueError):
+    except FileNotFoundError:
         return {}
+    except (OSError, ValueError) as e:
+        raise ValueError("%s cannot be read (%s)" % (os.path.basename(CHOICES), type(e).__name__))
+    if not isinstance(d, dict):
+        raise ValueError("%s is not a list of names" % os.path.basename(CHOICES))
+    return d
 
 
 def remedy_restart_nodes(measured, dry_run=True):
@@ -4586,7 +4591,11 @@ def apply_remedy(name, condition, detector, dry_run=True, ledger=None, choices=N
         return write_ledger(row, ledger)
 
     # INVARIANT 2 -- an operator's explicit choice.
-    choices = _operator_choices() if choices is None else choices
+    try:
+        choices = _operator_choices() if choices is None else choices
+    except ValueError as e:
+        row.update(outcome="refused", why="%s, so what the operator chose is not known" % e)
+        return write_ledger(row, ledger)
     clash = sorted(set(r.get("touches", [])) & set(choices))
     if clash:
         row.update(outcome="refused",

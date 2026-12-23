@@ -391,8 +391,21 @@ def record_decision(day, plan_sha256, decision, note, signer, pubkey_pem, path=N
            "pubkey_sha256": hashlib.sha256(_norm(pubkey_pem).encode()).hexdigest()[:16]}
     path = path or APPROVALS
     os.makedirs(os.path.dirname(path), exist_ok=True)
-    with open(path, "a", encoding="utf-8") as fh:
-        fh.write(json.dumps(row, ensure_ascii=False) + "\n")
+    # A579: a decision written after a torn line joined that line and was lost, and a lost decline leaves the approval
+    # before it standing. The line starts on its own, and is read back before anyone is told it is on record.
+    line = json.dumps(row, ensure_ascii=False)
+    with open(path, "ab+") as fh:
+        fh.seek(0, os.SEEK_END)
+        if fh.tell():
+            fh.seek(-1, os.SEEK_END)
+            if fh.read(1) != b"\n":
+                line = "\n" + line
+        fh.write((line + "\n").encode("utf-8"))
+        fh.flush()
+        os.fsync(fh.fileno())
+    with open(path, "rb") as fh:
+        if line.strip().encode("utf-8") not in (ln.strip() for ln in fh):
+            raise OSError("the decision was written and does not read back")
     return row
 
 
@@ -427,7 +440,10 @@ def handle_decision(body_bytes, who, pubkey_pem, plan_dir=None, approvals=None):
         return 404, {"status": "error", "message": "no plan for %s" % day}
     if plan["sha256"] != sha:
         return 409, {"status": "error", "message": "the plan changed since it was read; read it again"}
-    row = record_decision(day, sha, dec, data.get("note", ""), who, pubkey_pem, approvals)
+    try:
+        row = record_decision(day, sha, dec, data.get("note", ""), who, pubkey_pem, approvals)
+    except OSError as e:
+        return 500, {"status": "error", "message": "NOT recorded (%s): send it again" % str(e)[:120]}
     return 200, {"status": "success", "decision": row}
 
 

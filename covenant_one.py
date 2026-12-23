@@ -773,6 +773,8 @@ SUITES = [
     ("test_cc1_code_consensus.py",        180,  "JUDGE"),
     ("test_tm1_tetsu_money.py",           180,  "JUDGE"),
     ("test_tl1_tetsu_live.py",            120,  "JUDGE"),
+    # A579 (2026-12-23): a stop, a veto or a block holds, and a file that cannot be read counts as held.
+    ("test_a579_stops_hold.py",           120,  "SECURITY"),
     ("test_im1_immunity.py",              120,  "JUDGE"),
     ("test_mk1_model_keeper.py",          120,  "JUDGE"),
     # A265 (2026-10-05), registered in the change that created it: the keeper's stop is a stop only

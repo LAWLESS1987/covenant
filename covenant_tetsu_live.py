@@ -70,7 +70,7 @@ def grant(path=None):
             g = json.load(fh)
     except (OSError, ValueError):
         return None
-    if not isinstance(g, dict) or not g.get("granted") or not g.get("words"):
+    if not isinstance(g, dict) or g.get("granted") is not True or not g.get("words"):
         return None
     return g
 
@@ -106,8 +106,8 @@ def paused():
             p, why = covenant_pause.paused(name)
             if p:
                 return True, "%s: %s" % (name, why)
-    except Exception:                                             # noqa: BLE001
-        pass
+    except Exception as e:                                        # noqa: BLE001
+        return True, "the pause switch could not be read (%s)" % type(e).__name__      # A579: unread is paused
     return False, ""
 
 
@@ -132,7 +132,77 @@ def max_order_usd():
         return 25.0
 
 
-STOP = re.compile(r"^\s*(stop|halt|no more|revoke)\b", re.I)
+# A579 (2026-12-22): a stop is read the way he may type it. It had to be the line's first word, with the rule's name
+# letter for letter or one of three words; "please stop trading", "pause trading" and a bare "stop" did nothing. A stop
+# only keeps new orders from being placed: it sells nothing. A line that might be a stop is one, because the wrong guess
+# costs a day's paper signal, and "resume <rule>" lifts it. Read sentence by sentence, so a long message about something
+# else does not stop a rule by holding "stop" in one place and "orders" in another.
+STOP_WORD = re.compile(r"\b(?:stop\w*|halt\w*|paus\w+|revok\w+|cancel\w*|quit|cease|suspend\w*|freeze|abort\w*|disable\w*|scrap|kill|"
+                       r"shut ?down|no more|no longer|hold off|call (?:it|this|that) off|(?:turn|shut|switch) (?:\w+ ){0,3}(?:off|down))\b")
+_TRADES = r"(?:trad\w+|orders?|buy\w*|sell\w*|coinbase|strateg\w+|rules?|invest\w*|spend\w*|purchas\w+)"
+TRADE_WORD = re.compile(r"\b%s\b" % _TRADES)
+NO_TRADE = re.compile(r"\b(?:do not|don't|dont|never|hold (?:all|every|the|my|any|on|up)) (?:(?:\w+ ){0,5}?(?:trad\w+|orders?)|"
+                      r"(?:\w+ ){0,2}?(?:buy|sell|invest|spend|purchase|go live))\b|"
+                      r"\b(?:end|skip|drop|forget|enough|discontinue) (?:\w+ ){0,3}?(?:trad\w+|orders?)\b|\bstand down\b|"
+                      r"\b(?:withdraw|revoke|tak(?:e|ing) back) my (?:yes|approval|ok|okay)\b|"
+                      r"^(?:\w+ )?no (?:\w+ ){0,2}(?:trad\w+|orders?|buying|selling)\b(?! (?:were|was|have|had|has|got|went|yet))")
+NOT_A_STOP = re.compile(r"\b(?:stop[- ]?loss\w*|trailing stop\w*|stop[- ]?limit\w*|non ?stop)\b")
+CHAT_STOP = re.compile(r"\b(?:stopped|stops|stopping|(?:not|never|cannot|can't|won't|doesn't|didn't|wouldn't) (?:\w+ )?stop)\b|"
+                       r"\bstop (?!trad|buy|sell|plac|order|invest|spend|purchas|everything|anything)\w+ing\b|^(?:did|does|has|have|had|is|was|when|where|how|what)\b")
+_FILLER = re.compile(r"\b(?:please|pls|now|right|just|it|this|that|them|tetsu|hey|ok|okay|i|want|need|you|to|said|say|the|and|immediately|"
+                     r"today|tonight|tomorrow|until|till|for|a|while|minute|day|week|at|once|all|everything|of|again|thanks|thank|"
+                     r"can|could|would|lets|let's|us)\b|[\W_]+")
+SHORT_LINE = 8                    # words: a line this short with "stop" or "halt" in it is a stop unless it reads as chat
+_RULE_LIKE = re.compile(r"\b[a-z]+_\w+|\b\d+/\d+")
+TAKE_BACK = re.compile(r"^\W*(?:(?:ok|okay|oh|actually|please|sorry|hey|tetsu|um|yes)\W+)*(?:no|nope|don't|dont|do not|not now|not yet|not today|"
+                       r"wait|hold|never ?mind|forget it|changed my mind|i changed my mind|leave it)\b")
+RESUME = re.compile(r"^\W*(?:(?:ok|okay|please|yes|you can|go ahead and|hey|tetsu|let's|lets)\W+)*(?:resume|restart)\W+"
+                    r"(?:(?:trading|the|rule|on|with)\W+)*(.+?)(?:\W+(?:again|now|please|ok|okay|thanks))*\W*$", re.S)
+PAGE_TEXT = "\n\nDATA (read from the page"      # what the council appends to a question that names a page: not his words
+
+
+def _his_text(text):
+    """His own words in a logged line, in lower case with plain apostrophes."""
+    return re.sub("[\u2018\u2019\u00b4\u0060]", "'", str(text or "").split(PAGE_TEXT)[0]).lower()
+
+
+def _plain(s):
+    return " ".join(re.findall(r"[a-z0-9]+", str(s or "").lower()))
+
+
+def _names(text, rule, rid=""):
+    """True when the text names this rule, its family ("mean revert" for mean_revert 100/1.5) or this request's id."""
+    text = " %s " % _plain(text)
+    family = re.split(r"\s\d", _plain(rule))[0]
+    return any(n and " %s " % n in text for n in (_plain(rule), family, _plain(rid)))
+
+
+def reads_as_stop(text, rule="", rid=""):
+    """True for a line of his that asks for no more orders: in one sentence, a stop word with this rule, this request or a
+    word about trading; or a short sentence that is only a stop. "Stop saying that" is chat; "don't stop trading" is
+    unclear, and unclear holds."""
+    for part in re.split(r"[.!?;\n]+", _his_text(text)):
+        part = NOT_A_STOP.sub(" ", part)
+        part = re.sub(r"[^\w'/]+", " ", part).strip()
+        if NO_TRADE.search(part):
+            return True
+        if not STOP_WORD.search(part):
+            continue
+        if TRADE_WORD.search(part) or _names(part, rule, rid):
+            return True
+        if not _FILLER.sub("", STOP_WORD.sub(" ", part)):
+            return True
+        if re.search(r"\b(?:stop|halt)\b", part) and len(part.split()) <= SHORT_LINE and not CHAT_STOP.search(part) \
+                and not _RULE_LIKE.search(part):
+            return True
+    return False
+
+
+def resumes(text, rule):
+    """True for a line that is only "resume <rule>", politely or not. A list of ways to say yes is never complete, so the
+    rule's whole name is needed (A545)."""
+    m = RESUME.match(_his_text(text))
+    return bool(m and rule and _plain(m.group(1)) == _plain(rule))
 
 
 def _waiting(req, ask_log=None, contact_state=None, path=None):
@@ -231,11 +301,17 @@ def _strategy_states(path=None, ask_log=None, contact_state=None, now=None):
         if not (r.get("kind") == "request" and r.get("scope") == "strategy" and r.get("state", "").startswith("asked")):
             continue
         ans, _text = his_answer(r, ask_log, contact_state, path)
+        if ans == "no" and r["strategy"] in out:                  # A579: a no to the newer question ends the older yes
+            halt = stopped(r, ask_log, contact_state)
+            out[r["strategy"]] = {"id": r["id"], "approved": False, "answered_at": None, "age_s": None, "state":
+                                  "stopped by him; resume %s, typed on his phone, lifts it" % r["strategy"] if halt else
+                                  "he said no to the last question"}
         if ans != "yes":
             continue
         t = answered_at(r, ask_log, contact_state, path)
-        if stopped(r, ask_log, contact_state):
-            out[r["strategy"]] = {"id": r["id"], "approved": False, "answered_at": t, "age_s": None, "state": "stopped by him"}
+        if stopped(r, ask_log, contact_state) or took_back(r, ask_log, contact_state, path):
+            out[r["strategy"]] = {"id": r["id"], "approved": False, "answered_at": t, "age_s": None,
+                                  "state": "stopped by him; resume %s, typed on his phone, lifts it" % r["strategy"]}
             continue
         age = (now - float(t)) if t else None
         if age is None:
@@ -258,31 +334,78 @@ def needs_verification(path=None, ask_log=None, contact_state=None, now=None):
 
 
 def stopped(req, ask_log=None, contact_state=None):
-    """True when a tailnet chat line after the question said stop, naming this rule or plain 'stop trading'."""
+    """True when a line of his, since this was put to him, reads as a stop (reads_as_stop) and no later line resumes this
+    rule by name. A stop counts from the phone and from a page on this PC; a resume, like a yes, from the tailnet only.
+    A question never shown to him has no yes to stop. Anything else that cannot be read counts as stopped (A579)."""
     qid = req.get("question_id")
     if not qid:
         return False
+    rule, rid, halted, torn = str(req.get("strategy") or ""), str(req.get("id") or ""), False, False
     try:
         import covenant_contact as CT
         seen_at = (CT._state(contact_state).get("seen") or {}).get(qid)
         if not seen_at:
             return False
-        with open(ask_log or ASK_LOG, encoding="utf-8") as fh:
+        since = float(seen_at)
+        try:                                                      # a stop typed after it was raised and before it was shown
+            since = min(since, float(calendar.timegm(time.strptime(str(req.get("t", ""))[:19], "%Y-%m-%dT%H:%M:%S"))))
+        except ValueError:
+            pass
+        with open(ask_log or ASK_LOG, encoding="utf-8", errors="replace") as fh:
             for line in fh:
                 try:
                     r = json.loads(line)
                 except ValueError:
+                    r = None
+                if not isinstance(r, dict):                       # a torn line of his with a stop word in it holds
+                    his = re.search(r'"text": "((?:[^"\\]|\\.)*)', line)
+                    if his and re.search(r'"from": "100\.|"page": true', line) and STOP_WORD.search(_his_text(his.group(1))):
+                        torn = True
                     continue
-                if not (str(r.get("from", "")).startswith("100.") and r.get("kind") in ("agent", "ask", "council")):
+                at, text = CT._at(r), str(r.get("text", ""))
+                if at and at < since:
+                    torn = False                                  # the torn line was older than the question
                     continue
-                if CT._at(r) < float(seen_at):
+                phone = str(r.get("from", "")).startswith("100.")
+                if not (phone or r.get("page") is True) or r.get("kind") not in ("agent", "ask", "council"):
                     continue
-                text = str(r.get("text", ""))
-                if STOP.search(text) and (req.get("strategy", "") in text or re.search(r"\b(trading|all|everything)\b", text, re.I)):
-                    return True
-    except (OSError, ValueError, TypeError, AttributeError):
+                if phone and resumes(text, rule):
+                    halted = torn = False
+                elif reads_as_stop(text, rule, rid):
+                    halted = True
+    except Exception:                                             # noqa: BLE001
+        return True
+    return halted or torn
+
+
+TAKE_BACK_S = 600
+
+
+def took_back(req, ask_log=None, contact_state=None, path=None):
+    """True when he said yes and then, in a short line, no or wait (A579). For one order any later line counts until it is
+    placed, unless it answers a question first shown to him after that yes. For a rule only his next line, within ten
+    minutes: a "no" in tomorrow's chat is not about the rule."""
+    ans, said, at = _answer(req, ask_log, contact_state, path)
+    if ans != "yes" or at is None:
         return False
-    return False
+    import covenant_contact as CT
+    others = [r for r in _rows(path) if r.get("kind") == "request" and r.get("id") and r["id"] != req.get("id")]
+    ids = [str(r["id"]) for r in others]
+    seen = CT._state(contact_state).get("seen") or {}
+    newer = [r for r in others if r.get("question_id") and float(seen.get(r["question_id"]) or 0) > at]
+    answered = {_answer(r, ask_log, contact_state, path)[1:] for r in newer}
+    lines, after = _his_lines(ask_log), []
+    for i, r in enumerate(lines):
+        if CT._at(r) == at and str(r["text"])[:200] == said:
+            after = lines[i + 1:]
+            break
+    if req.get("scope") == "strategy":
+        if any(resumes(r["text"], str(req.get("strategy") or "")) for r in after):
+            return False                                          # taken back, then resumed by name
+        after = [r for r in after[:1] if CT._at(r) - at <= TAKE_BACK_S]
+    return any(len(_his_text(r["text"]).split()) <= SHORT_LINE and TAKE_BACK.match(_his_text(r["text"]))
+               and not any(i in str(r["text"]) for i in ids)
+               and (str(r["text"])[:200], CT._at(r)) not in answered for r in after)
 
 
 def request(side, sym, usd, why, consequence="", ask_fn=None, judge=None, path=None, grant_path=None,
@@ -368,7 +491,7 @@ def _his_lines(ask_log=None):
     """His chat lines, as they stand in the ask log: tailnet only, in order."""
     lines = []
     try:
-        with open(ask_log or ASK_LOG, encoding="utf-8") as fh:
+        with open(ask_log or ASK_LOG, encoding="utf-8", errors="replace") as fh:
             for line in fh:
                 try:
                     r = json.loads(line)
@@ -460,6 +583,9 @@ def settle(dry_run=True, venue=None, path=None, grant_path=None, preconditions=N
     if not g:
         say("live: no grant; nothing settled")
         return out
+    for name, st in _strategy_states(path, ask_log, contact_state, now).items():
+        if "stopped" in st["state"]:                              # A579: a stop read from a long line must not be silent
+            say("live: strategy %s is %s" % (name, st["state"]))
     rows = _rows(path)
     done = {r.get("request") for r in rows if r.get("kind") in ("placed", "no", "not_placed", "strategy_yes", "strategy_no")}
     for req in [r for r in rows if r.get("kind") == "request" and (r.get("state", "").startswith("asked") or r.get("covered")) and r.get("id") not in done]:
@@ -474,8 +600,9 @@ def settle(dry_run=True, venue=None, path=None, grant_path=None, preconditions=N
             continue
         if req.get("covered"):
             cov_req = next((r for r in rows if r.get("kind") == "request" and r.get("id") == req["covered"]), None)
-            if cov_req is None or stopped(cov_req, ask_log, contact_state) or his_answer(cov_req, ask_log, contact_state, path)[0] != "yes":
-                _append({"kind": "not_placed", "request": req["id"], "why": "the strategy yes it relied on (%s) is not on record or was stopped" % req.get("strategy")}, path)
+            # A579: the day he asked to verify is checked again here, not only when the order was raised.
+            if cov_req is None or stopped(cov_req, ask_log, contact_state) or req.get("strategy") not in approved_strategies(path, ask_log, contact_state, now):
+                _append({"kind": "not_placed", "request": req["id"], "why": "the strategy yes it relied on (%s) is not on record, was stopped, or is over a day old" % req.get("strategy")}, path)
                 out.append({"request": req["id"], "outcome": "the strategy yes was stopped or missing"})
                 continue
             ans, text = "yes", "covered by his yes to strategy %s" % req.get("strategy")
@@ -489,6 +616,11 @@ def settle(dry_run=True, venue=None, path=None, grant_path=None, preconditions=N
             _append({"kind": "no", "request": req["id"], "his_words": text}, path)
             out.append({"request": req["id"], "outcome": "he said no"})
             say("live: %s -- he said no" % req["id"])
+            continue
+        if not req.get("covered") and (stopped(req, ask_log, contact_state) or took_back(req, ask_log, contact_state, path)):
+            _append({"kind": "not_placed", "request": req["id"], "why": "he said stop, no or wait after the question"}, path)
+            out.append({"request": req["id"], "outcome": "he said stop, no or wait; not placed"})
+            say("live: %s -- he said stop, no or wait after the question; not placed" % req["id"])
             continue
         _append({"kind": "yes", "request": req["id"], "his_words": text}, path)
         p, pwhy = paused()
