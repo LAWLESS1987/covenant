@@ -23445,3 +23445,22 @@ operating folder, the new code reads 16 RETIRED.
 at the root and two suites under ops/ that are not committed (ops/caseset_2026-12-17, ops/recognition_test). They are real
 orphans by A425's rule, so a full check there still reads INCOMPLETE until each is listed, retired or put on the
 off-record.
+
+**Update, 2026-12-22, the second half.** Codex read this fix (its 2026-12-23 00:55Z review), agreed with the rule and
+planted two more defects that CO1 passed 21/21. Rerun here with the same result, so the test was weaker than this entry
+made it sound. The code had neither fault.
+- The list of absent suites came back empty while ABSENT was still printed. CO1 threw that returned value away and read
+  the print only, and the returned list is what the verdict uses. The moved-suite case now asserts it, with nothing else
+  unlisted in the tree.
+- Retired copies were called orphans only when nothing else was one. Every retired case in CO1 had a real orphan beside
+  it. O12 is a tree whose only unlisted files are retired.
+
+CO1 is 24/24. The four mutants above and these two are each red; the unchanged code is green. Two wordings were wrong and
+are kept here as they were: O11 said "the same file is an orphan" and its comment "Same file, three places", while one of
+the three had a different name (they share one now, so the check says what it does); and the title called an unrun suite an
+orphan "wherever the sweep carries it", which A577 had made untrue of the top-level `.trash/`. No pattern was added to
+RETRACTED.json: the first is true of the test as it now stands, and the second is true with its exception beside it. The
+test as first written is at 4f242e63.
+
+**Still not covered.** CO1 reads what `phase_coverage` returns. The lines that turn it into the final verdict are not
+driven by it.
