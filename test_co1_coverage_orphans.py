@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""CO1 -- a suite nobody runs is called an orphan wherever the sweep carries it (A425).
+"""CO1 -- a suite nobody runs is called an orphan wherever the sweep carries it, except in the top-level .trash/
+(A425, A577).
 
 covenant_one.phase_coverage asks whether the runner's list matches the disk. Until 2026-11-14 it asked the
 root only, and it skipped any name holding ".PRE-" without saying so. So a suite in a folder the sweep stages
@@ -22,11 +23,13 @@ reads what it returns and what it prints. Nothing is written outside the scratch
 
   O10 a retired copy under the top-level .trash/ is not an orphan; it is counted on a RETIRED line    (A577)
   O11 the other way: the same file outside .trash/, or in a .trash/ inside another folder, is an orphan, and a
-      listed suite moved to .trash/ is ABSENT, so retiring a suite cannot hide it
+      listed suite moved to .trash/ is ABSENT, printed and returned, so retiring a suite cannot hide it
+  O12 with retired copies and nothing else unlisted, no orphan is returned          (A577, second half)
 
 NOT MEASURED, and pinned so it is not read as covered (O6b): a folder the sweep does not stage (NOT_STAGED:
 mobile, .claude, ...) is not searched, so an unrun suite there is still not named. Nor does this read what a
-suite checks: a listed suite that measures nothing is still listed.
+suite checks: a listed suite that measures nothing is still listed. Nor is the final verdict driven: what is read
+here is what phase_coverage returns to it.
 """
 import os
 import shutil
@@ -46,16 +49,16 @@ def check(name, cond, note=""):
 
 
 def coverage(tree, suites, in_place, off):
-    """The real phase_coverage, pointed at `tree` with these lists. Returns (orphans, transcript). The runner's
-    own folder and lists are put back whatever happens."""
+    """The real phase_coverage, pointed at `tree` with these lists. Returns (absent, orphans, transcript). The
+    runner's own folder and lists are put back whatever happens."""
     saved = (C.HERE, C.SUITES, C.IN_PLACE, C.DELIBERATELY_OFF)
     said = []
     try:
         C.HERE, C.SUITES, C.IN_PLACE, C.DELIBERATELY_OFF = tree, suites, in_place, off
-        _absent, orphans, _deps, _ignored = C.phase_coverage(lambda line="": said.append(str(line)))
+        absent, orphans, _deps, _ignored = C.phase_coverage(lambda line="": said.append(str(line)))
     finally:
         C.HERE, C.SUITES, C.IN_PLACE, C.DELIBERATELY_OFF = saved
-    return list(orphans), "\n".join(said)
+    return list(absent), list(orphans), "\n".join(said)
 
 
 def plant(tree, rel):
@@ -65,7 +68,7 @@ def plant(tree, rel):
         fh.write("print('planted by CO1: %s')\n" % rel)
 
 
-print("CO1 -- an unrun suite is an orphan wherever the sweep carries it")
+print("CO1 -- an unrun suite is an orphan wherever the sweep carries it, except in the top-level .trash/")
 check("O0 the folders this test plants in are folders the runner stages",
       all(d in C.STAGE_DIRS for d in ("ai_memory_system", "tools", "pending-v8.38", "eval"))
       and "mobile" not in C.STAGE_DIRS, C.STAGE_DIRS)
@@ -91,11 +94,12 @@ try:
 
     suites = [(s, 60, "PLANTED") for s in LISTED]
     in_place = [(s, 60, "planted") for s in IN_PLACE]
-    orphans, said = coverage(tree, suites, in_place, OFF)
+    absent, orphans, said = coverage(tree, suites, in_place, OFF)
 
     check("O1 control: an unlisted suite at the root is an orphan, a listed one and an in-place one are not",
           "test_unlisted_root.py" in orphans and "test_listed_root.py" not in orphans
           and "test_in_place.py" not in orphans, orphans)
+    check("O1 every listed suite is on disk, and none is returned as absent", absent == [], absent)
     check("O2 a root file with '.PRE-' in its name is an orphan, not skipped by its name",
           "test_snapshot.PRE-FIX.py" in orphans, orphans)
     check("O3 an unlisted suite in a staged folder is an orphan, named by its path",
@@ -118,29 +122,38 @@ try:
     # ---- the other way: every planted orphan goes on a list or the off-record, and the phase reports none
     suites2 = suites + [(w, 60, "PLANTED") for w in WANT[:3]]
     off2 = dict(OFF, **{w: "planted: now on the record" for w in WANT[3:]})
-    orphans2, said2 = coverage(tree, suites2, in_place, off2)
+    _absent2, orphans2, said2 = coverage(tree, suites2, in_place, off2)
     check("O8 listed or put on the off-record, none is an orphan and the transcript says so",
           orphans2 == [] and "ORPHAN   none" in said2, orphans2)
     check("O8 the runner's own folder and lists were put back after each call",
           C.HERE == HERE and len(C.SUITES) > 100 and "test_e3_witness_loop.py" in C.DELIBERATELY_OFF)
     check("O8 with nothing retired there is no RETIRED line", "RETIRED" not in said2, said2[-300:])
 
-    # ---- A577: retired evidence. Same file, three places.
+    # ---- A577: retired evidence. One file name, three places.
     GONE = [".trash/kept_2026/deep/verify_old.py", ".trash/test_retired.py"]
-    LIVE = ["ops/.trash/test_inner.py", "ops/test_retired.py"]
+    LIVE = ["ops/.trash/test_retired.py", "ops/test_retired.py"]
     for rel in GONE + LIVE:
         plant(tree, rel)
-    orphans3, said3 = coverage(tree, suites2, in_place, off2)
+    _absent3, orphans3, said3 = coverage(tree, suites2, in_place, off2)
     check("O10 a retired copy under the top-level .trash/ is not an orphan, at any depth",
           ".trash" in C.STAGE_DIRS and not [g for g in GONE if g in orphans3], orphans3)
     check("O10 the retired copies are counted out loud", "  RETIRED  2 under .trash/" in said3, said3[-300:])
-    check("O11 outside it, or in a .trash/ inside another folder, the same file is an orphan",
+    check("O11 outside it, or in a .trash/ inside another folder, a file of the same name is an orphan",
           orphans3 == sorted(LIVE), orphans3)
+    # From here nothing is unlisted but the retired copies, so no other finding can stand in for the one asked about.
+    for rel in LIVE:
+        os.remove(os.path.join(tree, rel.replace("/", os.sep)))
+    absent4, orphans4, said4 = coverage(tree, suites2, in_place, off2)
+    check("O12 retired copies alone are no orphan and leave nothing absent",
+          orphans4 == [] and absent4 == [] and "ORPHAN   none" in said4 and "  RETIRED  2 under .trash/" in said4,
+          (orphans4, absent4))
     os.remove(os.path.join(tree, "test_listed_root.py"))
     plant(tree, ".trash/test_listed_root.py")
-    _orphans4, said4 = coverage(tree, suites2, in_place, off2)
+    absent5, orphans5, said5 = coverage(tree, suites2, in_place, off2)
     check("O11 a listed suite moved to .trash/ is ABSENT, not quietly retired",
-          "ABSENT   test_listed_root.py" in said4, said4[:300])
+          "ABSENT   test_listed_root.py" in said5, said5[:300])
+    check("O11 ...and it is returned as absent, not only printed, with no orphan beside it",
+          absent5 == ["test_listed_root.py"] and orphans5 == [], (absent5, orphans5))
 finally:
     shutil.rmtree(tree, ignore_errors=True)
 
@@ -153,13 +166,13 @@ A425_PATHS = ["ai_memory_system/test_intent_provenance.py", "pending-v8.38/test_
 present = [p for p in A425_PATHS if os.path.isfile(os.path.join(HERE, p.replace("/", os.sep)))]
 check("O9 the six paths A425 wrote down are on this disk (a population, not nothing)", present == A425_PATHS,
       [p for p in A425_PATHS if p not in present])
-real, _said = coverage(HERE, C.SUITES, C.IN_PLACE, C.DELIBERATELY_OFF)
+_absent, real, _said = coverage(HERE, C.SUITES, C.IN_PLACE, C.DELIBERATELY_OFF)
 check("O9 with the runner's real lists none of the six is an orphan on this tree",
       not [p for p in A425_PATHS if p in real], real)
 missed = []
 for p in present:
-    got, _ = coverage(HERE, [s for s in C.SUITES if s[0] != p], C.IN_PLACE,
-                      {k: v for k, v in C.DELIBERATELY_OFF.items() if k != p})
+    _, got, _ = coverage(HERE, [s for s in C.SUITES if s[0] != p], C.IN_PLACE,
+                         {k: v for k, v in C.DELIBERATELY_OFF.items() if k != p})
     if p not in got:
         missed.append((p, got))
 check("O9 taken off its list, each of the six is named an orphan on this tree", not missed, missed)
