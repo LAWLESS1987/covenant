@@ -309,6 +309,30 @@ def register(api):
             print("council: refusal not recorded: %s" % (type(e).__name__,), flush=True)
         return jsonify({"status": "error", "message": "this door answers the tailnet only -- you are %s" % (addr or "unknown")}), 403
 
+    @api.app.before_request
+    def stop_first():
+        """His stop is on record before anything else happens (A579). Both chat doors write his line only after a model has
+        answered it and the gate has judged the answer, so a stop typed while either was down left no line at all."""
+        try:
+            if request.method != "POST" or request.path not in ("/m/agent", "/pc/council"):
+                return None
+            body = request.get_json(silent=True)
+            text = str(body.get("text", "") if isinstance(body, dict) else "")[:4000]
+            live = importlib.import_module("covenant_tetsu_live")
+            if not (live.reads_as_stop(text) or live.STOP_WORD.search(live._his_text(text)) or live.RESUME.match(live._his_text(text))):
+                return None
+            ok, addr = caller()
+            if ok:
+                row = {"kind": "ask", "from": addr, "text": text, "stop_first": True}
+                if importlib.import_module("covenant_persona").page_request(request.headers):
+                    row["page"] = True
+                if cov.private_ask(body):
+                    row["private"] = True
+                _log_row(row)
+        except Exception as e:                                    # noqa: BLE001 -- a memory row never blocks his line
+            print("council: his stop was not recorded first: %s" % type(e).__name__, flush=True)
+        return None
+
     @api.app.route("/pc", methods=["GET"])
     def pc_page():
         ok, addr = caller()

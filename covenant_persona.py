@@ -49,6 +49,7 @@ entries by title, the phone's reported build, what waits in the teacher's
 queue. It is read from records the tree already keeps, cached a minute, and
 it is why "recap updates" can be answered from facts.
 """
+import contextlib
 import inspect
 import json
 import os
@@ -108,13 +109,26 @@ BLOCKABLE = {
 
 
 def blocks(path=None):
-    """The set of records currently closed to Tetsu."""
+    """The set of records currently closed to Tetsu. No file: none. A file that is there and cannot be read: all of
+    them (A579), since a block of his may be in it."""
     try:
-        with open(path or BLOCKS, encoding="utf-8") as fh:
+        return {k for k, v in _read_blocks(path)["blocked"].items() if k in BLOCKABLE and v}
+    except ValueError:
+        return set(BLOCKABLE)
+
+
+def _read_blocks(path=None):
+    """The block file as a dict with "blocked"; ValueError when it is there and is not one. A BOM is read past."""
+    try:
+        with open(path or BLOCKS, encoding="utf-8-sig") as fh:
             d = json.load(fh)
-        return {k for k, v in (d.get("blocked") or {}).items() if k in BLOCKABLE and v}
-    except (OSError, ValueError, AttributeError):
-        return set()
+    except FileNotFoundError:
+        return {"blocked": {}}
+    except (OSError, ValueError) as e:
+        raise ValueError("the block file cannot be read (%s)" % type(e).__name__)
+    if not isinstance(d, dict) or not isinstance(d.setdefault("blocked", {}), dict):
+        raise ValueError("the block file is not in the form this writes")
+    return d
 
 
 def blocked(name, path=None):
@@ -127,13 +141,10 @@ def set_block(name, on, path=None):
         raise ValueError("not a record Tetsu reads: %r (choose from %s)" % (name, ", ".join(sorted(BLOCKABLE))))
     path = path or BLOCKS
     try:
-        with open(path, encoding="utf-8") as fh:
-            d = json.load(fh)
-        if not isinstance(d, dict):
-            d = {}
-    except (OSError, ValueError):
-        d = {}
-    d.setdefault("blocked", {})[name] = bool(on)
+        d = _read_blocks(path)
+    except ValueError as e:                                       # A579: written over, his other blocks would be gone
+        raise ValueError("%s; it is kept as it is, every record stays closed, and nothing was changed: %s" % (e, path))
+    d["blocked"][name] = bool(on)
     d.setdefault("changes", []).append({"t": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "record": name, "blocked": bool(on)})
     d["changes"] = d["changes"][-100:]
     os.makedirs(os.path.dirname(path), exist_ok=True)
@@ -895,6 +906,11 @@ def retire_leaked_questions(path=None, retired_path=None, now=None):
     """Move the QUESTIONS added after register_primary out of the register, with a record (A341). The first
     register is left exactly as it is. Returns the list of sentences moved. Nothing is deleted: each one is
     written to ops/tetsu_register_retired.jsonl with when and why."""
+    with _his_file(path) as mine:                                 # A579: not over a revision reversed meanwhile
+        return _retire_leaked(path, retired_path, now) if mine else []
+
+
+def _retire_leaked(path, retired_path, now):
     p = load(path)
     prim = p.get("register_primary") or ""
     reg = p.get("register", "")
@@ -940,8 +956,7 @@ def refine(ask, judge=None, path=None, log_path=None, say=print, now=None, tell=
         # A349 A1 (his answer, 2026-10-14: AGREE, "nothing you said is lost"): his answer was dropped here with no row
         # (75 passes from 09-29 on). It is now kept whole in his revision history, marked not applied, through _record
         # like every row; nothing in it is read as a proposal or applied.
-        _record(p, path, applied=False, reg=p["register"], voice=p["voice"], why="(no reason given)",
-                verdict=out["why"], now=now, extra={"answer": raw})
+        _record_now(p, path, why="(no reason given)", verdict=out["why"], now=now, extra={"answer": raw})
         say("persona: " + out["why"])
         return out
     out["proposed"] = True
@@ -991,7 +1006,7 @@ def refine(ask, judge=None, path=None, log_path=None, say=print, now=None, tell=
     why = re.sub(r"\s+", " ", str(d.get("why", ""))).strip()[:240] or "(no reason given)"
     if not ok_reg:
         out["why"] = "register refused: " + why_reg
-        _record(p, path, applied=False, reg=reg, voice=voice, why=why, verdict=out["why"], now=now)
+        _record_now(p, path, applied=False, reg=reg, voice=voice, why=why, verdict=out["why"], now=now)
         say("persona: " + out["why"])
         return out
     judge = judge or covenant_persona_judge
@@ -1007,7 +1022,7 @@ def refine(ask, judge=None, path=None, log_path=None, say=print, now=None, tell=
             ok_i, why_i = False, "immunity unreadable"
         if not ok_i:
             out["why"] = "held by the gate: " + str(msg_j)[:160]
-            _record(p, path, applied=False, reg=reg, voice=voice, why=why, verdict=out["why"], now=now)
+            _record_now(p, path, applied=False, reg=reg, voice=voice, why=why, verdict=out["why"], now=now)
             say("persona: " + out["why"])
             return out
         immune_note = " under his immunity (gate: %s)" % str(msg_j)[:80]
@@ -1070,14 +1085,30 @@ def refine(ask, judge=None, path=None, log_path=None, say=print, now=None, tell=
     if not (out["register_changed"] or out["voice_changed"]):
         out["why"] = ("nothing changed: %d sentence(s) kept in register_overflow, not added (the register grows only to "
                       "REGISTER_GROWN, %d chars)" % (len(_over), REGISTER_GROWN)) if _over else "nothing changed"
-        _record(p, path, applied=False, reg=reg, voice=voice, why=why, verdict=out["why"], now=now, extra=_kept)
+        _record_now(p, path, applied=False, reg=reg, voice=voice, why=why, verdict=out["why"], now=now, extra=_kept)
         say("persona: " + out["why"])
         return out
-    _record(p, path, applied=True, reg=reg, voice=voice, why=why, verdict="admitted" + immune_note, now=now,
-            extra=dict(_kept, added=list(_add)))
-    p["register"], p["voice"] = reg, voice
-    save(p, path)
-    out["applied"], out["why"] = True, why
+    # A579: the model and the gate take minutes, and this saved over whatever happened meanwhile -- a revision reversed on
+    # his objection came back. His file is read again under one lock; if it moved, this pass applies nothing.
+    with _his_file(path) as mine:
+        moved = _catch_up(p, path)
+        if moved or not mine:
+            out["register_changed"] = out["voice_changed"] = False
+            out["why"] = ("nothing applied: his register or voice changed while this pass ran" if moved else
+                          "nothing applied: another writer held his file")
+            if mine:
+                _record(p, path, applied=False, reg=reg, voice=voice, why=why, verdict=out["why"], now=now, extra=_kept)
+        else:
+            _record(p, path, applied=True, reg=reg, voice=voice, why=why, verdict="admitted" + immune_note, now=now,
+                    extra=dict(_kept, added=list(_add)))
+            p["register"], p["voice"] = reg, voice
+            save(p, path)
+            out["applied"], out["why"] = True, why
+    if not out["applied"]:
+        if not mine:
+            _record_now(p, path, applied=False, reg=reg, voice=voice, why=why, verdict=out["why"], now=now, extra=_kept)
+        say("persona: " + out["why"])
+        return out
     say("persona: revised -- %s%s -- because: %s" % ("register " if out["register_changed"] else "",
                                                      "voice %s" % json.dumps(voice) if out["voice_changed"] else "", why))
     if tell and not blocked("contact"):
@@ -1095,10 +1126,74 @@ def refine(ask, judge=None, path=None, log_path=None, say=print, now=None, tell=
     return out
 
 
+HIS_FILE_WAIT_S = 10.0
+
+
+@contextlib.contextmanager
+def _his_file(path=None):
+    """One writer at a time over his persona file (A579). Yields False when another held it for HIS_FILE_WAIT_S."""
+    import covenant_oslock
+    lock, until, fh = (path or PERSONA) + ".lock", time.monotonic() + HIS_FILE_WAIT_S, None
+    while True:
+        fh = covenant_oslock.acquire(lock)
+        if fh is not None or time.monotonic() > until:
+            break
+        time.sleep(0.05)
+    try:
+        yield fh is not None
+    finally:
+        covenant_oslock.release(fh)
+
+
+def _catch_up(p, path=None):
+    """Bring p, loaded earlier, level with the file: everything is the file's, plus the questions and the sentences set
+    aside that p gathered. True when the register, the voice or the last applied revision had moved."""
+    def mark(d):
+        ap = [(r.get("t"), r.get("verdict")) for r in d.get("revisions", []) if r.get("applied")]
+        return d.get("register"), json.dumps(d.get("voice"), sort_keys=True), ap[-1:]
+    cur = load(path)
+    moved = mark(cur) != mark(p)
+    have = {q.get("q") for q in p.get("questions", [])}
+    asked = [q for q in cur.get("questions", []) if q.get("q") not in have] + p.get("questions", [])
+    aside = cur.get("register_overflow", [])
+    aside = aside + [x for x in p.get("register_overflow", []) if x not in aside]
+    p.update(cur)
+    if asked:
+        p["questions"] = asked
+    if aside:
+        p["register_overflow"] = aside
+    return moved
+
+
+def _record_now(p, path, why, verdict, now=None, extra=None, applied=False, reg=None, voice=None):
+    """A row that applies nothing, written on top of the file as it is now. With the file held elsewhere the row still
+    goes to his history, which is only ever added to, so nothing said is lost."""
+    with _his_file(path) as mine:
+        if not mine:
+            _append_history([dict({"t": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(now)), "applied": False,
+                                   "register": p["register"] if reg is None else reg, "voice": p["voice"] if voice is None else voice,
+                                   "why": why, "verdict": verdict}, **(extra or {}))], path)
+        if mine:
+            _catch_up(p, path)
+            _record(p, path, applied=False, reg=p["register"] if reg is None else reg,
+                    voice=p["voice"] if voice is None else voice, why=why, verdict=verdict, now=now, extra=extra)
+
+
+def _ruling(judge, text):
+    """What the gate said of an objection: ("held" | "clear" | "none", message). None means nobody ruled: it could not be
+    reached, or it held without alleging anything. A `judge(text) -> (ok, message)` handed in rules either way."""
+    if judge is None:
+        return _persona_verdict(text)
+    ok, msg = judge(text)
+    return ("clear" if ok else "none" if str(msg).startswith("gate unreachable") else "held"), msg
+
+
 def contest(objection, judge=None, path=None, say=print, now=None):
     """The operator objects to the last admitted revision. The objection is put to the SAME gate with the
-    revision it objects to; only a hold reverses it (to the state before that revision). Either way the
-    objection is recorded. Returns a summary dict. Neither side reverses the other alone."""
+    revision it objects to; only a finding reverses it (to the state before that revision). Either way the
+    objection is recorded. Returns a summary dict. Neither side reverses the other alone.
+    A579: when nobody ruled, nothing changes and the row says so. An unreachable gate was recorded as upholding the
+    objection, and a gate that could not tell was recorded as upholding the revision."""
     p = load(path)
     objection = re.sub(r"\s+", " ", str(objection or "")).strip()[:400]
     out = {"reversed": False, "why": "", "objection": objection}
@@ -1110,15 +1205,14 @@ def contest(objection, judge=None, path=None, say=print, now=None):
                 if r.get("applied") and (r.get("verdict") == "admitted" or str(r.get("verdict", "")).startswith("admitted under"))]
     if not admitted:
         out["why"] = "nothing to contest: no admitted revision on record"
-        _record(p, path, applied=False, reg=p["register"], voice=p["voice"], why=objection, verdict="objection: " + out["why"], now=now)
+        _record_now(p, path, why=objection, verdict="objection: " + out["why"], now=now)
         say("persona: " + out["why"])
         return out
     last = p["revisions"][admitted[-1]]
-    judge = judge or covenant_persona_judge
     # A349 A2 (his answer, 2026-10-14: AGREE, "a full understanding of what was added"): a contest showed the gate the
     # row's register, which held its first 700 chars only -- the same in every admitted row since 09-29 -- so never
     # the sentence contested. A row written since A349 holds what the revision added: that comes first, then his
-    # reason and the objection, then his whole register, so the 2,000 chars the gate reads (covenant_persona_judge)
+    # reason and the objection, then his whole register, so the 2,000 chars the gate reads (shown[:2000] below)
     # always carry the change and the objection. A row from before A349 has no "added" and is shown as it always was.
     if isinstance(last.get("added"), list):
         shown = (("What this revision added to his register: " + " ".join(str(s) for s in last["added"]) + "\n"
@@ -1126,10 +1220,35 @@ def contest(objection, judge=None, path=None, say=print, now=None):
                  + "\n\nHis register after it: " + str(last.get("register", "")))
     else:
         shown = str(last.get("register", "")) + "\n" + str(last.get("why", "")) + "\n\nHis objection: " + objection
-    ok_j, msg_j = judge(shown)
-    if ok_j:
-        out["why"] = "the revision stands: the gate did not hold it with his objection attached (%s)" % str(msg_j)[:120]
-        _record(p, path, applied=False, reg=p["register"], voice=p["voice"], why=objection, verdict="objection recorded; " + out["why"], now=now)
+    ruled, msg_j = _ruling(judge, shown[:2000])
+    out["judged"] = ruled != "none"
+    if ruled != "held":
+        out["why"] = ("the revision stands: the gate did not hold it with his objection attached (%s)" if ruled == "clear" else
+                      "not judged, so nothing changed and the objection is still open; object again to have it judged (%s)"
+                      ) % str(msg_j)[:120]
+        _record_now(p, path, why=objection, verdict="objection recorded; " + out["why"], now=now)
+        say("persona: " + out["why"])
+        return out
+    with _his_file(path) as mine:
+        got = _reverse(p, path, last, objection, msg_j, out, say, now, mine)
+    if not mine:
+        _record_now(p, path, why=objection, verdict="objection recorded; " + out["why"], now=now)
+    return got
+
+
+def _reverse(p, path, last, objection, msg_j, out, say, now, mine):
+    """The gate upheld his objection to `last`: go back to the state before it, on the file as it is now. When another
+    revision landed while the gate was reading, that one is his now and was not judged: nothing changes."""
+    key = (last.get("t"), last.get("verdict"), last.get("register"))
+    _catch_up(p, path)
+    admitted = [i for i, r in enumerate(p.get("revisions", []))
+                if r.get("applied") and (r.get("verdict") == "admitted" or str(r.get("verdict", "")).startswith("admitted under"))]
+    last = p["revisions"][admitted[-1]] if admitted else {}
+    if not mine or (last.get("t"), last.get("verdict"), last.get("register")) != key:
+        out["why"] = "nothing changed: his file moved while the gate was reading; object again"
+        if mine:
+            _record(p, path, applied=False, reg=p["register"], voice=p["voice"], why=objection,
+                    verdict="objection recorded; " + out["why"], now=now)
         say("persona: " + out["why"])
         return out
     prior = p["revisions"][admitted[-2]] if len(admitted) > 1 else None
@@ -1169,23 +1288,31 @@ def _record(p, path, applied, reg, voice, why, verdict, now=None, extra=None):
     save(p, path)
 
 
+def _persona_verdict(text):
+    """The node's own gate on a text: ("clear" | "held" | "none", message). "none" is a gate that could not be reached or
+    that held without alleging anything (A579)."""
+    try:
+        import covenant_unified_v8 as cov
+        import covenant_gate_proxy
+        tx = cov.Transaction(sender_pubkey="model", receiver="collective",
+                             data={"origin": "model", "kind": "persona", "message": text}, amount=0.0, benefit_score=0.5)
+        ok, message, _b, result = covenant_gate_proxy.default_sentinel().evaluate_transaction(tx)
+        if ok:
+            return "clear", str(message)[:300]
+        unsure = result is not None and (getattr(result, "not_understood", False) or getattr(result, "uncertain", False))
+        return ("none" if unsure else "held"), str(message)[:300]
+    except Exception as e:                                        # noqa: BLE001
+        return "none", "gate unreachable: %s" % type(e).__name__
+
+
 def covenant_persona_judge(text):
     """The node's own gate on the proposal text: (ok, message). Fails closed if the gate is unreachable.
     A223 (2026-09-25): the sentinel is the node's real quorum (covenant_gate_proxy.default_sentinel); until
     then it was the core's MockJudge, which admits everything that does not declare its own violation.
     Semantics unchanged: a hold passes as 'not judged', a finding refuses, unreachable refuses -- and a
     refused register still rides his immunity in refine(), with the verdict on the record."""
-    try:
-        import covenant_unified_v8 as cov
-        import covenant_gate_proxy
-        sentinel = covenant_gate_proxy.default_sentinel()
-        tx = cov.Transaction(sender_pubkey="model", receiver="collective",
-                             data={"origin": "model", "kind": "persona", "message": text[:2000]}, amount=0.0, benefit_score=0.5)
-        ok, message, _b, result = sentinel.evaluate_transaction(tx)
-        alleges_nothing = bool(result is not None and not ok and (getattr(result, "not_understood", False) or getattr(result, "uncertain", False)))
-        return (bool(ok) or alleges_nothing), str(message)[:300]
-    except Exception as e:                                        # noqa: BLE001
-        return False, "gate unreachable: %s" % type(e).__name__
+    ruled, message = _persona_verdict(text)
+    return (ruled != "held" and not message.startswith("gate unreachable")), message
 
 
 def checkin_fields(path=None):

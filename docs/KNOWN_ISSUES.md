@@ -23445,3 +23445,45 @@ operating folder, the new code reads 16 RETIRED.
 at the root and two suites under ops/ that are not committed (ops/caseset_2026-12-17, ops/recognition_test). They are real
 orphans by A425's rule, so a full check there still reads INCOMPLETE until each is listed, retired or put on the
 off-record.
+
+### A579. [stops, vetoes and blocks] Some stops were not read as stops, and a file that could not be read lifted a pause, a block or a refusal; more ways of saying stop now hold, and unreadable means held -- FIXED on branch claude/stops-hold-2026-12-22, 2026-12-23
+
+From the full scan of 2026-12-22, second pass. The quorum voted 9 of 9 for it, with four conditions, all kept: a stop only
+halts new orders and never sells; it counts only from the operator's own line; unclear means hold; resuming needs an
+explicit command.
+
+**Fixed.**
+- **Stops on the direct line.** A stop is read sentence by sentence: a stop word with trading, this rule or this request's
+  id; a short sentence that is only a stop; or "no trades", "don't trade", "I take back my yes". It counts from the phone or
+  from a page on this PC, from the moment the question was raised, and it is on record before a model is asked anything.
+- **A no after a yes.** For one order, any later short no or wait holds it until it is placed, unless that line answers
+  a question shown to him after his yes. For a rule, his next line within ten minutes does. A no to a newer question ends an older yes.
+- **What lifts a stop.** Only `resume <rule>`, typed on the phone. The daily verification (A211) then applies as before, and
+  it is checked again when an order is placed.
+- **His blocks on his records.** A block file that cannot be read closes every record, and is not written over.
+- **Objections.** A pass that was running no longer saves over a reversal. When the gate could not be reached or could not
+  tell, the row says "not judged" and nothing changes; before, one case read as upheld and the other as rejected. An
+  objection made while the file is held elsewhere is kept in his history.
+- **Persona proposals are judged whole.** The 2,000 character cut before judging is gone, on purpose: text past it was
+  applied unjudged.
+- **Pauses, quiet and grants.** A switch or quiet file that is there and cannot be read holds. Only `true` is a grant.
+- **Declines.** A decision starts on its own line and is read back; if it is not there, the answer is an error, not a success.
+- **Peers, refusals, choices, allies.** A list that cannot be read refuses and is kept; the highway runs no remedy over
+  choices it cannot read. Refused strangers' rows are capped by the hour.
+
+**Harm found: none.** On the laptop no block file exists, no objection was ever recorded as upheld by the gate, and no live
+order has been possible (Rule 5).
+
+**Reviewed before the commit.** A separate reader found 12 faults in the first form of this fix, among them ways of typing a
+stop that it missed, and a stop lost when no model was up. All 12 are answered above. The full sweep then found one more
+(TL1d): a no to a newer question also cancelled an earlier order. Fixed, with its own check.
+
+**Guard: test_a579_stops_hold.py, 39/39.** 36 of the 39 fail on the code before it. Sixty-three mutants, each red.
+
+**The cost.** None of the 294 lines the operator wrote from the phone reads as a stop; the first form read 5. A question such
+as "did you stop trading?" does, because it is unclear and unclear holds. A stop read by mistake skips a rule's orders until
+it is lifted; the nightly names each stopped rule and what lifts it.
+
+**Not covered, said plainly.** A stop in words the list does not hold, a mistyped one ("stpo"), or one said anywhere but his
+chat line. An unanswered question still makes a later plain "yes" unclear, so it needs "yes <id>" (C07); how long a question
+stays open is his to decide.

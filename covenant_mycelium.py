@@ -78,7 +78,7 @@ def _norm(pem):
 def ally_name(pem, path=None):
     n = _norm(pem)
     for name, row in allies(path).items():
-        if isinstance(row, dict) and _norm(row.get("pem")) == n and row.get("granted"):
+        if isinstance(row, dict) and _norm(row.get("pem")) == n and row.get("granted") is True:
             return name
     return None
 
@@ -88,6 +88,14 @@ def register_ally(name, pem, granted_by, scope=None, path=None):
     if "PRIVATE KEY" in str(pem):
         raise ValueError("a private key is never registered")
     path = path or PEERS
+    if os.path.exists(path):                                      # A579: a list that cannot be read is not written over
+        try:
+            with open(path, encoding="utf-8") as fh:
+                whole = isinstance(json.load(fh), dict)
+        except (OSError, ValueError):
+            whole = False
+        if not whole:
+            raise ValueError("%s cannot be read; it is kept as it is and nothing was registered" % os.path.basename(path))
     d = allies(path)
     d[str(name)[:60]] = {"pem": str(pem), "granted": True, "granted_by": str(granted_by)[:120], "scope": list(scope or ALLY_DOORS),
                          "t": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}
@@ -99,8 +107,21 @@ def register_ally(name, pem, granted_by, scope=None, path=None):
     return d[str(name)[:60]]
 
 
+REFUSED_PER_HOUR = 200          # A579: strangers' refusals could fill the disk; past this the hour's count is one row
+_refused = {"hour": None, "n": 0}
+
+
 def _record(row, path=None):
     path = path or LEDGER
+    if row.get("kind") == "refused":
+        hour = int(time.time() // 3600)
+        if _refused["hour"] != hour:
+            _refused.update(hour=hour, n=0)
+        _refused["n"] += 1
+        if _refused["n"] > REFUSED_PER_HOUR + 1:
+            return
+        if _refused["n"] == REFUSED_PER_HOUR + 1:
+            row = {"kind": "refused", "why": "over %d refusals this hour; the rest of the hour is not listed" % REFUSED_PER_HOUR}
     try:
         os.makedirs(os.path.dirname(path), exist_ok=True)
         row = dict(row)
