@@ -23627,7 +23627,7 @@ that was free's own comment.
 
 **On only by the grant** (`answer_writebacks` in ops/ambassador_grant.json). Removing the key returns to one message per person.
 
-**Guard: test_aw1_free_writes_back.py, 223/223.** Sixty-five mutants, each red here; an unchanged copy stays green. It asks 45
+**Guard: test_aw1_free_writes_back.py, 225/225.** Sixty-seven mutants, each red here; an unchanged copy stays green. It asks 45
 questions about the system and checks she is handed the answer to each. Twenty of them were written after the facts were
 settled; 18 were met then, and the two misses were given their words afterwards.
 

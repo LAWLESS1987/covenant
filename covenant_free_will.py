@@ -1629,7 +1629,8 @@ def tetsu_update(out, rows, reviews=(), ask=None, tell=None, log_path=None, mail
     m = _TELL.match(raw.strip())
     decision = m.group(1).upper() if m else "NONE"
     text = re.sub(r"\s+", " ", m.group(2)).strip()[:600] if m else ""
-    wrong, as_written = (misattributes(text, rows), text) if decision == "TELL" else ("", "")
+    # Held against the round's own rows; with none there is nothing to hold it against, and his words go as written.
+    wrong, as_written = (misattributes(text, rows), text) if decision == "TELL" and rows else ("", "")
     if wrong:                                                     # A582: he is asked once more, then the record speaks
         try:
             m2 = _TELL.match((ask((UPDATE_PROMPT % digest) + "\n\nYou wrote: \"%s\"\nThat is not what happened. %s\n"
@@ -1638,7 +1639,7 @@ def tetsu_update(out, rows, reviews=(), ask=None, tell=None, log_path=None, mail
             m2 = None
         text = re.sub(r"\s+", " ", m2.group(2)).strip()[:600] if m2 and m2.group(1).upper() == "TELL" else ""
         if not text or misattributes(text, rows):
-            text = record_note(rows)
+            text = record_note(rows) or digest                    # never nothing: he asked for it to be told
     told = None
     if decision == "TELL" and text:
         if tell is None:

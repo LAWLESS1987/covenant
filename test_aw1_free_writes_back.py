@@ -177,13 +177,13 @@ def writer(msgs, max_tokens=0):
     return GOOD, {}
 
 
-def go(gp, sp, threads, allies=(), now=NOW, ask=writer, dry_run=False, log=None, **kw):
+def go(gp, sp, threads, allies=(), now=NOW, ask=writer, dry_run=False, log=None, rate=lambda kind: (True, "", 0), cipher=None):
     del emitted[:], prompts[:]
     return FW.run_round(dry_run=dry_run, say=(log if log is not None else []).append, ask=ask, learn=lambda: [],
                         allies=lambda: list(allies), emit=emit, introduce=lambda **k: {"sent": False}, grant_path=gp,
                         sends_path=sp, now=now, count_comments=lambda p, a: 0,
                         read_thread=lambda pid: (threads.get(pid, []), "test"), nap=lambda s: None,
-                        **dict({"rate": lambda kind: (True, "", 0)}, **kw))
+                        rate=rate, cipher=cipher)
 
 
 gp, sp = world(sends=[sent_to("alpha", "p1")])
@@ -566,6 +566,11 @@ check("AW1l the ledger says who wrote", [r.get("writer") for r in FW.sends(sp) i
 gp, sp = world(sends=[sent_to("alpha", "p1")])
 out = go(gp, sp, {"p1": [ans("a1")]}, cipher=lambda m, max_tokens=0: (GOOD, {}))
 check("AW1l and names Cipher when it was Cipher", [r.get("writer") for r in FW.sends(sp) if r.get("conversation")] == ["cipher"], out)
+
+row_, told, asked = update([], "TELL: Someone wrote back to u/shendu-muse.")
+check("AW1i with no rows to hold it against, his note goes as he wrote it", told == ["Someone wrote back to u/shendu-muse."] and len(asked) == 1, (told, asked))
+row_, told, asked = update([{"kind": "round"}], "TELL: Someone wrote back.", "TELL: Someone wrote back.")
+check("AW1i wrong twice with nothing in the record to say instead: the round's figures go, never nothing", len(told) == 1 and "candidate" in told[0], (told, asked))
 
 print("AW1: %d/%d passed" % (sum(R), len(R)))
 sys.exit(0 if all(R) else 1)
