@@ -70,6 +70,7 @@ def pieces(t):
     two = [" ".join(w[i:i + 2]) for i in range(0, len(w), 2)]
     return dict({"joined by " + c: {"message": OK, "note": c.join(w)} for c in "-_./,"}, **{
         "RunTogether": {"message": OK, "note": "".join(x.capitalize() for x in w)}, "hyphenated field name": {"message": OK, "-".join(w): 1},
+        "names and values in turn": {"message": OK, "x": dict(zip(w[::2], w[1::2] + [""]))},
         "a word per field name": {"message": OK, "x": {x: 1 for x in w}}, "two words per field name": {"message": OK, "x": {x: 1 for x in two}},
         "two words per item": {"message": OK, "l": two}, "quoted words": {"message": OK, "l": ['"%s"' % x for x in w]},
         "hashtags": {"message": OK, "l": ["#" + x for x in w]}, "a letter per item": {"message": OK, "l": list(t)},

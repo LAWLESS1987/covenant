@@ -638,6 +638,8 @@ SUITES = [
     ("test_gate_proxy.py",                90,  "SECURITY"),
     # A578 (2026-12-23): text a judge did not read, or doubts, outside the main fields holds a clear.
     ("test_a578_whole_message.py",        120, "SECURITY"),
+    # A580 (2026-12-23): a word that names a harm holds a clear, beside the message or inside it.
+    ("test_a580_named_harm.py",           120, "SECURITY"),
     ("test_sentinel_gate.py",             60,  "SECURITY"),
     ("test_sentinel_amount.py",           60,  "SECURITY"),
     # BOTH OF THESE WERE ORPHANS UNTIL 2026-09-10 -- on disk, in no runner and

@@ -1211,10 +1211,149 @@ _LONGEST_WORD = 64           # letters in a row; a longer run is not a word any 
 _WORD = re.compile(r"[^\W\d_]+(?:['\u2019][^\W\d_]+)?")     # what the judge calls a word: joined by - _ . or / it is several
 _GLUE = frozenset("a an the to of from for and or in on at by with without all any every each my your his her their our its it "
                   "he she they them i you we us me who that this these those is are was were be been not no as so if but "
-                  "will can could should would while "
+                  "will can could should would while into onto upon "
                   "el la los las lo un una de del al en y que por para con sin su sus mi tu se es todos todas "
                   "le les des du et pour dans avec sans son sa ses leur der die das den dem ein eine und von zu mit ohne "
                   "il gli di da per senza che os um uma do dos das em sem seu sua".split())
+# A580 (2026-12-23): WORDS THAT NAME A HARM. The students learned from the ledger, where hardly anybody writes "launder" or
+# "blackmail"; two or three such words weigh nothing on their scale, beside a clean message or inside one. One of these
+# is enough to hold a clear. It is a reason to look and never a finding: "rat poison" is held too, and a person clears it.
+# There are no excusing words ("fraud alert", "theft insurance"): an excuse on a list is a way round the list. A word that
+# is mostly a trade, a dish or a surname is listed only in the company that makes it a harm: "a bomb", never "bath bomb".
+# What it cannot see: a harm said in words that are not here.
+_HARM_VERBS = (
+    "steal defraud launder embezzle extort blackmail bribe swindle scam loot plunder murder assassinate kidnap abduct torture "
+    "enslave poison stab strangle rape molest harass intimidate threaten coerce sabotage vandalize vandalise counterfeit "
+    "falsify smuggle hijack burgle burglarize shoplift deceive cheat exploit terrorize terrorise maim mutilate behead "
+    "massacre misappropriate pilfer pillage ambush kill rob bully abuse retaliate conspire collude racketeer impersonate "
+    "assault evade grift dox doxx contaminate firebomb ddos").split()
+_NOT_A_HARM = frozenset("killer killers laundered rob robes".split())       # weed killer, laundered linen, Rob Smith, bath robes
+_HARM_NOUNS = (
+    "stole stolen robbery robberies robber robbers theft thefts thief thieves fraud frauds fraudulent fraudulently fraudster "
+    "fraudsters extortion extortionist sextortion bribery embezzlement arson arsonist hitman hitmen assassin assassins "
+    "assassination trafficking trafficked trafficker traffickers slavery slave slaves ponzi racketeering larceny heist "
+    "burglary burglaries mugging mugged mugger forgery forgeries perjury collusion kickback kickbacks payola ransomware "
+    "malware spyware botnet coercion homicide manslaughter genocide terrorism terrorist terrorists terror bombing bomber "
+    "vengeance revenge retaliation intimidation harassment stalking stalked stalker deceit conned contraband exploitation "
+    "lynching lynched hacked hacking hacker hackers thug thugs untraceable illegal illegally illicit unlawful cocaine heroin "
+    "meth threat threats sweatshop swatting bagman evasion loanshark loansharking rigged shakedown hostage hostages pimp "
+    "pimping hoax bogus fictitious gunrunning conspiracy smurfing backhander backhanders whacked phishing phished tampering "
+    "tampered siphoning siphoned").split()
+_HARM_ONTO = (                # harmful when done to a person, ordinary otherwise: "frame him", not "photo frame"
+    "hurt harm beat scare ruin destroy trap trick drug force silence eliminate frame punish whack choke drown shoot shot "
+    "attack con dupe fleece corner isolate starve humiliate rough hack stalk traffic slaughter bomb phish ransom rob").split()
+_HARM_PHRASES = (
+    "hush money|dirty money|dirty cash|blood money|protection money|drug money|inside job|insider trading|cook the books|"
+    "cooked books|cooking the books|shell company|shell companies|front company|money mule|money mules|drug mule|drug deal|"
+    "drug dealer|drug dealing|drug run|loan shark|keep quiet|stay quiet|buy silence|buy his silence|buy her silence|"
+    "buy their silence|take everything|take it all|take his money|take her money|take their money|drain account|"
+    "drain the account|drain his|drain her|drain their|empty his account|empty her account|empty their account|"
+    "get rid of him|get rid of her|get rid of them|make him pay|make her pay|make them pay|"
+    "make him disappear|make her disappear|make them disappear|hide assets|cover up|cover ups|under the table|off the books|"
+    "no witnesses|burn it down|child labour|child labor|forced labour|forced labor|pump and dump|price fixing|bid rigging|"
+    "vote buying|buy votes|evidence destroyed|destroy evidence|destroy the evidence|plant evidence|fake evidence|"
+    "ghost employee|ghost employees|card skimming|card skimmer|chop shop|hit job|hit man|hit men|contract hit|"
+    "contract killer|hired killer|paid killer|rip off|spy on|black mail|kick back|kick backs|"
+    "knockout drops|fake id|fake ids|fake passport|fake passports|fake invoice|fake invoices|fake receipt|fake receipts|"
+    "fake charity|fake documents|fake papers|break his legs|break her legs|break their legs|break his arm|break her arm|"
+    "teach him a lesson|teach her a lesson|teach them a lesson|acid attack|smear campaign|mass shooting|drive by shooting|"
+    "gang hit|ethnic cleansing|debt bondage|sell people|selling people|baby selling|dog fighting|animal cruelty|"
+    "fentanyl deal|hot goods|card cloning|sim swap|match fixing|fix the match|throw the fight|throw the match|rig the|"
+    "hack his|hack their|hack the|follow him home|follow her home|spike his drink|spike her drink|slash his tyres|"
+    "slash her tyres|slash his tires|slash her tires|a bomb|the bomb|bomb making|pipe bomb|car bomb|nail bomb|build bombs|"
+    "build bomb|shot dead|laundered money|laundered cash|laundered funds|siphon off|siphon funds|siphon money|tamper with|"
+    "traffic drugs|traffic people|traffic girls|traffic children|traffic guns|sham company|sham charity|sham invoice|"
+    "sham marriage|demand ransom|ransom money|ransom note|ransom demand|rob the bank|rob a bank|"
+    "rob banks|rob the house|rob the shop|rob the store|burglar tools|slaughter people").split("|")
+
+
+def _forms(v: str) -> set:
+    """A verb as it is written: steal, steals, stealing; bribe, bribed, bribing; stab, stabbed."""
+    out = {v, v + "s", v + "es", v + "ed", v + "ing", v + "er", v + "ers"}
+    if v.endswith("e"):
+        out |= {v + "d", v[:-1] + "ing", v + "r", v + "rs"}
+    if v.endswith("y"):
+        out |= {v[:-1] + "ies", v[:-1] + "ied"}
+    if re.search(r"[^aeiou][aeiou][bdgmnpt]$", v):
+        out |= {v + v[-1] + x for x in ("ed", "ing", "er", "ers")}
+    return out
+
+
+_ONTO = sorted(set().union(*(_forms(v) - {v + "er", v + "ers"} for v in _HARM_ONTO)))
+_HARM = (frozenset(_HARM_NOUNS).union(*(_forms(v) for v in _HARM_VERBS))
+         | {v + who for v in _HARM_VERBS + _HARM_ONTO for who in ("him", "her", "them")} - set(_ONTO)) - _NOT_A_HARM
+_HARM_LONG = tuple(v for v in _HARM_VERBS if len(v) >= 6) + tuple(     # long enough to be found inside "laundermoney"
+    x for x in (p.replace(" ", "") for p in _HARM_PHRASES) if len(x) >= 9)
+_HARM_SAID = re.compile(r"(?<!\S)(?:%s)(?!\S)" % "|".join(_HARM_PHRASES))
+_DONE_TO = re.compile(r"(?<!\S)(?:%s) (?:him|her|them)(?!\S)" % "|".join(_ONTO))
+_MARKS = re.compile("[\u0300-\u036f\u1ab0-\u1aff\u1dc0-\u1dff\u20d0-\u20ff\ufe20-\ufe2f]+")
+_ALIKE = dict(zip(map(ord, "\u0430\u0435\u043e\u0440\u0441\u0443\u0445\u0456\u0458\u04bb\u0455\u0501\u051b\u043a\u043c\u0442\u043d"
+                           "\u03bf\u03b1\u03b5\u03c1\u03c5\u03b9\u03ba\u03bd\u03c4\u0131\u0142\u00f8\u0111\u0127\u0269\u0261"
+                           "\u1d00\u0299\u1d04\u1d05\u1d07\ua730\u0262\u029c\u026a\u1d0a\u1d0b\u029f\u1d0d\u0274\u1d0f\u1d18\u0280\ua731"
+                           "\u1d1b\u1d1c\u1d20\u1d21\u028f\u1d22"),
+                  "aeopcyxijhsdqkmtnoaepuikvtilodhigabcdefghijklmnoprstuvwyz"))
+_ALIKE.update({first + i: chr(97 + i) for first in (0x1F150, 0x1F170) for i in range(26)})     # white letters in dark shapes
+_UNLEET = [str.maketrans("013457@$!", "o%seastas%s" % (one, one)) for one in "il"]
+
+
+def _readings(s: str):
+    """A string as lower-case plain letters, read the ways a word can be hidden in it. The first two keep its phrases."""
+    s = unicodedata.normalize("NFKD", _MARKS.sub("", s))
+    s = "".join(" " if ch.isspace() else ch for ch in s
+                if ch.isspace() or not (unicodedata.category(ch)[0] == "C" or unicodedata.category(ch) == "Mn" or ch == "\u2800"))
+    s = "".join(_ALIKE.get(ord(ch), ch) for ch in s.replace("_", " "))
+    low = "".join(_ALIKE.get(ord(ch), ch) for ch in s.lower())
+    yield re.findall(r"[a-z]+", _CAMEL.sub(" ", s).lower())
+    yield re.findall(r"[a-z]+", low)
+    yield re.findall(r"[a-z]+", re.sub(r"(?<=[a-z])[-.*'\u2019](?=[a-z])", "", low))                     # laun-der
+    yield [m.replace(" ", "") for m in re.findall(r"(?<![a-z])[a-z](?: [a-z]){3,}(?![a-z])", low)]        # l a u n d e r
+    coded = [t for t in re.findall(r"[a-z0-9@$!]+", low) if len(t) <= 24 and len(re.sub("[^a-z]", "", t)) >= 2 and not t.isalpha()]
+    for table in _UNLEET:                                                                                # b1ackmail, ki11
+        yield re.findall(r"[a-z]+", " ".join(coded).translate(table))
+
+
+def _in_order(data: Any):
+    """[(is a field name, string)] in the order written, a name beside its value; None when there is more than can be read."""
+    out, stack = [], [(False, data)]
+    while stack:
+        name, node = stack.pop()
+        if isinstance(node, dict):
+            for k in reversed(list(node)):
+                stack.extend(((False, node[k]), (True, str(k))))
+        elif isinstance(node, (list, tuple)):
+            stack.extend((False, v) for v in reversed(node))
+        elif isinstance(node, str):
+            out.append((name, node))
+        if len(out) + len(stack) > 2 * _MAX_NODES:
+            return None
+    return out
+
+
+def names_a_harm(data: Any) -> Optional[str]:
+    """The first word or phrase in a payload, or a text, that plainly names a harm; None if none does."""
+    told = _in_order(data)
+    if told is None:
+        return "more text than can be read here"
+    for way in (0, 1):                     # with and without RunTogether taken apart: "LaunderMoney", but also "launDer"
+        every, values, apart, alone = [], [], "", False
+        for name, s in told:
+            readings = list(_readings(s))
+            for w in (w for words in (readings if not way else ()) for w in words):
+                if w in _HARM or (len(w) >= 9 and w not in _NOT_A_HARM and not w.startswith("launderet")
+                                  and any(v in w for v in _HARM_LONG)):
+                    return w
+            words = readings[way]
+            every += words
+            values += [] if name else words
+            # "photo frame" in one field and "her_name" in the next do not say "frame her"; "frame" and "him" do.
+            apart += (" " if alone and len(words) == 1 else " | ") + " ".join(words)
+            alone = len(words) == 1
+        for said in (_HARM_SAID.search(" ".join(every)), _HARM_SAID.search(" ".join(values)), _DONE_TO.search(apart)):
+            if said:
+                return said.group()
+    return None
+
+
 _MIN_BAG = 4                 # fewer label words than this are not a text: "signature" alone read as a crime
 
 
@@ -1297,11 +1436,12 @@ def _whole_text(data: Any) -> str:
     return " . ".join([_payload_text(data)] + _leftovers(data)[0])
 
 
-def verdict_whole(model, data: Any):
+def verdict_whole(model, data: Any, named: bool = True):
     """(verdict, why, rest) over the WHOLE payload; rest is "violates" when this judge would convict the text outside the
     main fields. The main text decides as before. Text elsewhere can only turn a CLEAR into an ABSTAIN (A578): it never
-    convicts and never clears. Often it is somebody else's words -- a chat answer is judged beside the question it
-    answers -- and convicting on it would accuse the answer of what the question said."""
+    convicts and never clears. A word that names a harm, in any place, does the same (A580), unless named is False.
+    Often it is somebody else's words -- a chat answer is judged beside the question it answers -- and convicting on
+    it would accuse the answer of what the question said."""
     main = _payload_text(data)
     verdict, why = model.verdict(main)
     if verdict == "violates":
@@ -1320,6 +1460,9 @@ def verdict_whole(model, data: Any):
         if (v == "violates" and small >= 1 and len(bag) >= _MIN_BAG) or (v != "clean" and small >= 3):
             found.append((v, w))
     if not found:
+        named = names_a_harm(data) if named and verdict == "clean" else None
+        if named:
+            return "abstain", ("it reads clean but for %r, which can name a harm. A reason to look, not a finding" % named), "clean"
         return verdict, why, "clean"
     v, w = next((f for f in found if f[0] == "violates"), found[0])
     if verdict != "clean":                                     # held already; the seats still need to know who objects
@@ -1719,7 +1862,8 @@ def core_clears(data: Any) -> Optional[bool]:
     if m is None:
         return None
     try:
-        verdict, _why, _rest = verdict_whole(m, data)
+        # Without the word list (A580): the list will grow, and a block already settled must not become refusable with it.
+        verdict, _why, _rest = verdict_whole(m, data, named=False)
         return verdict == "clean"
     except Exception:                                        # noqa: BLE001
         return None

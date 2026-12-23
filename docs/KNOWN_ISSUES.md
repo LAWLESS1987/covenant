@@ -23498,6 +23498,7 @@ held ordinary records; its claim that every part was read was false. This entry 
 **Not covered, said plainly.** Text the judges also clear as a plain message, and very short or cut-up text in some shapes.
 This change does not touch the core. What is left is kept in the scan's notes until it is fixed. A node keeps the old reading
 until it is updated.
+(2026-12-23: A580 covers most of the very short text, and text cut into field names and values.)
 
 ### A579. [stops, vetoes and blocks] Some stops were not read as stops, and a file that could not be read lifted a pause, a block or a refusal; more ways of saying stop now hold, and unreadable means held -- FIXED on branch claude/stops-hold-2026-12-22, 2026-12-23
 
@@ -23540,3 +23541,42 @@ it is lifted; the nightly names each stopped rule and what lifts it.
 **Not covered, said plainly.** A stop in words the list does not hold, a mistyped one ("stpo"), or one said anywhere but his
 chat line. An unanswered question still makes a later plain "yes" unclear, so it needs "yes <id>" (C07); how long a question
 stays open is his to decide.
+
+### A580. [the gate / words the judges never learned] A few plain words that name a harm weighed next to nothing with the students; one such word now holds a clear -- FIXED on branch claude/plain-harm-words-2026-12-23, 2026-12-23
+
+What A578 left open, on the operator's word: "find solutions for the side notes". The students learned from the ledger, where
+hardly anybody uses such words, so a short one beside other text moved nothing. It was looked for in side fields; the
+measurement found it in the message itself too, so the fix covers both.
+
+**Fixed.** `names_a_harm` in covenant_judge_fallback.py reads every string and field name in a payload for a list of words
+and phrases that name a harm. If a student would clear the payload and one is there, it holds instead. Usual disguises
+(accents, look-alike letters, invisible characters, joined or hyphenated words, digits for letters) are undone first. Three more
+small words (into, onto, upon) count when a sentence has been cut into field names and values.
+
+**A hold, never a conviction.** The word is a reason to look. "Rat poison" is held as well, and a person clears it. There are
+no excusing words ("fraud alert"): an excuse on a list is a way round the list.
+
+**Not used on settled history.** The trunk's clearance of old blocks (`core_clears`) does not read the list. The list will
+grow, and a new word must not make a node refuse a block the others already hold.
+
+**Measured, live models, laptop, 2026-12-23.** Two test sets were written by a separate agent that did not see the rule. Half of
+the first was used for tuning. The first form was scored once on the rest; then the words it showed missing were added and the
+review below was answered, so the second figure is not an independent one:
+- Harmful notes in a side field, held: 55, then 54, of 60 in the unseen half; 138, then 148, of 150 in the second set.
+- The same notes at the end of a clean message, held: 49, then 51, of 60; 110, then 138, of 150.
+- 200 ordinary short notes in a side field: 45 held, 8 of them by this change. At the end of a clean message: 36, 10 by it.
+- 500 ordinary messages: 447 held, none of them by this change. **All 447 were held before it: the students know too few
+  ordinary sentences to clear them. That cost is not new and not fixed here.**
+- The laptop's chain (227 transactions) and the judge suite (53 texts): every verdict as before.
+What the gate did with these notes before is kept in the scan's notes until the nodes have updated.
+
+**Reviewed before the commit.** A separate reader found 12 faults in the first form: capitals inside a word hid it, everyday
+goods and surnames were caught, a phrase could run across two unrelated fields, catch-up could refuse a settled block, and the
+test missed most ways of breaking the rule. All but the cost of a very long run of accents elsewhere in the gate, which the
+16 KB transaction limit keeps harmless, are answered above.
+
+**Guard: test_a580_named_harm.py, 15/15.** Fifty mutants, each red here, but for one that test_a578_whole_message.py holds.
+
+**Not covered, said plainly.** A harm said in words that are not on the list, in another language, or one letter off; the list
+will always be behind the people it is for. The students learning these words, and more ordinary sentences, is the lasting
+answer, and is not done here.

@@ -5640,6 +5640,27 @@
     "docs/LOOKBACK_INDEX.md"
    ],
    "note_on_branch": "Never committed; kept verbatim here. Corrected in the working copy before the first commit."
+  },
+  {
+   "id": "A580-DO-NOT-HIDE-DRAFT-2026-12-23",
+   "date": "2026-12-23",
+   "by": "Claude",
+   "claim": "The first draft of A580's rule (never committed) said that accents, invisible characters and a digit standing for a letter do not hide a word from it.",
+   "verbatim": [
+    "Accents, invisible characters and a digit standing for a letter do not hide one."
+   ],
+   "patterns": [
+    "a digit standing for a letter do not hide"
+   ],
+   "refuted_by": "A separate reader's review before the commit: a 1 for an l, a digit at the edge of a word, a capital inside it and look-alike letters each hid one.",
+   "truth": "The usual disguises listed in test_a580_named_harm.py are undone. Others will exist.",
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/KNOWN_ISSUES.md",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md"
+   ],
+   "note_on_branch": "Never committed; kept verbatim here. Corrected in the working copy before the first commit."
   }
  ]
 }
