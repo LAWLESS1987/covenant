@@ -636,6 +636,8 @@ SUITES = [
     ("test_g12_inflight.py",              60,  "SECURITY"),
     ("test_purge_tool.py",                60,  "SECURITY"),
     ("test_gate_proxy.py",                90,  "SECURITY"),
+    # A578 (2026-12-23): text a judge did not read, or doubts, outside the main fields holds a clear.
+    ("test_a578_whole_message.py",        120, "SECURITY"),
     ("test_sentinel_gate.py",             60,  "SECURITY"),
     ("test_sentinel_amount.py",           60,  "SECURITY"),
     # BOTH OF THESE WERE ORPHANS UNTIL 2026-09-10 -- on disk, in no runner and

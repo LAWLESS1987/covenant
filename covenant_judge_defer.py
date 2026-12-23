@@ -417,6 +417,11 @@ try:
                         JR.as_verdict(r2s) if junior_live else "ABSENT", v, why)
                     if dk:
                         reason += " [deadlock: %s -- %s]" % dk
+                    if v == JR.CLEAN and getattr(r2s, "objects_to_rest", False):
+                        # A578: R2 waves a junior's hold through because she may simply never have seen the words. Here
+                        # she has: she would convict the text outside the main fields, so the clear waits.
+                        v = JR.HOLD
+                        reason += " | A578: the junior seat objects to text outside the main fields, so this is held"
                     if v == JR.CLEAN:
                         src = rs if not getattr(rs, "not_understood", False) else r2s
                         return cov.JudgmentResult(False, reason, judge_id=self.judge_id,

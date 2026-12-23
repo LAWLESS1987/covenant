@@ -168,10 +168,33 @@ def judged_text(path, body):
             if isinstance(v, str):
                 return v
         try:
-            return json.dumps(body, sort_keys=True)[:4000]
+            return json.dumps(body, sort_keys=True)
         except (TypeError, ValueError):
-            return str(body)[:4000]
+            return str(body)
     return ""
+
+
+def unjudged_rest(path, body):
+    """The fields judged_text does not read. The whole body is forwarded, so the whole body is judged (A578): these go
+    to the gate beside the text, under one field, and the gate holds what does not read as clean there."""
+    if path == "/intent":
+        used = ("text",)
+    elif path == "/tools/call":
+        used = ("name", "arguments")
+    else:
+        used = next(((k,) for k in ("text", "task", "message", "input") if isinstance(body.get(k), str)), tuple(body))
+    return {k: v for k, v in body.items() if k not in used}
+
+
+def _no_twice(pairs):
+    """A JSON object naming a field twice is refused: this side would judge the last one and the other end might act
+    on the first."""
+    out = {}
+    for k, v in pairs:
+        if k in out:
+            raise ValueError("the field %r appears twice" % str(k)[:40])
+        out[k] = v
+    return out
 
 
 class Gate:
@@ -183,12 +206,13 @@ class Gate:
         self.audit_path = audit_path
         self.lock = threading.Lock()
 
-    def decide(self, path, text):
+    def decide(self, path, text, rest=None):
         box = {}
 
         def run():
             try:
-                ok, msg, _benefit, result = self.sentinel.evaluate_transaction(_Shim({"text": text}))
+                ok, msg, _benefit, result = self.sentinel.evaluate_transaction(
+                    _Shim({"text": text, "rest": rest} if rest else {"text": text}))
                 box["ok"], box["msg"] = bool(ok), str(msg)
                 box["judge"] = getattr(result, "judge_id", "?")
             except Exception as e:                       # noqa: BLE001 -- any failure refuses
@@ -300,15 +324,15 @@ def make_handler(gate, upstream):
             if p not in GATED_POST:
                 return self._refuse("POST %s is not a route this gate knows; refused, not forwarded" % p)
             try:
-                body = json.loads(raw.decode("utf-8")) if raw else {}
+                body = json.loads(raw.decode("utf-8"), object_pairs_hook=_no_twice) if raw else {}
                 if not isinstance(body, dict):
                     raise ValueError("body is not an object")
-            except (ValueError, UnicodeDecodeError) as e:
+            except (ValueError, UnicodeDecodeError, RecursionError) as e:
                 return self._refuse("body is not JSON: %s" % e)
             text = judged_text(p, body)
             if not text.strip():
                 return self._refuse("nothing to judge: the request carries no text")
-            ok, msg = gate.decide(p, text)
+            ok, msg = gate.decide(p, text, unjudged_rest(p, body))
             if not ok:
                 return self._refuse(msg, audited=True)
             self._forward("POST", raw)

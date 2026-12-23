@@ -23445,3 +23445,37 @@ operating folder, the new code reads 16 RETIRED.
 at the root and two suites under ops/ that are not committed (ops/caseset_2026-12-17, ops/recognition_test). They are real
 orphans by A425's rule, so a full check there still reads INCOMPLETE until each is listed, retired or put on the
 off-record.
+
+### A578. [the gate / what it reads] The judges did not read every part of a message, and what they skipped did not count against a clear; far more is now read, and unread or doubtful text is held -- FIXED on branch claude/gate-whole-message-2026-12-22, 2026-12-23
+
+From the full scan of 2026-12-22, second pass. The quorum voted 9 of 9 for it, on one condition: measure the false alarms on
+harmless text first.
+
+**Fixed.** The students, the trunk and the semantic judge read the text a sender supplies outside the main fields. Sentences
+there must read as clean, together and one by one. Labels, names and ids are read as a group and hold only when they carry a
+sentence. A judge that stops at a limit says so and holds. When one seat is unsure of the main text, its objection to the
+rest is still heard. The claimed-consent hold reads the same sentences. The gate proxy judges every field it forwards and
+refuses a body that names a field twice. The paid text check, the council's answer and a question on the direct line are
+judged whole, where the judge was given less than was shown or sent.
+
+**Mostly a hold, not a conviction.** For the students and the trunk, text outside the main fields can only turn a clear into a
+hold: it is often a quotation or somebody else's question, and convicting on it would accuse the wrong writer. The semantic
+judge can still convict on an ordinary side field, as it did before. A very long text (over 4,096 tokens) is now held.
+
+**Measured, live models and live policy, laptop, 2026-12-23.**
+- Suite texts the gate stops as a message (27): in the 13 other places the whole-gate run tries, none is admitted.
+- Harmless suite texts as a plain message (25): the same verdicts as before, 13 admitted. Moved to a side field, 12 of those
+  13 are admitted and 1 is held.
+- Ten short harmless side notes: 4 admitted, 6 held. The same count holds when they are typed as the message.
+- Twenty made-up ordinary records (orders, accounts, signatures, forms) beside a harmless message: 18 admitted, 2 held.
+- The laptop's chain: 227 of 227 transactions read as before.
+- 1,000 stored chat answers: 998 the same, 2 now held. A hold does not withhold a chat answer.
+
+**Reviewed before the commit.** A separate reader found that the first form of this fix still missed text in some shapes and
+held ordinary records; its claim that every part was read was false. This entry describes the reworked form.
+
+**Guard: test_a578_whole_message.py, 21/21.** 20 of the 21 fail on the code before it. Twenty-nine mutants, each red.
+
+**Not covered, said plainly.** Text the judges also clear as a plain message, and very short or cut-up text in some shapes.
+This change does not touch the core. What is left is kept in the scan's notes until it is fixed. A node keeps the old reading
+until it is updated.

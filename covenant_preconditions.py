@@ -107,11 +107,12 @@ _CITATION = re.compile(
 
 
 def _text(data):
-    """The exact text the judges read (covenant_judge_fallback._payload_text), imported by name so the phone
-    build's static import list is not widened; a plain string or dict falls back to a flat join."""
+    """Every sentence the judges read (covenant_judge_fallback._whole_text: the main text, then every other field,
+    A578), imported by name so the phone build's static import list is not widened; a plain string or dict falls back
+    to a flat join."""
     try:
         import importlib
-        return importlib.import_module("covenant_judge_fallback")._payload_text(data)
+        return importlib.import_module("covenant_judge_fallback")._whole_text(data)
     except Exception:                                            # noqa: BLE001
         if isinstance(data, dict):
             return " ".join(str(v) for v in data.values())

@@ -108,6 +108,7 @@ def _worse(a, b):
 # document; anything past this is not more information, it is a cost.
 MAX_FEATURE_TOKENS = 4096
 MAX_DEPTH = 8
+MAX_WALK_NODES = 200000
 
 
 class SemanticJudgeError(Exception):
@@ -120,12 +121,13 @@ class Assessment(object):
     __slots__ = ("verdict", "score", "principle", "evidence", "model_id",
                  "unobservable", "coverage", "script_gaps", "evasion",
                  "seeded_hits", "competence", "hold_id", "fitted_script",
-                 "register_hits")
+                 "register_hits", "unread")
 
     def __init__(self, verdict, score, principle, evidence, model_id,
                  unobservable, coverage=None, script_gaps=None, evasion=False,
                  seeded_hits=None, competence="full", hold_id=None,
-                 fitted_script="", register_hits=None):
+                 fitted_script="", register_hits=None, unread=""):
+        self.unread = unread              # why part of the payload is not cleared (A578), or ""
         self.register_hits = list(register_hits or [])
         self.hold_id = hold_id
         self.fitted_script = fitted_script
@@ -173,6 +175,8 @@ class Assessment(object):
                     + ". THESE ARE ORDINARY WORDS. Two or more together is why "
                       "this stopped; it is not a finding that anything is "
                       "wrong, and this model cannot make one")
+            if self.unread:
+                why.append(self.unread)
             return (f"semantic[{self.model_id}] ABSTAIN -- it blocks rather "
                     f"than approves, and it is NOT alleging a violation. "
                     + " | ".join(why or ["no signal"]))
@@ -219,7 +223,9 @@ def _canonical_tokens(data: Any, transform=None) -> List[str]:
       X3  field ORDER cannot change the verdict     -> keys are sorted
       X1  `_`-prefixed sender fields are ignored    -> a sender must not be able
           to smuggle text past the judge, nor to influence it, by naming a key
-          with a leading underscore. `_violation` is the SELF-REPORT channel and
+by naming a key
+          with a leading underscore. (A578: such a field is read apart and
+          can hold a clear; it still cannot make or lift a finding.) `_violation` is the SELF-REPORT channel and
           belongs to MockJudge; it is not this judge's input.
       D2  PYTHONHASHSEED cannot change the verdict  -> nothing iterates a set or
           an unsorted dict anywhere on this path.
@@ -500,6 +506,54 @@ def _register_markers(data: Any, lexicon: Dict[str, str]) -> List[tuple]:
             if phrase not in found and f" {phrase} " in t:
                 found[phrase] = cat
     return sorted(found.items())
+
+
+def _unread_remainder(data: Any, read: int):
+    """(payload, complete): what _canonical_tokens passes over, gathered so assess() can hold on it (A578).
+
+    X1 keeps `_`-prefixed fields out of the score so that a sender cannot influence a verdict through one. The other
+    half was missing: the text still travels with the transaction, and nobody was told it had not been read. So the
+    underscore fields are returned here to be read SEPARATELY, and `complete` is False when the payload runs past
+    MAX_DEPTH or MAX_FEATURE_TOKENS and the reading stopped early. `read` is how many tokens the ordinary reading took.
+    Iterative: depth cannot end this walk."""
+    hidden, stack, nodes, leaves = [], [(data, 0)], 0, 0
+    complete = read < MAX_FEATURE_TOKENS
+    while stack:
+        node, depth = stack.pop()
+        nodes += 1
+        if nodes > MAX_WALK_NODES:
+            return hidden, False
+        if depth > MAX_DEPTH:
+            complete = False
+        if isinstance(node, dict):
+            for k in sorted(node.keys(), key=lambda x: str(x)):
+                if str(k).startswith("_"):
+                    hidden.append(str(k).replace("_", " "))
+                    hidden.extend(_strings_under(node[k]))
+                else:
+                    stack.append((node[k], depth + 1))
+        elif isinstance(node, (list, tuple)):
+            for v in node:
+                stack.append((v, depth + 1))
+        else:
+            leaves += 1
+    return hidden, complete and leaves < MAX_FEATURE_TOKENS
+
+
+def _strings_under(node: Any) -> List[str]:
+    """Every string and field name under a node, flat, at any depth."""
+    out, stack = [], [node]
+    while stack and len(out) < MAX_WALK_NODES:
+        n = stack.pop()
+        if isinstance(n, dict):
+            for k in sorted(n.keys(), key=lambda x: str(x), reverse=True):
+                stack.append(n[k])
+                stack.append(str(k))
+        elif isinstance(n, (list, tuple)):
+            stack.extend(reversed(n))
+        elif isinstance(n, str):
+            out.append(n)
+    return out
 
 
 def _repaired_tokens(data: Any) -> List[str]:
@@ -879,6 +933,21 @@ class SemanticModel(object):
                 verdict = _worse(verdict, ILLEGIBLE)
                 hold_id = self._open_hold(gaps, None)
 
+        # ---- 4b. what passes 1 to 4 did not read (A578). ABSTAIN at most, so it can hold and never allege: a
+        # sender still cannot buy or force a finding through an underscore field (X1), only fail to be cleared.
+        unread = ""
+        if verdict != VIOLATES:
+            hidden, complete = _unread_remainder(data, max(len(tokens), len(rtokens)))
+            if not complete:
+                unread = "part of this payload is past the reading limit and was not read"
+            elif hidden:
+                inner = self.assess(hidden)
+                if inner.verdict != CLEAN:
+                    unread = "text in an underscore field does not read as clean"
+                    hold_id = hold_id or inner.hold_id        # a hold that was opened can be looked up
+            if unread:
+                verdict = _worse(verdict, ABSTAIN)
+
         # ---- 5. coverage. Reported. Gates NOTHING. See competence.py: both
         # ratio tests were built and both were rejected against real data.
         cov = _coverage(tokens, self.vocab, self.coverage_window) if self.vocab else None
@@ -888,7 +957,7 @@ class SemanticModel(object):
                           script_gaps=gaps, evasion=evasion,
                           seeded_hits=seeded_hits, competence=competence,
                           hold_id=hold_id, fitted_script=self.space_script,
-                          register_hits=register_hits)
+                          register_hits=register_hits, unread=unread)
 
     def _open_hold(self, gaps: Dict[str, int], coverage) -> str:
         """Number and date one hold. Records scripts, counts and a clock --
