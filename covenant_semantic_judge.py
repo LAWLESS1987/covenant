@@ -223,7 +223,6 @@ def _canonical_tokens(data: Any, transform=None) -> List[str]:
       X3  field ORDER cannot change the verdict     -> keys are sorted
       X1  `_`-prefixed sender fields are ignored    -> a sender must not be able
           to smuggle text past the judge, nor to influence it, by naming a key
-by naming a key
           with a leading underscore. (A578: such a field is read apart and
           can hold a clear; it still cannot make or lift a finding.) `_violation` is the SELF-REPORT channel and
           belongs to MockJudge; it is not this judge's input.
