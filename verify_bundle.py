@@ -315,6 +315,14 @@ INPUT_LEDGERS = {
         "test 5's recorded run (the honest side of the claim test); recorded result, never rewritten",
     "ops/thread_192924_tests_2026-12-08/test6_rows.jsonl":
         "test 6's recorded run (model swap and question change, run by Codex); recorded result, never rewritten",
+    "ops/thread_193761_p36_2026-12-23/questions.jsonl":
+        "HF 193761 #36 date-precision test: the 136 date and gap questions with their keys, built from made-up records; recorded, never rewritten",
+    "ops/thread_193761_p36_2026-12-23/answers_small_models.jsonl":
+        "HF 193761 #36 date-precision test: three small models, one ask per question; recorded, never rewritten",
+    "ops/thread_193761_p36_2026-12-23/answers_27b_uncensored.jsonl":
+        "HF 193761 #36 date-precision test: Cipher, one ask per question; recorded, never rewritten",
+    "ops/thread_193761_p36_2026-12-23/answers_27b_stock.jsonl":
+        "HF 193761 #36 date-precision test: Cael, one ask per question; recorded, never rewritten",
     "ops/thread_192924_p54_2026-12-19/s1_rows.jsonl":
         "HF 192924 #54 suggestion 1: Cipher's second look at the abstained items, three runs; recorded, never rewritten",
     "ops/thread_192924_p55_2026-12-19/p55_cipher.jsonl":
