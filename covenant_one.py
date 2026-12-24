@@ -154,6 +154,9 @@ SUITES = [
     # DR1 (A574, 2026-12-22): the node's doors -- a POST from another site's page, one signature sent many times at
     # once, a peer's nonce in the node's own keys, an old heartbeat sent again, a replay record shorter than its signature.
     ("test_dr1_doors.py",                120,  "SECURITY"),
+    # NI1 (A596, 2026-12-24, closes A448): every suite that signs a request is RUN against an empty default nonce store
+    # and must leave nothing in it; two copies with their isolation taken out must be counted as leaking.
+    ("test_ni1_nonce_isolation.py",      360,  "SECURITY"),
 ("test_a447_ally_not_operator.py",    60,  "SECURITY"),
     ("test_a446_run_refusal_reason.py",   60,  "SECURITY"),
     ("test_k1_runner_key_preservation.py",120, "SECURITY"),
@@ -404,6 +407,17 @@ SUITES = [
     # tiebreak (lower pid stops the higher, one-sided) plus a per-round re-cull.
     # Drives both ways: each new case fails on the pre-A437 code.
     ("test_a437_twin_tiebreak.py", 60, "IDENTITY"),
+    # WL1 (A596, 2026-12-24): one tree, one watchdog, by a lock the OS holds. Real processes in temp folders, the parts
+    # that ask nodes or stop processes replaced: a second one leaves, a restart right after a kill takes over, and a
+    # lock that fails wrongly still leaves a watchdog running. With the check taken out, two run.
+    ("test_wl1_watchdog_lock.py", 300, "IDENTITY"),
+    # LK1 (A596, closes A366's open half): log rotation. Numbered lines through the watchdog's log, its self-evaluation
+    # ledger, the guard's log and sweep_remedy.log: every line is found once afterwards; the old rotation loses some.
+    ("test_lk1_log_keeping.py", 120, "IDENTITY"),
+    # SH1 and SF1 (A596): the shadow data's collector and its one analysis (docs/SHADOW_IFOREST.md). Made-up data with a
+    # known answer, no network, no live file; the analysis is wired to nothing.
+    ("test_sh1_shadow_collect.py", 60, "IDENTITY"),
+    ("test_sf1_shadow_iforest.py", 120, "IDENTITY"),
     # A492 (2026-11-25, the Debian towers): three Windows-only paths broke under
     # Linux -- hidden_task's creationflags (ValueError, child never ran), the
     # guard's tasklist (a live watchdog read as dead), and the twin check's

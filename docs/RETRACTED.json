@@ -5885,6 +5885,50 @@
     "docs/LOOKBACK_INDEX.md"
    ],
    "note_on_branch": "earn-review-encoding-as-written-2026-12-21 holds 09ef9c0f with all three original calls."
+  },
+  {
+   "id": "SHADOW-FALSE-CORRECTION-WATCHDOG-LOG-2026-12-07",
+   "date": "2026-12-07",
+   "by": "Claude (an AI), shadow Isolation Forest session; commit 2000074e, kept on branch shadow-watchdog-log-false-correction-as-written-2026-12-07. The branch shadow-prereg-watchdog-log-as-written-2026-12-07 (cef6a299) was named on the same false belief: what it holds was right.",
+   "claim": "A correction to docs/SHADOW_IFOREST.md, and a tombstone for it, saying the watchdog's log is not logs/watchdog.log but logs/watchdog-stdout.log. The tombstone's refutation listed logs/watchdog*.log through `head -3`, which cut the listing before watchdog.log.",
+   "verbatim": [
+    "     *Correction 2026-12-07 (SHADOW-PREREG-WATCHDOG-LOG-2026-12-07): there is no such file. The watchdog writes",
+    "     logs/watchdog-stdout.log, and that is the file read. The line above is kept as first written.*",
+    "ls C:/Users/Lawre/covenant/logs/watchdog*.log on 2026-12-07: watchdog-stdout.log (2,247,280 bytes, written 2026-12-06 20:15 local), watchdog-stderr.log, watchdog-stderr2.log; no watchdog.log.",
+    "The watchdog's lines are in logs/watchdog-stdout.log. The comparison reads that file."
+   ],
+   "patterns": [
+    "there is no such file\\. The watchdog writes"
+   ],
+   "refuted_by": "covenant_watchdog.py line 81 sets LOGFILE to logs/watchdog.log; ls -la logs/ on 2026-12-07 shows watchdog.log, 4,290,422 bytes, written 2026-12-06 20:15 local, with five rotated copies. R1 read 473/474 with the false tombstone in place, its pattern firing on true references in a dozen files.",
+   "truth": "The watchdog writes logs/watchdog.log (rotated to .1-.5). watchdog-stdout.log is its console output. The pre-registration's line naming logs/watchdog.log was right, and the comparison reads that file.",
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/KNOWN_ISSUES.md",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md"
+   ]
+  },
+  {
+   "id": "A448-THREE-SUITES-2026-12-24",
+   "date": "2026-12-24",
+   "by": "Claude",
+   "claim": "A448 (2026-11-18) named three suites that write fixture nonces into the live store when run by hand.",
+   "verbatim": [
+    "Three suites write fixture nonces into the live store ops/operator_nonces.pairs"
+   ],
+   "patterns": [
+    "[Tt]hree suites write fixture nonces into the live store"
+   ],
+   "refuted_by": "test_dp1_daily_plan.py at ba051de, the commit A448 measured, run once on 2026-12-24 against an empty temporary store: 42/42 passed and 1 file left. A448's list of suites that were run does not name it.",
+   "truth": "Four suites did. A596 isolates all four, and test_ni1_nonce_isolation.py finds the suites by content and counts what each leaves.",
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/KNOWN_ISSUES.md",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md"
+   ],
+   "note_on_branch": "As written on branch a448-three-suites-as-written-2026-12-24 (origin/main d648d94f)."
   }
  ]
 }

@@ -84,14 +84,18 @@ def find_log(explicit: str = "") -> str:
 
 def stamps(path: str):
     out = []
-    try:
-        with open(path, "r", encoding="utf-8", errors="ignore") as fh:
-            for line in fh:
-                m = _TS.match(line)
-                if m:
-                    out.append(datetime.datetime(*(int(g) for g in m.groups())))
-    except OSError:
-        return []
+    # A596: guard.log rotates now, so just after a rotation the live file holds a line or two. The slot before it
+    # (guard.log.1) is read as well, or the history this tool reports would vanish every time.
+    for p in (path + ".1", path):
+        try:
+            with open(p, "r", encoding="utf-8", errors="ignore") as fh:
+                for line in fh:
+                    m = _TS.match(line)
+                    if m:
+                        out.append(datetime.datetime(*(int(g) for g in m.groups())))
+        except OSError:
+            if p == path:
+                return []
     out.sort()
     return out
 

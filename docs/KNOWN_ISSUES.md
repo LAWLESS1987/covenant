@@ -24288,3 +24288,67 @@ seed (`:270`), so it looks the same with two machines or twenty. The smallest ch
    one thread between two arms for each link that was heard. With no reading, draw what is drawn today in amber, so "unknown" is not "none".
 
 The phone app loads the same engine from its own copy and would need the same two numbers passed in. That was not looked at.
+
+### A596. [old repairs finished] Five things that were started or promised and left: tests writing into the real nonce store, two watchdogs at once, logs that lose their oldest part, a public-test alarm that fired on quiet, and a week of data nobody had analysed -- FIXED or ANSWERED on branch claude/old-repairs-2026-12-24, 2026-12-24
+
+Lawrence, 2026-12-24: "Look for any unfinished work that we started through all the chats as well, and finish that stuff too."
+Nothing here is live until it is merged and the watchdog has restarted. **The number:** another branch wrote its own A594 the same
+night. This batch is A596; its first three commits (f4d5afa1, 6d3d2a56, a0e949e6) keep A594 in their messages.
+
+**1. Suites that wrote into the operator's real nonce store (closes A448).** A448 named three. There were four: `test_dp1_daily_plan.py`
+leaves one pair per run, and did at ba051de, the commit A448 measured, when run again now. That count is retracted (A448-THREE-SUITES-2026-12-24).
+Left in an empty default store by one run each, before: a430 22, a432 33, a447 11, dp1 1; after: 0 each. `test_ni1_nonce_isolation.py`
+(12/12) finds the suites that sign requests by content, runs each against an empty default store and counts. Two copies with the
+isolation taken out are counted as leaking. H1 and H2 are left out of it for their length; measured by hand, both leave none.
+
+**2. Two watchdogs at once (proposed in A566, not built there).** The twin check reads command lines, and a process in another logon
+session shows none. The watchdog now holds `logs/watchdog.lock` for life, an OS lock, which every session sees and which drops
+when its holder dies.
+- *A lock that fails wrongly must not mean no watchdog.* A newcomer leaves only when the lock is held and the holder's own note names a
+  live process that wrote within 30 minutes. Otherwise it runs without the lock, says so, and tries again each round.
+- *Why 30 minutes.* From 12-07 to 12-24 a live watchdog was silent for up to 1,178 s in one pass. A kill is not seen that late:
+  the lock is free at once.
+- *What it gives up.* Before, a newcomer stopped an older watchdog it could see and took over. Now it leaves if that one is at work.
+  A restart has to stop the old one first. `AB_RESTART_NODES.bat` does so by command line, which misses one whose command line it
+  cannot read (A566): then the old one, with the old code, goes on alone, where before two would have run. After a restart, compare
+  the start time of the process in `logs/watchdog.pid`.
+- `test_wl1_watchdog_lock.py`, 17/17 on Windows and on Linux, with real processes. Broken four ways on copies, it goes red each time.
+
+**3. Logs (the repair A366 called next).** The oldest of the watchdog's five log slots was overwritten at every rotation, and so was the
+self-evaluation ledger's second copy. Both now move to a dated archive (`logs/archive/`, `ops/self_eval_archive/`). `sweep_remedy.log`
+(37.8 MB) and `guard.log` (10.0 MB) had no limit and rotate at 5 MB. `test_lk1_log_keeping.py` numbers every line and finds each
+one once afterwards (15/15 on Windows, 13/13 on Linux). With the oldest slot erased again it reads 7/15.
+- *Cost.* Archives are kept, not thinned: about 0.7 GB a year at the watchdog's present rate, with 127 GB free.
+- *A check of mine that was wrong first.* It blamed the rotation for lines lost with two programs writing at once. With no rotation at all,
+  46 to 55 of 400 lines vanished: on Windows two appends can overwrite each other. The writers now take turns in that check. The
+  live logs keep that weakness.
+- *Not covered.* Other logs in that folder still grow (`refine_check.log` 4.4 MB, `FOR_YOU.txt` 2.8 MB, `ambassador.log` 2.3 MB).
+
+**4. The public-test alarm (A548, measured 12-14 on a branch that never had a pull request).** The silence limit is 24 hours, was 6. All four "red"
+messages of 12-10 to 12-12 were GitHub skipping scheduled runs on a green main.
+- *What a real failure looks like now.* A run that fails is said as before, within about 35 minutes of finishing (one read every 30
+  minutes, a second 5 minutes later to confirm).
+- *What is noticed later.* A main where no run finishes at all, whether skipped, cancelled, timed out or stopped by a broken workflow
+  file, is said after 24 hours, where it was 6. The check does not tell those apart.
+- In the 30 runs before this change (12-20 to 12-24) the longest gap was 9.9 hours: the old limit would have fired again.
+- `test_h1_highway.py`: 350/350. With the old limit put back, 347/350: the checks for gaps of 12 and 17.7 hours go red.
+
+**5. The week of normal-behaviour data: no.** Collected 12-07 to 12-14 for "Yes, shadow first" and analysed by the plan written before it.
+28 of 3,927 test samples flagged, 0.7%, under the 1% the method builds in. None met the nodes' own spike detector, whose one spike it
+missed, and watchdog alerts are no more common near a flag than elsewhere. Wired to nothing. Table, limits and the forest's blind
+side in `docs/SHADOW_IFOREST.md`. The collector (SH1 15/15) and its plan come from branch claude/shadow-iforest-2026-12-06 with
+their tombstone.
+- *A check of mine that was wrong first.* SF1's first form expected all 20 made-up outliers, far out in two of six values, to be flagged;
+  16 were. scikit-learn does the same (76 to 89 of 100), so the expectation was wrong, not the forest. It now plants three of
+  six, and a check of its own holds the blind side.
+
+**6. Codex's trial of students with separate lessons (branch codex/judge-diversity-20261216): read, and not worth finishing.** It has already
+answered. Its saved runs of 12-18, 12-20 and 12-21 agree: today's pair let 0 harmful rows through, every trial version 2 or 3, and
+the separate pair cleared 39 fewer harmless ones each time, of about 700. The branch stays as it is; nothing was built.
+
+**A mistake while building this.** The commit hook runs every test file a commit changes. At 08:19Z on 12-24 that included
+`test_c2_watchdog_live.py`, which needs the chain stopped. Its own nodes could not start, the real ones answered in their place, and
+its watchdog asked them every 3 seconds for about two and a half minutes. They refused some requests (429), two mining calls of
+the real watchdog among them (commit a0e949e6 says one). No real node or watchdog restarted. The suite now asks first whether its ports are free and does
+nothing if they are not; the next commit met that refusal. On Linux with no network it reads 21/26, and the same five fail on
+main (O4, L3, J1, J2, J2b): not looked into here.

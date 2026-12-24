@@ -55,7 +55,7 @@ class RunBinding(unittest.TestCase):
         for target, attr, value in (
                 (H, "WORKSHOP", str(self.shop)), (H, "LEDGER", str(self.ledger)),
                 (H, "_gate", lambda text: ("clean", "fixture")),
-                (DP, "SIGNERS", str(signers)), (DP, "_seen_nonces", set()),
+                (DP, "SIGNERS", str(signers)), (DP, "_seen_nonces", set()), (DP, "NONCE_STORE", str(self.root / "nonces")),
                 (MY, "PEERS", str(self.root / "no_allies.json")),
                 (MY, "LEDGER", str(self.root / "mycelium.jsonl"))):
             cm = patch.object(target, attr, value)

@@ -30,6 +30,7 @@ __pycache__/
 
 # --- Runtime output -------------------------------------------------------
 logs/
+ops/self_eval_archive/
 judge_queue/
 
 # --- Vendored installers --------------------------------------------------

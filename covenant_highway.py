@@ -1716,7 +1716,11 @@ CI_WORKFLOW = "covenant.yml"
 CI_EVERY_S = 1800        # one read per 30 min: the unauthenticated API allows 60 an hour per address, for everything on this PC
 CI_RETRY_S = 300         # after a failed read
 CI_STALE_S = 7200        # no good read for 2 h: the last verdict is too old to stand for today's
-CI_SILENT_H = 6.0        # the schedule runs every 2 h; nothing finished on main for 6 h is a condition of its own
+CI_SILENT_H = 24.0       # A548 (measured 2026-12-14), landed by A596 on 2026-12-24; it was 6.0. The schedule asks for a run every 2 h
+#                          and GitHub skips many: a green main went 7.9 to 17.7 h between finished runs on 12-09..12-13, and all four
+#                          "red" messages of those days were this rule, never a failing run. WHAT IT COSTS: a run that FAILS is still
+#                          said within about 35 min of finishing; a main where no run finishes at all (skipped, cancelled, timed out,
+#                          a broken workflow file) is now said after 24 h, where it was 6.
 
 
 def _ci_get(path, timeout=10):

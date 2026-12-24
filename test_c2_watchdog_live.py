@@ -48,6 +48,7 @@ import os
 import re
 import shutil
 import signal
+import socket
 import subprocess
 import sys
 import tempfile
@@ -207,7 +208,26 @@ def cleanup():
                        stderr=subprocess.DEVNULL)
 
 
+def taken(ports):
+    """The ports that something already answers on. Asked by connecting: on Windows a second bind can succeed."""
+    out = []
+    for p in ports:
+        try:
+            socket.create_connection(("127.0.0.1", p), timeout=3).close()
+            out.append(p)
+        except OSError:
+            pass
+    return out
+
+
 def main():
+    # A596: on 2026-12-24 the commit hook ran this suite beside the real nodes, because it was staged. Its own nodes
+    # could not start, the REAL ones answered in their place, and its watchdog asked them every 3 s until they
+    # refused (429). Free ports were a line in the docstring; now the suite asks, before it touches anything.
+    busy = taken([port for _, port, _ in NODES])
+    if busy:
+        print("C2-LIVE: NOT RUN -- something already answers on %s; run this with the chain stopped" % busy)
+        return 2
     if os.path.isdir(WORK):
         shutil.rmtree(WORK, ignore_errors=True)
     os.makedirs(WORK, exist_ok=True)
@@ -218,7 +238,8 @@ def main():
     # contract, no P11 identity lines, no restarts) that named the symptom and
     # not the cause. A module a file IMPORTS is part of that file's delivery.
     for f in ("covenant_unified_v8.py", "covenant_path_pattern.py",
-              "covenant_watchdog.py", "covenant_quiet.py"):
+              "covenant_watchdog.py", "covenant_quiet.py",
+              "covenant_oslock.py", "covenant_watchdog_guard.py", "covenant_logkeep.py"):   # A596: the lock and its liveness question
         shutil.copy2(os.path.join(HERE, f), WORK)
     with open(os.path.join(WORK, "run_node.py"), "w") as fh:
         fh.write(LAUNCHER_STUB)
