@@ -80,6 +80,7 @@ import importlib
 import io
 import json
 import os
+import re
 import subprocess
 import sys
 import time
@@ -112,6 +113,11 @@ LOG = os.path.join(HERE, "ops", "judge_route.log")
 _CACHE = {}
 
 
+# The remotes that are on GitHub: https (with or without a user), ssh://, and git@github.com:owner/repo.
+GITHUB_REMOTE = re.compile(r"(?:(?:https?|ssh|git)://(?:[^/@\s]+@)?(?:www\.)?github\.com(?::\d+)?/|(?:[^/@\s]+@)?github\.com:)"
+                           r"([A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+?)(?:\.git)?/?$", re.I)
+
+
 def repo():
     r = os.environ.get("COVENANT_GITHUB_REPO")
     if r:
@@ -121,8 +127,10 @@ def repo():
     try:
         url = covenant_quiet.run(["git", "remote", "get-url", "origin"], cwd=HERE,
                              capture_output=True, text=True, timeout=10).stdout.strip()
-        tail = url.split("github.com")[-1].lstrip(":/")
-        _CACHE["repo"] = tail[:-4] if tail.endswith(".git") else tail
+        # A599: only a remote ON github.com names a repository there. Read anywhere in the address, "notgithub.com/a/b"
+        # named a/b, which a stranger may own; every other remote gives the public name below, as no remote does.
+        m = GITHUB_REMOTE.match(url)
+        _CACHE["repo"] = m.group(1) if m else "LAWLESS1987/covenant"
         return _CACHE["repo"]
     except Exception:                                            # noqa: BLE001
         return "LAWLESS1987/covenant"
@@ -209,10 +217,11 @@ class _NoRedirect(urllib.request.HTTPRedirectHandler):
 def _req(path, tok, data=None, method=None, timeout=30):
     req = urllib.request.Request(API + path if path.startswith("/") else path,
                                  data=json.dumps(data).encode() if data is not None else None,
-                                 headers={"Authorization": "Bearer " + tok, "Accept": "application/vnd.github+json",
+                                 headers={"Accept": "application/vnd.github+json",
                                           "X-GitHub-Api-Version": "2022-11-28", "Content-Type": "application/json",
                                           "User-Agent": "covenant-github-judge"},
                                  method=method or ("POST" if data is not None else "GET"))
+    req.add_unredirected_header("Authorization", "Bearer " + tok)     # A599: urllib does not copy it to where a redirect points
     try:
         with urllib.request.urlopen(req, timeout=timeout) as r:
             raw = r.read()

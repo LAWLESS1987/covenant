@@ -208,6 +208,14 @@ _SECRET_PATTERNS = [
     re.compile(r"\bCOVENANT_[A-Z_]*(?:TOKEN|SECRET|PASSWORD|KEYSTORE)[A-Z_]*\s*[:=]"),
     re.compile(r"\bPHONE_KEYSTORE_(?:B64|PASSWORD)\b"),
     re.compile(r"\bghp_[A-Za-z0-9]{20,}\b"),                      # a live-shaped GitHub token
+    # A599. covenant_actuator_guide.SECRET_PATTERNS holds the same list; test_a599 fails when the two differ.
+    re.compile(r"\bgithub_pat_[A-Za-z0-9_]{20,}"),                  # GitHub, the newer kind
+    re.compile(r"\bgh[ousr]_[A-Za-z0-9]{20,}\b"),                   # GitHub's other kinds
+    re.compile(r"\bsk-(?=[A-Za-z_-]{0,80}[0-9])[A-Za-z0-9_-]{20,}"),     # OpenAI, Anthropic and others; a real one holds a digit, a hyphenated phrase does not
+    re.compile(r"\bhf_[A-Za-z0-9]{20,}\b"),                         # Hugging Face
+    re.compile(r"\btskey-[A-Za-z0-9-]{10,}"),                       # Tailscale
+    re.compile(r"\b(?:AKIA|ASIA)[0-9A-Z]{16}\b"),                   # Amazon
+    re.compile(r"\bxox[a-z]-[A-Za-z0-9-]{10,}"),                    # Slack
     re.compile(r"\b[a-fA-F0-9]{48,}\b"),                          # a hash/key-length hex run
     re.compile(r"\.db\.key\b"),                                   # a node identity key filename
     re.compile(r"\bops[/\\](?:daily_plan|sealed_mail|quorum_policy\.json|phone\.pem)"),

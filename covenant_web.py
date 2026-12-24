@@ -89,6 +89,7 @@ def _refuse_address(host):
         return "does not resolve (%s)" % e
     for info in infos:
         ip = ipaddress.ip_address(info[4][0])
+        ip = getattr(ip, "ipv4_mapped", None) or ip      # A599: ::ffff:a.b.c.d is a.b.c.d, and the tailnet test is an IPv4 one
         if (ip.is_private or ip.is_loopback or ip.is_link_local or ip.is_multicast or ip.is_reserved
                 or ip.is_unspecified or (ip.version == 4 and ip in _TAILNET)):
             return "resolves to %s, which is not the public internet" % ip
@@ -107,6 +108,8 @@ def check_url(url):
         return False, "no host"
     if u.username or u.password or "@" in u.netloc:
         return False, "a credential in the URL is refused, not stripped"
+    if "%" in u.netloc:                    # A599: urllib decodes it before it connects, so the name checked is not the one reached
+        return False, "a host written with % codes is refused, not decoded"
     if u.port and u.port in (5000, 5001, 5011, 5020, 5021, 5031, 5060, 5061, 5071, 5199):
         return False, "the node's own ports are never a target"
     why = _refuse_address(u.hostname)
@@ -172,16 +175,63 @@ def api_get(url, allow_hosts, timeout=60, max_bytes=MAX_BYTES, ledger_path=None,
     return raw.decode(m.group(1) if m else "utf-8", "replace")
 
 
+# A599 (2026-12-24): THE COST GROWS IN STEP WITH THE PAGE. A pattern of the shape "open mark, anything, close mark" looks
+# to the end of the page again from every open mark that has no close, so a page of unclosed marks cost four times as
+# much for each doubling, and Python lets nothing else in the process run while a pattern matches. These take out exactly
+# what those patterns took out; each looks for a close that is not there once.
+_BLOCK = re.compile(r"<(script|style|noscript|svg|nav|header|footer|aside|form)\b", re.I)
+
+
+def drop_blocks(s, opening=_BLOCK, by=" "):
+    """s without <name ...> ... </name> for the names `opening` finds. One that is never closed is left as it is."""
+    out, kept, at, closes = [], 0, 0, {}
+    while True:
+        m = opening.search(s, at)
+        if not m:
+            return "".join(out) + s[kept:]
+        name = m.group(1).lower()
+        if name not in closes:
+            closes[name] = re.compile(r"</%s\s*>" % re.escape(name), re.I)
+        end = closes[name].search(s, m.end()) if closes[name] else None
+        if end is None:
+            closes[name], at = None, m.end()              # none after here, so none after any later one either
+        else:
+            out += [s[kept:m.start()], by]
+            kept = at = end.end()
+
+
+def drop_marks(s, by=" "):
+    """s without <...>. Nothing after the last > can match, and before it every < does, or fails at once."""
+    cut = s.rfind(">") + 1
+    return re.sub(r"<[^>]+>", by, s[:cut]) + s[cut:]
+
+
+def _drop_comments(s):
+    cut = s.rfind("-->") + 3
+    return re.sub(r"(?s)<!--.*?-->", " ", s[:cut]) + s[cut:] if cut > 2 else s
+
+
+def _title(s):
+    """What <title> holds, or "": the first one decides, for if it is not closed no later one is."""
+    m = re.search(r"<title", s, re.I)
+    start = s.find(">", m.end()) + 1 if m else 0
+    end = re.compile(r"</title>", re.I).search(s, start) if start else None
+    return s[start:end.start()] if end else ""
+
+
+def _unescape(s):
+    """html.unescape, for a page that writes a number too long for Python to read (it raises; no such character exists)."""
+    return html.unescape(re.sub(r"&#[0-9]{20,};?", "\ufffd", s))
+
+
 def to_text(raw, content_type=""):
     """HTML (or plain text) to readable text: scripts, styles, nav and tags out,
     entities decoded, whitespace folded, paragraphs kept."""
     s = raw
     if "html" in content_type.lower() or re.search(r"<\s*(html|body|p|div)\b", s[:4000], re.I):
-        s = re.sub(r"(?is)<(script|style|noscript|svg|nav|header|footer|aside|form)\b.*?</\1\s*>", " ", s)
-        s = re.sub(r"(?is)<!--.*?-->", " ", s)
+        s = _drop_comments(drop_blocks(s))
         s = re.sub(r"(?i)</\s*(p|div|li|h[1-6]|tr|br|section|article|blockquote)\s*>|<br\s*/?>", "\n", s)
-        s = re.sub(r"<[^>]+>", " ", s)
-        s = html.unescape(s)
+        s = _unescape(drop_marks(s))
     s = re.sub(r"[ \t\r\f\v]+", " ", s)
     s = re.sub(r" *\n *", "\n", s)
     s = re.sub(r"\n{3,}", "\n\n", s)
@@ -253,8 +303,7 @@ def read(url, max_chars=MAX_CHARS, grant_path=None, ledger_path=None, opener=Non
         _record(row, ledger_path); return row
     m = re.search(r"charset=([\w-]+)", ctype)
     s = raw.decode(m.group(1) if m else "utf-8", "replace")
-    t = re.search(r"(?is)<title[^>]*>(.*?)</title>", s)
-    title = html.unescape(re.sub(r"\s+", " ", t.group(1))).strip()[:200] if t else ""
+    title = _unescape(re.sub(r"\s+", " ", _title(s))).strip()[:200]
     text = to_text(s, ctype)
     truncated = len(text) > max_chars
     text = text[:max_chars]

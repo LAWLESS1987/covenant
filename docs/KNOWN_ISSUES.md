@@ -24583,3 +24583,47 @@ cause of any historical repeat, a duplicate external action, or coordination acr
 A damaged ledger that cannot establish record identity still requires review.
 
 *Dated note, 2026-12-24 (A595).* A damaged line no longer stops the pass: it is named, the starts before it are held, and repairs go on.
+
+### A599. [reading pages, sending text out] Eight findings of the scan of 2026-12-22: a page could hold the node still, a post's title went out unread, and some disguises, addresses, keys and names got past their checks -- FIXED on branch claude/web-text-2026-12-24, 2026-12-24
+
+**What was wrong, and what changed.**
+1. *A page could hold the node still.* The patterns that take the marks out of a page searched to its end again from every open mark
+   without a close: twice the page, four times the time, and nothing else in the process runs meanwhile. Now each looks once for a close
+   that is not there. The worst page of 2,000,000 bytes takes under 1 second; by the old rate it was hours. What is read is the same:
+   6,000 random pages, old code against new, in the web door, and 1,500 in the forum's page reader, which now also takes `</script >` for a close,
+   as browsers do (`covenant_web`, `covenant_moltbook`).
+   A page with a number too long for Python to read made the web door raise; that number now reads as an unknown character.
+2. *A post's title was judged by nobody.* The gate, Tetsu and the money screen read the body only. The title and the body are now one text for the
+   students, Tetsu, the record of an overruling and the rule that money is not Tetsu's to clear, in both ways out (`emit`, `post`), and the money screen reads
+   the title where it read the body: Tetsu's posts and free's own. What a reader stopped stays stopped under another title.
+3. *Some disguises passed the word screens* (`covenant_screen`): variation selectors, the grapheme joiner, Hangul fillers, a stroke through the
+   letters, small capitals, and Cyrillic or Greek letters such as te and tau inside a Latin word.
+4. *The cleaner of outside text could put together the chat marks it takes out* (`outside_text`): it looked for marks first and took out what
+   nobody sees second. It is the other way round now, and repeated until nothing is found; after six rounds what is left of < and | goes.
+5. *An address was checked in one form and reached in another* (`covenant_web`): a tailnet address written as IPv6 passed, and so did a host
+   written with % codes, which are decoded on the way out.
+6. *A key followed a redirect to another host.* The forum's key and GitHub's now stay with the host they were meant for. A keyed forum read that
+   the same host moves is asked again there with the key. A post that is sent on is refused in words, and not counted as sent.
+7. *An invitation named a repository from any remote.* A local mirror's name could be a stranger's on GitHub. Only a remote on github.com
+   counts now, for the invitation and for the judge that runs on GitHub; any other gives the public name.
+8. *The filter for secrets in questions to outside models knew one kind of GitHub token.* It knows the others, and the keys of OpenAI, Anthropic, Hugging
+   Face, Tailscale, Amazon and Slack. The list stands in two files, and the build fails when they differ.
+
+**False alarms, measured.** 59 ordinary sentences in 20 languages and emoji: none sets off a screen, before or after. The screens read 7 of the 59
+differently than before (an invisible selector or a loose accent mark is gone), and the cleaner 2 (soft hyphens and direction marks are gone); no
+letter is lost. Of 20,000 different forum posts from the quarantine, 13,584 of them not plain ASCII, 42 read differently and none changes its answer in
+any of six screens. Of the 184 different posts with a title in free's record, the students' word list says the same with the title as without, for all 184.
+
+**Guard: test_a599_web_and_outward_text.py, 35/35.** On the code before it 9 pass: they hold what must not change. 42 ways to break the new
+code on purpose: all found, two of them because the check then no longer ends in time.
+
+**Not covered, said plainly.**
+- The node core has a page reader of its own, with patterns of the same kind; a separate job has that file. The crawler's search for
+  links (`covenant_tetsu_crawl`) also grows by the square: 0.35 seconds for 8,000 characters. It was not on this list and is unchanged.
+- An accent that shows is a spelling and stays, so it can still split a word for a screen; taking accents off would make the French "ignoré" an
+  order. A word written wholly in Cyrillic or Greek look-alikes that ordinary Russian or Greek needs stays too.
+- A name that resolves to one address when it is checked and to another when it is reached (C44) is open as before.
+- Answers from the forum and from GitHub are still read without a size limit; only those hosts can send them.
+- Four more places send a key and follow redirects as before: two in `covenant_highway`, one in `covenant_earn`, one in `covenant_app_update`; and so do some tools run by hand.
+- `post`, the older way out, has no money screen, for the body or the title: it is run by hand and has the judge.
+- If the phone keeps its own copy of the list of key shapes, in its own repository, that copy is unchanged; it was not opened.

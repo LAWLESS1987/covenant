@@ -890,7 +890,7 @@ def write_post(rows, ask):
                 grounded, why_not = False, why_inv
         if not grounded:
             print("free: her post was set aside (%s); no post this round" % why_not, flush=True)
-        elif title and 60 <= words <= 220 and not _screen.search(MONEY, body) and not _screen.search(OFF_LIMITS, body + " " + title):
+        elif title and 60 <= words <= 220 and not _screen.search(MONEY, body + " " + title) and not _screen.search(OFF_LIMITS, body + " " + title):
             return title, body, pick
     except Exception as e:                                        # noqa: BLE001
         print("free: the model did not write the post (%s)" % type(e).__name__, flush=True)
