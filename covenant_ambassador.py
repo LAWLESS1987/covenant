@@ -845,6 +845,9 @@ def rate_check(kind, now=None, state=None, tier=None):
 # A349 B13 (2026-10-14): the words emit's rate hold begins with. covenant_free_will counts a reply that ends here apart
 # from the covenant's own refusals, so the writer and the reader read the same constant.
 RATE_HELD = "HELD by Moltbook's own rate limit -- "
+# A597 (2026-12-24): the words emit ends on when free's own words were neither passed nor refused, since Cipher, who is to read
+# them first, gave no answer. covenant_free_will counts it as no refusal and no try.
+NOT_REFUSED = "NOT SENT, and nobody refused it -- "
 
 
 def rate_record(kind, now=None):
@@ -1501,7 +1504,7 @@ def introduce(post_id=None, submolt="agents", **kw):
 
 def emit(text, title=None, submolt="general", post_id=None, parent_id=None,
          dry_run=True, timeout=30, live_repo_check=True, override_a67=None, discourse_seat=False,
-         author=None):
+         author=None, whose=None):
     """THE ONE OUTBOUND PATH. A post or a comment; the same preconditions.
 
     Both kinds go through this function in this order, and there is no other
@@ -1511,7 +1514,10 @@ def emit(text, title=None, submolt="general", post_id=None, parent_id=None,
       2. the REPO PRECONDITION, if the text names the repository
       3. the COVENANT'S OWN JUDGE -- imported from covenant_moltbook, not
          reimplemented; an accusation is not overridable and a hold does not
-         admit, exactly as the node reads it
+         admit, exactly as the node reads it. Then, with whose="own" and only
+         when "cipher_reads_free_words" is true in Tetsu's grant (A597, off),
+         CIPHER reads free's own words, before Tetsu is asked about them. It
+         can stop them and nothing else; no other message is shown to it
       4. the KEY, which is the operator's and is never logged or written
       5. DRY RUN unless explicitly told otherwise
 
@@ -1616,6 +1622,19 @@ def emit(text, title=None, submolt="general", post_id=None, parent_id=None,
             return {"sent": False, "held": False, "ran": True, "repo_exposure": exposure, "crypto_risk": crypto,
                     "rate": rate_note, "tetsu": None, "seat": stopped,
                     "why": "refused by covenant's judges before, and nobody was asked again: " + stopped["why"]}
+    # A597 (2026-12-24, his "Build it"), OFF without "cipher_reads_free_words" in the same grant: Cipher reads what free's own model
+    # wrote (`whose` is "own"), and nobody else's words. It comes before Tetsu, so a yes of his is never overruled, and he is asked
+    # what he is asked today. A pass changes nothing below; anything else ends here. What it said rides on every return from here on.
+    read_by = {}
+    if whose == "own" and (ran or clean) and not dry_run:
+        import covenant_cipher_reads as CR
+        cipher = CR.before(text, None if post_id else title, about=(post_id, parent_id), late=not rate_ok and rate_wait > CR.LONGEST_S)
+        read_by = {"cipher": cipher} if cipher else {}
+        if cipher and cipher["decision"] != "ALLOW":
+            return {"sent": False, "held": False, "ran": bool(ran), "repo_exposure": exposure, "crypto_risk": crypto,
+                    "rate": rate_note, "tetsu": None, "seat": None, **read_by,
+                    "why": (RATE_HELD + rate_why if cipher["decision"] == "LATE" else
+                            (NOT_REFUSED if cipher["decision"] == "NONE" else "refused by covenant's judge: ") + cipher["why"])}
     tetsu = None
     if not clean and held and ran:
         import covenant_tetsu_assist as TA
@@ -1645,7 +1664,7 @@ def emit(text, title=None, submolt="general", post_id=None, parent_id=None,
                         else "the covenant's judge COULD NOT RUN, so nothing read "
                              "this text -- no flag overrides that: " if not ran
                         else "refused by covenant's judge: ") + verdict,
-                "tetsu": tetsu, "seat": seat}
+                "tetsu": tetsu, "seat": seat, **read_by}
     overrode = None
     if not clean:
         # THE OPERATOR OVERRULING A DOCUMENTED FALSE POSITIVE. Recorded, never
@@ -1660,7 +1679,7 @@ def emit(text, title=None, submolt="general", post_id=None, parent_id=None,
     key = os.environ.get("MOLTBOOK_API_KEY", "")
     if not key:
         return {"sent": False, "judged": verdict, "repo_exposure": exposure, "crypto_risk": crypto,
-                "overrode": overrode, "rate": rate_note, "tetsu": tetsu, "seat": seat,
+                "overrode": overrode, "rate": rate_note, "tetsu": tetsu, "seat": seat, **read_by,
                 "why": "no MOLTBOOK_API_KEY -- the account is the operator's to "
                        "create (ops/MOLTBOOK.md steps 1-3) and this path is "
                        "inert without it"}
@@ -1679,7 +1698,7 @@ def emit(text, title=None, submolt="general", post_id=None, parent_id=None,
         # account looks like just before it stops being one.
         return {"sent": False, "created": False, "kind": kind,
                 "judged": verdict, "repo_exposure": exposure,
-                "crypto_risk": crypto, "overrode": overrode, "tetsu": tetsu, "seat": seat,
+                "crypto_risk": crypto, "overrode": overrode, "tetsu": tetsu, "seat": seat, **read_by,
                 "rate": {"ok": False, "why": rate_why, "wait_s": int(rate_wait)},
                 "why": RATE_HELD + rate_why}
     if post_id:
@@ -1705,7 +1724,7 @@ def emit(text, title=None, submolt="general", post_id=None, parent_id=None,
         # Nothing new was created, so nothing is rate_record()ed and nobody is told a post went out.
         dup.update({"kind": kind, "judged": verdict, "status": status, "repo_exposure": exposure,
                     "crypto_risk": crypto, "overrode": overrode, "response": raw[:400],
-                    "tetsu": tetsu, "seat": seat,
+                    "tetsu": tetsu, "seat": seat, **read_by,
                     "rate": {"ok": True, "why": rate_why, "recorded": None}})
         return dup
     # CREATED IS NOT PUBLISHED. Moltbook hides content until its math challenge
@@ -1721,7 +1740,7 @@ def emit(text, title=None, submolt="general", post_id=None, parent_id=None,
            "created": True, "kind": kind, "judged": verdict, "status": status,
            "repo_exposure": exposure, "crypto_risk": crypto, "overrode": overrode, "verification": ver,
            "rate": {"ok": True, "why": rate_why, "recorded": kind},
-           "response": raw[:400], "tetsu": tetsu, "seat": seat}
+           "response": raw[:400], "tetsu": tetsu, "seat": seat, **read_by}
     # HE IS TOLD AFTER THE FACT, NOT ASKED BEFORE IT -- publishing already
     # required an explicit --send, and a notifier that could block a send would
     # be a second gate. This reports; it cannot refuse. It also cannot raise:
