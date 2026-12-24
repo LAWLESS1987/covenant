@@ -5707,6 +5707,29 @@
     "docs/LOOKBACK_INDEX.md"
    ],
    "note_on_branch": "As written in commit 3e7fa5cd on claude/early-work-refresh-2026-12-23."
+  },
+  {
+   "id": "A517-PHONE-LEAVES-MESSAGES-2026-12-02",
+   "date": "2026-12-24",
+   "by": "Claude",
+   "claim": "A517 said the phone left 401 messages uncollected, and that this was the phone app's defect.",
+   "verbatim": [
+    "Why the app's collection does not mark them seen is not diagnosed; it is the phone app's defect, not the desk's."
+   ],
+   "patterns": [
+    "it is the phone app's defect, not the desk's",
+    "phone has left 401 messages uncollected"
+   ],
+   "refuted_by": "The line held 2,402 rows that night and covenant_contact.mark_seen kept the newest 2,000 marks: 402 older messages lost theirs, and the desk counts those over 30 minutes old. Replaying the check-in ledger through that code gives 400 waiting late on 2026-12-01 and 501 a day later.",
+   "truth": "The PC dropped the marks. The phone had shown and confirmed them. A594 keeps a mark as long as its message is in the outbox.",
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/KNOWN_ISSUES.md",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md",
+    ".trash/"
+   ],
+   "note_on_branch": "As written on branch a517-phone-defect-as-written-2026-12-24 (d648d94f)."
   }
  ]
 }

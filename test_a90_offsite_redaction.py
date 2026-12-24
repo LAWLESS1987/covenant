@@ -66,7 +66,7 @@ def capture_offsite_payload(messages):
     seen = {}
     real_ask = own.ask
 
-    def fake_ask(messages, judging=False, timeout=900):
+    def fake_ask(messages, work=None, timeout=900):
         seen["messages"] = messages
         return {"content": "(recorded, not sent)", "seconds": 0, "model": "m", "place": "tetsu", "dropped": 0, "passed": []}
 

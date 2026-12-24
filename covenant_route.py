@@ -10,7 +10,7 @@ that shape. This routes such tasks there. The cloud model is kept for what the
 judge cannot do: open-ended synthesis, code, and reading its own output.
 
 WHERE THE ANSWER IS MADE (A592, 2026-12-24). On his own machines, and nowhere
-else: TETSU's stock 27B first, then the small model on this machine
+else: TETSU first, then the small model on this machine
 (covenant_own_places.py). The log line says which: "place": "tetsu" or
 "this-machine". A task here is whatever file or words it was given, his
 included, so it never goes to the public GitHub runner; from 2026-09-07 to
@@ -19,6 +19,14 @@ summarise path was still described as a "local Ollama judge", with "Nothing here
 uses a cloud model", while every call left for the public repository.) When neither machine answers the outcome is
 "unavailable", exit 2, with the reason in "why". A task too long for both
 models is refused the same way; only `summarize` splits a long file.
+
+WHO DOES THE WORK. TETSU's judge is Cael, who agreed to look at a claim with a
+person who asked, and said no to scored judging, nightly work and being the
+decider. So `judge` and `refute` need --one-claim: "a person asked this one
+question; it is not part of a set, a score or a schedule". `rank` gives scores,
+and `summarize` is split into parts and run over folders of files; no model here
+has agreed to either, so they are refused, exit 2, and nothing is asked. They
+stay here for a model that says yes (covenant_own_places.AGREED).
 
 WHAT IT DOES
   judge      a prompt + a JSON shape -> the judge answers IN that shape.
@@ -40,8 +48,8 @@ WHAT IT DOES NOT DO
 EXIT  0 answered   2 judge unavailable / no valid JSON / refused before sending
 
 USE
-  python covenant_route.py judge --prompt-file q.txt --shape '{"verdict":"PASS|FAIL","reason":"..."}'
-  python covenant_route.py refute --claim "X ran at 14:48" --evidence-file e.txt
+  python covenant_route.py judge --one-claim --prompt-file q.txt --shape '{"verdict":"PASS|FAIL","reason":"..."}'
+  python covenant_route.py refute --one-claim --claim "X ran at 14:48" --evidence-file e.txt
   python covenant_route.py rank --file candidates.json --criteria "cost realism, honesty"
   python covenant_route.py summarize --file big.log --max-words 200
   python covenant_route.py --selftest
@@ -90,11 +98,16 @@ def _object(raw):
     return obj if isinstance(obj, dict) and obj else None
 
 
-def ask(prompt, timeout=900):
+# what each task is, for covenant_own_places.pick; judge and refute are nothing until the caller says --one-claim
+WORK = {"rank": "scored", "summarize": "batch", "summarize-part": "batch"}
+
+
+def ask(prompt, timeout=900, work=None):
     """One question to a judge on his own machines (covenant_own_places). Returns (obj or None, raw, view) where view
-    carries the model, the place, the seconds and why an earlier place did not answer. Raises NoOwnPlace when none did."""
+    carries the model, the place, the seconds and why an earlier place did not answer. Raises NoOwnPlace when none did, NoModelAgreed when
+    the work is not one a model agreed to."""
     import covenant_own_places as OWN
-    ans = OWN.ask([{"role": "system", "content": SYSTEM}, {"role": "user", "content": prompt}], judging=True, timeout=timeout)
+    ans = OWN.ask([{"role": "system", "content": SYSTEM}, {"role": "user", "content": prompt}], work=work, timeout=timeout)
     view = {k: ans[k] for k in ("model", "place", "seconds")}
     if ans["passed"]:
         view["passed"] = ans["passed"]
@@ -206,11 +219,15 @@ def build_prompt(task, a, coverage=None):
     raise SystemExit("unknown task " + task)
 
 
-def route(task, prompt, primary, timeout):
-    """Send one task to a judge on his own machines; (record, [answer] or [])."""
+def route(task, prompt, primary, timeout, one_claim=False):
+    """Send one task to a judge on his own machines; (record, [answer] or []). Raises NoModelAgreed, with nothing asked,
+    for work nobody agreed to."""
+    import covenant_own_places as OWN
+    work = WORK.get(task) or ("one-claim" if one_claim else None)
+    OWN.pick(work)
     views, ok = [], []
     try:
-        obj, raw, v = ask(prompt, timeout)
+        obj, raw, v = ask(prompt, timeout, work)
         if obj is None:
             v["error"] = "%s answered, but not with a JSON object" % v["model"]
             v["raw"] = raw[:400]
@@ -236,16 +253,17 @@ def route(task, prompt, primary, timeout):
 
 
 def selftest():
-    print("covenant_route selftest -- one bounded question to a judge on your own machines")
-    prompt = ("TASK: judge.\nClaim: 'trader_log.txt has five run headers, the last dated "
-              "2026-09-01, so the trader did not run on 2026-09-02.' The evidence is the "
-              "log itself, which shows exactly those five headers and nothing for 09-02.\n"
-              "Answer as JSON with exactly these keys: {\"verdict\": \"PASS|FAIL\", "
-              "\"reason\": \"...\"}")
-    rec, ok = route("judge", prompt, "verdict", 900)
-    print(json.dumps(rec, indent=1)[:1500])
-    good = bool(ok) and str(ok[0].get("verdict", "")).upper().startswith("PASS")
-    print("\n%s  the judge answered in the requested shape with PASS" % ("ok  " if good else "FAIL"))
+    """Offline: which work has a model and which is refused. It used to put a made-up claim to the judge."""
+    import covenant_own_places as OWN
+    good = True
+    for task, one_claim in (("judge", True), ("refute", True), ("judge", False), ("refute", False), ("rank", True), ("summarize", True)):
+        try:
+            said = OWN.pick(WORK.get(task) or ("one-claim" if one_claim else None))
+        except OWN.NoModelAgreed:
+            said = None
+        want = one_claim and task in ("judge", "refute")
+        good = good and bool(said) == want
+        print("%s  %s%s: %s" % ("ok  " if bool(said) == want else "FAIL", task, " --one-claim" if one_claim else "", said or "refused, nobody agreed to it"))
     return 0 if good else 2
 
 
@@ -258,6 +276,8 @@ def main():
     ap.add_argument("--file"); ap.add_argument("--criteria", default="honesty, evidence, cost realism")
     ap.add_argument("--max-words", type=int, default=200)
     ap.add_argument("--models", default="", help="accepted for compatibility and ignored: covenant_own_places names the models")
+    ap.add_argument("--one-claim", action="store_true", help="judge and refute need it: a person asked this one question; it is "
+                    "not part of a set, a score or a schedule")
     ap.add_argument("--timeout", type=int, default=900)
     ap.add_argument("--out", help="write the answer JSON here as well as stdout")
     ap.add_argument("--selftest", action="store_true")
@@ -282,16 +302,17 @@ def main():
                              "why": "private input held back (A128)",
                              "views": [], "log": LOG}, a.out, 2)
 
+    import covenant_own_places as OWN
     coverage = {}
     try:
         prompt, primary = build_prompt(a.task, a, coverage)
-    except ChunkCapRefused as e:
+        if coverage.get("note"):
+            sys.stderr.write("note: " + coverage["note"] + "\n")
+        rec, ok = route(a.task, prompt, primary, a.timeout, one_claim=a.one_claim)
+    except (ChunkCapRefused, OWN.NoModelAgreed) as e:
         sys.stderr.write(str(e) + "\n")
         return emit({"outcome": "refused", "answer": None, "why": str(e),
                      "views": [], "log": LOG}, a.out, 2)
-    if coverage.get("note"):
-        sys.stderr.write("note: " + coverage["note"] + "\n")
-    rec, ok = route(a.task, prompt, primary, a.timeout)
     out = {"outcome": rec["outcome"], "answer": ok[0] if ok else None,
            "views": rec["views"], "log": LOG}
     if not ok:

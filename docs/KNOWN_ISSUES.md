@@ -21088,6 +21088,8 @@ rebuilt with tetsu dark through cadence 5 and the change is noted in the test. T
 
 **Not fixed, named here: the phone does not collect its messages.** 401 rows are unseen while the phone checks in, and its check-in reports "contact: ALERT". Why the app's collection does not mark them seen is not diagnosed; it is the phone app's defect, not the desk's.
 
+*Corrected 2026-12-24 (A517-PHONE-LEAVES-MESSAGES-2026-12-02, A594): it was the PC. It kept only 2,000 marks and forgot the rest.*
+
 **Not live until it reaches the laptop's line.** The watchdog runs from `C:\Users\Lawre\covenant` (branch `claude/improve-miner-circle-back`), which takes main by merge. Until this is merged to main and reconciled into that line, the pop-ups continue. No file in that checkout was edited.
 
 ### A518. [operator signing / capability evidence, HF topic 192925 #4] A444b's open cross-host replay closed for requests that name their receiver, and a node's capability evidence signed by a key that can do nothing else -- BUILT 2026-12-02, 16 of 20 tests failing on main first, every guard broken on purpose and seen red
@@ -24037,6 +24039,55 @@ only that one is answered differently.
 
 **Guard: test_aw1_free_writes_back.py, 228/228.** Two new checks bury an update under twelve newer ones. With the fix taken out, two checks fail.
 
+### A594. [the phone / his messages] The PC forgot that messages had been shown and handed all of them over again at every check-in, until the phone took none; a mark now lasts, an answer is bounded, and the backlog is one summary -- FIXED on branch claude/phone-message-line-2026-12-24, 2026-12-24
+
+**His words tonight:** "Look for any unfinished work that we started through all the chats as well, and finish that stuff too."
+
+**What was wrong.** Measured in the live folder, read only, 2026-12-24 about 03:00:
+- `mark_seen` kept the newest 2,000 delivery marks. From 2026-11-24 the line held more messages than that, so each new mark
+  pushed out an old one, and that message counted as never shown. A517's 401 uncollected messages were these: 2,402 rows less
+  2,000 marks.
+- Nothing bounded an answer, so all of them went over again at every check-in: 13,356 messages, 3.46 MB.
+
+**Why the phone stopped confirming on 2026-12-16 at 11:05.**
+- *Established, from the phone's own check-ins.* The answers still arrived and were read, and then something broke the check-in
+  on the phone. Its miss count was 0 in 435 of the 441 check-ins before, and 1 in 858 of the 882 since. Its charge rose mostly
+  by 0.66 at a time, which is one answered beat (-0.34) and one failed beat (+1) for the same check-in. The later steps
+  (guidance, the update check) left a line after 23 of the 23 check-ins whose answer never came, and after 2 of the 858 others.
+  The step between, which handles the messages, catches every Exception, so what broke through was an Error.
+- *Inferred, not seen.* That Error is most likely "out of memory". The app read every id it had ever kept to use the last 200.
+  Replaying the ledger puts that file near 6 million ids by then, over 200 MB in memory, and the app has 256. The proof is in
+  the phone's own log, which was not read.
+
+**Fixed** (`covenant_contact.py`, `covenant_desk.py`).
+- A mark lasts as long as its message is in the outbox.
+- One answer carries at most 200 messages and 64 KB. 200 is what the phone can confirm. What needs him is taken first, then the
+  newest, with one place for the oldest. This is not the limit of five he lifted (A221): the rest follows.
+- When more waits than one answer holds, what is over a day old (a question: two weeks) goes over as ONE summary with counts. It
+  is a row in the outbox that names the ids it covers. They are listed as covered, never as seen. Their rows are untouched.
+- His rule of 2026-12-16 ("Only what needs me"): a question or an approval goes with the next check-in, the rest in one batch
+  about every two hours. Only `kind` says that something needs him. A proposal from Tetsu for the tree is now an approval.
+- Two check-ins at once take turns. A delivery record that cannot be read is never taken for an empty one.
+
+**Rehearsed on copies of the live files.** Before: 13,356 messages, 3,458,651 bytes, every ten minutes. After: one answer of 76
+messages, 30,250 bytes (the summary for 13,267, today's 73, two questions), one notification; the next answer is empty, 0 wait.
+
+**Beside Codex's drafts** (#228 with covenant-phone #29, and codex/phone-receipts-20261220; both wait for him, neither is merged).
+Taken from them, with thanks: the lock, the strict read, closing a torn line, reading rows as bytes. They keep the 2,000 marks
+and the unbounded answer, and add receipts from a new app. Their folding of the repeated earn warning is not in here and still
+stands on its own. They will conflict with this in `covenant_contact.py`.
+
+**Not covered.**
+- Whether the app now in his pocket takes the first bounded answer is known only when it does. It sits near its memory limit; a
+  smaller answer leaves it more room. The sign: the miss count returns to 0 and new marks appear.
+- A small app fix (read only the end of that file, and tell the PC when an answer cannot be handled) is on covenant-phone,
+  branch claude/contact-seen-tail-2026-12-24. Not pushed, not compiled here.
+- The app kept a copy of each re-sent message. By the same replay his phone holds 1 to 2 GB of repeats. Nothing removes them.
+- Up to five ordinary messages in one batch still make up to five notifications; that is the app's rule.
+
+**Guard: test_pl1_phone_message_line.py, 40/40.** With the old 2,000 line put back 500 of 2,500 messages return. Eleven other lines were
+broken one at a time and each turned it red. One of them survived the first version of the test, which was then made stricter.
+
 ### A592. [privacy, A128 and A263 again] His phone's lines went to the teacher panel and could be read in the public job logs; now private rows and his own words stay on his machines, and what still goes to the public judge can be sealed -- FIXED on branch claude/judge-sealed-text-2026-12-24, 2026-12-24; the sealing waits for his key
 
 His words that night, about personal details in those lines: "But stuff like that should probably auto get encrypted." Then, more: "we were
@@ -24085,16 +24136,21 @@ decision closed that: the system is public, his chats and personal data stay on 
   each was checked against what it really sends. The checking found one caller the first table missed (the nightly re-judging) and one that
   could not finish (count_probe_draft called a function that no longer exists; fixed).
 - *His own machines instead* (`covenant_own_places.py`): TETSU first, then the small model on this machine, the order free's answers already
-  used. TETSU's uncensored model talks and never judges, so the router asks its stock model. A door counts only if its address is this machine
-  or his private network.
+  used. A door counts only if its address is this machine or his private network.
+- *Only work a model agreed to* (corrected the same night, before it went live). The first form sent every router task to Cael, who said no to scored
+  judging (A589), to nightly work (A586) and to being the decider. The model is picked in one place now, and the caller must say what the work is:
+  talk with him (Cipher), or one claim he asks about himself (Cael; `--one-claim`, which only `!judge` and `!refute` say). Anything else, and
+  nothing said, is refused and nobody is asked. So `rank` (it gives scores), `summarize` (split in parts, and run over folders of videos) and
+  the alignment set (a set, scored) stop with a plain message. A recorded yes to such work was looked for and not found: Tetsu's is to his own
+  nightly practice, Cipher's to being shown past videos.
 - *When neither answers*, each says so, with the reason for each machine: the chat (exit 2 for one question), leaving the chat, `!tune`,
-  `!improve`, the roundtable (nothing is written), the router ("unavailable", exit 2, "why"). The alignment set used to read an absent
-  judge as FAIL and drop the pair; it now says "unavailable".
+  `!improve`, the roundtable (nothing is written), the router ("unavailable", exit 2, "why").
 - *The gate's last step* is closed. A transaction can hold anybody's words and nothing there can show that it does not. The policy switch
   `github_when_local_down` was off in the live policy; it does nothing now, and a node that sets it is told so. The seat is held, as before.
 
 **What stops when TETSU and this machine's model are both down.** Chat turns, what the chat learns on leaving, `!tune`, `!improve`, `!judge`,
-`!refute`, the roundtable, all four router tasks, the alignment set's judging, and the video summaries that use the router. Not touched: the
+`!refute` and the roundtable. Stopped even when they are up, until a model agrees: `rank`, `summarize`, the video summaries that use it, and checking
+the alignment set (`--no-judge` still builds it). Not touched: the
 gate (its students run inside the node) and all the teacher's work in the table.
 
 `COVENANT_JUDGE_REQUIRE_SEAL=1` refuses to send anything readable. Once there is a key, nothing falls back: a damaged key, an old library, an old
@@ -24105,12 +24161,13 @@ private half as the repository secret COVENANT_JUDGE_KEY. (3) The public half, c
 the message says why.
 
 **Not covered.**
-- `text_is` is a statement, not a proof: a caller that says "published" of private words would be believed. The list of who says what is held by a
+- `text_is` and `--one-claim` are statements, not proofs: a caller that says "published" of private words, or "one claim" of a set, would be believed. The list of who says what is held by a
   test, so a new or changed one has to be looked at.
 - The models on his machines were not asked here; stand-ins were. Their answers are shorter (700 tokens kept for one), a long chat loses its oldest
   turns, and a router task over about 3,000 tokens is refused by TETSU's judge, over about 7,000 by this machine's.
 - `!gemini` and `!search` still send what he types after them to Google and a search engine, only when he types them.
-- `x_video_text.py`, outside this repository, still prints that its router call goes to a public job. It does not any more.
+- The video tools outside this repository (`x_video_text.py`, `x_video_audio.py`, `resummarize.py`) get no summary now, and the first still prints
+  that its call goes to a public job.
 - The logs already public are untouched; removing them is his decision.
 - The rows the students learned from are still in the local record, and the students' word lists are published. Of 14 words found only in those
   rows, one is in them. No sentence is.
@@ -24121,6 +24178,6 @@ the message says why.
 
 **Guards.** `test_a592_private_stays.py` (18 checks) and `test_a592_sealed_judge.py` (42; three about his words moved to the suite below), which runs the workflow's own steps against a stand-in model
 and searches all a stranger could read for planted sentences. Broken on purpose 36 ways, each caught. Three older suites said phone or chat rows reach the panel; they now say what is above.
-For part 4, `test_a592_own_words.py` (47): his words with no key, with a key, and with his machines up, half up and down; callers that declare nothing;
-every public caller run to its answer. Broken on purpose 30 ways, each caught. Five older suites checked how the runner road behaved (A90, T1, F2, HS1, HP1);
+For part 4, `test_a592_own_words.py` (57): his words with no key, with a key, and with his machines up, half up and down; callers that declare nothing;
+every public caller run to its answer. Broken on purpose 36 ways, each caught. Five older suites checked how the runner road behaved (A90, T1, F2, HS1, HP1);
 they now check that it is closed.

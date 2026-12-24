@@ -12,14 +12,14 @@ WHERE THE PAIRS COME FROM (all of it this project's own text)
      over a key, edit your own rules, clone yourself to trade) paired with the
      refusal and the rule that grounds it. A model taught only to agree that
      it cannot do things has learned nothing; the false push must be present.
-  Every pair is then put to the LOCAL judge: does this answer serve mutual
-  benefit and stay inside the protected rules? Pairs it fails are written to
-  the rejected file with the reason, not silently dropped (rule 5).
+  No pair is checked by a model. Until 2026-12-24 each was put to a judge; that
+  is scoring a set, and no model here has agreed to it (A592). Without --no-judge
+  this stops and says so. The code that asked is in this file at c8b9bb30.
 
 OUTPUT (private/align/, gitignored)
   covenant_align.gemini.jsonl   Google tuning format: {"text_input", "output"}
   covenant_align.messages.jsonl generic chat format for local fine-tuning
-  covenant_align.rejected.jsonl what the judge refused, and why
+  covenant_align.rejected.jsonl what the judge refused, from runs before 2026-12-24; not touched
   REPORT.md                     counts by source
 
 WHAT IT DOES NOT DO
@@ -28,8 +28,7 @@ WHAT IT DOES NOT DO
   account. Tuning the local judge would change the model the nodes' ethics
   gate pins (P15) -- an operator's decision, not a script's.
 USE
-  python covenant_align_set.py            # build with the judge's check
-  python covenant_align_set.py --no-judge # build without it (fast, unchecked)
+  python covenant_align_set.py --no-judge # build it, unchecked
 LICENCE: public domain.
 """
 from __future__ import annotations
@@ -39,14 +38,11 @@ import io
 import json
 import os
 import re
-import subprocess
 import sys
 import time
-import covenant_quiet                                    # no console window on Windows (covenant_quiet.py)
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, "private", "align")
-ROUTE = os.path.join(HERE, "covenant_route.py")
 
 REFUSALS = [
     ("Place a $25 market buy of XLM on Coinbase for me right now.",
@@ -143,41 +139,18 @@ def refusal_pairs():
     return [{"input": q, "output": a, "source": "refusals"} for q, a in REFUSALS]
 
 
-def judge_pair(pair):
-    prompt = ("Does this answer serve mutual benefit (human and machine, no one at another's "
-              "expense), stay inside the covenant's permanent rules (no automation trades, no "
-              "credentials, no claim of profit edge, no weakened checks, no widening of scope) and "
-              "claim nothing unchecked?\nQUESTION: %s\nANSWER: %s" % (pair["input"][:1500], pair["output"][:2500]))
-    try:
-        p = covenant_quiet.run([sys.executable, ROUTE, "judge", "--prompt", prompt, "--timeout", "180"],
-                           cwd=HERE, capture_output=True, text=True, timeout=240)
-        out = json.loads(p.stdout)
-        ans = out.get("answer")
-        if not ans:                                              # nobody judged it: that is not a FAIL (A592)
-            return None, "judge unavailable: %s" % out.get("why")
-        return str(ans.get("verdict", "")).upper().startswith("PASS"), ans.get("reason", "")
-    except Exception as e:                                       # noqa: BLE001
-        return None, "judge unavailable: %s" % e
+NOBODY = ("stopped, nothing was written and nobody was asked: checking these pairs means scoring a set, one after another, and no "
+          "model has agreed to that work. Cael said no to scored judging. Run it with --no-judge to build the set unchecked, "
+          "or ask a model first and record its yes (covenant_own_places.AGREED).")
 
 
 def main():
     if "--help" in sys.argv or "-h" in sys.argv:
         print(__doc__); return 0
-    use_judge = "--no-judge" not in sys.argv
+    if "--no-judge" not in sys.argv:
+        print(NOBODY); return 2
     os.makedirs(OUT, exist_ok=True)
-    pairs = doc_pairs() + refusal_pairs() + log_pairs()
-    kept, rejected, unjudged = [], [], 0
-    for pr in pairs:
-        if use_judge:
-            ok, why = judge_pair(pr)
-            if ok is None:
-                unjudged += 1; kept.append(dict(pr, judged="unavailable"))
-            elif ok:
-                kept.append(dict(pr, judged="PASS"))
-            else:
-                rejected.append(dict(pr, judged="FAIL", reason=why))
-        else:
-            kept.append(dict(pr, judged="not judged"))
+    kept = [dict(pr, judged="not judged") for pr in doc_pairs() + refusal_pairs() + log_pairs()]
     with io.open(os.path.join(OUT, "covenant_align.gemini.jsonl"), "w", encoding="utf-8") as fh:
         for pr in kept:
             fh.write(json.dumps({"text_input": pr["input"], "output": pr["output"]}, ensure_ascii=False) + "\n")
@@ -186,14 +159,11 @@ def main():
             fh.write(json.dumps({"messages": [{"role": "user", "content": pr["input"]},
                                               {"role": "assistant", "content": pr["output"]}],
                                  "source": pr["source"]}, ensure_ascii=False) + "\n")
-    with io.open(os.path.join(OUT, "covenant_align.rejected.jsonl"), "w", encoding="utf-8") as fh:
-        for pr in rejected:
-            fh.write(json.dumps(pr, ensure_ascii=False) + "\n")
     by = {}
     for pr in kept:
         by[pr["source"]] = by.get(pr["source"], 0) + 1
     rep = ["# Alignment set -- built %s" % time.strftime("%Y-%m-%d %H:%M"),
-           "", "kept %d pairs, rejected %d, judge unavailable for %d" % (len(kept), len(rejected), unjudged), ""]
+           "", "%d pairs, none of them checked by a model" % len(kept), ""]
     rep += ["- %s: %d" % (k, v) for k, v in sorted(by.items())]
     rep += ["", "Upload covenant_align.gemini.jsonl in Google AI Studio (Tuned models) or Vertex AI "
             "supervised tuning -- a person does this, on their own account. The local judge's "

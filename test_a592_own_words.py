@@ -40,7 +40,7 @@ import covenant_study as STUDY                  # noqa: E402
 import covenant_teacher_panel as P              # noqa: E402
 import covenant_teacher_queue as Q              # noqa: E402
 
-HIS = "ocelot ferry at dawn"
+HIS, CAEL = "ocelot ferry at dawn", "qwen3.8-27b-stock"
 results = []
 
 
@@ -304,13 +304,12 @@ def main():
         page = "".join(open(os.path.join(TMP, "private", f), encoding="utf-8").read() for f in os.listdir(os.path.join(TMP, "private")))
         check("D2 ...with one up it is answered there, and the page says where", rc == 0 and "three answers" in page and "small-3b on this-machine" in page and not SENT, (rc, page))
     verdict = 'Here it is: {"verdict": "PASS", "reason": "r"} -- done'
-    tasks = {"judge": ["judge", "--prompt", HIS], "refute": ["refute", "--claim", HIS, "--evidence", HIS],
-             "rank": ["rank", "--file", msg], "summarize": ["summarize", "--file", msg]}
+    tasks = {"judge": ["judge", "--one-claim", "--prompt", HIS], "refute": ["refute", "--one-claim", "--claim", HIS, "--evidence", HIS]}
     for key in (False, True):
         with world(verdict, None, key):
             up = {t: cli(ROUTE, *a) for t, a in tasks.items()}
-            check("D3 %s: judge, refute, rank and summarize are answered on TETSU by the model that judges, not the one that only talks" % ("key" if key else "no key"),
-                  all(rc == 0 and '"place": "tetsu"' in p for rc, p in up.values()) and {a["models"][0] for a in Tetsu.asked} == {OWN.JUDGES} and not SENT and not TOKENS, up)
+            check("D3 %s: one claim he asks about, judge or refute, is answered on TETSU by the model that judges, not the one that only talks" % ("key" if key else "no key"),
+                  all(rc == 0 and '"place": "tetsu"' in p for rc, p in up.values()) and {a["models"][0] for a in Tetsu.asked} == {CAEL} and not SENT and not TOKENS, up)
         with world(None, verdict, key):
             half = {t: cli(ROUTE, *a) for t, a in tasks.items()}
             check("D4 ...TETSU down: the model here answers, and the record says why TETSU did not",
@@ -331,36 +330,72 @@ def main():
     with open(big, "w", encoding="utf-8") as fh:
         fh.write("y" * 40000)
     with world(verdict, verdict):
-        rc, printed = cli(ROUTE, "rank", "--file", big)
+        rc, printed = cli(ROUTE, "judge", "--one-claim", "--prompt-file", big)
         check("D7 a task too long for both models is refused with that reason, not cut and not sent", rc == 2 and printed.count("too long for it") >= 2
               and not Tetsu.asked and not HERE_ASKED and not SENT, (rc, printed[-500:]))
 
-    class Ran:                                                   # the alignment set runs the router as a program: here, in this process
-        def __init__(self, cmd, **k):
-            i = cmd.index(ALIGN.ROUTE)
-            out = io.StringIO()
-            argv, sys.argv = sys.argv, cmd[i:]
+    print("N -- work a model said no to, or was never asked about")
+    asked_nobody = lambda: not Tetsu.asked and not HERE_ASKED and not SENT and not TOKENS
+    long_file = os.path.join(TMP, "long.txt")
+    with open(long_file, "w", encoding="utf-8") as fh:
+        fh.write("z" * 20000)
+    for name, args in (("rank, which gives scores", ["rank", "--file", msg]), ("summarize", ["summarize", "--file", msg]),
+                       ("summarize of a file in parts", ["summarize", "--file", long_file]), ("rank called one claim", ["rank", "--one-claim", "--file", msg]),
+                       ("judge that does not say it is one claim, as a loop would send it", ["judge", "--prompt", HIS]),
+                       ("refute that does not say so", ["refute", "--claim", HIS])):
+        with world(verdict, verdict):
+            rc, printed = cli(ROUTE, *args)
+            check("N1 %s: refused in words, exit 2, and no model is asked" % name, rc == 2 and '"outcome": "refused"' in printed and '"answer": null' in printed
+                  and "nothing was asked" in printed and asked_nobody(), (rc, len(Tetsu.asked), len(HERE_ASKED), printed[-400:]))
+    old = getattr(ALIGN, "covenant_quiet", None)                 # until c8b9bb30 it ran the router once for each pair
+    ALIGN.OUT, ALIGN.doc_pairs, ALIGN.refusal_pairs, ALIGN.log_pairs = os.path.join(TMP, "align"), (lambda: [{"input": HIS, "output": "x", "source": "s"}]), (lambda: []), (lambda: [])
+    if old:
+        class Quiet:
+            @staticmethod
+            def run(cmd, **k):
+                rc, out = cli(ROUTE, *cmd[2:])
+                return type("P", (), {"stdout": out[out.index("{"):], "returncode": rc})
+        ALIGN.covenant_quiet = Quiet
+    with world(verdict, verdict):
+        rc, printed = cli(ALIGN)
+        check("N2 the alignment set stops, says no model has agreed, writes nothing and asks nobody", rc == 2 and "no model has agreed to that work" in printed.replace("\n", " ")
+              and not os.path.exists(ALIGN.OUT) and asked_nobody(), (rc, len(Tetsu.asked), printed[-300:]))
+        rc, printed = cli(ALIGN, "--no-judge")
+        check("N3 ...and with --no-judge it is built, unchecked, and says so", rc == 0 and "none of them checked by a model" in printed and asked_nobody()
+              and os.path.exists(os.path.join(ALIGN.OUT, "covenant_align.gemini.jsonl")), (rc, printed))
+    bad = []
+    for work in (None, "", "scored", "batch", "scheduled", "nightly", "judge", "One-claim", True, ["talk"]):
+        with world(verdict, verdict):
             try:
-                with contextlib.redirect_stdout(out), contextlib.redirect_stderr(io.StringIO()):
-                    self.returncode = ROUTE.main()
-            finally:
-                sys.argv = argv
-            self.stdout, self.stderr = out.getvalue(), ""
-    real_run = ALIGN.covenant_quiet.run
-    ALIGN.covenant_quiet.run = lambda cmd, **k: Ran(cmd, **k) if ALIGN.ROUTE in cmd else real_run(cmd, **k)
-    pair = {"input": HIS, "output": "an answer long enough to be kept as a pair"}
+                OWN.ask([{"role": "user", "content": HIS}], work=work)
+                bad.append((work, "asked"))
+            except OWN.NoModelAgreed as e:
+                bad += [] if asked_nobody() and "nothing was asked" in str(e) and HIS not in str(e) else [(work, str(e))]
+    check("N4 where the model is picked, ten kinds of work nobody agreed to, or nothing said, ask nobody", bad == [], bad)
+    check("N5 and the list of what was agreed to is exactly this", OWN.AGREED == {"talk": "qwen3.8-27b-uncensored", "one-claim": CAEL}, OWN.AGREED)
+    says = {}
+    for f in sorted(f for f in os.listdir(HERE) if f.endswith(".py") and not f.startswith("test_") and f not in ("covenant_own_places.py", "covenant_route.py")):
+        with open(os.path.join(HERE, f), encoding="utf-8", errors="replace") as fh:
+            text = fh.read()
+        n = text.count('"--one-claim"') + text.count('work="one-claim"') + text.count("one_claim=")
+        if n:
+            says[f] = n
+    check("N6 only his own !judge and !refute, typed in the chat, say a claim is one he asked about", says == {"covenant_chat.py": 1}, says)
+    ran, was_run = [], CHAT._run
+    CHAT._run = lambda cmd, t=0, **k: ran.append(cmd) or "{}"
+    import builtins
+    typed, real_input = iter(["!judge " + HIS, "!refute " + HIS, "!quit"]), builtins.input
+    builtins.input = lambda *a: next(typed)
     try:
-        with world(None, None, True):
-            down = ALIGN.judge_pair(pair)
-            nothing = not SENT
-        with world(None, '{"verdict": "PASS", "reason": "r"}'):
-            yes = ALIGN.judge_pair(pair)
-        with world(None, '{"verdict": "FAIL", "reason": "r"}'):
-            no = ALIGN.judge_pair(pair)
+        with world(None, None):
+            cli(CHAT, "--mute")
     finally:
-        ALIGN.covenant_quiet.run = real_run
-    check("D8 the alignment set, both down: 'unavailable', which is not the same as FAIL", down[0] is None and "none of your own machines" in down[1] and nothing, down)
-    check("D9 ...and PASS and FAIL still come through", yes[0] is True and no[0] is False, (yes, no))
+        CHAT._run, builtins.input = was_run, real_input
+    routed = [c for c in ran if "covenant_route.py" in c]
+    check("N7 ...and they do say it", len(routed) == 2 and all("--one-claim" in c and HIS in c for c in routed), ran)
+
+    import importlib
+    importlib.reload(ALIGN)
     ops = os.path.join(TMP, "ops", "chat")
     os.makedirs(ops)
     with open(os.path.join(ops, "2026-01-01.md"), "w", encoding="utf-8") as fh:
@@ -395,16 +430,16 @@ def main():
 
     print("F -- his own machines, and only his")
     with world(doors=[{"name": "stranger", "base": "http://203.0.113.9:8300", "socks": None}, {"name": "named", "base": "http://tetsu.example:8300", "socks": None}], here="here"):
-        got = OWN.ask([{"role": "user", "content": HIS}])
+        got = OWN.ask([{"role": "user", "content": HIS}], work="talk")
         check("F1 a door that leads anywhere but this machine or his private network is not used", got["place"] == "this-machine" and "do not lead to his own network" in got["passed"][0], got)
     check("F2 which addresses count", [OWN.is_ours("http://%s:8300" % h) for h in ("127.0.0.1", "100.64.0.9", "[::1]", "100.127.255.254", "8.8.8.8", "192.168.1.4", "100.128.0.1", "100.64.0.1.example", "")]
           == [True, True, True, True, False, False, False, False, False])
     with world(tetsu="   ", here="here"):
-        got = OWN.ask([{"role": "user", "content": HIS}])
+        got = OWN.ask([{"role": "user", "content": HIS}], work="talk")
         check("F3 an empty answer is not an answer: the next machine is asked", got["content"] == "here" and "empty answer" in got["passed"][0], got)
     with world(tetsu=None, here="  "):
         try:
-            why = "answered %r" % OWN.ask([{"role": "user", "content": HIS}])
+            why = "answered %r" % OWN.ask([{"role": "user", "content": HIS}], work="talk")
         except OWN.NoOwnPlace as e:
             why = str(e)
         check("F4 ...and when the last one is empty too, it is said, with no address and none of the words in the message", "empty answer" in why and "127.0.0.1" not in why and HIS not in why, why)

@@ -129,7 +129,7 @@ def main():
         import covenant_own_places as own
         was, own.PLACES = own.PLACES, ()
         try:
-            rec, ok = r.route("judge", "x", "verdict", 1)
+            rec, ok = r.route("judge", "x", "verdict", 1, one_claim=True)
         finally:
             own.PLACES = was
         check("R2 with none of his machines answering: place 'none', outcome 'unavailable', and the reason in words",

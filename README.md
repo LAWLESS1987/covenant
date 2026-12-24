@@ -765,7 +765,9 @@ python covenant_chat.py            # a conversation with the covenant: its bindi
                                    # answered on your own machines only (see above), and each
                                    # answer says which. MEMORY and the live state are
                                    # withheld from the model; the conversation is not.
-python covenant_route.py --selftest  # judge / refute / rank / summarize a bounded task.
+python covenant_route.py --selftest  # judge or refute ONE claim you ask about (--one-claim); offline.
+                                   # rank and summarize are refused: no model agreed to scored
+                                   # or batch work (A592).
                                    # Your own machines only, too. --file/--prompt-file/
                                    # --evidence-file mean an arbitrary local file can be the
                                    # payload, which is why.

@@ -519,7 +519,7 @@ def _ask_own(messages, timeout=900, say=True):
         window = [messages[0]] + window
     window = [dict(m, content=_offsite_system(m.get("content") or ""))
               if m.get("role") == "system" else m for m in window]
-    return OWN.ask(window, timeout=timeout)
+    return OWN.ask(window, work="talk", timeout=timeout)
 
 
 def chat_turn(messages, model_hint=None):
@@ -745,7 +745,7 @@ def main():
             if text.startswith("!judge ") or text.startswith("!refute "):
                 task, claim = text.split(" ", 1)
                 out = _run([sys.executable, "covenant_route.py", "refute" if task == "!refute" else "judge",
-                            "--claim" if task == "!refute" else "--prompt", claim], 1000)
+                            "--one-claim", "--claim" if task == "!refute" else "--prompt", claim], 1000)
                 print(out[-1500:]); log.add("route", out[-1500:]); continue
             turn(text)
     except KeyboardInterrupt:

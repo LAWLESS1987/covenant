@@ -475,6 +475,8 @@ ops/mycelium.jsonl
 ops/spore_relay/
 ops/security_threats.jsonl
 ops/contact_state.json
+ops/contact_state.json.*
+ops/contact_outbox.jsonl.lock
 # A587 (2026-12-23): what covenant_growth.py has said and the row counts it has seen on this machine
 ops/growth_state.json
 ops/ambassador_sends.jsonl

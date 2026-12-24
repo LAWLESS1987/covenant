@@ -56,7 +56,7 @@ FAIL_AT = set()     # 1-based summarize-part sends that fail (RCe)
 LONG = [False]      # long part summaries, so the joined text passes CHUNK_CHARS (RCe)
 
 
-def fake_route(task, prompt, primary, timeout):
+def fake_route(task, prompt, primary, timeout, one_claim=False):
     SENT.append((task, prompt))
     if task == "summarize-part" and len(SENT) in FAIL_AT:
         return {"outcome": "unavailable", "views": []}, []
