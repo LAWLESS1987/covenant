@@ -24020,3 +24020,19 @@ right; Cipher trying again and checking itself got 7, in comparable time. Twelve
 does not help. None of the three was built. The problems and the scorer were written by the same Claude and checked by nobody else.
 
 **Guard: test_wt1_free_and_cipher.py, 99/99.** Three of its checks said the coder comes first; they now say it does not. Put the old line back and they fail.
+
+### A591. [free / what she knows] An older fix could be found only while it was one of the three newest; one telling word now finds it -- FIXED on branch claude/early-work-refresh-2026-12-23, 2026-12-23
+
+**What was wrong.** Asked "What happened with stops that were worded differently?", free was handed the update about stops only because
+it was among the three newest. An older one needed two words in common with the question, or one that is rare in everything she
+knows. Two new entries (A588, A590) pushed it out, and the check for that question went red in the check before the push.
+The check had passed for the wrong reason: the lookup never found that update, its date did.
+
+**Fixed** (`covenant_free_knows.py`). When someone asks what changed and no older update shares two words with the question, the newest
+update for each telling word is handed over, two at most, the word fewest updates carry first. Of the 45 questions of the exam
+only that one is answered differently.
+
+**Not covered.** She can be handed an update that shares a word and not the subject: that question also brings one about tombstones
+"added differently". She chooses what to say, and the screens read it.
+
+**Guard: test_aw1_free_writes_back.py, 228/228.** Two new checks bury an update under twelve newer ones. With the fix taken out, two checks fail.

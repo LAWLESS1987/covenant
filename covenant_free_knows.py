@@ -313,12 +313,20 @@ def for_message(text, screen=None, path=None, facts=4, near_parts=2, near_passag
     def best(rows, line, n, least=2):
         ranked = sorted(((score(line(r), least), -i, r) for i, r in enumerate(rows)), key=lambda x: x[:2], reverse=True)
         return [r for sc, _i, r in ranked[:n] if sc > 0]
+
+    def asked_about(rows, n):
+        """A591: someone asks what changed and no older update shares two words with the question. One word is then enough when few
+        updates carry it: "What happened with stops" was answered only while that update was among the newest three."""
+        words = stems(_NEWS.sub(" ", str(text))) if newest else set()
+        carry = {w: [u for u in rows if w in stems(u[2])] for w in words}
+        few = sorted((w for w in words if 0 < len(carry[w]) <= 8), key=lambda w: (len(carry[w]), w))
+        return list(dict.fromkeys(carry[w][0] for w in few))[:n]        # the newest one for each word, rarest word first
     known = sorted(range(len(FACTS)), key=lambda i: (-score(known_as[i]), i))[:facts]
     say = lambda u: "fixed%s: %s" % (" on " + u[1] if u[1] else "", u[2])    # noqa: E731
     return ([FACTS[i][0] for i in known]
             + ["a part of it, %s: %s" % p for p in best(prts, lambda p: p[0] + " " + p[1], near_parts)]
             + [t for _d, _h, t in best(pas, lambda p: p[1] + " " + p[2], near_passages)]
-            + [say(u) for u in best(ups[newest:], lambda u: u[2], related) + ups[:newest]])
+            + [say(u) for u in (best(ups[newest:], lambda u: u[2], related) or asked_about(ups[newest:], related)) + ups[:newest]])
 
 
 def backed(sentence, lines):
