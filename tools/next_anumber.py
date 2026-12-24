@@ -42,8 +42,22 @@ def next_free(text):
     return highest(text) + 1
 
 
+GRANDFATHERED_COPIES = 2      # each grandfathered number heads exactly two entries; that pair is what was accepted
+
+
 def ungrandfathered_dups(text):
-    return duplicates(primaries(text)) - GRANDFATHERED
+    """Numbers that head more than one entry, beyond the accepted pairs. A528 (2026-12-05, Codex): this subtracted
+    the grandfathered NUMBERS, so a third, unrelated `### A222.` was allowed too (3 copies, nothing flagged). The
+    allowance is for the two entries already on the record, not for the number."""
+    nums = primaries(text)
+    over = {n for n in GRANDFATHERED if nums.count(n) > GRANDFATHERED_COPIES}
+    return (duplicates(nums) - GRANDFATHERED) | over
+
+
+def heads(text, n, limit=70):
+    """The entries under A<n>, each by the start of its title, in file order. A clash is settled by reading both."""
+    got = re.findall(r"^### A%d\.[ \t]*(.*)$" % n, text, re.M)
+    return [(h[:limit - 3].rstrip() + "...") if len(h) > limit else h for h in (g.strip() for g in got)]
 
 
 REGISTRY = os.path.join(HERE, "docs", "ANUMBER_GAPS.json")
@@ -96,5 +110,8 @@ if __name__ == "__main__":
     bad = ungrandfathered_dups(t)
     if bad:
         print("UNGRANDFATHERED DUPLICATE PRIMARIES: %s" % sorted("A%d" % n for n in bad))
+        for n in sorted(bad):
+            for h in heads(t, n):
+                print("  A%d: %s" % (n, h))
         sys.exit(1)
     sys.exit(0)

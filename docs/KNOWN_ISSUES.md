@@ -21440,6 +21440,11 @@ opened as a file, so the check ended in a traceback, not an answer. Reproduced; 
 same. `..` is now refused as NOT A CANONICAL PATH, and a row naming a folder is reported CHANGED/MISSING. VB3 is
 12/14 on the code as it was and 14/14 with the fix. The copy in covenant-satc had the same hole and the same fix.
 
+*Dated note, 2026-12-05, third review.* Codex again: on Windows two rows naming one file in different capitals
+(`verify_bundle.py` and `VERIFY_BUNDLE.PY`) were two pins for it and both were accepted, exit 0. Reproduced on the
+laptop. Rows are now compared without regard to capitals; no two tracked paths here differ only by capitals
+(counted: 0). VB3 is 14/15 on the code as it was and 15/15 with the fix. Not carried to covenant-satc yet.
+
 **Held, not done.** Codex also noted the plain check exits 0 when a tracked file is missing from the manifest. That
 case is read by covenant_selfaudit's C4, which sorts the NOT IN MANIFEST lines into tracked and untracked. Making
 the verifier itself exit 1 changes what covenant_one, run_all_tests.sh, the pre-commit hook and the highway see,
@@ -21625,6 +21630,66 @@ staging policy on the first fix push. The folder now has an explicit entry in `N
 is hashed in place, and the local archive stays outside the runtime scratch copy. A298 passed 4/6 before that
 declaration and 6/6 afterward. A copy control carried an active document and left out an unrelated archived file,
 the example retirement receipt and a nested untracked neighbor. [Per-item records](../eval/route_census/results/2026-12-09-rc1-fixture/archive-staging.jsonl) and [suite output](../eval/route_census/results/2026-12-09-rc1-fixture/archive-staging.txt).
+
+### A528. [auto-update / a class, not one bug] Same id, different content: the gate said GO on a merge that left two entries under one A-number -- FIXED 2026-12-05 for KNOWN_ISSUES; the class named for every agent
+
+**His ask, 2026-12-05** (a pasted proposal, "check this and fix if needed"): pressure-test the claim that A526 is
+the first seen instance of a class -- conflicts of identity that a line merge cannot see -- and put three questions
+to the quorum.
+
+**Counted first, on main dc1b5452.** UNIT: tracked files holding three or more id-keyed records: 25 of 1479.
+- `docs/KNOWN_ISSUES.md`: 510 lettered headings; A222, A223 and A224 each head two entries, dated 2026-09-25/26,
+  and the file's own numbering note says a parallel session committed the second.
+- `docs/RETRACTED.json`: no id twice.
+- Four tracked `ops/seat_candidates_2026-11-29/answers.*.jsonl` files hold 53 ids twice each. Not opened: whether
+  that is by design (one item asked more than once) is UNDETERMINED.
+
+**So the claim is half right.** It IS a class. A526 was NOT its first instance: the same thing happened to
+A-numbers ten weeks earlier, and `test_an1_anumbers.py` (2026-10-22) was written for it. What A526 was first at is
+being caught at the adopt gate.
+
+**The hole, measured.** AN1 runs in the sweep and in CI. The adopt gate does not run the sweep on a candidate; it
+runs `covenant_one.py --check`. Seeded on the laptop (a local commit on the live head, never pushed): a second,
+different `### A526.` in the middle of the file. Git: no conflict. AN1 on that tree: 9/10, names 526. Main's gate
+pointed at it: **GO**, exit 0. Written beforehand that GO would mean the A526 hole exists for this record type too.
+
+**Fixed.** `tools/ledger_merge.py` `ledger_problems()` now also reads the merged `docs/KNOWN_ISSUES.md` with the code
+AN1 uses, so `regenerate()`, the gate's candidate and both updaters refuse a number that heads more than one entry.
+With it the same seed reads NO-GO: "A526 heads more than one entry". LM1 24/26 on main's code, 26/26 with the fix
+(LM1.21-25 for A-numbers; LM1.26 shows a file pinned twice with different hashes cannot outlive the manifest
+rebuild). My first version of the check returned early when no tombstone file was present and did not fire in its
+own test; found by running it.
+
+**Codex's objection to the fix, reproduced.** The grandfathering exempted the NUMBERS 222-224, so a third, unrelated
+`### A222.` passed (3 copies, nothing flagged) -- in AN1 as well as here. The allowance is now for the pair on the
+record: more than two copies is flagged. AN1 10/11 on main's code, 11/11 with the fix (AN1.3c).
+
+**The quorum's three questions** (asked once each, with the measurements above; Codex read the repository, Cipher
+and Cael were given the facts in words; verbatim in the mutual-benefit-collective record).
+1. Does R1.V3 already cover it? Codex NO, Cipher NO, Cael NO. R1.V3 is tombstones only and runs in the sweep; what
+   stops a duplicate tombstone at the gate is `ledger_problems`.
+2. Other record types unioned by id with no check after the merge? Codex: none found beyond KNOWN_ISSUES (it traced
+   `resolve`, `merge_retracted`, `merge_appended` and looked for merge drivers). Cipher: one id used in two
+   different record files. Not a collision here as far as read: tombstone ids and A-numbers are different kinds of
+   name, and nothing was found that treats them as one space. Not proven.
+3. Name the class in AGENTS.md? Codex YES, Cipher YES, Cael YES. Done, in this change.
+
+**A525 and A526, one principle?** Yes in what they protect (one identity, one record) and no in where it is
+enforced: the manifest is rebuilt after a merge, never unioned, so its check belongs in `verify_bundle` (A525); the
+two ledgers are unioned, so theirs belongs after the merge (A526, A528).
+
+**Not done.**
+- The three old doubled numbers stay as they are; resolving them is his call.
+- CLAUDE.md is not changed; whether the class belongs in the standing method is his.
+- The live line holds this fix only after it is merged and adopted. The updaters need no change: they already
+  read regenerate's result.
+- A collision between two entries with DIFFERENT numbers that are about the same thing is not an id collision and
+  is not seen by any of this.
+
+*Dated note, 2026-12-24 (A595).* PR #171 goes in WITHOUT its AGENTS.md rule, so "Done, in this change" under question 3 did not
+happen: a standing rule for agents is Lawrence's to add. The check now names both entries by title, not only the number.
+
+---
 
 ### A531. [self-healing] Three repairs from Codex's healing review, tested and adopted: the guard's cooldown, the tower's status check, the improvement digest -- FIXED 2026-12-07
 
@@ -24238,6 +24303,31 @@ random merges of added entries kept every entry whole.
   separate code. Its suite is 8/8.
 - Left out: #253. It changes what Tetsu is shown after a heal and what Lawrence's phone says, so it waits for him.
 
+**Branch claude/finish-prs-3-2026-12-24, on top of the other two, 2026-12-24.**
+- #171 (A528), Claude's own from 12-05: a merge that leaves two record entries under one A-number is refused, whether git saw a conflict
+  or not, and a manifest that lists one file in two capitalisations is refused. The refusal gives both titles. Tonight's own shape is
+  tested: two branches each append a new A594 (LM1.39, LM1.40). Its AGENTS.md rule is left out; that is Lawrence's to add. Its one red
+  Windows job was `test_a14_boot_probe.py` P2b, a time limit in a file it does not touch; the other Windows run of the same commit passed.
+- **A fault of branch 2's merge tool, found by this test and fixed here.** An entry that BOTH sides carry was written twice. A squash merge
+  puts one entry on two lines of history, so this is an ordinary case. The same entry, word for word, is now taken once; if one word
+  differs both stay and the A-number check asks for a person (LM1.41, LM1.42). The same 400 random merges: branch 2's tool lost no entry
+  and wrote 675 twice; this one lost none and wrote none twice.
+- #259, only the parts that stop a failure from being hidden. In `covenant_one.py` a tally line's "K failed" is read when it stands alone or
+  beside a passing ratio, and a red run names every cause, not the first. In `run_all_tests.sh` a suite that exits non-zero after a passing
+  tally, a failed `verify_bundle.py` and a failed `sim_yield_safety.py` are counted; each used to pass. #259 read the shell's exit code
+  after its own test had overwritten it; it is saved first here. test_b_honest_sweep.py 13/13, 2/13 on the runners as they were. Over 5,180
+  saved suite logs on this laptop (414 suites) no suite's count changes. **Left out:** its rule that a suite printing 0/0 fails the sweep,
+  which goes against A573, and its workflow change.
+- #240: two highway passes at once could each grade the same repair and count it twice; a verdict is now written once, under a lock, and
+  names the start it answers. As written it had a fault: one damaged line in `ops/highway.jsonl` raised an error that ended the whole
+  pass, so no repair ran, on every pass from then on. **Fixed here.** A damaged line keeps its line number, is named (an alert for a day, a
+  note after that) and is never rewritten. Repairs started BEFORE it are held ungraded, because the damaged line may be their verdict and grading again
+  could count one twice; that is the cost. Later ones are graded. If grading fails for any reason, the pass says so and still repairs. A
+  line left without its newline is closed before the next record is added. HG2 40/40; it fails on #240 as it was, and nine weaker
+  versions each turn it red. HG2's own check that a damaged record "refuses a new grade" stands; only the error it expected is gone.
+  The live ledger on 2026-12-24: 11,482 lines, none damaged. **Still open, Codex's own note:** a repair can be graded against an older
+  finished file while its own transcript is still growing.
+
 ### Explicit encodings for the Earn replay command checks (2026-12-21)
 
 EA2-CLI-ENCODING-2026-12-21. This is another instance of A549. Three new subprocess calls relied on
@@ -24352,3 +24442,31 @@ its watchdog asked them every 3 seconds for about two and a half minutes. They r
 the real watchdog among them (commit a0e949e6 says one). No real node or watchdog restarted. The suite now asks first whether its ports are free and does
 nothing if they are not; the next commit met that refusal. On Linux with no network it reads 21/26, and the same five fail on
 main (O4, L3, J1, J2, J2b): not looked into here.
+
+### Concurrent highway graders could credit the same start twice (2026-12-18)
+
+**Defect.** A pass selected pending repairs before measuring their detectors. Another process could
+finish grading the same start before the first appended its verdict. Both could then report success,
+or repeat a failure that counts toward quarantine. The old loop checked for a previous verdict in
+its initial snapshot only. The recurrence checks in A259 address what a reading means. They cannot
+decide which writer owns the verdict.
+
+**Guard.** HG2 (the missing-step form of a tombstone) rechecks the append-only prefix, outstanding
+starts and recalibration barriers under a local OS writer lock after measuring. A new late verdict
+links to the start's record number. Only the writer that appends and syncs the verdict reports it.
+A competing answer cannot replace the committed one. The OS releases the lock on process exit.
+The onboarding writer shares that lock. Raw history and policy remain intact. Standing and the
+peer summary count a legacy repeat once only when the recorded start time and elapsed time
+identify a unique start and the verdicts agree in every field except the formatted display time.
+
+**Both ways.** The registered test_hg2_late_grades.py uses synthetic starts. Its race and history
+checks fail against the original covenant_highway.py at 319d35dc. The same checks pass with
+the guard. Spawned graders rendezvous after selecting the same start, then agree or disagree.
+The suite also interrupts a writer before or after its append, checks that a new start stays
+eligible, and retains conflicting and ambiguous legacy records in the totals.
+
+**Limits.** The tests cover cooperating processes on a local file system. They do not establish the
+cause of any historical repeat, a duplicate external action, or coordination across machines.
+A damaged ledger that cannot establish record identity still requires review.
+
+*Dated note, 2026-12-24 (A595).* A damaged line no longer stops the pass: it is named, the starts before it are held, and repairs go on.

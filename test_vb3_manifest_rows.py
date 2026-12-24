@@ -83,6 +83,9 @@ def main():
             check("VB3.5 a second spelling of a listed file is refused and named (%s)" % spelling,
                   code != 0 and "NOT A CANONICAL PATH  " + spelling in out and "Traceback" not in out,
                   "exit %d: %s" % (code, out))
+        code, out = with_manifest(good + digest + "  A.TXT\n")
+        check("VB3.5c the same file in different capitals is refused as a repeat (two pins for one file on Windows)",
+              code != 0 and "LISTED TWICE  A.TXT" in out, "exit %d: %s" % (code, out[-300:]))
         code, out = with_manifest(good + digest + "  sub\n")
         check("VB3.5b a row naming a folder is reported CHANGED/MISSING, with no traceback",
               code == 1 and "CHANGED/MISSING  sub" in out and "Traceback" not in out, "exit %d: %s" % (code, out[-300:]))

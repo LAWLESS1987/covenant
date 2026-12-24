@@ -201,12 +201,6 @@
    "first_commit_naming_it": "34962f29 2026-12-01",
    "files_on_main_naming_it": 8
   },
-  "A528": {
-   "kind": "entry on another branch",
-   "header_elsewhere": "open PR #171, branch claude/a528-same-id-merge-class-2026-12-05 (e56f6977, 2026-12-05); when it merges, trim this gap",
-   "first_commit_naming_it": "9fecb12b 2026-12-05",
-   "files_on_main_naming_it": 0
-  },
   "A530": {
    "kind": "entry on another branch",
    "header_elsewhere": "open PR #173, branch claude/a530-gate-act-not-words-2026-12-05 (0388a9ca, 2026-12-05); when it merges, trim this gap",
