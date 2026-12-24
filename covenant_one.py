@@ -777,6 +777,9 @@ SUITES = [
     # A588 (2026-12-23): the nightly reading says when a source was cut or a line has gone quiet, and the
     # neuromorphic line reads its people's papers. Hermetic: a stub door that cuts at the real door's limit.
     ("test_a588_feed_lineage.py",         60,   "HTTP"),
+    # A593 (2026-12-24): "heard 5 of 8" -- eight simulated nodes with three cut away, the list damaged every way, clocks
+    # that disagree, and two real node processes on spare ports with throw-away keys.
+    ("test_a593_cutoff.py",               300,  "HTTP"),
     # RP1 (A563, 2026-12-17): the draft-review packet -- check-first instructions, calibration items verbatim from
     # the record, a scorer that flags held-true and passed-false. Hermetic, no model; five mutations each turn it red.
     ("test_rp1_review_packet.py",         60,   "IDENTITY"),

@@ -24247,3 +24247,44 @@ its limit by three calls. The first version is preserved on
 calls. The assertions and the ratchet are unchanged. Reproduce the comparison with
 `python test_subprocess_encoding_ratchet.py` at both revisions. This counts calls in tracked source.
 It does not measure the frequency of incorrect decoding on users' systems.
+
+### A593. [the network] A node could lose half the network and look healthy; it can now say "heard 4 of 7 -- partly cut off" -- BUILT, shown nowhere yet, on branch claude/cut-off-notice-2026-12-24, 2026-12-24
+
+**What was wrong.** A node says how many peers it has, never how many it should have. The idea of saying so was written and tested
+on 2026-08-24 and never brought in. His words, 2026-12-24: "finish that stuff too", "Especially the mycelial stuff."
+
+**Built: `covenant_cutoff.py`.** It reads two pages this computer's own nodes already publish and his own list of machines
+(`ops/expected_machines.txt`, not tracked; the example beside it has made-up names), and says how many OTHER machines answered in the
+last 180 seconds. It asks no other machine, sends nothing, writes nothing, and nothing reads it to decide anything. The core is unchanged.
+
+- **The limit is measured.** Nodes greet each other every 120 s. In 45 minutes of the real nodes the longest silence between two
+  answers was 134 s (1,385 silences, 42 pairs); the watchdog's log holds 21,697 readings from 13 to 24 December, none above 120 s.
+  Those are the youngest age among some peers, so they say less than their number suggests.
+- **Off on purpose** needs an end date, is always shown, and ends by itself, so a forgotten mark cannot hide a loss.
+- **Faults stay apart.** No list, a damaged list, my own node silent, busy or just started, a clock set back, and "my nodes have not even
+  heard each other" are each "unknown" with their own sentence. None of them reads as "cut off", and none as "all heard".
+- **Nodes on the same computer do not count.** Otherwise a laptop with its cable out would hear two of its own and feel fine.
+
+**Tested on a simulation of the wire with the core's own node objects**, eight nodes, three cut away: both sides said so within two rounds
+in all of 60 cuts (slowest 190 s of 240), and a full network never did in 115,200 looks (ten networks of 24 simulated hours). Slow nodes, one
+that comes and goes, and clocks up to eleven days apart raise no false alarm. Two real node processes, one stopped and started again, agree.
+
+**The real network, 2026-12-24, read only, from this PC:** heard 5 of 5 other machines, and the same in all 106 of the saved samples that
+could be read; in 2 of 108 a node was too busy to answer. The list used was a draft made from the planet list, not his own.
+
+**Guard: test_a593_cutoff.py, 146/146.** Of 68 mutants 63 were red at once. Four that got through now have a check and are red; the fifth
+showed a condition that did nothing, which was taken out.
+
+**What it cannot see.** Which half is the main one: each half sees the other missing. Whether a silent machine is off, asleep or unplugged.
+Whether the node at an address is really that machine. After this computer sleeps, it can say "cut off" for up to two minutes when it
+is not. And after a real cut it can go on saying it for up to an hour once the road is back (24 minutes in the middle of 40 simulated
+cuts), because a node waits longer before each new try (A12). It really has not heard until then. That is the core's rule and was left alone.
+
+**Not built: the picture.** The web under the worlds is drawn from a fixed number: nine arms (`docs/worlds/covenant_worlds.js:287`) and one
+seed (`:270`), so it looks the same with two machines or twenty. The smallest change, about 20 lines and no core change:
+1. `covenant_pc3d.py:1041`, where each node's row is made: add how many peers it heard within the limit, from the same `/health` answer.
+2. `covenant_pc3d.py:301` builds the web once, before the first reading. Build it again at `:385` when the numbers change, and remove the old one.
+3. `covenant_worlds.js:267`: `arms` is already an option, so pass the number of different machines that answered. Add an option `links`:
+   one thread between two arms for each link that was heard. With no reading, draw what is drawn today in amber, so "unknown" is not "none".
+
+The phone app loads the same engine from its own copy and would need the same two numbers passed in. That was not looked at.
