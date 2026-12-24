@@ -524,6 +524,7 @@ ROLLING_RESTART_*.txt
 ops/sweep_heal_last.txt
 # operational ledgers: what the mesh did and what Tetsu read are his, not public
 ops/highway.jsonl
+ops/highway.jsonl.lock
 ops/web_reads.jsonl
 # covenant_daily (his directive, 2026-09-28): Tetsu's daily maintenance records -- operational, his
 ops/tetsu_daily.jsonl

@@ -909,6 +909,7 @@ SUITES = [
     # throwaway servers' (H1net, driven both ways), so the "no node and no network" above holds from A501 on; it
     # did not before. Through this runner on the operator's PC: 69.9 s, 318/318. The budget stays 360 s.
     ("test_h1_highway.py", 360, "DAILY + GUARDS"),
+    ("test_hg2_late_grades.py", 120, "DAILY + GUARDS"),
     # XD1 (2026-11-29, A505): the cross-device coordination layer, stages 1 and 2. A node's /health is cut down to
     # typed, bounded values (240 hostile documents, none leaks), the six compare rules are each driven both ways,
     # everything dark is one finding and not one per device, findings recomputed from the log equal the live ones,

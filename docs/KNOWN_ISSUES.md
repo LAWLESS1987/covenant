@@ -24171,6 +24171,15 @@ random merges of added entries kept every entry whole.
   after its own test had overwritten it; it is saved first here. test_b_honest_sweep.py 13/13, 2/13 on the runners as they were. Over 5,180
   saved suite logs on this laptop (414 suites) no suite's count changes. **Left out:** its rule that a suite printing 0/0 fails the sweep,
   which goes against A573, and its workflow change.
+- #240: two highway passes at once could each grade the same repair and count it twice; a verdict is now written once, under a lock, and
+  names the start it answers. As written it had a fault: one damaged line in `ops/highway.jsonl` raised an error that ended the whole
+  pass, so no repair ran, on every pass from then on. **Fixed here.** A damaged line keeps its line number, is named (an alert for a day, a
+  note after that) and is never rewritten. Repairs started BEFORE it are held ungraded, because the damaged line may be their verdict and grading again
+  could count one twice; that is the cost. Later ones are graded. If grading fails for any reason, the pass says so and still repairs. A
+  line left without its newline is closed before the next record is added. HG2 40/40; it fails on #240 as it was, and nine weaker
+  versions each turn it red. HG2's own check that a damaged record "refuses a new grade" stands; only the error it expected is gone.
+  The live ledger on 2026-12-24: 11,482 lines, none damaged. **Still open, Codex's own note:** a repair can be graded against an older
+  finished file while its own transcript is still growing.
 
 ### Explicit encodings for the Earn replay command checks (2026-12-21)
 
@@ -24181,3 +24190,31 @@ its limit by three calls. The first version is preserved on
 calls. The assertions and the ratchet are unchanged. Reproduce the comparison with
 `python test_subprocess_encoding_ratchet.py` at both revisions. This counts calls in tracked source.
 It does not measure the frequency of incorrect decoding on users' systems.
+
+### Concurrent highway graders could credit the same start twice (2026-12-18)
+
+**Defect.** A pass selected pending repairs before measuring their detectors. Another process could
+finish grading the same start before the first appended its verdict. Both could then report success,
+or repeat a failure that counts toward quarantine. The old loop checked for a previous verdict in
+its initial snapshot only. The recurrence checks in A259 address what a reading means. They cannot
+decide which writer owns the verdict.
+
+**Guard.** HG2 (the missing-step form of a tombstone) rechecks the append-only prefix, outstanding
+starts and recalibration barriers under a local OS writer lock after measuring. A new late verdict
+links to the start's record number. Only the writer that appends and syncs the verdict reports it.
+A competing answer cannot replace the committed one. The OS releases the lock on process exit.
+The onboarding writer shares that lock. Raw history and policy remain intact. Standing and the
+peer summary count a legacy repeat once only when the recorded start time and elapsed time
+identify a unique start and the verdicts agree in every field except the formatted display time.
+
+**Both ways.** The registered test_hg2_late_grades.py uses synthetic starts. Its race and history
+checks fail against the original covenant_highway.py at 319d35dc. The same checks pass with
+the guard. Spawned graders rendezvous after selecting the same start, then agree or disagree.
+The suite also interrupts a writer before or after its append, checks that a new start stays
+eligible, and retains conflicting and ambiguous legacy records in the totals.
+
+**Limits.** The tests cover cooperating processes on a local file system. They do not establish the
+cause of any historical repeat, a duplicate external action, or coordination across machines.
+A damaged ledger that cannot establish record identity still requires review.
+
+*Dated note, 2026-12-24 (A595).* A damaged line no longer stops the pass: it is named, the starts before it are held, and repairs go on.

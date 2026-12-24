@@ -20,6 +20,8 @@ LICENCE: public domain.
 """
 from __future__ import annotations
 
+from contextlib import contextmanager
+import errno
 import json
 import os
 import sys
@@ -49,6 +51,47 @@ def _os_unlock(fh):
             import fcntl
             fcntl.flock(fh.fileno(), fcntl.LOCK_UN)
     except OSError:
+        pass
+
+
+@contextmanager
+def ledger_writer(path, timeout=10.0):
+    """Serialize cooperating local writers. The sidecar contains no caller arguments.
+
+    Use the same permanent OS lock as acquire(). Contention can time out, but
+    never causes lock removal or an unlocked write. Closing also covers errors.
+    """
+    path = os.path.realpath(os.path.abspath(path))
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    deadline = time.monotonic() + timeout
+    with open(path + ".lock", "a+b") as fh:
+        while True:
+            try:
+                _os_lock(fh)
+                break
+            except OSError as exc:
+                if exc.errno not in (errno.EACCES, errno.EAGAIN, errno.EDEADLK):
+                    raise
+                if time.monotonic() >= deadline:
+                    raise TimeoutError("ledger writer busy") from exc
+                time.sleep(0.01)
+        try:
+            yield
+        finally:
+            _os_unlock(fh)
+
+
+def end_open_line(path):
+    """Close a last line that a writer left without its newline, so the next record is not joined to it and lost too.
+    Only adds the newline. The caller holds ledger_writer(path)."""
+    try:
+        with open(path, "rb+") as fh:
+            if fh.seek(0, os.SEEK_END):
+                fh.seek(-1, os.SEEK_END)
+                if fh.read(1) != b"\n":
+                    fh.seek(0, os.SEEK_END)
+                    fh.write(b"\n")
+    except FileNotFoundError:
         pass
 
 
