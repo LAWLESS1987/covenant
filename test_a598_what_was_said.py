@@ -107,7 +107,7 @@ rows, note = read([c("h", "covenant-node", LONG, c("a", "ann", LONG))])
 check("A598c her comment is there and somebody answered", [r["comment_id"] for r in rows] == ["a"] and note.startswith("1 comment(s)"), note)
 sp = os.path.join(T0, "sends.jsonl")
 with open(sp, "w", encoding="utf-8") as fh:
-    for p in ("seen", "unseen"):
+    for p in ("unseen", "seen"):
         fh.write(json.dumps({"kind": "reply", "sent": True, "author": "ann", "post_id": p, "text": LONG, "at": 1}) + "\n")
 lines = []
 FW._read_answers(AMB, {}, [], set(), sp, 100.0, False, {}, lines.append,
@@ -115,6 +115,32 @@ FW._read_answers(AMB, {}, [], set(), sp, 100.0, False, {}, lines.append,
 st = FW._threads_load(FW._threads_path(sp))
 check("A598c the round keeps which post is unknown, and says so", st["unseen"].get("ours_seen") is False and "ours_seen" not in st["seen"]
       and any("on 1 her own comment was not seen" in x for x in lines), (st, lines))
+
+# what they wrote is learned once a round, and nothing is lost when a read fails halfway
+real_append, calls = AMB.MB.append, []
+real_read, boom = AMB.replies_to_ours, []
+
+
+def reader(pid, *a, **k):
+    if boom and pid == "unseen":
+        raise RuntimeError("cut short")
+    return [{"comment_id": "c-" + pid, "author": "ann", "text": LONG, "at": 50.0, "post_id": pid}], "1 comment(s) answer ours"
+
+
+AMB.MB.append, AMB.replies_to_ours = (lambda rows: calls.append(list(rows))), reader
+try:
+    FW._read_answers(AMB, {}, [], {"covenant-node"}, sp, 200.0, False, {}, lambda s: None, None, lambda s: None)
+    check("A598c two threads, one write to the quarantine, with what both said", [len(x) for x in calls] == [2], calls)
+    del calls[:]
+    order = FW.thread_posts(FW.sends(sp), {})[0]
+    boom.append(1)
+    try:
+        FW._read_answers(AMB, {}, [], {"covenant-node"}, sp, 300.0, False, {}, lambda s: None, None, lambda s: None)
+    except RuntimeError:
+        pass
+    check("A598c cut short, what was read before is still learned", [len(x) for x in calls] == ([1] if order.index("unseen") else []), (order, calls))
+finally:
+    AMB.MB.append, AMB.replies_to_ours = real_append, real_read
 
 # ------------------------------------------------------------------------------------------------------------ A598d
 many = [{"kind": "reply", "sent": True, "author": "k", "post_id": "z%03d" % i, "at": i} for i in range(200)]

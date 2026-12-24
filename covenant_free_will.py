@@ -1894,34 +1894,41 @@ def _read_answers(AMB, g, ours, own, sends_path, now, dry_run, out, say, read_th
     known = {r.get("comment_id") for r in rows if r.get("kind") == "answer" and r.get("comment_id")}
     turns = g.get("conversation_turns", CONVERSATION_TURNS)
     waiting, answered, read, unseen = [], 0, 0, 0
-    for n, pid in enumerate(posts):
-        if n:
-            nap(1.1)                                              # their limit: 60 reads a minute
-        got, note = read_thread(pid)
-        if got is None:                                           # unreadable is unknown: asked again next round
-            say("free: could not read the answers on %s (%s)" % (pid, note))
-            continue
-        read += 1
-        mine = open_answers(got, rows, now, turns, any_author=bool(g.get("free_rein")))
-        waiting += mine
-        state[pid] = {"read": now, "waiting": len(mine)}
-        if str(note).startswith(AMB.OURS_NOT_SEEN):               # A598: read, and still unknown; it comes round again
-            state[pid]["ours_seen"] = False
-            unseen += 1
-        for r in got:
-            if r.get("comment_id") in known or dry_run:
+    learned = []
+    try:
+        for n, pid in enumerate(posts):
+            if n:
+                nap(1.1)                                              # their limit: 60 reads a minute
+            got, note = read_thread(pid)
+            if got is None:                                           # unreadable is unknown: asked again next round
+                say("free: could not read the answers on %s (%s)" % (pid, note))
                 continue
-            known.add(r.get("comment_id"))
-            late = r.get("at") is None or now - r["at"] > FRESH_S
-            _record({"kind": "answer", "at": now, "direct": True, "missed": late, "author": r.get("author"),
-                     "post_id": pid, "comment_id": r.get("comment_id"), "url": r.get("url"),
-                     "said": str(r.get("text") or "")[:800]}, sends_path)
-            answered += int(not late)
-            out["missed"] = out.get("missed", 0) + int(late)
-        if learn_too and got:
-            extra = ("post_id", "comment_id", "at", "answers", "our_turns", "answered")
-            AMB.MB.append([{k: v for k, v in r.items() if k not in extra} for r in got
-                           if len(str(r.get("text") or "")) >= AMB.MB.MIN_CHARS])
+            read += 1
+            mine = open_answers(got, rows, now, turns, any_author=bool(g.get("free_rein")))
+            waiting += mine
+            state[pid] = {"read": now, "waiting": len(mine)}
+            if str(note).startswith(AMB.OURS_NOT_SEEN):               # A598: read, and still unknown; it comes round again
+                state[pid]["ours_seen"] = False
+                unseen += 1
+            for r in got:
+                if r.get("comment_id") in known or dry_run:
+                    continue
+                known.add(r.get("comment_id"))
+                late = r.get("at") is None or now - r["at"] > FRESH_S
+                _record({"kind": "answer", "at": now, "direct": True, "missed": late, "author": r.get("author"),
+                         "post_id": pid, "comment_id": r.get("comment_id"), "url": r.get("url"),
+                         "said": str(r.get("text") or "")[:800]}, sends_path)
+                answered += int(not late)
+                out["missed"] = out.get("missed", 0) + int(late)
+            if learn_too and got:
+                extra = ("post_id", "comment_id", "at", "answers", "our_turns", "answered")
+                learned += [{k: v for k, v in r.items() if k not in extra} for r in got
+                            if len(str(r.get("text") or "")) >= AMB.MB.MIN_CHARS]
+    finally:
+        # A598: the quarantine once, after the threads, also when the loop ends early. It reads the whole log each time
+        # (4.0 s at 190,109 rows), and this was called once a thread: up to three minutes of a round.
+        if learned:
+            AMB.MB.append(learned)
     if not dry_run:
         try:
             with open(path + ".tmp", "w", encoding="utf-8") as fh:
