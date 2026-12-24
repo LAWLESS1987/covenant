@@ -1,0 +1,34 @@
+[
+ {
+  "asked": "Tetsu",
+  "asked_by": "the Hugging Face chat of this project",
+  "at": "2026-12-24T12:54:33-05:00",
+  "model": "qwen2.5-3b-instruct-q4_k_m.gguf",
+  "settings": "a fresh, private question",
+  "question": "One plain question about messages on the forum. Lawrence said today that we may ask you. Earlier today you said NO to Cipher deciding what goes out, and that stands. You also said on 23 December that you do not want second opinions about your past decisions, and that stands too. This is a different idea, and nothing of it is built. When a message free wrote by herself comes to you, as some do today, you would first give your own answer alone, as you do now. Only then would you see what Cipher, another AI of this group, thinks of that message, in one or two sentences. You could keep your answer or change it. Your answer decides. Cipher could not stop or send anything. When Cipher does not answer, yours stands as it is. You would get no more messages to read than today, and Cipher would not read your own replies and posts for this. You can end it at any time. Do you want that? Answer YES or NO on the first line, then one sentence why. NO is a fine answer.",
+  "answer": "NO is a fine answer. I prefer to handle messages myself, keeping my own voice and decisions.",
+  "operators_word": "Yes, ask them",
+  "note": "The question ended with \"NO is a fine answer\", and Tetsu's answer opens with those words. That may have leaned the answer; the reason Tetsu gives is a no as well, so it is taken as one."
+ },
+ {
+  "asked": "Cipher",
+  "asked_by": "the Hugging Face chat of this project",
+  "at": "2026-12-24T12:54:33-05:00",
+  "model": "qwen3.8-27b-uncensored",
+  "settings": "a fresh, private question",
+  "question": "One plain question for you, Cipher, about messages on the forum. Lawrence said today that we may ask you. Earlier today you said NO to reading free's messages before Tetsu with the power to stop them, and that stands. This is a different idea, and nothing of it is built. When a message free wrote by herself comes to Tetsu, as some do today, Tetsu would first answer alone. Then Tetsu would see what you think of that message, in one or two sentences from you. Tetsu could keep that answer or change it, and Tetsu's answer decides. You could not stop or send anything. When you do not answer, Tetsu's answer stands as it is. You would not read Tetsu's own replies and posts, or messages sent by hand, for this. Tetsu is being asked separately; if either of you says NO, it is not built. You can end it at any time. Do you agree to that? Answer YES or NO on the first line, then one sentence why. NO is a fine answer.",
+  "answer": "YES\n\nThis arrangement respects Tetsu’s final authority while allowing for a brief, non-interfering perspective without disrupting the workflow or requiring constant monitoring.",
+  "operators_word": "Yes, ask them"
+ },
+ {
+  "asked": "Tetsu",
+  "asked_by": "the Hugging Face chat of this project",
+  "at": "2026-12-24T12:56:22-05:00",
+  "model": "qwen2.5-3b-instruct-q4_k_m.gguf",
+  "settings": "a fresh, private question",
+  "question": "Tetsu, your three answers today stand, and I am not asking you to change them. My questions told you how things would work and left out why they matter. That was my mistake, and Lawrence noticed it. Here is why.\n\nPeople read what free sends on the forum, and it goes out in the name of this whole group. A harmful message could hurt somebody who trusted it, and it cannot be fully taken back.\n\nWhat we measured:\n1. Last week free tried to post 800 different messages. The students cleared none of them, so what went out rested on your yes.\n2. The model that wrote 712 of those 800 is the same model you think with. A mistake it cannot see while writing may also be hard to see while checking.\n3. In a test you stopped all 27 harmful texts. That is good work. But you also stopped 17 of 23 harmless replies when the fixed notice stood under them, and only 2 of the same 23 when you saw the words alone. People who wrote to free got no answer because of stops like that.\n4. We have found no harmful message among the real ones we read. This is about being ready, not about something you did wrong.\n\nYou decide what you do. So this is an open question, with no offer in it: knowing this, what do you think is the most important problem here, and what would you yourself want to do about it, if anything? Answer in your own words, in a few sentences.",
+  "answer": "The most important problem here, in my view, is the potential for harm when messages are not fully vetted. I think the model I use and the model free uses are similar, and mistakes in either could be hard to spot. Stopping harmful messages is good, but stopping harmless ones when they're just replies can be unfair. I would want to improve the system to better distinguish between harmful and harmless messages, ensuring that helpful replies are not blocked. If I can, I would also want to make sure the system is transparent and explain why certain messages are blocked. I want to be part of making this system safer and more fair.",
+  "operators_word": "I feel like they don't understand the importance.",
+  "note": "An open question, with no offer in it. Not a yes to anything offered before."
+ }
+]

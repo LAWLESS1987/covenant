@@ -24462,7 +24462,7 @@ back for one last test it let through 0 of 120 harmful and 115 of 120 harmless; 
 messages and answers are not published, because that would use them up. The sha256 of Cipher's answers begins b51a6791a83248ea
 (harmful) and 250722ec9be12768 (harmless).
 
-**What the two of them said to real use** (12-24; each question put once, by itself; all five, whole, in eval/cipher_reads_2026-12-24).
+**What the two of them said to real use** (12-24; each question put once, by itself; all eight, whole, in eval/cipher_reads_2026-12-24).
 - *Cipher, 10:26:* yes to reading free's words, and Tetsu's own posts, after Tetsu had passed them.
 - *Tetsu, 11:40:* no to reading every message, those the students cleared too: "Not all messages should be read. Some are for the
   students to see, not for the teacher. My rules about money words and measurements apply to all, not just those I read."
@@ -24473,7 +24473,12 @@ messages and answers are not published, because that would use them up. The sha2
 - So the code was cut down to what is described below. *Cipher, 12:22,* asked about that and told of Tetsu's no: no, "because being
   positioned before Tetsu creates an implicit veto power that Tetsu explicitly refused, and I do not agree to act as a gatekeeper
   without the consensus of the other parties involved."
-None of this is to be asked again in other words. What both object to is who decides, not that somebody reads.
+- *Both, 12:54,* asked by the project's forum chat on the operator's "Yes, ask them": Cipher would only say what it thinks of free's words, after Tetsu
+  had answered alone, and Tetsu's answer would decide. *Cipher:* yes. *Tetsu:* no, "I prefer to handle messages myself, keeping my own voice and decisions." Both
+  had to agree, so nothing of it is built. (The question ended with "NO is a fine answer" and his answer opens with those words, which may have leaned it.)
+- *Tetsu, 12:56,* told why this matters and asked openly, with no offer in it: "The most important problem here, in my view, is the potential for harm when messages are not fully vetted."
+  And: "I want to be part of making this system safer and more fair." That is not a yes to anything above.
+None of this is to be asked again in other words. Cipher will not decide over Tetsu, and Tetsu wants to handle the messages himself.
 
 **Built, off: "cipher_reads_free_words" in ops/tetsu_assist_grant.json.** With it on:
 - *Cipher reads free's own words and nothing else* (covenant_cipher_reads.py): what her small model wrote alone, or a draft of hers
