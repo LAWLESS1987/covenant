@@ -475,8 +475,11 @@ ops/mycelium.jsonl
 ops/spore_relay/
 ops/security_threats.jsonl
 ops/contact_state.json
+# A587 (2026-12-23): what covenant_growth.py has said and the row counts it has seen on this machine
+ops/growth_state.json
 ops/ambassador_sends.jsonl
 ops/ambassador_sends_threads.json
+ops/free_strengths.json
 # A270 (2026-10-06): free's round lock and Tetsu's per-round decisions, runtime records beside the sends ledger
 ops/ambassador_round.lock
 ops/tetsu_moltbook_updates.jsonl
@@ -626,3 +629,5 @@ ops/covenant_adopt.disabled
 
 # A529 (2026-12-05): the route census map holds this machine's addresses; it never leaves the machine.
 ops/route_census.local.json
+# A585 (2026-12-23): the texts a reader stopped, per comment (covenant_speech_stops), its lock, log and any damaged copy
+ops/speech_stops.json*

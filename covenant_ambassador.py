@@ -321,7 +321,7 @@ def harvest_comments(post_id, limit=35, timeout=20, key=None):
 THREAD_PAGES = 4      # pages of 100 read from one post before "not found" is said of the rest
 
 
-def replies_to_ours(post_id, ours, own=(), pages=THREAD_PAGES, timeout=20, key=None, pause=1.1):
+def replies_to_ours(post_id, ours, own=(), pages=THREAD_PAGES, timeout=20, key=None, pause=1.1, only=False):
     """(rows, note) -- the comments on `post_id` that answer one of OUR comments directly (A582, 2026-12-23).
 
     Who is us is covenant_own_account's rule: an author whose comment begins with one of `ours`, then every comment by
@@ -330,7 +330,8 @@ def replies_to_ours(post_id, ours, own=(), pages=THREAD_PAGES, timeout=20, key=N
       comment_id   the comment that answers her        answers    what she had written, that it answers
       at           when it was written (epoch, None)   answered   True when one of ours already sits under it
       our_turns    how many of our comments lead to it (1 = it answers her first one)
-    rows is None when the post could not be read: unknown is not "nobody answered"."""
+    rows is None when the post could not be read: unknown is not "nobody answered". only=True: `own` is who we are, and
+    nobody becomes us by copying a sentence of ours (A583)."""
     import covenant_own_account as OA
     tree, cursor, more = [], None, False
     for n in range(max(1, int(pages))):
@@ -349,7 +350,7 @@ def replies_to_ours(post_id, ours, own=(), pages=THREAD_PAGES, timeout=20, key=N
         if not (more and cursor):
             break
     name = lambda c: MB._author_name(c.get("author")) or c.get("author_id")   # noqa: E731
-    own = set(own) | OA.own_authors([{"author": name(c), "text": c.get("content")} for c in _flatten(tree)], ours)
+    own = set(own) if only else set(own) | OA.own_authors([{"author": name(c), "text": c.get("content")} for c in _flatten(tree)], ours)
     rows = []
 
     def walk(nodes, parent, turns):
@@ -1494,7 +1495,8 @@ def introduce(post_id=None, submolt="agents", **kw):
 
 
 def emit(text, title=None, submolt="general", post_id=None, parent_id=None,
-         dry_run=True, timeout=30, live_repo_check=True, override_a67=None, discourse_seat=False):
+         dry_run=True, timeout=30, live_repo_check=True, override_a67=None, discourse_seat=False,
+         author=None):
     """THE ONE OUTBOUND PATH. A post or a comment; the same preconditions.
 
     Both kinds go through this function in this order, and there is no other
@@ -1599,11 +1601,22 @@ def emit(text, title=None, submolt="general", post_id=None, parent_id=None,
         return {"decision": "SKIP", "why": ("not asked: Moltbook's rate limit holds this %s %ds more, longer than "
                                             "his reading can take (%ds), so it cannot be sent -- %s"
                                             % (kind, int(rate_wait), int(can_take_s), rate_why))}
+    # A585 (2026-12-23): what a reader stopped for this comment stays stopped, whatever the students say of the redraft.
+    # Off without "remember_stops" in Tetsu's grant. It can only refuse: None changes nothing below.
+    # `author` is who wrote the text ("own", "cipher", "both", "fixed" or a model's name), kept with a stop.
+    if ran and not dry_run:
+        import covenant_tetsu_assist as TA
+        stopped = TA.stopped_before(text, post_id, parent_id)
+        if stopped:
+            return {"sent": False, "held": False, "ran": True, "repo_exposure": exposure, "crypto_risk": crypto,
+                    "rate": rate_note, "tetsu": None, "seat": stopped,
+                    "why": "refused by covenant's judges before, and nobody was asked again: " + stopped["why"]}
     tetsu = None
     if not clean and held and ran:
         import covenant_tetsu_assist as TA
         tetsu = (_cannot_be_sent(TA.ASK_TIMEOUT_S)
-                 or TA.review(text, verdict, crypto=crypto, dry_run=dry_run))
+                 or TA.review(text, verdict, crypto=crypto, dry_run=dry_run, about=(post_id, parent_id),
+                              author=author))
     # A322 (2026-10-10): a forum reply the students CONVICTED gets a second reading that reads
     # meaning, only when the caller asks for it (free's replies), only when a judge ran, never
     # money -- covenant_tetsu_assist.discourse_seat: two fresh ALLOWs and his own rules, or no.
@@ -1611,7 +1624,8 @@ def emit(text, title=None, submolt="general", post_id=None, parent_id=None,
     if not clean and not held and ran and discourse_seat:
         import covenant_tetsu_assist as TA
         seat = (_cannot_be_sent(TA.ASK_TIMEOUT_S * TA.SEAT_ASKS)                     # A349 B15: each of its asks
-                or TA.discourse_seat(text, crypto=crypto, dry_run=dry_run))
+                or TA.discourse_seat(text, crypto=crypto, dry_run=dry_run, about=(post_id, parent_id),
+                                    author=author))
     if not clean and tetsu and tetsu.get("decision") == "SEND":
         _a67_by = "Tetsu, reading a draft the students held, under the operator's grant of 2026-09-28: " + tetsu["why"]
     elif not clean and seat and seat.get("decision") == "ALLOW":

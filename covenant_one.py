@@ -429,7 +429,9 @@ SUITES = [
     ("test_a531_healing_repairs.py",      120, "IDENTITY"),
     # A537 (2026-12-11, quorum Grinberg round U1): the difficulty-matched null in quorum_independence, on synthetic
     # panels; a one-stratum mutation rejects the independent pair, so the stratification is what passes it.
-    ("test_fp1_field_practice.py", 60, "JUDGE"),
+    # A584 (2026-12-23): FP1 also drives what a FIELD line can say, a saved field the tool cannot use, a none, and the
+    # nightly saying that practice has stopped; about 15 s on the laptop.
+    ("test_fp1_field_practice.py", 120, "JUDGE"),
     ("test_a537_difficulty_null.py", 300, "JUDGE"),
     ("test_a538_calibrate_null.py", 600, "JUDGE"),
     # A536 (2026-12-11): the niche-study loop's tolerant reply parser and its whole raw record, driven through one
@@ -714,6 +716,9 @@ SUITES = [
     # AW1 (2026-12-23, A582, his "Build it"): free answers the people who write back to her, the missed ones too, and says
     # only what is true of herself; the update says who wrote to whom.
     ("test_aw1_free_writes_back.py",     120,  "JUDGE"),
+    # WT1 (2026-12-23, A583, his "they could work together and double check each other"): free and Cipher draft and read each
+    # other, ask another local model when unsure, and nothing of how they work is ever said to the person.
+    ("test_wt1_free_and_cipher.py",       60,  "JUDGE"),
     # SI1 (A409/G, 2026-11-04): covenant_state gives tests an explicit, injectable state root + an
     # isolate() guard that makes a write to live ops/ RAISE instead of silently leaking (the A409
     # fixture-leak class). Driven both ways; adopting ops() across ledgers + running the whole suite
@@ -767,6 +772,9 @@ SUITES = [
     # with a stub for the door. Hermetic; four mutations each turn it red.
     ("test_si1_seat_injection.py",        60,   "IDENTITY"),
     ("test_ct1_contact.py",              120,  "JUDGE"),
+    # GW1 (2026-12-23, A587): the watch that says when a local model or a learning loop has stopped improving. Every threshold is
+    # driven from both sides on records written into a temp folder; nothing is sent.
+    ("test_gw1_growth.py",                60,  "JUDGE"),
     ("test_a170_promotion_dispositions.py", 600, "JUDGE"),
     ("test_tp1_persona.py",               120,  "JUDGE"),
     ("test_tf1_tetsu_forum.py",           120,  "JUDGE"),
@@ -1113,6 +1121,9 @@ SUITES = [
     # the exam-contamination filter applied, once each; without the grant it refuses as before.
     ("test_fl1_forum_labels.py", 180, "JUDGE"),
     ("test_ta1_tetsu_assist.py", 180, "JUDGE"),
+    # SS1 (2026-12-23, A585): the seat's answer is ALLOW only when that is the whole answer; what the seat is shown and the
+    # stops that stand, both off without their grant keys. Drives emit() with the judge stubbed; three writers, a crash.
+    ("test_ss1_speech_stops.py", 180, "JUDGE"),
     # TR1 (2026-10-20, operator full-go + Tetsu consent): Tetsu's advisory reflex layer stays ADVISORY --
     # cues only (no decision/action field), never an auto-ALLOW over the safety gate, kill switch both ways,
     # abstains below confidence. Footing cue is a real per-task signal; router is a weak (near-majority) cue.
@@ -1314,6 +1325,10 @@ SUITES = [
     # A450 part B: her writing improves by a vetted nightly loop -- one sentence proposed, scored offline on held-out
     # replies by the unchanged judge, kept only past the configured margin. 32 checks; nine mutations each red.
     ("test_fl1_free_loop.py", 60, "JUDGE"),
+    # FL2 (2026-12-23, A586): the score that loop can win by -- models other than Cipher and Tetsu choose blind between replies
+    # by the old and the new instruction, on comments never used before; floors, the judge's refusals and whether people write
+    # back can each undo it. Off until the grant names it. 120 checks, stand-in models only.
+    ("test_fl2_free_loop_score.py", 180, "JUDGE"),
 ]
 
 # Switched off HONESTLY, with the reason, instead of quietly. Printed every
