@@ -155,6 +155,8 @@ try:
     def hold(n):
         with open(S.OA_REGISTRY, "w", encoding="utf-8") as fh:
             fh.writelines(json.dumps({"pmcid": "PMC%d" % i, "title": "t", "tradition": "another line"}) + "\n" for i in range(1, n + 1))
+    def del_(rows):
+        del rows[:]
     try:
         hold(0)
         nights, seen = [], {}
@@ -164,6 +166,10 @@ try:
         check("each night brings the next most cited, not the same list", nights == [["PMC1", "PMC2"], ["PMC3", "PMC4"], ["PMC5", "PMC6"]], nights)
         S_top = [r_["pmcid"] for r_ in S.oa_search(MED[3], 6)[1]]
         check("the other way: the search it used gives back only what is held, which was the fault", S_top == ["PMC%d" % i for i in range(1, 7)], S_top)
+        check("the study's own five searches go down their lists the same way, each by its own words",
+              (hold(3), del_(epmc), S.fetch_oa(per_query=2, say=lambda s: None))[2][0] == 10
+              and [q["query"] for q in epmc if q.get("resultType") == "idlist"] == [q for _t, q in S.OA_QUERIES]
+              and [json.loads(x)["pmcid"] for x in open(S.OA_REGISTRY, encoding="utf-8")][3:] == ["PMC%d" % i for i in range(4, 14)])
         hold(1999)
         check("it goes past the first thousand", one(MED, per=2)[0] == ["PMC2000", "PMC2001"])
         hold(2500)

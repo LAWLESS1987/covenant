@@ -76,8 +76,8 @@ def main():
                 n["off: none shown"] += none[0]
                 n["on: none shown"] += none[1]
                 free = P.system_budget(len(e["q"])) - len(got[0].split("YOUR RECENT EXCHANGES\n")[0]) - 22 - 80
-                n["off: none shown, 240 or more free"] += none[0] and free >= P.RECENT_MIN
-                n["on: none shown, 240 or more free"] += none[1] and free >= P.RECENT_MIN
+                n["off: none shown, 240 or more free"] += none[0] and free >= 240
+                n["on: none shown, 240 or more free"] += none[1] and free >= 240
                 n["over budget"] += len(got[1]) > P.system_budget(len(e["q"]))
                 grew.append(len(got[1]) - len(got[0]))
             print("  %-15s %s; prompt longer by a median %d characters" % (pid, dict(n), sorted(grew)[len(grew) // 2] if grew else 0))

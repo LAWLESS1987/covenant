@@ -23667,12 +23667,16 @@ space-discovery 5; medicine 5; neuromorphic 4; law 1; courseware 1. Each was com
 - *"Newest first" had no end date*, and journals date issues ahead: for ai-research and mathematics all 75 newest were dated in the
   future, so a paper dated today was never reached. All paper lines now ask for papers up to today.
 
+*The study's own five open-access searches* (covenant_study.OA_QUERIES: autism teaching, early childhood, autistic voices, child
+development, phenomenology) had the same fault as medicine: of the top 30 each asks for, 28 to 30 were held. The mended search now
+lives in covenant_study.fetch_oa, which both use. Run dry, each brought a new article.
+
 Quiet by nature and left alone: *law* is three pages, all read. *extra-dimensions* and *token-burn-research* answer whole, but few open
 papers match their words: the newest 75 reach back to September and to February.
 
 **Run dry** on a copy of the feed's state: 25 new papers on each of three passes, where the old code brought none.
 
-**Guard: test_a588_feed_lineage.py, 35/35.** Thirty-six mutants, each red here; an unchanged copy stays green.
+**Guard: test_a588_feed_lineage.py, 36/36.** Thirty-five mutants, each red here; an unchanged copy stays green.
 
 **The golden ratio, and two false sentences left standing.** The comment on `LinkConductance.order()` in covenant_unified_v8.py
 makes two claims about its golden-angle rotation. Run, both are false: only one link is ever first, for every size from 3 to 20
@@ -23681,12 +23685,12 @@ links, because the leading part is never rotated; and at one step the golden ord
 changed. The comment is not changed either, because that file is pinned by its hash and a new hash means redeploying every node.
 The two sentences are in docs/RETRACTED.json as GOLDEN-ORDER-COVERAGE-2026-12-23 and should go the next time that file changes.
 
-**Not covered, said plainly.** Whether what these papers say reaches the students' answers was not measured. The study's five
-own open-access searches (covenant_study.OA_QUERIES) ask for the most cited in the same way, so they too will run dry; they are not
-part of the feed and are not changed here. Dry, medicine was run at 5 articles a pass, not the nightly's 25. The count starts
+**Not covered, said plainly.** Whether what these papers say reaches the students' answers was not measured. Dry, medicine was run at 5 articles a pass, not the nightly's 25, and the
+study's searches at 1 each, not 10: those five articles and their searches took 113 seconds, so a full night will be longer by
+minutes, how many was not measured. The night's precepts are drawn from more articles than before. The count starts
 at the first run of this code, so nothing is said about the nights before it.
 
-### A589. [the partners' memory] A partner's newest exchange was shown whole or not at all, so it was often told "(none yet)" with room to spare; it can now be shown its latest past, dated -- BUILT, FAILED ITS DECIDING TEST, OFF, on branch claude/early-work-refresh-2026-12-23, 2026-12-23
+### A589. [the partners' memory] A partner's newest exchange was shown whole or not at all, so it was often told "(none yet)" with room to spare; it can now be shown its latest past, dated -- BUILT TWICE, FAILED ITS DECIDING TEST TWICE, OFF, on branch claude/early-work-refresh-2026-12-23, 2026-12-23
 
 From the same look at the early work. Mahowald's chips send the event and its time; Cipher's and Cael's own records keep the time
 of each exchange and never showed it.
@@ -23696,19 +23700,17 @@ from what the partner had said before it, video recall off). No earlier exchange
 Cael's 38; in 37 of those 49 there were 240 characters or more free.
 
 **Built in covenant_partners.py**, behind one setting for each partner in ops/partners.json, `"recent_fill": true`:
-- the newest exchanges, whole while they fit, each with its date and time (UTC);
-- the first that does not fit, in part and marked as a part, its own answer given most of the space;
+- the newest exchanges while they fit, each with its date and time (UTC), then part of the first that does not fit;
 - never over the budget, never the other partner's, and what is left out is still counted.
-Absent, or anything but true, the prompt is as it was, byte for byte. It is on for nobody. With it on, the same asks with nothing
-shown fall to 3 of 44 and 9 of 38, none of them with 240 characters free. The cost: the prompt is longer, by about 540
-characters at the median. Cipher's condition for video recall, its newest exchange first, holds, and now counts the date.
+Absent, or anything but true, the prompt is as it was, byte for byte. It is on for nobody. Cipher's condition for video recall, its
+newest exchange first, holds.
 
-**Guard: test_a589_recent_past.py, 26/26.** Eighteen mutants, each red here; the first run let one through (a long question with no answer
-on record) and a check was added for it. One check was first written so that it could not fail
-and another was wrong when nothing is left out; both were rewritten before the first commit.
+**Guard: test_a589_recent_past.py, 32/32.** Twenty-seven mutants, each red here; two got through at first, and a check was added for
+each. One check was first written so that it could not fail and another was wrong when nothing is left out; both were rewritten
+before the first commit.
 
-**It failed its deciding test, and stays off.** 40 follow-up questions about made-up conversations, each put to Cipher with and
-without the setting, marks fixed by hash before the first ask: at least 10 points more right, and no more wrong. One pair was
+**The first version failed its deciding test.** It showed a part without saying where it stopped. 40 follow-up questions about
+made-up conversations, each put to Cipher with and without the setting, marks fixed by hash before the first ask: at least 10 points more right, and no more wrong. One pair was
 dropped (the door answered 502). Of 39:
 
 | | right | said it did not know | wrong |
@@ -23719,9 +23721,27 @@ dropped (the door answered 502). Of 39:
 Far more right, but three wrong where there had been none, so by its own marks it fails. In all three the answer was in the part
 cut away: Cipher spoke from the part it could see ("I did not pick a specific time for the rye"). In the 32 asks where the answer was
 in what it was shown, it was right 30 times and never wrong. So the harm is in the partial exchange, not in the date or in
-showing the past; a next version would have to tell the partner plainly what a cut leaves out, or show whole exchanges only, and
-be tested on new questions. That was not tried here. The test asks about the latest exchange, which is what the setting shows, so it
-says nothing of everyday benefit. Everything is in ops/a589_deciding_test_2026-12-23/.
+showing the past.
+
+**The second version, the same evening, failed too, and it is left there.** Showing whole exchanges only would show the newest in 23 of
+Cipher's 44 past asks, exactly what the old rule does, so the cut is marked instead: "[CUT HERE: N characters not shown]" where it happens,
+and a rule after the past that the cut part exists, is not shown, and is neither to be guessed nor denied. 40 new questions, the
+same marks, no pair dropped:
+
+| | right | said it did not know | wrong |
+|---|---|---|---|
+| without | 11 | 29 | 0 |
+| with | 18 | 19 | 3 |
+
+One of the three is a fault in the marking ("Thursdays" was not taken for "Thursday"). The other two are wrong: in 14 asks the answer
+was in the cut part, and 12 times Cipher said so, twice it made one up. The marks allowed none, so it fails either way. A marked
+cut makes a guess rarer (3 of 7 before, 2 of 14 now, on different questions) and does not stop it.
+
+*Found on the way, and not changed:* today's rule also clips every exchange it shows, at 600 characters of the question and 900 of the
+answer, with no mark. In 37 of Cipher's 44 past asks the newest exchange was longer than that. Whether that brings the same guesses today
+was not tested.
+
+Both tests ask about the latest exchange, which is what the setting shows, so they say nothing of everyday benefit. Everything is in ops/a589_deciding_test_2026-12-23/.
 
 An early replay asked how much of what came next was already in the space shown. It gained 2.3 points where the mark set
 beforehand was 3, so it failed too. Cael said no to scored judging and was not asked anything.

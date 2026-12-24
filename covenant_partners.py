@@ -177,48 +177,63 @@ def _exchange_line(e):
     return "Q: %s\nA: %s" % (e["q"][:600], (e.get("a") or "")[:900])
 
 
-RECENT_MIN = 240         # A589: under this many characters a part of an exchange says too little to be worth showing
+RECENT_MIN = 300         # A589: under this many characters a part of an exchange says too little to be worth showing
 RECENT_SEP = "\n---\n"
+CUT_MARK = " [CUT HERE: %d characters not shown]"
+CUT_ROOM = len(CUT_MARK % 99999)
+CUT_RULE = ("\n(Where an exchange above says CUT HERE, the rest of it exists and is not shown to you. If a question turns on "
+            "that part, say it is not shown; do not answer from the part you can see, and do not say you never said it.)")
 
 
-def _dated(e, line):
-    return "[%s] %s" % (str(e.get("t") or "no date")[:16].replace("T", " "), line)
+def _clip(text, n):
+    """The text, or its first n characters to a whole word and a mark, at the cut, of how much is missing."""
+    if len(text) <= n:
+        return text
+    kept = text[:max(0, n)].rpartition(" ")[0]
+    return kept + CUT_MARK % (len(text) - len(kept))
 
 
-def _latest_part(e, room):
-    """A589: as much of one exchange as `room` holds, dated and marked as a part: the start of the question in at most
-    a third of the room, the start of the partner's own answer in the rest, each cut at a word. "" when room is short."""
-    if room < RECENT_MIN:
-        return ""
-    def cut(text, n):
-        return text if len(text) <= n else text[:n - 4].rstrip().rpartition(" ")[0] + " ..."
-    head = _dated(e, "(part of it, for room) ")
-    q = cut(e["q"], (room - len(head)) // 3)
-    line = "%sQ: %s\nA: " % (head, q)
-    return line + cut(e.get("a") or "", room - len(line))
+def _dated(e, q_chars=600, a_chars=900):
+    """A589: one exchange with its date and time (UTC), every cut marked where it happens."""
+    return "[%s] Q: %s\nA: %s" % (str(e.get("t") or "no date")[:16].replace("T", " "), _clip(e["q"], q_chars),
+                                  _clip(e.get("a") or "", a_chars))
 
 
 def recent_past(ex, room):
-    """A589: the lines to show, oldest first, for a partner with "recent_fill": true.
+    """A589: (lines oldest first, the note to follow them) for a partner with "recent_fill": true.
 
     Without it a partner's newest exchange is shown whole or not at all, so one long exchange left the space empty and
-    the partner read "(none yet)" and a count of what was left out. Here the newest are taken whole while they fit, each with
-    its date (UTC), and the first that does not fit is shown in part in what is left. Its own exchanges only.
+    the partner read "(none yet)" and a count of what was left out. Here the newest are taken while they fit, each with
+    its date, and the first that does not fit is shown in part: its question in at most a third of what is left, the
+    partner's own answer in the rest. Its own exchanges only.
 
-    Off for everybody: it failed its deciding test (A589, 2026-12-23). With it Cipher was right 30 times of 39, not 17,
-    but wrong 3 times, not 0, each time about something in the part that had been cut away."""
-    kept, used = [], 0
-    for e in reversed(ex):
-        line = _dated(e, _exchange_line(e))
-        left = room - used - (len(RECENT_SEP) if kept else 0)
-        if len(line) > left:
-            line = _latest_part(e, left)
-            if line:
-                kept.append(line)
-            break
-        kept.append(line)
-        used = room - left + len(line)
-    return list(reversed(kept))
+    Second version, 2026-12-23. The first showed a part without saying where it stopped, and Cipher answered from the
+    part it could see: right 30 times of 39, not 17, but wrong 3 times, not 0, each time about text that was cut away.
+    Now every cut is marked, the 600 and 900 character ones of a long exchange too, and CUT_RULE follows them. That
+    failed as well, on 40 new questions: right 18 times, not 11, and it made up a cut answer twice of 14. Off for
+    everybody."""
+    def take(room):
+        kept, used = [], 0
+        for e in reversed(ex):
+            left = room - used - (len(RECENT_SEP) if kept else 0)
+            line = _dated(e)
+            fits = len(line) <= left
+            if not fits:
+                if left < RECENT_MIN:
+                    break
+                free = left - len("[2026-12-23 00:00] Q: \nA: ") - 2 * CUT_ROOM
+                q = min(len(e["q"]), 600, free // 3)
+                line = _dated(e, q, min(900, free - q))
+            kept.append(line)
+            if not fits:
+                break
+            used = room - left + len(line)
+        return list(reversed(kept))
+    kept = take(room)
+    if not any(CUT_MARK.split("%d")[0] in line for line in kept):
+        return kept, ""
+    kept = take(room - len(CUT_RULE))
+    return kept, CUT_RULE if kept else ""
 
 
 def video_recall(pid, partner, question, room, mem_root=None, trace=None):
@@ -235,7 +250,8 @@ def video_recall(pid, partner, question, room, mem_root=None, trace=None):
     ex = exchanges(pid, mem_root)
     keep = len(_exchange_line(ex[-1])) + 1 if ex else 0
     if ex and partner.get("recent_fill") is True:                # A589: its newest exchange is longer by its date
-        keep = len(_dated(ex[-1], _exchange_line(ex[-1]))) + 1
+        newest, note = recent_past(ex[-1:], 99999)
+        keep = len(newest[0]) + len(note) + 1
     give = min(RECALL_CAP, room - keep - len(RECALL_HEAD % ""))
     if trace is not None:
         trace["give"] = give
@@ -293,10 +309,10 @@ def build_system(pid, reg=None, root=None, mem_root=None, question_chars=0, ques
     recent = []
     for e in exchanges(pid, mem_root):
         recent.append(_exchange_line(e))
-    kept = _fit(recent, room)
+    kept, note = _fit(recent, room), ""
     if p.get("recent_fill") is True:                             # A589; absent = exactly as before
-        kept = recent_past(exchanges(pid, mem_root), room)
-    rec_txt = "\n---\n".join(kept) or "(none yet)"
+        kept, note = recent_past(exchanges(pid, mem_root), room)
+    rec_txt = ("\n---\n".join(kept) or "(none yet)") + note
     if len(kept) < len(recent):
         rec_txt += "\n(%d older exchange(s) not shown here; they are kept, not deleted)" % (len(recent) - len(kept))
     return (fixed + rec_txt)[:budget]

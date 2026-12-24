@@ -254,32 +254,6 @@ def parse_arxiv(xml):
     return out
 
 
-OA_DEPTH = 10            # pages of 1,000 ids to look down for articles not yet held
-
-
-def oa_unread(query, n, held):
-    """A588: (hits, rows) for the n most cited open articles that are NOT already held.
-
-    covenant_study.oa_search gives the n most cited of all, so once those were read the medicine line was handed the
-    same list every night: 74 of its 75 were held, with 59,985 matching. This walks the same list by id alone (1,000
-    ids are about 120,000 bytes) and asks for the records of the first n not held."""
-    import covenant_study as S
-    ids, hits, cursor = [], 0, "*"
-    for _page in range(OA_DEPTH):
-        d = json.loads(S._api(S.EPMC + "/search?" + urllib.parse.urlencode(
-            {"query": query, "format": "json", "pageSize": 1000, "resultType": "idlist", "sort": "CITED desc", "cursorMark": cursor})))
-        hits = d.get("hitCount", 0)
-        page = d.get("resultList", {}).get("result", [])
-        ids += [r["pmcid"] for r in page if S._PMCID.match(str(r.get("pmcid") or "")) and r["pmcid"] not in held]
-        after = d.get("nextCursorMark")
-        if len(ids) >= n or not page or not after:
-            break
-        cursor = after
-    if not ids:
-        return hits, []
-    return hits, S.oa_search(" OR ".join("PMCID:" + i for i in ids[:n]), n)[1]
-
-
 def ledger_facts():
     """Public numbers, each with its source; a source that fails says so."""
     facts = []
@@ -350,9 +324,7 @@ def run_topic(name, words, kind, spec, seen, per_topic=PER_TOPIC, cache=None, sa
                 got = []
                 def _say(line):
                     got.append(line)
-                held = seen_ids | {p for p, _title, _trad in S.oa_sources()}
-                S.fetch_oa(per_query=per_topic, say=_say, queries=[("open-access: " + name, spec)],
-                           search=lambda q, n: oa_unread(q, n, held))
+                S.fetch_oa(per_query=per_topic, say=_say, queries=[("open-access: " + name, spec)])
                 for pmcid, title, trad in S.oa_sources():
                     if trad == "open-access: " + name and pmcid not in seen_ids and len(items) < per_topic:
                         items.append({"id": pmcid, "title": title, "line": "", "url": "https://europepmc.org/article/PMC/%s" % pmcid})

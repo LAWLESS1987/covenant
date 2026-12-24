@@ -408,6 +408,31 @@ def oa_search(query, n):
     return d.get("hitCount", 0), d.get("resultList", {}).get("result", [])
 
 
+OA_DEPTH = 10            # pages of 1,000 ids to look down for articles not yet held
+
+
+def oa_unread(query, n, held):
+    """A588 (2026-12-23): (hits, rows) for the n most cited open articles that are NOT already held.
+
+    oa_search gives the n most cited of all, so once those were read every search was handed the same list each night:
+    medicine held 74 of its 75, with 59,985 matching. This walks the same list by id alone (1,000 ids are about
+    120,000 bytes) and asks for the records of the first n not held."""
+    ids, hits, cursor = [], 0, "*"
+    for _page in range(OA_DEPTH):
+        d = json.loads(_api(EPMC + "/search?" + urllib.parse.urlencode(
+            {"query": query, "format": "json", "pageSize": 1000, "resultType": "idlist", "sort": "CITED desc", "cursorMark": cursor})))
+        hits = d.get("hitCount", 0)
+        page = d.get("resultList", {}).get("result", [])
+        ids += [r["pmcid"] for r in page if _PMCID.match(str(r.get("pmcid") or "")) and r["pmcid"] not in held]
+        after = d.get("nextCursorMark")
+        if len(ids) >= n or not page or not after:
+            break
+        cursor = after
+    if not ids:
+        return hits, []
+    return hits, oa_search(" OR ".join("PMCID:" + i for i in ids[:n]), n)[1]
+
+
 def oa_text(pmcid):
     # the id comes from a remote answer and is interpolated into a URL: it is
     # checked against its own shape first, so nothing else can be smuggled in.
@@ -430,7 +455,7 @@ def oa_text(pmcid):
 
 def fetch_oa(cache=None, registry=None, per_query=5, say=print, queries=None, search=None, get_text=None):
     cache = cache or CACHE; registry = registry or OA_REGISTRY; queries = queries or OA_QUERIES
-    search = search or oa_search; get_text = get_text or oa_text
+    get_text = get_text or oa_text
     """Cache up to per_query new articles per topic; registry is a jsonl of
     what was cached (pmcid, title, tradition, licence, url). Returns (new, skipped)."""
     os.makedirs(cache, exist_ok=True)
@@ -444,6 +469,7 @@ def fetch_oa(cache=None, registry=None, per_query=5, say=print, queries=None, se
                     pass
     except OSError:
         pass
+    search = search or (lambda q, n: oa_unread(q, n, have))       # A588: the next ones, not the same ones
     new = skipped = 0
     for tradition, query in queries:
         try:
