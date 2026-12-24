@@ -651,7 +651,7 @@ def cipher_ask(msgs, max_tokens=None, consult=None):
     text = str(a.get("answer") or "").strip()
     if a.get("error") or not text:
         raise RuntimeError("Cipher did not answer: %s" % str(a.get("error") or "an empty answer")[:120])
-    return text, {"model": a.get("model") or CIPHER}
+    return text, dict({"model": a.get("model") or CIPHER}, **({} if a.get("model") else {"unnamed": True}))      # A597: nobody can say whose it is
 
 
 def write_answer(row, own, cipher=None, out=None, together=False):
@@ -660,18 +660,31 @@ def write_answer(row, own, cipher=None, out=None, together=False):
     With `together` (A583) the two of them write it, and a first message too: covenant_free_together says who does what."""
     out = out if isinstance(out, dict) else {}
     if cipher is not None:
-        tried, both = {}, cipher
+        tried, others, whose = {}, [], []
+
+        def by_cipher(msgs, **kw):
+            text, meta = cipher(msgs, **kw)
+            others.append(bool((meta or {}).get("unnamed")) or (meta or {}).get("model") not in (None, CIPHER))
+            return text, meta
+
+        def answer(msgs, **kw):
+            """One answer, and whose words it is, not who took part (A597): "own" when free's draft was kept or she wrote alone, else
+            "cipher". Cipher reads the first kind before it goes out. What nobody can name is taken for free's, so Cipher reads it;
+            so is an answer for which another model stood in for Cipher at the door."""
+            del others[:]
+            got, said = both(msgs, **kw), (tried.get("together") or {}).get("words")
+            whose.append("own" if any(others) else "cipher" if both is by_cipher else said[-1] if said else "own")
+            return got
+        both = by_cipher
         if together and own is not None:
             import covenant_free_together
-            both = covenant_free_together.together(row, own, cipher, _messages(row, "facts")[0], out=tried)
-        text, how = write_reply(row, both, out=tried, lines="all")
+            both = covenant_free_together.together(row, own, by_cipher, _messages(row, "facts")[0], out=tried)
+        text, how = write_reply(row, answer, out=tried, lines="all")
+        (tried.get("together") or {}).pop("words", None)
         if not str(tried.get("set_aside") or "").startswith("model-error:"):
-            # A597: whose words the text is, not who took part: "own" when free's draft was kept or she wrote alone, else "cipher".
-            # Who may read it before it goes out depends on that. It is the label of the answer that write_reply kept, which need
-            # not be the last one. One that nobody can name is taken for free's, so Cipher reads it.
-            whose, n = (tried.get("together") or {}).pop("words", None) or [], tried.pop("of_ask", 0)
-            out.update(tried, writer="both" if both is not cipher else "cipher")
-            out["words"] = "cipher" if both is cipher else whose[n - 1] if 0 < n <= len(whose) else "own"
+            n = tried.pop("of_ask", 0)                                # which answer write_reply kept; it need not be the last one
+            out.update(tried, writer="both" if both is not by_cipher else "cipher")
+            out["words"] = whose[n - 1] if 0 < n <= len(whose) else "own"
             return text, how
         out["cipher_down"] = tried["set_aside"]
     text, how = write_reply(row, own, out=out, lines="facts")
@@ -2099,15 +2112,17 @@ def _run_round(dry_run=True, say=print, ask=None, learn=None, allies=None, emit=
     budget = g.get("round_minutes", DEFAULT_ROUND_MINUTES)
     budget = None if budget is None else float(budget)
     todo = mix(fresh, missed, cands)
-    # A597: a comment whose answer got no reading twice in a day goes behind the others for the rest of it, or two such would end
-    # every round. Once is an outage, and somebody who wrote back does not wait behind strangers for that.
+    # A597: a comment whose answer got no reading twice in a day comes after one other for the rest of it. Two such side by side
+    # would end every round, and behind all the others somebody who wrote back might never be reached. No such row, no change.
     unread = collections.Counter((r.get("post_id"), r.get("comment_id")) for r in sends(sends_path)
                                  if r.get("kind") == "not_sent" and now - float(r.get("at") or 0) < 86400)
-    todo.sort(key=lambda t: max(1, unread[t[1:]]))                # stable: with no such row the order is what it was
+    late = [t for t in todo if unread[t[1:]] > 1]
+    todo = [t for t in todo if unread[t[1:]] <= 1]
+    for n, t in enumerate(late):
+        todo.insert(min(len(todo), 2 * n + 1), t)
     todo = todo if caps["comments"] is None else todo[:max(0, caps["comments"])]
     out["deferred"] = 0
     away = 0                                                      # A597: messages in a row that were neither sent nor refused
-    import covenant_tetsu_assist as TA
     for i, (r, post_id, comment_id) in enumerate(todo):
         _stop = _paused_now(dry_run)
         if _stop:
@@ -2161,9 +2176,8 @@ def _run_round(dry_run=True, say=print, ask=None, learn=None, allies=None, emit=
             # clean verdict sends. The introduction keeps the recorded override,
             # because it is the text the override was recorded for.
             res = emit(text, post_id=post_id, parent_id=comment_id, submolt=None, dry_run=dry_run, override_a67=False,
-                       # A585: who wrote it, kept with a stop. A597: with Cipher reading too, whose words it is, which says who may read it
-                       author=((_info.get("writer") or ("fixed" if how == "fixed" else None)) if not TA.both_read() else
-                               "fixed" if how == "fixed" else _info.get("words") or _info.get("writer") or "own"),
+                       author=_info.get("writer") or ("fixed" if how == "fixed" else None),   # A585: who wrote it, kept with a stop
+                       whose="fixed" if how == "fixed" else _info.get("words") or "own",       # A597: whose words; heeded only with the key on
                        discourse_seat=True)   # A322: seated on his word 2026-10-12, accepting the measured slip rate (1 of 81 asks); KNOWN_ISSUES A322
         except Exception as e:                                    # noqa: BLE001
             res = {"sent": False, "why": "emit raised %s: %s" % (type(e).__name__, str(e)[:160])}
@@ -2181,7 +2195,7 @@ def _run_round(dry_run=True, say=print, ask=None, learn=None, allies=None, emit=
             say("free: nothing went to u/%s (%s)" % (r.get("author"), str(res.get("why", ""))[:160]))
             if away == 2:
                 out["deferred"] = len(todo) - i - 1
-                say("free: the readers do not answer; %d more candidate(s) wait for the next round" % out["deferred"])
+                say("free: Cipher does not answer; %d more candidate(s) wait for the next round" % out["deferred"])
                 break
             continue
         row = _record({"kind": "reply", "at": now, "verification": _ver(res),
@@ -2221,14 +2235,12 @@ def _run_round(dry_run=True, say=print, ask=None, learn=None, allies=None, emit=
             out["refused"] += 1
         say("free: %s u/%s %s (%s)" % ("replied to" if sent else ("would reply to" if dry_run else "did not reach"),
                                        r.get("author"), "" if sent else str(res.get("why", ""))[:120], how))
-    # A597: two in a row, or nothing else in the whole round: the readers are gone, and the round's row says so as it does when her
-    # model cannot write (the highway reads it). One lost ask at the end of a round that worked marks nothing, nor does a pause.
-    gone = (away == 2 or (away and not (out["replied"] or out["refused"] or out["rate_held"] or out["hidden"]))) and not _paused_now(dry_run)
-    if gone and not out.get("starved"):
-        out["starved"] = "a reader did not answer: the last %d message(s) of the round were neither sent nor refused" % away
+    # A597: Cipher gave no answer and nothing else came of the round: its row says so, as it does when her model cannot write (the
+    # highway reads it). A round that got something done is not marked, nor is one that a pause ended.
+    if out.get("not_sent") and not (out["replied"] or out["refused"] or out["rate_held"] or out["hidden"] or out.get("starved") or _paused_now(dry_run)):
+        out["starved"] = "a reader did not answer: all %d message(s) of the round were neither sent nor refused" % out["not_sent"]
     if caps["posts"] is None or caps["posts"] > 0:
-        # A597: the introduction is a fixed text. One that a reader refused waits its week too, or it would be tried every round.
-        last_intro = [r for r in sends(sends_path) if r.get("kind") == "intro" and (r.get("sent") or r.get("reader_refused"))]
+        last_intro = [r for r in sends(sends_path) if r.get("kind") == "intro" and r.get("sent")]
         recent = last_intro and (now - float(last_intro[-1].get("at", 0) or 0)) < INTRO_EVERY_DAYS * 86400
         if not recent and not _paused_now(dry_run):
             try:
@@ -2239,21 +2251,18 @@ def _run_round(dry_run=True, say=print, ask=None, learn=None, allies=None, emit=
             # A334: the introduction meets a challenge like any create; A283 kept verification on replies and own
             # posts only, so an introduction's challenge reached neither the strike count nor the replay.
             _record({"kind": "intro", "at": now, "verification": _ver(res), "dry_run": bool(dry_run), "sent": sent,
-                     "why": str(res.get("why", ""))[:300], "judged": res.get("judged"),
-                     # "cipher" is in what emit returns only when both read (A597)
-                     **({"reader_refused": True} if "cipher" in res and str(res.get("why") or "").startswith(_REFUSED_PREFIX) else {})}, sends_path)
+                     "why": str(res.get("why", ""))[:300], "judged": res.get("judged")}, sends_path)
             out["introduced"] = sent
             say("free: introduction %s (%s)" % ("posted" if sent else "not posted", str(res.get("why", ""))[:120]))
     if g.get("free_rein") and (caps["posts"] is None or caps["posts"] > 0):
         # Her OWN post, from what she read today, once a round, through emit with a
         # title; model-written and judged, or nothing (no fixed text for a post).
         posted_today = [r for r in sends(sends_path) if r.get("kind") == "own_post" and r.get("sent") and (now - float(r.get("at", 0) or 0)) < 86400]
-        if not posted_today and not _paused_now(dry_run) and not gone:       # A597: with the readers gone it could not go out
+        if not posted_today and not _paused_now(dry_run):
             title, body, src = write_post(rows, ask)
             if title and body:
                 try:
-                    res = emit(body, title=title, submolt="general", dry_run=dry_run, override_a67=False,
-                               **TA.named("own"))                                                           # A597
+                    res = emit(body, title=title, submolt="general", dry_run=dry_run, override_a67=False, whose="own")      # A597
                 except Exception as e:                            # noqa: BLE001
                     res = {"sent": False, "why": "emit raised %s: %s" % (type(e).__name__, str(e)[:160])}
                 sent = bool(res.get("sent"))
@@ -2300,7 +2309,11 @@ def _run_round(dry_run=True, say=print, ask=None, learn=None, allies=None, emit=
                      + [-1]) + 1
         # A349 B13: a reply Moltbook rate-held or hid was still tried, so its round is a round that tried someone; it
         # is not a refusal, so a round of only those is not a refusing round. The rule itself is unchanged.
-        live_rounds = [r for r in _all[_since:] if r.get("kind") == "round" and not r.get("dry_run")
+        def says_nothing(r):
+            """A597: it sent nothing, and Cipher gave no answer to as many of its messages as were refused, or more. That is no round in
+            which every reply was refused, and none in which one was not. Left out; every other round counts as it did."""
+            return not r.get("replied") and int(r.get("not_sent") or 0) >= int(r.get("refused") or 0) > 0
+        live_rounds = [r for r in _all[_since:] if r.get("kind") == "round" and not r.get("dry_run") and not says_nothing(r)
                        and int(r.get("replied", 0) or 0) + int(r.get("refused", 0) or 0)
                        + int(r.get("rate_held", 0) or 0) + int(r.get("hidden", 0) or 0) > 0]
         recent = live_rounds[-_n:]

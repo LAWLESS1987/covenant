@@ -1163,7 +1163,7 @@ SUITES = [
     # stops that stand, both off without their grant keys. Drives emit() with the judge stubbed; three writers, a crash.
     ("test_ss1_speech_stops.py", 180, "JUDGE"),
     # RF1 (2026-12-24, A597): Cipher reads what free's own model wrote, off without its grant key. Off, emit() is as it was; on,
-    # nothing goes out without Tetsu's yes, nor free's words without six from Cipher; no answer is no refusal. Judge and doors stubbed.
+    # it can stop free's own words before Tetsu is asked, and everybody else's messages go out as they did. Judge and doors stubbed.
     ("test_rf1_cipher_reads.py", 240, "JUDGE"),
     # TR1 (2026-10-20, operator full-go + Tetsu consent): Tetsu's advisory reflex layer stays ADVISORY --
     # cues only (no decision/action field), never an auto-ALLOW over the safety gate, kill switch both ways,

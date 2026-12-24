@@ -8,7 +8,8 @@ wears a reader down, and nothing on record told a repair apart from the same wor
 
 WHAT IT DOES. It keeps, for each comment being answered, what a reader stopped: when, by whom, the words, and who
 wrote them. Before anything is asked again, a new draft for that comment is compared with them. The same words, or
-the same words with small changes, are refused, whoever brings them. It is only called while "remember_stops" is true in ops/tetsu_assist_grant.json.
+the same words with small changes, are refused, whoever brings them. It is only called while "remember_stops" is true in ops/tetsu_assist_grant.json,
+and by covenant_cipher_reads, which keeps what Cipher stopped in a file of its own (A597, off).
 
 IT CAN ONLY REFUSE. stopped_before() returns None ("nothing kept here says no": everything goes on exactly as if this
 file did not exist) or a refusal. No value it returns lets a text through, and nothing it stores records a yes.

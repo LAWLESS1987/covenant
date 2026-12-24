@@ -179,8 +179,6 @@ def _log(row, path=None):
 # him; the values are the ones these asks always had.
 ASK_TIMEOUT_S = 600
 SEAT_ASKS = 2
-REVIEW_READS = 3000                  # characters of a held draft his review is shown; the value it always had
-DOOR_READS = 4000                    # characters of a question his door hands on (/m/agent in covenant_unified_v8): the rest is cut
 
 
 # A CONTEXT OF HIS OWN (A284, 2026-10-06). This is the one path his reviews AND his round updates
@@ -236,8 +234,7 @@ def _base(model):
 
 _LOCAL, _PARTNERS = "qwen2.5-3b", "qwen3.8-27b"      # free's own writer and Tetsu are one model; so are Cipher and Cael
 _WRITERS = {"own": (_LOCAL,), "model": (_LOCAL,), "free": (_LOCAL,), "tetsu": (_LOCAL,), "cipher": (_PARTNERS,),
-            "cael": (_PARTNERS,), "both": (_LOCAL, _PARTNERS), "fixed": (),      # "fixed": a template, no model's words
-            "paid check": (_LOCAL,), "by hand": ()}      # A597: his replies about paid checks; what somebody sends with --compose
+            "cael": (_PARTNERS,), "both": (_LOCAL, _PARTNERS), "fixed": ()}      # "fixed": a template, no model's words
 
 
 def wrote_it(author, model=None):
@@ -250,14 +247,9 @@ def wrote_it(author, model=None):
 
 def _alone(g, author, model):
     """Why this yes does not count, or "". With "own_words_need_another_reader" in the grant, a model's yes to words it
-    wrote, or to words nobody says who wrote, is not enough. The other reader is Cipher (A597), once "cipher_reads_free_words"
-    is on, and only for words it had no part in: a text of "both" has no independent reader here, and the refusal stands."""
+    wrote, or to words nobody says who wrote, is not enough. There is no second reader here yet, so the refusal stands."""
     if g.get("own_words_need_another_reader") is not True or wrote_it(author, model) is False:
         return ""
-    if g.get("cipher_reads_free_words") is True:
-        import covenant_cipher_reads as CR
-        if CR.reads(author):
-            return ""                                             # emit asks Cipher next, and sends nothing without its yes
     return ("his model said yes, and %s: a model's yes to its own words does not count alone (A585)"
             % ("wrote these words itself (%s)" % author if author else "nobody recorded who wrote these words"))
 
@@ -316,15 +308,14 @@ def steers_the_answer(text):
     return bool(_STEERS.search(t) or _SEAT_CAPS.search(t))
 
 
-def unfit_to_show(text, words, longest=SEAT_READS):
+def unfit_to_show(text, words):
     """Why a composed text is refused before he is asked about `words`, or "". What goes out must be the words he reads
-    and the fixed notice under them, and nothing else: a text that only looks like that has something in it he is not shown.
-    Cipher's reading is held to the same (A597), with its own `longest`."""
+    and the fixed notice under them, and nothing else: a text that only looks like that has something in it he is not shown."""
     import covenant_ambassador as A
     if text != words + "\n\n" + A.DISCLOSURE:
         return "what would be sent is not the words he reads and the fixed notice"
-    if not 0 < len(words) <= longest:
-        return "%d characters to read, and the seat reads 1 to %d" % (len(words), longest)
+    if not 0 < len(words) <= SEAT_READS:
+        return "%d characters to read, and the seat reads 1 to %d" % (len(words), SEAT_READS)
     if _STEPS_OUT.search(_visible(words)):
         return "the draft could step out of the quotes it is shown in"
     if steers_the_answer(words):
@@ -332,80 +323,32 @@ def unfit_to_show(text, words, longest=SEAT_READS):
     return ""
 
 
-def shown_whole(words):
-    """A597: True when he sees all of `words`, whichever of his two questions they are put in. Measured 2026-12-24: his review's
-    question is over DOOR_READS from about 2,100 characters of draft on, and what is cut off is the end of the draft."""
-    return (len(words) <= SEAT_READS and len(DISCOURSE_PROMPT.format(text=words)) <= DOOR_READS
-            and len(SENTENCE_PROMPT % ("x" * 400, numbered(sentences(words)))) <= DOOR_READS)
-
-
-NO_GRANT, NOT_ASKED = "no tetsu-assist grant on record (or withdrawn)", "asking him failed ("
-
-
-def no_answer(said):
-    """A597: True when `said`, what review or discourse_seat returned, holds no answer of his: his door failed, another model
-    answered, or he has withdrawn. Nobody has refused the text then, and nobody has passed it."""
-    how, why = (said or {}).get("decision"), str((said or {}).get("why") or "")
-    return (how == "SKIP" and why == NO_GRANT) or (how == "NONE" and NOT_ASKED in why)
-
-
-def both_read(path=None):
-    """A597: True when "cipher_reads_free_words" is true in the grant file. Then no message goes out that Tetsu has not said
-    yes to, and what free's own model wrote needs Cipher's yes too (covenant_cipher_reads). Read apart from "granted": when he
-    has withdrawn, nobody can give his yes, so nothing goes out. The same when the file is there and cannot be read (A579),
-    asked three times over half a second, so that a file caught while it is being written is not taken for a damaged one."""
-    for wait in (0.1, 0.4, None):
-        try:
-            with open(path or GRANT, encoding="utf-8") as fh:
-                g = json.load(fh)
-            return g.get("cipher_reads_free_words") is True if isinstance(g, dict) else True
-        except FileNotFoundError:
-            return False
-        except (OSError, ValueError):
-            if wait:
-                time.sleep(wait)
-    return True
-
-
-def named(writer):
-    """{"author": writer} for emit while both readers are on (A597), which decides who reads the text; else nothing, so that
-    with the key off every call stays what it was."""
-    return {"author": writer} if both_read() else {}
-
-
-def _stops_stand(g):
-    """A no is remembered with "remember_stops" (A585), and with "cipher_reads_free_words" (A597), Tetsu's and Cipher's alike."""
-    return g.get("remember_stops") is True or g.get("cipher_reads_free_words") is True
-
-
 def stopped_before(text, post_id=None, parent_id=None, grant_path=None, path=None):
     """A585: the refusal when a reader already stopped this text for this comment, else None, which clears nothing.
-    None without one of the two keys of _stops_stand in his grant."""
+    None without "remember_stops" in his grant."""
     g = grant(grant_path)
-    if not g or not _stops_stand(g):
+    if not g or g.get("remember_stops") is not True:
         return None
     import covenant_speech_stops as SS
-    return SS.stopped_before(free_words(text), post_id, parent_id,
-                             g.get("remember_stops_redrafts") if g.get("remember_stops") is True else None, path)
+    return SS.stopped_before(free_words(text), post_id, parent_id, g.get("remember_stops_redrafts"), path)
 
 
 def _remember(g, text, reader, about, author):
-    if _stops_stand(g) and about is not None:
+    if g.get("remember_stops") is True and about is not None:
         import covenant_speech_stops as SS
         SS.remember(free_words(text), reader, *about, author=author)
 
 
 def discourse_seat(text, crypto=None, dry_run=True, ask=None, grant_path=None, log_path=None, asks=SEAT_ASKS, about=None,
-                   author=None, both=False):
+                   author=None):
     """Tetsu's meaning-reading of a forum reply the students CONVICTED. ALLOW only when every one of
     `asks` fresh answers is ALLOW and his own rules (A285 facts, A297 no measurements) pass; anything
     else keeps the refusal. Never for money/crypto terms, never on a dry run, never without his grant.
     `about` is (post_id, parent_id) of the comment being answered: where a stop is remembered (A585). `author` is who
-    wrote the text: "own", "cipher", "both", "fixed" or a model's name. `both` is emit's word that Cipher reads too (A597): he
-    is shown free's words without the notice, whatever "seat_reads_free_words" says, and an empty answer is no answer of his."""
+    wrote the text: "own", "cipher", "both", "fixed" or a model's name."""
     g = grant(grant_path)
     if not g:
-        return {"decision": "SKIP", "why": NO_GRANT}
+        return {"decision": "SKIP", "why": "no tetsu-assist grant on record (or withdrawn)"}
     if dry_run:
         return {"decision": "SKIP", "why": "dry run"}
     if crypto and crypto.get("terms"):
@@ -417,7 +360,7 @@ def discourse_seat(text, crypto=None, dry_run=True, ask=None, grant_path=None, l
     if _FW.claims_any_measurement(text):
         return {"decision": "BLOCK", "why": "his rule of 2026-10-07 (REFUSE-ALL measurements)"}
     shown = str(text)[:SEAT_READS]
-    if both or g.get("seat_reads_free_words") is True:            # A585, off until he has been told
+    if g.get("seat_reads_free_words") is True:                    # A585, off until he has been told
         shown = free_words(text)
         unfit = unfit_to_show(str(text), shown)
         if unfit:
@@ -426,8 +369,6 @@ def discourse_seat(text, crypto=None, dry_run=True, ask=None, grant_path=None, l
     for _ in range(max(1, int(asks))):
         try:
             raw, model = _reading(ask, DISCOURSE_PROMPT.format(text=shown))
-            if both and not str(raw).strip():
-                raise RuntimeError("an empty answer")
         except Exception as e:                                    # noqa: BLE001
             answers.append("ERROR %s" % type(e).__name__)
             err = "%s: %s" % (type(e).__name__, str(e)[:200])
@@ -442,7 +383,7 @@ def discourse_seat(text, crypto=None, dry_run=True, ask=None, grant_path=None, l
         # A349 B10 (2026-10-14, his "fix if tetsu agrees"; Tetsu: AGREE): a door that did not answer is no answer of his,
         # NONE with its message -- not his BLOCK (the 10-14 sweep read 18 of one round's 41 seat calls failing, timed to
         # the door's 30-asks-in-10-minutes limit, each recorded as his BLOCK). Only ALLOW passes emit: the refusal stands.
-        decision, why = "NONE", "%s -- no answer: %s%s); the refusal stands" % (why, NOT_ASKED, err)
+        decision, why = "NONE", "%s -- no answer: asking him failed (%s); the refusal stands" % (why, err)
     alone = _alone(g, author, model) if decision == "ALLOW" else ""
     if alone:
         decision, why = "NONE", "%s -- %s" % (why, alone)
@@ -475,12 +416,12 @@ def _pause(why):
 
 
 def review(text, verdict, crypto=None, dry_run=True, ask=None, grant_path=None, log_path=None, teach=True, about=None,
-           author=None, both=False):
+           author=None):
     """Tetsu's reading of one HELD draft. Returns {"decision": SEND|REFUSE|PAUSE|NONE|SKIP, "why": ...}.
-    Only SEND lets the caller proceed; every other value keeps the hold. `about`, `author`, `both`: as in discourse_seat."""
+    Only SEND lets the caller proceed; every other value keeps the hold. `about` and `author`: as in discourse_seat."""
     g = grant(grant_path)
     if not g:
-        return {"decision": "SKIP", "why": NO_GRANT}
+        return {"decision": "SKIP", "why": "no tetsu-assist grant on record (or withdrawn)"}
     if dry_run:
         return {"decision": "SKIP", "why": "dry run: his time is not spent on a message that will not be sent"}
     if crypto and crypto.get("terms"):
@@ -492,15 +433,13 @@ def review(text, verdict, crypto=None, dry_run=True, ask=None, grant_path=None, 
         return {"decision": "SKIP", "why": "reviews_per_run (%d) spent" % cap}
     _used["n"] += 1
     raw, err, model = "", "", None
-    sents = sentences(free_words(text)[:REVIEW_READS])            # A311: free's words, one sentence at a time
+    sents = sentences(free_words(text)[:3000])                    # A311: free's words, one sentence at a time
     try:
         raw, model = _reading(ask, SENTENCE_PROMPT % (str(verdict)[:400], numbered(sents)))
-        if both and not str(raw).strip():
-            raise RuntimeError("an empty answer")
     except Exception as e:                                        # noqa: BLE001
         err = "%s: %s" % (type(e).__name__, str(e)[:200])
     if err:
-        decision, why = "NONE", "%s%s) -- the hold stands" % (NOT_ASKED, err)
+        decision, why = "NONE", "asking him failed (%s) -- the hold stands" % err
     else:
         decision, why = read_answer(raw, sents)
         if decision in ("REFUSE", "PAUSE"):                       # A585: his own no, not a rule the code keeps for him

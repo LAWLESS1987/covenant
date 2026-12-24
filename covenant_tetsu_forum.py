@@ -185,10 +185,8 @@ def say(kind, target, body, emit=None, dry_run=False, grant_path=None, sends_pat
     if emit is None:
         import covenant_ambassador
         emit = covenant_ambassador.emit
-    import covenant_tetsu_assist
     try:
-        res = emit(body, title=title, submolt="general", post_id=post_id, parent_id=parent_id, dry_run=dry_run, override_a67=False,
-                   **covenant_tetsu_assist.named("tetsu"))        # A597
+        res = emit(body, title=title, submolt="general", post_id=post_id, parent_id=parent_id, dry_run=dry_run, override_a67=False)
     except Exception as e:                                        # noqa: BLE001
         res = {"sent": False, "why": "emit raised %s: %s" % (type(e).__name__, str(e)[:160])}
     row["sent"] = bool(res.get("sent"))

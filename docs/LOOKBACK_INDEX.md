@@ -259,7 +259,7 @@ Counts: 577 record headers, 574 distinct ids, 244 tombstones.
 
 | entry | date | status | tombstones | title |
 |---|---|---|---|---|
-| A597 | 2026-12-24 | IN FLIGHT | - | free / Cipher reads her words |
+| A597 | 2026-12-24 | - | - | free / Cipher reads her words |
 | A596 | 2026-12-24 | FIXED | - | old repairs finished |
 | A595 | 2026-12-24 | FIXED | - | unfinished pull requests, finished |
 | A594 | 2026-12-24 | FIXED | - | the phone / his messages |

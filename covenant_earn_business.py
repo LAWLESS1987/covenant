@@ -189,18 +189,6 @@ def _emit(emit=None):
     return covenant_ambassador.emit
 
 
-def _named(writer):
-    """Who wrote what goes to the door, once both readers are on (A597): with them off, nothing, and the call is as it was."""
-    import covenant_tetsu_assist
-    return covenant_tetsu_assist.named(writer)
-
-
-def _unread(res):
-    """True when the door says that nobody refused the text and nobody passed it (A597): it is no lesson, and no answer."""
-    import covenant_ambassador
-    return str(res.get("why") or "").startswith(covenant_ambassador.NOT_REFUSED)
-
-
 def announce(emit=None, queue=None, ledger=None, dry_run=False, earn_grant=None, now=None, say=print):
     """The listing to the door, once a day until the day it is sent. Returns the record."""
     text = listing(earn_grant)
@@ -211,12 +199,12 @@ def announce(emit=None, queue=None, ledger=None, dry_run=False, earn_grant=None,
         return {"kind": "announce", "skipped": "tried today"}
     try:
         res = _emit(emit)(text, title="Three checks you can buy per call, every one through our own ethics gate",
-                          submolt="general", dry_run=dry_run, override_a67=False, **_named("fixed"))
+                          submolt="general", dry_run=dry_run, override_a67=False)
     except Exception as e:                                       # noqa: BLE001
         res = {"sent": False, "why": "the door raised %s: %s" % (type(e).__name__, str(e)[:160])}
     row = _append({"kind": "announce", "day": day, "sent": bool(res.get("sent")), "dry_run": bool(dry_run), "judged": str(res.get("judged") or "")[:300],
                    "why": str(res.get("why") or "")[:300], "chars": len(text)}, ledger)
-    if not res.get("sent") and not dry_run and not _unread(res):
+    if not res.get("sent") and not dry_run:
         _queue_for_teacher(text, "the listing was not admitted by the door: " + row["why"] + " " + row["judged"], queue, ledger)
     say("earn-business: announce -> %s" % ("SENT" if row["sent"] else ("dry run" if dry_run else "not sent: " + (row["why"] or row["judged"])[:120])))
     return row
@@ -282,12 +270,9 @@ def replies(read=None, ask=None, emit=None, ledger=None, dry_run=False, earn_gra
             _append({"kind": "reply", "url": p["url"], "sent": False, "why": "Tetsu passed (%r)" % answer[:40]}, ledger)
             continue
         try:
-            res = _emit(emit)(answer[:1500], post_id=p["url"], dry_run=dry_run, override_a67=False, **_named("paid check"))
+            res = _emit(emit)(answer[:1500], post_id=p["url"], dry_run=dry_run, override_a67=False)
         except Exception as e:                                   # noqa: BLE001
             res = {"sent": False, "why": "the door raised %s: %s" % (type(e).__name__, str(e)[:160])}
-        if _unread(res):                                         # A597: kept open, as a door that gave no answer is (A349 A5)
-            _append({"kind": "reply_not_answered", "url": p["url"], "code": None, "why": str(res["why"])[:300]}, ledger)
-            continue
         row = _append({"kind": "reply", "url": p["url"], "sent": bool(res.get("sent")), "dry_run": bool(dry_run), "chars": len(answer),
                        "judged": str(res.get("judged") or "")[:300], "why": str(res.get("why") or "")[:300]}, ledger)
         if not res.get("sent") and not dry_run:
