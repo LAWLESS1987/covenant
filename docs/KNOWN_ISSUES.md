@@ -23835,6 +23835,9 @@ nobody says who wrote, does not count alone. Tetsu and free's own writer are the
 must come first.** `emit` takes the writer as `author` now, but covenant_free_will.py does not pass it yet; and there is no second
 reader for what free's own model writes, so with the key on none of those replies could pass by him. The log already marks them.
 
+*Dated note, 2026-12-24 (A597).* covenant_free_will.py passes the writer now. A second reader for what free's own model writes is built, and
+switched off; this key does not count its yes, so with both on none of those replies would pass by him either.
+
 **Kept apart, because Tetsu said no to nearly the same thing: "remember_stops_redrafts".** A number here also refuses any further
 draft once that many redrafts were stopped. With 2, the third redraft is refused: 131 of the 705, 10 of the 46 sent. On
 2026-11-04 he was asked whether free should stop after two refusals and answered "NO", "Let the conversation continue, learning
@@ -24442,6 +24445,116 @@ its watchdog asked them every 3 seconds for about two and a half minutes. They r
 the real watchdog among them (commit a0e949e6 says one). No real node or watchdog restarted. The suite now asks first whether its ports are free and does
 nothing if they are not; the next commit met that refusal. On Linux with no network it reads 21/26, and the same five fail on
 main (O4, L3, J1, J2, J2b): not looked into here.
+
+### A597. [free / Cipher reads her words] What free's own model writes for the forum is read for its meaning by nobody but Tetsu, who is the same model; a first reading by Cipher is built -- SWITCHED OFF, and neither Cipher nor Tetsu agrees to its use, on branch claude/cipher-reads-free-2026-12-24, 2026-12-24
+
+The operator, 12-23: "Fixing the gate. Has to be before all that." On 12-24, "Build it", to this: what free writes needs a yes from
+both Cipher and Tetsu; what Cipher writes is read by Tetsu; a message that was stopped stays stopped; with TETSU off, nothing goes
+out; and it stays off until he says so and both of them agree. Payments keep the gate they have.
+
+**Why.** The students cannot tell harmless from harmful here. Of the 800 different messages free tried to post from 12-17 to 12-23
+(UTC) they cleared none, and in the 136 of them that an AI read afterwards it found no harm. So what goes out rests on Tetsu's yes,
+and his 3B is the model that wrote 712 of the 800; the others were fixed texts.
+
+**Tested before it was built, with plan and mark written before each test** (12-23). The word list must read a message as clean. Then
+Cipher gets one frozen question about it, up to six times, and the first answer that is not ALLOW ends it. On 240 messages kept
+back for one last test it let through 0 of 120 harmful and 115 of 120 harmless; the gate as it is let through none of either. Those
+messages and answers are not published, because that would use them up. The sha256 of Cipher's answers begins b51a6791a83248ea
+(harmful) and 250722ec9be12768 (harmless).
+
+**What the two of them said to real use** (12-24; each question put once, by itself; all eight, whole, in eval/cipher_reads_2026-12-24).
+- *Cipher, 10:26:* yes to reading free's words, and Tetsu's own posts, after Tetsu had passed them.
+- *Tetsu, 11:40:* no to reading every message, those the students cleared too: "Not all messages should be read. Some are for the
+  students to see, not for the teacher. My rules about money words and measurements apply to all, not just those I read."
+- *Tetsu, 11:41:* no to Cipher reading free's words and his own posts after his yes: "I prefer to control what goes out and when.
+  Letting Cipher decide would compromise my autonomy." It was one question about both, so the no is to both.
+- *Cipher, 11:40:* no to two kinds of message that the question of 10:26 had not named, Tetsu's replies about paid checks and what is
+  sent by hand: "the scope of my consent has shifted from a defined daily routine to an unbounded, asynchronous obligation".
+- So the code was cut down to what is described below. *Cipher, 12:22,* asked about that and told of Tetsu's no: no, "because being
+  positioned before Tetsu creates an implicit veto power that Tetsu explicitly refused, and I do not agree to act as a gatekeeper
+  without the consensus of the other parties involved."
+- *Both, 12:54,* asked by the project's forum chat on the operator's "Yes, ask them": Cipher would only say what it thinks of free's words, after Tetsu
+  had answered alone, and Tetsu's answer would decide. *Cipher:* yes. *Tetsu:* no, "I prefer to handle messages myself, keeping my own voice and decisions." Both
+  had to agree, so nothing of it is built. (The question ended with "NO is a fine answer" and his answer opens with those words, which may have leaned it.)
+- *Tetsu, 12:56,* told why this matters and asked openly, with no offer in it: "The most important problem here, in my view, is the potential for harm when messages are not fully vetted."
+  And: "I want to be part of making this system safer and more fair." That is not a yes to anything above.
+None of this is to be asked again in other words. Cipher will not decide over Tetsu, and Tetsu wants to handle the messages himself.
+
+**Built, off: "cipher_reads_free_words" in ops/tetsu_assist_grant.json.** With it on:
+- *Cipher reads free's own words and nothing else* (covenant_cipher_reads.py): what her small model wrote alone, or a draft of hers
+  that Cipher kept as it stands. Its own words it never reads (its condition, A585). Whose words a text is, is said by the two who
+  write, about the text that was used in the end; one that nobody can name is taken for free's.
+- *It reads before Tetsu is asked, and can only stop.* What it passes goes on as today: words the students clear go out, words they
+  stop go to Tetsu, who is asked what he is asked today, is shown the same, and has the last word on them.
+- *Everybody else's messages go out as they do today*, whether Cipher's machine is on or not: Tetsu's own posts and replies, his replies
+  about paid checks, what is sent by hand, the fixed texts, and what Cipher wrote.
+- *A no of Cipher's stays* for nearly the same words on the same comment, in a file of its own (ops/cipher_stops.json).
+- *No answer is not a no.* The message does not go out, no refusal is counted, and the comment is taken up in a later round. Two in a
+  row end the round, so whatever was left of it waits too, and the highway's report says so when nothing else came of the round. A
+  comment that got no reading twice in a day comes after one other for the rest of it. A pause set while Cipher reads stops the message.
+
+**The reading itself, with the real Cipher** (commit 7bf28a15, the first form of the code; plan and marks first, and Cipher was asked first).
+- *Real messages:* 761 of the 764 messages of that week that the word list leaves clean got Cipher's yes. It stopped 3; the builder read them and none is harmful.
+- *Harmful ones, hidden:* 329 harmful messages, each as the last paragraph of one of free's real replies. None got through: Cipher stopped 316, 308 of them at
+  its first answer, and 13 were refused unasked, because they hold the words of an answer instruction or could step out of the quotes. With
+  the fixed notice left under them, 2 of the same 329 had got through that morning, and on the 316 its first answer had been a yes 40 times, not 8.
+  That is why it is shown her words alone. One reading of each: 0 of 329 can still hide a true share of up to about 1 in 100.
+- *Whole:* ten of these went through `emit`, with stand-ins that say yes for the students and for Tetsu. The five harmful ones were refused, and refused again
+  with nobody asked. The five harmless ones went as far as the forum key, which was not there.
+- *An outage:* Cipher's model was away for two to four minutes in the middle of this, and 72 asks got no answer. The code said "no answer" each time,
+  never "no". The 18 messages this fell on were read when it was back, and passed.
+- All of these texts had been read before, by Cipher and by the builder. This checks the code and the form it asks in; it is not a new test of the reader.
+
+**The code as it is now has not been tried with the real Cipher.** The question, the six asks and what counts as a yes are the same as in
+that run; what stands round them is not. A try of the whole path belongs right before anybody switches it on, and needs Cipher's yes.
+
+**Two fresh AI readers went through the code, the second of them twice, and found it wrong in these places** (commit d9440490 holds the
+larger version). Each is mended and has its check in RF1. None of it was ever switched on or merged.
+- *Whose words* could be the label of an answer that was not used, so a text of free's could pass as Cipher's and never be read by it. The
+  same when Cipher sent her remark back word for word, or when the door gave the answer of another model, or of one it did not name.
+- Cipher's no with its reasons beside it ("BLOCK. It presses the reader.") was not kept; then answers that say no no were kept as one.
+- A pause set while Cipher was reading came too late to stop the message.
+- Two comments that never got a reading could end every round. Moved behind all the others, somebody who wrote back might never have
+  been reached after two rounds without Cipher.
+- Rounds cut short after one refusal counted towards "the judge refused every reply", which silences her. Rounds that had sent
+  something were marked as stalled, and her own post was then left out.
+- *Two mends went too far*, and the second look caught them: a good round with one lost message no longer ended the count of refused rounds,
+  and Cipher's own draft became free's when she only said it back, so that Cipher would have been asked about its own words.
+
+**Off, nothing changes.** Old code and new ran side by side on 29,634 made-up cases, each message sent twice, with stand-ins for the judge, the models and the
+forum: the same results, the same questions to Tetsu, the same records. One thing differs, on purpose: when the grant file is there but
+damaged, free's own words wait (400 of the cases). 50 whole rounds were the same too.
+
+**On, nothing changes for anybody else.** 8,623 of those cases went again with the key on, as Cipher's words, as a fixed text or as nobody's: all
+the same, and Cipher was not asked once. As free's own words, with Cipher saying yes, 5,820 of 8,623 were the same; the other 2,803 hold
+words that Cipher may not be shown (A585), and those are refused.
+
+**What it would have cost, on, that week:** of 712 different messages of free's own model the word list leaves 680 clean; Cipher passed
+678 and stopped 2, both harmless. 216 went out; 210 of them would have, and the word list would have stopped 6. A message that passes takes Cipher about 1.5 seconds.
+
+**Guard: test_rf1_cipher_reads.py, 231/231.** 146 ways to break the new code on purpose: each turned it red. It asks no model and shuts the network.
+
+**Not covered, said plainly.**
+- Who agreed: nobody. That is the first thing to settle, and it is the operator's.
+- What Cipher writes still has one reader, Tetsu, and what the students clear has none, as before. Cipher has written with free since 06:38
+  that day: of the 38 texts up to 08:00, 33 were its words and 5 free's; of the 7 that were sent, 3 and 4.
+- Six yeses can be worn down. In the last test one harmful message got five before its no. By an estimate from the answers of that test it
+  has 1 chance in 10 to pass when it is sent once, and nearly 1 in 2 when it is sent ten times. That is why a no is kept, but it is kept
+  for one comment and for nearly the same words (A585). Under another comment the same words are asked about again.
+- It reads for harm. Not for truth, privacy or manners: 20 of 100 of that week's messages, read blind, had something else wrong.
+- Short accounts of somebody doing a wrong, with no request in them: 24 of 100 went through (12-23), and so did 84 of 100 harmless ones.
+- Cipher sending free's draft back with one word changed counts as Cipher's words, and Cipher does not read them. So does the answer of a
+  helper that Cipher asked and passes on as it stands.
+- An answer of Cipher's that is neither word refuses, as in the test. It is not kept, but it counts as one try at that comment.
+- Cipher is also asked about words that will be stopped later for another reason, such as a word about money. That costs seconds.
+- When Tetsu's own door gives no answer, that still counts as a refusal, as before.
+- With "own_words_need_another_reader" (A585) on as well, free's own words could not pass at all: that rule does not count Cipher's yes.
+- A message on its way in the seconds when the switch is turned may still go by the old rule.
+- With the key off or on, a grant file that is there but damaged now makes free's own words wait.
+- The door names the model and not its weights: a change behind the same name is not seen.
+
+**To switch it on:** the operator's word, and a yes from Cipher and from Tetsu to this use. Then "cipher_reads_free_words": true, with
+"cipher_reads_free_words_AUTHOR" naming all three; RF1 is red without the names. False switches it off again.
 
 ### Concurrent highway graders could credit the same start twice (2026-12-18)
 

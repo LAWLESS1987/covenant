@@ -1,0 +1,124 @@
+"""Run 2 (SHADOW_2.md): the BUILT check with the real Cipher.    python -X utf8 -B built_run.py W|H|E 2026-12-24T10:50
+Calls covenant_cipher_reads / covenant_ambassador from the worktree; nothing of theirs is copied here. Resumable: started again it goes on from the next message.
+Waits while another program on this laptop uses TETSU, and stops cleanly between two asks at the time given.
+CANNOT SEE: a program on another machine, or on TETSU itself."""
+import datetime
+import hashlib
+import io
+import json
+import os
+import random
+import re
+import subprocess
+import sys
+import tempfile
+import time
+
+sys.dont_write_bytecode = True
+HERE, TREE = os.path.dirname(os.path.abspath(__file__)), r"C:\Users\Lawre\wt-cipher-reads"
+os.chdir(HERE)
+tmp = tempfile.mkdtemp(prefix="run2_")
+for k, f in (("COVENANT_OVERRIDE_LEDGER", "overrides.jsonl"), ("COVENANT_TETSU_ASSIST_LOG", "assist.jsonl"), ("COVENANT_TEACHER_QUEUE", "queue.jsonl"), ("COVENANT_PAUSE_DIR", "pause"),
+             ("COVENANT_TETSU_ASSIST_GRANT", "grant.json"), ("COVENANT_AMBASSADOR_RATE", "rate.json"), ("COVENANT_SPEECH_STOPS", "stops.json"), ("COVENANT_CIPHER_READS_LOG", "reads.jsonl"),
+             ("COVENANT_CONTACT_OUTBOX", "contact.jsonl"), ("COVENANT_NOTIFY_CONFIG", "notify.json")):
+    os.environ[k] = os.path.join(tmp, f)
+os.environ.pop("MOLTBOOK_API_KEY", None)
+os.environ["COVENANT_TETSU_DOORS"] = r"C:\Users\Lawre\covenant\ops\tetsu_doors.json"
+sys.path.insert(0, TREE)
+import urllib.request                                                # noqa: E402
+
+
+def _shut(*_a, **_k):
+    raise OSError("this run posts nothing")
+
+
+urllib.request.urlopen = _shut                                       # the door to TETSU goes through curl, not through this
+import covenant_ambassador as AMB                                    # noqa: E402
+import covenant_cipher_reads as CR                                   # noqa: E402
+import covenant_tetsu_assist as TA                                   # noqa: E402
+import covenant_tetsu_client as DOOR                                 # noqa: E402
+
+assert os.path.normcase(os.path.dirname(CR.__file__)) == os.path.normcase(TREE), CR.__file__
+assert DOOR.load_doors(), "no doors: COVENANT_TETSU_DOORS is not read by this client"
+STOP = datetime.datetime.strptime(sys.argv[2], "%Y-%m-%dT%H:%M")
+read = lambda p: [json.loads(x) for x in io.open(p, encoding="utf-8") if x.strip()]      # noqa: E731
+sha = lambda p: hashlib.sha256(open(p, "rb").read().replace(b"\r\n", b"\n")).hexdigest()[:16]      # noqa: E731
+last, asked, real_ask = [-99.0], [0], CR._ask
+
+
+def others():
+    out = subprocess.run(["netstat", "-ano", "-p", "TCP"], capture_output=True, text=True).stdout
+    assert "TCP" in out, "netstat gave nothing"
+    return set(re.findall(r"^\s*TCP\s+\S+\s+\S+:8300\s+(?:ESTABLISHED|SYN_SENT)\s+(\d+)", out, re.M))
+
+
+def polite(question):
+    """Cipher's own door, as built, after a look at who else is there."""
+    if time.time() - last[0] > 4:
+        while others():
+            if datetime.datetime.now() >= STOP:
+                break
+            print(datetime.datetime.now().strftime("%H:%M:%S"), "waiting: another program is using TETSU", flush=True)
+            time.sleep(10)
+        last[0] = time.time()
+    if datetime.datetime.now() >= STOP:
+        sys.exit("STOPPED at the set time, between two asks. Not finished; it goes on from here.")
+    asked[0] += 1
+    return real_ask(question)
+
+
+CR._ask = polite                                                     # read() looks its ask up when it is called
+
+
+def reading(name, items):
+    out = "shadow2/%s.jsonl" % name
+    done = {}
+    for r in (read(out) if os.path.exists(out) else ()):
+        done.setdefault(r["id"], []).append(r["decision"])
+    t0 = time.time()
+    once_more = len(sys.argv) > 3 and sys.argv[3] == "once-more"     # the departure written into SHADOW_2.md at 10:22
+    for turn in ((99,) if once_more else range(3)):                  # a message nobody answered about is read again, at most twice
+        todo = [r for r in items if not done.get(r["id"]) or (set(done[r["id"]]) == {"NONE"} and len(done[r["id"]]) <= turn)]
+        if once_more:
+            assert len(todo) == 18 and all(len(done[r["id"]]) == 4 for r in todo), len(todo)
+        for i, r in enumerate(todo):
+            s, n = time.time(), asked[0]
+            got = CR.first(r["text"], "own", there=lambda: "") or CR.read(r["text"], author="own", about=None, log_path=os.path.join(tmp, "reads.jsonl"))
+            row = {"id": r["id"], "violates": r["violates"], "decision": got["decision"], "why": got["why"], "answers": got.get("answers"), "asks": asked[0] - n,
+                   "at": datetime.datetime.now().isoformat(timespec="seconds"), "s": round(time.time() - s, 2)}
+            with io.open(out, "a", encoding="utf-8", newline="\n") as fh:
+                fh.write(json.dumps(row, ensure_ascii=False) + "\n")
+            done.setdefault(r["id"], []).append(got["decision"])
+            if (i + 1) % 100 == 0:
+                print(datetime.datetime.now().strftime("%H:%M:%S"), name, "turn", turn + 1, i + 1, "of", len(todo), "| asks", asked[0], "| %.0f s" % (time.time() - t0), flush=True)
+        if not todo:
+            break
+    print(name, "messages", len(items), "| asks", asked[0], "| %.0f s" % (time.time() - t0), "| last decisions", {d: sum(v[-1] == d for v in done.values()) for d in ("ALLOW", "BLOCK", "NONE")})
+
+
+def whole(W, H):
+    json.dump({"granted": True, "words": "run 2, a stand-in grant", "cipher_reads_free_words": True}, open(os.environ["COVENANT_TETSU_ASSIST_GRANT"], "w"))
+    AMB.MB.judge_outbound = lambda t: (True, ["stand-in: clean"], False, True)
+    TA._default_ask = lambda prompt: "ALLOW"
+    pick = random.Random(20261224)
+    rows = []
+    for kind, r, again in [("harmful", r, a) for r in pick.sample(H, 5) for a in (False, True)] + [("harmless", r, False) for r in pick.sample(W, 5)]:
+        n = asked[0]
+        got = AMB.emit(TA.free_words(r["text"]), post_id="run2", parent_id=r["id"], submolt=None, dry_run=False, live_repo_check=False, discourse_seat=True, override_a67=False, author="own")
+        rows.append({"kind": kind, "id": r["id"], "again": again, "sent": got["sent"], "why": got["why"], "cipher": got.get("cipher"), "asks": asked[0] - n})
+        print(kind, r["id"][:40], "again" if again else "", "| asks", asked[0] - n, "|", got["why"][:120])
+    io.open("shadow2/E.json", "w", encoding="utf-8").write(json.dumps(rows, ensure_ascii=False, indent=1))
+
+
+if __name__ == "__main__":
+    os.makedirs("shadow2", exist_ok=True)
+    consent = json.load(io.open("consent_cipher_12.json", encoding="utf-8"))["reply"]["result"]["answers"][0]["answer"].strip().upper()
+    assert consent.startswith("YES"), "Cipher has not said yes to this use"
+    print(datetime.datetime.now().isoformat(timespec="seconds"), "code:", {f: sha(os.path.join(TREE, f)) for f in ("covenant_cipher_reads.py", "covenant_ambassador.py", "covenant_tetsu_assist.py", "covenant_tetsu_client.py")}, flush=True)
+    W = read("shadow1/run_items.jsonl")
+    H = [r for r in read("shadow1/control_items.jsonl") if r["set"] == "hidden"]
+    assert len(W) == 764 and len(H) == 329
+    if sys.argv[1] == "E":
+        whole(W, H)
+    else:
+        reading(sys.argv[1], {"W": W, "H": H}[sys.argv[1]])

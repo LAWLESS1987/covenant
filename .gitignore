@@ -637,3 +637,6 @@ ops/covenant_adopt.disabled
 ops/route_census.local.json
 # A585 (2026-12-23): the texts a reader stopped, per comment (covenant_speech_stops), its lock, log and any damaged copy
 ops/speech_stops.json*
+# A597 (2026-12-24): what Cipher answered about free's own words, one line per reading (covenant_cipher_reads), and what it stopped
+ops/cipher_reads.jsonl*
+ops/cipher_stops.json*

@@ -1701,11 +1701,12 @@ def detect_ambassador_stalled(health=None, grant=None, paused=None, rounds=None,
         measured["why"] = "no live round on record here"
         return {"state": UNKNOWN, "measured": measured}
     if last is None or now - last > AMBASSADOR_STALL_H * 3600:
-        measured["why"] = "granted and not paused, and no live round that could write in %s" % (
-            "her record" if last is None else "%.1f h" % ((now - last) / 3600.0))
+        by_reader = bool(starved_since) and starved_since[-1][1].startswith("a reader did not answer")      # A597: she wrote; nobody read it
+        measured["why"] = "granted and not paused, and no live round that could %s in %s" % (
+            "send" if by_reader else "write", "her record" if last is None else "%.1f h" % ((now - last) / 3600.0))
         if starved_since:
-            measured["why"] += ("; the last %d round(s) were starved -- the model could not write: %s"
-                                % (len(starved_since), starved_since[-1][1][:120]))
+            measured["why"] += ("; the last %d round(s) were starved -- %s%s"
+                                % (len(starved_since), "" if by_reader else "the model could not write: ", starved_since[-1][1][:120]))
         return {"state": PRESENT, "measured": measured}
     return {"state": ABSENT, "measured": measured}
 

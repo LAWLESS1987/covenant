@@ -203,8 +203,17 @@ def together(row, own, cipher, own_msgs, out=None, helper=ask_model, score=None,
         ours = _OURS.search(text)
         return bool(_WORDS.match(text) or (ours and ours.group(0).lower() not in str(row.get("text") or _evidence(row)).lower()))
 
+    def wrote(whose):
+        """Whose words each answer handed back is (A597), one for every ask: "own", free's draft as it stands or her own answer after
+        Cipher passed, "cipher", or "none". Who may read it before it goes out depends on this, not on who took part."""
+        note.setdefault("words", []).append(whose)
+
+    def same(a, b):
+        """The same words in the same order. Cipher sending free's draft back instead of KEEP has kept it."""
+        return bool(re.findall(r"\w+", a)) and re.findall(r"\w+", a.lower()) == re.findall(r"\w+", b.lower())
+
     def ask(msgs, max_tokens=260):
-        hers = ""
+        hers = mine = ""                                          # free's draft, or Cipher's
         if note["lead"] == "free":
             try:
                 hers = str(own(own_msgs, max_tokens=max_tokens)[0]).strip()
@@ -217,9 +226,10 @@ def together(row, own, cipher, own_msgs, out=None, helper=ask_model, score=None,
                                      ASK_NOTE if talk else ""), max_tokens)
             note.update(draft=hers[:400], kept=bool(_KEEP.match(text)))
             if note["kept"]:
+                wrote("own")
                 return hers, {"model": "free, read by Cipher"}
         else:
-            text = cipher_says(_with(msgs, "Write it now.", ASK_NOTE if talk else ""), max_tokens)
+            text = mine = cipher_says(_with(msgs, "Write it now.", ASK_NOTE if talk else ""), max_tokens)
             if not _PASS.match(text) and not note.get("free_down"):
                 try:
                     said = str(own([own_msgs[0], {"role": "user", "content": own_msgs[-1]["content"] + "\n\nCipher, who works with "
@@ -239,6 +249,7 @@ def together(row, own, cipher, own_msgs, out=None, helper=ask_model, score=None,
         if _PASS.match(text):
             if not talk:                                          # a first message nobody is waiting for: Cipher's no is the last word
                 note["passed"] = _PASS.sub("", text)[:300]
+                wrote("none")
                 return "PASS", {"model": CIPHER}
             text, who = free_alone(_PASS.sub("", text).strip(), max_tokens), "free, after Cipher passed"
         else:
@@ -246,12 +257,17 @@ def together(row, own, cipher, own_msgs, out=None, helper=ask_model, score=None,
         if is_ours(text):
             note["stray"] = text[:200]
             if not talk:
+                wrote("none")
                 return "PASS", {"model": who}
             # Somebody is waiting (his "should always answer"). In the trial her small model said our own instruction back. Once more, plainly.
             text, who = str(cipher(_with(msgs, "Write them a short answer of 15 to 45 words, from what they wrote. What you do not know, "
                                          "put to them as a question. Write only the answer."), max_tokens=max_tokens)[0]).strip(), CIPHER
             if is_ours(text):
+                wrote("none")
                 return "PASS", {"model": who}
+        # free's: what she wrote after Cipher passed, her draft, or her remark, sent back as it was. Cipher's draft stays Cipher's when her remark repeats it.
+        by_her = who != CIPHER or same(text, hers) or (same(text, note.get("free_said") or "") and not same(text, mine))
+        wrote("own" if by_her else "cipher")
         return text, {"model": who}
 
     return ask
