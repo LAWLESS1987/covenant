@@ -23793,6 +23793,67 @@ Two test tools (tools/discourse_seat_eval.py, tools/seat_candidate_eval.py) and 
 anywhere in an answer; none of them
 decides a send.
 
+### A586. [free / improvement loop] The loop that improves free's writing could never accept a change; it now has a score that can say yes -- BUILT, SWITCHED OFF, on branch claude/free-loop-score-2026-12-23, 2026-12-23
+
+**Measured.** The nightly loop (A450) keeps a change to her writing instruction when more of her drafts are admitted. It tests on
+dry runs, and Tetsu's second reading, the only thing that has cleared her drafts, skips dry runs. So "admitted" was 0 of 1,384
+drafts with a proposed sentence and 0 of 1,384 without, and all 35 changes were refused. No sentence could have passed.
+
+**Built (covenant_free_loop.run_scored), on only when `"free_loop_readers": true` is in ops/ambassador_grant.json.** Without the
+key the loop runs as it did.
+- *A blind choice.* 80 comments she has read and not been tried on before, one per person, drawn afresh each pass by a recorded
+  seed, none carrying a directive or read while she was isolated. (Her last 5,000 rows hold 463 people. The comments she had
+  answered were too few: the quarantine still held them for 179 of 1,220.) Each is answered with the instruction as it is and with the proposed sentence. Two readers see each pair four times, each reply
+  first twice, and say which they would rather get. Only a bare 1 or 2 counts as an answer.
+- *Who reads:* Cael and the coder (qwen2.5-7b). Cipher writes with her and Tetsu proposes the changes, so the code refuses both,
+  and her own 3B. A reader that is away, or a night that runs out of its two hours, is no decision.
+- *A win:* the comments that chose a side chose the new reply so often that equal replies would do it less than 25 times in
+  1,000 (50 to 30, say), each reader on its own chose it more often than the old, and readers settled at least half of them.
+  Not ahead after 20 comments, it stops.
+- *Floors.* Invented experience or practice, off-limits subjects, stock openings, not taking up what was asked, wrong length: her
+  own screens, on what the model wrote. More of any of them than chance would seldom give refuses the change. Her screens'
+  set-asides and the judge's refusals may not rise at all, as before. The judge still runs dry, and one that sends stops the pass.
+- *What people do.* After a change is kept nothing new is tried until 100 first messages by each version have had two days, or 21
+  days have passed. If clearly fewer people wrote back, the change is taken back by itself. Only A582's rows are used, which
+  name the comment that answered her.
+- *Learning to please the checker.* Tetsu is shown five of her replies and asked for a sentence. He is not told the score, the
+  readers, what is looked for, or what became of his last one, and a refused sentence is not tried again. Each kept change is
+  written to logs/free_loop_kept.md with eight pairs for a person to read.
+- *Going back.* Every version stays. `python covenant_free_loop.py --versions`, `--back` for the one before, `--back 0`.
+A kept change adds one sentence to the end of her writing instruction and touches nothing else: no judge, screen, limit or grant.
+
+**What the rule does, simulated on made-up preferences before it was settled** (`python covenant_free_loop.py --simulate`, 2,000 passes each):
+
+| the new reply is truly better on | kept by the readers |
+|---|---|
+| 50% of comments (equal) | 1.9% |
+| 60% | 24% |
+| 69% | 77% |
+| 77% | 97% |
+
+- *The old zero-tolerance counts cost most of the rest.* A change that lowers nothing still passes all the floors only 20% of the time;
+  without the two counts that may not rise at all it would be 71%. So a real improvement that only reads better is kept perhaps
+  one time in six. Those two numbers are Lawrence's (`max_refusal_rise_pp`, `max_setaside_rise` in ops/free_loop.json) and were not touched.
+- *The first design was no better than the old loop:* no floor's count might rise at all, and that refused 97 of 100 harmless
+  changes. A change that raises invented practice from 2.5% to 12.5% of drafts passes the present floors 1.6% of the time.
+- *Write-backs:* with 35 of 100 before, a fall to 20 is caught 72% of the time, a fall to 25 40%; no fall is mistaken for one 4%.
+
+**Guard: test_fl2_free_loop_score.py, 120/120**, and FL1 as before, 32/32. Seventy-eight mutants, each red; an unchanged copy stays green.
+
+**Not covered, said plainly.**
+- *No real reader has compared a real pair yet.* TETSU was busy with other work that evening. Each reader answered a one-character
+  question in the form asked; changing from one model to another took 34 to 41 seconds, so each reads a whole batch before the
+  other starts. Whether they can tell a better reply from a worse one is the first thing to look at. A reader that cannot tell
+  keeps nothing.
+- Cael has not been asked whether it wants this. It said no to a nightly practice, and this is a different thing done at night.
+- Cael shares Cipher's base, and the coder is from the same family as her 3B. Both replies in a pair come from one writer, so a
+  liking for its manner favours neither, but two readers this close can share a taste that people do not.
+- It improves her first message to someone. Her answers to people who write back have an instruction of their own. If Cipher
+  rewrites her first messages (A583), this measures her draft, not what is sent.
+- The two versions are compared by when they were sent, not side by side, so a busier week can pass for a better instruction.
+- The check on "what was asked" looks for shared words, and cannot see whether the answer is right.
+- About 2 in every 100 worthless sentences pass the readers, so over a year a few may be kept. The page for a person is for those.
+
 ### A587. [the local models] A model could stop improving for 76 nights and nobody was told; a small watch now says so in plain words -- BUILT, switched off, on branch claude/growth-watch-2026-12-23, 2026-12-23
 
 Ora was refused every nightly update for 76 nights. Sena was replaced by a weaker version after an update set records aside. Tetsu's

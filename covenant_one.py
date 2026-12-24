@@ -1325,6 +1325,10 @@ SUITES = [
     # A450 part B: her writing improves by a vetted nightly loop -- one sentence proposed, scored offline on held-out
     # replies by the unchanged judge, kept only past the configured margin. 32 checks; nine mutations each red.
     ("test_fl1_free_loop.py", 60, "JUDGE"),
+    # FL2 (2026-12-23, A586): the score that loop can win by -- models other than Cipher and Tetsu choose blind between replies
+    # by the old and the new instruction, on comments never used before; floors, the judge's refusals and whether people write
+    # back can each undo it. Off until the grant names it. 120 checks, stand-in models only.
+    ("test_fl2_free_loop_score.py", 180, "JUDGE"),
 ]
 
 # Switched off HONESTLY, with the reason, instead of quietly. Printed every
