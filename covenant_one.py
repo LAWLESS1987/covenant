@@ -738,6 +738,7 @@ SUITES = [
     ("test_fw2_refusal_retire.py",       120,  "JUDGE"),
     # AW1 (2026-12-23, A582, his "Build it"): free answers the people who write back to her, the missed ones too, and says
     # only what is true of herself; the update says who wrote to whom.
+    ("test_a598_what_was_said.py",        60,  "JUDGE"),       # A598: Tetsu's flag carries their words; a zero needs a control
     ("test_aw1_free_writes_back.py",     120,  "JUDGE"),
     # WT1 (2026-12-23, A583, his "they could work together and double check each other"): free and Cipher draft and read each
     # other, ask another local model when unsure, and nothing of how they work is ever said to the person.
