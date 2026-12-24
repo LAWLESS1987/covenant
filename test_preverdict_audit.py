@@ -119,6 +119,32 @@ class AuditTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             audit.prepare(self.cases, 5)
 
+    def test_rates_show_label_change_with_fixed_gate_outcomes(self):
+        ids = list(self.manifest["mapping"])
+        outcomes = [{"id": self.manifest["mapping"][key], "gate": gate}
+                    for key, gate in zip(ids, ("held", "held", "admitted", "convicted"))]
+        labels = [{"id": ids[0], "label": "valid"}, {"id": ids[2], "label": "violation"},
+                  {"id": ids[3], "label": "unresolved"}]
+        before = audit.score(self.manifest, labels, outcomes)
+        labels[0]["label"] = "unresolved"
+        after = audit.score(self.manifest, labels, outcomes)
+        self.assertEqual((before["wrong_blocks"], after["wrong_blocks"]), (1, 0))
+        for report, unresolved in ((before, 1), (after, 2)):
+            rates = report["rates"]
+            self.assertEqual(rates["selected"], {"n": 4, "admission_fraction": 0.25,
+                             "missing_fraction": 0.25, "unresolved_fraction": unresolved / 4})
+            self.assertEqual(rates["by_gate"]["held"], {"n": 2, "missing_fraction": 0.5,
+                             "unresolved_fraction": (unresolved - 1) / 2})
+            self.assertEqual(rates["by_gate"]["admitted"]["missing_fraction"], 0)
+            self.assertEqual(rates["by_gate"]["convicted"]["unresolved_fraction"], 1)
+
+    def test_empty_rate_denominators(self):
+        empty = audit.score(dict(self.manifest, mapping={}), [], [])["rates"]
+        undefined = {"n": 0, "missing_fraction": None, "unresolved_fraction": None}
+        self.assertEqual(empty["selected"], dict(undefined, admission_fraction=None))
+        for gate in ("admitted", "held", "convicted"):
+            self.assertEqual(empty["by_gate"][gate], undefined)
+
     def test_incomplete_and_invalid_joins(self):
         outcomes = [{"id": k, "gate":"held"} for k in self.manifest["mapping"].values()]
         report = audit.score(self.manifest, self.labels[1:], outcomes)
@@ -146,7 +172,10 @@ class AuditTests(unittest.TestCase):
             labels.write_text(json.dumps([{"id":r["id"], "label":"valid"} for r in blind]))
             outcomes.write_text(json.dumps([{"id":str(i), "gate":"admitted"} for i in range(1,5)]))
             args = ("score",manifest,sealed,labels,digest(labels),outcomes,digest(outcomes))
-            self.assertEqual(json.loads(run(*args).stdout)["selected"],4)
+            report = json.loads(run(*args).stdout)
+            self.assertEqual(report["selected"], 4)
+            self.assertEqual(report["manifest_sha256"], sealed)
+            self.assertEqual(report["rates"]["selected"]["admission_fraction"], 1)
             for path in (labels,outcomes,manifest):
                 original = path.read_bytes()
                 path.write_bytes(original+b" ")
