@@ -6,7 +6,8 @@ WHY (asked 2026-09-05: "need to get the trading profitable prior")
   Profit is not a feature; it is a measured property of a rule on a market.
   Two classes have been measured and neither survived: per-asset timing
   (strategy_validate.py, ~800 variants) and cross-sectional momentum
-  (strategy_cross_sectional.py, 288 variants, PBO 0.986). Searching either
+  (strategy_cross_sectional.py, 288 variants, PBO 0.986; 0.514 on the
+  same days, A602, XS-PBO-DAYS-2026-12-24). Searching either
   harder is how you find noise. This is a different MECHANISM: relative
   value between two assets that usually move together.
 

@@ -5929,6 +5929,28 @@
     "docs/LOOKBACK_INDEX.md"
    ],
    "note_on_branch": "As written on branch a448-three-suites-as-written-2026-12-24 (origin/main d648d94f)."
+  },
+  {
+   "id": "XS-PBO-DAYS-2026-12-24",
+   "date": "2026-12-24",
+   "by": "Claude (an AI) in docs/STRATEGY_CROSS_SECTIONAL_2026-09-04.md, reporting what strategy_cross_sectional.pbo() printed. Found by Claude on 2026-12-24 while repairing the same cut in strategy_validate.py",
+   "claim": "That the overfitting figure of the cross-sectional search was 0.914 for 144 variants and rose to 0.986 with the cash filter, so that the filter made the choice less reliable and the procedure was worse than picking at random.",
+   "verbatim": [
+    "PBO rose\nfrom 0.914 to 0.986 when the cash filter was added",
+    "The procedure is worse than picking at random."
+   ],
+   "patterns": [
+    "from 0\\.914 to 0\\.986 when the cash filter",
+    "[Tt]he procedure is worse than picking at random"
+   ],
+   "refuted_by": "Run on 2026-12-24 on the same files (realdata/deep): the old code gives 0.9143 and 0.9857 again; the same returns compared on the 512 days all variants share give 0.7714 and 0.5143.",
+   "truth": "The filter lowered the figure. 0.514 is about a coin toss. The verdict stands: PBO is still 0.5 or over, and the deflated Sharpe and the walk-forward fail as before.",
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md"
+   ],
+   "note_on_branch": "No as-written branch: the document keeps the original sentences with a dated note under them, and docs/results/CROSS_SECTIONAL_2026-09-04.txt keeps the printed output. The code as it was is at 89e5021b."
   }
  ]
 }

@@ -10,6 +10,8 @@
  "_network": "CAIP-2. eip155:84532 is Base Sepolia: a dry run with test USDC and the keyless facilitator below; the bazaar listing is NOT attached on testnet. eip155:8453 is Base mainnet: real USDC, a mainnet facilitator, and the checklist below.",
  "facilitator_url": "https://x402.org/facilitator",
  "_facilitator_url": "Where /verify and /settle are asked. https://x402.org/facilitator is the testnet one in the seller quickstart and is refused for mainnet. For Base mainnet the quickstart names https://api.cdp.coinbase.com/platform/v2/x402 (Coinbase; its docs say it authenticates with a CDP API key id and secret minted into a per-request JWT -- NOT built here, because it would put a key in this process; a new key scoped to x402 only would be yours to make and wire) and https://facilitator.payai.network (PayAI; its terms, fee and auth were not read: UNDETERMINED). Verify before going live.",
+ "chain_rpc_url": "",
+ "_chain_rpc_url": "Optional. A node of the network above, to be asked read-only whether an authorization was used when the facilitator's answer to a settlement was lost (A602). It is sent the paying address and the authorization's nonce. Empty = not asked: the job waits for --reconcile. No key in it.",
  "facilitator_auth_env": "",
  "_facilitator_auth_env": "The NAME of an environment variable holding a static bearer token, for a facilitator that accepts one. Never the token itself, never written here.",
  "public_url": "",

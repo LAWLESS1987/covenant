@@ -4,7 +4,9 @@
   S  a live order is written down before it is sent; a lost answer is unknown, is never sent again, and holds the rule
   C  an order cap of 0 is a cap of nothing
   O  the overfitting test compares the rules on the same days, and no later day reaches an earlier one
-  E  earn: an unread pause is a pause; the payer confirmed is the payer screened; one buyer and one input is one charge
+  L  earn: only a definite no is a no; a payment whose answer was lost is never followed by a second charge for the same job
+  E  earn: an unread pause is a pause; the payer confirmed is the payer screened; one buyer and one input is one charge;
+     a kept result is the result of the offer it was paid for
   R  a receipt is signed with the published key or not at all, and an unsigned one says so
   X  one XRP spend record wherever it is run from; a hold is given back on a named rejection only
   W  a web page cannot seal
@@ -61,6 +63,7 @@ import covenant_xrp_mainnet as XM          # noqa: E402
 import covenant_xrp_signer as XS           # noqa: E402
 import guards                              # noqa: E402
 import seal_service as SEAL                # noqa: E402
+import strategy_cross_sectional as CS     # noqa: E402
 import strategy_lab as L                   # noqa: E402
 import strategy_validate as SV             # noqa: E402
 import venues                              # noqa: E402
@@ -332,12 +335,29 @@ class Overfit(unittest.TestCase):
                 self.assertEqual(short, full[:len(short)], "a return changed when later bars were added: " + name)
 
 
+    def test_O5_the_cross_sectional_copy_too(self):
+        for a, b, c in ((0, 50, 100), (14, 80, 202)):
+            self.assertEqual(CS.pbo({"a": self.days[a:], "b": self.days[b:], "c": self.days[c:]}), 0.0)
+        self.assertEqual(CS.pbo(self.late), CS.pbo({n: r[180:] for n, r in self.rules.items()}))
+        dates = ["2026-%04d" % i for i in range(300)]
+        rnd, series = random.Random(5), {}
+        for sym in "ABCDEFG":
+            px, series[sym] = 100.0, {}
+            for d in dates:
+                px *= 1 + rnd.gauss(0, 0.03)
+                series[sym][d] = px
+        for v in CS.grid()[::23]:
+            full = CS.run(series, dates, *v)
+            self.assertEqual(len(full), len(dates) - 1 - (v[0] + v[3] + 1), "one return a day to the last day")
+            self.assertEqual(CS.run(series, dates[:200], *v), full[:200 - 1 - (v[0] + v[3] + 1)], "a later day reached an earlier one")
+
+
 PAY_TO, PAYER, OTHER = "0x" + "12" * 20, "0x" + "3a" * 20, "0x" + "56" * 20
 
 
 class Facilitator:
     def __init__(self, payer="as signed"):
-        self.payer, self.settled, self.hold, self.fail = payer, [], None, 0
+        self.payer, self.settled, self.hold, self.fail, self.says = payer, [], None, 0, None
 
     def verify(self, payload, _reqs):
         out = {"isValid": True, "payer": payload["payload"]["authorization"]["from"] if self.payer == "as signed" else self.payer}
@@ -347,33 +367,54 @@ class Facilitator:
         self.settled.append(payload["payload"]["authorization"]["nonce"])
         if self.hold:
             self.hold.wait(30)
+        if isinstance(self.says, BaseException):
+            raise self.says
+        if self.says is not None:
+            return self.says
         if self.fail:
             self.fail -= 1
             return {"success": False, "errorReason": "invalid_transaction_state", "transaction": "", "network": reqs["network"]}
         return {"success": True, "transaction": "0x" + "ab" * 32, "network": reqs["network"], "payer": PAYER}
 
 
-class Earn(Tmp):
+class Stand(Tmp):
     def setUp(self):
         super().setUp()
         self.g = self.f("grant", {"granted": True, "by": "the test", "pay_to": PAY_TO, "network": "eip155:84532", "facilitator_url": "http://stub.invalid",
                                   "seed_usd": 100, "contact": "t@example.invalid", "rate_per_minute": 1000, "workers": 4, "tetsu_share": {"pct": 50, "words": "stand-in"}})
-        self.fac, self.n, self.acts = Facilitator(), itertools.count(1), []
-        gate = types.SimpleNamespace(decide=lambda t: (self.acts.append(t) or {"state": "clean", "message": "ok", "judge": "stub:0", "ms": 1}))
+        self.fac, self.n, self.acts, self.told, self.worked = Facilitator(), itertools.count(1), [], [], []
+        self.gate = types.SimpleNamespace(decide=lambda t: (self.acts.append(t) or {"state": "clean", "message": "ok", "judge": "stub:0", "ms": 1}))
         p = mock.patch.object(E, "_sign_receipt", quiet)
         p.start()
         self.addCleanup(p.stop)
-        self.app = E.App(gate=gate, facilitator=self.fac, ledger=self.f("ledger"), grant_path=self.g, say=quiet, trials_dir=self.f("trials"),
-                         paused_=lambda: (False, ""), sanctions_check_=lambda p: ("listed", "") if p == OTHER else ("ok", ""), funnel_path=self.f("funnel"))
+        for offer in ("receipt", "shape"):                                                # the work itself is a stand-in, one per offer
+            p = mock.patch.dict(E.OFFERS[offer], {"fn": lambda b, c, o=offer: self.worked.append(o) or {"from": o, "checked": "x"}})
+            p.start()
+            self.addCleanup(p.stop)
+        self.app = self.start()
         self.app.design("receipt")
+        self.app.design("shape")
         self.acts.clear()
 
-    def post(self, text="see a.py:1", payer=PAYER, nonce=None):
+    def start(self):
+        """the service, started on the ledger as it is"""
+        self.app = E.App(gate=self.gate, facilitator=self.fac, ledger=self.f("ledger"), grant_path=self.g, say=lambda t, w: self.told.append(t), trials_dir=self.f("trials"),
+                         paused_=lambda: (False, ""), sanctions_check_=lambda p: ("listed", "") if p == OTHER else ("ok", ""), funnel_path=self.f("funnel"))
+        return self.app
+
+    def later(self, hours):
+        self.app.now = time.time() + hours * 3600
+
+    def states(self):
+        return [r["state"] for r in E._rows(self.app.ledger) if r.get("kind") == "job"]
+
+    def post(self, text="see a.py:1", payer=PAYER, nonce=None, offer="receipt", expires=9999999999):
         g = E.grant(self.g)[0]
-        reqs = E.requirements("receipt", g)
-        auth = {"from": payer, "to": g["pay_to"], "value": reqs["amount"], "validAfter": "1", "validBefore": "9999999999", "nonce": nonce or "0x%064x" % next(self.n)}
+        reqs = E.requirements(offer, g)
+        auth = {"from": payer, "to": g["pay_to"], "value": reqs["amount"], "validAfter": "1", "validBefore": str(expires), "nonce": nonce or "0x%064x" % next(self.n)}
         head = {"PAYMENT-SIGNATURE": base64.b64encode(json.dumps({"x402Version": 2, "accepted": reqs, "payload": {"signature": "0x", "authorization": auth}}).encode()).decode()}
-        return self.app.handle("POST", "/earn/receipt", head, json.dumps({"text": text, "files": {"a.py": "x\n"}}).encode(), "http://127.0.0.1:1")
+        self.head = head
+        return self.app.handle("POST", "/earn/" + offer, head, json.dumps({"text": text, "files": {"a.py": "x\n"}}).encode(), "http://127.0.0.1:1")
 
     def together(self, *calls, reach=1):
         """each call in its own thread; the payment service holds every settlement until `reach` of them are there at once"""
@@ -395,6 +436,8 @@ class Earn(Tmp):
         self.fac.hold = None
         return out
 
+
+class Earn(Stand):
     def test_E1_a_pause_that_cannot_be_read_is_a_pause(self):
         with mock.patch.object(PA, "paused", side_effect=RuntimeError("x")):
             self.assertTrue(E.paused()[0])
@@ -436,6 +479,197 @@ class Earn(Tmp):
         self.assertEqual((len(late), late[0][2]["charged"], len(self.fac.settled)), (1, False, 1))
         spare = "0x02" if self.fac.settled == ["0x01"] else "0x01"
         self.assertEqual((self.post(nonce=spare)[0], len(self.fac.settled)), (200, 1), "the unused signature is still good, and is not needed")
+
+    def test_E7_one_input_two_offers_two_jobs(self):
+        def ask():
+            out = [self.post(offer=o)[2] for o in ("receipt", "shape")]
+            return [b["result"]["from"] for b in out], [b["receipt"]["offer"] for b in out], [bool(b.get("redelivered")) for b in out], len(self.fac.settled)
+        both = ["receipt", "shape"]
+        self.assertEqual(ask(), (both, both, [False, False], 2))
+        self.assertEqual(ask(), (both, both, [True, True], 2))
+        self.start()
+        self.assertEqual(ask(), (both, both, [True, True], 2), "after a restart")
+
+    def old_file(self, change):
+        with open(self.app.results_path, encoding="utf-8") as fh:
+            rows = [json.loads(x) for x in fh]
+        for r in rows:
+            r.pop("offer", None)
+            change(r)
+        with open(self.app.results_path, "w", encoding="utf-8") as fh:
+            fh.write("".join(json.dumps(r) + "\n" for r in rows))
+        self.start()
+
+    def test_E8_results_kept_before_the_offer_was_named(self):
+        first, again = self.post()[2], None
+        again = self.post()[2]
+        self.assertTrue(again["redelivered"])
+        ids = [r["id"] for r in E._rows(self.app.ledger) if r.get("kind") == "job"]
+        for change in (lambda r: None, lambda r: (r.get("receipt") or {}).pop("offer", None)):        # its receipt names it; only the ledger does
+            self.old_file(change)
+            b = self.post()[2]
+            self.assertEqual((b.get("redelivered"), b["result"]["from"], len(self.fac.settled)), (True, "receipt", 1))
+            self.assertEqual([self.app.get("/earn/result/" + i, "")[0] for i in ids], [200, 200], "both ids still answer")
+        self.assertEqual((self.post(offer="shape")[2]["result"]["from"], len(self.fac.settled)), ("shape", 2), "the other offer is another job")
+
+        def nameless(r):
+            if r.get("receipt"):
+                r["receipt"] = {"id": "not-in-the-ledger"}
+        self.old_file(nameless)
+        st, _h, b = self.post()
+        self.assertEqual((st, b.get("charged"), len(self.fac.settled)), (409, False, 2), "no offer anywhere: not guessed, and not charged over")
+        self.assertEqual(self.app.get("/earn/result/" + b["id"], "")[0], 200)
+
+
+TX = "0x" + "cd" * 32
+NO_ANSWER = [{"success": False, "errorReason": "facilitator unreachable: TimeoutError: x", "transaction": ""}, {"success": False, "errorReason": "unexpected_settle_error"},
+             {"success": False, "errorReason": "settlement_pending", "transaction": ""}, {"success": False, "errorReason": "a word we do not know"}, {},
+             {"success": False, "errorReason": "insufficient_funds", "transaction": TX}, {"success": "true", "transaction": TX}, [], RuntimeError("x")]
+A_NO = [{"success": False, "errorReason": "insufficient_funds", "transaction": ""}, {"success": False, "errorReason": "invalid_transaction_state", "transaction": TX}]
+
+
+class Lost(Stand):
+    """A settlement whose answer is lost."""
+    def lose(self, says=None, **k):
+        self.fac.says = NO_ANSWER[0] if says is None else says
+        try:
+            return self.post(**k)
+        finally:
+            self.fac.says = None
+
+    def test_L1_not_charged_twice_told_plainly_and_shown_to_the_operator(self):
+        for i, says in enumerate(NO_ANSWER):
+            text, n = "job %d" % i, len(self.fac.settled)
+            st, h, b = self.lose(says, text=text)
+            self.assertEqual((st, b.get("charged"), "result" in b, "PAYMENT-REQUIRED" in h), (409, "unknown", False, False), says)
+            self.assertIn("may have gone through", b["error"])
+            self.assertEqual((self.states()[-1], b["id"] in self.told[-1], "--reconcile" in self.told[-1]), ("unknown", True, True))
+            for restart in (False, True):
+                if restart:
+                    self.start()
+                again = self.post(text=text)
+                self.assertEqual((again[0], again[2]["id"], again[2]["charged"], "result" in again[2]), (409, b["id"], "unknown", False), says)
+                got = self.app.get("/earn/result/" + b["id"], "")
+                self.assertEqual((got[0], "result" in got[2]), (409, False))
+            self.assertEqual(len(self.fac.settled), n + 1, says)
+        st = E.status(self.app.ledger, self.g)
+        self.assertEqual((st["unknown_jobs"], st["earned_jobs"], st["by_state"]["unknown"]), (len(NO_ANSWER), 0, len(NO_ANSWER)))
+        said = []
+        E.daily_report(lambda t, w: said.append(t), self.app.ledger, self.g)
+        self.assertIn("%d payment(s) with NO KNOWN OUTCOME" % len(NO_ANSWER), said[0])
+        self.assertEqual(self.post(text="job 0", offer="shape")[0], 200, "another offer, another job")
+        self.assertTrue(E.chain_ok(self.app.ledger)[0])
+
+    def test_L2_a_definite_no_is_a_no(self):
+        for i, says in enumerate(A_NO):
+            self.assertEqual((self.lose(says, text="n%d" % i)[0], self.states()[-1]), (402, "unsettled"))
+            self.assertEqual((self.post(text="n%d" % i)[0], self.states()[-1]), (200, "earned"), "a fresh signature is charged, as before")
+        self.assertEqual((len(self.worked), [t for t in self.told if "NOT KNOWN" in t]), (2, []), "and the work is not done twice")
+        self.start()
+        self.assertEqual(self.app.unsure, {})
+
+    def test_L3_what_the_real_client_makes_of_a_lost_answer(self):
+        def opener(e):
+            def go(_req, timeout=None):
+                raise e
+            return E.Facilitator("http://stub.invalid", opener=go).settle({}, {"network": "n"})
+        self.assertEqual(E.settle_outcome(opener(TimeoutError("x"))), "unknown")
+        self.assertEqual(E.settle_outcome(opener(E.urllib.error.HTTPError("u", 502, "x", {}, io.BytesIO(b"<html>")))), "unknown")
+        self.assertEqual(E.settle_outcome(opener(E.urllib.error.HTTPError("u", 400, "x", {}, io.BytesIO(json.dumps(A_NO[0]).encode())))), "unsettled")
+
+    def test_L4_a_stop_while_it_was_settling(self):
+        with self.assertRaises(BaseException):
+            self.lose(KeyboardInterrupt())
+        self.assertEqual(self.post()[0], 409, "in the same process")
+        self.start()
+        self.assertEqual((self.post()[0], len(self.fac.settled), "unknown" in self.states()), (409, 1, True))
+        self.assertIn("NOT KNOWN", self.told[0])
+        n = self.states().count("unknown")
+        self.start()
+        self.assertEqual((self.states().count("unknown"), n), (1, 1), "said once, not at every start")
+
+    def test_L5_nothing_is_settled_that_could_not_be_written_down(self):
+        real = E._append
+
+        def full(row, path):
+            if row.get("kind") == "settling":
+                raise OSError("disk full")
+            return real(row, path)
+        with mock.patch.object(E, "_append", full):
+            st, _h, b = self.post()
+        self.assertEqual((st, b["charged"], self.fac.settled), (503, False, []))
+        seen = []
+        self.fac.settle = lambda p, r: seen.append(E._rows(self.app.ledger)[-1]["kind"]) or {"success": True, "transaction": TX}
+        self.post()
+        self.assertEqual(seen, ["settling"])
+
+    def test_L6_his_word_that_it_went_through(self):
+        rid = self.lose()[2]["id"]
+        with self.assertRaises(ValueError):
+            E.reconcile(rid, "earned", "I saw it", self.app.ledger)
+        E.reconcile(rid, "earned", "the explorer shows " + TX, self.app.ledger)
+        st, _h, b = self.post()
+        self.assertEqual((st, b.get("redelivered"), b["result"]["from"], len(self.fac.settled)), (200, True, "receipt", 1))
+        st, year = E.status(self.app.ledger, self.g), E.tax_year(time.strftime("%Y", time.gmtime()), self.app.ledger)
+        self.assertEqual((st["unknown_jobs"], st["earned_jobs"], st["earned_usd"], year["receipts_count"]), (0, 1, 0.02, 1))
+        self.assertEqual(E.tetsu_account(self.app.ledger, self.g)["earned_usd"], 0.02)
+        self.start()
+        self.assertTrue(self.post()[2].get("redelivered"))
+        self.start()
+        self.later(25)
+        self.assertEqual((self.post()[0], len(self.fac.settled)), (200, 2), "delivered once: after its 24 hours it is a new purchase")
+
+    def test_L7_his_word_that_it_did_not(self):
+        rid = self.lose()[2]["id"]
+        E.reconcile(rid, "failed", "no such transfer", self.app.ledger)
+        self.assertEqual((self.app.get("/earn/result/" + rid, "")[0], self.start() and self.post()[2].get("redelivered"), len(self.fac.settled)), (409, None, 2))
+        self.assertEqual(E.status(self.app.ledger, self.g)["earned_jobs"], 1)
+
+    def test_L8_paid_and_never_delivered(self):
+        rid = self.lose()[2]["id"]
+        E.reconcile(rid, "earned", TX, self.app.ledger)
+        self.later(25)
+        st, _h, b = self.post()
+        self.assertEqual((st, "owes you" in b["error"], len(self.fac.settled)), (409, True, 1))
+        rid = self.lose(text="second")[2]["id"]
+        E.reconcile(rid, "earned", TX, self.app.ledger)
+        got = self.app.get("/earn/result/" + rid, "")
+        self.assertEqual((got[0], got[2]["result"]["from"], self.states()[-1]), (200, "receipt", "redelivered"), "the id alone delivers it too")
+
+    def chain(self, used, when, net="0x14a34", url="http://node.invalid"):
+        with open(self.g, encoding="utf-8") as fh:
+            g = json.load(fh)
+        self.f("grant", dict(g, chain_rpc_url=url))
+        self.asked = []
+
+        def node(req, timeout=None):
+            q = json.loads(req.data)
+            self.asked.append((req.full_url, q["method"], q["params"]))
+            return io.BytesIO(json.dumps({"result": {"eth_chainId": net, "eth_getBlockByNumber": {"number": "0x10", "timestamp": hex(when)},
+                                                     "eth_call": used if isinstance(used, str) else "0x%064x" % used}[q["method"]]}).encode())
+        p = mock.patch.object(E.urllib.request, "urlopen", node)
+        p.start()
+        self.addCleanup(p.stop)
+
+    def test_L9_the_chain_is_asked_where_a_node_is_named(self):
+        soon = int(time.time()) + 600
+        cases = ((1, soon - 5, {}, 200, 1, "used: delivered, not charged"), (0, soon + 5, {}, 200, 2, "unused and expired: it never can be, so a fresh one is charged"),
+                 (0, soon - 5, {}, 409, 1, "unused, and it still could be"), (0, soon + 5, {"net": "0x1"}, 409, 1, "another network"),
+                 (0, soon + 5, {"url": ""}, 409, 1, "no node named"), ("0x", soon + 5, {}, 409, 1, "no answer of that shape"))
+        for i, (used, when, k, want, charges, why) in enumerate(cases):
+            n = len(self.fac.settled)
+            self.lose(text="c%d" % i, expires=soon)
+            self.chain(used, when, **k)
+            st, _h, b = self.post(text="c%d" % i)
+            self.assertEqual((st, len(self.fac.settled) - n), (want, charges), why)
+            self.assertEqual(bool(b.get("redelivered")), i == 0, why)
+            self.assertEqual(bool(self.asked), "url" not in k, why)
+        row = [r for r in E._rows(self.app.ledger) if r.get("state") == "unknown"][0]
+        self.chain(1, soon)
+        self.assertTrue(E.authorization_used(row, "http://node.invalid"))
+        self.assertEqual(self.asked[-1][2], [{"to": row["asset"], "data": "0xe94a0102" + "0" * 24 + PAYER[2:] + row["nonce"][2:]}, "0x10"])
+        self.assertEqual({m for _u, m, _p in self.asked}, {"eth_chainId", "eth_getBlockByNumber", "eth_call"}, "reads only")
+        self.assertEqual(E.status(self.app.ledger, self.g)["unknown_jobs"], 5, "'used' is not yet 'earned': that takes a transaction and his word")
 
 
 try:

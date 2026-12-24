@@ -24603,6 +24603,23 @@ paused. Nothing here arms anything, raises a limit, or makes a yes easier to giv
   were cut from the front. They are now lined up on the days they share. No return is changed, and none depends on a later day.
 - **Earn.** A pause switch that cannot be read is a pause. The payer the payment service confirms must be the address that was
   screened. Two signatures from one buyer for one job, arriving together, are one charge.
+- **Earn, a kept result had no offer in its name.** The same input sent to a second offer was answered, uncharged, with the first
+  offer's result. The offer is now part of the name. A copy kept before this takes its offer from its receipt, or from its
+  ledger row; one that names it nowhere is served by its id only, and a paid request over it is refused uncharged.
+- **Earn, a settlement whose answer was lost** was recorded as unsettled, and a fresh signature was charged. Only the reasons
+  the x402 specification lists as a definite no now count as one; anything else is `unknown`. It is written down before it is
+  asked for, so a stop in the middle is unknown too. The buyer is told that the payment may have gone through and gets no result
+  and no second charge for that job; the operator is told at once, and it stands in the status and the daily line until he closes it
+  with `--reconcile` (as earned it needs the transaction). Paid and not delivered within the 24 hours a result is kept: the buyer
+  is told that the result or the price is owed.
+- **Asking whether that payment was used.** The payment service has no such question in the specification. The chain has one, read
+  only (`authorizationState` on the token). It is asked only if the grant names a node (`chain_rpc_url`, empty today), because the
+  payer's address goes to it. Used: the result is delivered, uncharged. Not used in a block later than its expiry: it
+  never can be, and a fresh one may be charged. Anything else waits for him.
+- **`strategy_cross_sectional.py` had the same cut from the front.** Run on the same files: the 288 variants read 0.986 and now read 0.514
+  on the 512 days they share; the 144 without the cash filter 0.914 and now 0.771. It still fails, with the other two tests. One
+  sentence built on the old figures does not stand (XS-PBO-DAYS-2026-12-24); three documents carry a dated note. `strategy_pairs.py`
+  uses the same function on returns of one length: 0.386 before and after.
 - **Receipts.** A machine without the published signer's key made itself another, and its receipts could not be verified. It
   now signs nothing, the receipt says so, and the reason is printed. The key file is written whole or not at all.
 - **The XRP signer** (nothing live calls it). One spend record wherever it is run from, and the held amount is given back only on
@@ -24626,16 +24643,19 @@ the unread pause on Tetsu's path, and a decline after a torn line.
 a yes given while dry is not placed when live is turned on. An unanswered question makes a later plain "yes" unclear (C07). The
 XRP signer does not ask the hold-only floor.
 
-**Guard: test_a602_money_edges.py, 37/37.** 29 of the 37 fail on the code before it, four of them only because a function they
-call did not exist; the other 8 say what must still work. The new code was also broken on purpose in 54 places, and the backtester in one (made to
-see later days): each of the 55 turns it red. Every venue, payment service, gate and key in it is made up, and a connection off
-the machine or a read of the real receipt key fails it.
+**Guard: test_a602_money_edges.py, 49/49.** 41 of the 49 fail on the code before it, six of them only because a function or a field they
+use did not exist; the other 8 say what must still work. The code was also broken on purpose in 89 places: each turns it red.
+Every venue, payment service, chain node, gate and key in it is made up, and a connection off the machine or a read of the real
+receipt key fails it.
 
 **Changed in older suites, and why.** TL1 read its signals from the series on disk; it now gets the same prices on today's dates,
 a new bar for each reading. Its venue said no with a bare error; it now says no the way the venue does. EA2's payment service
 now names the payer, and the seal service's amount test sends the header its real caller sends. No check was changed.
 
 **Not covered, said plainly.** The figure is a rough one on this little data: dropping the five spare days at the other end
-moves WLFI from 0.514 to 0.486. `strategy_cross_sectional.py` has its own copy with the same cut from the front; its rules fail
-the other tests too, and it is not changed here. Two settlings running at the same moment are not kept apart. A look at the
-venue is a person's word. What a real venue, payment service or ledger answers was not tested.
+moves WLFI from 0.514 to 0.486. **No answer from a real payment service has ever been recorded here:** the live ledger holds no job row,
+and every fixture is written by hand. The specification calls `payer` optional in the answer to /verify, so a service that leaves
+it out would now have every sale refused, uncharged (`refused_payer` in the ledger). The same goes for a service whose words for a
+definite no are its own: each would wait for the operator. Look at both on the first real sale. Two of
+Tetsu's settlings running at the same moment are not kept apart. A look at the venue is a person's word. What a real venue,
+payment service, chain node or ledger answers was not tested.

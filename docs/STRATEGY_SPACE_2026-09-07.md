@@ -11,6 +11,9 @@ WORSE, not better — each one raises the luck benchmark the winner has to
 clear."* And `strategy_cross_sectional.py` measured PBO **0.986** — a 98.6%
 probability that the best in-sample config underperforms out of sample.
 
+> **Note 2026-12-24 (XS-PBO-DAYS-2026-12-24, KNOWN_ISSUES A602).** Compared on the same days, that PBO is **0.514**, not 0.986: about a
+> coin toss. It still fails. The same figure stands in the Group A table below.
+
 So this is a scan of **families**, not variants: what exists, what has been
 tested here, what is structurally reachable by a small spot-only account, and
 what information each one needs. Sorted by the only axis that has ever mattered

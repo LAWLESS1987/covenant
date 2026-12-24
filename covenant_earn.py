@@ -85,7 +85,9 @@ each finding recorded in docs/KNOWN_ISSUES.md A222):
   * a settled job is re-deliverable free for 24 hours, so a lost response
     never charges twice; a "settlement_pending" answer is recorded as
     pending, never re-charged, and counted as earned only after he
-    reconciles it against the chain (`--reconcile`);
+    reconciles it against the chain (`--reconcile`); an answer that never came, or
+    is no definite no, is recorded as unknown (A602): the buyer is told that the
+    payment may have gone through and is not charged again for that job;
   * two arrivals of one authorization wait on one lock; a worker pool, a
     per-address rate, a socket timeout and per-offer body caps bound a
     home PC's exposure;
@@ -410,7 +412,7 @@ def tetsu_account(ledger=None, grant_path=None, now=None):
     included) is his; what buyers paid straight to his wallet counts as received; owed = his share minus received.
     The 402 names his wallet whenever he is owed at least the price, so no one here moves a coin."""
     g, _why = grant(grant_path or GRANT)
-    rows = _rows(ledger or LEDGER)
+    rows = _resolved(_rows(ledger or LEDGER))
     rec = _reconciled(rows)
     seed = float((g or {}).get("seed_usd") or 0.0)
     share = (g or {}).get("tetsu_share") or {"pct": 50.0, "after_net_usd": None}
@@ -574,6 +576,56 @@ class Facilitator:
             return {"success": False, "errorReason": (r or {}).get("error") or "unexpected_settle_error",
                     "transaction": "", "network": requirements.get("network", ""), "payer": ""}
         return r
+
+
+# A LOST ANSWER IS NOT A NO (A602, 2026-12-24). These are the reasons in the x402 v2 specification, section 9, that say a
+# payment did not and will not settle. "unexpected_settle_error", "settlement_pending" without a transaction, an answer that never
+# came and a word that is not on this list may all stand beside a payment that went through.
+SETTLE_NO = frozenset((
+    "insufficient_funds", "invalid_exact_evm_payload_authorization_valid_after", "invalid_exact_evm_payload_authorization_valid_before",
+    "invalid_exact_evm_payload_authorization_value_mismatch", "invalid_exact_evm_payload_signature",
+    "invalid_exact_evm_payload_recipient_mismatch", "invalid_exact_evm_facilitator_insufficient_balance", "invalid_network", "invalid_payload",
+    "invalid_payment_requirements", "invalid_scheme", "unsupported_scheme", "invalid_x402_version", "invalid_transaction_state"))
+
+
+def settle_outcome(s):
+    """'earned' | 'pending' | 'unsettled' (a definite no) | 'unknown', from what the facilitator answered to /settle."""
+    if not isinstance(s, dict):
+        return "unknown"
+    tx, why = str(s.get("transaction") or ""), str(s.get("errorReason") or "")
+    if s.get("success") is True:
+        return "earned"
+    if s.get("success") is False and why == "settlement_pending" and tx:
+        return "pending"
+    if s.get("success") is False and why in SETTLE_NO and (not tx or why == "invalid_transaction_state"):
+        return "unsettled"
+    return "unknown"
+
+
+def authorization_used(row, rpc_url, opener=None):
+    """Ask the chain, read only, about the authorization of one job row (EIP-3009 authorizationState on the token itself).
+    True: it was used (or its owner cancelled it: the token does not tell the two apart). False: it was not, in a block later than
+    its expiry, so it never can be. None: not known -- no node named, no answer, another network, or not yet expired."""
+    def ask(method, params):
+        req = urllib.request.Request(rpc_url, method="POST", headers={"Content-Type": "application/json"},
+                                     data=json.dumps({"jsonrpc": "2.0", "id": 1, "method": method, "params": params}).encode("utf-8"))
+        with (opener or urllib.request.urlopen)(req, timeout=10) as resp:
+            return json.loads(resp.read().decode("utf-8"))["result"]
+    try:
+        if not str(rpc_url or "").startswith(("http://", "https://")):
+            return None
+        payer, nonce, expiry = str(row["payer"]), str(row["nonce"]), int(row["valid_before"])
+        if not (ADDR.match(payer) and ADDR.match(str(row["asset"])) and re.match(r"^0x[0-9a-fA-F]{64}$", nonce) and expiry > 0):
+            return None
+        if "eip155:%d" % int(ask("eth_chainId", []), 16) != row["network"]:
+            return None
+        block = ask("eth_getBlockByNumber", ["latest", False])
+        said = ask("eth_call", [{"to": row["asset"], "data": "0xe94a0102" + payer[2:].lower().rjust(64, "0") + nonce[2:].lower()}, block["number"]])
+        if not re.match(r"^0x0{63}[01]$", str(said)):
+            return None
+        return True if said[-1] == "1" else (False if int(block["timestamp"], 16) > expiry else None)
+    except Exception:                                            # noqa: BLE001 -- no answer is no answer
+        return None
 
 
 # ------------------------------------------------------------------ sanctions (OFAC SDN)
@@ -1128,9 +1180,13 @@ class App:
         self.sanctions_path = sanctions_path or SANCTIONS
         self.funnel_path = funnel_path or FUNNEL
         self.sanctions_check_ = sanctions_check_
-        self.nonces = {str(r.get("nonce")) for r in _rows(self.ledger) if r.get("nonce")}
-        self.results = {}                                        # (payer, input_sha) -> (t, result, settlement, row)
-        self.by_id = {}                                          # row id -> (payer, input_sha)
+        rows = _rows(self.ledger)
+        self.nonces = {str(r.get("nonce")) for r in rows if r.get("nonce")}
+        # A602: the offer is in the name of a kept result. Without it the same input sent to a second offer was answered with the
+        # first offer's result.
+        self.results = {}                                        # (offer, payer, input_sha) -> (t, result, settlement, row)
+        self.by_id = {}                                          # row id -> (offer, payer, input_sha)
+        self.unsure = {}                                         # (offer, payer, input_sha) -> the row whose settlement has no known outcome
         # A349 M4 (2026-10-14; Tetsu agreed: "keep it on disk, so no buyer is charged twice"). The two maps above were
         # in memory only: a restart inside the 24 hours (the keeper steps down on every change to this file) answered
         # 404 at /earn/result/<id> and settled the same input from the same payer a second time. Each settled or pending
@@ -1138,7 +1194,8 @@ class App:
         self.results_path = results_path or (RESULTS if os.path.abspath(self.ledger) == os.path.abspath(LEDGER)
                                              else os.path.splitext(self.ledger)[0] + ".results.jsonl")
         self._results_lock = threading.Lock()
-        self._load_results()
+        self._load_results({str(r.get("id")): str(r.get("offer") or "") for r in rows if r.get("kind") == "job"})
+        self._load_unsure(rows)
         self.inflight = {}                                       # nonce -> (Event, box)
         self.jobs = {}                                           # (offer, payer, input) -> [lock, arrivals holding or waiting]
         self.clients = collections.defaultdict(collections.deque)
@@ -1178,7 +1235,62 @@ class App:
         except (OSError, ValueError):
             return {}
 
-    def _load_results(self):
+    def _load_unsure(self, rows):
+        """A602: the payments with no known outcome, read back at start. A row that was written before a settlement and has
+        nothing after it is one of them: the server stopped while it was asking."""
+        started = {}
+        for r in rows:
+            job = (str(r.get("offer") or ""), str(r.get("payer") or "").lower(), str(r.get("input_sha256") or ""))
+            if r.get("kind") == "settling":
+                started[r.get("nonce")] = (job, r)
+            elif r.get("kind") == "job" and r.get("state") in ("earned", "pending", "unsettled", "unknown"):
+                started.pop(r.get("nonce"), None)
+                if r["state"] == "unknown":
+                    self.unsure[job] = r
+                elif r["state"] != "unsettled":
+                    self.unsure.pop(job, None)
+            elif r.get("state") == "redelivered" and r.get("of") == (self.unsure.get(job) or {}).get("id"):
+                self.unsure.pop(job, None)
+        for job, r in started.values():
+            row = dict({k: v for k, v in r.items() if k not in ("kind", "t", "id", "prev")}, state="unknown",
+                       why="the server stopped while the payment was being settled")
+            try:
+                self.unsure[job] = self._record(**row)
+                self._tell_unknown(self.unsure[job])
+            except OSError:
+                self.unsure[job] = r
+
+    def _tell_unknown(self, row):
+        self._tell("earn: the outcome of one payment is NOT KNOWN (%s, %s USDC, id %s): %s. It may have gone through. The buyer is not charged "
+                   "again for it. Look at the chain, then: python covenant_earn.py --reconcile %s earned|failed \"what it showed, with the "
+                   "transaction\"" % (row.get("offer"), _usd(row.get("amount") or 0), row.get("id"), row.get("why"), row.get("id")),
+                   "earn: a payment needs your look")
+
+    def _outcome(self, row, g=None):
+        """'earned' | 'used' (the chain says so) | 'failed' | 'open', for a payment with no known outcome. g = ask the chain too."""
+        word = _reconciled(_rows(self.ledger)).get(row.get("id"))
+        if word is None and g and g.get("chain_rpc_url"):
+            used = authorization_used(row, g["chain_rpc_url"])
+            if used is False:
+                word = "failed"
+                _append({"kind": "reconcile", "t": _now_iso(self._t()), "of": row.get("id"), "outcome": word, "by": "the chain",
+                         "why": "the authorization was not used in a block later than its expiry, so it never can be"}, self.ledger)
+            elif used:
+                word = "used"
+        return word or "open"
+
+    @staticmethod
+    def _hold(row, owed=False):
+        rid = row.get("id")
+        return 409, {"Retry-After": "3600"}, {
+            "error": ("your earlier payment for this job went through and its result has passed the 24 hours it is kept; nothing is charged for this "
+                      "request. The operator owes you the result or the price: write to the contact in /terms and name this id") if owed else
+                     ("your payment for this job may have gone through: the payment service gave no clear answer. You are not charged again for this job "
+                      "while that is open. The operator has been told. Ask GET /earn/result/%s later; you can also look for the transfer from your "
+                      "paying address" % rid),
+            "id": rid, "charged": "yes" if owed else "unknown"}
+
+    def _load_results(self, offers=None):
         """A349 M4: the re-delivery copies still inside their 24 hours, read back at start. A copy past them is not
         read and not written back -- terms item 6 keeps "For 24 hours: the result"; the ledger row keeps its hashes,
         payer and transaction indefinitely. A line this cannot read is carried as written.
@@ -1193,18 +1305,25 @@ class App:
                 lines = [ln for ln in fh.read().splitlines() if ln.strip()]
         except OSError:
             return
-        now, keep, gone = self._t(), [], []
+        now, keep, gone, last = self._t(), [], [], {}
         for ln in lines:
             try:
                 r = json.loads(ln)
-                t, key = float(r["t"]), (str(r["payer"]).lower(), str(r["input_sha256"]))
+                t, who = float(r["t"]), (str(r["payer"]).lower(), str(r["input_sha256"]))
+                # A602: a copy written before the offer was in its name. Its receipt names the offer, or its ledger row does;
+                # a re-delivery's id points where it pointed then, at the last copy of that buyer and input above it.
+                rec = r.get("receipt") or {}
+                offer = str(r.get("offer") or rec.get("offer") or "")
+                if not offer:
+                    offer = last.get(who, "") if r.get("alias") else (offers or {}).get(str(rec.get("id")), "")
+                key = (offer,) + who
+                last[who] = offer
             except (ValueError, KeyError, TypeError):
                 keep.append(ln)
                 continue
             if now - t >= RESULT_KEEP_S:
-                rec = r.get("receipt") or {}
                 gone.append({"kind": "retired", "id": str(r.get("alias") or rec.get("id")), "redelivery": bool(r.get("alias")),
-                             "payer": key[0], "input_sha256": key[1], "result_sha256": rec.get("result_sha256"),
+                             "payer": who[0], "input_sha256": who[1], "result_sha256": rec.get("result_sha256"),
                              "kept_t": t, "retired_t": now, "by": "covenant_earn.App at start",
                              "why": "past its 24 hours (terms item 6: \"For 24 hours: the result\"); the result leaves, this "
                                     "record and the ledger row stay"})
@@ -1327,7 +1446,7 @@ class App:
         cutoff = self._t() - 365 * 86400
         payers = set()
         for r in _rows(self.ledger):
-            if r.get("kind") == "job" and r.get("offer") == "papertest" and r.get("state") in ("earned", "pending") and r.get("payer"):
+            if r.get("kind") == "job" and r.get("offer") == "papertest" and r.get("state") in ("earned", "pending", "unknown") and r.get("payer"):
                 try:
                     if time.mktime(time.strptime(r["t"], "%Y-%m-%dT%H:%M:%SZ")) - time.timezone >= cutoff:
                         payers.add(str(r["payer"]).lower())
@@ -1361,7 +1480,15 @@ class App:
         if path.startswith("/earn/result/"):
             rid = path.rsplit("/", 1)[-1]
             key = self.by_id.get(rid)
+            key = key or next((j for j, r in list(self.unsure.items()) if r.get("id") == rid), None)
             hit = self.results.get(key) if key else None
+            row = self.unsure.get(key) or {}
+            if row.get("id") == rid:                             # A602: no result while its payment has no known outcome
+                kept = hit and self._t() - hit[0] < RESULT_KEEP_S
+                if self._outcome(row) != "earned" or not kept:
+                    return self._hold(row, owed=self._outcome(row) == "earned")
+                self._record(state="redelivered", of=rid, offer=key[0], payer=row.get("payer"), input_sha256=key[2])
+                self.unsure.pop(key, None)
             if hit and self._t() - hit[0] < RESULT_KEEP_S:
                 return 200, {"PAYMENT-RESPONSE": _b64json(hit[2])} if hit[2] else {}, {"receipt": hit[3], "result": hit[1], "redelivered": True}
             return 404, {}, {"error": "no result held under that id (results are kept 24 hours)"}
@@ -1503,12 +1630,35 @@ class App:
         base = dict(offer=key, payer=payer, amount=reqs["amount"], network=reqs["network"], nonce=nonce, input_sha256=input_sha,
                     input_len=len(input_s), terms_version=terms_version(g), paid_to=paid_to, pay_to=reqs["payTo"])
         # RE-DELIVERY: a settled (or pending) job for the same payer and input, inside 24 h, is served again and never charged again.
-        hit = self.results.get((payer.lower(), input_sha))
-        if hit and self._t() - hit[0] < RESULT_KEEP_S and hit[2]:
+        # A602: for the same offer, too.
+        job = (key, payer.lower(), input_sha)
+        hit = self.results.get(job)
+        kept = hit and self._t() - hit[0] < RESULT_KEEP_S and hit[2]
+        # A602: AN EARLIER PAYMENT FOR THIS JOB WITH NO KNOWN OUTCOME. No second charge while it is open; delivered once it is known to
+        # have gone through; charged afresh only once it is known not to have.
+        row = self.unsure.get(job)
+        if row:
+            word = self._outcome(row, g)
+            if word == "failed":
+                self.unsure.pop(job, None)
+                self.by_id.pop(row.get("id"), None)
+                if hit:
+                    self.results[job] = (hit[0], hit[1], None, None)
+                kept = False
+            elif word == "open" or not kept:
+                self._record(state="unresolved", of=row.get("id"), why="an earlier payment for this job has no known outcome" if word == "open" else
+                             "the earlier payment went through and its result is no longer kept: the buyer is owed it, or the price", **base)
+                return self._hold(row, owed=word != "open")
+        elif not hit and ("",) + job[1:] in self.results:         # a kept copy that names no offer anywhere: never guessed, never charged over
+            rid = (self.results[("",) + job[1:]][3] or {}).get("id")
+            return 409, {}, {"error": "a paid result is kept for this address and input without the name of its offer; nothing charged: "
+                                      "GET /earn/result/%s" % rid, "id": rid, "charged": False}
+        if kept:
             self._funnel("redelivered")
             row = self._record(state="redelivered", of=hit[3].get("id"), **base)
-            self.by_id[row["id"]] = (payer.lower(), input_sha)
-            self._keep_result({"t": self._t(), "payer": payer.lower(), "input_sha256": input_sha, "alias": row["id"]})   # A349 M4
+            self.unsure.pop(job, None)
+            self.by_id[row["id"]] = job
+            self._keep_result({"t": self._t(), "payer": payer.lower(), "input_sha256": input_sha, "offer": key, "alias": row["id"]})   # A349 M4
             return 200, {"PAYMENT-RESPONSE": _b64json(hit[2])}, {"receipt": hit[3], "result": hit[1], "redelivered": True}
         # SANCTIONS SCREEN, before anything is verified: strict liability, so a missing or stale list refuses too.
         sst, swhy = self._screen(payer, g)
@@ -1577,7 +1727,8 @@ class App:
             return 503, {}, {"error": "the gate could not answer; nothing charged: " + verdict["message"], "charged": False}
         self._funnel("gated")
         # THE WORK (a copy is kept 24 h, so a settle failure or a lost answer never redoes or re-charges it).
-        hit = self.results.get((payer.lower(), input_sha))
+        job = (key, payer.lower(), input_sha)
+        hit = self.results.get(job)
         if hit and self._t() - hit[0] < RESULT_KEEP_S:
             result = hit[1]
         else:
@@ -1589,24 +1740,40 @@ class App:
             except Exception as e:                               # noqa: BLE001
                 self._record(state="error", gate=verdict, why="%s: %s" % (type(e).__name__, str(e)[:160]), **base)
                 return 500, {}, {"error": "the work failed; nothing charged: %s" % type(e).__name__, "charged": False}
-            self.results[(payer.lower(), input_sha)] = (self._t(), result, None, None)
+            self.results[job] = (self._t(), result, None, None)
         result_sha = _sha(json.dumps(result, sort_keys=True, ensure_ascii=False, default=str))
         # SETTLEMENT, after the work, as the authorization flow orders it.
-        s = fac.settle(payload, reqs)
+        # A602: written down before it is asked for, as MY-05 has it for an order; what cannot be written is not settled.
+        about = dict(base, asset=reqs["asset"], valid_before=valid_before, result_sha256=result_sha, checked=result.get("checked", ""),
+                     usd_fmv_at_settle=float(_usd(reqs["amount"])), fmv_source="USDC at par, assumed")
+        try:
+            self.unsure[job] = _append(dict(about, kind="settling", t=_now_iso(self._t())), self.ledger)
+        except OSError as e:
+            return 503, {}, {"error": "the ledger cannot be written, so nothing was settled: %s" % type(e).__name__, "charged": False}
+        try:
+            s = fac.settle(payload, reqs)
+        except Exception as e:                                   # noqa: BLE001 -- it may have been sent
+            s = {"errorReason": "%s: %s" % (type(e).__name__, str(e)[:160])}
+        state = settle_outcome(s)
+        s = s if isinstance(s, dict) else {}
         tx = str(s.get("transaction") or "")
-        pending = (not s.get("success")) and str(s.get("errorReason") or "") == "settlement_pending" and bool(tx)
-        if not s.get("success") and not pending:
+        if state == "unsettled":
             self._record(state="unsettled", gate=verdict, result_sha256=result_sha, checked=result.get("checked", ""),
                          why="delivered but not settled: %s" % str(s.get("errorReason") or "")[:160], **base)
+            self.unsure.pop(job, None)
             fail = {"success": False, "errorReason": str(s.get("errorReason") or "settle_failed"), "transaction": tx, "network": reqs["network"], "payer": payer}
             return 402, {"PAYMENT-RESPONSE": _b64json(fail), "PAYMENT-REQUIRED": _b64json(pr)}, {
                 "error": "settlement failed; the result is held for you for 24 hours -- send a fresh authorization: " + fail["errorReason"]}
-        state = "pending" if pending else "earned"
-        row = self._record(state=state, gate=verdict, gate_ms=verdict.get("ms"), result_sha256=result_sha, checked=result.get("checked", ""), tx=tx,
-                           usd_fmv_at_settle=float(_usd(reqs["amount"])), fmv_source="USDC at par, assumed", **base)
-        self._funnel("settled" if state == "earned" else "pending")
+        if state == "unknown":
+            row = self._record(state=state, gate=verdict, gate_ms=verdict.get("ms"), tx=tx, why="no clear answer to the settlement: %s"
+                               % (str(s.get("errorReason") or "")[:160] or "none was given"), **about)
+        else:
+            row = self._record(state=state, gate=verdict, gate_ms=verdict.get("ms"), result_sha256=result_sha, checked=result.get("checked", ""), tx=tx,
+                               usd_fmv_at_settle=float(_usd(reqs["amount"])), fmv_source="USDC at par, assumed", **base)
+        self._funnel("settled" if state == "earned" else state)
         settlement = {"success": True, "transaction": tx, "network": str(s.get("network") or reqs["network"]), "payer": payer} if state == "earned" else \
-            {"success": False, "errorReason": "settlement_pending", "transaction": tx, "network": reqs["network"], "payer": payer}
+            {"success": False, "errorReason": "settlement_pending" if state == "pending" else "unexpected_settle_error", "transaction": tx,
+             "network": reqs["network"], "payer": payer}
         receipt = {"id": row["id"], "prev": row["prev"], "offer": key, "t": row["t"], "payer": payer, "amount_usdc": _usd(reqs["amount"]),
                    "network": reqs["network"], "transaction": tx, "settlement": state, "admission_gate": verdict, "input_sha256": input_sha,
                    "result_sha256": result_sha, "checked": result.get("checked", ""), "terms_version": terms_version(g),
@@ -1614,11 +1781,19 @@ class App:
                    "terms": "a refused or held job is not charged; this receipt is hash-chained to the seller's ledger; re-deliverable 24 hours at /earn/result/" + row["id"]}
         _sign_receipt(receipt)                                # portable eip191 proof (Agent Embassy design); best-effort, before storage so re-delivery carries it too
         kept_t = self._t()
-        self.results[(payer.lower(), input_sha)] = (kept_t, result, settlement, receipt)
-        self.by_id[row["id"]] = (payer.lower(), input_sha)
+        self.results[job] = (kept_t, result, settlement, receipt)
+        self.by_id[row["id"]] = job
+        if state == "unknown":
+            self.unsure[job] = row
+        else:
+            self.unsure.pop(job, None)
         # A349 M4: on disk too, so a restart inside the 24 hours re-delivers it instead of settling the same input again
-        self._keep_result({"t": kept_t, "payer": payer.lower(), "input_sha256": input_sha, "result": result, "settlement": settlement,
+        self._keep_result({"t": kept_t, "payer": payer.lower(), "input_sha256": input_sha, "offer": key, "result": result, "settlement": settlement,
                            "receipt": receipt})
+        if state == "unknown":
+            self._tell_unknown(row)
+            st, h, b = self._hold(row)
+            return st, dict(h, **{"PAYMENT-RESPONSE": _b64json(settlement)}), b
         if state == "earned" and sum(1 for r in _rows(self.ledger) if r.get("state") == "earned") == 1:
             st = status(self.ledger, self.grant_path)
             self._tell("earn: the first settled payment -- %s USDC for a %s job from %s..., tx %s; net so far %.2f against the %.0f seed. python covenant_earn.py --status has the account."
@@ -1704,13 +1879,28 @@ def reconcile(row_id, outcome, why, ledger=None):
     """His word, from the chain explorer, on a settlement the facilitator reported pending: earned or failed."""
     if outcome not in ("earned", "failed"):
         raise ValueError("outcome must be earned or failed")
+    # A602: also for a payment with no known outcome. That row has no transaction, and nothing is counted as earned without one.
     if not str(why).strip():
         raise ValueError("a reconciliation carries a reason (the explorer's answer)")
     rows = _rows(ledger or LEDGER)
-    hit = [r for r in rows if r.get("id") == row_id and r.get("kind") == "job" and r.get("state") == "pending"]
+    hit = [r for r in rows if r.get("id") == row_id and r.get("kind") == "job" and r.get("state") in ("pending", "unknown")]
     if not hit:
-        raise ValueError("no pending job row with id %s" % row_id)
-    return _append({"kind": "reconcile", "t": _now_iso(), "of": row_id, "outcome": outcome, "why": str(why)[:200]}, ledger or LEDGER)
+        raise ValueError("no pending or unknown job row with id %s" % row_id)
+    row = {"kind": "reconcile", "t": _now_iso(), "of": row_id, "outcome": outcome, "why": str(why)[:200]}
+    if outcome == "earned" and not hit[0].get("tx"):
+        tx = re.search(r"0x[0-9a-fA-F]{64}\b", str(why))
+        if not tx:
+            raise ValueError("this payment has no transaction on record: put the one the explorer shows (0x and 64 characters) in the reason")
+        row["tx"] = tx.group(0)
+    return _append(row, ledger or LEDGER)
+
+
+def _resolved(rows):
+    """A602: the rows, with a payment of unknown outcome that was reconciled as earned read as a pending one that was, under the
+    transaction he named. The accounts below count that kind already."""
+    said = {r.get("of"): r for r in rows if r.get("kind") == "reconcile"}
+    return [dict(r, state="pending", tx=r.get("tx") or said[r["id"]].get("tx")) if r.get("state") == "unknown" and r.get("kind") == "job"
+            and (said.get(r.get("id")) or {}).get("outcome") == "earned" else r for r in rows]
 
 
 def _reconciled(rows):
@@ -1723,7 +1913,7 @@ def _reconciled(rows):
 
 def status(ledger=None, grant_path=None, now=None):
     ledger = ledger or LEDGER
-    rows = _rows(ledger)
+    rows = _resolved(_rows(ledger))
     rec = _reconciled(rows)
     jobs = [r for r in rows if r.get("kind") == "job"]
     by_state = {}
@@ -1732,6 +1922,7 @@ def status(ledger=None, grant_path=None, now=None):
     earned = [r for r in jobs if (r.get("state") == "earned" or (r.get("state") == "pending" and rec.get(r.get("id")) == "earned"))
               and r.get("result_sha256") and r.get("checked") and r.get("tx")]
     pending = [r for r in jobs if r.get("state") == "pending" and rec.get(r.get("id")) is None]
+    unknown = [r.get("id") for r in jobs if r.get("state") == "unknown" and rec.get(r.get("id")) is None]
     earned_atomic = sum(int(str(r.get("amount") or 0)) for r in earned)
     by_offer = {}
     for r in earned:
@@ -1760,6 +1951,8 @@ def status(ledger=None, grant_path=None, now=None):
             "jobs": len(jobs), "by_state": by_state, "earned_jobs": len(earned), "earned_usd": round(earned_atomic / 1e6, 6),
             "earned_by_offer_usd": {k: round(v / 1e6, 6) for k, v in by_offer.items()},
             "pending_jobs": len(pending), "pending_note": ("UNDETERMINED until reconciled: python covenant_earn.py --reconcile <id> earned|failed \"why\"" if pending else ""),
+            "unknown_jobs": len(unknown), "unknown_note": ("no clear answer to the settlement; look at the chain, then --reconcile <id> earned|failed \"why\": "
+                                                           + ", ".join(map(str, unknown)) if unknown else ""),
             "seed_usd": seed, "spent_usd": spent, "net_usd": net,
             "break_even_calls": break_even, "expected_revenue": "UNDETERMINED until a request arrives",
             "facilitator": "reached" if reached else "UNDETERMINED: no settlement was ever attempted",
@@ -1792,7 +1985,7 @@ def tetsu_consent_state(g=None):
 
 def tax_year(year, ledger=None):
     """Gross receipts, count and recorded costs for one calendar year, from the ledger. USDC at par assumed."""
-    rows = _rows(ledger or LEDGER)
+    rows = _resolved(_rows(ledger or LEDGER))
     rec = _reconciled(rows)
     y = str(year)
     got = [r for r in rows if r.get("kind") == "job" and str(r.get("t", "")).startswith(y) and r.get("tx")
@@ -1828,6 +2021,8 @@ def daily_report(say=None, ledger=None, grant_path=None):
                ta["owed_usd"], ta["received_usd"], (ta["wallet"][:10] + "...") if ta["wallet"] else "NOT SET",
                ("accepted" if tc.get("accepted") else ("withheld" if tc.get("withheld") else ("not accepted" if tc.get("asked") else "not asked yet"))),
                (" -- " + tc["note"]) if tc.get("lowered_without_consent") else ""))
+    if st["unknown_jobs"]:
+        text += " %d payment(s) with NO KNOWN OUTCOME: %s." % (st["unknown_jobs"], st["unknown_note"])
     # The mutual-benefit check closes an offer for every buyer when a party's benefit cannot be established, so a
     # closed offer is said here, with the party, rather than found by a buyer (2026-09-26).
     closed = {k: [p for p, v in mutual_benefit(k, g)["parties"].items() if not v["served"]] for k in OFFERS}
@@ -2108,7 +2303,7 @@ def main(argv=None):
     ap.add_argument("--report", action="store_true", help="the day's one line to him on the direct line")
     ap.add_argument("--cost", nargs=2, metavar=("USD", "WHAT"), help="record a spend against the seed")
     ap.add_argument("--allow", nargs=2, metavar=("INPUT_SHA256", "WHY"), help="his yes for one input the gate HELD")
-    ap.add_argument("--reconcile", nargs=3, metavar=("ROW_ID", "OUTCOME", "WHY"), help="his word on a pending settlement: earned|failed")
+    ap.add_argument("--reconcile", nargs=3, metavar=("ROW_ID", "OUTCOME", "WHY"), help="his word on a pending or unknown settlement: earned|failed")
     ap.add_argument("--sanctions-refresh", action="store_true", help="fetch the OFAC SDN list now")
     ap.add_argument("--tax-year", metavar="YYYY", help="gross receipts and costs for one year")
     ap.add_argument("--tetsu-account", action="store_true", help="his account: doubled, owed, received, wallet, consent")
