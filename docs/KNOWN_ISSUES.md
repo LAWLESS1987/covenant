@@ -24736,12 +24736,19 @@ still settles; the one in a staged copy would now reach him, and that folder has
 8. *The filter for secrets in questions to outside models knew one kind of GitHub token.* It knows the others, and the keys of OpenAI, Anthropic, Hugging
    Face, Tailscale, Amazon and Slack. The list stands in two files, and the build fails when they differ.
 
+**Added the same day: every other place that sends a key.** The whole repository was searched. `covenant_highway` (two places), `covenant_earn`,
+`covenant_app_update`, `covenant_cloud`, `covenant_gemini`, `venues`, `coinbase_balance`, `kraken_balance`, `triangulate`, `judge_probe`, the
+memory cluster and three tools gave their key to urllib as an ordinary header, which it copies to wherever a redirect points. They now give it as one that
+is not copied. The core's three calls to outside models do not follow a redirect at all. No sign was found that a key ever went astray: one of
+those sites would have had to redirect to another. K6 reads every file that uses urllib and fails the build when a key is written the old way; the six
+places where that is safe are listed there, each with its reason.
+
 **False alarms, measured.** 59 ordinary sentences in 20 languages and emoji: none sets off a screen, before or after. The screens read 7 of the 59
 differently than before (an invisible selector or a loose accent mark is gone), and the cleaner 2 (soft hyphens and direction marks are gone); no
 letter is lost. Of 20,000 different forum posts from the quarantine, 13,584 of them not plain ASCII, 42 read differently and none changes its answer in
 any of six screens. Of the 184 different posts with a title in free's record, the students' word list says the same with the title as without, for all 184.
 
-**Guard: test_a599_web_and_outward_text.py, 35/35.** On the code before it 9 pass: they hold what must not change. 42 ways to break the new
+**Guard: test_a599_web_and_outward_text.py, 38/38 with the added part (35 before it).** On the code before it 9 pass: they hold what must not change. 42 ways to break the new
 code on purpose: all found, two of them because the check then no longer ends in time.
 
 **Not covered, said plainly.**
@@ -24751,7 +24758,7 @@ code on purpose: all found, two of them because the check then no longer ends in
   order. A word written wholly in Cyrillic or Greek look-alikes that ordinary Russian or Greek needs stays too.
 - A name that resolves to one address when it is checked and to another when it is reached (C44) is open as before.
 - Answers from the forum and from GitHub are still read without a size limit; only those hosts can send them.
-- Four more places send a key and follow redirects as before: two in `covenant_highway`, one in `covenant_earn`, one in `covenant_app_update`; and so do some tools run by hand.
+- As first written, four more places sent a key and followed redirects as before, and so did some tools run by hand. That was fixed the same day: see below.
 - `post`, the older way out, has no money screen, for the body or the title: it is run by hand and has the judge.
 - If the phone keeps its own copy of the list of key shapes, in its own repository, that copy is unchanged; it was not opened.
 
@@ -24850,7 +24857,8 @@ caps, Rule 5, the 50 percent reserve and the hold-only floors are untouched.
   that could not be read to the end. An asset on daily.py's list of those no venue prices (EOS) does not hold the rest.
 - *Two cycles at once (MY-15).* One lock over the state and the signal ledger, held by the operating system (A459, `covenant_oslock.py`). A second
   cycle waits a minute, then refuses. A call that was settled twice counts once towards Rule 5's 30.
-- *Refused written as unknown (MY-16).* "Definitely not booked" is its own answer now (`venues.VenueRefused`) and is written as REFUSED. The row
+- *Refused written as unknown (MY-16).* "Definitely not booked" is its own answer now (`venues.VenueRefused`) and is written as REFUSED. A 408 or a 409
+  is no clear refusal and stays UNKNOWN; both used to give the money back. Tetsu's path (A602) reads the same rule. The row
   still counts against the day's caps, as before.
 - *Readings that let through (MY-18, guards.py).* Only `true` arms: the text "false" used to. A size that is not a number is refused.
   `TRADER_HALT.txt`, or any name that begins with TRADER_HALT, halts.

@@ -552,7 +552,7 @@ class Facilitator:
                                      headers={"Content-Type": "application/json", "Accept": "application/json"})
         tok = os.environ.get(self.auth_env, "") if self.auth_env else ""
         if tok:
-            req.add_header("Authorization", "Bearer " + tok)
+            req.add_unredirected_header("Authorization", "Bearer " + tok)     # A599: not copied to where a redirect points
         try:
             with self.opener(req, timeout=self.timeout_s) as resp:
                 return json.loads(resp.read().decode("utf-8") or "{}")

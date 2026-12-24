@@ -975,14 +975,15 @@ def execute(cfg, st, orders, sealed_ok, guard_blocks, plan_only=False,
             msg = str(e)
             # DEFINITELY NOT BOOKED is its own answer (A601). It was written down as UNKNOWN, the same as a lost reply.
             # The row still counts against the day's caps, as it did; only a 4xx frees it, as before.
-            refused = isinstance(e, V.VenueRefused) or msg.startswith("HTTP 4")
+            no_4xx = V.refused_4xx(e)
+            refused = isinstance(e, V.VenueRefused) or no_4xx
             if refused and charge is not None:
                 st["fiat_buys"] = [x for x in st["fiat_buys"] if x is not charge]
                 if before_total is None:
                     st.pop("bought_total_usd", None)        # it was unknown before, and still is
                 else:
                     st["bought_total_usd"] = before_total
-            if pending is not None and msg.startswith("HTTP 4"):
+            if pending is not None and no_4xx:
                 # A definite refusal (4xx): nothing was booked. Free the row so
                 # the caps do not charge for an order that never existed.
                 st["orders_today"] = [x for x in st.get("orders_today", []) if x is not pending]

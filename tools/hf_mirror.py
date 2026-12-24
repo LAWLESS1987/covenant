@@ -73,8 +73,9 @@ def _gh_token():
 
 def _api(url, token):
     req = urllib.request.Request(url, headers={
-        "Authorization": "Bearer " + token, "Accept": "application/vnd.github+json",
+        "Accept": "application/vnd.github+json",
         "User-Agent": "covenant-hf-mirror"})
+    req.add_unredirected_header("Authorization", "Bearer " + token)     # A599: not copied to where a redirect points
     with urllib.request.urlopen(req, timeout=30) as r:
         return json.loads(r.read()), r.headers.get("Link", "")
 

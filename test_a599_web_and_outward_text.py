@@ -11,7 +11,8 @@
 
 No outside network: the only servers are two of this file's own, on 127.0.0.1. No model, no judge, no real key.
 What this cannot see: a name that resolves to one address when checked and another when reached (C44), an accent used as a
-disguise, and the node core's own page reader, which has the same slow patterns and is another job's."""
+disguise, and a key in a header whose name is built at run time (K6)."""
+import ast
 import html
 import http.server
 import json
@@ -42,7 +43,11 @@ import covenant_screen as S                # noqa: E402
 import covenant_tetsu_assist as TA         # noqa: E402
 import covenant_tetsu_forum as TF          # noqa: E402
 import covenant_web as W                   # noqa: E402
+import judge_probe as JP                   # noqa: E402
 import outside_text as OT                  # noqa: E402
+import triangulate as TR                   # noqa: E402
+from ai_memory_system import cluster as CL  # noqa: E402
+from tools import hf_mirror as HM          # noqa: E402
 
 c = chr
 
@@ -502,6 +507,83 @@ class Keys(unittest.TestCase):
             GJ._get("/away", self.KEY)
         self.assertEqual([a for _, _, a in self.home.got], ["Bearer " + self.KEY] * 2)
         self.assertEqual([a for _, _, a in self.other.got], [None])
+
+
+    def test_K5_the_other_callers_keep_their_keys_at_home_too(self):
+        for name, call in {"cluster": lambda u: CL._get(u, token=self.KEY), "mirror": lambda u: HM._api(u, self.KEY),
+                           "probe": lambda u: JP.post(u, {}, {"Authorization": "Bearer " + self.KEY}, 5)}.items():
+            self.home.got.clear(), self.other.got.clear()
+            call(self.home.url + "/private/x")
+            call(self.home.url + "/away")
+            self.assertEqual([a for _, _, a in self.home.got], ["Bearer " + self.KEY] * 2, name)
+            self.assertEqual([a for _, _, a in self.other.got], [None], name)
+        with mock.patch.dict(os.environ, {"AI_MEMORY_URL": self.home.url, "AI_MEMORY_TOKEN": self.KEY}):
+            self.home.moves["/mycelium"] = self.other.url + "/x"
+            self.home.got.clear(), self.other.got.clear()
+            TR.cloud_root()
+        self.assertEqual([[a for _, _, a in s.got] for s in (self.home, self.other)], [["Bearer " + self.KEY], [None]])
+
+    def test_K6_no_file_gives_urllib_a_key_it_would_copy(self):
+        found, read = {}, 0
+        for folder, names, files in os.walk(HERE):
+            names[:] = [n for n in names if n not in ("eval", "ops", "node_modules", "__pycache__") and not n.startswith((".", "pending-"))]
+            for f in files:
+                if not f.endswith(".py") or f.startswith("test_"):
+                    continue
+                with open(os.path.join(folder, f), encoding="utf-8", errors="replace") as fh:
+                    src = fh.read()
+                if "urllib" in src:
+                    read += 1
+                    for fn, header in copied_keys(src):
+                        found.setdefault((f, fn), set()).add(header)
+        self.assertGreater(read, 40)
+        self.assertEqual({k: sorted(v) for k, v in found.items() if k not in SAFE_ANYWAY}, {})
+        self.assertEqual(sorted(k for k in SAFE_ANYWAY if k not in found), [], "listed, and no longer there")
+
+    def test_K7_the_look_for_them_sees_each_way_of_writing_one(self):
+        for src in ('def f():\n R(u, headers={"Authorization": t})', 'def f():\n R(u, headers={"Accept": "a", "X-Api-Key": t})',
+                    'def f():\n headers["API-Sign"] = t', 'def f():\n q.add_header("Authorization", t)'):
+            self.assertEqual([fn for fn, _ in copied_keys(src)], ["f"], src)
+        for src in ('def f():\n q.add_unredirected_header("Authorization", t)', 'def f():\n R(u, headers={"Accept": "a"})', 'd = {"token": 1}'):
+            self.assertEqual(copied_keys(src), set(), src)
+
+
+KEYISH = re.compile(r"auth|key|token|sign|secret|cookie|pass", re.I)
+# (file, function): why a key written as an ordinary header is not copied to another site there.
+SAFE_ANYWAY = {
+    ("covenant_app_update.py", "_download"): "opened with _NoRedirect, and the second address is fetched bare",
+    ("covenant_github_judge.py", "artifact"): "opened with _NoRedirect, and the second address is fetched bare",
+    ("judge_probe.py", "try_one"): "handed to post(), which adds each one as unredirected",
+    ("venues.py", "_call"): "sent by _http(), which moves every key out of the copied headers",
+    ("venues.py", "_private"): "sent by _http(), which moves every key out of the copied headers",
+    ("covenant_unified_v8.py", "_call"): "sent with requests and allow_redirects=False",
+}
+
+
+def copied_keys(src):
+    """{(function, header)}: headers that look like a key, written where urllib copies them along a redirect. A header
+    whose name is built at run time is not seen."""
+    out = set()
+
+    def visit(node, fn):
+        names = []
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            fn = node.name
+        elif isinstance(node, ast.Dict):
+            ks = [k.value for k in node.keys if isinstance(k, ast.Constant) and isinstance(k.value, str)]
+            if any(k.lower() in ("user-agent", "content-type", "accept", "authorization") for k in ks):
+                names = ks
+        elif isinstance(node, ast.Assign):
+            names = [t.slice.value for t in node.targets if isinstance(t, ast.Subscript) and isinstance(t.slice, ast.Constant)
+                     and isinstance(t.slice.value, str) and "head" in ast.unparse(t.value).lower()]
+        elif isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and node.func.attr == "add_header" and node.args \
+                and isinstance(node.args[0], ast.Constant):
+            names = [str(node.args[0].value)]
+        out.update((fn, n) for n in names if KEYISH.search(n))
+        for child in ast.iter_child_nodes(node):
+            visit(child, fn)
+    visit(ast.parse(src), "<module>")
+    return out
 
 
 # ------------------------------------------------------------------------------------------------ I, P

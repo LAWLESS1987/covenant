@@ -1962,7 +1962,8 @@ def _phone_get(path, timeout=15):
     if not tok:
         raise RuntimeError("no GitHub credential on this PC")
     req = urllib.request.Request("https://api.github.com" + path, headers={
-        "Authorization": "Bearer " + tok, "Accept": "application/vnd.github+json", "User-Agent": "covenant-highway"})
+        "Accept": "application/vnd.github+json", "User-Agent": "covenant-highway"})
+    req.add_unredirected_header("Authorization", "Bearer " + tok)     # A599: not copied to where a redirect points
     with urllib.request.urlopen(req, timeout=timeout) as r:
         return json.loads(r.read().decode("utf-8"))
 
@@ -3504,8 +3505,9 @@ def remedy_dispatch_phone_build(measured, dry_run=True):
     req = urllib.request.Request(
         "https://api.github.com/repos/%s/actions/workflows/android.yml/dispatches" % AU.REPO,
         data=body, method="POST",
-        headers={"Authorization": "Bearer " + tok, "Accept": "application/vnd.github+json",
+        headers={"Accept": "application/vnd.github+json",
                  "Content-Type": "application/json", "User-Agent": "covenant-highway"})
+    req.add_unredirected_header("Authorization", "Bearer " + tok)     # A599: not copied to where a redirect points
     try:
         with urllib.request.urlopen(req, timeout=60) as r:
             return r.status in (200, 201, 204), "dispatch accepted (HTTP %d); the build takes ~10 min" % r.status

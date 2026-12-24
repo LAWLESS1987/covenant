@@ -605,8 +605,10 @@ def _refusal(e):
     except Exception:                                             # noqa: BLE001
         return False
     said = str(e)
+    if isinstance(e, venues.VenueRefused) or venues.refused_4xx(e):
+        return True
     return isinstance(e, venues.VenueError) and bool(
-        re.match(r"HTTP 4(?!08|09)\d\d\b|coinbase refused: ", said)
+        re.match(r"coinbase refused: ", said)
         or re.search(r": quantity rounds to zero at the |: \S+ is below Coinbase's minimum ", said))
 
 

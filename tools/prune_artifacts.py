@@ -74,14 +74,14 @@ def _token():
         return os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_TOKEN") or ""
 
 
-def _headers(tok):
-    return {"Authorization": "Bearer " + tok,
-            "Accept": "application/vnd.github+json",
+def _headers():
+    return {"Accept": "application/vnd.github+json",
             "User-Agent": "covenant-prune-artifacts"}
 
 
 def _api(path, tok, method="GET"):
-    req = urllib.request.Request(API + path, headers=_headers(tok), method=method)
+    req = urllib.request.Request(API + path, headers=_headers(), method=method)
+    req.add_unredirected_header("Authorization", "Bearer " + tok)     # A599: not copied to where a redirect points
     with urllib.request.urlopen(req, timeout=40) as r:
         body = r.read()
         return json.loads(body) if body else {}

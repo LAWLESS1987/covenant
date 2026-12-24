@@ -26,7 +26,7 @@ CREDENTIALS
   EXCHANGE_SETUP.md. Nothing in this file will ever ask you for one.
 """
 from __future__ import annotations
-import os, json, time, base64, hashlib, hmac, urllib.request, urllib.parse, urllib.error, secrets
+import os, re, json, time, base64, hashlib, hmac, urllib.request, urllib.parse, urllib.error, secrets
 
 HOME = os.path.expanduser("~")
 
@@ -39,8 +39,18 @@ class VenueRefused(VenueError):
     """Definitely not booked: stopped here before it was sent, or the venue's own answer says no (A601)."""
 
 
+def refused_4xx(e):
+    """The venue answered 4xx, so nothing was booked. Not 408, where it stopped waiting, and not 409, where it may hold this
+    very order already: those two are unclear (A601, the rule A602 had for Tetsu's path, now one rule for both)."""
+    return isinstance(e, VenueError) and bool(re.match(r"HTTP 4(?!08|09)\d\d\b", str(e)))
+
+
 # --------------------------------------------------------------------- shared
 def _http(req, timeout=30):
+    # A599: urllib copies ordinary headers to wherever a redirect points, on another site too. A key and its signature
+    # are for the venue alone, so everything but these three is sent there and nowhere else.
+    for name in [h for h in req.headers if h.lower() not in ("content-type", "user-agent", "accept")]:
+        req.add_unredirected_header(name, req.headers.pop(name))
     try:
         with urllib.request.urlopen(req, timeout=timeout) as r:
             return json.loads(r.read().decode())

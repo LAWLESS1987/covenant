@@ -193,7 +193,7 @@ class Bars(Live):
 
 LOST = [venues.VenueError("no response: TimeoutError: x"), venues.VenueError("unreachable: x"), venues.VenueError("response was not JSON"),
         venues.VenueError("HTTP 502: x"), venues.VenueError("HTTP 408: x"), venues.VenueError("HTTP 409: x"), RuntimeError("HTTP 400: x"), OSError("x")]
-NAMED = [venues.VenueError("HTTP 400: {}"), venues.VenueError("HTTP 403: x"), venues.VenueError('coinbase refused: {"success": false}'),
+NAMED = [venues.VenueRefused("whatever it says"), venues.VenueError("HTTP 400: {}"), venues.VenueError("HTTP 403: x"), venues.VenueError('coinbase refused: {"success": false}'),
          venues.VenueError("SOL: 0.1 is below Coinbase's minimum 1.0"), venues.VenueError("SOL: quantity rounds to zero at the product's base increment 1")]
 
 

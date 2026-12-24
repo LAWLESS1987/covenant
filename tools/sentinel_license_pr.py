@@ -45,8 +45,9 @@ def main():
                                    "(A direct push to main is blocked by this repo's branch-protection rule, "
                                    "so this comes as a PR.)"}).encode()
         req = U.Request("https://api.github.com/repos/%s/%s/pulls" % (OWNER, REPO), data=body,
-                        headers={"Authorization": "Bearer " + tok, "Accept": "application/vnd.github+json",
+                        headers={"Accept": "application/vnd.github+json",
                                  "User-Agent": "covenant-pr", "Content-Type": "application/json"})
+        req.add_unredirected_header("Authorization", "Bearer " + tok)     # A599: not copied to where a redirect points
         try:
             with U.urlopen(req, timeout=30) as r:
                 pr = json.loads(r.read())

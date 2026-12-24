@@ -68,9 +68,10 @@ def kraken_private(endpoint: str, key: str, secret: str, data=None):
                  "(it should be a long base64 string).")
     req = urllib.request.Request(
         "https://api.kraken.com" + path, data=post.encode(), method="POST",
-        headers={"API-Key": key, "API-Sign": base64.b64encode(sig).decode(),
-                 "User-Agent": "covenant-balance/1.0",
+        headers={"User-Agent": "covenant-balance/1.0",
                  "Content-Type": "application/x-www-form-urlencoded"})
+    for name, value in (("API-Key", key), ("API-Sign", base64.b64encode(sig).decode())):
+        req.add_unredirected_header(name, value)     # A599: not copied to where a redirect points
     try:
         with urllib.request.urlopen(req, timeout=25) as r:
             body = json.loads(r.read().decode())

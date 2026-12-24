@@ -221,7 +221,7 @@ class Budgets(Tmp):
 
     def test_B3_a_lost_answer_stays_charged(self):
         for answer in (TimeoutError("lost"), V.VenueError("no response"), V.VenueError("HTTP 502: x"),
-                       V.VenueError("kraken: EService:Unavailable")):
+                       V.VenueError("HTTP 408: x"), V.VenueError("HTTP 409: x"), V.VenueError("kraken: EService:Unavailable")):
             st = self.fresh(bought_total_usd=10.0)
             got, _ = self.execute(st, [order("buy")], answer)
             self.assertEqual(got[0]["status"], "UNKNOWN")
