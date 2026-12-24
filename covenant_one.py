@@ -240,6 +240,8 @@ SUITES = [
     # A495 (2026-11-27, quorum Z1 lead A): how many INDEPENDENT votes a quorum carries -- copies of a seat are one
     # vote, a veto-only seat's silence is not a clear, a tie blocks; and the correlated-quorum simulator.
     ("test_a495_quorum_independence.py", 120, "JUDGE"),
+    # Simulated follow-up on late objections. Observation only, no live provider.
+    ("test_paired_readback.py", 60, "JUDGE"),
     # A497 (2026-11-27, quorum Z1 lead E): the hyperdimensional witness's MECHANISM, on constructed data only -- the
     # exam is measured once against the bar sealed in ops/HDC_WITNESS_PREREG_2026-11-27.md, never here.
     ("test_a497_hdc_witness.py", 120, "JUDGE"),
