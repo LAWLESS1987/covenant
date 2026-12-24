@@ -405,6 +405,10 @@ SUITES = [
     # tiebreak (lower pid stops the higher, one-sided) plus a per-round re-cull.
     # Drives both ways: each new case fails on the pre-A437 code.
     ("test_a437_twin_tiebreak.py", 60, "IDENTITY"),
+    # WL1 (A594, 2026-12-24): one tree, one watchdog, by a lock the OS holds. Real processes in temp folders, the parts
+    # that ask nodes or stop processes replaced: a second one leaves, a restart right after a kill takes over, and a
+    # lock that fails wrongly still leaves a watchdog running. With the check taken out, two run.
+    ("test_wl1_watchdog_lock.py", 300, "IDENTITY"),
     # A492 (2026-11-25, the Debian towers): three Windows-only paths broke under
     # Linux -- hidden_task's creationflags (ValueError, child never ran), the
     # guard's tasklist (a live watchdog read as dead), and the twin check's

@@ -2605,6 +2605,123 @@ def _evict_twins():
                     % (victims, type(e).__name__, str(e)[:120]))
 
 
+# ---------------------------------------------------------------- one watchdog --
+# A594 (2026-12-24), proposed in A566 and by the laptop audit: AN OS LOCK, HELD FOR LIFE. The twin check above finds
+# a second watchdog by its command line, and a process in another logon session shows none (A566), so two could still
+# run, each restarting nodes and starting services. An OS lock is seen from every session and drops when its holder
+# exits or is killed, so there is nothing stale to clear.
+#
+# THE LOCK MUST NEVER LEAVE THE TREE WITH NO WATCHDOG. A newcomer leaves only when the lock is held AND the holder's
+# own note shows a watchdog at work: its process is alive and it wrote the note within WD_HUNG_S. In every other case
+# (the file cannot be opened, the lock module is missing, the holder is gone, hung, or not a watchdog) the newcomer
+# runs without the lock, says so, and is where every watchdog stood before this: under the twin check. It tries for
+# the lock again each round, and leaves if a working holder has it by then.
+#
+# WD_HUNG_S: measured over 2026-12-07..24, a live watchdog wrote nothing to its log for up to 1,178 s in one pass, so
+# half an hour is the shortest silence that is read as hung. A kill is seen within WD_LOCK_WAIT_S, not half an hour:
+# the OS drops a dead holder's lock, and the wait only covers the moment that takes.
+WD_LOCK_WAIT_S = float(os.environ.get("COVENANT_WATCHDOG_LOCK_WAIT", "20"))
+WD_HUNG_S = 1800
+_single = {"state": "", "fh": None}      # "" (not a daemon) / "held" / "unlocked"
+
+
+def _single_path():
+    return os.path.join(LOGDIR, "watchdog.lock")
+
+
+def _single_beat():
+    """The holder says it is at work, and that watchdog.pid names it. One fixed-width write, so a reader never sees
+    half a note. A write that fails costs the note's freshness, never the watchdog."""
+    try:
+        fh = _single["fh"]
+        fh.seek(0)
+        fh.write(json.dumps({"pid": os.getpid(), "t": time.strftime("%Y-%m-%dT%H:%M:%S%z")}).ljust(255).encode() + b"\n")
+        fh.flush()
+    except (OSError, ValueError, AttributeError):
+        pass
+    path = os.path.join(LOGDIR, "watchdog.pid")
+    try:
+        with open(path, encoding="utf-8") as fh:
+            if fh.read().strip() == str(os.getpid()):
+                return
+    except OSError:
+        pass
+    try:
+        with open(path, "w", encoding="utf-8", newline="\n") as fh:
+            fh.write(str(os.getpid()) + "\n")
+    except OSError:
+        pass
+
+
+def _holder_works(now=None):
+    """(True, who) when the lock's note shows a watchdog at work; (False, why not) otherwise."""
+    import covenant_oslock
+    n = covenant_oslock.note(_single_path())
+    try:
+        pid = int(n["pid"])
+        age = (time.time() if now is None else now) - datetime.strptime(n["t"], "%Y-%m-%dT%H:%M:%S%z").timestamp()
+    except (KeyError, TypeError, ValueError):
+        return False, "whoever holds the lock left no readable note"
+    if abs(age) > WD_HUNG_S:
+        return False, "its holder (pid %d) last wrote %d s ago" % (pid, age)
+    try:
+        import covenant_watchdog_guard
+        if not covenant_watchdog_guard.pid_alive(pid):
+            return False, "the holder it names (pid %d) is not running" % pid
+    except ImportError:
+        pass                                 # no way to ask here; the note's age has answered
+    return True, "pid %d, last wrote %d s ago" % (pid, age)
+
+
+def _single_try():
+    """Take the lock now if it is free. True when this process holds it."""
+    import covenant_oslock
+    fh = covenant_oslock.acquire(_single_path())
+    if fh is None:
+        return False
+    _single.update(state="held", fh=fh)
+    _single_beat()
+    return True
+
+
+def claim_single(wait_s=None):
+    """Daemon start: ("held", ""), ("unlocked", why) or ("leave", who holds it). Never raises."""
+    try:
+        end = time.monotonic() + (WD_LOCK_WAIT_S if wait_s is None else wait_s)
+        while True:
+            if _single_try():
+                return "held", ""
+            if time.monotonic() >= end:
+                break
+            time.sleep(0.5)
+        works, why = _holder_works()
+        if works:
+            return "leave", why
+    except Exception as e:                                   # noqa: BLE001 -- a broken lock never stops the watchdog
+        why = "the lock could not be used (%s: %s)" % (type(e).__name__, str(e)[:120])
+    _single.update(state="unlocked", fh=None)
+    return "unlocked", why
+
+
+def _keep_single():
+    """Each daemon round: the holder writes its note; one running without the lock tries for it again. Returns False
+    when a working watchdog holds it and this one should leave."""
+    if _single["state"] == "held":
+        _single_beat()
+    elif _single["state"] == "unlocked":
+        try:
+            if _single_try():
+                log("INFO", "the single-watchdog lock was free: this process holds it now (A594)")
+                return True
+            works, who = _holder_works()
+            if works:
+                log("WARN", "another watchdog of this tree holds the lock and is at work (%s): this one leaves (A594)" % who)
+                return False
+        except Exception:                                    # noqa: BLE001 -- still broken: keep watching
+            pass
+    return True
+
+
 def _daemon_round():
     """One daemon iteration: a health pass, then an A160 re-cull. The cull runs
     EVERY round (A437), not only at startup, so a same-tick twin left alive by a
@@ -2616,6 +2733,8 @@ def _daemon_round():
         one_pass()
     except Exception as e:                                  # noqa: BLE001
         log("ERROR", f"watchdog pass failed: {type(e).__name__}: {e}")
+    if not _keep_single():                                  # A594: before the cull, or it would stop the holder
+        sys.exit(0)
     _evict_twins()
 
 
@@ -2660,6 +2779,15 @@ def main():
     # verifies the PID is a live python before believing it; what would not
     # be harmless is a guard with no pid to check spawning a second watchdog
     # beside a slow one, doubling every restart the first might still make.
+    # A594: the lock first. A newcomer that leaves writes to its own output only: a line in watchdog.log would read
+    # as the running watchdog's heartbeat (the guard reads death from that file), and watchdog.pid must stay its pid.
+    verdict, why = claim_single()
+    if verdict == "leave":
+        print("a watchdog of this tree is already at work (%s): this one leaves (A594)" % why, flush=True)
+        sys.exit(0)
+    if verdict == "unlocked":
+        log("WARN", "running WITHOUT the single-watchdog lock: %s. A second watchdog is stopped only if the twin "
+                    "check can see it; the lock is tried again every round (A594)" % why)
     _evict_twins()                                                # A160
     try:
         with open(os.path.join(LOGDIR, "watchdog.pid"), "w",
