@@ -264,10 +264,13 @@ def _read_peers(path=None):
     try:
         with open(path, encoding="utf-8") as fh:
             s = fh.readline().strip().strip(",")
+            more = fh.read().strip()
     except FileNotFoundError:
         return []
     except (OSError, ValueError) as e:
         raise Unreadable("%s cannot be read (%s)" % (os.path.basename(path), type(e).__name__))
+    if more:                                                      # A603: the one-line rewrite would drop these
+        raise Unreadable("%s holds more than its one line" % os.path.basename(path))
     if not s:
         return []
     parts = [p for p in s.split(",") if p]
@@ -780,6 +783,10 @@ def run_once(dry_run=True, ledger=None, now=None, **gate):
         infos.append("highway auto-onboard: DARK -- %s" % why)
         return alerts, infos
     infos.append("highway auto-onboard: armed (trust root %s)" % root)
+    try:
+        _read_peers(), _read_armed_tasks(), _node_refusals()
+    except Unreadable as e:                                       # A603: held already (A579), and nothing said so
+        alerts.append("highway auto-onboard: %s; it is kept as it is and nothing is onboarded until it can be read" % e)
     for action, target, trigger in _candidates(roster):
         row = act(action, target, trigger, dry_run=dry_run, ledger=ledger, now=now, roster=roster, **{
             k: v for k, v in gate.items() if k in

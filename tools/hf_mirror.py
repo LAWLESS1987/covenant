@@ -388,6 +388,10 @@ def main(argv=None):
                                         say=say, redact=hft)
             say("    %s %s: %s" % ("OK  " if oks else "HELD", hf_id, why))
             done += bool(oks)
+        except Exception as e:                                   # noqa: BLE001 -- A603: one upload that raised ended the run
+            oks = False
+            say("    FAILED %s: %s: %s" % (hf_id, type(e).__name__,
+                                           str(e).replace(ght, "***").replace(hft, "***")[:160]))
         finally:
             if not oks:
                 missed.append(r["name"])

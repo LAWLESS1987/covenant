@@ -223,8 +223,8 @@ def record_sync(body_bytes, who, path=None, now=None):
                 "signer": who,
                 "recipe": name,
                 "pkg": pkg,
-                "steps": int(r.get("steps") or 0),
-                "slots": int(r.get("slots") or 0),
+                "steps": _i(r.get("steps")),
+                "slots": _i(r.get("slots")),
                 "runs": runs,
                 "clean": bool(clean),
                 "reasons": reasons,
@@ -247,15 +247,15 @@ def _s(x, cap):
 def _i(x, default=0):
     try:
         return int(x)
-    except (TypeError, ValueError):
+    except (TypeError, ValueError, OverflowError):   # A603: 1e999 arrives as infinity, and the whole sync was refused for ever
         return default
 
 
 def _f(x):
     try:
         v = float(x)
-        return v if v == v else 0.0
-    except (TypeError, ValueError):
+        return v if v == v and abs(v) != float("inf") else 0.0
+    except (TypeError, ValueError, OverflowError):
         return 0.0
 
 
@@ -333,7 +333,7 @@ def runs_scrub(line):
                 code = c
                 break
     md = _RUN_DUR.search(s)
-    return "%s %s %s %s (%d s)" % (date, tm, outcome.upper(), code, int(float(md.group(1))) if md else 0)
+    return "%s %s %s %s (%d s)" % (date, tm, outcome.upper(), code, _i(_f(md.group(1))) if md else 0)
 
 
 def _stats(x, counter, now=None):

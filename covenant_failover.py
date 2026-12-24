@@ -483,12 +483,23 @@ def detect_redundancy_degraded(health=None, services=None, probe=None, now=None,
 
 
 def _wsl_alive(run=None, timeout=6):
-    """Is the control host's WSL distro up? `wsl.exe -d Ubuntu -e true` returns 0 when
-    the distro is running/startable. None where wsl.exe is absent (not the control host,
-    or CI) -- unknown, never 'down'."""
+    """Is the control host's WSL distro up? None where wsl.exe is absent (not the control host,
+    or CI) -- unknown, never 'down'. None too when a running distro does not answer in time.
+
+    A603 (2026-12-24): `wsl.exe -d Ubuntu -e true` STARTS a stopped distro, so a stopped one was
+    started by the check and reported as up. The list of running distros is read first, and that
+    starts nothing; only a distro already on it is then asked to answer."""
     runner = run or (lambda cmd: subprocess.run(cmd, capture_output=True, timeout=timeout,
                                                 creationflags=_NOWIN))
     try:
+        r = runner(["wsl.exe", "--list", "--running", "--quiet"])
+        out = getattr(r, "stdout", None)
+        if getattr(r, "returncode", 1) != 0:
+            return False                                      # how some versions say that nothing runs
+        if out is not None:                                   # always there from subprocess; wsl.exe writes UTF-16
+            out = out.decode("utf-16-le" if b"\0" in out else "utf-8", "replace") if isinstance(out, bytes) else out
+            if "ubuntu" not in [x.strip().lower() for x in out.splitlines()]:
+                return False
         r = runner(["wsl.exe", "-d", "Ubuntu", "-e", "true"])
     except FileNotFoundError:
         return None

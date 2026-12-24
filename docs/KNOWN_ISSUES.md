@@ -24619,3 +24619,44 @@ cause of any historical repeat, a duplicate external action, or coordination acr
 A damaged ledger that cannot establish record identity still requires review.
 
 *Dated note, 2026-12-24 (A595).* A damaged line no longer stops the pass: it is named, the starts before it are held, and repairs go on.
+
+### A603. [small repairs] Ten small findings of the December 22 scan: a letter queue one bad line could stop, a check that started what it was asking about, a gate that passed an unfinished sweep, and seven more -- FIXED on branch claude/small-fixes-2026-12-24, 2026-12-24
+
+Each was looked at again on the main of that day. Two were partly closed by A579; what was left of them is here.
+
+- **CN-10, the letters to him.** One damaged line in the queue stopped every letter and read as "0 sent, 0 waiting". It is now kept where
+  it is, passed over and said, and the others go. A letter added while others are being sent is no longer lost, two rounds at once send a
+  letter once, and each letter is marked as soon as it is sent. A power cut in the moment between the send and the mark can still send one twice.
+- **CN-13, what a new training row must satisfy.** The teachers are shown 1,200 characters and the label was kept for up to 4,000. A longer
+  row is now held, and the nightly re-check leaves such a row as it is. A row dated 2026-12-25 or later must also have been admitted and carry
+  the label its panel voted. Three stored rows carry another label than their votes; they and every other stored row are read as before, and none was changed.
+- **CN-14, the second witness.** A damaged progress file made the same quiet days count twice towards its 30. Days that overlap are now
+  joined, the file is written whole, and without it the ledger says how far it got. A long silence that nobody listed as an outage still
+  counts as normal time, because which gap was an outage is a person's word, but the answer now names it. `phone` answers UNKNOWN
+  for a reading over 6 hours old, or one that does not say whether the PC was silent.
+- **CN-16, is WSL down?** The question ran a command inside WSL, which starts it, so a stopped WSL came up and was reported as up. The list
+  of what is running is read first, and that starts nothing. Only a running one is asked to answer; one that hangs is still "unknown".
+  If it stops in the moment between the two questions, the second one still starts it.
+- **CN-17, two locks.** Locking the signing key was reported as done when Windows had refused. A new key now takes its name only once it is
+  locked; if it cannot be, it is not kept, nothing is signed, and the message says why. An existing key is not re-checked here.
+  Clearing old nonces took over a lock by its age, A459's shape. A482 named it and left it as "harmless". That holds only while a cleared pair is
+  not recorded again in the same moment, so it now uses the shared OS lock, and SL1's list of exceptions is empty.
+- **DR-13, the phone's sync.** One number like 1e999 refused the whole batch, and the phone sent it again for ever. That number is now 0 and the
+  rest is kept, in both formats.
+- **DR-14, damaged peers and refusals.** A579 had closed most of it: an unreadable file is kept and nothing is done, a pause that cannot be read is a
+  pause, an ally list is not written over, and strangers cannot fill the log. Left over, and closed now: the lane held without saying so; a peers file with
+  more than its one line would have lost the rest; and one that is not text stopped the watchdog as it started.
+- **RC-09, the repository planets.** One folder with a dead worktree link hid them all. It is now one planet marked unreadable, under its folder's
+  name, and the others are read. When git answers for no folder at all, the ring is still "unknown", as before.
+- **RC-10, G12.** The gate said PASS for a sweep with suites it never measured, or an in-place check that was not there. It now says UNKNOWN and names
+  them. Pull request 259 names the same things in the runner's last line and does not touch this gate, so it does not close this.
+- **RC-13, the mirror.** One upload that raised an error ended the run. It is now counted and named, and the others go on.
+
+**Guard: test_a603_small_fixes.py, 29/29; on the main before it, 6/29,** and those six are the checks that what worked still works.
+It sends no letter, runs no WSL command, uploads nothing, and uses made-up keys and temporary files.
+
+**Not covered, said plainly.**
+- The phone's sync has a second way to be refused for ever: half of a split emoji in a name or an answer (UnicodeEncodeError). Found here, not fixed here.
+- G12 still passes when only a declared package was missing, or a suite on disk was not on the runner's list.
+- A damaged letter is said in the round's log only. Nobody is told on the phone.
+- `pairstore_excl.py` was also given to an outside project. That copy keeps the old lock, and this one now needs `covenant_oslock.py` beside it.

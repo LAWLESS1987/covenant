@@ -789,8 +789,9 @@ def repos_detail(home=None, now=None, run=None, *, strict=False, scan_base=None)
     ahead (commits not on the upstream; None when there is no upstream to compare with), or error. Read from the
     clone only -- no network, so "ahead" is against what this clone last fetched. The names stay on this PC: they
     leave it only in this route's answer, which is tailnet and loopback only. With strict=True an unreadable
-    root or a failed identity query aborts the scan. A missing remote (exit 2) still follows the usual
-    owner and local-clone filters."""
+    root aborts the scan, and so do identity queries that fail in every folder asked. One folder whose query fails
+    is a row with an error, and the others are read (A603: one dead worktree link hid every repository). A missing
+    remote (exit 2) still follows the usual owner and local-clone filters."""
     import re
     import time as _t
     now = _t.time() if now is None else now
@@ -811,7 +812,7 @@ def repos_detail(home=None, now=None, run=None, *, strict=False, scan_base=None)
         if strict:
             raise
         return []
-    best = {}
+    best, answered, unread = {}, 0, []
     for d in names:
         p = os.path.join(base, d)
         # a bare mirror (<name>.git with HEAD and objects, no working tree) counts as that repository
@@ -839,7 +840,12 @@ def repos_detail(home=None, now=None, run=None, *, strict=False, scan_base=None)
             if strict and a[:2] == ("remote", "get-url") and r.returncode not in (0, 2):
                 raise OSError("repository identity unavailable")
             return r.stdout.strip() if r.returncode == 0 else None
-        url = g("remote", "get-url", "origin") or (g("remote", "get-url", "github") if bare else "") or ""
+        try:
+            url = g("remote", "get-url", "origin") or (g("remote", "get-url", "github") if bare else "") or ""
+            answered += 1
+        except Exception as e:                                   # noqa: BLE001 -- raised with strict only
+            unread.append((d, e))
+            continue
         m = re.search(r"github\.com[:/]([^/]+)/([^/\s]+?)(?:\.git)?$", url)
         if m:
             if m.group(1).lower() != REPO_OWNER:
@@ -875,6 +881,10 @@ def repos_detail(home=None, now=None, run=None, *, strict=False, scan_base=None)
         prev = best.get(name.lower())
         if prev is None or row["_rank"] > prev["_rank"]:
             best[name.lower()] = row
+    if unread and not answered:
+        raise unread[0][1]                                       # git answered nowhere: no reading, not a ring of errors
+    for d, _e in unread:                                         # which repository it is cannot be known, so its folder names it
+        best.setdefault(d.lower(), {"name": d, "error": "git could not say which repository this is"})
     rows = sorted(({k: v for k, v in r.items() if k != "_rank"} for r in best.values()), key=lambda r: r["name"].lower())
     # A late worker must never replace the snapshot after switching discovery roots.
     if home is None and base == _repo_base():
