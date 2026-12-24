@@ -823,6 +823,9 @@ SUITES = [
     ("test_tl1_tetsu_live.py",            120,  "JUDGE"),
     # A579 (2026-12-23): a stop, a veto or a block holds, and a file that cannot be read counts as held.
     ("test_a579_stops_hold.py",           120,  "SECURITY"),
+    # A602 (2026-12-24): the edges of Tetsu's money path and of earn -- old prices, lost answers, one charge for one job, the overfitting
+    # test on the same days. Every venue, payment service and key is made up; a connection off the machine fails the suite.
+    ("test_a602_money_edges.py",          240,  "SECURITY"),
     ("test_im1_immunity.py",              120,  "JUDGE"),
     ("test_mk1_model_keeper.py",          120,  "JUDGE"),
     # A265 (2026-10-05), registered in the change that created it: the keeper's stop is a stop only

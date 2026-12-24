@@ -297,13 +297,18 @@ def _usd(atomic):
 # eip191 signature (covenant_receipt.py) so a buyer can verify the receipt from itself, no ledger access needed --
 # the design borrowed, with credit, from Agent Embassy (nootxlm, aemb.pro). Best-effort by design: it signs an
 # ATTESTATION, never the payment, and if the optional signer/key is unavailable the receipt is emitted unsigned
-# and earn is unaffected. It is NEVER allowed to block or alter a settled job.
+# and earn is unaffected. It is NEVER allowed to block or alter a settled job. A602: an unsigned receipt says so, to the
+# buyer in the receipt and to the operator on stderr with the reason; it used to leave without a word.
 def _sign_receipt(receipt):
     try:
         import covenant_receipt as _R
         receipt["proof"] = _R.sign(receipt)
-    except Exception:                                        # noqa: BLE001 -- an optional attestation must never block a settled job
-        pass
+    except Exception as e:                                   # noqa: BLE001 -- an optional attestation must never block a settled job
+        receipt["unsigned"] = "this receipt carries no portable signature; it is still hash-chained to the seller's ledger"
+        try:
+            print("earn: receipt %s went out UNSIGNED: %s: %s" % (receipt.get("id"), type(e).__name__, str(e)[:300]), file=sys.stderr, flush=True)
+        except Exception:                                    # noqa: BLE001
+            pass
 
 
 def _signer_discovery():
@@ -459,8 +464,8 @@ def paused():
     try:
         import covenant_pause
         return covenant_pause.paused("earn")
-    except Exception:                                            # noqa: BLE001
-        return False, ""
+    except Exception as e:                                       # noqa: BLE001
+        return True, "the pause switch could not be read (%s)" % type(e).__name__      # A602: unread is paused, as in A579
 
 
 # ------------------------------------------------------------------ the gate
@@ -1135,6 +1140,7 @@ class App:
         self._results_lock = threading.Lock()
         self._load_results()
         self.inflight = {}                                       # nonce -> (Event, box)
+        self.jobs = {}                                           # (offer, payer, input) -> [lock, arrivals holding or waiting]
         self.clients = collections.defaultdict(collections.deque)
         self._lock = threading.Lock()
         self._workers = None
@@ -1457,9 +1463,27 @@ class App:
         if waiting:
             ev.wait(TIMEOUT_S.get(key, 60))
             return box.get("resp") or (503, {}, {"error": "the first arrival of that authorization has not finished", "charged": False})
+        # MY-11 (A602): AND ONE JOB AT A TIME for one buyer and one input. A client that retried with a fresh signature had a
+        # second nonce, so both arrivals were settled. The second now waits, and the re-delivery check in _paid then finds
+        # the first's result. The buyer and the input are named as that check names them; the offer is added, because two
+        # offers can take the same input and are two jobs. The payer is still only what the message claims here, so the
+        # wait is bounded, and running out of it charges nothing and leaves the authorization unused.
+        job = (key, payer.lower(), _sha(json.dumps(body, sort_keys=True, ensure_ascii=False)))
+        with self._lock:
+            turn = self.jobs.setdefault(job, [threading.Lock(), 0])
+            turn[1] += 1
+        mine = turn[0].acquire(timeout=TIMEOUT_S.get(key, 60))
         try:
-            resp = self._paid(key, g, base_url, body, payload, reqs, pr, nonce, payer, valid_before, paid_to)
+            resp = self._paid(key, g, base_url, body, payload, reqs, pr, nonce, payer, valid_before, paid_to) if mine else (
+                503, {"Retry-After": "10"}, {"error": "the same job for the same paying address is still being worked on; nothing charged for this one: "
+                                                      "send it again shortly", "charged": False})
         finally:
+            if mine:
+                turn[0].release()
+            with self._lock:
+                turn[1] -= 1
+                if not turn[1]:
+                    self.jobs.pop(job, None)
             box["resp"] = resp
             ev.set()
             with self._lock:
@@ -1513,6 +1537,13 @@ class App:
             self._record(state="invalid_payment", why=str(v.get("invalidReason") or "invalid")[:200], **base)
             fail = {"success": False, "errorReason": str(v.get("invalidReason") or "invalid"), "transaction": "", "network": reqs["network"], "payer": payer}
             return 402, {"PAYMENT-RESPONSE": _b64json(fail), "PAYMENT-REQUIRED": _b64json(pr)}, {"error": "payment not valid: " + fail["errorReason"]}
+        # MY-10 (A602): the address screened is the one the buyer wrote. The payer the facilitator read from the signature must
+        # be that address; another one, or none, was never screened, and is refused before any work.
+        if str(v.get("payer") or "").lower() != payer.lower():
+            self._record(state="refused_payer", why="the facilitator %s the payer that was screened"
+                         % ("names another address than" if v.get("payer") else "does not confirm"), **base)
+            return 403, {}, {"refused": "payer not accepted: the payment service did not confirm the paying address this message names",
+                             "code": "payer_mismatch", "charged": False}
         self._funnel("verified")
         # THE GATE, on THE ACT: what we are about to do, with its parameters. The declaration was judged at start.
         try:

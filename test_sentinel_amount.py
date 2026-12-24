@@ -33,7 +33,7 @@ class AmountContract(unittest.TestCase):
                         raw = fields + (',"amountUsd":' + token if token else "") + "}"
                         conn = http.client.HTTPConnection(*server.server_address, timeout=5)
                         try:
-                            conn.request("POST", "/seal", raw)
+                            conn.request("POST", "/seal", raw, {"Content-Type": "application/json"})      # A602: as tradeGate.js sends it
                             response = conn.getresponse()
                             body = json.load(response)
                         finally:

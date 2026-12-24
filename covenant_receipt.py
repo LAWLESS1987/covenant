@@ -23,6 +23,8 @@ import hashlib
 import json
 import os
 
+import durable
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 SIGNER_KEY = os.path.join(HERE, "ops", "receipt_signer.key")          # gitignored private key (hex)
 SIGNER_PUB = os.path.join(HERE, "ops", "receipt_signer.pub.json")     # committed public signer (discovery)
@@ -45,22 +47,41 @@ def _Account():
     return Account
 
 
+class SignerUnavailable(RuntimeError):
+    """No receipt can be signed here in a way a buyer could verify. Says why, never the key."""
+
+
 def load_or_create_signer(path=SIGNER_KEY, pub_path=SIGNER_PUB):
-    """Return the receipt-signing account, creating and storing the key if absent. Private key is gitignored and
-    chmod 600; the public signer is written for discovery (committed)."""
+    """Return the receipt-signing account, creating and storing the key only where no signer is published yet. Private key
+    is gitignored and chmod 600; the public signer is written for discovery (committed).
+
+    A602 (2026-12-24): the published file comes with the repository and the key does not, so a second machine made itself a
+    new key and signed receipts that no buyer could verify. A key that is not the published one now signs nothing, and an
+    empty key file (a crash while it was made) is named."""
     Account = _Account()
+    published = published_signer(pub_path=pub_path) if os.path.exists(pub_path) else None
     if os.path.exists(path):
-        acct = Account.from_key(open(path, encoding="utf-8").read().strip())
+        with open(path, encoding="utf-8") as fh:
+            stored = fh.read().strip()
+        if not stored:
+            raise SignerUnavailable("the receipt key file is empty; nothing is signed until the key is put back")
+        try:
+            acct = Account.from_key(stored)
+        except Exception as e:                                        # noqa: BLE001 -- never the content
+            raise SignerUnavailable("the receipt key file does not hold a key (%s)" % type(e).__name__) from None
+    elif os.path.exists(pub_path):
+        raise SignerUnavailable("a receipt signer is published and its key is not on this machine; no other key is made in its place")
     else:
         acct = Account.create()
-        os.makedirs(os.path.dirname(path), exist_ok=True)
-        with open(path, "w", encoding="utf-8") as fh:
-            fh.write(acct.key.hex())
+        durable.write_text(path, acct.key.hex())
         try:
             os.chmod(path, 0o600)
         except OSError:
             pass
-    if not os.path.exists(pub_path):
+    if os.path.exists(pub_path):
+        if str(published or "").lower() != acct.address.lower():
+            raise SignerUnavailable("the key on this machine is not the published receipt signer's; a buyer could not verify its signature")
+    else:
         with open(pub_path, "w", encoding="utf-8") as fh:
             json.dump({"address": acct.address, "scheme": "eip191-personal-sign",
                        "design_credit": "Agent Embassy (nootxlm, aemb.pro) -- portable signed receipts",
@@ -105,7 +126,8 @@ def verify(receipt, proof, allowed_signers=None):
 
 def published_signer(pub_path=SIGNER_PUB):
     try:
-        return json.load(open(pub_path, encoding="utf-8")).get("address")
+        with open(pub_path, encoding="utf-8") as fh:
+            return json.load(fh).get("address")
     except (OSError, ValueError):
         return None
 
