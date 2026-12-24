@@ -58,7 +58,7 @@ def bash():
     root, found = os.path.normcase(os.environ.get("SystemRoot", r"C:\Windows")), []
     git = shutil.which("git")
     if git:
-        for up in list(Path(git).resolve().parents)[1:3]:
+        for up in Path(git).resolve().parents:                       # inside a hook git is found deeper down (libexec/git-core)
             found += [up / "bin" / "bash.exe", up / "usr" / "bin" / "bash.exe"]
     for c in found:
         if c.is_file() and not os.path.normcase(str(c)).startswith(root):
