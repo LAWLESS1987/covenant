@@ -409,6 +409,9 @@ SUITES = [
     # that ask nodes or stop processes replaced: a second one leaves, a restart right after a kill takes over, and a
     # lock that fails wrongly still leaves a watchdog running. With the check taken out, two run.
     ("test_wl1_watchdog_lock.py", 300, "IDENTITY"),
+    # LK1 (A594, closes A366's open half): log rotation. Numbered lines through the watchdog's log, its self-evaluation
+    # ledger, the guard's log and sweep_remedy.log: every line is found once afterwards; the old rotation loses some.
+    ("test_lk1_log_keeping.py", 120, "IDENTITY"),
     # A492 (2026-11-25, the Debian towers): three Windows-only paths broke under
     # Linux -- hidden_task's creationflags (ValueError, child never ran), the
     # guard's tasklist (a live watchdog read as dead), and the twin check's

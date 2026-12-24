@@ -81,6 +81,10 @@ LOGDIR = os.path.join(HERE, "logs")
 LOGFILE = os.path.join(LOGDIR, "watchdog.log")
 LOG_MAX_BYTES = 5 * 1024 * 1024
 LOG_KEEP = 5
+# A594: logs other programs append to and nothing rotated (measured 2026-12-24: sweep_remedy.log 37.8 MB). The guard
+# rotates its own guard.log.
+KEPT_LOGS = ("sweep_remedy.log",)
+KEPT_LOG_MAX_BYTES = 5 * 1024 * 1024
 
 # TOPOLOGY IS A LINE: A <-> B <-> C. C is deliberately NOT a peer of A.
 # A22 compares each node's ACTUAL peers against the "peers" string below, so
@@ -1576,8 +1580,16 @@ def _self_eval_write(block):
         os.makedirs(os.path.dirname(SELF_EVAL_PATH), exist_ok=True)
         fresh = not os.path.exists(SELF_EVAL_PATH)
         if not fresh and os.path.getsize(SELF_EVAL_PATH) > SELF_EVAL_MAX_BYTES:
-            os.replace(SELF_EVAL_PATH, SELF_EVAL_PATH + ".prev")
-            fresh = True
+            # A594: the .prev before this one is archived, not replaced. If it cannot be, the ledger grows until it can.
+            prev = SELF_EVAL_PATH + ".prev"
+            try:
+                import covenant_logkeep
+                if os.path.exists(prev):
+                    covenant_logkeep.archive(prev, os.path.join(os.path.dirname(SELF_EVAL_PATH), "self_eval_archive"))
+                os.rename(SELF_EVAL_PATH, prev)
+                fresh = True
+            except (OSError, ImportError):
+                pass
         with open(SELF_EVAL_PATH, "a", encoding="utf-8", newline="\n") as fh:
             if fresh:
                 fh.write(SELF_EVAL_HEADER)
@@ -1590,16 +1602,28 @@ def _self_eval_write(block):
 
 
 # ---------------------------------------------------------------- logging --
-def _rotate():
+def _rotate_log(path, max_bytes):
+    """A594: covenant_logkeep moves a full log on and archives what leaves the last slot. Until then each rotation
+    replaced slot 5 and erased the oldest 5 MB (A366). Without that module nothing rotates: the log grows, and
+    nothing is lost."""
     try:
-        if os.path.exists(LOGFILE) and os.path.getsize(LOGFILE) > LOG_MAX_BYTES:
-            for i in range(LOG_KEEP - 1, 0, -1):
-                a, b = f"{LOGFILE}.{i}", f"{LOGFILE}.{i + 1}"
-                if os.path.exists(a):
-                    os.replace(a, b)
-            os.replace(LOGFILE, f"{LOGFILE}.1")
-    except OSError:
-        pass
+        import covenant_logkeep
+    except ImportError:
+        return False
+    return covenant_logkeep.rotate(path, max_bytes, keep=LOG_KEEP)
+
+
+def _rotate():
+    _rotate_log(LOGFILE, LOG_MAX_BYTES)
+
+
+def _keep_logs():
+    """Once per daemon round: the logs in KEPT_LOGS. Only the daemon, so a suite run by hand never moves a live log.
+    One a program is still writing (a sweep holds its log for its whole run) cannot be renamed on Windows; the next
+    round tries again."""
+    if _self_eval.get("persist", False):
+        for name in KEPT_LOGS:
+            _rotate_log(os.path.join(LOGDIR, name), KEPT_LOG_MAX_BYTES)
 
 
 def log(level, msg):
@@ -2733,6 +2757,7 @@ def _daemon_round():
         one_pass()
     except Exception as e:                                  # noqa: BLE001
         log("ERROR", f"watchdog pass failed: {type(e).__name__}: {e}")
+    _keep_logs()
     if not _keep_single():                                  # A594: before the cull, or it would stop the holder
         sys.exit(0)
     _evict_twins()
