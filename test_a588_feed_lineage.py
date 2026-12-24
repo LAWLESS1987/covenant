@@ -4,6 +4,7 @@ Hermetic: the web door is a stub that cuts at the real door's own limit, state a
   * the cause: OpenAlex's whole records for 75 works pass the door's byte limit and arrive cut; asked for the fields
     used, the same 75 fit and are read
   * when arXiv stands in for OpenAlex the report says so, with the reason (it said nothing until 2026-12-23)
+  * papers are asked for up to today; medicine goes further down its list each night, and its failures are heard
   * the words and the people are taken in turn, a paper found both ways comes once, one way failing never costs the other
   * 7 nights with nothing are said, 6 are not; two passes on one date are one night; one paper clears the count; a page
     list that has been read to its end is finished, not faded
@@ -104,7 +105,7 @@ try:
     ids, note, said = one(NEURO)
     asked = [q for way, q in calls if way == "people"]
     check("the people are asked for by author record, all eight, open access only",
-          len(asked) == 1 and asked[0]["filter"] == "open_access.is_oa:true,authorships.author.id:" + "|".join(i for _w, i in F.LINEAGE["neuromorphic"])
+          len(asked) == 1 and asked[0]["filter"] == "open_access.is_oa:true,to_publication_date:" + F.time.strftime("%Y-%m-%d") + ",authorships.author.id:" + "|".join(i for _w, i in F.LINEAGE["neuromorphic"])
           and len(set(i for _w, i in F.LINEAGE["neuromorphic"])) == 8 and "search" not in asked[0], asked)
     check("the lineage is the published scientists of the refresh",
           [w.split()[-1] for w, _i in F.LINEAGE["neuromorphic"]] == ["Mead", "Douglas", "Martin", "Delbruck", "Liu", "Indiveri", "Boahen", "Pedersen"])
@@ -121,6 +122,61 @@ try:
     ids, note, said = one(NEURO)
     check("both failing is a failed source", ids == [] and "OpenAlex" in note, note)
     down.clear()
+
+    check("a word search is asked for papers up to today, not issues dated ahead",
+          [q["filter"] for w, q in calls if w == "words"][0] == "open_access.is_oa:true,to_publication_date:" + F.time.strftime("%Y-%m-%d"))
+
+    # ---- medicine: the most cited articles it does not hold yet, further down the same list each night
+    import covenant_study as S
+    MED = [t for t in F.TOPICS if t[0] == "medicine"][0]
+    epmc, broken = [], set()
+
+    def study_api(url, timeout=60):
+        """2,500 articles by citation, 1,000 ids a page, as Europe PMC gives them."""
+        q = {k: v[0] for k, v in urllib.parse.parse_qs(urllib.parse.urlsplit(url).query).items()}
+        epmc.append(q)
+        if "/search" not in url:
+            pmcid = url.split("/rest/")[1].split("/")[0]
+            if pmcid in broken:
+                raise OSError("HTTP 500")
+            return "<article-title>On %s</article-title><body><p>%s</p></body>" % (pmcid, "word " * 1200)
+        if "search" in broken:
+            raise OSError("HTTP 503")
+        if q["resultType"] == "idlist":
+            at = 0 if q["cursorMark"] == "*" else int(q["cursorMark"])
+            return json.dumps({"hitCount": 2500, "nextCursorMark": str(min(at + 1000, 2500)),
+                               "resultList": {"result": [{"id": str(i), "pmcid": "PMC%d" % i} for i in range(at + 1, min(at + 1000, 2500) + 1)]}})
+        want = [w.split(":")[1] for w in q["query"].split(" OR ")] if q["query"].startswith("PMCID:") else ["PMC%d" % i for i in range(1, 2501)]
+        return json.dumps({"hitCount": len(want), "resultList": {"result": [{"pmcid": w, "license": "cc by"} for w in want[:int(q["pageSize"])]]}})
+
+    kept = (S._api, S.CACHE, S.OA_REGISTRY)
+    S._api, S.CACHE, S.OA_REGISTRY = study_api, os.path.join(tmp, "study"), os.path.join(tmp, "oa.jsonl")
+
+    def hold(n):
+        with open(S.OA_REGISTRY, "w", encoding="utf-8") as fh:
+            fh.writelines(json.dumps({"pmcid": "PMC%d" % i, "title": "t", "tradition": "another line"}) + "\n" for i in range(1, n + 1))
+    try:
+        hold(0)
+        nights, seen = [], {}
+        for _ in range(3):
+            ids, note, said = one(MED, seen, per=2)
+            nights.append(ids); seen["medicine"] = seen.get("medicine", []) + ids
+        check("each night brings the next most cited, not the same list", nights == [["PMC1", "PMC2"], ["PMC3", "PMC4"], ["PMC5", "PMC6"]], nights)
+        S_top = [r_["pmcid"] for r_ in S.oa_search(MED[3], 6)[1]]
+        check("the other way: the search it used gives back only what is held, which was the fault", S_top == ["PMC%d" % i for i in range(1, 7)], S_top)
+        hold(1999)
+        check("it goes past the first thousand", one(MED, per=2)[0] == ["PMC2000", "PMC2001"])
+        hold(2500)
+        del epmc[:]
+        check("a list read to its very end stops and brings nothing", one(MED, per=2) == ([], "", "") and len(epmc) == 4, len(epmc))
+        hold(0); broken.add("PMC1")
+        ids, note, said = one(MED, per=2)
+        check("an article that does not open is said, and the others still come", ids == ["PMC2", "PMC3"] and note == "" and "1 article(s) did not open" in said and "PMC1" in said, (ids, note, said))
+        broken.clear(); broken.add("search"); hold(0)
+        ids, note, said = one(MED, per=2)
+        check("a search that fails is a failed source; it read as 0 new until now", ids == [] and "Europe PMC FAILED" in note, note)
+    finally:
+        S._api, S.CACHE, S.OA_REGISTRY = kept
 
     # ---- the notice
     state = os.path.join(tmp, "state.json")

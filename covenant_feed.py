@@ -113,14 +113,16 @@ TOPICS = [
         "https://www.law.cornell.edu/constitution/overview",
     ]),
     ("courseware", "All free available mit and college material", "pages", [
-        "https://ocw.mit.edu/courses/9-00sc-introduction-to-psychology-fall-2011/pages/syllabus/",
+        # A588: three addresses below were dead from the first night (404 each night); these are the same course and
+        # the same two books at the addresses that open, read by hand 2026-12-23.
+        "https://ocw.mit.edu/courses/9-00sc-introduction-to-psychology-fall-2011/",
         "https://ocw.mit.edu/courses/6-0001-introduction-to-computer-science-and-programming-in-python-fall-2016/pages/syllabus/",
         "https://ocw.mit.edu/courses/24-00-problems-of-philosophy-fall-2019/pages/syllabus/",
         "https://ocw.mit.edu/courses/18-01sc-single-variable-calculus-fall-2010/pages/syllabus/",
         "https://openstax.org/books/psychology-2e/pages/1-introduction",
-        "https://openstax.org/books/introduction-to-philosophy/pages/1-introduction",
+        "https://openstax.org/books/introduction-philosophy/pages/1-introduction",
         "https://openstax.org/books/biology-2e/pages/1-introduction",
-        "https://openstax.org/books/college-physics-2e/pages/1-introduction",
+        "https://openstax.org/books/college-physics-2e/pages/1-introduction-to-science-and-the-realm-of-physics-physical-quantities-and-units",
         "https://dlmf.nist.gov/",
     ]),
 ]
@@ -155,8 +157,11 @@ def _openalex_abstract(inv):
 def openalex_search(query, n, mailto="noreply@github.com", authors=()):
     """Open-access works, newest first, from OpenAlex: open metadata (CC0), no
     key, and the mailto puts the call in its polite pool. `authors` (OpenAlex
-    author ids) asks for any of those authors' works instead of a word search."""
-    ask = {"filter": "open_access.is_oa:true", "sort": "publication_date:desc", "per-page": n, "mailto": mailto,
+    author ids) asks for any of those authors' works instead of a word search.
+
+    A588: published up to today. Journals date issues ahead, so "newest first" with no end date gave 75 works dated
+    2027 for mathematics, and a paper dated today was never reached. A forward-dated one is read when its day comes."""
+    ask = {"filter": "open_access.is_oa:true,to_publication_date:" + time.strftime("%Y-%m-%d"), "sort": "publication_date:desc", "per-page": n, "mailto": mailto,
            "select": OPENALEX_FIELDS}
     if authors:
         ask["filter"] += ",authorships.author.id:" + "|".join(authors)
@@ -249,6 +254,32 @@ def parse_arxiv(xml):
     return out
 
 
+OA_DEPTH = 10            # pages of 1,000 ids to look down for articles not yet held
+
+
+def oa_unread(query, n, held):
+    """A588: (hits, rows) for the n most cited open articles that are NOT already held.
+
+    covenant_study.oa_search gives the n most cited of all, so once those were read the medicine line was handed the
+    same list every night: 74 of its 75 were held, with 59,985 matching. This walks the same list by id alone (1,000
+    ids are about 120,000 bytes) and asks for the records of the first n not held."""
+    import covenant_study as S
+    ids, hits, cursor = [], 0, "*"
+    for _page in range(OA_DEPTH):
+        d = json.loads(S._api(S.EPMC + "/search?" + urllib.parse.urlencode(
+            {"query": query, "format": "json", "pageSize": 1000, "resultType": "idlist", "sort": "CITED desc", "cursorMark": cursor})))
+        hits = d.get("hitCount", 0)
+        page = d.get("resultList", {}).get("result", [])
+        ids += [r["pmcid"] for r in page if S._PMCID.match(str(r.get("pmcid") or "")) and r["pmcid"] not in held]
+        after = d.get("nextCursorMark")
+        if len(ids) >= n or not page or not after:
+            break
+        cursor = after
+    if not ids:
+        return hits, []
+    return hits, S.oa_search(" OR ".join("PMCID:" + i for i in ids[:n]), n)[1]
+
+
 def ledger_facts():
     """Public numbers, each with its source; a source that fails says so."""
     facts = []
@@ -319,10 +350,18 @@ def run_topic(name, words, kind, spec, seen, per_topic=PER_TOPIC, cache=None, sa
                 got = []
                 def _say(line):
                     got.append(line)
-                new, _sk = S.fetch_oa(per_query=per_topic, say=_say, queries=[("open-access: " + name, spec)])
+                held = seen_ids | {p for p, _title, _trad in S.oa_sources()}
+                S.fetch_oa(per_query=per_topic, say=_say, queries=[("open-access: " + name, spec)],
+                           search=lambda q, n: oa_unread(q, n, held))
                 for pmcid, title, trad in S.oa_sources():
                     if trad == "open-access: " + name and pmcid not in seen_ids and len(items) < per_topic:
                         items.append({"id": pmcid, "title": title, "line": "", "url": "https://europepmc.org/article/PMC/%s" % pmcid})
+                lost = [g.strip() for g in got if "fetch FAILED" in g]     # A588: both were heard and dropped here
+                if lost:
+                    say("  %-26s %d article(s) did not open, the first: %s" % (name, len(lost), lost[0]))
+                down = [g for g in got if "search FAILED" in g]
+                if down:
+                    return items, "Europe PMC " + down[0].split("search ", 1)[1]
             else:
                 items = [i for i in oa(spec, per_topic) if i["id"] not in seen_ids][:per_topic]
         elif kind == "pages":

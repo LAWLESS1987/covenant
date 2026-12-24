@@ -23654,11 +23654,25 @@ seven paper lines had none. `papers_search` then asked arXiv, which searches onl
   their OpenAlex author records, taken in turn with the word search. Of the newest 75 works each way, one was in both. Published
   papers only; no person is looked up.
 - *A line that brings nothing 7 nights running says so*, in its own words and in the last line of the pass. Several passes on one
-  date are one night. A list of pages that has been read to its end (law, courseware) is finished and is not named.
+  date are one night. A list of pages that has been read to its end (law) is finished and is not named.
+
+**Every line, counted the same day.** Nights of 35 that brought something: ai-research, quantum-computing, mathematics,
+recursive-self-improvement and crypto-ledgers 35; collective-consciousness 27; extra-dimensions 14; token-burn-research 11;
+space-discovery 5; medicine 5; neuromorphic 4; law 1; courseware 1. Each was compared with its source by hand. Three more faults:
+- *medicine* asked for the 75 most cited of 59,985 articles, the same 75 each night, and 74 were held. It now goes further down the
+  same list, to the most cited it does not hold. A failed search there (6 of 73 recorded) read as "0 new"; it is a failed source now,
+  and an article that does not open is said.
+- *courseware* had three dead addresses out of nine, "HTTP 404" in the report night after night. The first commit of this entry called that list
+  finished; it was not (A588-COURSEWARE-FINISHED-2026-12-23). The three now point at the same course and the same two books.
+- *"Newest first" had no end date*, and journals date issues ahead: for ai-research and mathematics all 75 newest were dated in the
+  future, so a paper dated today was never reached. All paper lines now ask for papers up to today.
+
+Quiet by nature and left alone: *law* is three pages, all read. *extra-dimensions* and *token-burn-research* answer whole, but few open
+papers match their words: the newest 75 reach back to September and to February.
 
 **Run dry** on a copy of the feed's state: 25 new papers on each of three passes, where the old code brought none.
 
-**Guard: test_a588_feed_lineage.py, 28/28.** Twenty-five mutants, each red here; an unchanged copy stays green.
+**Guard: test_a588_feed_lineage.py, 35/35.** Thirty-six mutants, each red here; an unchanged copy stays green.
 
 **The golden ratio, and two false sentences left standing.** The comment on `LinkConductance.order()` in covenant_unified_v8.py
 makes two claims about its golden-angle rotation. Run, both are false: only one link is ever first, for every size from 3 to 20
@@ -23667,8 +23681,9 @@ links, because the leading part is never rotated; and at one step the golden ord
 changed. The comment is not changed either, because that file is pinned by its hash and a new hash means redeploying every node.
 The two sentences are in docs/RETRACTED.json as GOLDEN-ORDER-COVERAGE-2026-12-23 and should go the next time that file changes.
 
-**Not covered, said plainly.** Whether what these papers say reaches the students' answers was not measured. `medicine` brought
-nothing on 31 of the same 35 nights; its cause was not looked for, and the notice will name it after 7 nights. The count starts
+**Not covered, said plainly.** Whether what these papers say reaches the students' answers was not measured. The study's five
+own open-access searches (covenant_study.OA_QUERIES) ask for the most cited in the same way, so they too will run dry; they are not
+part of the feed and are not changed here. Dry, medicine was run at 5 articles a pass, not the nightly's 25. The count starts
 at the first run of this code, so nothing is said about the nights before it.
 
 ### A589. [the partners' memory] A partner's newest exchange was shown whole or not at all, so it was often told "(none yet)" with room to spare; it can now be shown its latest past, dated -- BUILT, NOT SWITCHED ON, on branch claude/early-work-refresh-2026-12-23, 2026-12-23

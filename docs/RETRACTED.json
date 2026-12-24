@@ -5686,6 +5686,27 @@
     "pending-v8.38/"
    ],
    "note_on_branch": "Still in the core as written (A588): the file is hash-pinned and a comment is not worth a redeploy. Remove it the next time the core changes."
+  },
+  {
+   "id": "A588-COURSEWARE-FINISHED-2026-12-23",
+   "date": "2026-12-23",
+   "by": "Claude",
+   "claim": "The first commit of A588 (3e7fa5cd, not pushed) said the feed's courseware list had been read to its end.",
+   "verbatim": [
+    "A list of pages that has been read to its end (law, courseware) is finished and is not named."
+   ],
+   "patterns": [
+    "read to its end \\(law, courseware\\)"
+   ],
+   "refuted_by": "The state and the web record, read the same evening: 6 of its 9 pages had been read; the other three had never opened.",
+   "truth": "law is finished. courseware had three dead addresses, which A588 replaces.",
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/KNOWN_ISSUES.md",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md"
+   ],
+   "note_on_branch": "As written in commit 3e7fa5cd on claude/early-work-refresh-2026-12-23."
   }
  ]
 }
