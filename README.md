@@ -653,6 +653,14 @@ than trust a sentence:
 *(2026-12-22: 535 entries, 39 open by this rule. 14 of the 39 are fixed and say so in
 their own heading, so the rule overstates until their status lines are closed.)*
 
+*(2026-12-24, README-FIXED-HEADINGS-2026-12-24: 562 entries, 33 open by this rule; it
+read 39 that morning. The note above took the headings at their word. Each of the 14
+was checked against the code: 7 are fixed and now closed (A3, A20, A31, A32, A33, A36,
+A44), and 7 are not, or only in part, and stay open with the reason in the entry (A13,
+A14, A15, A18, A26, A27, A41). A253, half fixed, gained the status line it lacked.
+The rule still counts low: 18 more entries say OPEN in their heading and have no
+status line, so it does not see them.)*
+
 And the judge wrongly accuses legitimate traffic at a rate worth knowing. This
 line used to put that rate at **12.8% held-out false holds**, "about one
 legitimate transfer in eight", from a 5-fold recorded in issue 2, and then

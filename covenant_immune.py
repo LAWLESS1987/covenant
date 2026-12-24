@@ -309,18 +309,22 @@ def vet(path, do_scan=True, ledger_path=None):
 
     trust is True only when the file is accounted for by provenance OR the
     defence scanned it and the scan raised nothing new. A file that is foreign
-    to this tree and could not be scanned is never trusted."""
+    to this tree and could not be scanned is never trusted, nor one whose
+    detection history could not be read before and after the scan."""
     PV = importlib.import_module("covenant_provenance")
     prov = PV.classify(path)
     before = findings(1)
     scanned, says = (scan(path) if do_scan else (False, "not scanned (asked not to)"))
     after = findings(1)
     new = len((after.get("needs_you") or [])) - len((before.get("needs_you") or []))
-    trust = prov["verdict"] == "ours:verified" or (scanned and new <= 0)
+    read = before.get("ok") is True and after.get("ok") is True    # A600: unread twice counted as "nothing new"
+    trust = prov["verdict"] == "ours:verified" or (scanned and read and new <= 0)
     row = {"kind": "vet", "path": os.path.abspath(path), "provenance": prov["verdict"],
            "scanned": scanned, "new_unsettled_findings": max(0, new), "trust": bool(trust),
            "why": ("accounted for: %s" % prov["why"]) if prov["verdict"] == "ours:verified"
-                  else ("%s; %s; %d new unsettled finding(s)" % (prov["why"], says, max(0, new)))}
+                  else ("%s; %s; %s" % (prov["why"], says, "%d new unsettled finding(s)" % max(0, new) if read else
+                                        "the detection history could not be read, so whether the scan found "
+                                        "anything is not known and the file is not trusted"))}
     _record(row, ledger_path)
     return row
 
@@ -336,7 +340,7 @@ def state(hours=24):
     else:
         lines.append(f.get("says", ""))
     lines.append("our own files: %s" % (t.get("says") or "unchecked"))
-    healthy = bool(p.get("ok") and p.get("realtime") and not needs and t.get("clean"))
+    healthy = bool(p.get("ok") and p.get("realtime") and f.get("ok") and not needs and t.get("clean"))
     return {"ok": True, "healthy": healthy, "posture": p, "findings": f, "tree": t,
             "needs_you": needs, "says": " | ".join(x for x in lines if x)}
 

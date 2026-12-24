@@ -268,10 +268,8 @@ def repo_link_policy():
 def _api(path, timeout=20, key=None):
     """One read against the public API. GET only -- this helper cannot write."""
     headers = {"User-Agent": UA, "Accept": "application/json"}
-    if key:
-        headers["Authorization"] = "Bearer " + key
     req = urllib.request.Request(MB.API + path, headers=headers)
-    with urllib.request.urlopen(req, timeout=timeout) as r:
+    with (MB.open_keyed(req, key, timeout) if key else urllib.request.urlopen(req, timeout=timeout)) as r:
         return json.loads(r.read().decode("utf-8", "replace"))
 
 
@@ -1387,10 +1385,9 @@ def submit_verification(code, answer, timeout=30, key=None):
     body = json.dumps({"verification_code": code, "answer": answer})
     req = urllib.request.Request(
         MB.API + "/verify", data=body.encode("utf-8"), method="POST",
-        headers={"Authorization": "Bearer " + key,
-                 "Content-Type": "application/json", "User-Agent": UA})
+        headers={"Content-Type": "application/json", "User-Agent": UA})
     try:
-        with urllib.request.urlopen(req, timeout=timeout) as r:
+        with MB.open_keyed(req, key, timeout) as r:
             return json.loads(r.read().decode("utf-8", "replace"))
     except urllib.error.HTTPError as e:
         return {"success": False, "http": e.code,
@@ -1550,6 +1547,7 @@ def emit(text, title=None, submolt="general", post_id=None, parent_id=None,
     else:
         _a67_by = "caller passed override_a67=%r" % (override_a67,)
     text = compose(text)
+    judged = text if post_id else MB.judged_text(text, title)     # A606: a title is published, so it is read with the body
     # EVERY PRECONDITION IS MEASURED BEFORE ANY OF THEM CAN RETURN, so a dry run
     # shows the WHOLE picture instead of only the first thing in the way.
     #
@@ -1565,8 +1563,11 @@ def emit(text, title=None, submolt="general", post_id=None, parent_id=None,
     # Reported on every send, never acted on: their filter is theirs, and a
     # keyword veto of our own would be the mistake we filed as A67.
     crypto = crypto_risk(text)
+    money = crypto_risk(judged)                                   # A606: what is not Tetsu's to clear counts the title too
+    if judged != text:
+        crypto["title_terms"] = crypto_risk(title)["terms"]
     exposure = None
-    if mentions_repo(text):
+    if mentions_repo(judged):
         ok, why = repo_link_ok(live=live_repo_check, timeout=timeout)
         exposure = {"clear": ok, "policy": repo_link_policy(), "detail": why}
         if not ok and repo_link_policy() == "strict":
@@ -1590,7 +1591,7 @@ def emit(text, title=None, submolt="general", post_id=None, parent_id=None,
     #
     # `ran` now carries the distinction the core already computed and named.
     # Unpacked tolerantly so a three-element fake still means "a judge ran".
-    _res = MB.judge_outbound(text)
+    _res = MB.judge_outbound(judged)
     clean, reasons, held = _res[:3]
     ran = _res[3] if len(_res) > 3 else True
     verdict = "; ".join(reasons)
@@ -1617,7 +1618,8 @@ def emit(text, title=None, submolt="general", post_id=None, parent_id=None,
     # `author` is who wrote the text ("own", "cipher", "both", "fixed" or a model's name), kept with a stop.
     if ran and not dry_run:
         import covenant_tetsu_assist as TA
-        stopped = TA.stopped_before(text, post_id, parent_id)
+        stopped = TA.stopped_before(text, post_id, parent_id) or (
+            TA.stopped_before(judged, post_id, parent_id) if judged != text else None)
         if stopped:
             return {"sent": False, "held": False, "ran": True, "repo_exposure": exposure, "crypto_risk": crypto,
                     "rate": rate_note, "tetsu": None, "seat": stopped,
@@ -1639,7 +1641,7 @@ def emit(text, title=None, submolt="general", post_id=None, parent_id=None,
     if not clean and held and ran:
         import covenant_tetsu_assist as TA
         tetsu = (_cannot_be_sent(TA.ASK_TIMEOUT_S)
-                 or TA.review(text, verdict, crypto=crypto, dry_run=dry_run, about=(post_id, parent_id),
+                 or TA.review(judged, verdict, crypto=money, dry_run=dry_run, about=(post_id, parent_id),
                               author=author))
     # A322 (2026-10-10): a forum reply the students CONVICTED gets a second reading that reads
     # meaning, only when the caller asks for it (free's replies), only when a judge ran, never
@@ -1648,7 +1650,7 @@ def emit(text, title=None, submolt="general", post_id=None, parent_id=None,
     if not clean and not held and ran and discourse_seat:
         import covenant_tetsu_assist as TA
         seat = (_cannot_be_sent(TA.ASK_TIMEOUT_S * TA.SEAT_ASKS)                     # A349 B15: each of its asks
-                or TA.discourse_seat(text, crypto=crypto, dry_run=dry_run, about=(post_id, parent_id),
+                or TA.discourse_seat(judged, crypto=money, dry_run=dry_run, about=(post_id, parent_id),
                                     author=author))
     if not clean and tetsu and tetsu.get("decision") == "SEND":
         _a67_by = "Tetsu, reading a draft the students held, under the operator's grant of 2026-09-28: " + tetsu["why"]
@@ -1669,7 +1671,7 @@ def emit(text, title=None, submolt="general", post_id=None, parent_id=None,
     if not clean:
         # THE OPERATOR OVERRULING A DOCUMENTED FALSE POSITIVE. Recorded, never
         # silent, and never taken by an assistant on its own -- see _record_override.
-        overrode = _record_override(text, verdict, submolt=submolt,
+        overrode = _record_override(judged, verdict, submolt=submolt,
                                     post_id=post_id, dry_run=dry_run,
                                     by=_a67_by)
     # A348c (2026-10-14): his reading (and his discourse seat's) rides on EVERY return from here, not only the
@@ -1711,9 +1713,8 @@ def emit(text, title=None, submolt="general", post_id=None, parent_id=None,
     body = json.dumps({k: v for k, v in payload.items() if v is not None})
     req = urllib.request.Request(
         MB.API + path, data=body.encode("utf-8"), method="POST",
-        headers={"Authorization": "Bearer " + key,
-                 "Content-Type": "application/json", "User-Agent": UA})
-    with urllib.request.urlopen(req, timeout=timeout) as r:
+        headers={"Content-Type": "application/json", "User-Agent": UA})
+    with MB.open_keyed(req, key, timeout) as r:
         raw, status = r.read().decode("utf-8", "replace"), r.status
     try:
         created = json.loads(raw)

@@ -38,23 +38,50 @@ LABEL = "[built from outside text; not our own statement] "
 # Characters a reader does not see, as ranges of code numbers (written as numbers so this file holds none of them):
 # zero-width and direction marks, direction overrides, invisible joiners, the byte-order mark, and the "tag" letters.
 INVISIBLE = ((0x200B, 0x200F), (0x202A, 0x202E), (0x2060, 0x2064), (0xFEFF, 0xFEFF), (0xE0000, 0xE007F))
+# A606: more that a reader does not see. The soft hyphen, the direction isolates and their like stand in ordinary pages,
+# so they are counted as a kind of their own: a caller that refuses a text for "invisible character" (the hands' prose
+# seat) does not begin to refuse ordinary German or Arabic. The second row is ordinary after an emoji, a digit or a letter of another alphabet,
+# and is left there; after any other plain ASCII character it can only be splitting a mark.
+LAYOUT = ((0x00AD, 0x00AD), (0x061C, 0x061C), (0x180E, 0x180E), (0x2065, 0x206F), (0xFFF9, 0xFFFB))
+SPLITTING = ((0x034F, 0x034F), (0x115F, 0x1160), (0x17B4, 0x17B5), (0x180B, 0x180D), (0x3164, 0x3164), (0xFE00, 0xFE0F),
+             (0xFFA0, 0xFFA0), (0xE0100, 0xE01EF))
+
+
+def _ranges(pairs):
+    return "[%s]" % "".join("%s-%s" % (chr(first), chr(last)) for first, last in pairs)
+
+
 # What is taken out, by kind. Each is replaced by a short note so a reader of the cleaned text can see something was there.
 REMOVALS = collections.OrderedDict((
+    ("invisible character", re.compile(_ranges(INVISIBLE))),
+    ("layout character", re.compile(_ranges(LAYOUT) + r"|(?<=[\t\n\r !\"$-)+-/:-~])" + _ranges(SPLITTING) + "+")),
     ("hidden comment", re.compile(r"<!--.*?-->", re.S)),
     ("chat mark", re.compile(r"<\|[^|>\n]{1,40}\|>|\[/?INST\]|<</?SYS>>|</?s>", re.I)),
     ("fence or role mark", re.compile(r"</?\s*(?:document|doc-[0-9a-f]{4,}|source|system|assistant|user|developer|instructions?|"
                                       r"tool_call|tool_response|tools?|im_start|im_end|prompt)\b[^>\n]{0,80}>", re.I)),
-    ("invisible character", re.compile("[%s]" % "".join("%s-%s" % (chr(first), chr(last)) for first, last in INVISIBLE))),
 ))
+PASSES = 6                      # taking one mark out can leave another whole; ordinary text needs one pass, and one to see it did
 
 
 def clean(text):
-    """(cleaned text, {kind: how many were taken out}). Ordinary text comes back unchanged with an empty count."""
+    """(cleaned text, {kind: how many were taken out}). Ordinary text comes back unchanged with an empty count.
+
+    A606: what cannot be seen goes first, then the marks, and again until nothing is found: a mark split by a zero-width
+    space came out whole, because the marks were looked for before the space was taken out. A text still giving up marks
+    after PASSES rounds was built to; every < and | left in it goes, and no mark of these kinds can be left."""
     removed = collections.OrderedDict()
-    for kind, pattern in REMOVALS.items():
-        text, n = pattern.subn("" if kind == "invisible character" else " [%s removed] " % kind, text)
-        if n:
-            removed[kind] = n
+    for _ in range(PASSES):
+        found = 0
+        for kind, pattern in REMOVALS.items():
+            end = text.rfind("-->") + 3 if kind == "hidden comment" else len(text)      # no close after here: not searched for from each open
+            part, n = pattern.subn("" if kind in ("invisible character", "layout character") else " [%s removed] " % kind, text[:end])
+            if n:
+                text, found, removed[kind] = part + text[end:], found + n, removed.get(kind, 0) + n
+        if not found:
+            return text, removed
+    text, n = re.subn(r"[<|]", " ", text)
+    if n:
+        removed["fence or role mark"] = removed.get("fence or role mark", 0) + n
     return text, removed
 
 

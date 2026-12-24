@@ -125,7 +125,7 @@ def _local_peers(path=LOCAL_PEERS):
     try:
         with open(path, encoding="utf-8") as fh:
             s = fh.readline().strip().strip(",")
-    except OSError:
+    except (OSError, ValueError):                                 # A603: bytes that are not text stopped the watchdog at its start
         return ""
     return "," + s if s and re.fullmatch(r"[\w.\-]+:\d+(,[\w.\-]+:\d+)*", s) else ""
 

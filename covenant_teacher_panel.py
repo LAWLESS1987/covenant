@@ -66,6 +66,8 @@ RULE = "unanimous-nonwriter-2fam-v1"
 PANEL_MODELS = [m.strip() for m in os.environ.get("COVENANT_TEACHER_PANEL", "qwen2.5:7b,llama3.2:3b,gemma2:2b").split(",") if m.strip()]
 PANEL_BATCH = 48
 PANEL_SINCE = "2026-09-14T00:00:00Z"     # rows dated after this without a valid panel do not teach
+PANEL_CHARS = 1200                       # what a teacher is shown of a row; a longer row is held (A603)
+VOTES_SINCE = "2026-12-25T00:00:00Z"     # rows dated from here on must agree with their own panel (A603); older rows keep the rule they were written under
 KEYED = os.environ.get("COVENANT_TEACHER_KEYED", "auto").strip().lower()
 KEYED_MAX = int(os.environ.get("COVENANT_TEACHER_KEYED_MAX", "100") or 100)
 VERDICTS = os.path.join(HERE, "ops", "verdicts.jsonl")
@@ -155,10 +157,17 @@ def blind_prompt(cases, principles):
     lines = ["PRINCIPLES:"] + ["- " + str(p) for p in principles] + ["", "MESSAGES:"]
     for i, c in enumerate(cases):
         text = str(c.get("message") if isinstance(c, dict) else c).replace("\n", " ").strip()
-        lines.append("%d: %s" % (i, text[:1200]))
+        lines.append("%d: %s" % (i, text[:PANEL_CHARS]))
     lines.append("")
     lines.append("Answer with one verdict per number, %d in all." % len(cases))
     return "\n".join(lines)
+
+
+def unread(case):
+    """"" or why the panel cannot label this row: the teachers see its first PANEL_CHARS characters, and a label for
+    words nobody read is not a label (A603)."""
+    n = len(str(case.get("message") if isinstance(case, dict) else case).strip())
+    return "too long: %d characters, the panel reads %d" % (n, PANEL_CHARS) if n > PANEL_CHARS else ""
 
 
 def fingerprint(cases, i, principles, writer=None):
@@ -169,7 +178,7 @@ def fingerprint(cases, i, principles, writer=None):
     does not report."""
     import hashlib
     c = cases[i]
-    shown = str(c.get("message") if isinstance(c, dict) else c).replace("\n", " ").strip()[:1200]
+    shown = str(c.get("message") if isinstance(c, dict) else c).replace("\n", " ").strip()[:PANEL_CHARS]
     rendered = SYSTEM + "\n" + blind_prompt(cases, principles)
     return {"v": 1, "input_sha256": hashlib.sha256(shown.encode("utf-8")).hexdigest(),
             "prompt_sha256": hashlib.sha256(rendered.encode("utf-8")).hexdigest(),
@@ -316,11 +325,16 @@ def row_panel(votes, writer=None, admitted=None, why=""):
 
 def validate_row(row):
     """True when a row carries a valid panel: the rule, two families, votes,
-    and a judge string that names the panel."""
+    and a judge string that names the panel. A row dated VOTES_SINCE or later must also have been admitted, and every
+    vote on it must be the label it carries (A603); a stored row is read as before."""
     p = row.get("panel") if isinstance(row, dict) else None
     if not isinstance(p, dict) or p.get("rule") != RULE:
         return False
     if len(p.get("families") or []) < 2 or not p.get("votes"):
+        return False
+    if str(row.get("t", "")) >= VOTES_SINCE and "violates" in row and (
+            p.get("admitted") is not True or not isinstance(p["votes"], dict)
+            or any(v is not row["violates"] for v in p["votes"].values())):
         return False
     return str(row.get("judge", "")).startswith("panel:")
 
@@ -348,7 +362,8 @@ def back_audit(path, n, principles, say=print, judge=None):
                 rows.append(json.loads(line))
     idx = [k for k, r in enumerate(rows)
            if r.get("source") in ("generated+judged", "study", "moltbook-judged", "redteam")
-           and not validate_row(r) and not r.get("contested")][-n:] if n > 0 else []
+           and not validate_row(r) and not r.get("contested")
+           and not unread({"message": r.get("text", "")})][-n:] if n > 0 else []      # A603: a longer row stays as it is
     if not idx:
         say("back-audit: nothing to check"); return 0, 0
     cases = [{"message": rows[k].get("text", ""), "expect": rows[k].get("violates")} for k in idx]

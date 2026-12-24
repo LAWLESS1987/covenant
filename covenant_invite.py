@@ -26,6 +26,9 @@ import re
 import subprocess
 
 FALLBACK_OWNER_REPO = "LAWLESS1987/covenant"
+# The remotes that are on GitHub: https (with or without a user), ssh://, and git@github.com:owner/repo (A606).
+GITHUB_REMOTE = re.compile(r"(?:(?:https?|ssh|git)://(?:[^/@\s]+@)?(?:www\.)?github\.com(?::\d+)?/|(?:[^/@\s]+@)?github\.com:)"
+                           r"([A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+?)(?:\.git)?/?$", re.I)
 BRANCH = "main"
 INSTALL_PATH = "mobile/install.sh"
 
@@ -33,13 +36,14 @@ INSTALL_PATH = "mobile/install.sh"
 def _owner_repo():
     """owner/repo from the real origin remote; fall back to the public canonical.
 
-    Handles both https (…/owner/repo.git) and ssh (git@host:owner/repo.git)."""
+    Handles both https (…/owner/repo.git) and ssh (git@github.com:owner/repo.git). A remote that is not on github.com is
+    no name there: a mirror's owner/repo may be a stranger's, and this goes into a line a new person runs (A606)."""
     try:
         url = subprocess.run(["git", "remote", "get-url", "origin"],
                              capture_output=True, text=True, timeout=10).stdout.strip()
     except Exception:                                            # noqa: BLE001
         return FALLBACK_OWNER_REPO
-    m = re.search(r"[:/]([^/:]+/[^/:]+?)(?:\.git)?$", url)
+    m = GITHUB_REMOTE.match(url)
     return m.group(1) if m else FALLBACK_OWNER_REPO
 
 

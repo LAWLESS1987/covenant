@@ -238,8 +238,8 @@ def fetch_cdp(cred):
     _ipv4_only()
     host, path = "api.coinbase.com", "/api/v3/brokerage/accounts"
     tok = cdp_jwt(cred["name"], cred["privateKey"], "GET", host, path)
-    req = urllib.request.Request(f"https://{host}{path}",
-                                 headers={"Authorization": f"Bearer {tok}"})
+    req = urllib.request.Request(f"https://{host}{path}")
+    req.add_unredirected_header("Authorization", f"Bearer {tok}")     # A606: not copied to where a redirect points
     with urllib.request.urlopen(req, timeout=30) as r:
         js = json.loads(r.read().decode())
     out = {}
@@ -262,10 +262,10 @@ def fetch_exchange(cred):
     except Exception:
         sys.exit("secret= is not valid base64. Copy it exactly as Coinbase showed it.")
     sig = base64.b64encode(hmac.new(sec, msg, hashlib.sha256).digest()).decode()
-    req = urllib.request.Request(f"https://{host}{path}", headers={
-        "CB-ACCESS-KEY": cred["key"], "CB-ACCESS-SIGN": sig,
-        "CB-ACCESS-TIMESTAMP": ts, "CB-ACCESS-PASSPHRASE": cred["passphrase"],
-        "Accept": "application/json"})
+    req = urllib.request.Request(f"https://{host}{path}", headers={"Accept": "application/json"})
+    for name, value in (("CB-ACCESS-KEY", cred["key"]), ("CB-ACCESS-SIGN", sig), ("CB-ACCESS-TIMESTAMP", ts),
+                        ("CB-ACCESS-PASSPHRASE", cred["passphrase"])):
+        req.add_unredirected_header(name, value)     # A606: not copied to where a redirect points
     with urllib.request.urlopen(req, timeout=30) as r:
         js = json.loads(r.read().decode())
     out = {}

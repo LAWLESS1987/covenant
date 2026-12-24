@@ -21,7 +21,9 @@ answers, from the bytes:
   ours:verified   the file is a named member of an archive this repository
                   registered, that archive still hashes to the digest recorded
                   from upstream, and -- when the file still exists -- the file
-                  itself hashes to what that archive says it should. A
+                  itself hashes to what that archive says it should. A file
+                  that is gone counts only when it sat in the archive's own
+                  folder, and the answer says its bytes were not checked. A
                   machine-learning verdict (a threat name ending `!ml`) on a
                   file with that provenance is a false positive, and it is
                   named as one instead of alarming him nightly.
@@ -42,6 +44,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import re
 import zipfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -115,6 +118,13 @@ def _under_our_tree(path, root=None):
     return "covenant_one_" in p or os.sep + "covenant" + os.sep in p.lower()
 
 
+def _beside_archive(path, archive, root=None):
+    """True when `path` is directly in the folder that holds the archive, which is where its members are unpacked."""
+    archive = archive if os.path.isabs(archive) else os.path.join(root or HERE, archive)
+    return (os.path.dirname(os.path.abspath(str(path or ""))).lower()
+            == os.path.dirname(os.path.abspath(archive)).lower())
+
+
 def classify(path, registry_path=None, root=None):
     """{"verdict", "why", "file_sha256", "archive"} for one flagged path."""
     name = os.path.basename(str(path or "")).lower()
@@ -133,14 +143,27 @@ def classify(path, registry_path=None, root=None):
             return {"verdict": "ours:unverified", "archive": entry.get("archive"), "file_sha256": on_disk,
                     "why": "this is the registered archive but its bytes no longer match what %s published"
                            % (entry.get("source") or "upstream")}
+    nameless = None
     for entry, members in verified_archives(registry_path, root):
         want = members.get(name)
         if not want:
             continue
         if on_disk is None:
+            # A600: with no bytes to compare, a NAME is all that is left, and anybody can use a name. It counts only
+            # for a file that is gone from the folder its archive is unpacked in; anywhere else he is told.
+            if os.path.lexists(path) or not _beside_archive(path, entry.get("archive") or "", root):
+                nameless = {
+                        "verdict": "ours:unverified" if _under_our_tree(path, root) else "foreign",
+                        "archive": None, "file_sha256": None,
+                        "why": ("it has the NAME of a file in %s, but its bytes could not be read and it is %s, so "
+                                "nothing shows that it is that file"
+                                % (entry.get("archive"), "still there" if os.path.lexists(path) else
+                                   "not in the folder that archive is unpacked in"))}
+                continue                                          # another registered archive may still account for it
             return {"verdict": "ours:verified", "archive": entry.get("archive"), "file_sha256": None,
-                    "why": ("a member of %s, which still hashes to what %s published; the file itself is gone "
-                            "(the antivirus removed it), so its own bytes could not be re-read"
+                    "why": ("a member of %s, which still hashes to what %s published; the file itself is gone from "
+                            "the folder that archive is unpacked in (the antivirus removed it), so its own bytes "
+                            "could not be re-read and were NOT checked"
                             % (entry.get("archive"), entry.get("source") or "upstream"))}
         if on_disk == want:
             return {"verdict": "ours:verified", "archive": entry.get("archive"), "file_sha256": on_disk,
@@ -149,6 +172,8 @@ def classify(path, registry_path=None, root=None):
         return {"verdict": "ours:unverified", "archive": entry.get("archive"), "file_sha256": on_disk,
                 "why": ("a file of this NAME is in %s but the bytes on disk differ from it -- "
                         "that is a swapped file, not a false positive" % entry.get("archive"))}
+    if nameless:
+        return nameless
     if _under_our_tree(path, root):
         return {"verdict": "ours:unverified", "archive": None, "file_sha256": on_disk,
                 "why": "inside this tree but belonging to no registered archive -- unaccounted for, not dismissed"}
@@ -156,17 +181,26 @@ def classify(path, registry_path=None, root=None):
             "why": "outside this tree entirely"}
 
 
+def _listed(res):
+    """Every path one detection names. Defender lists several as "file:_A | file:_B"; neither | nor the entry's own
+    ";" list is part of a path here. An entry that is not a file (a process, a web address) comes back as written."""
+    parts = [x.strip() for x in re.split(r"[|;]", str(res))]
+    return [x.split("file:_", 1)[-1].strip() for x in parts if x] or [""]
+
+
 def judge_detection(row, registry_path=None, root=None):
     """One Defender row -> the same row with a provenance verdict and whether
-    it still needs him. A hit is settled ONLY when the file is ours-verified
-    AND the verdict was a machine-learning guess (`!ml`)."""
+    it still needs him. A hit is settled ONLY when every file it names is
+    ours-verified AND the verdict was a machine-learning guess (`!ml`).
+    A600: only the last file named was judged; the row now carries the first
+    one that is not ours-verified."""
     res = ""
     for r in (row.get("resources"), row.get("resource"), row.get("file")):
         if r:
             res = str(r)
             break
-    path = res.split("file:_", 1)[-1].split(";")[0].strip()
-    prov = classify(path, registry_path, root)
+    judged = [(p, classify(p, registry_path, root)) for p in _listed(res)]
+    path, prov = next(((p, c) for p, c in judged if c["verdict"] != "ours:verified"), judged[0])
     threat = str(row.get("threat") or row.get("threat_name") or "")
     heuristic = threat.lower().endswith(ML_SUFFIX)
     settled = prov["verdict"] == "ours:verified" and heuristic

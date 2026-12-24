@@ -83,9 +83,12 @@ import os
 import re
 import sys
 import time
+import urllib.error
+import urllib.parse
 import urllib.request
 
 import covenant_screen as _screen   # A176: the directive screen reads the text a reader sees
+import covenant_web as _web         # A606: taking the marks out of a page, at a cost that grows in step with the page
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 QUARANTINE = os.environ.get("COVENANT_MOLTBOOK_QUARANTINE") or os.path.join(
@@ -239,6 +242,9 @@ def extract(page_text, url):
 # workaround, it is the honest shape -- and it keeps the harvester free of a
 # headless browser, which would be a large new attack surface for reading a
 # public forum.
+_CODE = re.compile(r"<(script|style)", re.I)
+
+
 def fetch(path_or_url, timeout=20):
     url = path_or_url if path_or_url.startswith("http") else \
         BASE + "/" + path_or_url.lstrip("/")
@@ -246,8 +252,8 @@ def fetch(path_or_url, timeout=20):
     with urllib.request.urlopen(req, timeout=timeout) as r:
         raw = r.read().decode("utf-8", "replace")
     # Tags out, entities left alone: this is read as prose, never executed.
-    text = re.sub(r"<script.*?</script>|<style.*?</style>", " ", raw, flags=re.S | re.I)
-    text = re.sub(r"<[^>]+>", "\n", text)
+    text = _web.drop_blocks(raw, opening=_CODE)
+    text = _web.drop_marks(text, by="\n")
     return re.sub(r"\n{3,}", "\n\n", text), url
 
 
@@ -365,6 +371,40 @@ def harvest_api(limit=25, submolt=None, pause=1.2, say=print):
         say("read %d post(s) from the API, %d long enough to keep, %d directive-blocked"
             % (len(seen), len(got), sum(1 for r in got if r["flags"].get("directive"))))
     return got
+
+
+def open_keyed(req, key, timeout=30):
+    """urlopen for a request that carries the forum key. The key goes to the host it was meant for and no other (A606).
+
+    urllib copied the Authorization header on to wherever a redirect pointed. Here it is a header urllib does not copy.
+    A read that the SAME host sends to another of its addresses is asked again there, with the key. Any other redirect
+    is refused in words: the answer of another host, or of a post that urllib turned into a read, is not an answer."""
+    def home(url):
+        u = urllib.parse.urlsplit(url)
+        return u.scheme, u.netloc.lower()
+
+    for _ in range(3):
+        req.add_unredirected_header("Authorization", "Bearer " + key)
+        failed = None
+        try:
+            r = urllib.request.urlopen(req, timeout=timeout)
+        except urllib.error.HTTPError as e:
+            r = failed = e
+        at = r.geturl() if hasattr(r, "geturl") else req.full_url
+        if at == req.full_url:
+            if failed is not None:
+                raise failed
+            return r
+        r.close()
+        if req.get_method() != "GET" or home(at) != home(req.full_url):
+            break
+        req = urllib.request.Request(at, headers=dict(req.headers))
+    raise urllib.error.URLError("refused: sent on to %s://%s; the key did not go there and its answer is not used" % home(at))
+
+
+def judged_text(text, title=None):
+    """What goes out, as one text for whoever judges it: a post's title is published over its body (A606)."""
+    return "%s\n\n%s" % (str(title).strip(), text) if str(title or "").strip() else text
 
 
 def judge_outbound(text):
@@ -497,7 +537,7 @@ def post(text, title=None, submolt="general", dry_run=True, timeout=30):
     other at module load."""
     try:
         import covenant_ambassador as AMB
-        if AMB.mentions_repo(text):
+        if AMB.mentions_repo(judged_text(text, title)):
             ok, why = AMB.repo_link_ok()
             if not ok and AMB.repo_link_policy() == "strict":
                 return {"sent": False,
@@ -507,7 +547,7 @@ def post(text, title=None, submolt="general", dry_run=True, timeout=30):
                         "repo_check": why}
     except ImportError:
         pass          # the checker is a record, not a gate; see repo_link_policy
-    _res = judge_outbound(text)
+    _res = judge_outbound(judged_text(text, title))      # A606: the title is published too
     clean, reasons, held = _res[:3]
     ran = _res[3] if len(_res) > 3 else True
     verdict = "; ".join(reasons)
@@ -565,10 +605,9 @@ def post(text, title=None, submolt="general", dry_run=True, timeout=30):
                 "would_post": {"submolt": submolt, "title": title, "chars": len(text)}}
     body = json.dumps({"title": title, "content": text, "submolt": submolt}).encode("utf-8")
     req = urllib.request.Request(API + "/posts", data=body, method="POST",
-                                 headers={"Authorization": "Bearer " + key,
-                                          "Content-Type": "application/json",
+                                 headers={"Content-Type": "application/json",
                                           "User-Agent": UA})
-    with urllib.request.urlopen(req, timeout=timeout) as r:
+    with open_keyed(req, key, timeout=timeout) as r:
         return {"sent": True, "judged": verdict, "status": r.status,
                 "response": r.read().decode("utf-8", "replace")[:400]}
 

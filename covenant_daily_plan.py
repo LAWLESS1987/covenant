@@ -10,7 +10,7 @@ THE PLAN (ops/daily_plan/<date>.json, written by the nightly pass or
 `--write`): money posture as money_posture.py prints it, the Rule 5 record
 (signal_ledger.summary), the caps and switches from trader_config.json, the
 trader's own proposed orders for the day (covenant_trader.run_once with
-plan_only=True -- it plans, it touches no venue), and the reason there is
+plan_only=True -- it reads balances and plans; it sends no order), and the reason there is
 nothing to do when there is nothing to do. Its sha256 is over the canonical
 JSON without the sha field. It is NOT investment advice: it is the covenant's
 measured posture and its own validated rules, of which -- 2026-09-12 -- none
@@ -227,7 +227,7 @@ def gather(say=print, cfg=None, runner=None):
     st = guards.load_trader_state() or {}
     r5 = signal_ledger.summary(min_signals=cfg.get("min_sealed_signals", 30))
     home = executor_home(cfg)
-    armed, halt = bool(cfg.get("armed")), os.path.exists(guards.HALT)
+    armed, halt = bool(cfg.get("armed")), bool(guards.halt_file())
     caps = {k: cfg.get(k) for k in CAP_KEYS}
     proposed, planner = [], ""
     if home:
@@ -337,7 +337,18 @@ def signers(path=None):
 
 def register_signer(name, pem, path=None):
     path = path or SIGNERS
-    d = signers(path)
+    d = {}
+    if os.path.exists(path):
+        # A601: signers() reads a damaged file as "nobody", which is right for checking a signature and wrong here --
+        # the write below then left only the new name.
+        try:
+            with open(path, encoding="utf-8") as fh:
+                d = json.load(fh)
+        except (OSError, ValueError) as e:
+            raise ValueError("NOT registered: %s is there and cannot be read (%s). It is kept as it is; repair it first"
+                             % (path, type(e).__name__)) from e
+        if not isinstance(d, dict):
+            raise ValueError("NOT registered: %s does not hold a list of signers by name. It is kept as it is" % path)
     d[name] = pem
     os.makedirs(os.path.dirname(path), exist_ok=True)
     tmp = path + ".tmp"
@@ -1040,7 +1051,10 @@ def main():
         write(); return 0
     if a.register_signer:
         name, f = a.register_signer
-        register_signer(name, open(f, encoding="utf-8").read())
+        try:
+            register_signer(name, open(f, encoding="utf-8").read())
+        except (OSError, ValueError) as e:
+            print(e); return 2
         print("registered signer %r (%s)" % (name, SIGNERS)); return 0
     if a.pubkey:
         print(pubkey_pem(load_key(a.key)), end=""); return 0

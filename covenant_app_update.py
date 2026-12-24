@@ -53,7 +53,8 @@ class _NoRedirect(urllib.request.HTTPRedirectHandler):
 
 
 def _get_json(path, tok):
-    req = urllib.request.Request("https://api.github.com" + path, headers={"Authorization": "Bearer " + tok, "Accept": "application/vnd.github+json", "User-Agent": "covenant-app-update"})
+    req = urllib.request.Request("https://api.github.com" + path, headers={"Accept": "application/vnd.github+json", "User-Agent": "covenant-app-update"})
+    req.add_unredirected_header("Authorization", "Bearer " + tok)     # A606: not copied to where a redirect points
     with urllib.request.urlopen(req, timeout=60) as r:
         return json.loads(r.read().decode("utf-8", "replace"))
 

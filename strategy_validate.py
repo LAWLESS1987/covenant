@@ -132,7 +132,8 @@ def buy_hold_stats(bars):
 def pbo(returns_by_variant, n_blocks=8):
     """Bailey/Lopez de Prado combinatorially symmetric cross-validation.
     Returns (pbo, n_splits) -- the fraction of splits where the variant chosen
-    on the in-sample half lands below the out-of-sample median."""
+    on the in-sample half lands below the out-of-sample median. The variants must come from the SAME bars: their
+    returns then end on the same day, which is what lines them up."""
     names = [k for k, v in returns_by_variant.items() if v and statistics.pstdev(v) > 0]
     if len(names) < 3:
         return -1.0, 0
@@ -141,7 +142,11 @@ def pbo(returns_by_variant, n_blocks=8):
     if bl < 10:
         return -1.0, 0
     blocks = [list(range(i * bl, (i + 1) * bl)) for i in range(n_blocks)]
-    M = {n: returns_by_variant[n][:bl * n_blocks] for n in names}
+    # LINED UP BY DATE (A602, 2026-12-24). Every variant's returns end on the same bar and start after its own warm-up, so
+    # cut from the front, day 1 of one rule was up to 188 days after day 1 of another, and the rules were compared on
+    # different seasons. Only the tail they share is used. It selects days and changes no return: each was made from bars
+    # up to its own day (PointInTimeView), so no later bar reaches an earlier block.
+    M = {n: returns_by_variant[n][-T:][:bl * n_blocks] for n in names}
 
     def sharpe(name, idx):
         xs = [M[name][i] for i in idx]

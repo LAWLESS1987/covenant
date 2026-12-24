@@ -87,6 +87,9 @@ again two timeframes down.
 | 200-day regime (`d2_regime_deep.py`) | 10 assets | p 0.47–0.92, DSR 0.000 |
 | **intraday 1h + 4h, long and short (this run)** | **848** | **DSR 0.0000 × 16** |
 
+> **Note 2026-12-24 (XS-PBO-DAYS-2026-12-24, KNOWN_ISSUES A602).** The cross-sectional PBO above is 0.514, not 0.986, when the variants
+> are compared on the same days. It still fails.
+
 Five mechanism classes. Well over 1,900 variants. No surviving edge at any
 timeframe, with or without shorting, at any cost level including zero.
 

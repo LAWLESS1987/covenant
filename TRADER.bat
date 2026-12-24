@@ -4,7 +4,7 @@ REM  TRADER.bat -- the local trading program. 2026-08-28.
 REM
 REM    TRADER.bat                status: nodes, venues, limits, counters
 REM    TRADER.bat --once         one full cycle
-REM    TRADER.bat --plan-only    plan and print; touch no venue at all
+REM    TRADER.bat --plan-only    read balances, plan and print; send no order
 REM    TRADER.bat --loop         keep cycling until stopped
 REM
 REM  DISARMED BY DEFAULT. With armed=false in trader_config.json every order

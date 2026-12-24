@@ -17,12 +17,13 @@ echo      (anyone who knows the name can read it, so don't use "xrp")
 echo   3. Type that SAME name below.
 echo  ===============================================================
 echo.
-set /p TOPIC=Your ntfy topic name:
-if "%TOPIC%"=="" (echo No topic entered. & pause & exit /b 1)
+set "NTFY_TOPIC="
+set /p NTFY_TOPIC=Your ntfy topic name:
+if "%NTFY_TOPIC%"=="" (echo No topic entered. & pause & exit /b 1)
 
 echo.
 echo Sending a test alert to your phone...
-python signal_watch.py --topic %TOPIC% --test-push
+python signal_watch.py --test-push
 echo.
 echo If that said DELIVERED and your phone buzzed, press any key to start
 echo watching. If not, check the topic name matches the app exactly.
@@ -34,5 +35,5 @@ echo Your phone buzzes ONLY when the signal changes.
 echo Nothing is ever traded - you decide and place it yourself.
 echo Press Ctrl+C to stop.
 echo.
-python signal_watch.py --symbol XRP-USD --granularity hour --topic %TOPIC% --interval 900
+python signal_watch.py --symbol XRP-USD --granularity hour --interval 900
 pause

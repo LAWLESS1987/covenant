@@ -1185,6 +1185,8 @@ def panel_rows(cases, principles, writer=None, say=print, text_is=None):
     for i, c in enumerate(cases):
         expect = c.get("expect") if isinstance(c, dict) else None
         ok, why, held = P.admit(votes[i], expect=expect, writer=writer)
+        if P.unread(c):                                   # A603: labelled on its first part only, so held
+            ok, why, held = False, P.unread(c), True
         panel, jstr = P.row_panel(votes[i], writer, ok, why)
         if isinstance(panel, dict):                       # P2 (HF 193515 review): what this verdict's judges saw
             panel = dict(panel, fp=P.fingerprint(cases, i, principles, writer))

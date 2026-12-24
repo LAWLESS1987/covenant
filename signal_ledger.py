@@ -74,19 +74,29 @@ MIN_SIGNALS = 30
 MAX_P = 0.05
 
 
-def _read(path=LEDGER):
-    rows = []
+def _scan(path=LEDGER):
+    """(rows, lines whose bytes are not text). A601: one bad byte used to raise out of here and stop the day's plan
+    from being written. It is now read around -- and Rule 5 does not clear while such a line is there, as before."""
+    rows, damaged = [], 0
     if not os.path.exists(path):
-        return rows
-    with open(path, encoding="utf-8") as fh:
-        for line in fh:
-            line = line.strip()
+        return rows, damaged
+    with open(path, "rb") as fh:
+        for raw in fh:
+            try:
+                line = raw.decode("utf-8").strip()
+            except UnicodeDecodeError:
+                damaged += 1
+                continue
             if line:
                 try:
                     rows.append(json.loads(line))
                 except json.JSONDecodeError:
                     continue      # a torn line is skipped, never guessed at
-    return rows
+    return rows, damaged
+
+
+def _read(path=LEDGER):
+    return _scan(path)[0]
 
 
 def _append(row, path=LEDGER):
@@ -118,7 +128,9 @@ def record_cycle(positions, now=None, path=LEDGER, cost_bps=COST_BPS,
     s200). Opens calls for new symbols, settles calls whose regime flipped.
     Returns the summary() after recording."""
     now = int(now if now is not None else time.time())
-    rows = _read(path)
+    rows, damaged = _scan(path)
+    if damaged:
+        return summary(path, min_signals=min_signals)     # as before A601: nothing is added to a damaged ledger
     # ONE READ PER LOCAL DAY. The rule is a 200-day line against a DAILY close,
     # and TRADER_TASK.bat runs once for that reason. An operator or a test
     # re-running the trader within the day would otherwise turn intraday
@@ -206,9 +218,15 @@ def _initialisation_ids(rows):
 
 
 def summary(path=LEDGER, min_signals=MIN_SIGNALS, max_p=MAX_P):
-    rows = _read(path)
+    rows, damaged = _scan(path)
     init = _initialisation_ids(rows)
-    all_settled = [r for r in rows if r.get("kind") == "settled"]
+    # ONE CALL IS ONE SIGNAL (A601). Two cycles at once could both settle a call, and it counted twice towards the 30.
+    # The first settlement stands.
+    once = {}
+    for r in rows:
+        if r.get("kind") == "settled":
+            once.setdefault(r.get("open_id"), r)
+    all_settled = list(once.values())
     settled = [r for r in all_settled if r.get("open_id") not in init]
     excluded = len(all_settled) - len(settled)
     open_calls = _open_calls(rows)
@@ -221,6 +239,10 @@ def summary(path=LEDGER, min_signals=MIN_SIGNALS, max_p=MAX_P):
            "settled_including_initialisations": len(all_settled),
            "initialisations_excluded": excluded,
            "clears": False, "why": ""}
+    if damaged:
+        out["why"] = (f"{damaged} line(s) of {path} cannot be read, so the record is not known "
+                      f"-- repair the file; {len(settled)} settled signals are readable")
+        return out
     if not settled:
         out["why"] = (f"0 settled signals, need {min_signals}; "
                       f"{len(open_calls)} open calls waiting for a regime flip")

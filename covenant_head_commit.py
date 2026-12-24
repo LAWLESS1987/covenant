@@ -122,13 +122,15 @@ def _lock_owner_only(path):
     if os.name != "nt":
         try:
             os.chmod(path, 0o600)
-        except OSError:
-            pass
+        except OSError as e:
+            return f"LOCK FAILED: {type(e).__name__}"
         return "chmod 600"
     user = os.environ.get("USERNAME") or os.environ.get("USER") or ""
     try:
-        subprocess.run(["icacls", path, "/inheritance:r", "/grant:r", f"{user}:F"],
-                       capture_output=True, timeout=30)
+        r = subprocess.run(["icacls", path, "/inheritance:r", "/grant:r", f"{user}:F"],
+                           capture_output=True, timeout=30)
+        if r.returncode != 0:                                 # A603: this was reported as done
+            return f"LOCK FAILED: icacls exit {r.returncode}"
         return f"icacls owner-only ({user})"
     except Exception as e:  # noqa: BLE001
         return f"LOCK FAILED: {type(e).__name__}"
@@ -145,12 +147,19 @@ def ensure_key(key_path=KEY_PATH, pubkey_path=PUBKEY_PATH):
         os.makedirs(os.path.dirname(key_path), exist_ok=True)
         priv = rsa.generate_private_key(public_exponent=65537, key_size=2048,
                                         backend=default_backend())
-        with open(key_path, "wb") as fh:
+        fresh = key_path + ".new"                             # it takes its name only once it is locked (A603)
+        with open(fresh, "wb") as fh:
             fh.write(priv.private_bytes(
                 serialization.Encoding.PEM,
                 serialization.PrivateFormat.PKCS8,
                 serialization.NoEncryption()))
-        note = "generated new key (" + _lock_owner_only(key_path) + ")"
+        locked = _lock_owner_only(fresh)
+        if locked.startswith("LOCK FAILED"):
+            os.remove(fresh)
+            raise RuntimeError("the new signing key could not be made owner-only (%s); it was not kept and "
+                               "nothing was signed" % locked)
+        os.replace(fresh, key_path)
+        note = "generated new key (" + locked + ")"
     with open(key_path, "rb") as fh:
         priv = serialization.load_pem_private_key(fh.read(), password=None)
     pubkey_pem = priv.public_key().public_bytes(
