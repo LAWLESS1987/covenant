@@ -233,7 +233,7 @@ def main() -> int:
     total_record = sum(len(v) for v in by_user_record.values())
     total_read = 0
     rows = []
-    decided = ledger_decided()
+    decided = ledger_decided(LEDGER)
     for tid in sorted(by_user_record):
         t = fetch_topic(tid)
         (OUT / f"{tid}.json").write_text(json.dumps(t, ensure_ascii=False, indent=1), encoding="utf-8")

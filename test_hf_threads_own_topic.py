@@ -189,14 +189,20 @@ def main():
         H._get = fake
         keep, argv, buf = (H.OUT, H.LEDGER), sys.argv, io.StringIO()
         with tempfile.TemporaryDirectory() as d, contextlib.redirect_stdout(buf):
-            H.OUT, sys.argv = Path(d), ["hf_threads.py", "--new"]
+            H.OUT, H.LEDGER, sys.argv = Path(d), Path(d) / "ledger.md", ["hf_threads.py", "--new"]      # its own ledger: ours moves
             try:
                 H.main()
+                quiet = io.StringIO()                              # HT.21: the same run, with a ledger that decided it
+                H.LEDGER.write_text("topic 194398 #3 (bennylabs) read; no reply owed.\n", encoding="utf-8")
+                with contextlib.redirect_stdout(quiet):
+                    H.main()
             finally:
                 (H.OUT, H.LEDGER), sys.argv = keep, argv
         text = buf.getvalue()
         check("HT.19 main() prints the outside post", "NAMES US ELSEWHERE  #3 bennylabs" in text, text)
         check("HT.20 main() says which feeds it could not read", text.count("NOT CHECKED: search for our") == 2, text)
+        # Without LEDGER passed at the call, main() reads the ledger path fixed at import -- ours -- and 19 or 21 fails.
+        check("HT.21 main() reads the ledger it is pointed at", "NAMES US ELSEWHERE" not in quiet.getvalue(), quiet.getvalue())
     finally:
         H._get = real
 

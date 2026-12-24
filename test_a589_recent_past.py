@@ -72,7 +72,8 @@ try:
 
     # ---- absent = exactly as before
     same = []
-    for qc in range(0, 14000 - 3600 - 5200, 200):
+    LONGEST = P.CONTEXT_CHARS - P.ANSWER_RESERVE - P.MIN_SYSTEM        # the longest question it takes; the live line's is shorter (A457)
+    for qc in range(0, LONGEST, 200):
         s = P.build_system("a-27b", reg(), mem_root=tmp, question_chars=qc)
         budget = P.system_budget(qc)
         head = s[:len(s) - len(past(s))]
@@ -125,7 +126,7 @@ try:
 
     # ---- in the prompt
     tight = None
-    for qc in range(0, 5200, 50):                                               # a size where the old rule shows nothing and leaves room
+    for qc in range(0, LONGEST, 50):                                               # a size where the old rule shows nothing and leaves room
         s = P.build_system("a-27b", reg(), mem_root=tmp, question_chars=qc)
         if past(s).startswith("(none yet)") and P.system_budget(qc) - len(s) > 700:
             tight = qc
@@ -135,7 +136,7 @@ try:
     s_on = P.build_system("a-27b", reg(recent_fill=True), mem_root=tmp, question_chars=tight or 0)
     check("on, the same ask shows the latest exchange, dated", "[2026-12-06 06:30] Q: ask6" in past(s_on) and P.CUT_RULE in past(s_on), past(s_on)[:200])
     check("...what is left out is still counted", "(5 older exchange(s) not shown here; they are kept, not deleted)" in s_on, s_on[-200:])
-    sizes = [(q, P.build_system("a-27b", reg(recent_fill=True), mem_root=tmp, question_chars=q)) for q in range(0, 5200, 200)]
+    sizes = [(q, P.build_system("a-27b", reg(recent_fill=True), mem_root=tmp, question_chars=q)) for q in range(0, LONGEST, 200)]
     check("...inside the budget at every size of question", all(len(s) <= P.system_budget(q) for q, s in sizes))
     # Each exchange shown has one date; the ones without must be counted, and that line is last and whole.
     left = [(q, 6 - past(s).count("[2026-12-"), s[-70:]) for q, s in sizes]
