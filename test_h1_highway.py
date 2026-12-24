@@ -1007,10 +1007,22 @@ def main():
     check("H1ci broken the other way: the newest finished run green -> ABSENT, whatever came before it, and nothing said",
           r_ci["state"] == H.ABSENT and len(_told) == _k, r_ci["measured"])
     for _dt in (0, _R):
-        r_ci = H.detect_public_ci_red(get=_api([_run(10, "success", 7.0)], [], []), now=_t0 + _dt,
+        r_ci = H.detect_public_ci_red(get=_api([_run(10, "success", 25.0)], [], []), now=_t0 + _dt,
                                       cache=os.path.join(_cdir, "silent.json"), tell=_tell)
-    check("H1ci green, but nothing on main finished for over 6 h -> PRESENT: a missing run is not a passing run",
+    check("H1ci green, but nothing on main finished for 25 h (A548: the limit is a day, was 6 h) -> PRESENT: a missing run is not a passing run",
           r_ci["state"] == H.PRESENT and "missing run" in r_ci["measured"].get("why", ""), r_ci["measured"])
+    _k = len(_told)
+    for _gap in (12.0, 17.7):                    # 17.7 h: the longest gap on a green main measured 12-09..12-13
+        for _dt in (0, _R):
+            r_ci = H.detect_public_ci_red(get=_api([_run(12, "success", _gap)], [], []), now=_t0 + _dt,
+                                          cache=os.path.join(_cdir, "skipped%d.json" % _gap), tell=_tell)
+        check("H1ci a green main whose schedule GitHub skipped for %.1f h -> ABSENT, and nothing said (A548)" % _gap,
+              r_ci["state"] == H.ABSENT and len(_told) == _k, r_ci["measured"])
+    for _dt in (0, _R):
+        r_ci = H.detect_public_ci_red(get=_api([_run(13, "failure", 0.5), _run(12, "success", 17.7)], _ann, []), now=_t0 + _dt,
+                                      cache=os.path.join(_cdir, "fails.json"), tell=_tell)
+    check("H1ci the wider limit hides no failing run: one that failed half an hour ago is said on the second read",
+          r_ci["state"] == H.PRESENT and len(_told) == _k + 1 and "red on main" in _told[-1], (r_ci["measured"], _told[-1:]))
     r_ci = H.detect_public_ci_red(get=_down, now=_t0, cache=os.path.join(_cdir, "none.json"), tell=_tell)
     check("H1ci an API that cannot be read -> UNKNOWN, never ABSENT",
           r_ci["state"] == H.UNKNOWN and "offline" in str(r_ci["measured"].get("error")), r_ci["measured"])

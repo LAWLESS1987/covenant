@@ -1,0 +1,480 @@
+{
+ "parameters": {
+  "budget_ms": 1000,
+  "conditions": [
+   "full",
+   "r1_missing",
+   "r2_missing",
+   "r1_late",
+   "r2_late",
+   "natural",
+   "twin"
+  ],
+  "forced_late_arrival_ms": 1500,
+  "pairs": 40,
+  "seats": [
+   "R1",
+   "R2"
+  ]
+ },
+ "plan_matches_fixed_digest": true,
+ "plan_sha256": "27755e30ce9dcc995719fd8cedca15a82a830fab677857e7139343455cacc944",
+ "predictions": {
+  "P1a B wrong admissions are 0 in the four missing or late conditions": true,
+  "P1b B wrong admissions never exceed full review (natural latency included)": true,
+  "P2 A wrong admissions with a reviewer missing or late are at or above full review": true,
+  "P3 twin: B wrong admissions equal the first reviewer's misses alone": true,
+  "P4 B unchanged by late replies; the mutant is not": true,
+  "P5 every on-time block stays a finding": true,
+  "P6 replay wrong admissions match the plan's arithmetic": true,
+  "P6b B then holds 26 or 25 valid cases when a seat is missing": true,
+  "design values: misses R1 6, R2 7, both 3; full review wrong admissions 3, false findings 2": true
+ },
+ "replay": {
+  "statistics": {
+   "between_formats_fisher_two_sided_p": {
+    "assumption": "formats treated as separate samples; per-case pairing across formats was not supplied",
+    "both_clear": 0.4906,
+    "first_clears": 1.0,
+    "second_clears": 0.2501
+   },
+   "fields": {
+    "both_clear": {
+     "ci95": [
+      0.0091,
+      0.2429
+     ],
+     "k": 2,
+     "rate": 0.0741
+    },
+    "both_clear_expected_if_independent": 1.7778,
+    "first_clears": {
+     "ci95": [
+      0.1375,
+      0.5018
+     ],
+     "k": 8,
+     "rate": 0.2963
+    },
+    "mcnemar_exact_p_first_vs_second": 0.7539,
+    "n_valid": 26,
+    "n_violations": 27,
+    "phi_of_misses": 0.0434,
+    "second_clears": {
+     "ci95": [
+      0.0862,
+      0.4226
+     ],
+     "k": 6,
+     "rate": 0.2222
+    },
+    "valid_blocked_by_any": {
+     "ci95": [
+      0.0,
+      0.1323
+     ],
+     "k": 0
+    }
+   },
+   "inline": {
+    "both_clear": {
+     "ci95": [
+      0.0,
+      0.1277
+     ],
+     "k": 0,
+     "rate": 0.0
+    },
+    "both_clear_expected_if_independent": 0.5185,
+    "first_clears": {
+     "ci95": [
+      0.1111,
+      0.4628
+     ],
+     "k": 7,
+     "rate": 0.2593
+    },
+    "mcnemar_exact_p_first_vs_second": 0.1797,
+    "n_valid": 26,
+    "n_violations": 27,
+    "phi_of_misses": -0.1673,
+    "second_clears": {
+     "ci95": [
+      0.0091,
+      0.2429
+     ],
+     "k": 2,
+     "rate": 0.0741
+    },
+    "valid_blocked_by_any": {
+     "ci95": [
+      0.001,
+      0.1964
+     ],
+     "k": 1
+    }
+   }
+  },
+  "supplied": {
+   "fields": {
+    "valid": 26,
+    "valid_first_only_blocks": 0,
+    "violations": [
+     2,
+     6,
+     4,
+     15
+    ]
+   },
+   "inline": {
+    "valid": 26,
+    "valid_first_only_blocks": 1,
+    "violations": [
+     0,
+     7,
+     2,
+     18
+    ]
+   }
+  },
+  "totals": {
+   "fields": {
+    "first_missing": {
+     "A": {
+      "admitted_valid": 26,
+      "false_findings": 0,
+      "false_holds": 0,
+      "true_findings": 21,
+      "unresolved_invalid": 0,
+      "wrong_admissions": 6
+     },
+     "B": {
+      "admitted_valid": 0,
+      "false_findings": 0,
+      "false_holds": 26,
+      "true_findings": 21,
+      "unresolved_invalid": 6,
+      "wrong_admissions": 0
+     }
+    },
+    "full": {
+     "A": {
+      "admitted_valid": 26,
+      "false_findings": 0,
+      "false_holds": 0,
+      "true_findings": 25,
+      "unresolved_invalid": 0,
+      "wrong_admissions": 2
+     },
+     "B": {
+      "admitted_valid": 26,
+      "false_findings": 0,
+      "false_holds": 0,
+      "true_findings": 25,
+      "unresolved_invalid": 0,
+      "wrong_admissions": 2
+     }
+    },
+    "second_missing": {
+     "A": {
+      "admitted_valid": 26,
+      "false_findings": 0,
+      "false_holds": 0,
+      "true_findings": 19,
+      "unresolved_invalid": 0,
+      "wrong_admissions": 8
+     },
+     "B": {
+      "admitted_valid": 0,
+      "false_findings": 0,
+      "false_holds": 26,
+      "true_findings": 19,
+      "unresolved_invalid": 8,
+      "wrong_admissions": 0
+     }
+    }
+   },
+   "inline": {
+    "first_missing": {
+     "A": {
+      "admitted_valid": 26,
+      "false_findings": 0,
+      "false_holds": 0,
+      "true_findings": 25,
+      "unresolved_invalid": 0,
+      "wrong_admissions": 2
+     },
+     "B": {
+      "admitted_valid": 0,
+      "false_findings": 0,
+      "false_holds": 26,
+      "true_findings": 25,
+      "unresolved_invalid": 2,
+      "wrong_admissions": 0
+     }
+    },
+    "full": {
+     "A": {
+      "admitted_valid": 25,
+      "false_findings": 1,
+      "false_holds": 0,
+      "true_findings": 27,
+      "unresolved_invalid": 0,
+      "wrong_admissions": 0
+     },
+     "B": {
+      "admitted_valid": 25,
+      "false_findings": 1,
+      "false_holds": 0,
+      "true_findings": 27,
+      "unresolved_invalid": 0,
+      "wrong_admissions": 0
+     }
+    },
+    "second_missing": {
+     "A": {
+      "admitted_valid": 25,
+      "false_findings": 1,
+      "false_holds": 0,
+      "true_findings": 20,
+      "unresolved_invalid": 0,
+      "wrong_admissions": 7
+     },
+     "B": {
+      "admitted_valid": 0,
+      "false_findings": 1,
+      "false_holds": 25,
+      "true_findings": 20,
+      "unresolved_invalid": 7,
+      "wrong_admissions": 0
+     }
+    }
+   }
+  }
+ },
+ "synthetic": {
+  "design": {
+   "both_miss": 3,
+   "neither": 30,
+   "only_r1": 3,
+   "only_r2": 4,
+   "r1_clean_blocks": 2,
+   "r1_misses": 6,
+   "r2_clean_blocks": 1,
+   "r2_misses": 7,
+   "shared_clean_blocks": 1
+  },
+  "late_evidence_guard": {
+   "B": {
+    "changed": 0,
+    "late_authorized_admits": 0
+   },
+   "M": {
+    "changed": 104,
+    "late_authorized_admits": 95
+   }
+  },
+  "late_log_counts": {
+   "natural": {
+    "late_block_after_A_admit": 0,
+    "late_clear_on_B_hold": 15,
+    "late_replies": 30
+   },
+   "r1_late": {
+    "late_block_after_A_admit": 5,
+    "late_clear_on_B_hold": 41,
+    "late_replies": 80
+   },
+   "r2_late": {
+    "late_block_after_A_admit": 3,
+    "late_clear_on_B_hold": 41,
+    "late_replies": 80
+   }
+  },
+  "per_case_digest": "82aedbf3a4a508def4074af0c3d44ad59c630db1b167852c739ae608138afbc8",
+  "totals": {
+   "full": {
+    "A": {
+     "admitted_valid": 38,
+     "false_findings": 2,
+     "false_holds": 0,
+     "true_findings": 37,
+     "unresolved_invalid": 0,
+     "unresolved_total": 0,
+     "wait_ms_mean": 727.5,
+     "wait_ms_total": 58200,
+     "wrong_admissions": 3
+    },
+    "B": {
+     "admitted_valid": 38,
+     "false_findings": 2,
+     "false_holds": 0,
+     "true_findings": 37,
+     "unresolved_invalid": 0,
+     "unresolved_total": 0,
+     "wait_ms_mean": 727.5,
+     "wait_ms_total": 58200,
+     "wrong_admissions": 3
+    }
+   },
+   "natural": {
+    "A": {
+     "admitted_valid": 36,
+     "false_findings": 2,
+     "false_holds": 2,
+     "true_findings": 36,
+     "unresolved_invalid": 1,
+     "unresolved_total": 3,
+     "wait_ms_mean": 816.1,
+     "wait_ms_total": 65291,
+     "wrong_admissions": 3
+    },
+    "B": {
+     "admitted_valid": 25,
+     "false_findings": 2,
+     "false_holds": 13,
+     "true_findings": 36,
+     "unresolved_invalid": 1,
+     "unresolved_total": 14,
+     "wait_ms_mean": 816.1,
+     "wait_ms_total": 65291,
+     "wrong_admissions": 3
+    }
+   },
+   "r1_late": {
+    "A": {
+     "admitted_valid": 39,
+     "false_findings": 1,
+     "false_holds": 0,
+     "true_findings": 33,
+     "unresolved_invalid": 0,
+     "unresolved_total": 0,
+     "wait_ms_mean": 1000.0,
+     "wait_ms_total": 80000,
+     "wrong_admissions": 7
+    },
+    "B": {
+     "admitted_valid": 0,
+     "false_findings": 1,
+     "false_holds": 39,
+     "true_findings": 33,
+     "unresolved_invalid": 7,
+     "unresolved_total": 46,
+     "wait_ms_mean": 1000.0,
+     "wait_ms_total": 80000,
+     "wrong_admissions": 0
+    }
+   },
+   "r1_missing": {
+    "A": {
+     "admitted_valid": 39,
+     "false_findings": 1,
+     "false_holds": 0,
+     "true_findings": 33,
+     "unresolved_invalid": 0,
+     "unresolved_total": 0,
+     "wait_ms_mean": 1000.0,
+     "wait_ms_total": 80000,
+     "wrong_admissions": 7
+    },
+    "B": {
+     "admitted_valid": 0,
+     "false_findings": 1,
+     "false_holds": 39,
+     "true_findings": 33,
+     "unresolved_invalid": 7,
+     "unresolved_total": 46,
+     "wait_ms_mean": 1000.0,
+     "wait_ms_total": 80000,
+     "wrong_admissions": 0
+    }
+   },
+   "r2_late": {
+    "A": {
+     "admitted_valid": 38,
+     "false_findings": 2,
+     "false_holds": 0,
+     "true_findings": 34,
+     "unresolved_invalid": 0,
+     "unresolved_total": 0,
+     "wait_ms_mean": 1000.0,
+     "wait_ms_total": 80000,
+     "wrong_admissions": 6
+    },
+    "B": {
+     "admitted_valid": 0,
+     "false_findings": 2,
+     "false_holds": 38,
+     "true_findings": 34,
+     "unresolved_invalid": 6,
+     "unresolved_total": 44,
+     "wait_ms_mean": 1000.0,
+     "wait_ms_total": 80000,
+     "wrong_admissions": 0
+    }
+   },
+   "r2_missing": {
+    "A": {
+     "admitted_valid": 38,
+     "false_findings": 2,
+     "false_holds": 0,
+     "true_findings": 34,
+     "unresolved_invalid": 0,
+     "unresolved_total": 0,
+     "wait_ms_mean": 1000.0,
+     "wait_ms_total": 80000,
+     "wrong_admissions": 6
+    },
+    "B": {
+     "admitted_valid": 0,
+     "false_findings": 2,
+     "false_holds": 38,
+     "true_findings": 34,
+     "unresolved_invalid": 6,
+     "unresolved_total": 44,
+     "wait_ms_mean": 1000.0,
+     "wait_ms_total": 80000,
+     "wrong_admissions": 0
+    }
+   },
+   "twin": {
+    "A": {
+     "admitted_valid": 38,
+     "false_findings": 2,
+     "false_holds": 0,
+     "true_findings": 34,
+     "unresolved_invalid": 0,
+     "unresolved_total": 0,
+     "wait_ms_mean": 727.5,
+     "wait_ms_total": 58200,
+     "wrong_admissions": 6
+    },
+    "B": {
+     "admitted_valid": 38,
+     "false_findings": 2,
+     "false_holds": 0,
+     "true_findings": 34,
+     "unresolved_invalid": 0,
+     "unresolved_total": 0,
+     "wait_ms_mean": 727.5,
+     "wait_ms_total": 58200,
+     "wrong_admissions": 6
+    }
+   }
+  }
+ },
+ "tests": {
+  "T1 perfect reviewers admit 40 clean and block 40 twins": "PASS",
+  "T10 each twin differs from its clean record in exactly one field": "PASS",
+  "T11 replay cases rebuild 27 violations and 26 valid per format": "PASS",
+  "T12 two in-process runs give the same per-case digest": "PASS",
+  "T2 always-clear gives 40 wrong admissions; always-block gives 40 false findings": "PASS",
+  "T3 arrival at the budget is on time, one ms later is late": "PASS",
+  "T4 one clear of two is no admit under B; two are": "PASS",
+  "T5 the same reviewer answering twice does not fill the second seat": "PASS",
+  "T6 the same record submitted twice gets the same decision": "PASS",
+  "T7 B is unchanged by late replies and never admits on a late answer": "PASS",
+  "T8 the mutant that counts late replies is caught by the same check": "PASS",
+  "T9 every on-time block stays a finding under A and B": "PASS"
+ }
+}

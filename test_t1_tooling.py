@@ -124,17 +124,17 @@ def main():
         p1, k1 = r.build_prompt("judge", A()); p2, k2 = r.build_prompt("refute", A())
         check("R1 judge/refute prompts are built without a model and name their primary field",
               "TASK: judge" in p1 and k1 == "verdict" and "REFUTE" in p2 and k2 == "refuted")
-        # 2026-09-12: the only judge is on the GitHub runner, so the one switch
-        # left is the refusal to send; this runs it, offline, and reads the record.
-        was = r.GITHUB
+        # A592 (2026-12-24): the router asks his own machines and never the GitHub runner, so the switch that refused to
+        # send (COVENANT_ROUTE_GITHUB=off) is gone with the sending. This runs a task with nobody home and reads the record.
+        import covenant_own_places as own
+        was, own.PLACES = own.PLACES, ()
         try:
-            r.GITHUB = "off"
-            rec, ok = r.route("judge", "x", "verdict", 1)
+            rec, ok = r.route("judge", "x", "verdict", 1, one_claim=True)
         finally:
-            r.GITHUB = was
-        check("R2 COVENANT_ROUTE_GITHUB=off refuses to send (place 'none', outcome 'unavailable', nothing dispatched)",
+            own.PLACES = was
+        check("R2 with none of his machines answering: place 'none', outcome 'unavailable', and the reason in words",
               not ok and rec["outcome"] == "unavailable" and rec["views"][0].get("place") == "none"
-              and "disabled" in rec["views"][0].get("error", ""), rec["views"])
+              and "none of your own machines answered" in rec["views"][0].get("error", ""), rec["views"])
 
     n, ok = len(results), sum(results)
     print(f"\nT1: {ok}/{n} passed")

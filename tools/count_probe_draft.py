@@ -87,11 +87,11 @@ def main():
     results = {}
     for label, ask, truth in ASKS:
         print("ASK: %s" % ask)
-        answers = gh.ask_many(ask, models=models, timeout=900)
+        answers = gh.ask_many(ask, models=models, timeout=900, text_is="invented")
         for m in models:
             a = answers.get(m)
             text = a.get("content", "") if isinstance(a, dict) else str(a)
-            got = first_int(text)
+            got = answer_of(text, label)          # was first_int, which no longer exists: every run died here (A592)
             # An INTERPRETATION failure on "17" means answering as if the input
             # were the WORD. Only a number equal to the expansion's count shows
             # that; anything else is a counting error on the right input.

@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """covenant_github_judge.py -- ask a covenant judge that runs on GitHub's
 machine. This PC runs no model server (removed 2026-09-07); the nodes' gate is
-the distilled student, and covenant_route.py / covenant_chat.py send their
-turns here.
+the distilled student. Only text that is already public or was made up comes here
+(A592, below): the teacher's work. covenant_route.py and covenant_chat.py, which
+carry his words, ask his own machines instead (covenant_own_places.py).
 
 WHY (asked 2026-09-03: "route through GitHub if the local server is failing")
   At the time the nodes' judge, covenant_route.py and covenant_chat.py all
@@ -14,16 +15,32 @@ WHY (asked 2026-09-03: "route through GitHub if the local server is failing")
   its own, answers ONE prompt and hands it back as an artifact. Since
   2026-09-12 that server is llama.cpp's llama-server on a pinned build with a
   byte-checked GGUF (it installed Ollama until then), and since 2026-09-07 it
-  is not a second place but the only one: the teacher of the distilled
-  students and the judge behind the router and the chat. The repo is public,
-  so the minutes cost nothing.
+  is not a second place but the only one the distilled students' teacher has
+  (until 2026-12-24 it was also the judge behind the router and the chat). The
+  repo is public, so the minutes cost nothing.
 
 WHAT LEAVES THIS PC
   The prompt (or the chat messages) and the model name, to GitHub, over the
   account whose token git already holds. That is the whole point and it is
   also the whole cost: a thing answered here does not stay here. Every caller
   says so in its log line ("place": "github-actions"). Nothing in this file
-  reads a key file, a database or the trader.
+  reads a private key file, a database or the trader.
+
+WHAT MAY COME HERE (A592, 2026-12-24)
+  His words, and what a model said to him in private, never do, sealed or not:
+  the system is public, his chats and personal data stay on his own machines. So
+  every caller must say what its text is (text_is=, one of PUBLIC_TEXT). A caller
+  that says nothing, or anything else, is refused with PrivateText before a token
+  is read or anything is sent. covenant_own_places.py is the place for the rest.
+
+SEALED OR NOT (A592, 2026-12-24)
+  The repository is public, so its job logs are. When this checkout holds the
+  repository's judge key (ops/judge_seal_public.json), EVERY question is sealed
+  before it is sent and the answer comes back sealed; the log then shows the
+  tag, the model, times and lengths, never the words. If sealing fails, nothing
+  is sent. When there is no key, the question goes out as it always did, readable
+  by anyone, and this file says so on stderr and in "sealed": false.
+  COVENANT_JUDGE_REQUIRE_SEAL=1 refuses instead. See covenant_judge_seal.py.
 
 HOW IT AUTHENTICATES
   GITHUB_TOKEN from the environment if set; otherwise the credential git
@@ -46,9 +63,9 @@ LATENCY
   This is a place for bounded questions, not a chat you sit in front of.
 
 USE
-  gh.ask_many(prompt, system, ["qwen2.5:7b", "llama3.2:3b"])   # several at once (the teacher panel)
-  python covenant_github_judge.py --prompt "..." [--model <DEFAULT_MODEL>] [--json]
-  python covenant_github_judge.py --prompt-file q.txt --system-file s.txt
+  gh.ask_many(prompt, system, ["qwen2.5:7b", "llama3.2:3b"], text_is="invented")   # several at once (the teacher panel)
+  python covenant_github_judge.py --text-is invented --prompt "..." [--model <DEFAULT_MODEL>] [--json]
+  python covenant_github_judge.py --text-is published --prompt-file q.txt --system-file s.txt
   python covenant_github_judge.py --selftest
   from covenant_github_judge import ask, available
 
@@ -59,6 +76,7 @@ from __future__ import annotations
 
 import base64
 import hashlib
+import importlib
 import io
 import json
 import os
@@ -70,6 +88,10 @@ import urllib.request
 import uuid
 import zipfile
 import covenant_quiet                                    # no console window on Windows (covenant_quiet.py)
+
+# A592: the question and the answer, sealed. By name, not `import`: the phone build's check follows import
+# statements from the gate, and a new one there turns the phone's build red.
+seal = importlib.import_module("covenant_judge_seal")
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 API = "https://api.github.com"
@@ -204,11 +226,50 @@ def _get(path, tok):
     return _req(path, tok)[1]
 
 
-def dispatch(tok, tag, model, prompt, system="", json_only=False, ref="main"):
-    inputs = {"tag": tag, "model": model,
-              "prompt_b64": base64.b64encode(prompt.encode("utf-8")).decode(),
-              "system_b64": base64.b64encode(system.encode("utf-8")).decode(),
-              "json_only": "true" if json_only else "false"}   # the API wants strings, even for a boolean input
+# What a question may be, to go to a job anyone can watch. A caller names one of these; it is a statement about where
+# the words came from, and test_a592_own_words.py holds the list of who says what.
+PUBLIC_TEXT = {
+    "invented": "made up for a test, by us or by a model: nobody's own words",
+    "published": "already readable by anyone: a public post, a published book, this public repository's own files",
+}
+
+
+class PrivateText(RuntimeError):
+    """The text was not declared public, so it was not sent. Ask his own machines (covenant_own_places.ask)."""
+
+
+def _must_be_public(text_is):
+    """Refuses unless the caller said which kind of public text this is. Nothing said counts as private."""
+    if not isinstance(text_is, str) or text_is not in PUBLIC_TEXT:
+        raise PrivateText("not sent: this judge is a job anyone can watch, and the caller %s. Private words are never sent "
+                          "there, sealed or not (A592). Public text is declared with text_is=%s."
+                          % ("did not say what the text is" if text_is is None else "called the text %.40r" % (text_is,),
+                             " or ".join(PUBLIC_TEXT)))
+
+
+def _judge_key():
+    """The raw public key to seal to, or None when this repository has none: then the question goes out readable,
+    said once per process, or is refused under COVENANT_JUDGE_REQUIRE_SEAL=1. A damaged key raises."""
+    raw, why = seal.load_public(repo())
+    if raw is None:
+        if os.environ.get("COVENANT_JUDGE_REQUIRE_SEAL", "").strip().lower() in ("1", "true", "yes"):
+            raise RuntimeError("not sent: COVENANT_JUDGE_REQUIRE_SEAL is set and %s" % why)
+        if not _CACHE.get("said_unsealed"):
+            _CACHE["said_unsealed"] = True
+            print("judge: NOT sealed -- %s. This question and its answer can be read by anyone on the public "
+                  "Actions page of %s." % (why, repo()), file=sys.stderr, flush=True)
+    return raw
+
+
+def dispatch(tok, tag, model, prompt, system="", json_only=False, ref="main", sealed=None, text_is=None):
+    _must_be_public(text_is)
+    if sealed is not None:
+        inputs = {"tag": tag, "model": model, "sealed": sealed}
+    else:
+        inputs = {"tag": tag, "model": model,
+                  "prompt_b64": base64.b64encode(prompt.encode("utf-8")).decode(),
+                  "system_b64": base64.b64encode(system.encode("utf-8")).decode(),
+                  "json_only": "true" if json_only else "false"}   # the API wants strings, even for a boolean input
     total = sum(len(str(v)) for v in inputs.values())
     if total > 65000:
         raise ValueError("inputs are %d chars; GitHub caps workflow inputs at 65,535 -- shorten the prompt" % total)
@@ -292,18 +353,29 @@ def _check_prompt_binding(ans, text):
             "does not prove it is for the prompt that was sent (refusing, fail-closed)" % (got, want))
 
 
-def ask(prompt, system="", model=DEFAULT_MODEL, json_only=False, timeout=900, messages=None):
-    """Send one question to the GitHub runner and wait for the answer.
+def ask(prompt, system="", model=DEFAULT_MODEL, json_only=False, timeout=900, messages=None, text_is=None):
+    """Send one question to the GitHub runner and wait for the answer. `text_is` says which kind of PUBLIC_TEXT
+    everything in it is; without it the question is private and PrivateText is raised.
     Returns {"content", "model", "place": "github-actions", "seconds", "run_url", ...}
     or raises RuntimeError with the reason. `messages` (a chat history) may be
     given instead of prompt/system."""
+    _must_be_public(text_is)
     tok = token()
     if not tok:
         raise RuntimeError("no GitHub token: set GITHUB_TOKEN or let git hold one for github.com")
     tag = time.strftime("%Y%m%d-%H%M%S") + "-" + uuid.uuid4().hex[:6]
     text = json.dumps(messages, ensure_ascii=False) if messages else prompt
     t0 = time.time()
-    status = dispatch(tok, tag, model, text, system, json_only)
+    key, once, box = _judge_key(), None, None
+    if key is not None:
+        box, once = seal.seal_question(key, tag, model, text, system, json_only)
+    try:
+        status = dispatch(tok, tag, model, text, system, json_only, sealed=box, text_is=text_is)
+    except RuntimeError as e:
+        if box is not None and "HTTP 422" in str(e):
+            raise RuntimeError("not sent: judge.yml on %s does not take sealed questions yet, and a sealed question "
+                               "is never sent readable instead. Land the workflow first (A592). %s" % (repo(), e)) from None
+        raise
     if status not in (200, 204):
         raise RuntimeError("dispatch answered HTTP %s" % status)
     run = find_run(tok, tag)
@@ -313,10 +385,17 @@ def ask(prompt, system="", model=DEFAULT_MODEL, json_only=False, timeout=900, me
     if not done:
         raise RuntimeError("run %s did not complete in %ds: %s" % (run["id"], timeout, run.get("html_url")))
     if done.get("conclusion") != "success":
-        raise RuntimeError("run %s concluded %s: %s" % (run["id"], done.get("conclusion"), done.get("html_url")))
+        raise RuntimeError("run %s concluded %s: %s%s" % (run["id"], done.get("conclusion"), done.get("html_url"),
+                           " (the question was sealed; if the run says it cannot be opened, the repository needs the "
+                           "secret COVENANT_JUDGE_KEY that fits key %s)" % seal.key_id(key) if box is not None else ""))
     ans = artifact(tok, run["id"], tag)
     if not ans:
         raise RuntimeError("run %s succeeded but left no judge-%s artifact" % (run["id"], tag))
+    if box is not None:
+        if "sealed_answer" not in ans or "content" in ans:
+            raise RuntimeError("run %s answered a sealed question in the clear; the answer is refused" % run["id"])
+        ans.update(seal.open_answer(ans.pop("sealed_answer"), once, tag))
+    ans["sealed"] = box is not None
     _check_prompt_binding(ans, text)          # the answer must prove it is for THIS prompt (fail-closed)
     ans["seconds"] = round(time.time() - t0, 1)
     ans["run_url"] = done.get("html_url")
@@ -335,13 +414,14 @@ def _log_line(rec):
         pass
 
 
-def ask_many(prompt, system="", models=(), json_only=False, timeout=900):
+def ask_many(prompt, system="", models=(), json_only=False, timeout=900, text_is=None):
     """The same question to several models at once -- one dispatch of the
     unchanged workflow per model, in parallel (the teacher panel,
     covenant_teacher_panel.py). Returns {model: answer dict, or "error: ..."}
     and raises RuntimeError only when EVERY member failed. One line per
     dispatch goes to ops/judge_route.log: model, tag, seconds, outcome, run_url."""
     import concurrent.futures as cf
+    _must_be_public(text_is)
     models = [m for m in models if m]
     if not models:
         raise ValueError("ask_many: no models named")
@@ -349,9 +429,9 @@ def ask_many(prompt, system="", models=(), json_only=False, timeout=900):
     def one(m):
         t0 = time.time()
         try:
-            ans = ask(prompt, system, m, json_only, timeout)
+            ans = ask(prompt, system, m, json_only, timeout, text_is=text_is)
             _log_line({"kind": "ask_many", "model": m, "tag": ans.get("tag"), "seconds": ans.get("seconds"),
-                       "outcome": "answered", "run_url": ans.get("run_url")})
+                       "sealed": ans.get("sealed"), "outcome": "answered", "run_url": ans.get("run_url")})
             return m, ans
         except Exception as e:                                   # noqa: BLE001
             err = "%s: %s" % (type(e).__name__, str(e)[:200])
@@ -375,6 +455,8 @@ def main():
     ap.add_argument("--model", default=DEFAULT_MODEL)
     ap.add_argument("--json", action="store_true", help="ask for a JSON object only")
     ap.add_argument("--timeout", type=int, default=900)
+    ap.add_argument("--text-is", choices=sorted(PUBLIC_TEXT), help="what the text is; without it nothing is sent, because "
+                    "this judge is a job anyone can watch (A592)")
     ap.add_argument("--selftest", action="store_true")
     a = ap.parse_args()
     if a.selftest:
@@ -383,7 +465,8 @@ def main():
             return 2
         t0 = time.time()
         try:
-            ans = ask("Reply with exactly the single word OK and nothing else.", model=a.model, timeout=a.timeout)
+            ans = ask("Reply with exactly the single word OK and nothing else.", model=a.model, timeout=a.timeout,
+                      text_is="invented")
         except RuntimeError as e:
             print("FAIL  %s" % e); return 2
         print(json.dumps({k: v for k, v in ans.items() if k != "content"}, indent=1))
@@ -396,7 +479,7 @@ def main():
     if not prompt:
         ap.error("--prompt or --prompt-file required")
     try:
-        ans = ask(prompt, system, a.model, a.json, a.timeout)
+        ans = ask(prompt, system, a.model, a.json, a.timeout, text_is=a.text_is)
     except (RuntimeError, ValueError, urllib.error.HTTPError) as e:
         print(json.dumps({"error": str(e)})); return 2
     print(json.dumps(ans, ensure_ascii=False, indent=1))

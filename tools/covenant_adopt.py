@@ -392,7 +392,7 @@ def build_candidate(info):
         return None, "merge needs a person: " + "; ".join(str(f) for f in regen_failed)[:300]
     if LM is not None:
         # the generated files rebuilt from the merged tree, as the pre-commit hook would have done
-        _git(["add", "--"] + list(LM.GENERATED), cwd=wt, timeout=60)
+        _git(["add", "--"] + list(LM.REBUILT), cwd=wt, timeout=60)
         if _git(["diff", "--cached", "--quiet"], cwd=wt, timeout=60)[0]:
             _git(["-c", "user.name=covenant-adopt", "-c", "user.email=node@covenant.local",
                   "commit", "--no-verify", "-m", "covenant-adopt: generated files rebuilt after the merge"],

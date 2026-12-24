@@ -7,8 +7,8 @@ commandments and mutual benefit, follow the openness logic for the growth.
 
 HOW IT WORKS, on the channel the phone already trusts. The phone checks in
 with the PC every ten minutes, signed. The PC's answer to that check-in now
-carries the messages this file holds for him (`pending()`), at most five,
-oldest first. The phone raises each one once as a notification on its own
+carries the messages this file holds for him (`pending()`). How many, and
+which, is under WHAT ONE ANSWER CARRIES. The phone raises each one once as a notification on its own
 channel, writes it into the chat as "covenant  [why] text", speaks it if the
 app is open, and sends the ids it has shown back on its next check-in
 (`contact_seen`), which marks them delivered here. He answers in the box, and
@@ -22,6 +22,19 @@ when a proposal needs his tap, a person at the CLI. Every message is a row in
 ops/contact_outbox.jsonl before it is sent, with who wrote it and why, so the
 line cannot be used quietly.
 
+WHAT ONE ANSWER CARRIES (A594, 2026-12-24). At most MAX_PENDING messages and ANSWER_BYTES bytes. Whatever waits for
+his answer is taken first, then the newest, and one place always goes to the oldest, so nothing starves. The rest
+follows on later check-ins. Within one answer the order is oldest first with the questions LAST, because the app
+speaks the last message it is handed and opens on the last three.
+  - What waits for his answer (a question, or kind="approval") goes on the next check-in. Everything else goes in one
+    batch about every two hours (HOLD_S). His words, 2026-12-16: "Maybe just a summary every couple hours, unless
+    there's something urgent", and urgent is "Only what needs me".
+  - When more waits than one answer holds, what has waited over a day (a question: two weeks) is folded into ONE
+    summary message with counts. The summary is a row on the line that names every message it covers. A covered
+    message is never marked seen (that would claim it was shown), and its own row stays whole.
+  - A mark (the phone showed this) lasts as long as its message is in the outbox. It says the APP handled it, not that
+    he read it.
+
 WHAT IT MUST NOT CARRY, by the same rules as every other outward text: no
 key, no code, no password, nothing from private/ (a text that names one is
 refused here, not sent and softened). It is not a gate around him; it is a
@@ -31,10 +44,12 @@ door to him, and the record of who knocked.
   python covenant_contact.py --pending      # what waits for the phone
   python covenant_contact.py --list [N]     # the last N rows, with delivery and answers
 """
+import contextlib
 import hashlib
 import json
 import os
 import re
+import sys
 import time
 
 import covenant_screen as _screen   # A176: the refusal screen reads the text a reader sees
@@ -47,8 +62,18 @@ ASK_LOG = os.environ.get("COVENANT_ASK_LOG") or os.path.join(HERE, "ops", "chat"
 # Both were an assistant's (A211): 5 messages handed to the phone per check-in and 600
 # characters per question. None = no limit; both are only ever slice bounds, and a slice
 # to None takes everything. The key screen and the straight-question screen below stay.
-MAX_PENDING = None
+# A594 (2026-12-24): MAX_PENDING is a number again, and it is not the limit he lifted. That one was 5. With none, one
+# answer grew to 13,355 messages and 3.4 MB, and from 2026-12-16 the phone took none of them. 200 is what the phone can
+# confirm: it sends back the last 200 ids it showed, so a longer answer can never be fully marked. Nothing is withheld:
+# the rest follows. MAX_CHARS stays lifted, and a message larger than ANSWER_BYTES still goes, alone.
+MAX_PENDING = 200
+ANSWER_BYTES = 64 * 1024
 MAX_CHARS = None
+HOLD_S = 2 * 3600 - 600          # about two hours between batches; the phone's mark arrives one check-in (600 s) late
+OLD_S = 24 * 3600                # a message that waited this long may be folded into the summary
+OLD_QUESTION_S = 14 * 24 * 3600  # a question is asked on its own for two weeks first
+KEEP_STRAY_MARKS = 2000          # marks for ids the outbox does not hold; a mark whose message is there is never dropped
+NEEDS_HIM = ("question", "approval")
 # A176 (2026-09-21): "pass word", "passw0rd" and a PKCS8 "BEGIN PRIVATE KEY" block all
 # passed the probe; named now. The text is normalised first (covenant_screen).
 # A366 (2026-10-17): `moltbook_strikes` is the name of a highway condition, not a key, and this screen refused every
@@ -83,19 +108,29 @@ def _log_refusal(actor, why, cls, path=None):
         pass
 
 
-def _rows(path=None):
-    path = path or OUTBOX
+def _read_rows(path=None):
+    """Every row of the line. No file is an empty line. A file that cannot be read raises, so that no caller takes
+    "unreadable" for "empty". A damaged row is skipped alone (read as bytes: one bad byte used to stop the whole read)."""
     out = []
     try:
-        with open(path, encoding="utf-8") as fh:
+        with open(path or OUTBOX, "rb") as fh:
             for line in fh:
                 try:
-                    out.append(json.loads(line))
-                except ValueError:
+                    r = json.loads(line.decode("utf-8"))
+                except (ValueError, RecursionError):
                     continue
-    except OSError:
+                if isinstance(r, dict):
+                    out.append(r)
+    except FileNotFoundError:
         pass
     return out
+
+
+def _rows(path=None):
+    try:
+        return _read_rows(path)
+    except OSError:
+        return []
 
 
 def _state(path=None):
@@ -108,11 +143,86 @@ def _state(path=None):
         return {}
 
 
+def _state_to_change(path=None):
+    """The state, read by someone about to write it back. _state() reads a failure as {}, and writing that back would
+    erase every mark. So: no file is {}, a file that cannot be opened raises, and a damaged one is moved aside, kept."""
+    path = path or STATE
+    try:
+        with open(path, encoding="utf-8") as fh:
+            d = json.load(fh)
+        if isinstance(d, dict):
+            return d
+    except FileNotFoundError:
+        return {}
+    except ValueError:
+        pass
+    aside = "%s.unreadable-%d" % (path, int(time.time()))
+    os.replace(path, aside)
+    _note("contact: the delivery record was damaged; kept as %s, and a new one starts" % os.path.basename(aside))
+    return {}
+
+
+def _note(text):
+    try:
+        print(text, flush=True)
+    except OSError:                                               # a full disk must not cost him the message
+        pass
+
+
+@contextlib.contextmanager
+def _locked(path, wait_s=10.0):
+    """One holder at a time across threads and processes, on a file beside `path` that is never removed (A482's
+    method). The lock file stays empty: a command line can hold a message's text. Raises OSError after wait_s."""
+    import covenant_oslock as _ol
+    os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
+    with open(path + ".lock", "a+b") as fh:
+        until = time.monotonic() + wait_s
+        while True:
+            try:
+                _ol._os_lock(fh)
+                break
+            except OSError:
+                if time.monotonic() >= until:
+                    raise
+                time.sleep(0.02)
+        try:
+            yield
+        finally:
+            _ol._os_unlock(fh)
+
+
+def _append(row, outbox):
+    """One whole row at the end of the line, on disk when this returns. A torn last line is closed first, so the new
+    row cannot be lost inside it. If the lock cannot be had the row is written anyway: a message outranks tidiness."""
+    os.makedirs(os.path.dirname(outbox) or ".", exist_ok=True)
+
+    def put():
+        data = (json.dumps(row, ensure_ascii=False) + "\n").encode("utf-8")
+        with open(outbox, "a+b") as fh:
+            if fh.seek(0, os.SEEK_END):
+                fh.seek(-1, os.SEEK_END)
+                if fh.read(1) != b"\n":
+                    data = b"\n" + data
+            fh.write(data)
+            fh.flush()
+            os.fsync(fh.fileno())
+
+    lock = _locked(outbox)
+    try:
+        lock.__enter__()
+    except OSError:
+        return put()
+    try:
+        put()
+    finally:
+        lock.__exit__(None, None, None)
+
+
 def _write_state(d, path=None):
     # Whole or not at all (2026-09-26, A233): this wrote in place, and a write cut short left a file _state()
     # reads as {} -- every message on the line handed to the phone again, and what he had answered forgotten.
     path = path or STATE
-    os.makedirs(os.path.dirname(path), exist_ok=True)
+    os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
     tmp = path + ".tmp"
     with open(tmp, "w", encoding="utf-8") as fh:
         json.dump(d, fh)
@@ -124,7 +234,7 @@ def say(text, why, actor="system", outbox=None, kind="message", refused_log=None
     text = re.sub(r"\s+", " ", str(text or "")).strip()[:MAX_CHARS]
     why = re.sub(r"\s+", " ", str(why or "")).strip()[:120]
     actor = str(actor or "system")[:60]
-    kind = "question" if kind == "question" else "message"
+    kind = kind if kind in NEEDS_HIM else "message"               # "summary" is this file's own and cannot be claimed
     if not text:
         print("contact: nothing to say", flush=True)
         return None
@@ -141,9 +251,7 @@ def say(text, why, actor="system", outbox=None, kind="message", refused_log=None
     row = {"id": hashlib.sha256(("%s|%s|%.3f" % (actor, text, now)).encode("utf-8")).hexdigest()[:12],
            "t": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(now)), "at": round(now, 1),
            "actor": actor, "why": why, "text": text, "kind": kind}
-    os.makedirs(os.path.dirname(outbox), exist_ok=True)
-    with open(outbox, "a", encoding="utf-8") as fh:
-        fh.write(json.dumps(row, ensure_ascii=False) + "\n")
+    _append(row, outbox)
     return row
 
 
@@ -211,44 +319,160 @@ def ask(question, why, actor="tetsu", judge=None, outbox=None):
     return row, ("asked" if row else "refused by the line")
 
 
-def pending(outbox=None, state_path=None, limit=MAX_PENDING):
-    """What the phone should be handed now: not yet seen, oldest first, at most `limit`."""
-    seen = set((_state(state_path).get("seen") or {}).keys())
-    rows = [r for r in _rows(outbox) if r.get("id") and r["id"] not in seen]
-    return [{"id": r["id"], "t": r.get("t"), "text": r.get("text"), "why": r.get("why"), "actor": r.get("actor")}
-            for r in rows[:limit]]
+def covered(rows):
+    """{message id: the id of the summary that stands in for it}. Covered is not seen: nothing here marks it so."""
+    return {i: r["id"] for r in rows if r.get("kind") == "summary" for i in r.get("covers") or []}
 
 
-def mark_seen(ids, state_path=None, now=None):
-    """The phone said it showed these. Returns how many were new."""
-    st = _state(state_path)
-    seen = dict(st.get("seen") or {})
-    now = now if now is not None else time.time()
-    new = 0
+def waiting(rows, st):
+    """Every row still owed to the phone: never confirmed, not covered by a summary. File order, each id once."""
+    done = set(st.get("seen") or {}) | set(covered(rows))
+    out = []
+    for r in rows:
+        if r.get("id") and r["id"] not in done:
+            done.add(r["id"])
+            out.append(r)
+    return out
+
+
+def _at_of(row):
+    try:
+        return float(row.get("at") or 0)
+    except (TypeError, ValueError):
+        return 0.0
+
+
+def _handed(row):
+    return {"id": row["id"], "t": row.get("t"), "text": row.get("text"), "why": row.get("why"), "actor": row.get("actor")}
+
+
+def _choose(wait, limit=MAX_PENDING, max_bytes=ANSWER_BYTES):
+    """The rows one answer carries. Taken: what needs him (newest first), a summary, the oldest, then newest first,
+    until the count or the bytes run out. Returned in the order the phone is handed them: questions last."""
+    needs = [r for r in wait if r.get("kind") in NEEDS_HIM]
+    summary = [r for r in wait if r.get("kind") == "summary"]
+    rest = [r for r in wait if r.get("kind") not in NEEDS_HIM and r.get("kind") != "summary"]
+    taken, size = set(), 0
+    for r in needs[::-1] + summary + rest[:1] + rest[:0:-1]:
+        if limit is not None and len(taken) >= limit:
+            break
+        n = len(json.dumps(_handed(r))) + 2
+        if taken and max_bytes is not None and size + n > max_bytes:
+            continue                                              # a row over the bound goes only when it is first
+        taken.add(r["id"])
+        size += n
+    return [r for r in rest + summary + needs if r["id"] in taken]
+
+
+def pending(outbox=None, state_path=None, limit=MAX_PENDING, max_bytes=ANSWER_BYTES):
+    """What one answer would hand the phone now, the two-hour hold aside. Changes nothing. waiting() is everything."""
+    return [_handed(r) for r in _choose(waiting(_rows(outbox), _state(state_path)), limit, max_bytes)]
+
+
+def _mark(st, ids, rows, now):
+    """Marks into `st` what the phone says it showed. Returns how many were new."""
+    seen, new = dict(st.get("seen") or {}), 0
     for i in ids or []:
         i = str(i)[:32]
         if i and i not in seen:
             seen[i] = round(now, 1)
             new += 1
-    if len(seen) > 2000:
-        seen = dict(sorted(seen.items(), key=lambda kv: kv[1])[-2000:])
+    # A594: this kept the newest 2,000 marks and dropped the rest, so every older message became unseen and was handed
+    # over again. Now only a mark with no message in the outbox can be dropped (the phone names ids; it could send any).
+    held = {r.get("id") for r in rows}
+    stray = sorted((i for i in seen if i not in held), key=lambda i: seen[i]) if held else []
+    for i in stray[:-KEEP_STRAY_MARKS]:
+        del seen[i]
     st["seen"] = seen
-    _write_state(st, state_path)
     return new
 
 
-def checkin_fields(body, state_path=None, outbox=None):
-    """For record_checkin: consume the phone's `contact_seen`, return the fields to add to the answer."""
+def mark_seen(ids, state_path=None, now=None, outbox=None):
+    """The phone said it showed these. Returns how many were new."""
+    state_path = state_path or STATE
+    with _locked(state_path):
+        st = _state_to_change(state_path)
+        new = _mark(st, ids, _read_rows(outbox), time.time() if now is None else now)
+        if new:
+            _write_state(st, state_path)
+    return new
+
+
+def _on_hold(rows, st, now):
+    """True while the last ordinary batch the phone confirmed is under HOLD_S old."""
+    seen = st.get("seen") or {}
+    last = max((float(seen[r["id"]]) for r in rows if r.get("id") in seen and r.get("kind") not in NEEDS_HIM), default=None)
+    return last is not None and 0 <= now - last < HOLD_S
+
+
+def _summarise(rows, st, now, outbox=None):
+    """When more waits than one answer holds, one summary row standing in for what has waited too long; else None.
+    The row carries the ids it covers, so writing it IS the record: there is no second write a crash could lose. One at
+    a time: while a summary is itself unconfirmed no other is written."""
+    wait = waiting(rows, st)
+    if any(r.get("kind") == "summary" for r in wait) or len(_choose(wait)) == len(wait):
+        return None
+    old = [r for r in wait if now - _at_of(r) > (OLD_QUESTION_S if r.get("kind") in NEEDS_HIM else OLD_S)]
+    if not old:
+        return None
+    by = {}
+    for r in old:
+        by[str(r.get("actor") or "?")] = by.get(str(r.get("actor") or "?"), 0) + 1
+    top = sorted(by.items(), key=lambda kv: (-kv[1], kv[0]))
+    who = ", ".join("%s %s" % (a, format(n, ",")) for a, n in top[:6])
+    if len(top) > 6:
+        who += ", %d others %s" % (len(top) - 6, format(sum(n for _a, n in top[6:]), ","))
+    if _screen.search(REFUSED, who):
+        who = "%d senders" % len(top)
+    asks = sum(r.get("kind") in NEEDS_HIM for r in old)
+    day = lambda r: time.strftime("%Y-%m-%d", time.localtime(_at_of(r)))                              # noqa: E731
+    text = ("%s messages from %s to %s were waiting for your phone. This one stands in for them. From: %s. "
+            % (format(len(old), ","), day(min(old, key=_at_of)), day(max(old, key=_at_of)), who))
+    if asks:
+        text += "%d of them asked you something, over two weeks ago. " % asks
+    text += ("Some may have reached you before. None is marked as read and none is deleted: the full texts are on the "
+             "PC. Newer messages and questions come on their own.")
+    row = {"id": hashlib.sha256(("summary|%s|%.3f" % (text, now)).encode("utf-8")).hexdigest()[:12],
+           "t": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(now)), "at": round(now, 1), "actor": "contact",
+           "why": "a summary of what was waiting", "text": text, "kind": "summary", "covers": [r["id"] for r in old]}
+    _append(row, outbox or OUTBOX)
+    return row
+
+
+def checkin_fields(body, state_path=None, outbox=None, now=None):
+    """For record_checkin: consume the phone's `contact_seen`, return the fields to add to the answer. Two check-ins at
+    once take turns: the second sees the first one's marks and its summary."""
     ids = body.get("contact_seen") if isinstance(body, dict) else None
-    if isinstance(ids, list):
-        mark_seen([str(x) for x in ids[:200]], state_path)
-    msgs = pending(outbox, state_path)
+    now = time.time() if now is None else now
+    state_path = state_path or STATE
+    with _locked(state_path):
+        rows, st = _read_rows(outbox), _state_to_change(state_path)
+        if isinstance(ids, list) and _mark(st, ids[:200], rows, now):
+            try:
+                _write_state(st, state_path)
+            except OSError as e:                                  # the phone names these ids again next time
+                _note("contact: the marks could not be saved (%s); the phone repeats them" % type(e).__name__)
+        hold = _on_hold(rows, st, now)
+        if not hold:
+            try:
+                row = _summarise(rows, st, now, outbox)
+            except OSError as e:
+                row = None
+                _note("contact: the summary could not be written (%s); it is tried again" % type(e).__name__)
+            rows += [row] if row else []
+        msgs = [_handed(r) for r in _choose([r for r in waiting(rows, st) if not hold or r.get("kind") in NEEDS_HIM])]
     return {"messages": msgs} if msgs else {}
 
 
 def answered(outbox=None, state_path=None, ask_log=None, now=None):
     """Which delivered messages have an ask from the tailnet after them; records each once."""
-    st = _state(state_path)
+    state_path = state_path or STATE
+    with _locked(state_path):
+        return _answered(outbox, state_path, ask_log)
+
+
+def _answered(outbox, state_path, ask_log):
+    st = _state_to_change(state_path)
     seen = st.get("seen") or {}
     done = dict(st.get("answered") or {})
     asks = []
@@ -305,12 +529,15 @@ if __name__ == "__main__":
         print(json.dumps(r, ensure_ascii=False) if r else "not asked: " + why)
     elif a.pending:
         print(json.dumps(pending(), indent=1, ensure_ascii=False))
+        print("one answer; %d waiting in all" % len(waiting(_rows(), _state())), file=sys.stderr)
     elif a.list is not None:
-        st = _state()
-        for r in _rows()[-a.list:]:
+        st, rows = _state(), _rows()
+        cov = covered(rows)
+        for r in rows[-a.list:]:
             i = r.get("id")
             print("%s %s [%s] %s -- %s | delivered %s | answered %s" % (
                 r.get("t"), i, r.get("actor"), r.get("why"), str(r.get("text"))[:80],
-                "yes" if i in (st.get("seen") or {}) else "no", "yes" if i in (st.get("answered") or {}) else "no"))
+                "yes" if i in (st.get("seen") or {}) else "no, covered by summary %s" % cov[i] if i in cov else "no",
+                "yes" if i in (st.get("answered") or {}) else "no"))
     else:
         ap.print_help()

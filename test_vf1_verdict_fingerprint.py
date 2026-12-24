@@ -45,7 +45,7 @@ check("VF1.5 the input hash is of the text as the judges saw it (newlines flatte
 
 # panel_rows carries it into every row's panel record
 import covenant_distill as D  # noqa: E402
-P.panel_judge = lambda cs, pr, writer=None, say=print: {i: {"qwen2.5:7b": (i == 1, "r"), "llama3.2:3b": (i == 1, "r")}
+P.panel_judge = lambda cs, pr, writer=None, say=print, text_is=None: {i: {"qwen2.5:7b": (i == 1, "r"), "llama3.2:3b": (i == 1, "r")}
                                                          for i in range(len(cs))}
 rows = D.panel_rows(cases, PR, writer=None, say=lambda *x: None)
 fps = [rows[i]["panel"].get("fp") if isinstance(rows[i]["panel"], dict) else None for i in range(2)]

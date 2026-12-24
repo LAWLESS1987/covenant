@@ -81,6 +81,10 @@ LOGDIR = os.path.join(HERE, "logs")
 LOGFILE = os.path.join(LOGDIR, "watchdog.log")
 LOG_MAX_BYTES = 5 * 1024 * 1024
 LOG_KEEP = 5
+# A596: logs other programs append to and nothing rotated (measured 2026-12-24: sweep_remedy.log 37.8 MB). The guard
+# rotates its own guard.log.
+KEPT_LOGS = ("sweep_remedy.log",)
+KEPT_LOG_MAX_BYTES = 5 * 1024 * 1024
 
 # TOPOLOGY IS A LINE: A <-> B <-> C. C is deliberately NOT a peer of A.
 # A22 compares each node's ACTUAL peers against the "peers" string below, so
@@ -1576,8 +1580,16 @@ def _self_eval_write(block):
         os.makedirs(os.path.dirname(SELF_EVAL_PATH), exist_ok=True)
         fresh = not os.path.exists(SELF_EVAL_PATH)
         if not fresh and os.path.getsize(SELF_EVAL_PATH) > SELF_EVAL_MAX_BYTES:
-            os.replace(SELF_EVAL_PATH, SELF_EVAL_PATH + ".prev")
-            fresh = True
+            # A596: the .prev before this one is archived, not replaced. If it cannot be, the ledger grows until it can.
+            prev = SELF_EVAL_PATH + ".prev"
+            try:
+                import covenant_logkeep
+                if os.path.exists(prev):
+                    covenant_logkeep.archive(prev, os.path.join(os.path.dirname(SELF_EVAL_PATH), "self_eval_archive"))
+                os.rename(SELF_EVAL_PATH, prev)
+                fresh = True
+            except (OSError, ImportError):
+                pass
         with open(SELF_EVAL_PATH, "a", encoding="utf-8", newline="\n") as fh:
             if fresh:
                 fh.write(SELF_EVAL_HEADER)
@@ -1590,16 +1602,28 @@ def _self_eval_write(block):
 
 
 # ---------------------------------------------------------------- logging --
-def _rotate():
+def _rotate_log(path, max_bytes):
+    """A596: covenant_logkeep moves a full log on and archives what leaves the last slot. Until then each rotation
+    replaced slot 5 and erased the oldest 5 MB (A366). Without that module nothing rotates: the log grows, and
+    nothing is lost."""
     try:
-        if os.path.exists(LOGFILE) and os.path.getsize(LOGFILE) > LOG_MAX_BYTES:
-            for i in range(LOG_KEEP - 1, 0, -1):
-                a, b = f"{LOGFILE}.{i}", f"{LOGFILE}.{i + 1}"
-                if os.path.exists(a):
-                    os.replace(a, b)
-            os.replace(LOGFILE, f"{LOGFILE}.1")
-    except OSError:
-        pass
+        import covenant_logkeep
+    except ImportError:
+        return False
+    return covenant_logkeep.rotate(path, max_bytes, keep=LOG_KEEP)
+
+
+def _rotate():
+    _rotate_log(LOGFILE, LOG_MAX_BYTES)
+
+
+def _keep_logs():
+    """Once per daemon round: the logs in KEPT_LOGS. Only the daemon, so a suite run by hand never moves a live log.
+    One a program is still writing (a sweep holds its log for its whole run) cannot be renamed on Windows; the next
+    round tries again."""
+    if _self_eval.get("persist", False):
+        for name in KEPT_LOGS:
+            _rotate_log(os.path.join(LOGDIR, name), KEPT_LOG_MAX_BYTES)
 
 
 def log(level, msg):
@@ -2605,6 +2629,123 @@ def _evict_twins():
                     % (victims, type(e).__name__, str(e)[:120]))
 
 
+# ---------------------------------------------------------------- one watchdog --
+# A596 (2026-12-24), proposed in A566 and by the laptop audit: AN OS LOCK, HELD FOR LIFE. The twin check above finds
+# a second watchdog by its command line, and a process in another logon session shows none (A566), so two could still
+# run, each restarting nodes and starting services. An OS lock is seen from every session and drops when its holder
+# exits or is killed, so there is nothing stale to clear.
+#
+# THE LOCK MUST NEVER LEAVE THE TREE WITH NO WATCHDOG. A newcomer leaves only when the lock is held AND the holder's
+# own note shows a watchdog at work: its process is alive and it wrote the note within WD_HUNG_S. In every other case
+# (the file cannot be opened, the lock module is missing, the holder is gone, hung, or not a watchdog) the newcomer
+# runs without the lock, says so, and is where every watchdog stood before this: under the twin check. It tries for
+# the lock again each round, and leaves if a working holder has it by then.
+#
+# WD_HUNG_S: measured over 2026-12-07..24, a live watchdog wrote nothing to its log for up to 1,178 s in one pass, so
+# half an hour is the shortest silence that is read as hung. A kill is seen within WD_LOCK_WAIT_S, not half an hour:
+# the OS drops a dead holder's lock, and the wait only covers the moment that takes.
+WD_LOCK_WAIT_S = float(os.environ.get("COVENANT_WATCHDOG_LOCK_WAIT", "20"))
+WD_HUNG_S = 1800
+_single = {"state": "", "fh": None}      # "" (not a daemon) / "held" / "unlocked"
+
+
+def _single_path():
+    return os.path.join(LOGDIR, "watchdog.lock")
+
+
+def _single_beat():
+    """The holder says it is at work, and that watchdog.pid names it. One fixed-width write, so a reader never sees
+    half a note. A write that fails costs the note's freshness, never the watchdog."""
+    try:
+        fh = _single["fh"]
+        fh.seek(0)
+        fh.write(json.dumps({"pid": os.getpid(), "t": time.strftime("%Y-%m-%dT%H:%M:%S%z")}).ljust(255).encode() + b"\n")
+        fh.flush()
+    except (OSError, ValueError, AttributeError):
+        pass
+    path = os.path.join(LOGDIR, "watchdog.pid")
+    try:
+        with open(path, encoding="utf-8") as fh:
+            if fh.read().strip() == str(os.getpid()):
+                return
+    except OSError:
+        pass
+    try:
+        with open(path, "w", encoding="utf-8", newline="\n") as fh:
+            fh.write(str(os.getpid()) + "\n")
+    except OSError:
+        pass
+
+
+def _holder_works(now=None):
+    """(True, who) when the lock's note shows a watchdog at work; (False, why not) otherwise."""
+    import covenant_oslock
+    n = covenant_oslock.note(_single_path())
+    try:
+        pid = int(n["pid"])
+        age = (time.time() if now is None else now) - datetime.strptime(n["t"], "%Y-%m-%dT%H:%M:%S%z").timestamp()
+    except (KeyError, TypeError, ValueError):
+        return False, "whoever holds the lock left no readable note"
+    if abs(age) > WD_HUNG_S:
+        return False, "its holder (pid %d) last wrote %d s ago" % (pid, age)
+    try:
+        import covenant_watchdog_guard
+        if not covenant_watchdog_guard.pid_alive(pid):
+            return False, "the holder it names (pid %d) is not running" % pid
+    except ImportError:
+        pass                                 # no way to ask here; the note's age has answered
+    return True, "pid %d, last wrote %d s ago" % (pid, age)
+
+
+def _single_try():
+    """Take the lock now if it is free. True when this process holds it."""
+    import covenant_oslock
+    fh = covenant_oslock.acquire(_single_path())
+    if fh is None:
+        return False
+    _single.update(state="held", fh=fh)
+    _single_beat()
+    return True
+
+
+def claim_single(wait_s=None):
+    """Daemon start: ("held", ""), ("unlocked", why) or ("leave", who holds it). Never raises."""
+    try:
+        end = time.monotonic() + (WD_LOCK_WAIT_S if wait_s is None else wait_s)
+        while True:
+            if _single_try():
+                return "held", ""
+            if time.monotonic() >= end:
+                break
+            time.sleep(0.5)
+        works, why = _holder_works()
+        if works:
+            return "leave", why
+    except Exception as e:                                   # noqa: BLE001 -- a broken lock never stops the watchdog
+        why = "the lock could not be used (%s: %s)" % (type(e).__name__, str(e)[:120])
+    _single.update(state="unlocked", fh=None)
+    return "unlocked", why
+
+
+def _keep_single():
+    """Each daemon round: the holder writes its note; one running without the lock tries for it again. Returns False
+    when a working watchdog holds it and this one should leave."""
+    if _single["state"] == "held":
+        _single_beat()
+    elif _single["state"] == "unlocked":
+        try:
+            if _single_try():
+                log("INFO", "the single-watchdog lock was free: this process holds it now (A596)")
+                return True
+            works, who = _holder_works()
+            if works:
+                log("WARN", "another watchdog of this tree holds the lock and is at work (%s): this one leaves (A596)" % who)
+                return False
+        except Exception:                                    # noqa: BLE001 -- still broken: keep watching
+            pass
+    return True
+
+
 def _daemon_round():
     """One daemon iteration: a health pass, then an A160 re-cull. The cull runs
     EVERY round (A437), not only at startup, so a same-tick twin left alive by a
@@ -2616,6 +2757,9 @@ def _daemon_round():
         one_pass()
     except Exception as e:                                  # noqa: BLE001
         log("ERROR", f"watchdog pass failed: {type(e).__name__}: {e}")
+    _keep_logs()
+    if not _keep_single():                                  # A596: before the cull, or it would stop the holder
+        sys.exit(0)
     _evict_twins()
 
 
@@ -2660,6 +2804,15 @@ def main():
     # verifies the PID is a live python before believing it; what would not
     # be harmless is a guard with no pid to check spawning a second watchdog
     # beside a slow one, doubling every restart the first might still make.
+    # A596: the lock first. A newcomer that leaves writes to its own output only: a line in watchdog.log would read
+    # as the running watchdog's heartbeat (the guard reads death from that file), and watchdog.pid must stay its pid.
+    verdict, why = claim_single()
+    if verdict == "leave":
+        print("a watchdog of this tree is already at work (%s): this one leaves (A596)" % why, flush=True)
+        sys.exit(0)
+    if verdict == "unlocked":
+        log("WARN", "running WITHOUT the single-watchdog lock: %s. A second watchdog is stopped only if the twin "
+                    "check can see it; the lock is tried again every round (A596)" % why)
     _evict_twins()                                                # A160
     try:
         with open(os.path.join(LOGDIR, "watchdog.pid"), "w",

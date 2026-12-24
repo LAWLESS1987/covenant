@@ -110,8 +110,7 @@ def training_state():
     out = {"t": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}
     try:
         TQ = importlib.import_module("covenant_teacher_queue")
-        rows, _ = TQ.pending()
-        out["queue"] = {"waiting": len(rows), "consumed": TQ._read_state(TQ.STATE), "source": "ops/teacher_queue.jsonl"}
+        out["queue"] = {"waiting": TQ.waiting(), "consumed": TQ._read_state(TQ.STATE), "source": "ops/teacher_queue.jsonl"}
     except Exception as e:                                        # noqa: BLE001
         out["queue"] = {"error": "%s: %s" % (type(e).__name__, e)}
     try:

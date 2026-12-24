@@ -14,6 +14,8 @@ is the only path. It base64s the window into a workflow_dispatch input on
 LAWLESS1987/covenant -- a PUBLIC repo (anonymous GET 200, private=false, 310
 dispatch runs listable with no token). The opening banner meanwhile printed
 "Conversation, memory and state stay on this PC" from a constant.
+(A592, 2026-12-24: a turn goes to his own machines now and never to that repo.
+TETSU is still another machine, so the cut stays and is still pinned here.)
 
 WHY THESE CHECKS ARE BEHAVIOURAL. A87 caught a guard that read one_pass's
 SOURCE and so could not tell a live call from a dead one. The same trap is open
@@ -21,14 +23,12 @@ here twice over: a suite could grep covenant_chat.py for the word "redact" and
 pass while the call site was commented out, and it could grep for the banner
 sentence and pass while main() printed something else entirely. So:
 
-  * E4 monkeypatches covenant_github_judge.ask and reads what chat_github
+  * E4 monkeypatches covenant_own_places.ask and reads what chat_turn
     ACTUALLY hands it. Nothing is grepped.
   * E5 then neuters _offsite_system to the identity function and asserts the
     secret DOES arrive. An instrument that cannot see the leak cannot prove its
     absence, so E4 without E5 proves nothing.
-  * E6/E7 RUN _banner_lines with the runner switch both ways. (Until
-    2026-09-12 a local-model probe was stubbed too; it went with the hop, so
-    no world claims locality any more and E7/E8 pin that instead.)
+  * E6-E8 RUN _banner_lines and read what it says.
 
 Run: python test_a90_offsite_redaction.py
 """
@@ -58,26 +58,23 @@ class _Captured(Exception):
 
 
 def capture_offsite_payload(messages):
-    """Run chat_github for real, with the network replaced by a recorder.
+    """Run chat_turn for real, with his own machines replaced by a recorder (A592: they are the only place a turn goes).
 
-    Returns the exact text chat_github handed the dispatcher. Nothing is
-    grepped out of the source: this is what would have gone on the wire.
-    """
-    import covenant_github_judge as gh
+    Returns the exact text chat_turn handed on. Nothing is grepped out of the source: this is what would have gone on
+    the wire to TETSU."""
+    import covenant_own_places as own
     seen = {}
-    real_ask = gh.ask
+    real_ask = own.ask
 
-    def fake_ask(prompt, system="", model=None, json_only=False, timeout=900, messages=None):
+    def fake_ask(messages, work=None, timeout=900):
         seen["messages"] = messages
-        seen["prompt"] = prompt
-        seen["system"] = system
-        return {"content": "(recorded, not sent)", "seconds": 0}
+        return {"content": "(recorded, not sent)", "seconds": 0, "model": "m", "place": "tetsu", "dropped": 0, "passed": []}
 
-    gh.ask = fake_ask
+    own.ask = fake_ask
     try:
-        cc.chat_github(messages, "test-model")
+        cc.chat_turn(messages, "test-model")
     finally:
-        gh.ask = real_ask
+        own.ask = real_ask
     return seen
 
 
@@ -117,9 +114,9 @@ seen = capture_offsite_payload([dict(m) for m in msgs])
 wire = str(seen.get("messages"))
 
 check(seen.get("messages") is not None,
-      "E4a chat_github reached the dispatcher at all (the recorder is wired in)")
+      "E4a chat_turn reached the one place a turn goes (the recorder is wired in)")
 check(MARKER not in wire,
-      "E4b the live state does NOT reach the dispatcher when chat_github runs")
+      "E4b the live state does NOT leave with the turn")
 check(any(m.get("role") == "system" for m in (seen.get("messages") or [])),
       "E4c a system message is still sent -- redacted, not dropped")
 
@@ -134,30 +131,14 @@ check(MARKER in str(bled.get("messages")),
       "so E4b is measuring the redaction and not an empty payload")
 
 print()
-print("== the banner: run it under both worlds ==")
-_github_was = cc._GITHUB["on"]
-try:
-    cc._GITHUB["on"] = True
-    dead_on = cc._banner_lines()
-
-    cc._GITHUB["on"] = False
-    dead_off = cc._banner_lines()
-finally:
-    cc._GITHUB["on"] = _github_was
-
-CLAIM = "stay on this PC"
-check(CLAIM not in " ".join(dead_on),
-      "E6a with no local model the banner does NOT claim the conversation stays here")
-check("PUBLIC repo" in " ".join(dead_on),
-      "E6b ...it says where the turn goes instead")
-check(CLAIM not in " ".join(dead_off),
-      "E6c with the fallback off it still makes no locality claim, and says it cannot answer")
-check("no turn can be answered" in " ".join(dead_off).lower(),
-      "E6d ...and says plainly that it cannot answer, rather than failing quietly")
-check(all(CLAIM not in " ".join(w) for w in (dead_on, dead_off)),
-      "E7 no world claims locality: the sentence went with the local hop (2026-09-12); it is not gated on a probe")
-check("leaves this PC" in " ".join(dead_on) and "nothing is sent" in " ".join(dead_off).lower(),
-      "E8 each world says what happens to the turn: it leaves, or nothing is sent")
+print("== the banner: run it ==")
+# Until 2026-12-24 there were two worlds here, the GitHub runner switched on and off. His decision (A592): a turn never
+# goes to the public runner, so the switch is gone, and what the banner must say is where a turn does go.
+banner = " ".join(cc._banner_lines())
+check("stay on this PC" not in banner, "E6a the banner does NOT claim the conversation stays on this PC: TETSU is another one")
+check("your own machines" in banner and "TETSU first" in banner, "E6b ...it says where the turn goes instead")
+check("No turn goes to the public GitHub runner" in banner, "E7 ...and where it never goes")
+check("If neither machine answers, you are told so" in banner, "E8 ...and what happens when nobody answers")
 
 print()
 n_ok = sum(1 for r in results if r)

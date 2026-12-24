@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""covenant_route.py -- send a bounded task to the covenant's judge on the
-GitHub Actions runner, instead of to a cloud chat model.
+"""covenant_route.py -- send a bounded task to a judge on one of his own
+machines, instead of to a cloud chat model.
 
 WHY (2026-09-02). A 15-agent Claude workflow spent 2.6M tokens answering one
 question. Most of that was judging and refuting: "does this claim survive?",
@@ -9,20 +9,31 @@ with a structured answer, and the covenant already runs a judge for exactly
 that shape. This routes such tasks there. The cloud model is kept for what the
 judge cannot do: open-ended synthesis, code, and reading its own output.
 
-WHERE THE ANSWER IS MADE (corrected 2026-09-12). Until 2026-09-07 the judge
-was a local model server on this PC; it was removed that day, and until
-2026-09-12 this file still tried it first on every call and fell through to
-the runner after a refused connection. Now every task goes straight to the
-judge on a GitHub Actions runner (covenant_github_judge.py, workflow
-judge.yml): 2-5 minutes, and THE PROMPT LEAVES THIS PC to GitHub. The log line
-says so: "place": "github-actions". There is no local path.
+WHERE THE ANSWER IS MADE (A592, 2026-12-24). On his own machines, and nowhere
+else: TETSU first, then the small model on this machine
+(covenant_own_places.py). The log line says which: "place": "tetsu" or
+"this-machine". A task here is whatever file or words it was given, his
+included, so it never goes to the public GitHub runner; from 2026-09-07 to
+2026-12-24 it went nowhere else. (A128 is that history: until 2026-09-16 the
+summarise path was still described as a "local Ollama judge", with "Nothing here
+uses a cloud model", while every call left for the public repository.) When neither machine answers the outcome is
+"unavailable", exit 2, with the reason in "why". A task too long for both
+models is refused the same way; only `summarize` splits a long file.
+
+WHO DOES THE WORK. TETSU's judge is Cael, who agreed to look at a claim with a
+person who asked, and said no to scored judging, nightly work and being the
+decider. So `judge` and `refute` need --one-claim: "a person asked this one
+question; it is not part of a set, a score or a schedule". `rank` gives scores,
+and `summarize` is split into parts and run over folders of files; no model here
+has agreed to either, so they are refused, exit 2, and nothing is asked. They
+stay here for a model that says yes (covenant_own_places.AGREED).
 
 WHAT IT DOES
   judge      a prompt + a JSON shape -> the judge answers IN that shape.
   refute     a claim + evidence -> {"refuted": bool, "reason", "decisive_evidence"}
   rank       N candidates + criteria -> {"ranking": [...], "scores": {...}}
   summarize  a file -> {"summary", "facts": [...]} within --max-words
-             (refused, nothing sent, if it needs more than MAX_CHUNKS parts).
+             (refused, nothing asked, if it needs more than MAX_CHUNKS parts).
              The output carries "coverage": parts summarised of parts total and
              characters reaching the final prompt of the total, with "complete"
              false whenever a part failed or text was cut (2026-12-06).
@@ -32,14 +43,13 @@ WHAT IT DOES
   including the ones that failed (rule 5: refutations retained).
 
 WHAT IT DOES NOT DO
-  It places no order, reads no key of its own (the runner is reached with the
-  GitHub credential git already holds), edits no file but the log and --out.
+  It places no order, reads no key, edits no file but the log and --out.
 
 EXIT  0 answered   2 judge unavailable / no valid JSON / refused before sending
 
 USE
-  python covenant_route.py judge --prompt-file q.txt --shape '{"verdict":"PASS|FAIL","reason":"..."}'
-  python covenant_route.py refute --claim "X ran at 14:48" --evidence-file e.txt
+  python covenant_route.py judge --one-claim --prompt-file q.txt --shape '{"verdict":"PASS|FAIL","reason":"..."}'
+  python covenant_route.py refute --one-claim --claim "X ran at 14:48" --evidence-file e.txt
   python covenant_route.py rank --file candidates.json --criteria "cost realism, honesty"
   python covenant_route.py summarize --file big.log --max-words 200
   python covenant_route.py --selftest
@@ -72,52 +82,36 @@ class ChunkCapRefused(ValueError):
     part is sent; main() turns it into exit 2 and an "outcome": "refused" record."""
 
 
-# The one switch: "off" makes every task refuse to send (exit 2, logged as
-# place "none"). Anything else sends. Until 2026-09-12 this also had "auto" and
-# "always", which chose between a local server and the runner; the server is gone.
-GITHUB = os.environ.get("COVENANT_ROUTE_GITHUB", "on").lower()
-
-
-def _judge_repo():
-    """Which repository the runner dispatch actually lands in. Named here so the
-    A128 notice states the real destination rather than a remembered one -- it is
-    resolved from `git remote get-url origin` unless COVENANT_GITHUB_REPO is set,
-    and today that resolves to the PUBLIC LAWLESS1987/covenant."""
-    try:
-        import covenant_github_judge as gh
-        return gh.repo()
-    except Exception:                                            # noqa: BLE001
-        return "the configured repository"
-
-
-def _github_model():
-    """One source for the runner's model: covenant_github_judge.DEFAULT_MODEL
-    (COVENANT_GITHUB_MODEL). Until 2026-09-12 this file carried its own default
-    and the two drifted (3b here, 7b there)."""
-    import covenant_github_judge as gh
-    return gh.DEFAULT_MODEL
-
-
 SYSTEM = ("You are a judge inside a system whose one rule is mutual benefit: honesty "
           "over green-looking results. Answer ONLY with a JSON object in exactly the "
           "shape requested. Never invent evidence; if the material does not settle the "
           "question say so in the reason. Be concise.")
 
 
-def ask(prompt, timeout=900):
-    """One question to the judge on the GitHub runner, JSON-only. Returns
-    (obj, raw, view) where view carries the runner's model, place, seconds and
-    run_url for the log."""
-    import covenant_github_judge as gh
-    t0 = time.time()
-    ans = gh.ask(prompt, SYSTEM, _github_model(), json_only=True, timeout=timeout)
-    raw = ans.get("content", "")
-    view = {"model": "github-actions/" + str(ans.get("model")), "place": "github-actions",
-            "seconds": round(time.time() - t0, 1), "run_url": ans.get("run_url")}
+def _object(raw):
+    """The JSON object in a model's text, or None. An empty object answers nothing, so it is None too."""
+    a, b = raw.find("{"), raw.rfind("}")
     try:
-        return json.loads(raw), raw, view
+        obj = json.loads(raw[a:b + 1]) if 0 <= a < b else None
     except ValueError:
-        return None, raw, view
+        return None
+    return obj if isinstance(obj, dict) and obj else None
+
+
+# what each task is, for covenant_own_places.pick; judge and refute are nothing until the caller says --one-claim
+WORK = {"rank": "scored", "summarize": "batch", "summarize-part": "batch"}
+
+
+def ask(prompt, timeout=900, work=None):
+    """One question to a judge on his own machines (covenant_own_places). Returns (obj or None, raw, view) where view
+    carries the model, the place, the seconds and why an earlier place did not answer. Raises NoOwnPlace when none did, NoModelAgreed when
+    the work is not one a model agreed to."""
+    import covenant_own_places as OWN
+    ans = OWN.ask([{"role": "system", "content": SYSTEM}, {"role": "user", "content": prompt}], work=work, timeout=timeout)
+    view = {k: ans[k] for k in ("model", "place", "seconds")}
+    if ans["passed"]:
+        view["passed"] = ans["passed"]
+    return _object(ans["content"]), ans["content"], view
 
 
 def reduce_chunks(text, a, coverage=None):
@@ -225,45 +219,29 @@ def build_prompt(task, a, coverage=None):
     raise SystemExit("unknown task " + task)
 
 
-def route(task, prompt, primary, timeout):
-    """Send one task to the judge on the runner; (record, [answer] or [])."""
+def route(task, prompt, primary, timeout, one_claim=False):
+    """Send one task to a judge on his own machines; (record, [answer] or []). Raises NoModelAgreed, with nothing asked,
+    for work nobody agreed to."""
+    import covenant_own_places as OWN
+    work = WORK.get(task) or ("one-claim" if one_claim else None)
+    OWN.pick(work)
     views, ok = [], []
-    # A141, fourth consumer (2026-09-17). The A21 gate stopped a NODE reading
-    # this machine's git credential store unasked; it also stopped this, and
-    # the distiller, and the phone-build fetch and dispatch. Four callers of
-    # token(); reasoning found two. Routing a bounded task to the judge is an
-    # operator running a tool -- that is the consent a long-running gate lacks --
-    # and repo() derives the target from `git remote get-url origin`, so a
-    # second operator routes to their own fork with their own token.
-    #
-    # Found by checking before using rather than by the call failing, which is
-    # the only reason it is not a fifth silent breakage.
-    if GITHUB != "off":
-        try:
-            import covenant_github_judge as _gh
-            _gh.allow_credential_store("covenant_route.route -- a bounded task "
-                                       "the operator sent to the judge")
-        except Exception:                                        # noqa: BLE001
-            pass
-    if GITHUB == "off":
-        v = {"model": "github-actions/" + _github_model(), "place": "none",
-             "error": "COVENANT_ROUTE_GITHUB=off: the only judge is on the GitHub runner and sending is disabled"}
-    else:
-        try:
-            obj, raw, v = ask(prompt, timeout)
-            if obj is None:
-                v["error"] = "no valid JSON"; v["raw"] = raw[:400]
-            else:
-                v["answer"] = obj; ok.append(obj)
-        except Exception as e:                                   # noqa: BLE001
-            v = {"model": "github-actions/" + _github_model(), "place": "github-actions",
-                 "error": "%s: %s" % (type(e).__name__, e)}
+    try:
+        obj, raw, v = ask(prompt, timeout, work)
+        if obj is None:
+            v["error"] = "%s answered, but not with a JSON object" % v["model"]
+            v["raw"] = raw[:400]
+        else:
+            v["answer"] = obj
+            ok.append(obj)
+    except Exception as e:                                       # noqa: BLE001 -- said in the record and on the screen
+        v = {"model": None, "place": "none", "error": "%s" % (e or type(e).__name__)}
     views.append(v)
-    print("  [judge on the GitHub runner: %s]" % (v.get("error") or "answered in %ss" % v["seconds"]),
+    print("  [judge on your own machines: %s]" % (v.get("error") or "%s answered in %ss" % (v["model"], v["seconds"])),
           file=sys.stderr)
     outcome = "answered" if ok else "unavailable"
     rec = {"t": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "task": task,
-           "models": [_github_model()], "prompt_sha256": hashlib.sha256(prompt.encode()).hexdigest()[:16],
+           "models": [v["model"]] if v["model"] else [], "prompt_sha256": hashlib.sha256(prompt.encode()).hexdigest()[:16],
            "prompt_chars": len(prompt), "views": views, "outcome": outcome}
     try:
         os.makedirs(os.path.dirname(LOG), exist_ok=True)
@@ -275,16 +253,17 @@ def route(task, prompt, primary, timeout):
 
 
 def selftest():
-    print("covenant_route selftest -- one bounded question to the judge on the GitHub runner (2-5 min)")
-    prompt = ("TASK: judge.\nClaim: 'trader_log.txt has five run headers, the last dated "
-              "2026-09-01, so the trader did not run on 2026-09-02.' The evidence is the "
-              "log itself, which shows exactly those five headers and nothing for 09-02.\n"
-              "Answer as JSON with exactly these keys: {\"verdict\": \"PASS|FAIL\", "
-              "\"reason\": \"...\"}")
-    rec, ok = route("judge", prompt, "verdict", 900)
-    print(json.dumps(rec, indent=1)[:1500])
-    good = bool(ok) and str(ok[0].get("verdict", "")).upper().startswith("PASS")
-    print("\n%s  the judge answered in the requested shape with PASS" % ("ok  " if good else "FAIL"))
+    """Offline: which work has a model and which is refused. It used to put a made-up claim to the judge."""
+    import covenant_own_places as OWN
+    good = True
+    for task, one_claim in (("judge", True), ("refute", True), ("judge", False), ("refute", False), ("rank", True), ("summarize", True)):
+        try:
+            said = OWN.pick(WORK.get(task) or ("one-claim" if one_claim else None))
+        except OWN.NoModelAgreed:
+            said = None
+        want = one_claim and task in ("judge", "refute")
+        good = good and bool(said) == want
+        print("%s  %s%s: %s" % ("ok  " if bool(said) == want else "FAIL", task, " --one-claim" if one_claim else "", said or "refused, nobody agreed to it"))
     return 0 if good else 2
 
 
@@ -296,7 +275,9 @@ def main():
     ap.add_argument("--claim"); ap.add_argument("--evidence"); ap.add_argument("--evidence-file")
     ap.add_argument("--file"); ap.add_argument("--criteria", default="honesty, evidence, cost realism")
     ap.add_argument("--max-words", type=int, default=200)
-    ap.add_argument("--models", default="", help="accepted for compatibility and ignored: the runner's model is COVENANT_GITHUB_MODEL")
+    ap.add_argument("--models", default="", help="accepted for compatibility and ignored: covenant_own_places names the models")
+    ap.add_argument("--one-claim", action="store_true", help="judge and refute need it: a person asked this one question; it is "
+                    "not part of a set, a score or a schedule")
     ap.add_argument("--timeout", type=int, default=900)
     ap.add_argument("--out", help="write the answer JSON here as well as stdout")
     ap.add_argument("--selftest", action="store_true")
@@ -306,31 +287,10 @@ def main():
     if not a.task:
         ap.error("task required (judge|refute|rank|summarize) or --selftest")
 
-    # A128 (2026-09-16) -- SAY WHERE THE PROMPT GOES. DO NOT DECIDE FOR HIM.
-    #
-    # There is no local judge any more (see the header: Ollama was removed on
-    # 2026-09-12). Every task dispatches a workflow to the repository resolved
-    # from `git remote get-url origin` -- the PUBLIC LAWLESS1987/covenant. The
-    # prompt travels as a workflow input and the runner writes a JOB SUMMARY
-    # that a public repository RENDERS PUBLICLY. Measured: run 35064624218 on
-    # 2026-09-16 published a readable summary of one of the operator's videos
-    # on the public Actions page.
-    #
-    # THE DEFECT WAS THE CLAIM, NOT THE PUBLISHING. x_video_text.py's docstring
-    # still said "local Ollama judge" and "Nothing here uses a cloud model"
-    # while every call left the machine. A tool that promises local-only and
-    # publishes anyway is wrong whatever the operator's posture is.
-    #
-    # His posture, stated 2026-09-16: "I'm not aiming for private." So this
-    # does NOT refuse and does not hold his own material back -- it ANNOUNCES,
-    # every time, so the choice is visible instead of assumed. The first draft
-    # of this guard refused by default and that was me imposing a preference he
-    # does not hold.
-    #
-    # WHAT IS STILL HELD BACK, because it is not his to publish: material naming
-    # a third party. His own bystander rule covers everyone named in that
-    # material, and it is absolute. Set COVENANT_HOLD_PRIVATE=1 to refuse
-    # private/ inputs outright when working on anything that touches one.
+    # A128 (2026-09-16) made this say, every time, that a private/ file was going
+    # to a PUBLIC job. Since A592 it goes to his own machines only, so there is
+    # nothing to announce. COVENANT_HOLD_PRIVATE=1 still refuses private/ inputs
+    # outright, for material that names a third party: his bystander rule.
     if getattr(a, "file", None):
         _parts = os.path.abspath(a.file).replace("\\", "/").lower().split("/")
         if "private" in _parts:
@@ -341,24 +301,22 @@ def main():
                 return emit({"outcome": "refused", "answer": None,
                              "why": "private input held back (A128)",
                              "views": [], "log": LOG}, a.out, 2)
-            sys.stderr.write(
-                "note: %s is under private/ and this judge dispatches to the "
-                "PUBLIC %s -- the run's job summary is rendered publicly "
-                "(A128). COVENANT_HOLD_PRIVATE=1 refuses instead.\n"
-                % (os.path.basename(a.file), _judge_repo()))
 
+    import covenant_own_places as OWN
     coverage = {}
     try:
         prompt, primary = build_prompt(a.task, a, coverage)
-    except ChunkCapRefused as e:
+        if coverage.get("note"):
+            sys.stderr.write("note: " + coverage["note"] + "\n")
+        rec, ok = route(a.task, prompt, primary, a.timeout, one_claim=a.one_claim)
+    except (ChunkCapRefused, OWN.NoModelAgreed) as e:
         sys.stderr.write(str(e) + "\n")
         return emit({"outcome": "refused", "answer": None, "why": str(e),
                      "views": [], "log": LOG}, a.out, 2)
-    if coverage.get("note"):
-        sys.stderr.write("note: " + coverage["note"] + "\n")
-    rec, ok = route(a.task, prompt, primary, a.timeout)
     out = {"outcome": rec["outcome"], "answer": ok[0] if ok else None,
            "views": rec["views"], "log": LOG}
+    if not ok:
+        out["why"] = rec["views"][-1].get("error") if rec["views"] else "no judge was asked"
     if coverage:
         out["coverage"] = coverage
     return emit(out, a.out, {"answered": 0, "unavailable": 2, "disagree": 3}[rec["outcome"]])

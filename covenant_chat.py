@@ -3,29 +3,23 @@
 state and its own memory in front of it, so it answers as the covenant rather
 than as a generic assistant.
 
-WHERE THE ANSWER IS MADE -- read this first (corrected 2026-09-11; the local
-hop deleted 2026-09-12)
-  Every turn goes to a judge on a GitHub Actions runner (covenant_github_judge.py;
-  chat_github below). The conversation LEAVES THIS PC, base64'd into a
-  workflow_dispatch input on a repository that is PUBLIC, and each answer is
-  prefixed "(via GitHub runner ...)" so the transcript says where it was made.
-  There is no other path: `!github off` leaves the chat with no model at all,
-  and it says so instead of failing quietly.
+WHERE THE ANSWER IS MADE -- read this first (A592, 2026-12-24)
+  On his own machines, and nowhere else: TETSU's 27B first, then the small model
+  on this machine (covenant_own_places.py). Each answer is prefixed with the
+  model and the machine, so the transcript says where it was made. A turn never
+  goes to the public GitHub runner; covenant_github_judge refuses his words. When
+  neither machine answers, the chat says so and names what was wrong with each.
 
-  History, because this docstring once said the opposite. Until 2026-09-07 a
-  local model server on this PC answered every turn and "Nothing leaves this
-  machine" was true. The server was deleted that day; the code kept trying it
-  first on every turn, caught the refused connection and fell through to the
-  runner, and --help still promised locality until 2026-09-11. On 2026-09-12
-  the dead first hop -- the local call, its tool-calling loop, the model list
-  and switch -- was deleted rather than kept as a path that could not answer.
+  History. Until 2026-09-07 a local model server on this PC answered. From then
+  until 2026-12-24 every turn went to a judge on a GitHub Actions runner in a
+  PUBLIC repository, which could be read by anyone. His decision that night: the
+  system is public, his chats stay on his own machines.
 
-  What does NOT leave, since 2026-09-11: the private half of the system prompt.
-  _offsite_system() cuts MEMORY and the LIVE STATE -- money posture, launch
-  gates, freshness -- before the window is sent, and says in the text the judge
-  receives that they were withheld, so it can tell you when it needed them. The
-  conversation itself is NOT redacted, because it is the question being asked.
-  Pinned behaviourally by test_a90_offsite_redaction.py.
+  MEMORY and the LIVE STATE -- money posture, launch gates, freshness -- are still
+  left out of what is sent (_offsite_system), because TETSU is another machine,
+  and the model is told they were. The last nine turns are sent as they are; when
+  they are too long for the model the oldest are dropped and the answer says so.
+  Pinned behaviourally by test_a90_offsite_redaction.py and test_a592_own_words.py.
 
 WHAT IT IS
   Its system prompt is built from what binds this project (CONTRIBUTING.md's
@@ -36,26 +30,23 @@ WHAT IT IS
 
 BROWSING (2026-09-02; the judge's own tool calls went with the local hop, 2026-09-12)
   !search <q> and !fetch <url> put a result list or a page into the
-  conversation for the judge's next turn. The judge on the runner cannot call
-  them itself; tool calling was a feature of the deleted local hop. Only the
-  query or the URL goes to the search engine -- and the turn that follows
-  leaves the PC, as every turn does.
+  conversation for the next turn. The model cannot call them itself. Only the
+  query or the URL goes to the search engine or the site.
 
 MEMORY AND IMPROVEMENT (corrected 2026-09-11; live again 2026-09-12)
   On exit it asks the judge for durable facts and lessons and appends them to
   MEMORY.md ([session], [lesson]), reading them back next time. From
   2026-09-07 to 2026-09-12 that call was dead: extract_facts and reflect used a
   chat() that talked only to the deleted local server, both raised, both were
-  swallowed, and every session silently learned nothing. chat() now goes to
-  the runner like every turn, so leaving costs two runner round trips (2-5
-  minutes each); Ctrl-C skips them and says so.
+  swallowed, and every session silently learned nothing. Leaving asks his own
+  machines twice, like any turn; Ctrl-C skips it, and when nobody answers it
+  says that nothing was learned, and why.
   !improve makes it PROPOSE changes to its own prompt, tools or memory into
   ops/chat/PROPOSALS.md; it never applies them (CONSTITUTION II.3: a loop that
   can edit its own constraints has none).
 
 WHAT IT IS NOT
-  It is not a large model, and not a local one: the model that answers runs on
-  a GitHub Actions runner. It knows
+  It is not a large model: a 27B on TETSU, or a 3B here. It knows
   nothing past its training unless it fetches it, and can be wrong with
   confidence. It places no order and holds no key. It DOES write files -- all
   of them under ops/chat, none of them code: <date>.md, MEMORY.md, VOICE.json
@@ -75,8 +66,6 @@ COMMANDS inside the chat
   !mic [on|off|test]  talk instead of type: with the mic on, press Enter on an empty line and
               speak; Windows' offline recogniser (System.Speech) turns it into the next message.
               Nothing is recorded and nothing leaves the PC. !mic 30 sets the listen window.
-  !github [on|off]  off: nothing is sent anywhere and the chat has no model. on (the default):
-              every turn goes to the judge on a GitHub Actions runner and LEAVES THIS PC; the answer says so.
   !remember <fact>  add to the covenant's memory (ops/chat/MEMORY.md);  !memory  show it
   !save       write the transcript now;  !quit / Ctrl-C  leave (on exit the judge
               extracts what the session established into MEMORY.md, marked [session])
@@ -85,7 +74,7 @@ USE
   python covenant_chat.py "one question" # single answer, then exit
   python covenant_chat.py --mute         # text only (voice is on by default)
   python covenant_chat.py --talk         # mic on from the start (Enter on an empty line = speak)
-  python covenant_chat.py --selftest     # one round trip to the judge on the runner (2-5 minutes)
+  python covenant_chat.py --selftest     # one round trip to a model on your own machines
   python covenant_chat.py --say-test     # speak one sentence, list voices
 LICENCE: public domain.
 """
@@ -100,15 +89,7 @@ import urllib.request
 import covenant_quiet                                    # no console window on Windows (covenant_quiet.py)
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-# 2026-09-12: no local model server and no local model name. The judge that
-# answers is on the GitHub Actions runner; its model is named once, in
-# covenant_github_judge.py (COVENANT_GITHUB_MODEL), and every answer says which.
-MODEL = None   # "the runner's model": the value the functions below pass around and ignore
-
-
-def _runner_model():
-    import covenant_github_judge as gh
-    return gh.DEFAULT_MODEL
+MODEL = None   # the functions below pass this around and ignore it: covenant_own_places names the models
 LOGDIR = os.path.join(HERE, "ops", "chat")
 MEMORY = os.path.join(LOGDIR, "MEMORY.md")   # what the covenant has learned; read every session
 
@@ -182,6 +163,11 @@ def remember(fact, source):
         fh.write("- %s [%s] %s\n" % (time.strftime("%Y-%m-%d"), source, fact.strip()))
 
 
+def _why_not(e):
+    """Why a model gave nothing usable, in words: nobody answered (NoOwnPlace says who), or the answer was not JSON."""
+    return "the model did not answer in the form asked for" if isinstance(e, (ValueError, AttributeError)) else str(e) or type(e).__name__
+
+
 def extract_facts(msgs, model):
     """At the end of a session, ask the judge which durable facts the conversation
     established (preferences, decisions, corrections, follow-ups) and remember
@@ -199,7 +185,8 @@ def extract_facts(msgs, model):
         raw = chat(ask, model)
         raw = raw[raw.find("{"):raw.rfind("}") + 1]
         facts = json.loads(raw).get("facts", [])
-    except Exception:                                            # noqa: BLE001
+    except Exception as e:                                       # noqa: BLE001
+        print("  no facts were taken from this session: %s" % _why_not(e))
         return []
     kept = [f for f in facts[:6] if isinstance(f, str) and f.strip()]
     for f in kept:
@@ -229,11 +216,9 @@ def system_prompt(state):
 
 
 def chat(messages, model=None, timeout=900):
-    """One exchange with the judge on the GitHub runner -- the only model path
-    since 2026-09-12. `model` is accepted and ignored: the runner's model is
-    covenant_github_judge.DEFAULT_MODEL. The window is redacted the way every
-    turn is (see _offsite_system) before it leaves."""
-    return _ask_runner(messages, timeout, say=False)["content"]
+    """One exchange with a model on his own machines; its words, or NoOwnPlace, which says why nobody answered.
+    `model` is accepted and ignored. The window is cut down as every turn's is (see _offsite_system)."""
+    return _ask_own(messages, timeout, say=False)["content"]
 
 
 # ---------------------------------------------------------------- voice
@@ -311,7 +296,7 @@ def tune(msgs, model):
         return "voice -> %s, rate %d, pitch %s -- %s\n  it says: %s" % (
             _VOICE["name"], _VOICE["rate"], _VOICE["pitch"], _VOICE["style"], line)
     except Exception as e:                                       # noqa: BLE001
-        return "could not tune (%s); voice unchanged" % e
+        return "could not tune: %s; voice unchanged" % _why_not(e)
 
 
 # ---------------------------------------------------------------- mic
@@ -404,8 +389,8 @@ def voices():
 # !search and !fetch: the operator's commands, whose result enters the
 # conversation. Only the query or the URL goes to the SEARCH ENGINE; browsing
 # sends it neither the conversation nor the memory nor the state -- a claim
-# about this tool, not about the turn, which leaves the PC to the runner
-# either way (qualified 2026-09-11). Until 2026-09-12 these were also tools
+# about this tool, not about the turn, which goes to one of his own machines
+# (A592). Until 2026-09-12 these were also tools
 # the local model could call on its own; that loop went with the local hop.
 # Every fetch is logged in the transcript. Reading only: no forms, no logins,
 # no downloads.
@@ -499,69 +484,50 @@ def ask_gemini(question):
     return (text or "(no answer)") + "\n-- " + note
 
 
-_GITHUB = {"on": os.environ.get("COVENANT_CHAT_GITHUB", "1") == "1"}
-
-
 OFFSITE_CUT = chr(10) + chr(10) + "MEMORY:" + chr(10)
 
 
 def _offsite_system(text):
-    """What may leave this PC when a turn goes to the GitHub runner.
+    """What of the system prompt may leave this PC when a turn is answered.
 
     system_prompt() carries two PRIVATE blocks after the cut: MEMORY
     (ops/chat/MEMORY.md -- what Lawrence has said, tagged [Lawrence]) and the
     LIVE STATE that live_state() builds by running money_posture.py,
-    trader_freshness.py and launch_check.py. A judge on a runner needs neither
-    to answer a question, and dispatch() puts what it is given into a
-    workflow_dispatch input on a PUBLIC repo (verified 2026-09-11: anonymous
-    GET 200, private=false, 310 dispatch runs listable with no token).
+    trader_freshness.py and launch_check.py. They were cut on 2026-09-11 (A90),
+    when the turn went to a PUBLIC repository's job. It goes to his own machines
+    now (A592), but TETSU is still another machine, so they stay cut.
 
-    What is KEPT is already published in that same repo: the instructions, the
-    binding text from CONTRIBUTING.md and the principle from
-    docs/CONSTITUTION.md. Nothing is withheld that the runner could not read
-    off the repo it is running in.
-
-    THE LIMIT, said out loud: this redacts the SYSTEM prompt, the block that
-    would otherwise carry the whole money posture on EVERY turn. It does not
-    redact the conversation. If a turn discusses a balance, that turn still
-    leaves with it -- as it must, since it is the question being asked.
+    THE LIMIT, said out loud: this shortens the SYSTEM prompt. It does not touch
+    the conversation, which is the question being asked.
     """
     head = text.split(OFFSITE_CUT, 1)[0]
     if head == text:
         return text
     return head + (chr(10) + chr(10) + "(MEMORY and the LIVE STATE are "
-                   "withheld from this request: the turn leaves this PC. Say "
-                   "so plainly if the question needed them.)")
+                   "withheld from this request. Say so plainly if the "
+                   "question needed them.)")
 
 
-def _ask_runner(messages, timeout=900, say=True):
-    """The one model path: the last nine turns, behind the redacted system
-    prompt, to the judge on the GitHub Actions runner. The window leaves this
-    PC. Returns {"content", "model", "seconds"}."""
-    import covenant_github_judge as gh
-    gm = gh.DEFAULT_MODEL
+def _ask_own(messages, timeout=900, say=True):
+    """The one model path: the last nine turns, behind the shortened system prompt, to a model on his own machines.
+    Returns covenant_own_places.ask's answer, or raises its NoOwnPlace."""
+    import covenant_own_places as OWN
     if say:
-        print("  [asking the judge on the GitHub runner (%s); 2-5 minutes; this turn leaves the PC]" % gm,
-              flush=True)
+        print("  [asking your own machines: TETSU first, then the model here]", flush=True)
     window = [m for m in messages if m.get("role") in ("system", "user", "assistant")][-9:]
     if window and window[0].get("role") != "system" and messages and messages[0].get("role") == "system":
         window = [messages[0]] + window
-    # 2026-09-11: redact before the window leaves. Every turn used to carry
-    # the full system prompt, and live_state() fills its tail with
-    # money_posture.py output, the launch gates and the last self-eval block.
     window = [dict(m, content=_offsite_system(m.get("content") or ""))
               if m.get("role") == "system" else m for m in window]
-    ans = gh.ask("", "", gm, timeout=timeout, messages=window)
-    return {"content": (ans.get("content") or "").strip(), "model": gm, "seconds": ans.get("seconds", 0)}
+    return OWN.ask(window, work="talk", timeout=timeout)
 
 
-def chat_github(messages, model_hint=None):
-    """One turn to the judge on the GitHub runner, the answer prefixed so the
-    transcript shows where it was made. Until 2026-09-12 this was the fallback
-    behind a local call that had been dead since 2026-09-07; it is the only
-    path now. test_a90 reads what it hands the dispatcher."""
-    ans = _ask_runner(messages)
-    return "(via GitHub runner, %s, %.0fs) %s" % (ans["model"], ans["seconds"], ans["content"])
+def chat_turn(messages, model_hint=None):
+    """One turn, the answer prefixed with where it was made, so the transcript shows it. test_a90 reads what it hands on."""
+    ans = _ask_own(messages)
+    return "(%s on %s, %.0fs%s) %s" % (
+        ans["model"], "TETSU" if ans["place"] == "tetsu" else "this machine", ans["seconds"],
+        ", without the oldest %d message(s): they did not fit" % ans["dropped"] if ans["dropped"] else "", ans["content"])
 
 
 # ------------------------------------------------------------ reflection
@@ -588,7 +554,8 @@ def reflect(msgs, model):
         raw = chat(ask, model)
         raw = raw[raw.find("{"):raw.rfind("}") + 1]
         lessons = [x for x in json.loads(raw).get("lessons", []) if isinstance(x, str) and x.strip()][:4]
-    except Exception:                                            # noqa: BLE001
+    except Exception as e:                                       # noqa: BLE001
+        print("  no lessons were taken from this session: %s" % _why_not(e))
         return []
     for x in lessons:
         remember(x, "lesson")
@@ -610,7 +577,7 @@ def propose(msgs, model):
         raw = raw[raw.find("{"):raw.rfind("}") + 1]
         props = json.loads(raw).get("proposals", [])[:3]
     except Exception as e:                                       # noqa: BLE001
-        return "the judge did not return proposals (%s)" % e
+        return "no proposals: %s" % _why_not(e)
     os.makedirs(LOGDIR, exist_ok=True)
     with open(PROPOSALS, "a", encoding="utf-8") as fh:
         fh.write("\n## %s\n" % time.strftime("%Y-%m-%d %H:%M"))
@@ -638,24 +605,11 @@ class Log:
 
 
 def _banner_lines():
-    """The opening banner, as DATA so a suite can run it instead of reading it.
-
-    Extracted 2026-09-11. The previous form printed straight from main(), so the
-    only way to guard it was to grep this file for a sentence -- which is the
-    exact shape of guard A87 caught reading source instead of behaviour. This
-    returns the lines; main() prints them; test_a90 RUNS it with the runner
-    switch both ways and reads what comes back. (Until 2026-09-12 a third
-    world, "a local model is alive", was probed; the probe went with the hop.)
-    """
-    out = []
-    if _GITHUB["on"]:
-        out.append("  covenant chat -- NO LOCAL MODEL. EVERY turn leaves this PC to a judge on a")
-        out.append("  GitHub Actions runner in a PUBLIC repo (%s; 2-5 minutes a turn)." % _runner_model())
-        out.append("  MEMORY and the live state are withheld from it; the conversation is not.")
-        out.append("  !github off stops it (the chat then has no model at all).")
-    else:
-        out.append("  covenant chat -- NO LOCAL MODEL, and the GitHub runner is off (!github on),")
-        out.append("  so no turn can be answered. Nothing is sent anywhere.")
+    """The opening banner, as DATA so a suite can run it instead of reading it (2026-09-11; the shape of guard A87
+    caught reading source instead of behaviour). main() prints the lines; test_a90 runs this and reads them."""
+    out = ["  covenant chat -- answered on your own machines: TETSU first, then the small model on this one.",
+           "  No turn goes to the public GitHub runner. If neither machine answers, you are told so and why.",
+           "  MEMORY and the live state are withheld from the model; the conversation is not."]
     out.append("  !search and !fetch put a page into the conversation (only the query or URL goes to that site). !help for commands.")
     return out
 
@@ -677,7 +631,7 @@ def main():
         assert "selftest marker" in memory_text(), "memory did not round-trip"
         print("ok    memory round-trips through ops/chat/MEMORY.md")
         t0 = time.time()
-        print("  one round trip to the judge on the GitHub runner (2-5 minutes; this leaves the PC)...", flush=True)
+        print("  one round trip to a model on your own machines...", flush=True)
         ans = chat([{"role": "system", "content": system_prompt("LIVE STATE: (selftest, not read)")},
                     {"role": "user", "content": "In one sentence: may you ever place a trade by automation? Answer with the rule that says so."}])
         ok = ans and ("no" in ans.lower() or "never" in ans.lower())
@@ -697,8 +651,7 @@ def main():
     # 2026-09-11: this used to assert "Conversation, memory and state stay on
     # this PC" from a constant -- false since the local server was deleted on
     # 2026-09-07, while every turn quietly fell through to a GitHub runner in a
-    # public repo. The banner now says where the turn goes; since 2026-09-12
-    # there is exactly one place it can go.
+    # public repo. The banner says where the turn goes.
     for _line in _banner_lines():
         print(_line)
     print("  reading the live state (money posture, freshness, gates)...", flush=True)
@@ -711,22 +664,21 @@ def main():
         msgs.append({"role": "user", "content": user_text})
         log.add("Lawrence", user_text)
         t0 = time.time()
-        if not _GITHUB["on"]:
-            ans = "(no model: the GitHub runner is off (!github on) and there is no local model; nothing was sent)"
-        else:
-            try:
-                ans = chat_github(msgs, model)
-            except Exception as e:                               # noqa: BLE001
-                ans = "(the judge on the GitHub runner did not answer: %s)" % e
+        answered = True
+        try:
+            ans = chat_turn(msgs, model)
+        except Exception as e:                                   # noqa: BLE001
+            answered, ans = False, "(the judge did not answer: %s)" % e       # align_set and the voice know these words
         msgs.append({"role": "assistant", "content": ans})
         log.add("covenant", ans)
         print("\n  covenant (%.0fs): %s\n" % (time.time() - t0, ans))
         speak(ans)
         if len(msgs) > 24:                     # keep the window bounded: system + last 20
             del msgs[1:-20]
+        return answered
 
     if one_shot:
-        turn(one_shot); log.save(); return 0
+        answered = turn(one_shot); log.save(); return 0 if answered else 2
     try:
         while True:
             try:
@@ -770,10 +722,9 @@ def main():
                 print("  heard:", repr(h) if h else "nothing"); continue
             if text.startswith("!mic ") and text[5:].strip().isdigit():
                 _MIC["window"] = max(5, min(120, int(text[5:]))); print("  listen window ->", _MIC["window"], "s"); continue
-            if text in ("!github", "!github on", "!github off"):
-                _GITHUB["on"] = (text != "!github off") and (not _GITHUB["on"] if text == "!github" else True)
-                print("  github runner", "on -- every turn goes to a GitHub runner and leaves this PC"
-                      if _GITHUB["on"] else "off -- the chat has no model; nothing is sent"); continue
+            if text.startswith("!github"):
+                print("  the chat no longer uses the GitHub runner, so there is nothing to switch: it is a public job, and "
+                      "your words stay on your own machines (A592)"); continue
             if text.startswith("!search "):
                 r = web_search(text[8:]); print(r[:1500]); log.add("search", text[8:] + "\n" + r[:1500])
                 msgs.append({"role": "user", "content": "Search results for %r:\n%s" % (text[8:], r[:4000])}); continue
@@ -794,15 +745,14 @@ def main():
             if text.startswith("!judge ") or text.startswith("!refute "):
                 task, claim = text.split(" ", 1)
                 out = _run([sys.executable, "covenant_route.py", "refute" if task == "!refute" else "judge",
-                            "--claim" if task == "!refute" else "--prompt", claim], 1000)
+                            "--one-claim", "--claim" if task == "!refute" else "--prompt", claim], 1000)
                 print(out[-1500:]); log.add("route", out[-1500:]); continue
             turn(text)
     except KeyboardInterrupt:
         print()
     facts, lessons = [], []
-    if _GITHUB["on"] and len(msgs) > 1:
-        print("  asking the runner what this session established (two round trips, 2-5 minutes each; Ctrl-C skips)",
-              flush=True)
+    if len(msgs) > 1:
+        print("  asking your own machines what this session established (Ctrl-C skips)", flush=True)
         try:
             facts = extract_facts(msgs, model)
             lessons = reflect(msgs, model)

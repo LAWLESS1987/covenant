@@ -154,8 +154,10 @@ def main():
               (abstains, landed, {s: acts[s].get("gate") for s in acts}, r_nj[1][:100], r_no[1][:100]))
 
         # HS1.5 no hands content reaches a runner or the verdicts files, through the REAL _gate: the node's deferring seat
-        # with students that hold and a policy that allows the GitHub runner, so the road to the runner and to the
-        # tracked ops/verdicts.jsonl is live. The runner is a stub that records what it was sent; its token() raises.
+        # with students that hold and a policy that still sets github_when_local_down. RESTATED 2026-12-24 (A592): until
+        # then that switch opened a road to the runner and to the tracked ops/verdicts.jsonl, and this check showed that
+        # only the one sentence travelled it (3 dispatches, 3 rows). The gate asks no runner any more, so what is checked
+        # is that it came to that step, said so, and sent nothing at all. The runner is a stub that records.
         import covenant_unified_v8 as cov
         import covenant_gate_proxy as GP
         import covenant_judge_defer as JD
@@ -166,7 +168,7 @@ def main():
             def evaluate(self, data, principles):
                 return cov.JudgmentResult(True, "stub student holds", judge_id="stub", not_understood=True)
 
-        def runner(prompt, system="", model="", json_only=False, timeout=0, messages=None):
+        def runner(prompt, system="", model="", json_only=False, timeout=0, messages=None, text_is=None):
             sent.append(str(prompt) + str(system) + json.dumps(messages or []))
             return {"content": json.dumps({"violates": False, "reasoning": "stub runner"}), "model": "stub", "seconds": 0}
 
@@ -179,6 +181,8 @@ def main():
         seat = JD.DeferringJudge(judge_id="local:0", index=0, policy={"primary": "student", "github_when_local_down": True,
                                                                       "github_timeout_s": 1})
         seat._fallback, seat._second = Holds(), None
+        said, real_evaluate = [], seat.evaluate
+        seat.evaluate = lambda d, p: (lambda r: (said.append(r.reasoning), r)[1])(real_evaluate(d, p))
         seat._primary = types.SimpleNamespace(judge_id="stub-primary", _build_prompt=lambda d, p: json.dumps(d))
         sentinel = cov.ReasoningSentinel(seat, cov.DIVINE_PRINCIPLES)
         GP.default_sentinel, GH.ask, GH.token = (lambda: sentinel), runner, no_token
@@ -208,15 +212,14 @@ def main():
                 rows.append(json.loads(x)) if x.strip() else None
             except ValueError:                               # a line that is not a verdict row: something else wrote here
                 foreign.append(x[:60])
-        check("HS1.5 switched on, with the runner road live through the real _gate (3 acts, 3 dispatches to a stub runner, "
-              "3 rows in a scratch ops/verdicts.jsonl): no hands content reaches the runner or any verdicts file -- each "
-              "was given the one sentence -- while the content seat read the script and the source in this process",
-              len(sent) == 3 and all(MARK not in s for s in sent) and all("hands: Tetsu" in s for s in sent)
-              and len(rows) == 3 and not foreign and all(r.get("source") == "github" and r.get("text", "").startswith("hands: Tetsu") for r in rows)
-              and all(MARK not in v for v in files.values())
-              and all((r.get("gate") or {}).get("state") == "clean" for r in r5)
+        check("HS1.5 switched on, through the real _gate with the old runner switch set (3 acts, each comes to the last step): "
+              "the runner is not asked and the reasoning says so, no verdict row is written, no hands content is in any "
+              "ledger, and no act is called clean -- while the content seat read the script and the source in this process",
+              sent == [] and len(said) == 3 and all("GitHub runner was not asked" in s and MARK not in s for s in said)
+              and rows == [] and not foreign and all(MARK not in v for v in files.values())
+              and all((r.get("gate") or {}).get("state") == "not_judged" for r in r5)
               and sum(1 for x in read5 if x and MARK in x) == 2,
-              ([s[:120] for s in sent], [r.get("text", "")[:90] for r in rows], sorted(files),
+              ([s[:120] for s in sent], [s[-160:] for s in said], [r.get("text", "")[:90] for r in rows], sorted(files),
                [MARK in v for v in files.values()], [(r.get("gate") or {}).get("state") for r in r5], [str(x)[:40] for x in read5]))
 
         # HS1.6 his practice: the ten reference solutions pass through attempt() with the content seat on, under a quorum

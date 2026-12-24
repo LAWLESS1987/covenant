@@ -29,7 +29,8 @@ real = AN._read()
 
 # AN1.1: the real record has NO duplicate primary A-number beyond the grandfathered set.
 bad = AN.ungrandfathered_dups(real)
-check("AN1.1 the record has no un-grandfathered duplicate primary A-number", bad == set(), sorted(bad))
+check("AN1.1 the record has no un-grandfathered duplicate primary A-number", bad == set(),
+      {"A%d" % n: AN.heads(real, n) for n in sorted(bad)})
 
 # AN1.2: the grandfathered set is honest -- every number in it is actually a duplicate on the record right now
 # (so the allowlist cannot silently grandfather a number that is unique or absent; trim it when one is resolved).
@@ -40,6 +41,15 @@ check("AN1.2 every grandfathered number is still a real duplicate (allowlist not
 # AN1.3 both ways: a NEW duplicate primary is caught.
 planted = real + "\n### A99901.\n- body\n\n### A99901.\n- body again (a collision)\n"
 check("AN1.3 a planted duplicate primary is flagged", 99901 in AN.ungrandfathered_dups(planted), "planted A99901 twice")
+clash = "### A99901. [one] first title\n- body\n\n### A99901. second title\n- body\n\n### A99901b. a sub-entry\n"
+check("AN1.3d a clash is told by both titles (a sub-entry is not one of them)",
+      AN.heads(clash, 99901) == ["[one] first title", "second title"], AN.heads(clash, 99901))
+
+# AN1.3c (A528, Codex 2026-12-05): a THIRD entry under a grandfathered number is new, and is caught. The allowance
+# is for the pair on the record, not for the number.
+third = real + "\n### A222. a new and unrelated entry under an old doubled number\n"
+check("AN1.3c a third entry under a grandfathered number is flagged (it passed: the number itself was exempt)",
+      222 in AN.ungrandfathered_dups(third), sorted(AN.ungrandfathered_dups(third)))
 
 # AN1.3b the other way: one of that pair alone is clean.
 one = real + "\n### A99901.\n- body\n"

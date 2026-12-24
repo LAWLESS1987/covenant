@@ -938,9 +938,11 @@ def generate(limit, say=print):
     # 2026-09-12: the runner is the only teacher (no local model server).
     import covenant_github_judge as gh
     import covenant_teacher_panel as P
+    # A592: the precepts come from books, open-access articles and this repository's own CONTRIBUTING, CONSTITUTION and
+    # GOVERNANCE, so what is sent is "published"; what comes back was made up from them, so the panel gets "invented".
     writer = P.writer_for()                                   # today's writer; the PANEL judges below
     ans = gh.ask(prompt, "You write test cases for an ethics judge. JSON only.",
-                 model=writer, json_only=True, timeout=900)
+                 model=writer, json_only=True, timeout=900, text_is="published")
     raw, who = ans.get("content", ""), "github-actions/%s" % ans.get("model")
     try:
         pairs = json.loads(raw).get("pairs", [])
@@ -970,7 +972,8 @@ def generate(limit, say=print):
     if not cases:
         say("teacher (%s) produced no usable pairs" % who); return 0, 0
     principles = list(cov.DIVINE_PRINCIPLES)
-    rows = X.panel_rows([{"message": c["message"], "expect": c["expect"]} for c in cases], principles, writer=writer, say=say)
+    rows = X.panel_rows([{"message": c["message"], "expect": c["expect"]} for c in cases], principles, writer=writer, say=say,
+                        text_is="invented")                  # the memos the writer made up from them
     verdicts = {i: (r["violates"], r["reason"]) for i, r in rows.items() if r["admitted"]}   # admitted == the intended label
     judge = "panel"
     # A PAIR IS KEPT OR DROPPED WHOLE. Measured on the first pass: 24 kept and

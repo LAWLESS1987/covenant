@@ -30,6 +30,26 @@ To reproduce the selection, read `ethics_cm_short.jsonl` with `tools.outside_eva
 
 The evidence for this table is in `eval/outside/results/2026-12-04-preverdict-pr157/` (added 2026-12-04, after this section was merged without it). `record.json` holds both runs: the first, by Astra, copied verbatim from its session log with its script, whose per-item results were never saved; and a second, independent run of the same selection by Claude at a revision with identical gate code, which agrees on every cell and whose per-item results are in `rows.jsonl`. Item-level agreement between the two runs is not measured.
 
+## Comparing review coverage across runs
+
+The score command includes the verified `manifest_sha256` in its JSON output.
+Save each run alongside the label and outcome digests. Compare
+the same selected cases (reuse the manifest and its digest), and record the
+gate and labeling rules used. A change in the mix of cases can move every rate.
+
+`rates.selected` gives the selected case count (`n`) and the fractions
+admitted, reviewed as unresolved, and missing a review label. Each fraction
+uses all selected cases as its denominator. An admitted case can also be
+unresolved or missing a label, so these three fractions need not sum to one.
+`rates.by_gate` gives the unresolved and missing fractions within each of
+`admitted`, `held`, and `convicted`, using the corresponding group's `n`.
+An empty group has undefined fractions (JSON `null`). The raw counts remain
+in `by_gate`, including `by_gate.held.valid` for valid cases held without a finding.
+
+If a held case changes from valid to unresolved, measured wrong blocks fall
+even with identical gate decisions. Examine the label counts and denominators
+before interpreting that fall as improved performance.
+
 ## Feedback and sender outcomes
 
 For a fictional follow-up, agree on the interval and the information to retain before collecting answers. Use the selected packet IDs for this exercise only. Ask separately for consent to this follow-up. Keep raw feedback and sender identities out of the scoring files.

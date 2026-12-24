@@ -52,7 +52,7 @@ class AllyIsNotOperator(unittest.TestCase):
         for target, attr, value in (
                 (H, "WORKSHOP", str(self.shop)), (H, "LEDGER", str(self.root / "hands.jsonl")),
                 (H, "_gate", lambda text: ("clean", "fixture")),
-                (DP, "SIGNERS", str(signers)), (DP, "_seen_nonces", set()),
+                (DP, "SIGNERS", str(signers)), (DP, "_seen_nonces", set()), (DP, "NONCE_STORE", str(self.root / "nonces")),
                 (MY, "PEERS", str(self.peers)), (MY, "LEDGER", str(self.mledger)), (MY, "_seen", set())):
             cm = patch.object(target, attr, value)
             cm.start()

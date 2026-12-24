@@ -350,6 +350,45 @@ class AFailureIsNotAlreadyCurrent(_Trio):
         self.assertIn(code, (1, 2))
 
 
+class HandWrittenCorrectionsSurviveTheMerge(_Trio):
+    """A595 (2026-12-24): the updater's merge took the incoming docs/CORRECTIONS.md whole on any conflict in it."""
+    COR = "docs/CORRECTIONS.md"
+
+    def text(self, rows, body="It was 70 cases.\n"):
+        return ("# Corrections\n\n" + body + "\n<!-- RETRACTIONS-INDEX:BEGIN -->\n" + "".join("| %s |\n" % r for r in rows)
+                + "<!-- RETRACTIONS-INDEX:END -->\n\n## The end\n")
+
+    def candidate(self, ours, theirs):
+        for d in (self.sender, self.node):
+            os.makedirs(os.path.join(d, "docs"), exist_ok=True)
+        self.push({self.COR: self.text(["T0"])}, "the file")
+        _g(self.node, "pull", "-q", "origin", "main")
+        incoming = self.push({self.COR: theirs}, "theirs")
+        head = _put(self.node, {self.COR: ours}, "ours")
+        _g(self.node, "fetch", "-q", "origin")
+        info = {"head": head, "incoming": incoming}
+        return A.build_candidate(info) + (info,)
+
+    def test_a_line_only_this_node_restated_is_in_the_candidate(self):
+        wt, why, _ = self.candidate(self.text(["T0", "OURS"], "It was 63 cases.\n*Restated.*\n"), self.text(["T0", "THEIRS"]))
+        self.assertIsNotNone(wt, why)
+        try:
+            said = _g(wt, "show", "HEAD:" + self.COR)
+        finally:
+            A._cleanup(wt)
+        self.assertIn("It was 63 cases.\n*Restated.*", said)
+        self.assertNotIn("70 cases", said)
+
+    def test_two_answers_to_one_line_are_no_candidate_and_the_file_is_named(self):
+        wt, why, info = self.candidate(self.text(["T0", "OURS"], "It was 63 cases.\n"),
+                                       self.text(["T0", "THEIRS"], "It was 71 cases.\n"))
+        if wt:
+            A._cleanup(wt)
+        self.assertIsNone(wt, why)
+        self.assertEqual(info.get("merge_conflicts"), [self.COR])
+        self.assertIn(self.COR, why)
+
+
 class OutputIsReadWhole(_Trio):
     """One byte this machine's default codec cannot decode must not empty what a child process printed."""
     BAD = b"\xe2\x80\x9d"                                   # U+201D, a right curly quote; 0x9d has no cp1252 character

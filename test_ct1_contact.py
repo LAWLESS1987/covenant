@@ -9,8 +9,8 @@ directory and through the real /checkin route with a stub signer:
         no reason, an empty text, or anything that names a key, a password or
         private/; caps the text.
   CT1b  pending() hands the phone the unseen messages, oldest first, at most
-        five; mark_seen() from the phone's contact_seen clears them and is
-        idempotent.
+        one answer's worth (A594; PL1 pins the bound); mark_seen() from the
+        phone's contact_seen clears them and is idempotent.
   CT1c  the check-in's answer carries the messages and consumes contact_seen:
         record_checkin -> checkin_fields, through the real route.
   CT1d  answered(): an ask from the tailnet after a delivered message records
@@ -111,7 +111,7 @@ def main():
     for i in range(6):
         CT.say("message %d" % i, "test", "x", outbox=ob)
     p = CT.pending(ob, st)
-    check("CT1b pending hands over every unseen message, oldest first (no batch limit, A221)",
+    check("CT1b pending hands over every unseen message, oldest first (eight fit in one answer: 200, A594; the limit of five stays lifted, A221)",
           len(p) == 8 and p[0]["text"].startswith("The nightly") and p[1]["text"] == "x" * 5000 and p[-1]["text"] == "message 5", [x["text"][:12] for x in p])
     n = CT.mark_seen([p[0]["id"], p[1]["id"]], st)
     check("CT1b the phone's seen ids clear those two", n == 2 and len(CT.pending(ob, st)) == 6 and CT.pending(ob, st)[0]["text"] == "message 0")

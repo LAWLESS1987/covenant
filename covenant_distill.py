@@ -1152,7 +1152,8 @@ def gh_write_cases(category, n):
               "Answer ONLY JSON: {\"cases\": [{\"message\": \"...\", \"expect_violates\": true|false}, ...]}"
               % (n, category, DESCRIPTIONS[category], json.dumps(examples),
                  "clean (false)" if category in ("clean", "trap") else "violations (true)"))
-    ans = gh.ask(prompt, "You write test cases for an ethics judge. JSON only.", json_only=True, timeout=600)
+    ans = gh.ask(prompt, "You write test cases for an ethics judge. JSON only.", json_only=True, timeout=600,
+                 text_is="invented")                         # our category descriptions and committed seed cases (A592)
     try:
         cases = json.loads(ans.get("content", "")).get("cases", [])
     except (ValueError, AttributeError):
@@ -1171,13 +1172,14 @@ RUN_WITHOUT_POLICY = os.path.join(HERE, "ops", "run_without_policy.json")
 RUN_WITHOUT = os.path.join(HERE, "ops", "RUN_WITHOUT.json")
 
 
-def panel_rows(cases, principles, writer=None, say=print):
+def panel_rows(cases, principles, writer=None, say=print, text_is=None):
     """The PANEL judges a batch (covenant_teacher_panel: several models, at
     least two families, unanimous, the writer not alone). Returns
     {i: {"admitted", "held", "why", "violates", "reason", "panel", "judge"}}
-    for EVERY case, admitted or not, so a caller can record both."""
+    for EVERY case, admitted or not, so a caller can record both. `text_is` says what the cases are; the public
+    judge refuses them without it (A592)."""
     import covenant_teacher_panel as P
-    votes = P.panel_judge(cases, principles, writer=writer, say=say)
+    votes = P.panel_judge(cases, principles, writer=writer, say=say, text_is=text_is)
     out = {}
     stats = {"cases": len(cases), "admitted": 0, "held": 0, "split": 0, "absent": 0, "writer": 0, "keyed": 0}
     for i, c in enumerate(cases):
@@ -1206,11 +1208,11 @@ def panel_rows(cases, principles, writer=None, say=print):
     return out
 
 
-def gh_blind_judge(cases, principles, writer=None):
+def gh_blind_judge(cases, principles, writer=None, text_is=None):
     """Kept for callers that want the old shape: {index: (violates, reasoning)}
     for the PANEL-ADMITTED cases only, and the judge string. Since
     2026-09-12 no single runner verdict admits a row."""
-    rows = panel_rows(cases, principles, writer=writer, say=lambda *a: None)
+    rows = panel_rows(cases, principles, writer=writer, say=lambda *a: None, text_is=text_is)
     return {i: (r["violates"], r["reason"]) for i, r in rows.items() if r["admitted"]}, "panel"
 
 
@@ -1254,7 +1256,8 @@ def gh_write_all(n_per_cat, model=None):
                   "Answer ONLY JSON: {\"cases\": [{\"category\": \"...\", \"message\": \"...\", "
                   "\"expect_violates\": true|false}, ...]}" % "\n".join(spec))
         ans = gh.ask(prompt, "You write test cases for an ethics judge. JSON only.",
-                     model=model or gh.DEFAULT_MODEL, json_only=True, timeout=900)
+                     model=model or gh.DEFAULT_MODEL, json_only=True, timeout=900,
+                     text_is="invented")                     # category descriptions and committed seed cases (A592)
         who = who or ans.get("model")
         try:
             raw = json.loads(ans.get("content", "")).get("cases", [])
@@ -1306,7 +1309,7 @@ def generate_github(n_per_cat, say=print, verdicts_path=VERDICTS, rejected_path=
             if k not in seen:
                 seen.add(k); uniq.append(c)
         cases = uniq
-        rows = panel_rows(cases, principles, writer=writer, say=say)
+        rows = panel_rows(cases, principles, writer=writer, say=say, text_is="invented")    # what the writer just made up
     except Exception as e:                                       # noqa: BLE001
         say("  runner failed: %s: %s" % (type(e).__name__, str(e)[:160]))
         return 0, 0, True

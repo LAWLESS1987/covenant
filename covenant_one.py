@@ -154,6 +154,9 @@ SUITES = [
     # DR1 (A574, 2026-12-22): the node's doors -- a POST from another site's page, one signature sent many times at
     # once, a peer's nonce in the node's own keys, an old heartbeat sent again, a replay record shorter than its signature.
     ("test_dr1_doors.py",                120,  "SECURITY"),
+    # NI1 (A596, 2026-12-24, closes A448): every suite that signs a request is RUN against an empty default nonce store
+    # and must leave nothing in it; two copies with their isolation taken out must be counted as leaking.
+    ("test_ni1_nonce_isolation.py",      360,  "SECURITY"),
 ("test_a447_ally_not_operator.py",    60,  "SECURITY"),
     ("test_a446_run_refusal_reason.py",   60,  "SECURITY"),
     ("test_k1_runner_key_preservation.py",120, "SECURITY"),
@@ -240,6 +243,8 @@ SUITES = [
     # A495 (2026-11-27, quorum Z1 lead A): how many INDEPENDENT votes a quorum carries -- copies of a seat are one
     # vote, a veto-only seat's silence is not a clear, a tie blocks; and the correlated-quorum simulator.
     ("test_a495_quorum_independence.py", 120, "JUDGE"),
+    # Simulated follow-up on late objections. Observation only, no live provider.
+    ("test_paired_readback.py", 60, "JUDGE"),
     # A497 (2026-11-27, quorum Z1 lead E): the hyperdimensional witness's MECHANISM, on constructed data only -- the
     # exam is measured once against the bar sealed in ops/HDC_WITNESS_PREREG_2026-11-27.md, never here.
     ("test_a497_hdc_witness.py", 120, "JUDGE"),
@@ -402,6 +407,17 @@ SUITES = [
     # tiebreak (lower pid stops the higher, one-sided) plus a per-round re-cull.
     # Drives both ways: each new case fails on the pre-A437 code.
     ("test_a437_twin_tiebreak.py", 60, "IDENTITY"),
+    # WL1 (A596, 2026-12-24): one tree, one watchdog, by a lock the OS holds. Real processes in temp folders, the parts
+    # that ask nodes or stop processes replaced: a second one leaves, a restart right after a kill takes over, and a
+    # lock that fails wrongly still leaves a watchdog running. With the check taken out, two run.
+    ("test_wl1_watchdog_lock.py", 300, "IDENTITY"),
+    # LK1 (A596, closes A366's open half): log rotation. Numbered lines through the watchdog's log, its self-evaluation
+    # ledger, the guard's log and sweep_remedy.log: every line is found once afterwards; the old rotation loses some.
+    ("test_lk1_log_keeping.py", 120, "IDENTITY"),
+    # SH1 and SF1 (A596): the shadow data's collector and its one analysis (docs/SHADOW_IFOREST.md). Made-up data with a
+    # known answer, no network, no live file; the analysis is wired to nothing.
+    ("test_sh1_shadow_collect.py", 60, "IDENTITY"),
+    ("test_sf1_shadow_iforest.py", 120, "IDENTITY"),
     # A492 (2026-11-25, the Debian towers): three Windows-only paths broke under
     # Linux -- hidden_task's creationflags (ValueError, child never ran), the
     # guard's tasklist (a live watchdog read as dead), and the twin check's
@@ -419,6 +435,8 @@ SUITES = [
     # tower added since drew "UNEXPECTED PEER" every round. expected_peers re-reads
     # it each round; driven both ways, no file or process touched.
     ("test_a503_watchdog_peer_file.py", 60, "IDENTITY"),
+    # The collective sampler must select a valid reading from the requested peer.
+    ("test_sampler_routes.py", 60, "IDENTITY"),
     # A510 (2026-12-01, the quorum's R5): a tower's node starts at boot and is
     # restarted after 3 missed /health checks, at most once per 10 minutes
     # (linux/tower_service.sh, tower F's hand-made units written down). Runs the
@@ -616,6 +634,8 @@ SUITES = [
     # through covenant_own_account (the miner had none and mined u/covenant-node on 11-08), narrowed so the agent our
     # reply parroted is not us. Driven both ways by 6 mutations with FW1 (all red), control green.
     ("test_im10_own_account.py",          60,  "SECURITY"),
+    # IM11: locate the exact extraction and source for one saved backlog row, even after a retry.
+    ("test_im11_trace.py",                60,  "SECURITY"),
     # A115 (2026-09-14), registered in the change that created it. Sits beside
     # the outage suite above because it guards the opposite mistake: that one
     # pins the watchdog NOTICING an outage, this one pins it not INVENTING one.
@@ -686,6 +706,9 @@ SUITES = [
     ("test_a119_stopword_stems.py",      120,  "JUDGE"),
     ("test_teacher_panel.py",            120,  "JUDGE"),
     ("test_tq1_teacher_queue.py",        120,  "JUDGE"),
+    # A592 (2026-12-24, his "Do vice versa now"): his words never reach the panel; only rows from a public source do.
+    ("test_a592_private_stays.py",       120,  "JUDGE"),
+    ("test_a592_own_words.py",           180,  "JUDGE"),
     # A263 (2026-10-05), registered in the change that created it: an ask marked private is answered
     # on this PC and never queued for the teacher panel, which runs on the PUBLIC repo's runner. It
     # drives the real /m/agent and /pc/council handlers with the stub model; every path is redirected.
@@ -768,6 +791,9 @@ SUITES = [
     # A588 (2026-12-23): the nightly reading says when a source was cut or a line has gone quiet, and the
     # neuromorphic line reads its people's papers. Hermetic: a stub door that cuts at the real door's limit.
     ("test_a588_feed_lineage.py",         60,   "HTTP"),
+    # A593 (2026-12-24): "heard 5 of 8" -- eight simulated nodes with three cut away, the list damaged every way, clocks
+    # that disagree, and two real node processes on spare ports with throw-away keys.
+    ("test_a593_cutoff.py",               300,  "HTTP"),
     # RP1 (A563, 2026-12-17): the draft-review packet -- check-first instructions, calibration items verbatim from
     # the record, a scorer that flags held-true and passed-false. Hermetic, no model; five mutations each turn it red.
     ("test_rp1_review_packet.py",         60,   "IDENTITY"),
@@ -777,6 +803,10 @@ SUITES = [
     # with a stub for the door. Hermetic; four mutations each turn it red.
     ("test_si1_seat_injection.py",        60,   "IDENTITY"),
     ("test_ct1_contact.py",              120,  "JUDGE"),
+    # PL1 (2026-12-24, A594): the phone message line -- a mark lasts as long as its message, one answer is bounded, an old
+    # backlog is one summary, two check-ins take turns. Temporary files and made-up messages; the old 2,000 line is put back
+    # in a copy and has to turn it red.
+    ("test_pl1_phone_message_line.py",   180,  "JUDGE"),
     # GW1 (2026-12-23, A587): the watch that says when a local model or a learning loop has stopped improving. Every threshold is
     # driven from both sides on records written into a temp folder; nothing is sent.
     ("test_gw1_growth.py",                60,  "JUDGE"),
@@ -903,6 +933,7 @@ SUITES = [
     # throwaway servers' (H1net, driven both ways), so the "no node and no network" above holds from A501 on; it
     # did not before. Through this runner on the operator's PC: 69.9 s, 318/318. The budget stays 360 s.
     ("test_h1_highway.py", 360, "DAILY + GUARDS"),
+    ("test_hg2_late_grades.py", 120, "DAILY + GUARDS"),
     # XD1 (2026-11-29, A505): the cross-device coordination layer, stages 1 and 2. A node's /health is cut down to
     # typed, bounded values (240 hostile documents, none leaks), the six compare rules are each driven both ways,
     # everything dark is one finding and not one per device, findings recomputed from the log equal the live ones,
@@ -1086,6 +1117,8 @@ SUITES = [
     # paid job through the node's gate before work and before settlement. Drives the whole
     # flow without a socket and with a stub facilitator; nothing is charged, nothing leaves.
     ("test_ea1_earn.py", 180, "MONEY"),
+    # EA2: distinguish reviewer outages from findings in offline replays. The report cannot release work.
+    ("test_ea2_earn_review.py", 60, "MONEY"),
     # RCT1 (2026-10-20): portable signed receipts (covenant_receipt.py), design credited to Agent Embassy.
     # A receipt verifies from itself -- eip191 over a canonical SHA-256 -- and every tamper fails. NOT RUN where
     # eth-account (optional) is absent. Not wired into the live /earn money path; that's operator-gated.
@@ -1165,6 +1198,9 @@ SUITES = [
     # Linux, in a clean clone of the pushed commit, before the push. Both ways; 10/10 single mutations caught.
     ("test_pp1_prepush_linux.py", 120, "JUDGE"),
     ("test_se1_sweep_exit.py", 120, "JUDGE"),
+    ("test_rc2_refine_observation.py", 120, "JUDGE"),
+    # RK1 (A595, 2026-12-24): two kept test tools may hold the sabotage marker, by exact file and exact bytes only.
+    ("test_rk1_refine_kept_tools.py", 120, "JUDGE"),
     # CO1 (2026-10-31, his words "this seems like a very big flaw that we must fix"): a claimed consent is not a
     # recorded one -- the gate held a sender's claim of someone else's consent as clean. Jang-woo's preflight
     # principle (HF 183807); tighten-only, A124-safe, every party human or AI; mutation-checked.
@@ -1415,10 +1451,11 @@ DELIBERATELY_OFF = {
     # It is on the record instead, with its remedy.
 }
 
+# PR 259: the text after "A/B passed" is kept, so the ", 2 failed" of "10/10 passed, 2 failed" is read, not cut off.
 TALLY = re.compile(
-    r"(\d+\s*/\s*\d+\s*(?:checks|passed)|\d+ passed[^\n]*|ALL PASS[^\n]*|"
+    r"(\d+\s*/\s*\d+\s*(?:checks|passed)[^\n]*|\d+ passed[^\n]*|ALL PASS[^\n]*|"
     r"ALL INVARIANTS HELD|RESULTS:[^\n]*|FINDINGS:\s*\d+[^\n]*|"
-    r"[A-Z]\d+: \d+/\d+ passed)", re.I)
+    r"[A-Z]\d+: \d+/\d+ passed[^\n]*)", re.I)
 
 # INFORMATIONAL by design: these print curves/notes, not a pass/fail tally.
 # run_all_tests.sh treated sim_yield_safety.py this way in prose ("ran clean --
@@ -2153,7 +2190,10 @@ def staged_env(base=None):
 
 
 IN_PLACE = [
+    # PR 259: it runs lines out of run_all_tests.sh, which the scratch copy does not carry.
+    ("test_b_honest_sweep.py", 180, "a failure is never read as a pass, by either runner"),
     ("test_judge_digest_pin.py", 60, "the workflow under .github is only present in the checkout"),
+    ("test_a592_sealed_judge.py", 180, "runs the steps of the workflow under .github, which is only present in the checkout"),
     ("test_subprocess_encoding_ratchet.py", 300, "inventory uses git ls-files in the tracked checkout"),
     # A573 (2026-12-22): it asks git what is ignored and tracked. From the scratch copy it printed 0/0 in every sweep,
     # so the export boundary was never measured by one.
@@ -2432,14 +2472,28 @@ def phase_sweep(say, only=None, repeat=1, verbose=False):
             failed = total - passed
         else:
             mp = re.search(r"(\d+) passed", line, re.I)
-            mf = re.search(r"(\d+) failed", line, re.I)
             if mp:
                 passed = int(mp.group(1))
-                failed = int(mf.group(1)) if mf else 0
+                failed = 0
+        # PR 259: "K failed" counts on its own ("RESULTS: 3 failed") and beside a ratio ("10/10 passed, 2 failed").
+        # The larger count stands, so "8/10 passed, 0 failed" is still two failures.
+        mf = re.search(r"(\d+) failed", line, re.I)
+        if mf:
+            failed = max(failed or 0, int(mf.group(1)))
         mfind = re.search(r"FINDINGS:\s*(\d+)", line, re.I)
         if mfind:
             failed = int(mfind.group(1))
             passed = 0 if failed else 1
+
+        # PR 259: one suite can be red for two reasons, and the state names only the first of them.
+        reasons = ["timeout"] if rc == 124 else []
+        if suite not in INFORMATIONAL:
+            if not line:
+                reasons.append("no tally line")
+            if failed:
+                reasons.append("%d check(s) failed" % failed)
+        if rc not in (0, 124):
+            reasons.append("exit rc=%s" % rc)
 
         if rc == 124:
             state = "TIMEOUT"
@@ -2455,7 +2509,8 @@ def phase_sweep(say, only=None, repeat=1, verbose=False):
             state = "ERROR rc=%s" % rc
         else:
             state = "ok"
-        say("    %-34s %-9s %6.1fs  %s" % (suite, state, dt, line or "(no tally line)"))
+        say("    %-34s %-9s %6.1fs  %s%s" % (suite, state, dt, line or "(no tally line)",
+                                            "  [reasons: %s]" % "; ".join(reasons) if len(reasons) > 1 else ""))
         results.append(_SuiteResult((suite, state, dt, passed, failed), observed))
         if verbose or state in ("FAIL", "TIMEOUT", "NO RESULT") or state.startswith("ERROR"):
             lines = [l for l in body.splitlines() if l.strip()]
@@ -2760,7 +2815,21 @@ def main():
             say("                      keys, so those gates cannot pass here. The")
             say("                      suites decide the exit code.")
         if bad or fails or gate_blocks or inplace_fail:
-            say("  RESULT: FAIL. Something is wrong and it is named above.")
+            # PR 259: every cause is named here. The line used to say only that something was wrong and named above,
+            # so a red with two causes was read as the first one found.
+            causes = []
+            if bad:
+                causes.append("suites not clean (%d: %s)" % (len(bad), ", ".join(r[0] for r in bad)))
+            if fails:
+                causes.append("checks failed (%d)" % fails)
+            if inplace_fail:
+                causes.append("folder integrity failed (%d: %s)" % (len(inplace_fail), ", ".join(inplace_fail)))
+            if gate_blocks:
+                causes.append("gates BLOCKED")
+            say("  RESULT: FAIL. %s." % "; ".join(causes))
+            not_run = [r[0] for r in unmeasured] + list(absent)
+            if not_run:
+                say("  also not measured: %s." % ", ".join(not_run))
             code = 1
         elif (unmeasured or absent or orphans or args.quick or missing_deps
               or ignored

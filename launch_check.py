@@ -344,14 +344,13 @@ def g5():
                  "distilled student, which is trained (%d examples, model %s) and "
                  "answers in-process in microseconds.%s"
                  % (student["n"], student["digest"],
-                    " The GitHub runner backs it when the student abstains."
+                    " github_when_local_down is set and does nothing: a payload never goes to the public runner (A592)."
                     if student["github"] else ""))
     if student and not student["trained"]:
         return R("G5", g5._title, BLOCKED,
                  "The seat defers, but the student is UNTRAINED (%d examples, %d "
-                 "needed) and no provider key is set. Every payload would fall "
-                 "through to the GitHub runner, and the gate fails closed when that "
-                 "is unreachable." % (student["n"], _FB.MIN_EXAMPLES),
+                 "needed) and no provider key is set. Every payload would be HELD: "
+                 "the gate fails closed." % (student["n"], _FB.MIN_EXAMPLES),
                  "run: python covenant_nightly.py --study 12 --cycle 4")
     if has_key:
         return R("G5", g5._title, PASS,

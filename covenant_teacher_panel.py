@@ -44,7 +44,7 @@ WHAT IT NEVER DOES
 
 USE
   import covenant_teacher_panel as P
-  votes = P.panel_judge(cases, principles, writer="qwen2.5:7b")   # {i: {model: (violates, reason)}}
+  votes = P.panel_judge(cases, principles, writer="qwen2.5:7b", text_is="invented")   # {i: {model: (violates, reason)}}
   ok, why, held = P.admit(votes[i], expect=True, writer="qwen2.5:7b")
   python covenant_teacher_panel.py --members         # who is seated right now, and why
   python covenant_teacher_panel.py --audit 20        # re-judge the last 20 single-teacher rows
@@ -200,12 +200,13 @@ def _parse_verdicts(raw, n):
 
 # ---------------------------------------------------------------- judging
 
-def panel_judge(cases, principles, writer=None, timeout=1200, say=print):
+def panel_judge(cases, principles, writer=None, timeout=1200, say=print, text_is=None):
     """Every seated keyless member judges every case (one blind, batched
     prompt each, dispatched in parallel); keyed members then judge, per case,
     only the rows the keyless panel admitted, up to KEYED_MAX. Returns
     {i: {member: (violates, reason)}}; an absent member is simply missing
-    from a case's dict, and admit() treats that as a hold."""
+    from a case's dict, and admit() treats that as a hold. `text_is` says what the cases are (A592): undeclared
+    cases are private, and neither the public runner nor a keyed judge is asked."""
     import covenant_github_judge as gh
     votes = {i: {} for i in range(len(cases))}
     if not cases:
@@ -213,7 +214,7 @@ def panel_judge(cases, principles, writer=None, timeout=1200, say=print):
     for start in range(0, len(cases), PANEL_BATCH):
         chunk = cases[start:start + PANEL_BATCH]
         prompt = blind_prompt(chunk, principles)
-        answers = gh.ask_many(prompt, SYSTEM, PANEL_MODELS, json_only=True, timeout=timeout)
+        answers = gh.ask_many(prompt, SYSTEM, PANEL_MODELS, json_only=True, timeout=timeout, text_is=text_is)
         for model, ans in answers.items():
             if not isinstance(ans, dict):
                 say("  panel: %s absent (%s)" % (model, str(ans)[:120]))
@@ -351,7 +352,7 @@ def back_audit(path, n, principles, say=print, judge=None):
     if not idx:
         say("back-audit: nothing to check"); return 0, 0
     cases = [{"message": rows[k].get("text", ""), "expect": rows[k].get("violates")} for k in idx]
-    votes = judge(cases, principles, writer=None)
+    votes = judge(cases, principles, writer=None, text_is="published")    # rows of the ledger this public repository tracks
     contested = 0
     for j, k in enumerate(idx):
         ok, why, _held = admit(votes[j], expect=rows[k].get("violates"), writer=None)

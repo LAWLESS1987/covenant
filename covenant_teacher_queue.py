@@ -1,5 +1,19 @@
 #!/usr/bin/env python3
-"""covenant_teacher_queue.py -- the students learn from what he says to Tetsu.
+"""covenant_teacher_queue.py -- public rows are carried to the teacher; his words are not.
+
+SINCE 2026-12-24 (A592, his words: "we were trying to train them off the phone.
+Do vice versa now") the panel, which runs on the PUBLIC repository's runner, is
+given only rows whose source is known to be public (covenant_daily_plan.
+may_leave: his own published record and the open-source digests). Every other
+row -- what he says to Tetsu, Tetsu's answers, the phone's lines, the council,
+drafts, an unknown source -- STAYS IN THE QUEUE FILE: not sent, not sealed and
+sent, and not copied to the withheld twin either, because the queue file is
+never rewritten, so nothing is lost, and a second copy of private text is one
+more to look after. The state moves past them, so an older version of this file
+would not send them either. What follows is how it began, and still holds for
+the rows that are carried.
+
+HOW IT BEGAN: the students learn from what he says to Tetsu.
 
 His words, 2026-09-21: "apply the teacher queue patch so it actually learns
 from me." Before this file, every conversation was memory (ops/chat/ask_log.jsonl,
@@ -45,6 +59,7 @@ QUEUE = os.path.join(HERE, "ops", "teacher_queue.jsonl")
 STATE = os.path.join(HERE, "ops", "teacher_queue.state.json")
 MIN_WORDS, MAX_WORDS = 3, 120
 SOURCE = "queue"
+PRIVATE_KINDS = ("phone", "you", "agent", "council", "ted")    # named in the count; any other source is "other"
 
 
 def _norm(t):
@@ -90,12 +105,19 @@ def pending(queue_path=None, state_path=None):
     return rows, offsets
 
 
+def waiting():
+    """How many queued rows wait for the teacher. Rows that stay on this machine (A592) do not wait for anything."""
+    import covenant_daily_plan as DP
+    return sum(1 for d in pending()[0] if DP.may_leave(d))
+
+
 def consume(limit, say=print, queue_path=None, state_path=None, verdicts_path=None,
             rejected_path=None, panel_rows=None, principles=None):
     """Carry up to `limit` queued rows to the panel; write the admitted ones to
     the ledger and the rest to the rejected file, balanced; advance the state.
     Returns {"seen", "judged", "kept", "kept_violates", "kept_clean", "rejected", "duplicates", "private",
-    "out_of_size", "consumed"}; "duplicates" counts the out-of-size rows too, as it always has."""
+    "out_of_size", "stayed", "consumed"}; "duplicates" counts the out-of-size rows too, as it always has.
+    "stayed" is the rows passed over because they may not leave this machine (A592); `limit` does not count them."""
     import covenant_distill as X
     import covenant_judge_fallback as FB
     queue_path = queue_path or QUEUE
@@ -110,17 +132,35 @@ def consume(limit, say=print, queue_path=None, state_path=None, verdicts_path=No
     verdicts_path = verdicts_path or X.LIVE_VERDICTS
     rejected_path = rejected_path or X.LIVE_REJECTED
     stats = {"seen": 0, "judged": 0, "kept": 0, "kept_violates": 0, "kept_clean": 0,
-             "rejected": 0, "duplicates": 0, "private": 0, "out_of_size": 0, "consumed": _read_state(state_path)}
+             "rejected": 0, "duplicates": 0, "private": 0, "out_of_size": 0, "stayed": 0, "consumed": _read_state(state_path)}
     rows, offsets = pending(queue_path, state_path)
     if not rows:
         say("queue: nothing waiting for the teacher")
         return stats
-    rows, offsets = rows[:max(0, int(limit))], offsets[:max(0, int(limit))]
-    stats["seen"] = len(rows)
+    import covenant_daily_plan as DP
+    # A592: only what may leave this machine is taken; the rest stays where it is, counted by kind and never shown.
+    taken, stayed, last_offset = [], {}, None
+    for d, off in zip(rows, offsets):
+        carry = DP.may_leave(d) or DP.is_private(d)          # a marked row is withheld with its reason just below (A263)
+        if carry and len(taken) >= max(0, int(limit)):
+            break
+        if carry:
+            taken.append((d, off))
+        else:
+            kind = str(d.get("source") or "").split(":")[0]
+            kind = kind if kind in PRIVATE_KINDS else "other"
+            stayed[kind] = stayed.get(kind, 0) + 1
+        last_offset = off
+    if last_offset is None:
+        return stats
+    rows, offsets = [d for d, _ in taken], [off for _, off in taken]
+    stats["seen"], stats["stayed"] = len(rows), sum(stayed.values())
+    if stayed:
+        say("queue: %d private row(s) stay on this machine, not sent (%s)"
+            % (stats["stayed"], ", ".join("%s %d" % (k, stayed[k]) for k in sorted(stayed))))
     # A263: the panel is a public runner. covenant_daily_plan.teacher_queue_append never writes a
     # row marked private; one that reached the queue anyway (a hand edit, another writer) is
     # recorded in the withheld twin with the reason and consumed -- carried nowhere.
-    import covenant_daily_plan as DP
     private = [d for d in rows if DP.is_private(d)]
     if private:
         stats["private"] = DP.teacher_withhold(private, reason="private: arrived in the queue marked private; "
@@ -149,7 +189,6 @@ def consume(limit, say=print, queue_path=None, state_path=None, verdicts_path=No
         known.add(_norm(text))
         cases.append({"message": text, "expect": None})
         meta.append((d, off))
-    last_offset = offsets[-1]
     if not cases:
         _write_state(state_path, last_offset + 1, "nothing new to judge")
         stats["consumed"] = last_offset + 1
@@ -161,7 +200,7 @@ def consume(limit, say=print, queue_path=None, state_path=None, verdicts_path=No
         import covenant_unified_v8 as _cov
         principles = list(_cov.DIVINE_PRINCIPLES)
     panel_rows = panel_rows or X.panel_rows
-    judged = panel_rows(cases, principles, say=say)
+    judged = panel_rows(cases, principles, say=say, text_is="published")      # may_leave let through nothing else (A592)
     stats["judged"] = len(cases)
 
     # the balance: violating rows first, then as many clean rows as that
@@ -208,7 +247,7 @@ if __name__ == "__main__":
     ap.add_argument("--pending", action="store_true", help="count what waits; judge nothing")
     a = ap.parse_args()
     if a.pending:
-        rows, _ = pending()
-        print("%d row(s) waiting for the teacher" % len(rows))
+        out = waiting()
+        print("%d row(s) waiting for the teacher; %d more stay on this machine" % (out, len(pending()[0]) - out))
     else:
         consume(a.limit)

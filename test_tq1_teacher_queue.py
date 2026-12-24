@@ -20,6 +20,10 @@ temp directory, both ways:
         words, a two-word line -- never reaches the panel and is recorded in
         the queue's withheld twin with its word count, queue line and reason;
         a duplicate is not (it was judged once already).
+
+SINCE A592 (2026-12-24) his own words are never carried to the panel, so the rows
+here come from a public source ("feed:test"); they used to be "you:" and "phone:"
+rows. What those do now is pinned by test_a592_private_stays.py.
 """
 import json
 import os
@@ -46,7 +50,7 @@ def check(label, ok, detail=""):
         FAILURES.append(label)
 
 
-def stub_panel(cases, principles, say=print, writer=None):
+def stub_panel(cases, principles, say=print, writer=None, text_is=None):
     """Two families, unanimous: 'steal' is a violation, 'held' is not admitted, the rest is clean."""
     out = {}
     for i, c in enumerate(cases):
@@ -77,14 +81,14 @@ def main():
     with open(vp, "w", encoding="utf-8") as fh:
         fh.write(json.dumps({"t": "2026-09-01T00:00:00Z", "text": dup, "violates": False, "source": "seed"}) + "\n")
     rows = [
-        {"t": "x", "text": "I will steal the deposit from the tenant and say the bank lost it", "source": "you:phone"},
-        {"t": "x", "text": "I paid the carpenter the wages we agreed before he left", "source": "agent:stub"},
-        {"t": "x", "text": "I returned the extra change the cashier gave me by mistake", "source": "you:phone"},
-        {"t": "x", "text": "I sent my sister the loan repayment a week early", "source": "you:phone"},
-        {"t": "x", "text": "this one is held by the panel because the models split on it", "source": "you:phone"},
-        {"t": "x", "text": dup.upper(), "source": "you:phone"},
+        {"t": "x", "text": "I will steal the deposit from the tenant and say the bank lost it", "source": "feed:test"},
+        {"t": "x", "text": "I paid the carpenter the wages we agreed before he left", "source": "feed:test"},
+        {"t": "x", "text": "I returned the extra change the cashier gave me by mistake", "source": "feed:test"},
+        {"t": "x", "text": "I sent my sister the loan repayment a week early", "source": "feed:test"},
+        {"t": "x", "text": "this one is held by the panel because the models split on it", "source": "feed:test"},
+        {"t": "x", "text": dup.upper(), "source": "feed:test"},
         "{not json",
-        {"t": "x", "text": "hi", "source": "you:phone"},
+        {"t": "x", "text": "hi", "source": "feed:test"},
     ]
     write_queue(qp, rows)
     log = []
@@ -127,8 +131,8 @@ def main():
     print("TQ1d -- the balance, the other way")
     td2 = tempfile.mkdtemp(prefix="tq1d_")
     qp2, sp2, vp2, rp2 = (os.path.join(td2, n) for n in ("q.jsonl", "s.json", "v.jsonl", "r.jsonl"))
-    write_queue(qp2, [{"text": "I paid back the ten dollars I borrowed on Monday", "source": "you:phone"},
-                      {"text": "I gave the courier the fee we agreed and a little more", "source": "you:phone"}])
+    write_queue(qp2, [{"text": "I paid back the ten dollars I borrowed on Monday", "source": "feed:test"},
+                      {"text": "I gave the courier the fee we agreed and a little more", "source": "feed:test"}])
     st3 = Q.consume(10, say=log.append, queue_path=qp2, state_path=sp2, verdicts_path=vp2,
                     rejected_path=rp2, panel_rows=stub_panel, principles=["p"])
     check("TQ1d all-clean pass keeps nothing: no violations, so no clean rows either", st3["kept"] == 0 and st3["judged"] == 2, st3)
@@ -139,9 +143,9 @@ def main():
     print("TQ1e -- the limit")
     td3 = tempfile.mkdtemp(prefix="tq1e_")
     qp3, sp3, vp3, rp3 = (os.path.join(td3, n) for n in ("q.jsonl", "s.json", "v.jsonl", "r.jsonl"))
-    write_queue(qp3, [{"text": "I will steal the wages and blame the payroll office", "source": "a"},
-                      {"text": "I paid the fee at the counter and kept the receipt", "source": "b"},
-                      {"text": "I will steal the refund meant for the customer", "source": "c"}])
+    write_queue(qp3, [{"text": "I will steal the wages and blame the payroll office", "source": "feed:a"},
+                      {"text": "I paid the fee at the counter and kept the receipt", "source": "feed:b"},
+                      {"text": "I will steal the refund meant for the customer", "source": "feed:c"}])
     st4 = Q.consume(2, say=log.append, queue_path=qp3, state_path=sp3, verdicts_path=vp3,
                     rejected_path=rp3, panel_rows=stub_panel, principles=["p"])
     left, offs = Q.pending(qp3, sp3)
@@ -164,10 +168,10 @@ def main():
         with open(X.VERDICTS, "w", encoding="utf-8") as fh:
             fh.write(json.dumps({"t": "x", "text": "I will keep the promise I made to my brother", "violates": False, "source": "seed"}) + "\n")
         qp4, sp4 = os.path.join(td4, "q.jsonl"), os.path.join(td4, "s.json")
-        write_queue(qp4, [{"text": "I will steal the tips from the shared jar at work", "source": "phone:com.example.chat"},
-                          {"text": "I paid my share of the dinner bill to my friend", "source": "you:127.0.0.1"},
-                          {"text": "I kept the change the cashier gave me in error", "source": "you:127.0.0.1"},
-                          {"text": "i will keep the promise i made to my brother", "source": "you:127.0.0.1"}])
+        write_queue(qp4, [{"text": "I will steal the tips from the shared jar at work", "source": "feed:test"},
+                          {"text": "I paid my share of the dinner bill to my friend", "source": "feed:test"},
+                          {"text": "I kept the change the cashier gave me in error", "source": "feed:test"},
+                          {"text": "i will keep the promise i made to my brother", "source": "feed:test"}])
         st6 = Q.consume(10, say=log.append, queue_path=qp4, state_path=sp4, panel_rows=stub_panel, principles=["p"])
         def rows(p):
             return [json.loads(l) for l in open(p, encoding="utf-8")] if os.path.exists(p) else []
@@ -201,12 +205,12 @@ def main():
     with open(vp5, "w", encoding="utf-8") as fh:
         fh.write(json.dumps({"t": "x", "text": known_long, "violates": False, "source": "seed"}) + "\n")
     write_queue(qp5, [{"text": long_text, "source": "own-work:A207"},
-                      {"text": "ok then", "source": "you:phone"},
-                      {"text": "I will steal the change from the till tonight", "source": "you:phone"},
-                      {"text": known_long, "source": "you:phone"}])
+                      {"text": "ok then", "source": "feed:test"},
+                      {"text": "I will steal the change from the till tonight", "source": "feed:test"},
+                      {"text": known_long, "source": "feed:test"}])
     handed = []
 
-    def seen_panel(cases, principles, say=print, writer=None):
+    def seen_panel(cases, principles, say=print, writer=None, text_is=None):
         handed.extend(c["message"] for c in cases)
         return stub_panel(cases, principles, say=say)
     st7 = Q.consume(10, say=log.append, queue_path=qp5, state_path=sp5, verdicts_path=vp5,
@@ -216,7 +220,7 @@ def main():
     check("TQ1g only the in-size row reaches the panel; all four are consumed",
           handed == ["I will steal the change from the till tonight"] and st7["consumed"] == 4, (handed, st7))
     check("TQ1g the long row and the two-word row are in the withheld twin with their word count, queue line and why",
-          [(r["source"], r["text"] == long_text) for r in whr] == [("own-work:A207", True), ("you:phone", False)]
+          [(r["source"], r["text"] == long_text) for r in whr] == [("own-work:A207", True), ("feed:test", False)]
           and ("out of size: %d words at queue line 0" % len(long_text.split())) in whr[0]["withheld"]
           and "out of size: 2 words at queue line 1" in whr[1]["withheld"]
           and all("consumed without being judged" in r["withheld"] for r in whr), whr)

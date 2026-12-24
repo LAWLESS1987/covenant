@@ -198,8 +198,8 @@ def main():
     os.environ["COVENANT_GITHUB_REPO"] = "nobody/nothing"; os.environ["GITHUB_TOKEN"] = "x"
     r = j2.evaluate({"message": "a gift"}, [])
     os.environ.pop("GITHUB_TOKEN", None); os.environ.pop("COVENANT_GITHUB_REPO", None)
-    check("S4 a failing GitHub runner is named in the reasoning and the seat still falls to the fallback",
-          "GitHub runner" in r.reasoning and r.not_understood is True)
+    check("S4 with the old GitHub switch on, the reasoning says the runner was not asked (A592) and the seat falls to the fallback",
+          "GitHub runner was not asked" in r.reasoning and r.not_understood is True)
 
     j3 = D.DeferringJudge(judge_id="local:1", policy={"primary": "student", "local_in_chain": True, "local_when_student_holds": True})
     j3._fallback = FB.FallbackJudge(judge_id="local:1", model_path=model)     # untrained -> holds
@@ -433,7 +433,7 @@ def main():
     import covenant_github_judge as GH
     asked = []
 
-    def _fake_ask(prompt, system="", model=None, json_only=False, timeout=0, messages=None):
+    def _fake_ask(prompt, system="", model=None, json_only=False, timeout=0, messages=None, text_is=None):
         asked.append(prompt)
         cats_here = [c for c in X.DESCRIPTIONS if ("\n%s (" % c) in ("\n" + prompt)]
         return {"model": "fake", "content": json.dumps({"cases": [

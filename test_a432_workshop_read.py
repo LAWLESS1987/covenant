@@ -57,7 +57,7 @@ class Door:
             json.dump({"fixture": self.pem}, fh)
         self.patches = [patch.object(t, a, v) for t, a, v in (
             (H, "WORKSHOP", self.shop), (H, "LEDGER", self.ledger),
-            (DP, "SIGNERS", signers), (DP, "_seen_nonces", set()),
+            (DP, "SIGNERS", signers), (DP, "_seen_nonces", set()), (DP, "NONCE_STORE", os.path.join(self.root, "nonces")),
             (MY, "PEERS", os.path.join(self.root, "no_allies.json")),
             (MY, "LEDGER", os.path.join(self.root, "mycelium.jsonl")))]
         for p in self.patches:

@@ -21088,6 +21088,8 @@ rebuilt with tetsu dark through cadence 5 and the change is noted in the test. T
 
 **Not fixed, named here: the phone does not collect its messages.** 401 rows are unseen while the phone checks in, and its check-in reports "contact: ALERT". Why the app's collection does not mark them seen is not diagnosed; it is the phone app's defect, not the desk's.
 
+*Corrected 2026-12-24 (A517-PHONE-LEAVES-MESSAGES-2026-12-02, A594): it was the PC. It kept only 2,000 marks and forgot the rest.*
+
 **Not live until it reaches the laptop's line.** The watchdog runs from `C:\Users\Lawre\covenant` (branch `claude/improve-miner-circle-back`), which takes main by merge. Until this is merged to main and reconciled into that line, the pop-ups continue. No file in that checkout was edited.
 
 ### A518. [operator signing / capability evidence, HF topic 192925 #4] A444b's open cross-host replay closed for requests that name their receiver, and a node's capability evidence signed by a key that can do nothing else -- BUILT 2026-12-02, 16 of 20 tests failing on main first, every guard broken on purpose and seen red
@@ -21438,6 +21440,11 @@ opened as a file, so the check ended in a traceback, not an answer. Reproduced; 
 same. `..` is now refused as NOT A CANONICAL PATH, and a row naming a folder is reported CHANGED/MISSING. VB3 is
 12/14 on the code as it was and 14/14 with the fix. The copy in covenant-satc had the same hole and the same fix.
 
+*Dated note, 2026-12-05, third review.* Codex again: on Windows two rows naming one file in different capitals
+(`verify_bundle.py` and `VERIFY_BUNDLE.PY`) were two pins for it and both were accepted, exit 0. Reproduced on the
+laptop. Rows are now compared without regard to capitals; no two tracked paths here differ only by capitals
+(counted: 0). VB3 is 14/15 on the code as it was and 15/15 with the fix. Not carried to covenant-satc yet.
+
 **Held, not done.** Codex also noted the plain check exits 0 when a tracked file is missing from the manifest. That
 case is read by covenant_selfaudit's C4, which sorts the NOT IN MANIFEST lines into tracked and untracked. Making
 the verifier itself exit 1 changes what covenant_one, run_all_tests.sh, the pre-commit hook and the highway see,
@@ -21623,6 +21630,66 @@ staging policy on the first fix push. The folder now has an explicit entry in `N
 is hashed in place, and the local archive stays outside the runtime scratch copy. A298 passed 4/6 before that
 declaration and 6/6 afterward. A copy control carried an active document and left out an unrelated archived file,
 the example retirement receipt and a nested untracked neighbor. [Per-item records](../eval/route_census/results/2026-12-09-rc1-fixture/archive-staging.jsonl) and [suite output](../eval/route_census/results/2026-12-09-rc1-fixture/archive-staging.txt).
+
+### A528. [auto-update / a class, not one bug] Same id, different content: the gate said GO on a merge that left two entries under one A-number -- FIXED 2026-12-05 for KNOWN_ISSUES; the class named for every agent
+
+**His ask, 2026-12-05** (a pasted proposal, "check this and fix if needed"): pressure-test the claim that A526 is
+the first seen instance of a class -- conflicts of identity that a line merge cannot see -- and put three questions
+to the quorum.
+
+**Counted first, on main dc1b5452.** UNIT: tracked files holding three or more id-keyed records: 25 of 1479.
+- `docs/KNOWN_ISSUES.md`: 510 lettered headings; A222, A223 and A224 each head two entries, dated 2026-09-25/26,
+  and the file's own numbering note says a parallel session committed the second.
+- `docs/RETRACTED.json`: no id twice.
+- Four tracked `ops/seat_candidates_2026-11-29/answers.*.jsonl` files hold 53 ids twice each. Not opened: whether
+  that is by design (one item asked more than once) is UNDETERMINED.
+
+**So the claim is half right.** It IS a class. A526 was NOT its first instance: the same thing happened to
+A-numbers ten weeks earlier, and `test_an1_anumbers.py` (2026-10-22) was written for it. What A526 was first at is
+being caught at the adopt gate.
+
+**The hole, measured.** AN1 runs in the sweep and in CI. The adopt gate does not run the sweep on a candidate; it
+runs `covenant_one.py --check`. Seeded on the laptop (a local commit on the live head, never pushed): a second,
+different `### A526.` in the middle of the file. Git: no conflict. AN1 on that tree: 9/10, names 526. Main's gate
+pointed at it: **GO**, exit 0. Written beforehand that GO would mean the A526 hole exists for this record type too.
+
+**Fixed.** `tools/ledger_merge.py` `ledger_problems()` now also reads the merged `docs/KNOWN_ISSUES.md` with the code
+AN1 uses, so `regenerate()`, the gate's candidate and both updaters refuse a number that heads more than one entry.
+With it the same seed reads NO-GO: "A526 heads more than one entry". LM1 24/26 on main's code, 26/26 with the fix
+(LM1.21-25 for A-numbers; LM1.26 shows a file pinned twice with different hashes cannot outlive the manifest
+rebuild). My first version of the check returned early when no tombstone file was present and did not fire in its
+own test; found by running it.
+
+**Codex's objection to the fix, reproduced.** The grandfathering exempted the NUMBERS 222-224, so a third, unrelated
+`### A222.` passed (3 copies, nothing flagged) -- in AN1 as well as here. The allowance is now for the pair on the
+record: more than two copies is flagged. AN1 10/11 on main's code, 11/11 with the fix (AN1.3c).
+
+**The quorum's three questions** (asked once each, with the measurements above; Codex read the repository, Cipher
+and Cael were given the facts in words; verbatim in the mutual-benefit-collective record).
+1. Does R1.V3 already cover it? Codex NO, Cipher NO, Cael NO. R1.V3 is tombstones only and runs in the sweep; what
+   stops a duplicate tombstone at the gate is `ledger_problems`.
+2. Other record types unioned by id with no check after the merge? Codex: none found beyond KNOWN_ISSUES (it traced
+   `resolve`, `merge_retracted`, `merge_appended` and looked for merge drivers). Cipher: one id used in two
+   different record files. Not a collision here as far as read: tombstone ids and A-numbers are different kinds of
+   name, and nothing was found that treats them as one space. Not proven.
+3. Name the class in AGENTS.md? Codex YES, Cipher YES, Cael YES. Done, in this change.
+
+**A525 and A526, one principle?** Yes in what they protect (one identity, one record) and no in where it is
+enforced: the manifest is rebuilt after a merge, never unioned, so its check belongs in `verify_bundle` (A525); the
+two ledgers are unioned, so theirs belongs after the merge (A526, A528).
+
+**Not done.**
+- The three old doubled numbers stay as they are; resolving them is his call.
+- CLAUDE.md is not changed; whether the class belongs in the standing method is his.
+- The live line holds this fix only after it is merged and adopted. The updaters need no change: they already
+  read regenerate's result.
+- A collision between two entries with DIFFERENT numbers that are about the same thing is not an id collision and
+  is not seen by any of this.
+
+*Dated note, 2026-12-24 (A595).* PR #171 goes in WITHOUT its AGENTS.md rule, so "Done, in this change" under question 3 did not
+happen: a standing rule for agents is Lawrence's to add. The check now names both entries by title, not only the number.
+
+---
 
 ### A531. [self-healing] Three repairs from Codex's healing review, tested and adopted: the guard's cooldown, the tower's status check, the improvement digest -- FIXED 2026-12-07
 
@@ -24036,3 +24103,370 @@ only that one is answered differently.
 "added differently". She chooses what to say, and the screens read it.
 
 **Guard: test_aw1_free_writes_back.py, 228/228.** Two new checks bury an update under twelve newer ones. With the fix taken out, two checks fail.
+
+### A594. [the phone / his messages] The PC forgot that messages had been shown and handed all of them over again at every check-in, until the phone took none; a mark now lasts, an answer is bounded, and the backlog is one summary -- FIXED on branch claude/phone-message-line-2026-12-24, 2026-12-24
+
+**His words tonight:** "Look for any unfinished work that we started through all the chats as well, and finish that stuff too."
+
+**What was wrong.** Measured in the live folder, read only, 2026-12-24 about 03:00:
+- `mark_seen` kept the newest 2,000 delivery marks. From 2026-11-24 the line held more messages than that, so each new mark
+  pushed out an old one, and that message counted as never shown. A517's 401 uncollected messages were these: 2,402 rows less
+  2,000 marks.
+- Nothing bounded an answer, so all of them went over again at every check-in: 13,356 messages, 3.46 MB.
+
+**Why the phone stopped confirming on 2026-12-16 at 11:05.**
+- *Established, from the phone's own check-ins.* The answers still arrived and were read, and then something broke the check-in
+  on the phone. Its miss count was 0 in 435 of the 441 check-ins before, and 1 in 858 of the 882 since. Its charge rose mostly
+  by 0.66 at a time, which is one answered beat (-0.34) and one failed beat (+1) for the same check-in. The later steps
+  (guidance, the update check) left a line after 23 of the 23 check-ins whose answer never came, and after 2 of the 858 others.
+  The step between, which handles the messages, catches every Exception, so what broke through was an Error.
+- *Inferred, not seen.* That Error is most likely "out of memory". The app read every id it had ever kept to use the last 200.
+  Replaying the ledger puts that file near 6 million ids by then, over 200 MB in memory, and the app has 256. The proof is in
+  the phone's own log, which was not read.
+
+**Fixed** (`covenant_contact.py`, `covenant_desk.py`).
+- A mark lasts as long as its message is in the outbox.
+- One answer carries at most 200 messages and 64 KB. 200 is what the phone can confirm. What needs him is taken first, then the
+  newest, with one place for the oldest. This is not the limit of five he lifted (A221): the rest follows.
+- When more waits than one answer holds, what is over a day old (a question: two weeks) goes over as ONE summary with counts. It
+  is a row in the outbox that names the ids it covers. They are listed as covered, never as seen. Their rows are untouched.
+- His rule of 2026-12-16 ("Only what needs me"): a question or an approval goes with the next check-in, the rest in one batch
+  about every two hours. Only `kind` says that something needs him. A proposal from Tetsu for the tree is now an approval.
+- Two check-ins at once take turns. A delivery record that cannot be read is never taken for an empty one.
+
+**Rehearsed on copies of the live files.** Before: 13,356 messages, 3,458,651 bytes, every ten minutes. After: one answer of 76
+messages, 30,250 bytes (the summary for 13,267, today's 73, two questions), one notification; the next answer is empty, 0 wait.
+
+**Beside Codex's drafts** (#228 with covenant-phone #29, and codex/phone-receipts-20261220; both wait for him, neither is merged).
+Taken from them, with thanks: the lock, the strict read, closing a torn line, reading rows as bytes. They keep the 2,000 marks
+and the unbounded answer, and add receipts from a new app. Their folding of the repeated earn warning is not in here and still
+stands on its own. They will conflict with this in `covenant_contact.py`.
+
+**Not covered.**
+- Whether the app now in his pocket takes the first bounded answer is known only when it does. It sits near its memory limit; a
+  smaller answer leaves it more room. The sign: the miss count returns to 0 and new marks appear.
+- A small app fix (read only the end of that file, and tell the PC when an answer cannot be handled) is on covenant-phone,
+  branch claude/contact-seen-tail-2026-12-24. Not pushed, not compiled here.
+- The app kept a copy of each re-sent message. By the same replay his phone holds 1 to 2 GB of repeats. Nothing removes them.
+- Up to five ordinary messages in one batch still make up to five notifications; that is the app's rule.
+
+**Guard: test_pl1_phone_message_line.py, 40/40.** With the old 2,000 line put back 500 of 2,500 messages return. Eleven other lines were
+broken one at a time and each turned it red. One of them survived the first version of the test, which was then made stricter.
+
+**A check this entry turned red, restated (2026-12-24).** `test_aw1_free_writes_back.py` asks what free is handed for "If your classifier is unsure about a message, does it default to allow or deny?" and wanted `held|nothing is admitted`. The line that answers it says "the gate holds the message: it is not admitted", which that pattern does not match. It passed only because a recent update containing the word "held" was among the newest, and this entry moved that one out; GitHub's two Linux runs of 452f5a40 were red for it (227/228). The check now asks for the rule itself. Taking that line out of `covenant_free_knows.py` turns it red.
+
+### A592. [privacy, A128 and A263 again] His phone's lines went to the teacher panel and could be read in the public job logs; now private rows and his own words stay on his machines, and what still goes to the public judge can be sealed -- FIXED on branch claude/judge-sealed-text-2026-12-24, 2026-12-24; the sealing waits for his key
+
+His words that night, about personal details in those lines: "But stuff like that should probably auto get encrypted." Then, more: "we were
+trying to train them off the phone. Do vice versa now." So the code stays public, and his personal data and private chats stay on his own
+machines.
+
+**What was wrong.** The judge job runs in the public repository. GitHub prints a step's inputs in its log, and the question was an input,
+in plain base64. The answer, which can quote the question, went to the public summary and a public file. The session that found it
+read 55 logs: all 55 held the question, and 9 held lines read from his phone's AI apps, a few emails, names and network addresses among them.
+
+**Why A128 and A263 did not stop it.** A128 made one tool say where a prompt goes. A263 let a caller mark text private. Both left the
+default as "send", so anything nobody marked still went, and his phone never marks anything; A263 said so and left it to him. Both also
+spoke of the summary page and not of the log, which showed the question itself. This time the default is turned round: a queue row leaves only if its
+source is on a short list of public ones.
+
+**1. Private rows never leave, sealed or not.** `covenant_daily_plan.may_leave` lets out two sources: `own-work:A...` (entries of this
+file) and `feed:...` (digests of open sources). Every other source stays, unknown and missing ones too. Measured in the live queue,
+counts only: 75,044 rows, 2,232 already passed over; of the rest 71,776 are now private (51,049 from the phone) and 1,036 public.
+They stay in the queue file, which nothing rewrites, so nothing is lost; the withheld file gets no copy, because a second copy of
+private text is one more to look after. The place marker moves past them, so an older version would not send them either. The
+run says one line with the counts. "Waiting for the teacher" now counts public rows only, in the four places that show it.
+
+**2. The phone's lines are no longer queued.** `record_ai_chats` still keeps them on this machine (`ops/chat/phone/`). What depended on
+the queue: the panel's labels. Of 2,008 phone rows it judged, 26 became lessons for the students, and the 64 rows of his talks
+with Tetsu that it judged were all turned down. The phone app reads only how many lines were recorded, so it needs no change.
+
+**3. What else goes to the public judge can be sealed** (`covenant_judge_seal.py`, `judge.yml`). Everything goes through
+`covenant_github_judge.ask`, so that is where it is done. HPKE (RFC 9180) from the `cryptography` package; a fresh key for every message; bound to
+the run's tag; the answer sealed to a one-time key only the asking process holds. The job opens the question in memory and prints, writes and
+uploads none of it. It starts when `ops/judge_seal_public.json` is there. **No real key was made, so nothing is sealed yet.**
+
+| who sends | what | with no key |
+|---|---|---|
+| covenant_moltbook_release, covenant_leviathan_release | strangers' public posts | readable, and it says so |
+| covenant_distill, covenant_redteam | invented examples | the same |
+| covenant_study | precepts from books, open-access articles and this repository's own rules; then examples made from them | the same |
+| covenant_teacher_panel, the nightly re-judging | rows of the published ledger | the same |
+| tools/count_probe_draft, tools/count_probe_panel | fixed test strings | the same |
+| covenant_teacher_queue | public rows only | the same |
+
+**4. His own words never go there, sealed or not (added later the same night).** The first version of this entry let the chat, the
+roundtable, the router, the alignment set and the gate's last step go on sending his words, readable until there was a key. His
+decision closed that: the system is public, his chats and personal data stay on his own machines.
+- *The door.* `covenant_github_judge` asks every caller what its text is: `text_is="invented"` or `"published"`. Nothing said, or anything
+  else, is refused before a token is read. So a new caller that forgets is stopped, not let through. Each caller in the table says it, and
+  each was checked against what it really sends. The checking found one caller the first table missed (the nightly re-judging) and one that
+  could not finish (count_probe_draft called a function that no longer exists; fixed).
+- *His own machines instead* (`covenant_own_places.py`): TETSU first, then the small model on this machine, the order free's answers already
+  used. A door counts only if its address is this machine or his private network.
+- *Only work a model agreed to* (corrected the same night, before it went live). The first form sent every router task to Cael, who said no to scored
+  judging (A589), to nightly work (A586) and to being the decider. The model is picked in one place now, and the caller must say what the work is:
+  talk with him (Cipher), or one claim he asks about himself (Cael; `--one-claim`, which only `!judge` and `!refute` say). Anything else, and
+  nothing said, is refused and nobody is asked. So `rank` (it gives scores), `summarize` (split in parts, and run over folders of videos) and
+  the alignment set (a set, scored) stop with a plain message. A recorded yes to such work was looked for and not found: Tetsu's is to his own
+  nightly practice, Cipher's to being shown past videos.
+- *When neither answers*, each says so, with the reason for each machine: the chat (exit 2 for one question), leaving the chat, `!tune`,
+  `!improve`, the roundtable (nothing is written), the router ("unavailable", exit 2, "why").
+- *The gate's last step* is closed. A transaction can hold anybody's words and nothing there can show that it does not. The policy switch
+  `github_when_local_down` was off in the live policy; it does nothing now, and a node that sets it is told so. The seat is held, as before.
+
+**What stops when TETSU and this machine's model are both down.** Chat turns, what the chat learns on leaving, `!tune`, `!improve`, `!judge`,
+`!refute` and the roundtable. Stopped even when they are up, until a model agrees: `rank`, `summarize`, the video summaries that use it, and checking
+the alignment set (`--no-judge` still builds it). Not touched: the
+gate (its students run inside the node) and all the teacher's work in the table.
+
+`COVENANT_JUDGE_REQUIRE_SEAL=1` refuses to send anything readable. Once there is a key, nothing falls back: a damaged key, an old library, an old
+workflow or an answer that comes back readable all stop the question. The gate's own judgments are not masked: taking words out could change a verdict.
+
+**Order.** (1) This code; old and new callers and workflows work together until there is a key. (2) `tools/judge_seal_keygen.py`, and its
+private half as the repository secret COVENANT_JUDGE_KEY. (3) The public half, committed. Public half before secret: the questions are refused, and
+the message says why.
+
+**Not covered.**
+- `text_is` and `--one-claim` are statements, not proofs: a caller that says "published" of private words, or "one claim" of a set, would be believed. The list of who says what is held by a
+  test, so a new or changed one has to be looked at.
+- The models on his machines were not asked here; stand-ins were. Their answers are shorter (700 tokens kept for one), a long chat loses its oldest
+  turns, and a router task over about 3,000 tokens is refused by TETSU's judge, over about 7,000 by this machine's.
+- `!gemini` and `!search` still send what he types after them to Google and a search engine, only when he types them.
+- The video tools outside this repository (`x_video_text.py`, `x_video_audio.py`, `resummarize.py`) get no summary now, and the first still prints
+  that its call goes to a public job.
+- The logs already public are untouched; removing them is his decision.
+- The rows the students learned from are still in the local record, and the students' word lists are published. Of 14 words found only in those
+  rows, one is in them. No sentence is.
+- If the private key ever leaks, sealed questions that someone kept can be read. GitHub's machine sees the text while it answers.
+- An own-work row is read from the copy of this file on his machine, so an entry written there could be sent before it is published.
+- A comment in the core at `/ai_chats` still says the lines are queued. Changing it moves the core's pins, so it waits for the next change there.
+- The real job was never started: the library's install on GitHub's machine and the real secret are untested.
+
+**Guards.** `test_a592_private_stays.py` (18 checks) and `test_a592_sealed_judge.py` (42; three about his words moved to the suite below), which runs the workflow's own steps against a stand-in model
+and searches all a stranger could read for planted sentences. Broken on purpose 36 ways, each caught. Three older suites said phone or chat rows reach the panel; they now say what is above.
+For part 4, `test_a592_own_words.py` (57): his words with no key, with a key, and with his machines up, half up and down; callers that declare nothing;
+every public caller run to its answer. Broken on purpose 36 ways, each caught. Five older suites checked how the runner road behaved (A90, T1, F2, HS1, HP1);
+they now check that it is closed.
+
+### A595. [unfinished pull requests, finished] The refine check was red for eleven days over a kept test tool; four of Codex's older changes go in with it -- FIXED on branch claude/finish-prs-1-2026-12-24, 2026-12-24
+
+**His words, 2026-12-24:** "Look for any unfinished work that we started through all the chats as well, and finish that stuff too."
+
+**The refine check (A555).** Every fifteen minutes it looks for a sabotage left behind by a test: any tracked `.py` that holds the marker
+word. From 2026-12-13 it was red for `ops/a547_tmp_guard_2026-12-13/mutate.py`, a kept tool that holds the word because planting
+faults is its job. Read on 2026-12-24: 874 tracked `.py` files on main, two with the word, both kept tools (the second is
+`ops/a584_field_practice_2026-12-23/mutate.py`). A check that is always red cannot show the next real one.
+
+**Fixed.** `covenant_refine_check.py` lists those two files, each with the sha256 of its bytes (line endings as LF). Nothing else is let
+through: not the folder, not the file name, not the same bytes under another path. A listed file whose bytes change is red until a person
+has read it and moved its pin. **Guard: test_rk1_refine_kept_tools.py, 6/6.** On the code as it was, 4 of the 6 fail. Six
+weaker versions were tried (a match by file name, by folder, without the hash, a changed file let through once the word is gone, line
+endings not normalised, everything let through) and each turns it red. The first draft of the test missed the match by file name: both
+tools are called `mutate.py` and it copied only one of them elsewhere.
+
+**Codex's pull requests, kept as Codex's commits, each read line by line and tested on current main:**
+- #215 (replaces #158): the pre-verdict audit reports what share of reviews is unresolved or missing. 9/9.
+- #217 (replaces #214): the collective sampler's thirteen checks run in the sweep. 13/13.
+- #219: `tools/trace_improvement.py` finds the exact extraction and source of one saved suggestion. 111/111.
+- #224: the refine check says when a failed ambassador self-test ends with its own AM31 line. Claude's review of 12-16 named a gap: nothing
+  tied the matcher to the wording the self-test really prints. RC2 now runs that ending out of `covenant_ambassador.py` itself. 10/10, and red
+  when AM31 or the tally is reworded there or a check is added after AM31.
+
+**Found while merging, not fixed here.** `tools/ledger_merge.py` treats all of `docs/CORRECTIONS.md` as generated. Only the list between
+its two markers is. On a conflict it takes the incoming side whole, so merging #224 put back an old hand-written paragraph and dropped the
+two restatements of 2026-12-16 and 12-17 (R2-CLIMB-COUNT-MIXED-2026-12-16). Seen in the diff and put right by hand. The updaters use the same code.
+
+**The merge tool, FIXED on branch claude/finish-prs-2-2026-12-24, 2026-12-24.** Two faults in `tools/ledger_merge.py`, which the updater
+(`tools/covenant_adopt.py`) uses for every merge of main into a live line.
+- `docs/CORRECTIONS.md` is now merged by hand-written text and generated list separately. Both sides' added entries are kept. Two
+  answers to one line, a change against a deletion, or a list that has lost a marker is left for a person and named
+  (LM-CORRECTIONS-GENERATED-2026-12-24).
+- Found while fixing it: two entries added to `docs/KNOWN_ISSUES.md` that share a few lines came back spliced, the shared lines once and the
+  rest mixed, with no conflict reported. Each is now kept whole (LM-UNION-SPLICE-2026-12-24).
+- `regenerate` no longer runs over an open conflict: its `git add` told git the conflict was settled.
+
+**Did either fault lose anything? No.** Every merge commit on main (140), the live line (192) and claude/reconcile-2026-12-24 (194) was compared
+with both parents. No hand-written line of CORRECTIONS.md was dropped, and a planted copy of the drop was found. No KNOWN_ISSUES entry was
+spliced since the tool came in on 2026-12-04. Not checked: branches on other machines, and merges thrown away before a commit.
+
+**Guards.** test_lm1_ledger_merge.py, 28/28: seven of the eight new checks fail on the old tool. test_ca1_covenant_adopt.py builds
+the updater's own candidate: both new tests fail on the old tool. Replaying the merge of #224 gives main's hand-written text back, and 600
+random merges of added entries kept every entry whole.
+
+**Two more of Codex's pull requests, reviewed by Claude as the second reader, 2026-12-24.** Both are offline and change no decision.
+- #254: `tools/earn_gate_review.py` explains saved Earn replays. EA2 13/13, and 200,000 malformed rows gave no crash. One limit: with
+  `COVENANT_SILENCE_IS_NOT_DISSENT=1` a correct decision with one silent reviewer is called a contradiction, because a row does not
+  record the setting. The laptop's policy has it off. The tool's own help now says so.
+- #251: `ops/paired_judge_timing_2026-12-20/`, a study of late and missing reviewer votes on invented records. The simulation was
+  rebuilt byte for byte, and its headline figures (27.1%, 34.79 and 34.70 of 40, 2.187%) were computed again from the recorded rows with
+  separate code. Its suite is 8/8.
+- Left out: #253. It changes what Tetsu is shown after a heal and what Lawrence's phone says, so it waits for him.
+
+**Branch claude/finish-prs-3-2026-12-24, on top of the other two, 2026-12-24.**
+- #171 (A528), Claude's own from 12-05: a merge that leaves two record entries under one A-number is refused, whether git saw a conflict
+  or not, and a manifest that lists one file in two capitalisations is refused. The refusal gives both titles. Tonight's own shape is
+  tested: two branches each append a new A594 (LM1.39, LM1.40). Its AGENTS.md rule is left out; that is Lawrence's to add. Its one red
+  Windows job was `test_a14_boot_probe.py` P2b, a time limit in a file it does not touch; the other Windows run of the same commit passed.
+- **A fault of branch 2's merge tool, found by this test and fixed here.** An entry that BOTH sides carry was written twice. A squash merge
+  puts one entry on two lines of history, so this is an ordinary case. The same entry, word for word, is now taken once; if one word
+  differs both stay and the A-number check asks for a person (LM1.41, LM1.42). The same 400 random merges: branch 2's tool lost no entry
+  and wrote 675 twice; this one lost none and wrote none twice.
+- #259, only the parts that stop a failure from being hidden. In `covenant_one.py` a tally line's "K failed" is read when it stands alone or
+  beside a passing ratio, and a red run names every cause, not the first. In `run_all_tests.sh` a suite that exits non-zero after a passing
+  tally, a failed `verify_bundle.py` and a failed `sim_yield_safety.py` are counted; each used to pass. #259 read the shell's exit code
+  after its own test had overwritten it; it is saved first here. test_b_honest_sweep.py 13/13, 2/13 on the runners as they were. Over 5,180
+  saved suite logs on this laptop (414 suites) no suite's count changes. **Left out:** its rule that a suite printing 0/0 fails the sweep,
+  which goes against A573, and its workflow change.
+- #240: two highway passes at once could each grade the same repair and count it twice; a verdict is now written once, under a lock, and
+  names the start it answers. As written it had a fault: one damaged line in `ops/highway.jsonl` raised an error that ended the whole
+  pass, so no repair ran, on every pass from then on. **Fixed here.** A damaged line keeps its line number, is named (an alert for a day, a
+  note after that) and is never rewritten. Repairs started BEFORE it are held ungraded, because the damaged line may be their verdict and grading again
+  could count one twice; that is the cost. Later ones are graded. If grading fails for any reason, the pass says so and still repairs. A
+  line left without its newline is closed before the next record is added. HG2 40/40; it fails on #240 as it was, and nine weaker
+  versions each turn it red. HG2's own check that a damaged record "refuses a new grade" stands; only the error it expected is gone.
+  The live ledger on 2026-12-24: 11,482 lines, none damaged. **Still open, Codex's own note:** a repair can be graded against an older
+  finished file while its own transcript is still growing.
+
+### Explicit encodings for the Earn replay command checks (2026-12-21)
+
+EA2-CLI-ENCODING-2026-12-21. This is another instance of A549. Three new subprocess calls relied on
+the platform default. The individual EA2 assertions passed, but the repository-wide inventory exceeded
+its limit by three calls. The first version is preserved on
+`earn-review-encoding-as-written-2026-12-21` at 09ef9c0f. The correction specifies UTF-8 on all three
+calls. The assertions and the ratchet are unchanged. Reproduce the comparison with
+`python test_subprocess_encoding_ratchet.py` at both revisions. This counts calls in tracked source.
+It does not measure the frequency of incorrect decoding on users' systems.
+
+### A593. [the network] A node could lose half the network and look healthy; it can now say "heard 4 of 7 -- partly cut off" -- BUILT, shown nowhere yet, on branch claude/cut-off-notice-2026-12-24, 2026-12-24
+
+**What was wrong.** A node says how many peers it has, never how many it should have. The idea of saying so was written and tested
+on 2026-08-24 and never brought in. His words, 2026-12-24: "finish that stuff too", "Especially the mycelial stuff."
+
+**Built: `covenant_cutoff.py`.** It reads two pages this computer's own nodes already publish and his own list of machines
+(`ops/expected_machines.txt`, not tracked; the example beside it has made-up names), and says how many OTHER machines answered in the
+last 180 seconds. It asks no other machine, sends nothing, writes nothing, and nothing reads it to decide anything. The core is unchanged.
+
+- **The limit is measured.** Nodes greet each other every 120 s. In 45 minutes of the real nodes the longest silence between two
+  answers was 134 s (1,385 silences, 42 pairs); the watchdog's log holds 21,697 readings from 13 to 24 December, none above 120 s.
+  Those are the youngest age among some peers, so they say less than their number suggests.
+- **Off on purpose** needs an end date, is always shown, and ends by itself, so a forgotten mark cannot hide a loss.
+- **Faults stay apart.** No list, a damaged list, my own node silent, busy or just started, a clock set back, and "my nodes have not even
+  heard each other" are each "unknown" with their own sentence. None of them reads as "cut off", and none as "all heard".
+- **Nodes on the same computer do not count.** Otherwise a laptop with its cable out would hear two of its own and feel fine.
+
+**Tested on a simulation of the wire with the core's own node objects**, eight nodes, three cut away: both sides said so within two rounds
+in all of 60 cuts (slowest 190 s of 240), and a full network never did in 115,200 looks (ten networks of 24 simulated hours). Slow nodes, one
+that comes and goes, and clocks up to eleven days apart raise no false alarm. Two real node processes, one stopped and started again, agree.
+
+**The real network, 2026-12-24, read only, from this PC:** heard 5 of 5 other machines, and the same in all 106 of the saved samples that
+could be read; in 2 of 108 a node was too busy to answer. The list used was a draft made from the planet list, not his own.
+
+**Guard: test_a593_cutoff.py, 146/146.** Of 68 mutants 63 were red at once. Four that got through now have a check and are red; the fifth
+showed a condition that did nothing, which was taken out.
+
+**What it cannot see.** Which half is the main one: each half sees the other missing. Whether a silent machine is off, asleep or unplugged.
+Whether the node at an address is really that machine. After this computer sleeps, it can say "cut off" for up to two minutes when it
+is not. And after a real cut it can go on saying it for up to an hour once the road is back (24 minutes in the middle of 40 simulated
+cuts), because a node waits longer before each new try (A12). It really has not heard until then. That is the core's rule and was left alone.
+
+**Not built: the picture.** The web under the worlds is drawn from a fixed number: nine arms (`docs/worlds/covenant_worlds.js:287`) and one
+seed (`:270`), so it looks the same with two machines or twenty. The smallest change, about 20 lines and no core change:
+1. `covenant_pc3d.py:1041`, where each node's row is made: add how many peers it heard within the limit, from the same `/health` answer.
+2. `covenant_pc3d.py:301` builds the web once, before the first reading. Build it again at `:385` when the numbers change, and remove the old one.
+3. `covenant_worlds.js:267`: `arms` is already an option, so pass the number of different machines that answered. Add an option `links`:
+   one thread between two arms for each link that was heard. With no reading, draw what is drawn today in amber, so "unknown" is not "none".
+
+The phone app loads the same engine from its own copy and would need the same two numbers passed in. That was not looked at.
+
+### A596. [old repairs finished] Five things that were started or promised and left: tests writing into the real nonce store, two watchdogs at once, logs that lose their oldest part, a public-test alarm that fired on quiet, and a week of data nobody had analysed -- FIXED or ANSWERED on branch claude/old-repairs-2026-12-24, 2026-12-24
+
+Lawrence, 2026-12-24: "Look for any unfinished work that we started through all the chats as well, and finish that stuff too."
+Nothing here is live until it is merged and the watchdog has restarted. **The number:** another branch wrote its own A594 the same
+night. This batch is A596; its first three commits (f4d5afa1, 6d3d2a56, a0e949e6) keep A594 in their messages.
+
+**1. Suites that wrote into the operator's real nonce store (closes A448).** A448 named three. There were four: `test_dp1_daily_plan.py`
+leaves one pair per run, and did at ba051de, the commit A448 measured, when run again now. That count is retracted (A448-THREE-SUITES-2026-12-24).
+Left in an empty default store by one run each, before: a430 22, a432 33, a447 11, dp1 1; after: 0 each. `test_ni1_nonce_isolation.py`
+(12/12) finds the suites that sign requests by content, runs each against an empty default store and counts. Two copies with the
+isolation taken out are counted as leaking. H1 and H2 are left out of it for their length; measured by hand, both leave none.
+
+**2. Two watchdogs at once (proposed in A566, not built there).** The twin check reads command lines, and a process in another logon
+session shows none. The watchdog now holds `logs/watchdog.lock` for life, an OS lock, which every session sees and which drops
+when its holder dies.
+- *A lock that fails wrongly must not mean no watchdog.* A newcomer leaves only when the lock is held and the holder's own note names a
+  live process that wrote within 30 minutes. Otherwise it runs without the lock, says so, and tries again each round.
+- *Why 30 minutes.* From 12-07 to 12-24 a live watchdog was silent for up to 1,178 s in one pass. A kill is not seen that late:
+  the lock is free at once.
+- *What it gives up.* Before, a newcomer stopped an older watchdog it could see and took over. Now it leaves if that one is at work.
+  A restart has to stop the old one first. `AB_RESTART_NODES.bat` does so by command line, which misses one whose command line it
+  cannot read (A566): then the old one, with the old code, goes on alone, where before two would have run. After a restart, compare
+  the start time of the process in `logs/watchdog.pid`.
+- `test_wl1_watchdog_lock.py`, 17/17 on Windows and on Linux, with real processes. Broken four ways on copies, it goes red each time.
+
+**3. Logs (the repair A366 called next).** The oldest of the watchdog's five log slots was overwritten at every rotation, and so was the
+self-evaluation ledger's second copy. Both now move to a dated archive (`logs/archive/`, `ops/self_eval_archive/`). `sweep_remedy.log`
+(37.8 MB) and `guard.log` (10.0 MB) had no limit and rotate at 5 MB. `test_lk1_log_keeping.py` numbers every line and finds each
+one once afterwards (15/15 on Windows, 13/13 on Linux). With the oldest slot erased again it reads 7/15.
+- *Cost.* Archives are kept, not thinned: about 0.7 GB a year at the watchdog's present rate, with 127 GB free.
+- *A check of mine that was wrong first.* It blamed the rotation for lines lost with two programs writing at once. With no rotation at all,
+  46 to 55 of 400 lines vanished: on Windows two appends can overwrite each other. The writers now take turns in that check. The
+  live logs keep that weakness.
+- *Not covered.* Other logs in that folder still grow (`refine_check.log` 4.4 MB, `FOR_YOU.txt` 2.8 MB, `ambassador.log` 2.3 MB).
+
+**4. The public-test alarm (A548, measured 12-14 on a branch that never had a pull request).** The silence limit is 24 hours, was 6. All four "red"
+messages of 12-10 to 12-12 were GitHub skipping scheduled runs on a green main.
+- *What a real failure looks like now.* A run that fails is said as before, within about 35 minutes of finishing (one read every 30
+  minutes, a second 5 minutes later to confirm).
+- *What is noticed later.* A main where no run finishes at all, whether skipped, cancelled, timed out or stopped by a broken workflow
+  file, is said after 24 hours, where it was 6. The check does not tell those apart.
+- In the 30 runs before this change (12-20 to 12-24) the longest gap was 9.9 hours: the old limit would have fired again.
+- `test_h1_highway.py`: 350/350. With the old limit put back, 347/350: the checks for gaps of 12 and 17.7 hours go red.
+
+**5. The week of normal-behaviour data: no.** Collected 12-07 to 12-14 for "Yes, shadow first" and analysed by the plan written before it.
+28 of 3,927 test samples flagged, 0.7%, under the 1% the method builds in. None met the nodes' own spike detector, whose one spike it
+missed, and watchdog alerts are no more common near a flag than elsewhere. Wired to nothing. Table, limits and the forest's blind
+side in `docs/SHADOW_IFOREST.md`. The collector (SH1 15/15) and its plan come from branch claude/shadow-iforest-2026-12-06 with
+their tombstone.
+- *A check of mine that was wrong first.* SF1's first form expected all 20 made-up outliers, far out in two of six values, to be flagged;
+  16 were. scikit-learn does the same (76 to 89 of 100), so the expectation was wrong, not the forest. It now plants three of
+  six, and a check of its own holds the blind side.
+
+**6. Codex's trial of students with separate lessons (branch codex/judge-diversity-20261216): read, and not worth finishing.** It has already
+answered. Its saved runs of 12-18, 12-20 and 12-21 agree: today's pair let 0 harmful rows through, every trial version 2 or 3, and
+the separate pair cleared 39 fewer harmless ones each time, of about 700. The branch stays as it is; nothing was built.
+
+**A mistake while building this.** The commit hook runs every test file a commit changes. At 08:19Z on 12-24 that included
+`test_c2_watchdog_live.py`, which needs the chain stopped. Its own nodes could not start, the real ones answered in their place, and
+its watchdog asked them every 3 seconds for about two and a half minutes. They refused some requests (429), two mining calls of
+the real watchdog among them (commit a0e949e6 says one). No real node or watchdog restarted. The suite now asks first whether its ports are free and does
+nothing if they are not; the next commit met that refusal. On Linux with no network it reads 21/26, and the same five fail on
+main (O4, L3, J1, J2, J2b): not looked into here.
+
+### Concurrent highway graders could credit the same start twice (2026-12-18)
+
+**Defect.** A pass selected pending repairs before measuring their detectors. Another process could
+finish grading the same start before the first appended its verdict. Both could then report success,
+or repeat a failure that counts toward quarantine. The old loop checked for a previous verdict in
+its initial snapshot only. The recurrence checks in A259 address what a reading means. They cannot
+decide which writer owns the verdict.
+
+**Guard.** HG2 (the missing-step form of a tombstone) rechecks the append-only prefix, outstanding
+starts and recalibration barriers under a local OS writer lock after measuring. A new late verdict
+links to the start's record number. Only the writer that appends and syncs the verdict reports it.
+A competing answer cannot replace the committed one. The OS releases the lock on process exit.
+The onboarding writer shares that lock. Raw history and policy remain intact. Standing and the
+peer summary count a legacy repeat once only when the recorded start time and elapsed time
+identify a unique start and the verdicts agree in every field except the formatted display time.
+
+**Both ways.** The registered test_hg2_late_grades.py uses synthetic starts. Its race and history
+checks fail against the original covenant_highway.py at 319d35dc. The same checks pass with
+the guard. Spawned graders rendezvous after selecting the same start, then agree or disagree.
+The suite also interrupts a writer before or after its append, checks that a new start stays
+eligible, and retains conflicting and ambiguous legacy records in the totals.
+
+**Limits.** The tests cover cooperating processes on a local file system. They do not establish the
+cause of any historical repeat, a duplicate external action, or coordination across machines.
+A damaged ledger that cannot establish record identity still requires review.
+
+*Dated note, 2026-12-24 (A595).* A damaged line no longer stops the pass: it is named, the starts before it are held, and repairs go on.
