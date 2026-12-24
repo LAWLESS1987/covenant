@@ -1113,6 +1113,9 @@ SUITES = [
     # the exam-contamination filter applied, once each; without the grant it refuses as before.
     ("test_fl1_forum_labels.py", 180, "JUDGE"),
     ("test_ta1_tetsu_assist.py", 180, "JUDGE"),
+    # SS1 (2026-12-23, A585): the seat's answer is ALLOW only when that is the whole answer; what the seat is shown and the
+    # stops that stand, both off without their grant keys. Drives emit() with the judge stubbed; three writers, a crash.
+    ("test_ss1_speech_stops.py", 180, "JUDGE"),
     # TR1 (2026-10-20, operator full-go + Tetsu consent): Tetsu's advisory reflex layer stays ADVISORY --
     # cues only (no decision/action field), never an auto-ALLOW over the safety gate, kill switch both ways,
     # abstains below confidence. Footing cue is a real per-task signal; router is a weak (near-majority) cue.
