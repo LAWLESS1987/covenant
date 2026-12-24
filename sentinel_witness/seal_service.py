@@ -289,6 +289,23 @@ def seal(order, sealer=None, cfg=None, gate=None):
                          detail=why[:300], tx_id=None)
 
 
+def _not_a_program(headers):
+    """Why a request looks like a web page's and not the gate program's, or '' (A602; the shape of CX1 and A574).
+
+    This port is loopback only, and a browser on this machine is on loopback too: any page open in it could have had text
+    sealed to the chain under the trader's key. The browser says where a page's request came from, in Origin and in
+    Sec-Fetch-Site. This service serves no page, so every page is somebody else's. application/json is required as well:
+    a page may not send it to another address without asking first, and this service never answers yes. The callers that
+    are programs (tradeGate.js in Node, the tests) already send it, and neither of the other two."""
+    if headers.get("Origin"):
+        return "a web page may not seal here (it carries an Origin)"
+    if (headers.get("Sec-Fetch-Site") or "none").strip().lower() != "none":
+        return "a web page may not seal here (Sec-Fetch-Site)"
+    if (headers.get("Content-Type") or "").partition(";")[0].strip().lower() != "application/json":
+        return "Content-Type must be application/json"
+    return ""
+
+
 def make_handler(sealer=None, cfg=None, gate=None):
     class H(http.server.BaseHTTPRequestHandler):
         def log_message(self, *a):
@@ -311,8 +328,12 @@ def make_handler(sealer=None, cfg=None, gate=None):
                 return self._send(400, _bad_request("bad Content-Length"))
             if n <= 0 or n > MAX_BODY:
                 return self._send(400, _bad_request("body must be 1..%d bytes" % MAX_BODY))
+            raw = self.rfile.read(n)                               # read before any refusal, so the refusal arrives (A490)
+            why = _not_a_program(self.headers)
+            if why:
+                return self._send(403, _bad_request(why))
             try:
-                order = json.loads(self.rfile.read(n).decode("utf-8"))
+                order = json.loads(raw.decode("utf-8"))
                 if not isinstance(order, dict):
                     raise ValueError("not an object")
             except (ValueError, UnicodeDecodeError) as e:

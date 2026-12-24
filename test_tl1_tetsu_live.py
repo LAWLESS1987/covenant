@@ -90,7 +90,8 @@ class Venue:
     def place(self, sym, side, qty, live=False, **kw):
         self.calls.append({"sym": sym, "side": side, "qty": qty, "live": live})
         if self.fail:
-            raise RuntimeError("venue refused")
+            import venues
+            raise venues.VenueError("HTTP 400: refused")          # A602: the venue's own no; a lost answer is not one
         return {"order_id": "stub"}
 
 
@@ -252,18 +253,31 @@ def main():
     import strategy_validate as SV
     files = dict(list(SV.series_files().items())[:1])
     sym = list(files)[0]
+    # A602: a signal is refused on an old bar, and one bar raises one order. The series in the tree ends months ago, so each
+    # reading below gets the same prices on dates that end today, one minute later each time: a new bar.
+    with open(files[sym], encoding="utf-8") as fh:
+        head, *bars = fh.read().splitlines()
+    files = {sym: os.path.join(TMP, "fresh.csv")}
+    minute = [0]
+
+    def fresh_signals(**kw):
+        minute[0] += 1
+        shift = int(time.time()) - 7200 + 60 * minute[0] - int(bars[-1].split(",")[0])
+        with open(files[sym], "w", encoding="utf-8") as out:
+            out.write("\n".join([head] + ["%d,%s" % (int(b.split(",")[0]) + shift, b.split(",", 1)[1]) for b in bars]) + "\n")
+        return TL.signals(**kw)
     up = lambda view, pos: 1     # noqa: E731
     down = lambda view, pos: -1  # noqa: E731
-    sig = TL.signals(rules=[("sma_cross 8/48", up, [sym])], files=files, preconditions=lambda o: [], say=quiet)
+    sig = fresh_signals(rules=[("sma_cross 8/48", up, [sym])], files=files, preconditions=lambda o: [], say=quiet)
     check("TL1f a +1 signal on the last bar raises a COVERED buy of max_order_usd", sig and sig[0]["signal"] == 1 and sig[0]["request"] and TL._rows()[-1]["covered"] == sr["id"] and TL._rows()[-1]["usd"] == cap, sig)
-    sig2 = TL.signals(rules=[("sma_cross 8/48", down, [sym])], files=files, preconditions=lambda o: [], say=quiet)
+    sig2 = fresh_signals(rules=[("sma_cross 8/48", down, [sym])], files=files, preconditions=lambda o: [], say=quiet)
     check("TL1f a -1 signal with nothing bought under the rule raises nothing", sig2 and sig2[0]["signal"] == -1 and sig2[0]["request"] is None and "nothing bought" in sig2[0]["note"], sig2)
     vl = Venue()
     TL.settle(dry_run=False, venue=vl, preconditions=lambda o: [], say=quiet)      # the covered buy goes LIVE (stub venue)
     check("TL1f the covered buy placed live is recorded and counted as bought under the rule", TL.bought_under("sma_cross 8/48", sym) > 0 and vl.calls and vl.calls[-1]["live"] is True, TL.bought_under("sma_cross 8/48", sym))
-    sig3 = TL.signals(rules=[("sma_cross 8/48", down, [sym])], files=files, preconditions=lambda o: [], say=quiet)
+    sig3 = fresh_signals(rules=[("sma_cross 8/48", down, [sym])], files=files, preconditions=lambda o: [], say=quiet)
     check("TL1f a -1 signal after a live buy raises a covered SELL of what was bought", sig3 and sig3[0]["request"] and TL._rows()[-1]["side"] == "sell" and TL._rows()[-1]["covered"] == sr["id"], sig3)
-    check("TL1f a rule without his yes reads no signal", TL.signals(rules=[("other rule", up, [sym])], files=files, preconditions=lambda o: [], say=quiet) == [])
+    check("TL1f a rule without his yes reads no signal", fresh_signals(rules=[("other rule", up, [sym])], files=files, preconditions=lambda o: [], say=quiet) == [])
     chat("stop sma_cross 8/48", NOW + 600)
     check("TL1f 'stop <rule>' on the line revokes the strategy yes", TL.approved_strategies() == {} and TL.stopped(sr))
     cr3 = TL.request("buy", "SOL", 5, "signal +1", ask_fn=ask_fn, preconditions=lambda o: [], say=quiet, strategy="sma_cross 8/48")
@@ -309,11 +323,11 @@ def main():
 
     gated = []
     gate = lambda o: (gated.append(dict(o)) or [])    # noqa: E731
-    TL.signals(rules=[(rule, up, [sym])], files=files, preconditions=gate, say=quiet)
+    fresh_signals(rules=[(rule, up, [sym])], files=files, preconditions=gate, say=quiet)
     TL.settle(dry_run=False, venue=PricedVenue(99.0, 100.0), preconditions=gate, say=quiet)      # the covered buy, live (stub venue)
     held = TL.bought_under(rule, sym)
     check("TL1h the covered buy at ask 100 holds cap/100 units under the rule", abs(held - cap / 100.0) < 1e-12, held)
-    TL.signals(rules=[(rule, down, [sym])], files=files, preconditions=gate, say=quiet)
+    fresh_signals(rules=[(rule, down, [sym])], files=files, preconditions=gate, say=quiet)
     srow = TL._rows()[-1]
     check("TL1h the -1 sell request carries the units bought under the rule IN THE LEDGER (they were set on a copy after the write)",
           srow["side"] == "sell" and srow["covered"] == g2.get("id") and srow.get("qty_bought_under") == held, srow)
@@ -324,10 +338,10 @@ def main():
     check("TL1h at half the bid the covered SELL places the units the rule bought, not cap/bid (twice as many)",
           len(sells) == 1 and abs(sells[0]["qty"] - held) < 1e-12 and sells[0]["live"] is True and TL.bought_under(rule, sym) == 0.0, (sells, held, outs))
     check("TL1h the placed row records the units it was sized by", placed and placed[0]["qty"] == sells[0]["qty"] and placed[0].get("qty_bought_under") == held, placed)
-    TL.signals(rules=[(rule, up, [sym])], files=files, preconditions=gate, say=quiet)
+    fresh_signals(rules=[(rule, up, [sym])], files=files, preconditions=gate, say=quiet)
     TL.settle(dry_run=False, venue=PricedVenue(99.0, 100.0), preconditions=gate, say=quiet)
     held2 = TL.bought_under(rule, sym)
-    TL.signals(rules=[(rule, down, [sym])], files=files, preconditions=gate, say=quiet)
+    fresh_signals(rules=[(rule, down, [sym])], files=files, preconditions=gate, say=quiet)
     vd = PricedVenue(200.0, 201.0)                     # the bid has doubled: all the units are worth twice the cap
     TL.settle(dry_run=False, venue=vd, preconditions=gate, say=quiet)
     sells2 = [c for c in vd.calls if c["side"] == "SELL"]
@@ -335,8 +349,8 @@ def main():
           len(sells2) == 1 and abs(sells2[0]["qty"] - cap / 200.0) < 1e-12 and sells2[0]["qty"] * 200.0 <= cap + 1e-9
           and abs(TL.bought_under(rule, sym) - (held2 - cap / 200.0)) < 1e-12, (sells2, held2))
     left = TL.bought_under(rule, sym)
-    TL.signals(rules=[(rule, down, [sym])], files=files, preconditions=gate, say=quiet)
-    TL.signals(rules=[(rule, down, [sym])], files=files, preconditions=gate, say=quiet)   # two sells raised before either settles
+    fresh_signals(rules=[(rule, down, [sym])], files=files, preconditions=gate, say=quiet)
+    fresh_signals(rules=[(rule, down, [sym])], files=files, preconditions=gate, say=quiet)   # two sells raised before either settles
     two = [x["id"] for x in TL._rows() if x.get("kind") == "request" and x.get("side") == "sell"][-2:]
     vt = PricedVenue(50.0, 51.0)
     outs_t = TL.settle(dry_run=False, venue=vt, preconditions=gate, say=quiet)

@@ -84,6 +84,9 @@ the design on 2026-09-25; all three refuted it as first drafted. Applied:
   and input, or `GET /earn/result/<id>`), so a lost answer never charges twice;
   a facilitator's `settlement_pending` is recorded as pending, never
   re-charged, and counted as earned only after `--reconcile` from the chain;
+- a settlement with no clear answer (2026-12-24, A602) is recorded as unknown: the
+  buyer is told the payment may have gone through and is not charged again for
+  that job; the operator is told at once, and closes it with `--reconcile`;
 - one lock per authorization (two concurrent arrivals get one outcome); a
   worker pool, a per-address rate, a socket timeout, per-offer body caps;
 - papertest: a global trial count (a per-payer count is gameable by rotating

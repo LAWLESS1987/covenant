@@ -62,6 +62,12 @@ dimension made the selection procedure *less* reliable, not more. A PBO of 0.986
 means the in-sample winner lands below the out-of-sample median 98.6% of the
 time. The procedure is worse than picking at random.
 
+> **Corrected 2026-12-24 (XS-PBO-DAYS-2026-12-24, KNOWN_ISSUES A602).** The PBO compared the variants on different days: each
+> one's returns begin after its own lookback and were cut from the front. On the days they share (512), the 144 variants without
+> the cash filter read **0.771**, not 0.914, and all 288 read **0.514**, not 0.986. So the paragraph above does not stand: adding the
+> filter lowered the figure, and 0.514 is about a coin toss, not worse than one. The verdict stands: still 0.5 or over, and the
+> other two tests fail as before.
+
 This project's own random-walk control produced 4 of 5 positive folds and +9.76%
 mean out-of-sample on data with no edge in it at all. A tally of positive folds
 is not a test.

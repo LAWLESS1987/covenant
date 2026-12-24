@@ -24752,3 +24752,80 @@ code on purpose: all found, two of them because the check then no longer ends in
 - Four more places send a key and follow redirects as before: two in `covenant_highway`, one in `covenant_earn`, one in `covenant_app_update`; and so do some tools run by hand.
 - `post`, the older way out, has no money screen, for the body or the title: it is run by hand and has the judge.
 - If the phone keeps its own copy of the list of key shapes, in its own repository, that copy is unchanged; it was not opened.
+
+
+### A602. [money / Tetsu's live path and the earn service] Old prices, lost answers and a few readings that failed open; every one now holds -- FIXED on branch claude/money-edges-2026-12-24, 2026-12-24
+
+From the full scan of 2026-12-22, second pass. **Harm found: none.** No live order has been possible (Rule 5), and earn has been
+paused. Nothing here arms anything, raises a limit, or makes a yes easier to give.
+
+**Fixed.**
+- **Old prices.** A rule read its signal from the last bar on disk, whatever its date, and the series end on 2026-09-03. The
+  same +1 would have raised the same buy every night. A bar over two days old (the age `daily.py` refuses at), or dated
+  ahead, raises nothing; one bar raises one order; an order still waiting when its bar has grown old is not placed.
+- **Lost answers.** A live order was sent before anything was written, and an answer that never came was recorded as a
+  refusal. The order is now written down first, on the disk. A lost answer is `unknown`: it is never sent again, and the rule
+  raises and places nothing more for that asset until somebody has looked at the venue and said what it showed
+  (`--looked <id> booked|not-booked --why "..."`, which sends nothing). The nightly names it each time. The trader was repaired
+  this way on 2026-09-06; the repair was not carried here.
+- **A cap of 0** read as 25 dollars. It is now a cap of nothing, and so is one that is not a number or cannot be read.
+- **The overfitting figure (PBO)** compared rules on different days, because each rule's returns begin after its own warm-up and
+  were cut from the front. They are now lined up on the days they share. No return is changed, and none depends on a later day.
+- **Earn.** A pause switch that cannot be read is a pause. The payer the payment service confirms must be the address that was
+  screened. Two signatures from one buyer for one job, arriving together, are one charge.
+- **Earn, a kept result had no offer in its name.** The same input sent to a second offer was answered, uncharged, with the first
+  offer's result. The offer is now part of the name. A copy kept before this takes its offer from its receipt, or from its
+  ledger row; one that names it nowhere is served by its id only, and a paid request over it is refused uncharged.
+- **Earn, a settlement whose answer was lost** was recorded as unsettled, and a fresh signature was charged. Only the reasons
+  the x402 specification lists as a definite no now count as one; anything else is `unknown`. It is written down before it is
+  asked for, so a stop in the middle is unknown too. The buyer is told that the payment may have gone through and gets no result
+  and no second charge for that job; the operator is told at once, and it stands in the status and the daily line until he closes it
+  with `--reconcile` (as earned it needs the transaction). Paid and not delivered within the 24 hours a result is kept: the buyer
+  is told that the result or the price is owed.
+- **Asking whether that payment was used.** The payment service has no such question in the specification. The chain has one, read
+  only (`authorizationState` on the token). It is asked only if the grant names a node (`chain_rpc_url`, empty today), because the
+  payer's address goes to it. Used: the result is delivered, uncharged. Not used in a block later than its expiry: it
+  never can be, and a fresh one may be charged. Anything else waits for him.
+- **`strategy_cross_sectional.py` had the same cut from the front.** Run on the same files: the 288 variants read 0.986 and now read 0.514
+  on the 512 days they share; the 144 without the cash filter 0.914 and now 0.771. It still fails, with the other two tests. One
+  sentence built on the old figures does not stand (XS-PBO-DAYS-2026-12-24); three documents carry a dated note. `strategy_pairs.py`
+  uses the same function on returns of one length: 0.386 before and after.
+- **Receipts.** A machine without the published signer's key made itself another, and its receipts could not be verified. It
+  now signs nothing, the receipt says so, and the reason is printed. The key file is written whole or not at all.
+- **The XRP signer** (nothing live calls it). One spend record wherever it is run from, and the held amount is given back only on
+  a rejection by name; "no result" used to give it back and say that nothing moved.
+- **The seal service** refuses a request that comes from a web page.
+
+**The overfitting figure, before and after,** on the twelve series in `realdata/deep` (60 rules each; under 0.5 is the side that passes):
+ADA 0.643 to 0.271, ATOM 0.457 to 0.357, AVAX 0.800 to 0.571, CRO 0.971 to 0.457, HBAR 0.386 to 0.200, NEAR 0.600 to 0.871,
+ONDO 0.743 to 0.429, PEPE 0.914 to 0.500, SOL 0.886 to 0.443, WLFI 0.429 to 0.514, XLM 0.714 to 0.243, XRP 0.957 to 0.386. Seven of
+twelve change sides, six of them to the passing side. Part of the change is the shorter window: only the days all rules share are used.
+
+**No past verdict changes.** Tetsu's record holds 35 rules tried, 48 rule-and-asset results. The old code gives all 48 recorded
+figures again; 8 change sides, 7 of them to under 0.5. Not one passed either of the other two tests (best deflated Sharpe
+0.0457, needed 0.95), so all stay refused, and so do the twelve in `docs/STRATEGY_VALIDATION_2026-09-03.md`. Of the 636 rule-and-asset
+pairs of the lab's grid none passes the other two either, so on this data the new figure lets nothing through. The records are not rewritten.
+
+**Already closed by A579, checked again on this code:** the ways of saying stop, the day's limit on a yes when an order is placed,
+the unread pause on Tetsu's path, and a decline after a torn line.
+
+**Left as they are, because the change would let something through or is the operator's to decide.** A dry run uses up a yes, so
+a yes given while dry is not placed when live is turned on. An unanswered question makes a later plain "yes" unclear (C07). The
+XRP signer does not ask the hold-only floor.
+
+**Guard: test_a602_money_edges.py, 49/49.** 41 of the 49 fail on the code before it, six of them only because a function or a field they
+use did not exist; the other 8 say what must still work. The code was also broken on purpose in 89 places: each turns it red.
+Every venue, payment service, chain node, gate and key in it is made up, and a connection off the machine or a read of the real
+receipt key fails it.
+
+**Changed in older suites, and why.** TL1 read its signals from the series on disk; it now gets the same prices on today's dates,
+a new bar for each reading. Its venue said no with a bare error; it now says no the way the venue does. EA2's payment service
+now names the payer, and the seal service's amount test sends the header its real caller sends. No check was changed.
+
+**Not covered, said plainly.** The figure is a rough one on this little data: dropping the five spare days at the other end
+moves WLFI from 0.514 to 0.486. **No answer from a real payment service has ever been recorded here:** the live ledger holds no job row,
+and every fixture is written by hand. The specification calls `payer` optional in the answer to /verify, so a service that leaves
+it out would now have every sale refused, uncharged (`refused_payer` in the ledger). The same goes for a service whose words for a
+definite no are its own: each would wait for the operator. Look at both on the first real sale. Two of
+Tetsu's settlings running at the same moment are not kept apart. A look at the venue is a person's word. What a real venue,
+payment service, chain node or ledger answers was not tested.

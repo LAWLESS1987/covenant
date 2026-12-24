@@ -829,6 +829,9 @@ SUITES = [
     ("test_a600_records_fail_closed.py",  180,  "SECURITY"),
     # A599 (2026-12-24): reading pages in step with their size, titles judged with their bodies, and what a screen can see.
     ("test_a599_web_and_outward_text.py", 180,  "SECURITY"),
+    # A602 (2026-12-24): the edges of Tetsu's money path and of earn -- old prices, lost answers, one charge for one job, the overfitting
+    # test on the same days. Every venue, payment service and key is made up; a connection off the machine fails the suite.
+    ("test_a602_money_edges.py",          240,  "SECURITY"),
     ("test_im1_immunity.py",              120,  "JUDGE"),
     ("test_mk1_model_keeper.py",          120,  "JUDGE"),
     # A265 (2026-10-05), registered in the change that created it: the keeper's stop is a stop only

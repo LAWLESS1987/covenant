@@ -69,6 +69,12 @@ class XRPSignerError(Exception):
 
 
 # Public JSON-RPC endpoints. Testnet first, and named so a misread is unlikely.
+# A602 (2026-12-24): these two defaults were bare file names, so a run from another folder began a new, empty spend record
+# and the daily and lifetime limits with it. One record, beside this file, wherever it is run from.
+HERE = os.path.dirname(os.path.abspath(__file__))
+POLICY_FILE = os.path.join(HERE, "xrp_mainnet_policy.json")
+SPEND_LEDGER_FILE = os.path.join(HERE, "xrp_spend_ledger.jsonl")
+
 NETWORKS = {
     "testnet": "https://s.altnet.rippletest.net:51234",
     "devnet": "https://s.devnet.rippletest.net:51234",
@@ -127,6 +133,16 @@ def _read_seed_file(path: str, require_strict_perms: bool) -> str:
             f"start with 's'). Refusing to guess -- check you did not paste an "
             f"address or a public key.")
     return seed
+
+
+def definite_rejection(code: str, validated: bool) -> bool:
+    """True only for a result that says the payment did not and will not move:
+    tem (malformed, no ledger can take it), or tec in a VALIDATED ledger (the
+    fee was taken, the payment was not made). A tec that is not validated can
+    still change, ter and tel can still be applied, and tefALREADY means the
+    same payment is already in."""
+    code = str(code or "")
+    return code.startswith("tem") or (code.startswith("tec") and validated is True)
 
 
 class XRPSigner:
@@ -197,8 +213,8 @@ class XRPSigner:
                  destination_tag: Optional[int] = None,
                  dry_run: bool = True,
                  confirmation: Optional[str] = None,
-                 policy_path: str = "xrp_mainnet_policy.json",
-                 spend_ledger_path: str = "xrp_spend_ledger.jsonl") -> Dict[str, Any]:
+                 policy_path: str = POLICY_FILE,
+                 spend_ledger_path: str = SPEND_LEDGER_FILE) -> Dict[str, Any]:
         """Sign and (unless dry_run) submit one XRP payment.
 
         dry_run DEFAULTS TO TRUE. The caller must pass dry_run=False to move
@@ -343,6 +359,23 @@ class XRPSigner:
             network=self.network,
             submitted_at=time.time(),
         )
+        if record.engine_result != "tesSUCCESS" and not definite_rejection(
+                record.engine_result, record.validated):
+            # A602: no result, or one that may still change. This was read as a
+            # rejection: the hold went back and the caller was told nothing moved.
+            if guard is not None:
+                from covenant_xrp_mainnet import SpendLedger as _SL
+                _SL(guard["spend_ledger_path"]).record(
+                    reservation_id=guard["reservation_id"], drops=0, amount_xrp=0.0,
+                    state="ambiguous", submitted_at=time.time(),
+                    tx_hash=record.tx_hash,
+                    error=f"no definite result: {record.engine_result}"[:200])
+            raise XRPSignerError(
+                f"The ledger gave no definite result ({record.engine_result}, "
+                f"validated={record.validated}). IMPORTANT: the payment may have "
+                f"gone out. Check account_tx for hash {record.tx_hash} before "
+                f"retrying -- a blind retry can double-send. The reserved amount "
+                f"is left counted against your limits until you resolve this.")
         if record.engine_result != "tesSUCCESS":
             # A DEFINITE non-send: the ledger returned a terminal rejection, so
             # nothing moved and the reserved headroom can safely go back. This
