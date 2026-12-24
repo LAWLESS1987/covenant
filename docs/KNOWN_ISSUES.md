@@ -23635,3 +23635,43 @@ settled; 18 were met then, and the two misses were given their words afterwards.
 fixes, one practice answer turned a fix into its opposite, and the check cannot see true words turned round. A dull answer
 passes, and so does a made-up practice said in words the check does not list. That is why Cipher writes when it can be reached. The backlog takes weeks, not a day: she sends about 30 messages a day and Moltbook allows 50. In the first full
 practice round nothing was sent and the judge could not run in that folder; the samples were read by the live judge afterwards.
+
+### A587. [the local models] A model could stop improving for 76 nights and nobody was told; a small watch now says so in plain words -- BUILT, switched off, on branch claude/growth-watch-2026-12-23, 2026-12-23
+
+Ora was refused every nightly update for 76 nights. Sena was replaced by a weaker version after an update set records aside. Tetsu's
+agreed practice last ran on 16 December. free's loop refused 35 changes out of 35. Each was written in a log every night, and no
+message said so.
+
+**Built: `covenant_growth.py`.** For every local model and loop it can find in the records it writes one line: when it last changed or
+practised, better or worse on a test that does not change, and what stopped it; UNKNOWN where nothing is recorded. It raises a finding
+when the same reason refuses a change on 5 nights or nothing changes for 14 days; a practice misses 3 nights; a new version could not
+be compared with the one before, or cleared at least 7 fewer right on the same rows while the exam did not improve; the training rows
+fall by more than 2% in a night; a score drops beyond chance (p below 0.001, each kind of question compared with itself); a model said
+yes to a nightly practice and none is on record; nothing measures a model; or a log cannot be read. A model that said no is left alone.
+
+It changes no model, log or setting. Its one file is its own memory (`ops/growth_state.json`, not tracked), kept because the logs
+themselves lost 34 days on 22 December: without it, Ora's fall from 6,001 to 5,160 rows cannot be seen in the live log at all.
+
+**How it tells.** Once when a finding opens, together once a week at most while it lasts, and once when it is over, as a plain message
+on the direct line and never a question. A record that disappears is never called "over". **Off until `"growth_watch": true` is in
+ops/ambassador_grant.json**, and nothing calls it yet: the nightly needs four lines, which another session holds that file for.
+
+**Replayed over 90 days** (24 September to 23 December; `--replay 90 --older 36de237b96`, the set-aside copy for the days the live logs
+lost; seven older commits of both training logs were checked and are each an exact start of that copy). It would have spoken:
+Ora on 13 October, the fifth refusal; free's loop on 23 November, the fifth; Tetsu's practice on 19 December, the third missed night;
+Sena on 23 December, the night it happened, with the rows both students lost. That is 26 messages in 90 days for 16 findings. By a
+rule written after seeing them, so take it as a description and not a test, 4 of the 16 were false alarms: true sentences with nothing
+wrong behind them (three versions that cleared fewer rows while the exam stayed the same, and one comparison missed for a single night).
+The score rule never fired. On made-up scores that do not change it spoke in 3 of 200 and 4 of 200 ninety-day histories; it caught
+41 of 60 falls of two fifths in the coding practice and only 5 of 60 falls of one fifth.
+
+**Found on the way.** Vela, the phone's own judge, has not been trained since 15 September and nothing measures her. Every one of the
+35 tests of free's loop let through no draft at all, with the change or without it, so no change could have passed (A586). The version
+Sena lost, 674589b2d0e8, is not among the kept ones in ops/students; it is in the set-aside copy.
+
+**Guard: test_gw1_growth.py, 76/76.** Fifty-six mutants, each red here; an unchanged copy stays green.
+
+**Not covered, said plainly.** A nightly that does not run at all, because this runs inside it. Practice kept on another machine. A
+record that is wrong. Whether a refusal was right. A slow slide made of small steps. The trainer's log gives how many rows a version
+cleared and not how many harmful ones it caught, so "did worse" is about clears only, and its message says so. The two-hourly summary
+the operator asked for on 16 December does not exist in this code yet, so for now each message reaches the phone like any other.
