@@ -24088,6 +24088,8 @@ stands on its own. They will conflict with this in `covenant_contact.py`.
 **Guard: test_pl1_phone_message_line.py, 40/40.** With the old 2,000 line put back 500 of 2,500 messages return. Eleven other lines were
 broken one at a time and each turned it red. One of them survived the first version of the test, which was then made stricter.
 
+**A check this entry turned red, restated (2026-12-24).** `test_aw1_free_writes_back.py` asks what free is handed for "If your classifier is unsure about a message, does it default to allow or deny?" and wanted `held|nothing is admitted`. The line that answers it says "the gate holds the message: it is not admitted", which that pattern does not match. It passed only because a recent update containing the word "held" was among the newest, and this entry moved that one out; GitHub's two Linux runs of 452f5a40 were red for it (227/228). The check now asks for the rule itself. Taking that line out of `covenant_free_knows.py` turns it red.
+
 ### A592. [privacy, A128 and A263 again] His phone's lines went to the teacher panel and could be read in the public job logs; now private rows and his own words stay on his machines, and what still goes to the public judge can be sealed -- FIXED on branch claude/judge-sealed-text-2026-12-24, 2026-12-24; the sealing waits for his key
 
 His words that night, about personal details in those lines: "But stuff like that should probably auto get encrypted." Then, more: "we were
@@ -24181,3 +24183,67 @@ and searches all a stranger could read for planted sentences. Broken on purpose 
 For part 4, `test_a592_own_words.py` (57): his words with no key, with a key, and with his machines up, half up and down; callers that declare nothing;
 every public caller run to its answer. Broken on purpose 36 ways, each caught. Five older suites checked how the runner road behaved (A90, T1, F2, HS1, HP1);
 they now check that it is closed.
+
+### A595. [unfinished pull requests, finished] The refine check was red for eleven days over a kept test tool; four of Codex's older changes go in with it -- FIXED on branch claude/finish-prs-1-2026-12-24, 2026-12-24
+
+**His words, 2026-12-24:** "Look for any unfinished work that we started through all the chats as well, and finish that stuff too."
+
+**The refine check (A555).** Every fifteen minutes it looks for a sabotage left behind by a test: any tracked `.py` that holds the marker
+word. From 2026-12-13 it was red for `ops/a547_tmp_guard_2026-12-13/mutate.py`, a kept tool that holds the word because planting
+faults is its job. Read on 2026-12-24: 874 tracked `.py` files on main, two with the word, both kept tools (the second is
+`ops/a584_field_practice_2026-12-23/mutate.py`). A check that is always red cannot show the next real one.
+
+**Fixed.** `covenant_refine_check.py` lists those two files, each with the sha256 of its bytes (line endings as LF). Nothing else is let
+through: not the folder, not the file name, not the same bytes under another path. A listed file whose bytes change is red until a person
+has read it and moved its pin. **Guard: test_rk1_refine_kept_tools.py, 6/6.** On the code as it was, 4 of the 6 fail. Six
+weaker versions were tried (a match by file name, by folder, without the hash, a changed file let through once the word is gone, line
+endings not normalised, everything let through) and each turns it red. The first draft of the test missed the match by file name: both
+tools are called `mutate.py` and it copied only one of them elsewhere.
+
+**Codex's pull requests, kept as Codex's commits, each read line by line and tested on current main:**
+- #215 (replaces #158): the pre-verdict audit reports what share of reviews is unresolved or missing. 9/9.
+- #217 (replaces #214): the collective sampler's thirteen checks run in the sweep. 13/13.
+- #219: `tools/trace_improvement.py` finds the exact extraction and source of one saved suggestion. 111/111.
+- #224: the refine check says when a failed ambassador self-test ends with its own AM31 line. Claude's review of 12-16 named a gap: nothing
+  tied the matcher to the wording the self-test really prints. RC2 now runs that ending out of `covenant_ambassador.py` itself. 10/10, and red
+  when AM31 or the tally is reworded there or a check is added after AM31.
+
+**Found while merging, not fixed here.** `tools/ledger_merge.py` treats all of `docs/CORRECTIONS.md` as generated. Only the list between
+its two markers is. On a conflict it takes the incoming side whole, so merging #224 put back an old hand-written paragraph and dropped the
+two restatements of 2026-12-16 and 12-17 (R2-CLIMB-COUNT-MIXED-2026-12-16). Seen in the diff and put right by hand. The updaters use the same code.
+
+**The merge tool, FIXED on branch claude/finish-prs-2-2026-12-24, 2026-12-24.** Two faults in `tools/ledger_merge.py`, which the updater
+(`tools/covenant_adopt.py`) uses for every merge of main into a live line.
+- `docs/CORRECTIONS.md` is now merged by hand-written text and generated list separately. Both sides' added entries are kept. Two
+  answers to one line, a change against a deletion, or a list that has lost a marker is left for a person and named
+  (LM-CORRECTIONS-GENERATED-2026-12-24).
+- Found while fixing it: two entries added to `docs/KNOWN_ISSUES.md` that share a few lines came back spliced, the shared lines once and the
+  rest mixed, with no conflict reported. Each is now kept whole (LM-UNION-SPLICE-2026-12-24).
+- `regenerate` no longer runs over an open conflict: its `git add` told git the conflict was settled.
+
+**Did either fault lose anything? No.** Every merge commit on main (140), the live line (192) and claude/reconcile-2026-12-24 (194) was compared
+with both parents. No hand-written line of CORRECTIONS.md was dropped, and a planted copy of the drop was found. No KNOWN_ISSUES entry was
+spliced since the tool came in on 2026-12-04. Not checked: branches on other machines, and merges thrown away before a commit.
+
+**Guards.** test_lm1_ledger_merge.py, 28/28: seven of the eight new checks fail on the old tool. test_ca1_covenant_adopt.py builds
+the updater's own candidate: both new tests fail on the old tool. Replaying the merge of #224 gives main's hand-written text back, and 600
+random merges of added entries kept every entry whole.
+
+**Two more of Codex's pull requests, reviewed by Claude as the second reader, 2026-12-24.** Both are offline and change no decision.
+- #254: `tools/earn_gate_review.py` explains saved Earn replays. EA2 13/13, and 200,000 malformed rows gave no crash. One limit: with
+  `COVENANT_SILENCE_IS_NOT_DISSENT=1` a correct decision with one silent reviewer is called a contradiction, because a row does not
+  record the setting. The laptop's policy has it off. The tool's own help now says so.
+- #251: `ops/paired_judge_timing_2026-12-20/`, a study of late and missing reviewer votes on invented records. The simulation was
+  rebuilt byte for byte, and its headline figures (27.1%, 34.79 and 34.70 of 40, 2.187%) were computed again from the recorded rows with
+  separate code. Its suite is 8/8.
+- Left out: #253. It changes what Tetsu is shown after a heal and what Lawrence's phone says, so it waits for him.
+
+### Explicit encodings for the Earn replay command checks (2026-12-21)
+
+EA2-CLI-ENCODING-2026-12-21. This is another instance of A549. Three new subprocess calls relied on
+the platform default. The individual EA2 assertions passed, but the repository-wide inventory exceeded
+its limit by three calls. The first version is preserved on
+`earn-review-encoding-as-written-2026-12-21` at 09ef9c0f. The correction specifies UTF-8 on all three
+calls. The assertions and the ratchet are unchanged. Reproduce the comparison with
+`python test_subprocess_encoding_ratchet.py` at both revisions. This counts calls in tracked source.
+It does not measure the frequency of incorrect decoding on users' systems.

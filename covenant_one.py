@@ -240,6 +240,8 @@ SUITES = [
     # A495 (2026-11-27, quorum Z1 lead A): how many INDEPENDENT votes a quorum carries -- copies of a seat are one
     # vote, a veto-only seat's silence is not a clear, a tie blocks; and the correlated-quorum simulator.
     ("test_a495_quorum_independence.py", 120, "JUDGE"),
+    # Simulated follow-up on late objections. Observation only, no live provider.
+    ("test_paired_readback.py", 60, "JUDGE"),
     # A497 (2026-11-27, quorum Z1 lead E): the hyperdimensional witness's MECHANISM, on constructed data only -- the
     # exam is measured once against the bar sealed in ops/HDC_WITNESS_PREREG_2026-11-27.md, never here.
     ("test_a497_hdc_witness.py", 120, "JUDGE"),
@@ -419,6 +421,8 @@ SUITES = [
     # tower added since drew "UNEXPECTED PEER" every round. expected_peers re-reads
     # it each round; driven both ways, no file or process touched.
     ("test_a503_watchdog_peer_file.py", 60, "IDENTITY"),
+    # The collective sampler must select a valid reading from the requested peer.
+    ("test_sampler_routes.py", 60, "IDENTITY"),
     # A510 (2026-12-01, the quorum's R5): a tower's node starts at boot and is
     # restarted after 3 missed /health checks, at most once per 10 minutes
     # (linux/tower_service.sh, tower F's hand-made units written down). Runs the
@@ -616,6 +620,8 @@ SUITES = [
     # through covenant_own_account (the miner had none and mined u/covenant-node on 11-08), narrowed so the agent our
     # reply parroted is not us. Driven both ways by 6 mutations with FW1 (all red), control green.
     ("test_im10_own_account.py",          60,  "SECURITY"),
+    # IM11: locate the exact extraction and source for one saved backlog row, even after a retry.
+    ("test_im11_trace.py",                60,  "SECURITY"),
     # A115 (2026-09-14), registered in the change that created it. Sits beside
     # the outage suite above because it guards the opposite mistake: that one
     # pins the watchdog NOTICING an outage, this one pins it not INVENTING one.
@@ -1093,6 +1099,8 @@ SUITES = [
     # paid job through the node's gate before work and before settlement. Drives the whole
     # flow without a socket and with a stub facilitator; nothing is charged, nothing leaves.
     ("test_ea1_earn.py", 180, "MONEY"),
+    # EA2: distinguish reviewer outages from findings in offline replays. The report cannot release work.
+    ("test_ea2_earn_review.py", 60, "MONEY"),
     # RCT1 (2026-10-20): portable signed receipts (covenant_receipt.py), design credited to Agent Embassy.
     # A receipt verifies from itself -- eip191 over a canonical SHA-256 -- and every tamper fails. NOT RUN where
     # eth-account (optional) is absent. Not wired into the live /earn money path; that's operator-gated.
@@ -1172,6 +1180,9 @@ SUITES = [
     # Linux, in a clean clone of the pushed commit, before the push. Both ways; 10/10 single mutations caught.
     ("test_pp1_prepush_linux.py", 120, "JUDGE"),
     ("test_se1_sweep_exit.py", 120, "JUDGE"),
+    ("test_rc2_refine_observation.py", 120, "JUDGE"),
+    # RK1 (A595, 2026-12-24): two kept test tools may hold the sabotage marker, by exact file and exact bytes only.
+    ("test_rk1_refine_kept_tools.py", 120, "JUDGE"),
     # CO1 (2026-10-31, his words "this seems like a very big flaw that we must fix"): a claimed consent is not a
     # recorded one -- the gate held a sender's claim of someone else's consent as clean. Jang-woo's preflight
     # principle (HF 183807); tighten-only, A124-safe, every party human or AI; mutation-checked.

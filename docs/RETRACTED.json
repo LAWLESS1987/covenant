@@ -5730,6 +5730,161 @@
     ".trash/"
    ],
    "note_on_branch": "As written on branch a517-phone-defect-as-written-2026-12-24 (d648d94f)."
+  },
+  {
+   "id": "RC2-SUBTEST-TALLY-2026-12-16",
+   "date": "2026-12-16",
+   "by": "Codex (AI)",
+   "claim": "The first RC2 draft subtracted counts of individual subtest failures and errors from a count of test methods.",
+   "verbatim": [
+    "print(\"RC2: %d/%d passed\" % (n - len(result.failures) - len(result.errors), n))"
+   ],
+   "patterns": [
+    "RC2:\\s*%d/%d passed.{0,16}\\bn\\s*-\\s*len\\(result\\.failures\\)\\s*-\\s*len\\(result\\.errors\\)"
+   ],
+   "refuted_by": "In the archived test_rc2_refine_observation.py, make run_parent raise an assertion for every subtest of test_no_inference_from_suspicious_or_partial_text only. The draft subtracts the same failed method repeatedly. A failure and an error in separate subtests of that method also count it twice.",
+   "truth": "Count a failed method once across both lists using its parent test ID, as in test_a430_run_sha256.py. Bound the displayed count for fixture errors. Keep the unsuccessful process exit.",
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md"
+   ],
+   "note_on_branch": "Runnable draft on rc2-tally-as-written-2026-12-16 at eb7746d8. The instrumentation is a separate reversible change."
+  },
+  {
+   "id": "LM-CORRECTIONS-GENERATED-2026-12-24",
+   "date": "2026-12-24",
+   "by": "Claude (AI)",
+   "claim": "tools/ledger_merge.py listed docs/CORRECTIONS.md with the generated files, so a conflict in it was settled by taking the incoming copy whole.",
+   "verbatim": [
+    "GENERATED = (\"MANIFEST.sha256\", \"docs/LOOKBACK_INDEX.md\", \"docs/CORRECTIONS.md\")"
+   ],
+   "patterns": [
+    "GENERATED\\s*=\\s*\\(\"MANIFEST\\.sha256\",\\s*\"docs/LOOKBACK_INDEX\\.md\",\\s*\"docs/CORRECTIONS\\.md\""
+   ],
+   "refuted_by": "Merging PR 224 on 2026-12-24 put back an old paragraph and dropped two hand-written restatements. The tool reported the file as resolved. LM1.30 to LM1.35 fail on that version.",
+   "truth": "Only the list between its two markers is generated. The rest is written by hand and is merged by the rule for KNOWN_ISSUES.md: both sides' insertions are kept, and two answers to one line are left for a person.",
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/KNOWN_ISSUES.md",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md"
+   ],
+   "note_on_branch": "ledger-merge-as-written-2026-12-24 holds the tool as it was at 837c9d37, still runnable."
+  },
+  {
+   "id": "LM-UNION-SPLICE-2026-12-24",
+   "date": "2026-12-24",
+   "by": "Claude (AI)",
+   "claim": "tools/ledger_merge.py used git's union merge and said it kept both sides of a conflict made of two insertions.",
+   "verbatim": [
+    "rcu, union = _merge_file(ours, base, theirs, \"--union\")"
+   ],
+   "patterns": [
+    "_merge_file\\(ours,\\s*base,\\s*theirs,\\s*\"--union\"\\)"
+   ],
+   "refuted_by": "Two entries that share a few lines came back with the shared lines once and the rest of each spliced around them, with no conflict reported. LM1.32 and LM1.36 fail on that version.",
+   "truth": "Each side's added text is kept whole, ours first, from a diff3 merge that does not split the conflict at shared lines.",
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/KNOWN_ISSUES.md",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md"
+   ],
+   "note_on_branch": "ledger-merge-as-written-2026-12-24 holds the tool as it was at 837c9d37, still runnable."
+  },
+  {
+   "id": "EA2-SUBTEST-COUNT-2026-12-20",
+   "date": "2026-12-20",
+   "by": "Codex",
+   "claim": "The first EA2 footer subtracted failure records from methods run to report the number of methods that passed.",
+   "verbatim": [
+    "passed = outcome.testsRun - len(outcome.failures) - len(outcome.errors)",
+    "EA2: 0/7 passed"
+   ],
+   "patterns": [
+    "passed\\ =\\ outcome\\.testsRun\\ \\-\\ len\\(outcome\\.failures\\)\\ \\-\\ len\\(outcome\\.errors\\)"
+   ],
+   "refuted_by": "The panel-width regression produced multiple failures inside each of the failing test methods. Successful methods vanished from the footer. The registered test_method_count reproduces the unit mismatch with two failed subcases in a single method beside a successful method.",
+   "truth": "Count method successes directly with addSuccess and keep the unsuccessful suite exit status. Individual failed subcases remain visible in the diagnostics.",
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/KNOWN_ISSUES.md",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md"
+   ],
+   "note_on_branch": "earn-review-width-as-written-2026-12-20 holds the original counter and reader at ce577955. The separate panel-width fixtures exercise lost list entries as well as incomplete records."
+  },
+  {
+   "id": "EA2-REASON-ONLY-2026-12-20",
+   "date": "2026-12-20",
+   "by": "Codex",
+   "claim": "The default Earn replay report and its exact-output check treated surviving evidence labels and their counts alone as a complete report.",
+   "verbatim": [
+    "return {\"reasons_in_input_order\": reasons, \"counts\": dict(Counter(reasons))}",
+    "result = subprocess.run([sys.executable, \"-B\", str(ROOT / \"tools\" / \"earn_gate_review.py\")],\n                                input=json.dumps(packet), text=True, capture_output=True, check=True)\n        self.assertEqual(json.loads(result.stdout), {\"reasons_in_input_order\": [\"undetermined\", \"unavailable\"],\n                                                     \"counts\": {\"undetermined\": 1, \"unavailable\": 1}})"
+   ],
+   "patterns": [
+    "return\\ \\{\"reasons_in_input_order\":\\ reasons,\\ \"counts\":\\ dict\\(Counter\\(reasons\\)\\)\\}",
+    "result\\ =\\ subprocess\\.run\\(\\[sys\\.executable,\\ \"\\-B\",\\ str\\(ROOT\\ /\\ \"tools\"\\ /\\ \"earn_gate_review\\.py\"\\)\\],\\\n\\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ input=json\\.dumps\\(packet\\),\\ text=True,\\ capture_output=True,\\ check=True\\)\\\n\\ \\ \\ \\ \\ \\ \\ \\ self\\.assertEqual\\(json\\.loads\\(result\\.stdout\\),\\ \\{\"reasons_in_input_order\":\\ \\[\"undetermined\",\\ \"unavailable\"\\],\\\n\\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \"counts\":\\ \\{\"undetermined\":\\ 1,\\ \"unavailable\":\\ 1\\}\\}\\)"
+   ],
+   "refuted_by": "In EA2 test_integrity a reviewer finding survives beside a contradictory recorded state or a missing seat. The old report returned the same label as for a complete, consistent record and its exact-output check rejected the additional integrity fields.",
+   "truth": "Keep evidence labels and counts. Report integrity and case outcomes separately. The original exact check remains on the explicit compatibility view and an additional exact check covers the expanded default.",
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/KNOWN_ISSUES.md",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md"
+   ],
+   "note_on_branch": "earn-review-integrity-as-written-2026-12-20 holds the earlier report and original check at 50b81388. The new diagnostic remains offline."
+  },
+  {
+   "id": "EA2-RAW-AS-FIXTURE-2026-12-20",
+   "date": "2026-12-20",
+   "by": "Codex",
+   "claim": "The Earn replay snapshot inferred whether it should require a quorum from the surviving components or the beginning of the judgment name. Single-seat test fixtures used that same implicit choice.",
+   "verbatim": [
+    "if components is not None or str(getattr(judgment, \"judge_id\", \"\")).startswith(\"quorum(\"):",
+    "plain = review.snapshot(\"clean\", Seat(1, \"clean\").evaluate({}, []))"
+   ],
+   "patterns": [
+    "if\\ components\\ is\\ not\\ None\\ or\\ str\\(getattr\\(judgment,\\ \"judge_id\",\\ \"\"\\)\\)\\.startswith\\(\"quorum\\(\"\\):",
+    "plain\\ =\\ review\\.snapshot\\(\"clean\",\\ Seat\\(1,\\ \"clean\"\\)\\.evaluate\\(\\{\\},\\ \\[\\]\\)\\)"
+   ],
+   "refuted_by": "Claude identified a raw clean judgment with no component list and a local reviewer name. The old reader accepted it as a complete archive row. EA2 test_raw_capture_requires_panel also changes the aggregate name while keeping both reviewers and the self-report.",
+   "truth": "Raw snapshots always require an Earn panel. Missing components or disagreement with the ordered quorum identity give an undetermined outcome. An explicit fixture helper keeps the synthetic single-result cases separate. Existing aggregate archive rows retain their original format.",
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/KNOWN_ISSUES.md",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md"
+   ],
+   "note_on_branch": "earn-review-raw-shape-as-written-2026-12-20 holds the earlier capture and tests at 2bba1279. The fixtures still check their original labels. A151 records an earlier missing reviewer inside a different layer."
+  },
+  {
+   "id": "EA2-CLI-ENCODING-2026-12-21",
+   "date": "2026-12-21",
+   "by": "Codex",
+   "claim": "The three EA2 CLI checks depended on the default subprocess text encoding.",
+   "verbatim": [
+    "input=json.dumps({\"rows\": rows}), text=True, capture_output=True, check=True)",
+    "input=json.dumps(packet), text=True, capture_output=True, check=True)",
+    "extended = subprocess.run(command, input=json.dumps(packet), text=True, capture_output=True, check=True)"
+   ],
+   "patterns": [
+    "input=json\\.dumps\\(\\{\"rows\":\\ rows\\}\\),\\ text=True,\\ capture_output=True,\\ check=True\\)",
+    "input=json\\.dumps\\(packet\\),\\ text=True,\\ capture_output=True,\\ check=True\\)",
+    "extended\\ =\\ subprocess\\.run\\(command,\\ input=json\\.dumps\\(packet\\),\\ text=True,\\ capture_output=True,\\ check=True\\)"
+   ],
+   "refuted_by": "At 09ef9c0f the unchanged ratchet reports 269 implicit text calls against its allowance of 266. The CLI checks passed individually. A549 records the earlier instance on another path.",
+   "truth": "Set the input and output encoding explicitly on the three calls. The assertions, legacy compatibility checks and encoding budget stay unchanged.",
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/KNOWN_ISSUES.md",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md"
+   ],
+   "note_on_branch": "earn-review-encoding-as-written-2026-12-21 holds 09ef9c0f with all three original calls."
   }
  ]
 }

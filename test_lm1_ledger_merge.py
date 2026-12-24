@@ -161,6 +161,66 @@ def main():
           len(problems(d)) == 1 and "does not load" in problems(d)[0], problems(d))
     shutil.rmtree(d, ignore_errors=True)
 
+    # ---- A595 (2026-12-24): docs/CORRECTIONS.md is hand-written outside its generated list ----
+    COR = "docs/CORRECTIONS.md"
+    para = "- **The count.** It was 70 cases, enumerated.\n  Seen by one person.\n"
+    mended = "- **The count.** It was 63 cases, enumerated.\n  *Restated: seven were built by hand.*\n  Seen by one person.\n"
+    # Two added entries that share five lines: git's own union takes the shared lines out once and splices the rest.
+    shared = "\nThe original stays.\n\nRead by one person.\nNothing was sent.\nNo reader wrote.\n\n"
+    note_o = "\n## What ours got wrong\n\nours first line\n" + shared + "ours last line\n"
+    note_t = "\n## What theirs got wrong\n\ntheirs first line\n" + shared + "theirs last line\n"
+
+    def corrections(rows, body=para, tail=""):
+        return ("# Corrections\n\n" + body + "\n<!-- RETRACTIONS-INDEX:BEGIN -- generated -->\n\n"
+                "## Every retraction in the ledger (%d)\n\n" % len(rows) + "".join("| `%s` |\n" % r for r in rows)
+                + "\n<!-- RETRACTIONS-INDEX:END -->\n\n## How it is stopped\n\nA guard reads it.\n" + tail)
+
+    def merged(ours, theirs, base=corrections(["T0"])):
+        d = scenario({COR: base}, {COR: ours}, {COR: theirs})
+        opened = COR in LM.unmerged(d)
+        done, left = LM.resolve(d)
+        text = open(os.path.join(d, COR), encoding="utf-8").read()
+        still = LM.unmerged(d)
+        shutil.rmtree(d, ignore_errors=True)
+        return opened, left, still, text
+
+    o, left, still, text = merged(corrections(["T0", "OURS"], mended), corrections(["T0", "THEIRS"]))
+    check("LM1.30 the lists conflict and only OURS changed a hand-written line: that change is kept (PR 224's merge "
+          "dropped it)", o and not left and not still and mended in text and "It was 70" not in text, (o, left, text))
+    o, left, still, text = merged(corrections(["T0", "OURS"]), corrections(["T0", "THEIRS"], mended))
+    check("LM1.31 ...and the same when only THEIRS changed one", o and not left and mended in text
+          and "It was 70" not in text, (o, left, text))
+    o, left, still, text = merged(corrections(["T0", "OURS"], tail=note_o), corrections(["T0", "THEIRS"], tail=note_t))
+    check("LM1.32 both sides added an entry: both are kept, each whole, and the list appears once",
+          o and not left and note_o in text and note_t in text and text.count("RETRACTIONS-INDEX:BEGIN") == 1
+          and text.count("RETRACTIONS-INDEX:END") == 1 and "<<<<<<<" not in text, (o, left, text))
+    o, left, still, text = merged(corrections(["T0", "OURS"], mended),
+                                  corrections(["T0", "THEIRS"], para.replace("70 cases", "71 cases")))
+    check("LM1.33 both sides changed the SAME entry: left for a person, named, and still conflicted in git",
+          o and any(p.startswith(COR) for p in left) and still == [COR], (o, left, still))
+    o, left, still, text = merged(corrections(["T0", "OURS"], mended), corrections(["T0", "THEIRS"], ""))
+    check("LM1.34 one side changed an entry and the other deleted it: left for a person",
+          o and still == [COR] and any(p.startswith(COR) for p in left), (o, left, still))
+    o, left, still, text = merged(corrections(["T0", "OURS"]).replace("<!-- RETRACTIONS-INDEX:END -->\n", ""),
+                                  corrections(["T0", "THEIRS"]))
+    check("LM1.35 a side whose list has lost a marker: left for a person, no guess at where the list ends",
+          o and still == [COR] and "one pair" in str(left), (o, left, still))
+
+    d = scenario(base, {"docs/KNOWN_ISSUES.md": KI_BASE + note_o}, {"docs/KNOWN_ISSUES.md": KI_BASE + note_t})
+    done, left = LM.resolve(d)
+    ki = open(os.path.join(d, "docs/KNOWN_ISSUES.md"), encoding="utf-8").read()
+    check("LM1.36 two KNOWN_ISSUES entries that share lines are each kept whole, never spliced",
+          not left and ki == KI_BASE + note_o + note_t, (left, ki))
+    shutil.rmtree(d, ignore_errors=True)
+
+    d = scenario({COR: corrections(["T0"])}, {COR: corrections(["T0", "OURS"], mended)},
+                 {COR: corrections(["T0", "THEIRS"], para.replace("70 cases", "71 cases"))})
+    LM.resolve(d)
+    failed = LM.regenerate(d)
+    check("LM1.37 regenerate does not settle an open conflict by staging it: it refuses and names the file",
+          COR in str(failed) and LM.unmerged(d) == [COR], (failed, LM.unmerged(d)))
+    shutil.rmtree(d, ignore_errors=True)
+
     # ---- 2026-12-05 (Codex): `resolve` where git cannot answer must not read as "nothing to resolve" ----
     d = tempfile.mkdtemp(prefix="lm1_norepo_")
     env = dict(os.environ, GIT_CEILING_DIRECTORIES=os.path.dirname(d))      # never find a repository above it
