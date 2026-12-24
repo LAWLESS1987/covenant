@@ -24081,3 +24081,13 @@ spliced since the tool came in on 2026-12-04. Not checked: branches on other mac
 **Guards.** test_lm1_ledger_merge.py, 28/28: seven of the eight new checks fail on the old tool. test_ca1_covenant_adopt.py builds
 the updater's own candidate: both new tests fail on the old tool. Replaying the merge of #224 gives main's hand-written text back, and 600
 random merges of added entries kept every entry whole.
+
+### Explicit encodings for the Earn replay command checks (2026-12-21)
+
+EA2-CLI-ENCODING-2026-12-21. This is another instance of A549. Three new subprocess calls relied on
+the platform default. The individual EA2 assertions passed, but the repository-wide inventory exceeded
+its limit by three calls. The first version is preserved on
+`earn-review-encoding-as-written-2026-12-21` at 09ef9c0f. The correction specifies UTF-8 on all three
+calls. The assertions and the ratchet are unchanged. Reproduce the comparison with
+`python test_subprocess_encoding_ratchet.py` at both revisions. This counts calls in tracked source.
+It does not measure the frequency of incorrect decoding on users' systems.

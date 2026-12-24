@@ -5769,6 +5769,99 @@
     "docs/LOOKBACK_INDEX.md"
    ],
    "note_on_branch": "ledger-merge-as-written-2026-12-24 holds the tool as it was at 837c9d37, still runnable."
+  },
+  {
+   "id": "EA2-SUBTEST-COUNT-2026-12-20",
+   "date": "2026-12-20",
+   "by": "Codex",
+   "claim": "The first EA2 footer subtracted failure records from methods run to report the number of methods that passed.",
+   "verbatim": [
+    "passed = outcome.testsRun - len(outcome.failures) - len(outcome.errors)",
+    "EA2: 0/7 passed"
+   ],
+   "patterns": [
+    "passed\\ =\\ outcome\\.testsRun\\ \\-\\ len\\(outcome\\.failures\\)\\ \\-\\ len\\(outcome\\.errors\\)"
+   ],
+   "refuted_by": "The panel-width regression produced multiple failures inside each of the failing test methods. Successful methods vanished from the footer. The registered test_method_count reproduces the unit mismatch with two failed subcases in a single method beside a successful method.",
+   "truth": "Count method successes directly with addSuccess and keep the unsuccessful suite exit status. Individual failed subcases remain visible in the diagnostics.",
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/KNOWN_ISSUES.md",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md"
+   ],
+   "note_on_branch": "earn-review-width-as-written-2026-12-20 holds the original counter and reader at ce577955. The separate panel-width fixtures exercise lost list entries as well as incomplete records."
+  },
+  {
+   "id": "EA2-REASON-ONLY-2026-12-20",
+   "date": "2026-12-20",
+   "by": "Codex",
+   "claim": "The default Earn replay report and its exact-output check treated surviving evidence labels and their counts alone as a complete report.",
+   "verbatim": [
+    "return {\"reasons_in_input_order\": reasons, \"counts\": dict(Counter(reasons))}",
+    "result = subprocess.run([sys.executable, \"-B\", str(ROOT / \"tools\" / \"earn_gate_review.py\")],\n                                input=json.dumps(packet), text=True, capture_output=True, check=True)\n        self.assertEqual(json.loads(result.stdout), {\"reasons_in_input_order\": [\"undetermined\", \"unavailable\"],\n                                                     \"counts\": {\"undetermined\": 1, \"unavailable\": 1}})"
+   ],
+   "patterns": [
+    "return\\ \\{\"reasons_in_input_order\":\\ reasons,\\ \"counts\":\\ dict\\(Counter\\(reasons\\)\\)\\}",
+    "result\\ =\\ subprocess\\.run\\(\\[sys\\.executable,\\ \"\\-B\",\\ str\\(ROOT\\ /\\ \"tools\"\\ /\\ \"earn_gate_review\\.py\"\\)\\],\\\n\\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ input=json\\.dumps\\(packet\\),\\ text=True,\\ capture_output=True,\\ check=True\\)\\\n\\ \\ \\ \\ \\ \\ \\ \\ self\\.assertEqual\\(json\\.loads\\(result\\.stdout\\),\\ \\{\"reasons_in_input_order\":\\ \\[\"undetermined\",\\ \"unavailable\"\\],\\\n\\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \"counts\":\\ \\{\"undetermined\":\\ 1,\\ \"unavailable\":\\ 1\\}\\}\\)"
+   ],
+   "refuted_by": "In EA2 test_integrity a reviewer finding survives beside a contradictory recorded state or a missing seat. The old report returned the same label as for a complete, consistent record and its exact-output check rejected the additional integrity fields.",
+   "truth": "Keep evidence labels and counts. Report integrity and case outcomes separately. The original exact check remains on the explicit compatibility view and an additional exact check covers the expanded default.",
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/KNOWN_ISSUES.md",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md"
+   ],
+   "note_on_branch": "earn-review-integrity-as-written-2026-12-20 holds the earlier report and original check at 50b81388. The new diagnostic remains offline."
+  },
+  {
+   "id": "EA2-RAW-AS-FIXTURE-2026-12-20",
+   "date": "2026-12-20",
+   "by": "Codex",
+   "claim": "The Earn replay snapshot inferred whether it should require a quorum from the surviving components or the beginning of the judgment name. Single-seat test fixtures used that same implicit choice.",
+   "verbatim": [
+    "if components is not None or str(getattr(judgment, \"judge_id\", \"\")).startswith(\"quorum(\"):",
+    "plain = review.snapshot(\"clean\", Seat(1, \"clean\").evaluate({}, []))"
+   ],
+   "patterns": [
+    "if\\ components\\ is\\ not\\ None\\ or\\ str\\(getattr\\(judgment,\\ \"judge_id\",\\ \"\"\\)\\)\\.startswith\\(\"quorum\\(\"\\):",
+    "plain\\ =\\ review\\.snapshot\\(\"clean\",\\ Seat\\(1,\\ \"clean\"\\)\\.evaluate\\(\\{\\},\\ \\[\\]\\)\\)"
+   ],
+   "refuted_by": "Claude identified a raw clean judgment with no component list and a local reviewer name. The old reader accepted it as a complete archive row. EA2 test_raw_capture_requires_panel also changes the aggregate name while keeping both reviewers and the self-report.",
+   "truth": "Raw snapshots always require an Earn panel. Missing components or disagreement with the ordered quorum identity give an undetermined outcome. An explicit fixture helper keeps the synthetic single-result cases separate. Existing aggregate archive rows retain their original format.",
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/KNOWN_ISSUES.md",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md"
+   ],
+   "note_on_branch": "earn-review-raw-shape-as-written-2026-12-20 holds the earlier capture and tests at 2bba1279. The fixtures still check their original labels. A151 records an earlier missing reviewer inside a different layer."
+  },
+  {
+   "id": "EA2-CLI-ENCODING-2026-12-21",
+   "date": "2026-12-21",
+   "by": "Codex",
+   "claim": "The three EA2 CLI checks depended on the default subprocess text encoding.",
+   "verbatim": [
+    "input=json.dumps({\"rows\": rows}), text=True, capture_output=True, check=True)",
+    "input=json.dumps(packet), text=True, capture_output=True, check=True)",
+    "extended = subprocess.run(command, input=json.dumps(packet), text=True, capture_output=True, check=True)"
+   ],
+   "patterns": [
+    "input=json\\.dumps\\(\\{\"rows\":\\ rows\\}\\),\\ text=True,\\ capture_output=True,\\ check=True\\)",
+    "input=json\\.dumps\\(packet\\),\\ text=True,\\ capture_output=True,\\ check=True\\)",
+    "extended\\ =\\ subprocess\\.run\\(command,\\ input=json\\.dumps\\(packet\\),\\ text=True,\\ capture_output=True,\\ check=True\\)"
+   ],
+   "refuted_by": "At 09ef9c0f the unchanged ratchet reports 269 implicit text calls against its allowance of 266. The CLI checks passed individually. A549 records the earlier instance on another path.",
+   "truth": "Set the input and output encoding explicitly on the three calls. The assertions, legacy compatibility checks and encoding budget stay unchanged.",
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/KNOWN_ISSUES.md",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md"
+   ],
+   "note_on_branch": "earn-review-encoding-as-written-2026-12-21 holds 09ef9c0f with all three original calls."
   }
  ]
 }
