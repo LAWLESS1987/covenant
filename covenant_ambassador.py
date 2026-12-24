@@ -321,7 +321,7 @@ def harvest_comments(post_id, limit=35, timeout=20, key=None):
 THREAD_PAGES = 4      # pages of 100 read from one post before "not found" is said of the rest
 
 
-def replies_to_ours(post_id, ours, own=(), pages=THREAD_PAGES, timeout=20, key=None, pause=1.1):
+def replies_to_ours(post_id, ours, own=(), pages=THREAD_PAGES, timeout=20, key=None, pause=1.1, only=False):
     """(rows, note) -- the comments on `post_id` that answer one of OUR comments directly (A582, 2026-12-23).
 
     Who is us is covenant_own_account's rule: an author whose comment begins with one of `ours`, then every comment by
@@ -330,7 +330,8 @@ def replies_to_ours(post_id, ours, own=(), pages=THREAD_PAGES, timeout=20, key=N
       comment_id   the comment that answers her        answers    what she had written, that it answers
       at           when it was written (epoch, None)   answered   True when one of ours already sits under it
       our_turns    how many of our comments lead to it (1 = it answers her first one)
-    rows is None when the post could not be read: unknown is not "nobody answered"."""
+    rows is None when the post could not be read: unknown is not "nobody answered". only=True: `own` is who we are, and
+    nobody becomes us by copying a sentence of ours (A583)."""
     import covenant_own_account as OA
     tree, cursor, more = [], None, False
     for n in range(max(1, int(pages))):
@@ -349,7 +350,7 @@ def replies_to_ours(post_id, ours, own=(), pages=THREAD_PAGES, timeout=20, key=N
         if not (more and cursor):
             break
     name = lambda c: MB._author_name(c.get("author")) or c.get("author_id")   # noqa: E731
-    own = set(own) | OA.own_authors([{"author": name(c), "text": c.get("content")} for c in _flatten(tree)], ours)
+    own = set(own) if only else set(own) | OA.own_authors([{"author": name(c), "text": c.get("content")} for c in _flatten(tree)], ours)
     rows = []
 
     def walk(nodes, parent, turns):

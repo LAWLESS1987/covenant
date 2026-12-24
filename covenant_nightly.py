@@ -780,6 +780,9 @@ def main():
         if a.ambassador > 0:
             import covenant_free_will as FW
             FW.run_round(dry_run=False, say=say, tetsu_updates=True)   # A270: Tetsu decides what to tell him
+            if (FW.grant() or {}).get("work_together"):               # A583: once a week, who is good at what
+                import covenant_free_together
+                covenant_free_together.practise_if_due(say=say)
     except Exception as e:                                       # noqa: BLE001
         say("ambassador FAILED: %s: %s" % (type(e).__name__, str(e)[:200]))
 

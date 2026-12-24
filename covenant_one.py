@@ -716,6 +716,9 @@ SUITES = [
     # AW1 (2026-12-23, A582, his "Build it"): free answers the people who write back to her, the missed ones too, and says
     # only what is true of herself; the update says who wrote to whom.
     ("test_aw1_free_writes_back.py",     120,  "JUDGE"),
+    # WT1 (2026-12-23, A583, his "they could work together and double check each other"): free and Cipher draft and read each
+    # other, ask another local model when unsure, and nothing of how they work is ever said to the person.
+    ("test_wt1_free_and_cipher.py",       60,  "JUDGE"),
     # SI1 (A409/G, 2026-11-04): covenant_state gives tests an explicit, injectable state root + an
     # isolate() guard that makes a write to live ops/ RAISE instead of silently leaking (the A409
     # fixture-leak class). Driven both ways; adopting ops() across ledgers + running the whole suite

@@ -191,6 +191,9 @@ out = go(gp, sp, {"p1": [ans("a1")]})
 e = emitted[0] if emitted else {}
 check("AW1c alpha, already written to once, is answered now, under the comment they wrote", len(emitted) == 1
       and e["post_id"] == "p1" and e["parent_id"] == "a1" and out.get("conversations") == 1, (emitted, out))
+_row = [r for r in FW.sends(sp) if r.get("kind") == "reply"][-1]
+check("AW1c the judge's door is told who wrote the answer, and her row keeps it with the version of her instruction (A585, A586)",
+      e.get("author") and e["author"] == _row["writer"] and _row["writer_version"] == FW.writer_instruction()[1], (e.get("author"), _row))
 check("AW1c through the same door: no override of the judge, a real send", e.get("override_a67") is False and e.get("dry_run") is False, e)
 talk = prompts[0] if prompts else [{"content": ""}] * 2
 check("AW1c she is given her own comment and theirs, theirs marked as untrusted", talk[0]["content"].startswith(FW.CONVERSATION_SYSTEM[:80])
