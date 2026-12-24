@@ -14,6 +14,9 @@ imports, no backfill, no raw input echoed. This report cannot release work.
 Read integrity_counts and outcome_counts first. A finding in the original
 reasons array means a reviewer raised one, even when the recorded decision
 contradicts it. Only consistent cases contribute a determined outcome.
+Limit: with COVENANT_SILENCE_IS_NOT_DISSENT=1 the quorum may answer clean while
+one reviewer is silent. A row does not record that setting, so this report calls
+such a decision a contradiction. Do not read those rows as faults.
 --legacy reproduces the earlier two-field output without integrity checks
 in the display. Do not use that compatibility view to count outcomes.
 """

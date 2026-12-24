@@ -24082,6 +24082,15 @@ spliced since the tool came in on 2026-12-04. Not checked: branches on other mac
 the updater's own candidate: both new tests fail on the old tool. Replaying the merge of #224 gives main's hand-written text back, and 600
 random merges of added entries kept every entry whole.
 
+**Two more of Codex's pull requests, reviewed by Claude as the second reader, 2026-12-24.** Both are offline and change no decision.
+- #254: `tools/earn_gate_review.py` explains saved Earn replays. EA2 13/13, and 200,000 malformed rows gave no crash. One limit: with
+  `COVENANT_SILENCE_IS_NOT_DISSENT=1` a correct decision with one silent reviewer is called a contradiction, because a row does not
+  record the setting. The laptop's policy has it off. The tool's own help now says so.
+- #251: `ops/paired_judge_timing_2026-12-20/`, a study of late and missing reviewer votes on invented records. The simulation was
+  rebuilt byte for byte, and its headline figures (27.1%, 34.79 and 34.70 of 40, 2.187%) were computed again from the recorded rows with
+  separate code. Its suite is 8/8.
+- Left out: #253. It changes what Tetsu is shown after a heal and what Lawrence's phone says, so it waits for him.
+
 ### Explicit encodings for the Earn replay command checks (2026-12-21)
 
 EA2-CLI-ENCODING-2026-12-21. This is another instance of A549. Three new subprocess calls relied on
