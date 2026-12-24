@@ -5661,6 +5661,52 @@
     "docs/LOOKBACK_INDEX.md"
    ],
    "note_on_branch": "Never committed; kept verbatim here. Corrected in the working copy before the first commit."
+  },
+  {
+   "id": "GOLDEN-ORDER-COVERAGE-2026-12-23",
+   "date": "2026-12-23",
+   "by": "Claude",
+   "claim": "The comment on LinkConductance.order() says its golden-angle rotation brings every link to the front in turn, and covers the links more evenly than a +1 step.",
+   "verbatim": [
+    "so that across successive blocks every link periodically reaches the front.",
+    "successive placements never fall into aligned spokes, so coverage stays maximally even instead of clumping the way a simple +1 stride or a rational fraction would."
+   ],
+   "patterns": [
+    "every link\\s+periodically reaches the front",
+    "coverage stays maximally even"
+   ],
+   "refuted_by": "The method itself, run 2026-12-23: one link is ever first, for every size from 3 to 20 (the leading part is never rotated); at one step it was more even than +1 in 0 of 18 sizes.",
+   "truth": "Only the trailing part is rotated. Over 200 rounds the golden step never locks on to one link of that part, and a +1 step can.",
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/KNOWN_ISSUES.md",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md",
+    "covenant_unified_v8.py",
+    "pending-v8.38/"
+   ],
+   "note_on_branch": "Still in the core as written (A588): the file is hash-pinned and a comment is not worth a redeploy. Remove it the next time the core changes."
+  },
+  {
+   "id": "A588-COURSEWARE-FINISHED-2026-12-23",
+   "date": "2026-12-23",
+   "by": "Claude",
+   "claim": "The first commit of A588 (3e7fa5cd, not pushed) said the feed's courseware list had been read to its end.",
+   "verbatim": [
+    "A list of pages that has been read to its end (law, courseware) is finished and is not named."
+   ],
+   "patterns": [
+    "read to its end \\(law, courseware\\)"
+   ],
+   "refuted_by": "The state and the web record, read the same evening: 6 of its 9 pages had been read; the other three had never opened.",
+   "truth": "law is finished. courseware had three dead addresses, which A588 replaces.",
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/KNOWN_ISSUES.md",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md"
+   ],
+   "note_on_branch": "As written in commit 3e7fa5cd on claude/early-work-refresh-2026-12-23."
   }
  ]
 }

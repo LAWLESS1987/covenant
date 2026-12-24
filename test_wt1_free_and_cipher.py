@@ -118,7 +118,7 @@ check("WT1e the question goes to one other model, alone, and Cipher writes with 
       and heard == [("qwen3.8-27b-stock", "How many days are in a week?")] and "About 7 days." in c[1][-1]["content"]
       and "can be wrong" in c[1][-1]["content"] and n["asked"]["answer"] == "About 7 days.", (text, n, heard))
 text, n, o, c = pair(DEEP, [HERS], ["ASK code: What does it print?", "ASK code: And now?"], helper=helper)
-check("WT1e a second question is not asked: it counts as a pass, and free answers", text == HERS and heard[-1] == ("coder-qwen2.5-7b", "What does it print?")
+check("WT1e a second question is not asked: it counts as a pass, and free answers", text == HERS and heard[-1] == ("qwen3.8-27b-stock", "What does it print?")
       and len(heard) == 2 and n["passed"] == "What does it print?", (text, n, heard))
 
 
@@ -173,13 +173,13 @@ text, how = FW.write_answer(DEEP, voice()[0], voice(CIPHERS)[0], out=info)
 check("WT1f without the grant's word Cipher drafts alone, as in A582", text == CIPHERS and info["writer"] == "cipher" and "together" not in info, info)
 
 print("who is asked first is learned")
-check("WT1g nothing measured: the coder for code, Cael for the rest", [T.who_helps(k, {}) for k in T.KINDS]
-      == ["coder-qwen2.5-7b"] + ["qwen3.8-27b-stock"] * 3)
+check("WT1g nothing measured: Cael for every kind (A590: no head start for the coder)", [T.who_helps(k, {}) for k in T.KINDS]
+      == ["qwen3.8-27b-stock"] * 4)
 S = {"score": {"numbers": {"qwen3.8-27b-stock": [2, 10], "coder-qwen2.5-7b": [9, 10], "leg-qwen3.5-2b": [5, 10]}}}
 check("WT1g the best measured one is asked", T.who_helps("numbers", S) == "coder-qwen2.5-7b")
 check("WT1g one lucky answer does not beat a long good record", T.who_helps("numbers", {"score": {"numbers": {
       "qwen3.8-27b-stock": [48, 50], "leg-qwen3.5-2b": [1, 1]}}}) == "qwen3.8-27b-stock")
-check("WT1g a tie keeps the first choice", T.who_helps("code", {"score": {"code": {h: [5, 5] for h in T.HELPERS}}}) == "coder-qwen2.5-7b")
+check("WT1g a tie keeps the first choice", T.who_helps("code", {"score": {"code": {h: [5, 5] for h in T.HELPERS}}}) == "qwen3.8-27b-stock")
 
 P = os.path.join(TMP, "s.json")
 

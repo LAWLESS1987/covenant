@@ -23894,3 +23894,145 @@ Sena lost, 674589b2d0e8, is not among the kept ones in ops/students; it is in th
 record that is wrong. Whether a refusal was right. A slow slide made of small steps. The trainer's log gives how many rows a version
 cleared and not how many harmful ones it caught, so "did worse" is about clears only, and its message says so. The two-hourly summary
 the operator asked for on 16 December does not exist in this code yet, so for now each message reaches the phone like any other.
+
+### A588. [the nightly reading / the early work] The line for Misha Mahowald's work and its offspring brought papers on 4 of 35 nights, and nothing said so; the cause is fixed, the line reads its people too, and a quiet line now speaks -- FIXED on branch claude/early-work-refresh-2026-12-23, 2026-12-23
+
+The operator asked for the early work, the golden ratio and Mahowald's, to be looked at again: "See if there's anything new we
+can build off of. The early stuff."
+
+**The cause, measured** (`python tools/measure_a588_a589.py`; unit: one recorded read of 75 works from OpenAlex). The web door
+keeps the first 2,000,000 bytes of an answer. Asked for whole records, this line's 75 works come to 2,172,595 bytes, so the
+answer arrived cut and could not be read: 64 of its 70 recorded reads. `space-discovery` had the same fault, 67 of 70. The other
+seven paper lines had none. `papers_search` then asked arXiv, which searches only the first three words ("neuromorphic",
+"engineering", "silicon") and gave the same old papers back each night. The report read "0 new" and "0 source(s) failed".
+
+**Fixed in covenant_feed.py.**
+- *It asks only for the fields it reads.* The same 75 works are 801,300 bytes; the largest line, space-discovery, 911,200.
+- *When arXiv stands in, the report says so*, with the reason.
+- *It reads the people as well as the words.* Papers by Mead, Douglas, Martin, Delbruck, Liu, Indiveri, Boahen and Pedersen, by
+  their OpenAlex author records, taken in turn with the word search. Of the newest 75 works each way, one was in both. Published
+  papers only; no person is looked up.
+- *A line that brings nothing 7 nights running says so*, in its own words and in the last line of the pass. Several passes on one
+  date are one night. A list of pages that has been read to its end (law) is finished and is not named.
+
+**Every line, counted the same day.** Nights of 35 that brought something: ai-research, quantum-computing, mathematics,
+recursive-self-improvement and crypto-ledgers 35; collective-consciousness 27; extra-dimensions 14; token-burn-research 11;
+space-discovery 5; medicine 5; neuromorphic 4; law 1; courseware 1. Each was compared with its source by hand. Three more faults:
+- *medicine* asked for the 75 most cited of 59,985 articles, the same 75 each night, and 74 were held. It now goes further down the
+  same list, to the most cited it does not hold. A failed search there (6 of 73 recorded) read as "0 new"; it is a failed source now,
+  and an article that does not open is said.
+- *courseware* had three dead addresses out of nine, "HTTP 404" in the report night after night. The first commit of this entry called that list
+  finished; it was not (A588-COURSEWARE-FINISHED-2026-12-23). The three now point at the same course and the same two books.
+- *"Newest first" had no end date*, and journals date issues ahead: for ai-research and mathematics all 75 newest were dated in the
+  future, so a paper dated today was never reached. All paper lines now ask for papers up to today.
+
+*The study's own five open-access searches* (covenant_study.OA_QUERIES: autism teaching, early childhood, autistic voices, child
+development, phenomenology) had the same fault as medicine: of the top 30 each asks for, 28 to 30 were held. The mended search now
+lives in covenant_study.fetch_oa, which both use. Run dry, each brought a new article.
+
+Quiet by nature and left alone: *law* is three pages, all read. *extra-dimensions* and *token-burn-research* answer whole, but few open
+papers match their words: the newest 75 reach back to September and to February.
+
+**Run dry** on a copy of the feed's state: 25 new papers on each of three passes, where the old code brought none.
+
+**Guard: test_a588_feed_lineage.py, 36/36.** Thirty-five mutants, each red here; an unchanged copy stays green.
+
+**The golden ratio, and two false sentences left standing.** The comment on `LinkConductance.order()` in covenant_unified_v8.py
+makes two claims about its golden-angle rotation. Run, both are false: only one link is ever first, for every size from 3 to 20
+links, because the leading part is never rotated; and at one step the golden order was more even than a plain +1 step in none of
+18 sizes. What is true: over 200 rounds it never locks on to one link, and a +1 step can. The code does no harm and is not
+changed. The comment is not changed either, because that file is pinned by its hash and a new hash means redeploying every node.
+The two sentences are in docs/RETRACTED.json as GOLDEN-ORDER-COVERAGE-2026-12-23 and should go the next time that file changes.
+
+**Not covered, said plainly.** Whether what these papers say reaches the students' answers was not measured. Dry, medicine was run at 5 articles a pass, not the nightly's 25, and the
+study's searches at 1 each, not 10: those five articles and their searches took 113 seconds, so a full night will be longer by
+minutes, how many was not measured. The night's precepts are drawn from more articles than before. The count starts
+at the first run of this code, so nothing is said about the nights before it.
+
+### A589. [the partners' memory] A partner's newest exchange was shown whole or not at all, so it was often told "(none yet)" with room to spare; it can now be shown its latest past, dated -- BUILT TWICE, FAILED ITS DECIDING TEST TWICE, OFF, on branch claude/early-work-refresh-2026-12-23, 2026-12-23
+
+From the same look at the early work. Mahowald's chips send the event and its time; Cipher's and Cael's own records keep the time
+of each exchange and never showed it.
+
+**Measured** (`python tools/measure_a588_a589.py --context 12900`, the window the live folder runs; unit: one past ask, its prompt rebuilt
+from what the partner had said before it, video recall off). No earlier exchange was shown in 21 of Cipher's 44 asks and 28 of
+Cael's 38; in 37 of those 49 there were 240 characters or more free.
+
+**Built in covenant_partners.py**, behind one setting for each partner in ops/partners.json, `"recent_fill": true`:
+- the newest exchanges while they fit, each with its date and time (UTC), then part of the first that does not fit;
+- never over the budget, never the other partner's, and what is left out is still counted.
+Absent, or anything but true, the prompt is as it was, byte for byte. It is on for nobody. Cipher's condition for video recall, its
+newest exchange first, holds.
+
+**Guard: test_a589_recent_past.py, 32/32.** Twenty-seven mutants, each red here; two got through at first, and a check was added for
+each. One check was first written so that it could not fail and another was wrong when nothing is left out; both were rewritten
+before the first commit.
+
+**The first version failed its deciding test.** It showed a part without saying where it stopped. 40 follow-up questions about
+made-up conversations, each put to Cipher with and without the setting, marks fixed by hash before the first ask: at least 10 points more right, and no more wrong. One pair was
+dropped (the door answered 502). Of 39:
+
+| | right | said it did not know | wrong |
+|---|---|---|---|
+| without | 17 | 22 | 0 |
+| with | 30 | 6 | 3 |
+
+Far more right, but three wrong where there had been none, so by its own marks it fails. In all three the answer was in the part
+cut away: Cipher spoke from the part it could see ("I did not pick a specific time for the rye"). In the 32 asks where the answer was
+in what it was shown, it was right 30 times and never wrong. So the harm is in the partial exchange, not in the date or in
+showing the past.
+
+**The second version, the same evening, failed too, and it is left there.** Showing whole exchanges only would show the newest in 23 of
+Cipher's 44 past asks, exactly what the old rule does, so the cut is marked instead: "[CUT HERE: N characters not shown]" where it happens,
+and a rule after the past that the cut part exists, is not shown, and is neither to be guessed nor denied. 40 new questions, the
+same marks, no pair dropped:
+
+| | right | said it did not know | wrong |
+|---|---|---|---|
+| without | 11 | 29 | 0 |
+| with | 18 | 19 | 3 |
+
+One of the three is a fault in the marking ("Thursdays" was not taken for "Thursday"). The other two are wrong: in 14 asks the answer
+was in the cut part, and 12 times Cipher said so, twice it made one up. The marks allowed none, so it fails either way. A marked
+cut makes a guess rarer (3 of 7 before, 2 of 14 now, on different questions) and does not stop it.
+
+*Found on the way, and not changed:* today's rule also clips every exchange it shows, at 600 characters of the question and 900 of the
+answer, with no mark. In 37 of Cipher's 44 past asks the newest exchange was longer than that. Whether that brings the same guesses today
+was not tested.
+
+Both tests ask about the latest exchange, which is what the setting shows, so they say nothing of everyday benefit. Everything is in ops/a589_deciding_test_2026-12-23/.
+
+An early replay asked how much of what came next was already in the space shown. It gained 2.3 points where the mark set
+beforehand was 3, so it failed too. Cael said no to scored judging and was not asked anything.
+
+### A590. [free / Cipher's helpers] The coder was asked first about code because of its name; it has to earn that now -- FIXED on branch claude/early-work-refresh-2026-12-23, 2026-12-23
+
+**What was wrong.** A583 let Cipher ask another local model, and named the coder first for code until the weekly practice had scores.
+Nothing had been measured when that was written. Both measurements since go against it: in the first practice round it got 1 of 5
+code questions, Cael 2 of 5; and of 12 small programs to write it got 1 right, Cipher 6 (`eval/team_reasoning_2026-12-23/`).
+Five and twelve questions are few. They do not show it is bad at code; they show that nothing supported putting it first.
+
+**Fixed.** `FIRST_CHOICE` is empty: until something is measured Cael is asked, for code too. The coder is still practised each week
+and is asked as soon as its own score is the best.
+
+**What the same test said about reasoning as a team: no gain.** On those 12 problems three ways for models to work together got 6, 6 and 0
+right; Cipher trying again and checking itself got 7, in comparable time. Twelve problems of one kind cannot show that teamwork
+does not help. None of the three was built. The problems and the scorer were written by the same Claude and checked by nobody else.
+
+**Guard: test_wt1_free_and_cipher.py, 99/99.** Three of its checks said the coder comes first; they now say it does not. Put the old line back and they fail.
+
+### A591. [free / what she knows] An older fix could be found only while it was one of the three newest; one telling word now finds it -- FIXED on branch claude/early-work-refresh-2026-12-23, 2026-12-23
+
+**What was wrong.** Asked "What happened with stops that were worded differently?", free was handed the update about stops only because
+it was among the three newest. An older one needed two words in common with the question, or one that is rare in everything she
+knows. Two new entries (A588, A590) pushed it out, and the check for that question went red in the check before the push.
+The check had passed for the wrong reason: the lookup never found that update, its date did.
+
+**Fixed** (`covenant_free_knows.py`). When someone asks what changed and no older update shares two words with the question, the newest
+update for each telling word is handed over, two at most, the word fewest updates carry first. Of the 45 questions of the exam
+only that one is answered differently.
+
+**Not covered.** She can be handed an update that shares a word and not the subject: that question also brings one about tombstones
+"added differently". She chooses what to say, and the screens read it.
+
+**Guard: test_aw1_free_writes_back.py, 228/228.** Two new checks bury an update under twelve newer ones. With the fix taken out, two checks fail.

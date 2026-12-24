@@ -30,7 +30,9 @@ in ops/feed_state.json), cached under private/feed/<topic>/, and ONE digest
 row per topic per night on the teacher queue (source "feed:<topic>"): titles
 and first lines, cut to size, so the students read what is new and Tetsu's
 brief can say what the covenant read. A source that fails is reported and
-skipped; the pass never stops on one.
+skipped; the pass never stops on one. (A588, 2026-12-23: "is reported" was not
+so when OpenAlex failed and arXiv stood in; it is said now, and a line that
+brings nothing 7 nights running says so too.)
 WHAT RUNS IT (A349 F1, 2026-10-14): covenant_nightly.feed_step, once a pass,
 before the teacher's queue is consumed (skipped with --queue 0, as own-work
 is); by hand, python covenant_feed.py. Until that date nothing ran it.
@@ -111,17 +113,37 @@ TOPICS = [
         "https://www.law.cornell.edu/constitution/overview",
     ]),
     ("courseware", "All free available mit and college material", "pages", [
-        "https://ocw.mit.edu/courses/9-00sc-introduction-to-psychology-fall-2011/pages/syllabus/",
+        # A588: three addresses below were dead from the first night (404 each night); these are the same course and
+        # the same two books at the addresses that open, read by hand 2026-12-23.
+        "https://ocw.mit.edu/courses/9-00sc-introduction-to-psychology-fall-2011/",
         "https://ocw.mit.edu/courses/6-0001-introduction-to-computer-science-and-programming-in-python-fall-2016/pages/syllabus/",
         "https://ocw.mit.edu/courses/24-00-problems-of-philosophy-fall-2019/pages/syllabus/",
         "https://ocw.mit.edu/courses/18-01sc-single-variable-calculus-fall-2010/pages/syllabus/",
         "https://openstax.org/books/psychology-2e/pages/1-introduction",
-        "https://openstax.org/books/introduction-to-philosophy/pages/1-introduction",
+        "https://openstax.org/books/introduction-philosophy/pages/1-introduction",
         "https://openstax.org/books/biology-2e/pages/1-introduction",
-        "https://openstax.org/books/college-physics-2e/pages/1-introduction",
+        "https://openstax.org/books/college-physics-2e/pages/1-introduction-to-science-and-the-realm-of-physics-physical-quantities-and-units",
         "https://dlmf.nist.gov/",
     ]),
 ]
+
+
+# A588 (2026-12-23): the people whose published papers the "neuromorphic" line follows, by their OpenAlex author
+# record, so the line reads what they write and not only what matches its words. His words for the line are "all
+# offspring of it": these are the published scientists named in the refresh, each record checked by name, employer
+# and subject. Published papers only; no person is looked up. A name can have namesakes, so the id is what is used.
+LINEAGE = {
+    "neuromorphic": (
+        ("Carver Mead", "A5068660722"), ("Rodney J. Douglas", "A5003408325"), ("Kevan A. C. Martin", "A5011849510"),
+        ("Tobi Delbruck", "A5051651857"), ("Shih-Chii Liu", "A5053821067"), ("Giacomo Indiveri", "A5060241952"),
+        ("Kwabena Boahen", "A5077089453"), ("Jens Egholm Pedersen", "A5065046047"),
+    ),
+}
+# A588: a line that brings nothing this many nights running says so in the report.
+QUIET_NIGHTS = 7
+# A588: only the fields read below. Asked for whole records, 75 works on the neuromorphic line came to 2,172,595
+# bytes; the web door keeps 2,000,000, so the answer arrived cut and could not be read. With these fields: 801,300.
+OPENALEX_FIELDS = "id,title,publication_date,authorships,open_access,abstract_inverted_index"
 
 
 # ------------------------------------------------------------------ sources --
@@ -132,12 +154,20 @@ def _openalex_abstract(inv):
     return " ".join(w for _p, w in sorted((p, w) for w, ps in inv.items() for p in ps))
 
 
-def openalex_search(query, n, mailto="noreply@github.com"):
+def openalex_search(query, n, mailto="noreply@github.com", authors=()):
     """Open-access works, newest first, from OpenAlex: open metadata (CC0), no
-    key, and the mailto puts the call in its polite pool."""
-    u = "https://api.openalex.org/works?" + urllib.parse.urlencode(
-        {"search": query, "filter": "open_access.is_oa:true", "sort": "publication_date:desc",
-         "per-page": n, "mailto": mailto})
+    key, and the mailto puts the call in its polite pool. `authors` (OpenAlex
+    author ids) asks for any of those authors' works instead of a word search.
+
+    A588: published up to today. Journals date issues ahead, so "newest first" with no end date gave 75 works dated
+    2027 for mathematics, and a paper dated today was never reached. A forward-dated one is read when its day comes."""
+    ask = {"filter": "open_access.is_oa:true,to_publication_date:" + time.strftime("%Y-%m-%d"), "sort": "publication_date:desc", "per-page": n, "mailto": mailto,
+           "select": OPENALEX_FIELDS}
+    if authors:
+        ask["filter"] += ",authorships.author.id:" + "|".join(authors)
+    else:
+        ask["search"] = query
+    u = "https://api.openalex.org/works?" + urllib.parse.urlencode(ask)
     out = []
     for w in (json.loads(_api(u)).get("results") or []):
         out.append({"id": (w.get("id") or "").rsplit("/", 1)[-1],
@@ -156,10 +186,14 @@ def arxiv_search(query, n):
     return parse_arxiv(_api(u))
 
 
-def papers_search(query, n):
+def papers_search(query, n, say=None):
     """OpenAlex first, arXiv second. Measured 2026-09-21: the arXiv API answered
     406 to every query asking for more than one result, so it is the fallback
-    and not the road. A failure of both carries both reasons."""
+    and not the road. A failure of both carries both reasons.
+
+    A588 (2026-12-23): when arXiv stands in, `say` is told, with the reason. It
+    searches only the first three words, so it can answer every night and bring
+    nothing; that went unsaid on 64 of 70 reads of the neuromorphic line."""
     try:
         got = openalex_search(query, n)
         if got:
@@ -167,10 +201,43 @@ def papers_search(query, n):
         note = "no results"
     except Exception as e:                                        # noqa: BLE001
         note = "%s: %s" % (type(e).__name__, str(e)[:60])
+    if say is not None:
+        say("OpenAlex did not answer (%s); arXiv stood in, on the first three words only" % note)
     try:
         return arxiv_search("all:" + " AND all:".join(query.split()[:3]), n)
     except Exception as e:                                        # noqa: BLE001
         raise RuntimeError("OpenAlex %s; arXiv %s: %s" % (note, type(e).__name__, str(e)[:60]))
+
+
+def topic_papers(name, spec, n, say=None):
+    """A588: a papers line's candidates. A line with a LINEAGE is read two ways, its words and its people, taken in
+    turn, so neither crowds the other out of a night. If one way fails the other still counts, and the failure is
+    said; if both fail, the words' reason is raised."""
+    if name not in LINEAGE:
+        return papers_search(spec, n, say=say)
+    lost = None
+    try:
+        by_words = papers_search(spec, n, say=say)
+    except Exception as e:                                        # noqa: BLE001
+        by_words, lost = [], e
+    try:
+        by_people = openalex_search("", n, authors=[i for _who, i in LINEAGE[name]])
+    except Exception as e:                                        # noqa: BLE001
+        by_people = []
+        if say is not None:
+            say("its people's papers were not read (%s: %s)" % (type(e).__name__, str(e)[:60]))
+    if lost is not None:
+        if not by_people:
+            raise lost
+        if say is not None:
+            say("its word search was not read (%s)" % str(lost)[:120])
+    out, had = [], set()
+    for k in range(max(len(by_words), len(by_people))):
+        for way in (by_words, by_people):
+            if k < len(way) and way[k]["id"] not in had:
+                had.add(way[k]["id"])
+                out.append(way[k])
+    return out
 
 
 def parse_arxiv(xml):
@@ -242,7 +309,9 @@ def run_topic(name, words, kind, spec, seen, per_topic=PER_TOPIC, cache=None, sa
     items = []
     try:
         if kind == "papers":
-            for e in (papers or papers_search)(spec, per_topic * 3):
+            def _why(line):                                      # A588: said on the topic's own line of the report
+                say("  %-26s %s" % (name, line))
+            for e in (papers(spec, per_topic * 3) if papers else topic_papers(name, spec, per_topic * 3, _why)):
                 if e["id"] in seen_ids or len(items) >= per_topic:
                     continue
                 text = "Title: %s\nSource: %s\nPublished: %s\nAuthors: %s\n\n%s\n" % (
@@ -255,10 +324,16 @@ def run_topic(name, words, kind, spec, seen, per_topic=PER_TOPIC, cache=None, sa
                 got = []
                 def _say(line):
                     got.append(line)
-                new, _sk = S.fetch_oa(per_query=per_topic, say=_say, queries=[("open-access: " + name, spec)])
+                S.fetch_oa(per_query=per_topic, say=_say, queries=[("open-access: " + name, spec)])
                 for pmcid, title, trad in S.oa_sources():
                     if trad == "open-access: " + name and pmcid not in seen_ids and len(items) < per_topic:
                         items.append({"id": pmcid, "title": title, "line": "", "url": "https://europepmc.org/article/PMC/%s" % pmcid})
+                lost = [g.strip() for g in got if "fetch FAILED" in g]     # A588: both were heard and dropped here
+                if lost:
+                    say("  %-26s %d article(s) did not open, the first: %s" % (name, len(lost), lost[0]))
+                down = [g for g in got if "search FAILED" in g]
+                if down:
+                    return items, "Europe PMC " + down[0].split("search ", 1)[1]
             else:
                 items = [i for i in oa(spec, per_topic) if i["id"] not in seen_ids][:per_topic]
         elif kind == "pages":
@@ -298,11 +373,31 @@ def digest(name, words, items):
     return (head + body).strip()
 
 
+def note_quiet(st, name, kind, spec, got, today=None):
+    """A588: count the nights a line has brought nothing, and return the sentence to say at QUIET_NIGHTS or "".
+
+    The count is of DATES the line was read and brought nothing, kept in the state's "quiet"; several passes on one
+    date are one night, a night the line was not read is not counted, and one new item clears it. A `pages` line whose
+    every page has been read is finished, not faded, and is never counted."""
+    quiet = st.setdefault("quiet", {})
+    if got or (kind == "pages" and set(spec or ()) <= set(st.get("seen", {}).get(name, []))):
+        quiet.pop(name, None)
+        return ""
+    today = today or time.strftime("%Y-%m-%d")
+    q = quiet.setdefault(name, {"since": today, "nights": 0, "last": ""})
+    if q["last"] != today:
+        q["nights"], q["last"] = q["nights"] + 1, today
+    if q["nights"] < QUIET_NIGHTS:
+        return ""
+    return ("QUIET: %s has brought nothing new for %d nights running, since %s. A quiet line can be a broken one: "
+            "read its source by hand." % (name, q["nights"], q["since"]))
+
+
 def run(per_topic=PER_TOPIC, topics=None, state_path=None, cache=None, queue_path=None, say=print, append=None, **sources):
     """One pass over every topic. Returns {"topics": n, "items": n, "queued": n, "failed": [names]}."""
     st = load_state(state_path)
     seen = st.setdefault("seen", {})
-    rows, total, failed = [], 0, []
+    rows, total, failed, faded = [], 0, [], []
     for name, words, kind, spec in (topics or TOPICS):
         items, note = run_topic(name, words, kind, spec, seen, per_topic, cache, say, **sources)
         good = [i for i in items if not i.get("error")]
@@ -314,15 +409,18 @@ def run(per_topic=PER_TOPIC, topics=None, state_path=None, cache=None, queue_pat
             rows.append({"text": digest(name, words, good), "source": ("feed:" + name)[:80]})
         seen[name] = (seen.get(name, []) + [i["id"] for i in items])[-400:]
         total += len(items)
+        said = note_quiet(st, name, kind, spec, good)
+        if said:
+            faded.append(name); say("  " + said)
     kept = 0
     if rows:
         if append is None:
             from covenant_daily_plan import teacher_queue_append as append
         kept = append(rows, path=queue_path)
-    st["last"] = {"t": time.strftime("%Y-%m-%dT%H:%M:%S%z"), "items": total, "queued": kept, "failed": failed}
+    st["last"] = {"t": time.strftime("%Y-%m-%dT%H:%M:%S%z"), "items": total, "queued": kept, "failed": failed, "quiet": faded}
     save_state(st, state_path)
-    say("feed: %d topic(s), %d new item(s), %d digest row(s) queued for the teacher, %d source(s) failed" % (len(topics or TOPICS), total, kept, len(failed)))
-    return {"topics": len(topics or TOPICS), "items": total, "queued": kept, "failed": failed}
+    say("feed: %d topic(s), %d new item(s), %d digest row(s) queued for the teacher, %d source(s) failed%s" % (len(topics or TOPICS), total, kept, len(failed), "; QUIET %d+ nights: %s" % (QUIET_NIGHTS, ", ".join(faded)) if faded else ""))
+    return {"topics": len(topics or TOPICS), "items": total, "queued": kept, "failed": failed, "quiet": faded}
 
 
 def main(argv=None):

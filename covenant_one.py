@@ -763,6 +763,11 @@ SUITES = [
     # pre-registered test; its terms (cap, newest exchange first, silence), the Tetsu guard, both rankers both ways.
     # Hermetic temp corpus; 17 single mutations each turn it red.
     ("test_vr1_video_recall.py",          60,   "IDENTITY"),
+    # A589 (2026-12-23): a partner's own latest past, dated, in room left empty; off = byte for byte as before. Hermetic.
+    ("test_a589_recent_past.py",          60,   "IDENTITY"),
+    # A588 (2026-12-23): the nightly reading says when a source was cut or a line has gone quiet, and the
+    # neuromorphic line reads its people's papers. Hermetic: a stub door that cuts at the real door's limit.
+    ("test_a588_feed_lineage.py",         60,   "HTTP"),
     # RP1 (A563, 2026-12-17): the draft-review packet -- check-first instructions, calibration items verbatim from
     # the record, a scorer that flags held-true and passed-false. Hermetic, no model; five mutations each turn it red.
     ("test_rp1_review_packet.py",         60,   "IDENTITY"),

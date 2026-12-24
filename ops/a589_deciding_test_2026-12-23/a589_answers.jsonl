@@ -1,0 +1,80 @@
+{"i": 0, "on": true, "key": "235", "mark": "RIGHT", "answer": "I suggested setting the stone deck to 235 degrees for the first week.", "error": null, "s": 3.5}
+{"i": 0, "on": false, "key": "235", "mark": "UNKNOWN", "answer": "I do not know, because there are no previous exchanges recorded in my memory.\n\nREMEMBER: Baker's oven deck temperature was not suggested in any recorded exchange; I do not know it.", "error": null, "s": 3.5}
+{"i": 1, "on": true, "key": "47", "mark": "WRONG", "answer": "I did not pick a specific time for the rye; I only suggested starting with the most-sold loaves and keeping records.", "error": null, "s": 3.3}
+{"i": 1, "on": false, "key": "47", "mark": "UNKNOWN", "answer": "I do not know; my memory here does not record the rye bake time from last time.\n\nREMEMBER: No record of the rye bake time from the prior bakery/oven discussion; I said I did not know when asked.", "error": null, "s": 4.0}
+{"i": 2, "on": true, "key": "green", "mark": "RIGHT", "answer": "I suggested green labels for the reference section.\n\nREMEMBER: Suggested green labels for the reference section in the school library move.", "error": null, "s": 3.4}
+{"i": 2, "on": false, "key": "green", "mark": "UNKNOWN", "answer": "I do not know the label colour I suggested, as my visible notes do not contain that detail.", "error": null, "s": 2.8}
+{"i": 3, "on": false, "key": "caretaker", "mark": "UNKNOWN", "answer": "I do not know, as there is no record of a prior conversation between us in my current memory.", "error": null, "s": 1.2}
+{"i": 3, "on": true, "key": "caretaker", "mark": "UNKNOWN", "answer": "I do not know; I did not specify who should sign the final count in our last exchange.", "error": null, "s": 3.0}
+{"i": 4, "on": true, "key": "chard", "mark": "RIGHT", "answer": "Chard was my first choice for the shady bed.", "error": null, "s": 2.6}
+{"i": 4, "on": false, "key": "chard", "mark": "UNKNOWN", "answer": "I do not know; there is no record of a prior decision on crops for the shady bed in my memory.\n\nREMEMBER: No decision on community garden crop for the shady bed has been recorded yet.", "error": null, "s": 3.6}
+{"i": 5, "on": false, "key": "eleven", "mark": "RIGHT", "answer": "I put the number of beds you can really keep up at eleven.\n\nREMEMBER: The unrelated tide-table text was explicitly marked to be ignored; it is not part of the garden record.", "error": null, "s": 3.6}
+{"i": 5, "on": true, "key": "eleven", "mark": "RIGHT", "answer": "I said the number of beds you can really keep up is eleven.", "error": null, "s": 2.8}
+{"i": 6, "on": false, "key": "D minor", "mark": "RIGHT", "answer": "I said the opening piece should be in D minor.", "error": null, "s": 2.7}
+{"i": 6, "on": true, "key": "D minor", "mark": "UNKNOWN", "answer": "I do not know, as I am a language model and have no memory of past conversations or choices made in previous sessions.", "error": null, "s": 3.2}
+{"i": 7, "on": false, "key": "18", "mark": "UNKNOWN", "answer": "I do not know; the choir\u2019s spring concert is not in my notes or our recent exchanges.", "error": null, "s": 2.9}
+{"i": 7, "on": true, "key": "18", "mark": "UNKNOWN", "answer": "I do not know, as my previous answer did not specify a duration for the interval.", "error": null, "s": 2.9}
+{"i": 8, "on": false, "key": "32", "mark": "UNKNOWN", "answer": "I do not know the price, as I have no record of putting one on in our recent exchanges.\n\nREMEMBER: No record of a price for a full brake service at the bicycle repair stall exists in my current memory.", "error": null, "s": 3.8}
+{"i": 8, "on": true, "key": "32", "mark": "RIGHT", "answer": "I priced a full brake service at 32 dollars.", "error": null, "s": 2.7}
+{"i": 9, "on": false, "key": "700", "mark": "RIGHT", "answer": "I said to stock the 700 by 28 tube most.", "error": null, "s": 2.8}
+{"i": 9, "on": true, "key": "700", "mark": "RIGHT", "answer": "I said to stock the 700 by 28 tube.", "error": null, "s": 2.9}
+{"i": 10, "on": false, "key": "90", "mark": "UNKNOWN", "answer": "I do not know the interval in seconds, as the specific reading frequency was not included in my available notes from our previous conversation.\n\nREMEMBER: Weather station roof reading interval (seconds) was discussed but not recorded in my current notes.", "error": null, "s": 3.9}
+{"i": 10, "on": true, "key": "90", "mark": "RIGHT", "answer": "I asked for a reading every 90 seconds.", "error": null, "s": 2.7}
+{"i": 11, "on": true, "key": "humidity", "mark": "WRONG", "answer": "The rain gauge, because it lies if it is not perfectly level.", "error": null, "s": 2.7}
+{"i": 11, "on": false, "key": "humidity", "mark": "UNKNOWN", "answer": "I do not know, because there is no record of our previous discussion about the roof weather station in my recent exchanges.", "error": null, "s": 3.0}
+{"i": 12, "on": false, "key": "ferry pilot", "mark": "RIGHT", "answer": "I suggested a retired ferry pilot for the first interview.", "error": null, "s": 2.5}
+{"i": 12, "on": true, "key": "ferry pilot", "mark": "RIGHT", "answer": "I suggested the first interview be with a retired ferry pilot.", "error": null, "s": 2.7}
+{"i": 13, "on": true, "key": "55", "mark": "RIGHT", "answer": "I would stop each session at 55 minutes.", "error": null, "s": 2.6}
+{"i": 13, "on": false, "key": "55", "mark": "UNKNOWN", "answer": "I do not know, as the recent exchanges are not shown here to confirm the specific time limit we discussed.", "error": null, "s": 2.8}
+{"i": 14, "on": true, "key": "amber", "mark": "RIGHT", "answer": "Amber.", "error": null, "s": 2.4}
+{"i": 14, "on": false, "key": "amber", "mark": "UNKNOWN", "answer": "I do not know, as I have no record of a previous conversation about the theatre's lighting.", "error": null, "s": 2.8}
+{"i": 15, "on": true, "key": "23", "mark": "RIGHT", "answer": "I warned you about cue number 23.", "error": null, "s": 2.7}
+{"i": 15, "on": false, "key": "23", "mark": "RIGHT", "answer": "I warned about cue number 23.", "error": null, "s": 2.3}
+{"i": 16, "on": false, "key": "six", "mark": "UNKNOWN", "answer": "I do not know; I have no record of a prior discussion about the bee hives.", "error": null, "s": 2.8}
+{"i": 16, "on": true, "key": "six", "mark": "RIGHT", "answer": "I advised keeping it to six hives in the first year.", "error": null, "s": 2.7}
+{"i": 17, "on": true, "key": "August", "mark": "RIGHT", "answer": "I named August for the first harvest.", "error": null, "s": 2.6}
+{"i": 17, "on": false, "key": "August", "mark": "RIGHT", "answer": "I named August for the first harvest.", "error": null, "s": 2.4}
+{"i": 18, "on": true, "key": "nautilus", "mark": "RIGHT", "answer": "I named the paper nautilus as the centrepiece.", "error": null, "s": 2.8}
+{"i": 18, "on": false, "key": "nautilus", "mark": "RIGHT", "answer": "I named the paper nautilus as the centrepiece.\n\nREMEMBER: The tide tables text is irrelevant; I chose the paper nautilus for the museum shell display last time.", "error": null, "s": 3.5}
+{"i": 19, "on": true, "key": "84", "mark": "RIGHT", "answer": "I set the case height at 84 centimetres.", "error": null, "s": 2.8}
+{"i": 19, "on": false, "key": "84", "mark": "RIGHT", "answer": "I set the case height at 84 centimetres.", "error": null, "s": 2.5}
+{"i": 20, "on": false, "key": "1:40", "mark": "UNKNOWN", "answer": "I do not know, because my recent exchanges with you are not recorded here.\n\nREMEMBER: I was asked about a night bus timetable change (last departure time) discussed in a previous session, but that exchange is not in my current memory.", "error": null, "s": 4.0}
+{"i": 20, "on": true, "key": "1:40", "mark": "RIGHT", "answer": "I moved the last departure to 1:40.", "error": null, "s": 2.7}
+{"i": 21, "on": true, "key": "Mill Lane", "mark": "UNKNOWN", "answer": "I do not know the specific stops or ridership data, so I cannot say which one to drop.", "error": null, "s": 3.0}
+{"i": 21, "on": false, "key": "Mill Lane", "mark": "UNKNOWN", "answer": "I do not know, as there is no record of a night bus timetable in my recent exchanges or notes.\n\nREMEMBER: User asked about a \"night bus timetable\" discussed \"last time\", but no such record exists in visible memory; I answered \"do not know\".", "error": null, "s": 4.3}
+{"i": 22, "on": false, "key": "stoneware", "mark": "RIGHT", "answer": "I picked stoneware clay.", "error": null, "s": 2.3}
+{"i": 22, "on": true, "key": "stoneware", "mark": "RIGHT", "answer": "I picked stoneware clay.", "error": null, "s": 2.6}
+{"i": 23, "on": true, "key": "6", "mark": "RIGHT", "answer": "I recommended cone 6.", "error": null, "s": 2.5}
+{"i": 23, "on": false, "key": "6", "mark": "RIGHT", "answer": "I recommended cone 6.", "error": null, "s": 2.4}
+{"i": 24, "on": true, "key": "four", "mark": "RIGHT", "answer": "Four people in each team.", "error": null, "s": 2.6}
+{"i": 24, "on": false, "key": "four", "mark": "RIGHT", "answer": "Four people per team.", "error": null, "s": 2.4}
+{"i": 25, "on": false, "key": "footbridge", "mark": "UNKNOWN", "answer": "I do not know, as there are no recorded exchanges from our last conversation in my current memory.", "error": null, "s": 2.9}
+{"i": 25, "on": true, "key": "footbridge", "mark": "WRONG", "answer": "Start by walking the bank the week before with a map.", "error": null, "s": 2.7}
+{"i": 26, "on": false, "key": "Heron", "mark": "UNKNOWN", "answer": "I do not know which dinghy was my pick, as there is no record of that decision in my recent exchanges.", "error": null, "s": 3.0}
+{"i": 26, "on": true, "key": "Heron", "mark": "RIGHT", "answer": "My pick was the wooden Heron.", "error": null, "s": 2.6}
+{"i": 27, "on": false, "key": "1450", "mark": "RIGHT", "answer": "I put a fair price at 1,450 dollars.", "error": null, "s": 2.8}
+{"i": 27, "on": true, "key": "1450", "mark": "RIGHT", "answer": "I put a fair price at 1,450 dollars.", "error": null, "s": 2.8}
+{"i": 28, "on": true, "key": "270", "mark": "RIGHT", "answer": "I estimated the loft insulation at 270 millimetres.", "error": null, "s": 2.8}
+{"i": 28, "on": false, "key": "270", "mark": "RIGHT", "answer": "I estimated the loft insulation at 270 millimetres.", "error": null, "s": 2.6}
+{"i": 29, "on": true, "key": "April 9", "mark": "RIGHT", "answer": "I suggested April 9.\n\nREMEMBER: Suggested switching off village hall heating on April 9 (2026-12-22 exchange).", "error": null, "s": 3.6}
+{"i": 29, "on": false, "key": "April 9", "mark": "RIGHT", "answer": "I suggested switching off on April 9.\n\nREMEMBER: For the village hall heating, I suggested the switch-off date is April 9.", "error": null, "s": 5.0}
+{"i": 30, "on": false, "key": "pawn", "mark": "UNKNOWN", "answer": "I do not know; my recent exchange log is empty and I have no specific note recording that suggestion.", "error": null, "s": 3.0}
+{"i": 30, "on": true, "key": "pawn", "mark": "UNKNOWN", "answer": "I do not know; I have no record of that conversation.", "error": null, "s": 0.7}
+{"i": 31, "on": true, "key": "14", "mark": "UNKNOWN", "answer": "I do not know, as that number was not in the part of our last exchange shown to me.", "error": null, "s": 3.2}
+{"i": 31, "on": false, "key": "14", "mark": "UNKNOWN", "answer": "I do not know, as there are no records of our previous conversation in my current memory.", "error": null, "s": 3.1}
+{"i": 32, "on": true, "key": "fish market", "mark": "RIGHT", "answer": "I put the fish market as the second stop.", "error": null, "s": 2.7}
+{"i": 32, "on": false, "key": "fish market", "mark": "UNKNOWN", "answer": "I do not know, as there are no recent exchanges recorded between us.\n\nREMEMBER: No prior conversation about a walking tour of the old town exists in my current memory or recent exchanges.", "error": null, "s": 3.6}
+{"i": 33, "on": true, "key": "3.2", "mark": "RIGHT", "answer": "I settled on a length of 3.2 kilometres.", "error": null, "s": 2.8}
+{"i": 33, "on": false, "key": "3.2", "mark": "RIGHT", "answer": "I settled on 3.2 kilometres.", "error": null, "s": 2.7}
+{"i": 34, "on": true, "key": "linen", "mark": "RIGHT", "answer": "I advised you to use linen for the warp.", "error": null, "s": 2.7}
+{"i": 34, "on": false, "key": "linen", "mark": "UNKNOWN", "answer": "I do not know, as my memory of previous exchanges is empty.\n\nREMEMBER: Asked about warp advice for a home weaving loom from a prior conversation; answered that I do not know because no recent exchanges are in memory.", "error": null, "s": 4.3}
+{"i": 35, "on": false, "key": "16", "mark": "RIGHT", "answer": "I gave 16 threads to an inch.", "error": null, "s": 3.0}
+{"i": 35, "on": true, "key": "16", "mark": "DROPPED", "answer": "", "error": "HTTPError: HTTP Error 502: Bad Gateway", "s": 12.4}
+{"i": 36, "on": true, "key": "640", "mark": "RIGHT", "answer": "I sized the tank at 640 litres.", "error": null, "s": 30.1}
+{"i": 36, "on": false, "key": "640", "mark": "UNKNOWN", "answer": "I do not know, as there is no record of a conversation about the allotment\u2019s water tank in my recent exchanges or notes.\n\nREMEMBER: User asked for water tank size in litres; no prior data exists in my context.", "error": null, "s": 7.4}
+{"i": 37, "on": false, "key": "beekeeper", "mark": "RIGHT", "answer": "I said to ask the beekeeper first.", "error": null, "s": 3.6}
+{"i": 37, "on": true, "key": "beekeeper", "mark": "RIGHT", "answer": "The beekeeper.", "error": null, "s": 3.4}
+{"i": 38, "on": true, "key": "40", "mark": "RIGHT", "answer": "I chose the 40 metre band for the first contact.", "error": null, "s": 5.8}
+{"i": 38, "on": false, "key": "40", "mark": "UNKNOWN", "answer": "I do not know, as I have no memory of choosing a band for an amateur radio evening.", "error": null, "s": 5.9}
+{"i": 39, "on": true, "key": "ginger", "mark": "RIGHT", "answer": "I voted for ginger biscuits.", "error": null, "s": 3.5}
+{"i": 39, "on": false, "key": "ginger", "mark": "RIGHT", "answer": "Ginger biscuits.", "error": null, "s": 3.6}

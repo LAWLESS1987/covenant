@@ -32,7 +32,7 @@ CIPHER = "qwen3.8-27b-uncensored"
 # In the order used while nothing is measured. leg-qwen3.5-2b is measured too, and asked only if it comes out best.
 HELPERS = ("qwen3.8-27b-stock", "coder-qwen2.5-7b", "leg-qwen3.5-2b")
 KINDS = ("code", "numbers", "unknowns", "reading")
-FIRST_CHOICE = {"code": "coder-qwen2.5-7b"}
+FIRST_CHOICE = {}             # A590: the coder came first for code by its name, not by a score
 IN_DEPTH_WORDS = 60
 KEEP_ASKED = 60               # older scores fade: past this many, a model's count for a kind is halved
 PRACTISE_EVERY_S = 6 * 86400

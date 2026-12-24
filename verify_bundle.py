@@ -140,6 +140,12 @@ SKIP_NAME = {n.lower() for n in OUTPUTS}
 # deliberate choice from a forgotten one. Empty on 2026-10-04: all eight
 # tracked .jsonl files were measured to be written by the running system.
 INPUT_LEDGERS = {
+    # A589 (2026-12-23): Cipher's answers in the two frozen tests of "recent_fill", about made-up conversations. The scripts
+    # refuse to run when their answers file exists, so neither is ever rewritten.
+    "ops/a589_deciding_test_2026-12-23/a589_answers.jsonl":
+        "the 80 answers of the first deciding test; recorded result, never rewritten",
+    "ops/a589_deciding_test_2026-12-23/second/a589v2_answers.jsonl":
+        "the 80 answers of the second deciding test; recorded result, never rewritten",
     # A585 (2026-12-23): written once by ab.py.as-run beside it; a new run writes a new file.
     "eval/seat_notice_2026-12-23/answers.jsonl":
         "102 answers of Tetsu's seat with and without the fixed notice (A585); recorded result, never rewritten",

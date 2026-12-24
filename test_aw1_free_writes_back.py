@@ -478,6 +478,15 @@ import re  # noqa: E402
 for q, want in EXAM:
     got = FW.knows(q)
     check("AW1k asked %r she has it" % q, any(re.search(want, g, re.I) for g in got), got)
+BURIED = os.path.join(T0, "buried.md")
+with open(BURIED, "w", encoding="utf-8") as fh:
+    fh.write("### A700. [the readers] A stop spelled with a digit was read as nothing at all, and now it holds -- FIXED, 2026-11-01\n\nx\n\n"
+             + "".join("### A%d. [the readers] Entry number %d mended a small matter in the way the record is kept -- FIXED, 2026-12-%02d\n\nx\n\n" % (800 + i, i, i + 1)
+                       for i in range(12)))
+got = KN.for_message("What happened with stops?", scr, path=BURIED)
+check("AW1k an older update is found by its one telling word, under twelve newer ones (A591)", any("spelled with a digit" in g for g in got), got)
+got = KN.for_message("What happened with the harbour?", scr, path=BURIED)
+check("AW1k and a word no update carries brings only the newest", sum(g.startswith("fixed") for g in got) == 3 and not any("spelled with a digit" in g for g in got), got)
 TELLS = "Our nodes keep a pause file, and when it cannot be read they hold. The judges skipped nothing after that."
 got = KN.for_message(TELLS, scr, path=LOG)
 check("AW1k someone who asks nothing is met with the plain facts only", got and all(g in [f[0] for f in KN.FACTS] for g in got), got)
