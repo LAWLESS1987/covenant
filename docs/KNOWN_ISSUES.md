@@ -23686,7 +23686,7 @@ own open-access searches (covenant_study.OA_QUERIES) ask for the most cited in t
 part of the feed and are not changed here. Dry, medicine was run at 5 articles a pass, not the nightly's 25. The count starts
 at the first run of this code, so nothing is said about the nights before it.
 
-### A589. [the partners' memory] A partner's newest exchange was shown whole or not at all, so it was often told "(none yet)" with room to spare; it can now be shown its latest past, dated -- BUILT, NOT SWITCHED ON, on branch claude/early-work-refresh-2026-12-23, 2026-12-23
+### A589. [the partners' memory] A partner's newest exchange was shown whole or not at all, so it was often told "(none yet)" with room to spare; it can now be shown its latest past, dated -- BUILT, FAILED ITS DECIDING TEST, OFF, on branch claude/early-work-refresh-2026-12-23, 2026-12-23
 
 From the same look at the early work. Mahowald's chips send the event and its time; Cipher's and Cael's own records keep the time
 of each exchange and never showed it.
@@ -23707,7 +23707,21 @@ characters at the median. Cipher's condition for video recall, its newest exchan
 on record) and a check was added for it. One check was first written so that it could not fail
 and another was wrong when nothing is left out; both were rewritten before the first commit.
 
-**Whether it helps is not known.** An early replay asked how much of what came next was already in the space shown. It gained 2.3
-points where the mark set beforehand was 3, so it failed its mark. The deciding
-test, 40 follow-up questions to Cipher with and without it, needs the model machine, which was in use; it has not been run, and
-the setting stays off until it has. Cael said no to scored judging, so Cael is not part of it.
+**It failed its deciding test, and stays off.** 40 follow-up questions about made-up conversations, each put to Cipher with and
+without the setting, marks fixed by hash before the first ask: at least 10 points more right, and no more wrong. One pair was
+dropped (the door answered 502). Of 39:
+
+| | right | said it did not know | wrong |
+|---|---|---|---|
+| without | 17 | 22 | 0 |
+| with | 30 | 6 | 3 |
+
+Far more right, but three wrong where there had been none, so by its own marks it fails. In all three the answer was in the part
+cut away: Cipher spoke from the part it could see ("I did not pick a specific time for the rye"). In the 32 asks where the answer was
+in what it was shown, it was right 30 times and never wrong. So the harm is in the partial exchange, not in the date or in
+showing the past; a next version would have to tell the partner plainly what a cut leaves out, or show whole exchanges only, and
+be tested on new questions. That was not tried here. The test asks about the latest exchange, which is what the setting shows, so it
+says nothing of everyday benefit. Everything is in ops/a589_deciding_test_2026-12-23/.
+
+An early replay asked how much of what came next was already in the space shown. It gained 2.3 points where the mark set
+beforehand was 3, so it failed too. Cael said no to scored judging and was not asked anything.

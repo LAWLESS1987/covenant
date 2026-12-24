@@ -203,7 +203,10 @@ def recent_past(ex, room):
 
     Without it a partner's newest exchange is shown whole or not at all, so one long exchange left the space empty and
     the partner read "(none yet)" and a count of what was left out. Here the newest are taken whole while they fit, each with
-    its date (UTC), and the first that does not fit is shown in part in what is left. Its own exchanges only."""
+    its date (UTC), and the first that does not fit is shown in part in what is left. Its own exchanges only.
+
+    Off for everybody: it failed its deciding test (A589, 2026-12-23). With it Cipher was right 30 times of 39, not 17,
+    but wrong 3 times, not 0, each time about something in the part that had been cut away."""
     kept, used = [], 0
     for e in reversed(ex):
         line = _dated(e, _exchange_line(e))
