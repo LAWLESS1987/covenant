@@ -419,6 +419,8 @@ SUITES = [
     # tower added since drew "UNEXPECTED PEER" every round. expected_peers re-reads
     # it each round; driven both ways, no file or process touched.
     ("test_a503_watchdog_peer_file.py", 60, "IDENTITY"),
+    # The collective sampler must select a valid reading from the requested peer.
+    ("test_sampler_routes.py", 60, "IDENTITY"),
     # A510 (2026-12-01, the quorum's R5): a tower's node starts at boot and is
     # restarted after 3 missed /health checks, at most once per 10 minutes
     # (linux/tower_service.sh, tower F's hand-made units written down). Runs the
