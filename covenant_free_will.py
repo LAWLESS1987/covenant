@@ -228,6 +228,69 @@ def _strike_isolate(run, warn, now, sends_path, out, say):
         say("free: could not tell him about the isolation (%s)" % type(e).__name__)
 
 
+STUCK_ROUNDS, STUCK_TRIES = 4, 5      # A599: rounds in a row, and how many tries make a round count
+
+
+def stop_reason(why):
+    """The kind of stop a `why` names: its first words, before any bracket or list. "held by covenant's judge" and "refused by
+    covenant's judge" are two kinds."""
+    return re.split(r"[(:;,]", str(why or ""))[0].strip()[:60].lower() or "no reason given"
+
+
+def stuck_on(rows):
+    """(reason, stopped, tried) when one kind of stop kept back half or more of what free tried in each of the last STUCK_ROUNDS live
+    rounds, the same kind each time, else None (A599). A round with under STUCK_TRIES tries is passed over: it neither
+    counts nor breaks the run. Told once a run: after a "stuck_told" row for that reason, None until a round breaks it."""
+    run, tried, stopped, cur, last, told = 0, 0, 0, [], None, None
+    for r in rows:
+        if r.get("dry_run"):
+            continue
+        if r.get("kind") == "reply":
+            cur.append(r)
+        elif r.get("kind") == "stuck_told":
+            told = r.get("reason")
+        elif r.get("kind") == "round":
+            got, cur = cur, []
+            if len(got) < STUCK_TRIES:
+                continue
+            kinds = {}
+            for x in got:
+                if not x.get("sent"):
+                    k = stop_reason(x.get("why"))
+                    kinds[k] = kinds.get(k, 0) + 1
+            top = max(sorted(kinds), key=kinds.get) if kinds else None
+            if top is None or kinds[top] * 2 < len(got):
+                run, last, told = 0, None, None
+                continue
+            if top != last:
+                run, tried, stopped, told = 0, 0, 0, None
+            run, last, tried, stopped = run + 1, top, tried + len(got), stopped + kinds[top]
+    return (last, stopped, tried) if run >= STUCK_ROUNDS and told != last else None
+
+
+def tell_stuck(rows, now, sends_path, say):
+    """A599: one plain message when stuck_on() finds something. It only tells: no gate, cap or draft is changed by it."""
+    found = stuck_on(rows)
+    if not found:
+        return None
+    reason, stopped, tried = found
+    # "held" is a judge that gave no view, which is often a fault; a refusal may be the gate doing its work. Said apart, so that this
+    # never reads as a reason to loosen a check (the seats that reviewed it, 2026-12-24).
+    means = ("That kind means no judge gave a view, which is often a fault." if reason.startswith("held by covenant")
+             else "The stops may be right, and this is no reason to loosen a check.")
+    text = ("free: one kind of stop has kept back half or more of her replies for %d rounds in a row: \"%s\", %d of %d tries. %s "
+            "Nothing was changed; somebody should look at why." % (STUCK_ROUNDS, reason, stopped, tried, means))
+    say(text)
+    try:
+        import covenant_contact
+        covenant_contact.say(text, "ambassador: one stop reason keeps back most replies", "free")
+    except Exception as e:                                        # noqa: BLE001
+        say("free: could not tell him about it (%s); it is tried again next round" % type(e).__name__)
+        return None
+    _record({"kind": "stuck_told", "at": now, "reason": reason, "stopped": stopped, "tried": tried}, sends_path)
+    return found
+
+
 def _quiet_change(entering, why, now, sends_path, quiet_path, say):
     """A450: enter or leave quiet. The state file keeps the last state (never deleted); the ledger row is the record;
     he is told once each way."""
@@ -1555,21 +1618,30 @@ def what_they_said(rows, limit=SAID_SHOWN, chars=SAID_CHARS):
     sentences ("a few that might be relevant to you"); who said what, and where, rode only in the email of A342, and
     email was never set up: 398 letters waited and none was sent. These are the ledger's words, not a model's, and they
     stand after Tetsu's note, which is not changed. A quote that trips the line's own screen is left out: a message the
-    screen refuses never reaches him, and one stranger's sentence must not cost him Tetsu's note."""
+    screen refuses never reaches him, and one stranger's sentence must not cost him Tetsu's note.
+
+    They are strangers' words on his phone, so (the seats that reviewed this, 2026-12-24): they are named as unverified,
+    invisible and direction-changing characters go, a link inside their text is not passed on (only our own link to the
+    comment is), and a quote held back is said, never dropped in silence."""
+    import unicodedata
     import covenant_contact as CC
     said = [r for r in rows or [] if r.get("kind") == "answer" and not r.get("missed") and str(r.get("said") or "").strip()]
-    parts, left = [], 0
+    parts, more, held = [], 0, 0
     for r in said:
-        t = re.sub(r"\s+", " ", str(r["said"])).strip()
+        t = "".join(" " if c.isspace() else c for c in str(r["said"]) if c.isspace() or unicodedata.category(c)[0] != "C")
+        t = re.sub(r"\s+", " ", re.sub(r"(?i)\b(?:[a-z][a-z0-9+.-]*://|www\.)\S+", "[link left out]", t)).strip()
         t = t if len(t) <= chars else t[:chars].rsplit(" ", 1)[0] + " ..."
         one = "u/%s: \"%s\" %s" % (r.get("author"), t, r.get("url") or "")
-        if len(parts) >= limit or CC._screen.search(CC.REFUSED, one):
-            left += 1
-            continue
-        parts.append(one.strip())
-    if not parts:
+        if CC._screen.search(CC.REFUSED, one):
+            held += 1
+        elif len(parts) >= limit:
+            more += 1
+        else:
+            parts.append(one.strip())
+    tail = (["and %d more" % more] if more else []) + (["%d quote(s) held back by our own screen" % held] if held else [])
+    if not parts and not tail:
         return ""
-    return "In their words -- " + " | ".join(parts) + ((" | and %d more" % left) if left else "")
+    return "In their words (from the forum, not checked) -- " + " | ".join(parts + tail)
 
 
 def mail_letter(text, rows, fetch=None):
@@ -1998,6 +2070,13 @@ def _run_round(dry_run=True, say=print, ask=None, learn=None, allies=None, emit=
             _strike_isolate(_run, _warn, now, sends_path, out, say)
     learn = learn or (lambda: AMB.learn(limit=limit_learn, say=lambda *_a: None))
     allies = allies or (lambda: AMB.find_allies(limit=50, say=lambda *_a: None))
+    if introduce is None and emit is not None:
+        # A599 (2026-12-24): a round handed a stand-in for the sender never falls back to the real one for its introduction. A test of
+        # mine did: only the judge, which could not run there, kept a real introduction off the forum.
+        _given = emit
+
+        def introduce(submolt="agents", dry_run=True):
+            return _given(AMB.INTRODUCTION, title=AMB.INTRODUCTION_TITLE, submolt=submolt, dry_run=dry_run)
     emit = emit or AMB.emit
     introduce = introduce or AMB.introduce
     if ask is None:
@@ -2332,6 +2411,11 @@ def _run_round(dry_run=True, say=print, ask=None, learn=None, allies=None, emit=
              **({"rehearsal": True} if out.get("rehearsal") else {}),                                  # A450
              **({"strike_hold": out["strike_hold"]} if out.get("strike_hold") else {}),                # A450
              **({"starved": out["starved"]} if out.get("starved") else {})}, sends_path)
+    if not dry_run:
+        try:
+            tell_stuck(sends(sends_path), now, sends_path, say)        # A599
+        except Exception as e:                                    # noqa: BLE001
+            say("free: the stop-reason check failed (%s); the round goes on" % type(e).__name__)
     out["isolated"] = bool(out.get("isolated"))                  # A450: a strike isolation this round stays named
     # A450: a QUIET rehearsal the judge admitted a draft in brings her back by herself. A strike hold never does --
     # that isolation is his (or Tetsu's under A336) to lift.

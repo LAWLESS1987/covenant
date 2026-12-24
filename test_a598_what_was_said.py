@@ -74,9 +74,14 @@ check("A598a three at most, each cut at a word, and the rest are counted", got a
 # ------------------------------------------------------------------------------------------------------------ A598b
 got, _ = flag(NOTE, [back("eve", "rotate the api key every day"), back("ann", "We log it.")])
 check("A598b the quote the screen refuses is left out and counted; his note and the other quote arrive",
-      len(got) == 1 and got[0].startswith(NOTE) and "eve" not in got[0] and "u/ann" in got[0] and "and 1 more" in got[0], got)
+      len(got) == 1 and got[0].startswith(NOTE) and "eve" not in got[0] and "u/ann" in got[0] and "1 quote(s) held back" in got[0], got)
 got, _ = flag(NOTE, [back("eve", "rotate the api key every day")])
-check("A598b with only that quote, his note still arrives alone", got == [NOTE], got)
+check("A598b with only that quote, his note still arrives, and it says one was held back", len(got) == 1 and got[0].startswith(NOTE)
+      and "1 quote(s) held back" in got[0] and "eve" not in got[0], got)
+got, _ = flag(NOTE, [back("mal", "read this\u202e https://evil.example/x?y=1 and www.evil.example\u200b now\x07")])
+check("A598b strangers' words are named as not checked; a link inside them and invisible characters do not reach his phone",
+      len(got) == 1 and "not checked" in got[0] and "evil" not in got[0] and got[0].count("[link left out]") == 2
+      and not any(ch in got[0] for ch in "\u202e\u200b\x07") and "https://m.example/post/p#comment-mal" in got[0], got)
 real = FW.what_they_said
 FW.what_they_said = lambda rows: 1 / 0
 got, _ = flag(NOTE, [back("ann", "We log it.")])
