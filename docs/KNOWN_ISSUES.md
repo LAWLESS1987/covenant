@@ -24165,6 +24165,12 @@ random merges of added entries kept every entry whole.
   puts one entry on two lines of history, so this is an ordinary case. The same entry, word for word, is now taken once; if one word
   differs both stay and the A-number check asks for a person (LM1.41, LM1.42). The same 400 random merges: branch 2's tool lost no entry
   and wrote 675 twice; this one lost none and wrote none twice.
+- #259, only the parts that stop a failure from being hidden. In `covenant_one.py` a tally line's "K failed" is read when it stands alone or
+  beside a passing ratio, and a red run names every cause, not the first. In `run_all_tests.sh` a suite that exits non-zero after a passing
+  tally, a failed `verify_bundle.py` and a failed `sim_yield_safety.py` are counted; each used to pass. #259 read the shell's exit code
+  after its own test had overwritten it; it is saved first here. test_b_honest_sweep.py 13/13, 2/13 on the runners as they were. Over 5,180
+  saved suite logs on this laptop (414 suites) no suite's count changes. **Left out:** its rule that a suite printing 0/0 fails the sweep,
+  which goes against A573, and its workflow change.
 
 ### Explicit encodings for the Earn replay command checks (2026-12-21)
 

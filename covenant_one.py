@@ -1426,10 +1426,11 @@ DELIBERATELY_OFF = {
     # It is on the record instead, with its remedy.
 }
 
+# PR 259: the text after "A/B passed" is kept, so the ", 2 failed" of "10/10 passed, 2 failed" is read, not cut off.
 TALLY = re.compile(
-    r"(\d+\s*/\s*\d+\s*(?:checks|passed)|\d+ passed[^\n]*|ALL PASS[^\n]*|"
+    r"(\d+\s*/\s*\d+\s*(?:checks|passed)[^\n]*|\d+ passed[^\n]*|ALL PASS[^\n]*|"
     r"ALL INVARIANTS HELD|RESULTS:[^\n]*|FINDINGS:\s*\d+[^\n]*|"
-    r"[A-Z]\d+: \d+/\d+ passed)", re.I)
+    r"[A-Z]\d+: \d+/\d+ passed[^\n]*)", re.I)
 
 # INFORMATIONAL by design: these print curves/notes, not a pass/fail tally.
 # run_all_tests.sh treated sim_yield_safety.py this way in prose ("ran clean --
@@ -2164,6 +2165,8 @@ def staged_env(base=None):
 
 
 IN_PLACE = [
+    # PR 259: it runs lines out of run_all_tests.sh, which the scratch copy does not carry.
+    ("test_b_honest_sweep.py", 180, "a failure is never read as a pass, by either runner"),
     ("test_judge_digest_pin.py", 60, "the workflow under .github is only present in the checkout"),
     ("test_subprocess_encoding_ratchet.py", 300, "inventory uses git ls-files in the tracked checkout"),
     # A573 (2026-12-22): it asks git what is ignored and tracked. From the scratch copy it printed 0/0 in every sweep,
@@ -2443,14 +2446,28 @@ def phase_sweep(say, only=None, repeat=1, verbose=False):
             failed = total - passed
         else:
             mp = re.search(r"(\d+) passed", line, re.I)
-            mf = re.search(r"(\d+) failed", line, re.I)
             if mp:
                 passed = int(mp.group(1))
-                failed = int(mf.group(1)) if mf else 0
+                failed = 0
+        # PR 259: "K failed" counts on its own ("RESULTS: 3 failed") and beside a ratio ("10/10 passed, 2 failed").
+        # The larger count stands, so "8/10 passed, 0 failed" is still two failures.
+        mf = re.search(r"(\d+) failed", line, re.I)
+        if mf:
+            failed = max(failed or 0, int(mf.group(1)))
         mfind = re.search(r"FINDINGS:\s*(\d+)", line, re.I)
         if mfind:
             failed = int(mfind.group(1))
             passed = 0 if failed else 1
+
+        # PR 259: one suite can be red for two reasons, and the state names only the first of them.
+        reasons = ["timeout"] if rc == 124 else []
+        if suite not in INFORMATIONAL:
+            if not line:
+                reasons.append("no tally line")
+            if failed:
+                reasons.append("%d check(s) failed" % failed)
+        if rc not in (0, 124):
+            reasons.append("exit rc=%s" % rc)
 
         if rc == 124:
             state = "TIMEOUT"
@@ -2466,7 +2483,8 @@ def phase_sweep(say, only=None, repeat=1, verbose=False):
             state = "ERROR rc=%s" % rc
         else:
             state = "ok"
-        say("    %-34s %-9s %6.1fs  %s" % (suite, state, dt, line or "(no tally line)"))
+        say("    %-34s %-9s %6.1fs  %s%s" % (suite, state, dt, line or "(no tally line)",
+                                            "  [reasons: %s]" % "; ".join(reasons) if len(reasons) > 1 else ""))
         results.append(_SuiteResult((suite, state, dt, passed, failed), observed))
         if verbose or state in ("FAIL", "TIMEOUT", "NO RESULT") or state.startswith("ERROR"):
             lines = [l for l in body.splitlines() if l.strip()]
@@ -2771,7 +2789,21 @@ def main():
             say("                      keys, so those gates cannot pass here. The")
             say("                      suites decide the exit code.")
         if bad or fails or gate_blocks or inplace_fail:
-            say("  RESULT: FAIL. Something is wrong and it is named above.")
+            # PR 259: every cause is named here. The line used to say only that something was wrong and named above,
+            # so a red with two causes was read as the first one found.
+            causes = []
+            if bad:
+                causes.append("suites not clean (%d: %s)" % (len(bad), ", ".join(r[0] for r in bad)))
+            if fails:
+                causes.append("checks failed (%d)" % fails)
+            if inplace_fail:
+                causes.append("folder integrity failed (%d: %s)" % (len(inplace_fail), ", ".join(inplace_fail)))
+            if gate_blocks:
+                causes.append("gates BLOCKED")
+            say("  RESULT: FAIL. %s." % "; ".join(causes))
+            not_run = [r[0] for r in unmeasured] + list(absent)
+            if not_run:
+                say("  also not measured: %s." % ", ".join(not_run))
             code = 1
         elif (unmeasured or absent or orphans or args.quick or missing_deps
               or ignored
