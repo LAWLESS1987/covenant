@@ -5929,6 +5929,29 @@
     "docs/LOOKBACK_INDEX.md"
    ],
    "note_on_branch": "As written on branch a448-three-suites-as-written-2026-12-24 (origin/main d648d94f)."
+  },
+  {
+   "id": "A41-FIXED-2026-12-24",
+   "date": "2026-12-24",
+   "by": "Claude",
+   "claim": "A41 (--peers parsing in main()) was recorded as fixed on 2026-09-16, on the word of tools/audit_a1_a46_status.py.",
+   "verbatim": [
+    "-- FIXED, re-tested 2026-09-16 by tools/audit_a1_a46_status.py",
+    "peer parsing uses rsplit(':', 1)"
+   ],
+   "patterns": [
+    "peer parsing uses rsplit\\(':', 1\\)",
+    "A41[^\\n]{0,300}FIXED, re-tested 2026-09-16"
+   ],
+   "refuted_by": "At 89e5021b main() still split each --peers entry on every colon: --peers http://host:5001 and an IPv6 address end in ValueError. The tool looked for one rsplit(':', 1) anywhere in the core and found the preflight's.",
+   "truth": "A604 (2026-12-24) closes it: the preflight and main() share parse_peers(), and the tool now reads main() itself.",
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/KNOWN_ISSUES.md",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md"
+   ],
+   "note_on_branch": "As written on branch a41-fixed-claim-as-written-2026-12-24 (origin/main 89e5021b)."
   }
  ]
 }

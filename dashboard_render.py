@@ -228,7 +228,8 @@ def render(data, template_path=None, refresh=0):
         with open(template_path, encoding="utf8") as f:
             tpl = f.read()
     return (tpl
-            .replace("/*__DATA__*/null", json.dumps(data, indent=1))
+            # A604: "<" as its JSON escape, so no text in the data can end the script it stands in.
+            .replace("/*__DATA__*/null", json.dumps(data, indent=1).replace("<", "\\u003c"))
             .replace("/*__REFRESH__*/0", str(int(refresh))))
 
 
@@ -446,14 +447,16 @@ el.addEventListener("click", e => {
 
 const panel = document.getElementById("panel");
 document.getElementById("close").onclick = () => panel.classList.remove("open");
+/* A604: a peer can put text of its own into what a node reports, so everything shown is escaped here, at the display. */
+function esc(s){ return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;"); }
 function row(k,v){ return v===undefined||v===null||v==="" ? "" :
-  "<tr><td>"+k+"</td><td>"+v+"</td></tr>"; }
+  "<tr><td>"+esc(k)+"</td><td>"+esc(v)+"</td></tr>"; }
 function show(n){
   const st = stateOf(n), sub = n.subsystems||{};
-  let h = "<h2 style='color:"+HEX[st]+"'>node "+n.id+"</h2><div class='port'>127.0.0.1:"+n.port+
+  let h = "<h2 style='color:"+HEX[st]+"'>node "+esc(n.id)+"</h2><div class='port'>127.0.0.1:"+esc(n.port)+
           " · "+(n.up?"answering":"not answering")+"</div>";
   if(!n.up){
-    h += "<ul class='warn-list'><li>"+(n.error||"no response from /health")+"</li></ul>";
+    h += "<ul class='warn-list'><li>"+esc(n.error||"no response from /health")+"</li></ul>";
   } else {
     h += "<table>"
       + row("chain height", n.height) + row("peers", n.peers)
@@ -468,7 +471,7 @@ function show(n){
       + row("code sandbox", sub.code_sandbox===undefined?null:(sub.code_sandbox?"available":"unavailable"))
       + "</table>";
     if((n.warnings||[]).length)
-      h += "<ul class='warn-list'>"+n.warnings.map(w=>"<li>"+w+"</li>").join("")+"</ul>";
+      h += "<ul class='warn-list'>"+n.warnings.map(w=>"<li>"+esc(w)+"</li>").join("")+"</ul>";
   }
   document.getElementById("panelBody").innerHTML = h;
   panel.classList.add("open");
@@ -479,7 +482,7 @@ const wd = DATA.watchdog||{}, down = DATA.nodes.filter(n=>!n.up);
 document.getElementById("subtitle").textContent =
   DATA.host + " · " + DATA.generated_local + " · judge " + (DATA.judge_model||"unknown");
 
-function stat(k,v,c){ return "<div class='stat'><b>"+k+"</b><span"+(c?" style='color:"+c+"'":"")+">"+v+"</span></div>"; }
+function stat(k,v,c){ return "<div class='stat'><b>"+esc(k)+"</b><span"+(c?" style='color:"+c+"'":"")+">"+esc(v)+"</span></div>"; }
 document.getElementById("bottom").innerHTML =
   stat("nodes up", (DATA.nodes.length-down.length)+" / "+DATA.nodes.length, down.length?HEX.down:HEX.up)
 + stat("converged", DATA.converged===null?"—":(DATA.converged?"yes":"NO"), DATA.converged===false?HEX.down:null)
