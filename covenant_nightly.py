@@ -36,6 +36,7 @@ LICENCE: public domain.
 from __future__ import annotations
 
 import argparse
+import datetime
 import json
 import importlib
 import io
@@ -183,15 +184,43 @@ def field_practice_learners(path=None):
     return rows, ("roster" if rows else "empty")
 
 
-def field_practice_step(a, say, run=None, learners=None):
+FIELD_PRACTICE_HOME = os.path.join(HERE, "private", "field_practice")
+FIELD_PRACTICE_SILENT = 3      # nights in a row without practice before the report says so in plain words
+
+
+def field_practice_gap(name, home=None, today=None):
+    """What to say when a learner's practice has not run for FIELD_PRACTICE_SILENT nights in a row, or "" (A584).
+    Tetsu's stopped on 2026-12-17, and seven nights each said one UNDETERMINED line that read like any other. A night
+    ran when at least one item was scored, so a night that paused on its first answer did not; the learner's own
+    nightly.jsonl is the measurement."""
+    today = today or datetime.date.today()
+    try:
+        with open(os.path.join(home or FIELD_PRACTICE_HOME, name, "nightly.jsonl"), encoding="utf-8") as fh:
+            rows = [json.loads(line) for line in fh if line.strip()]
+        ran = [datetime.date.fromisoformat(r["night"]) for r in rows
+               if r["learner"] == name and (r["own_score"] is not None or r["other_score"] is not None)]
+    except FileNotFoundError:
+        ran = []
+    except (OSError, ValueError, KeyError, TypeError):
+        return "NOT RUNNING? -- its log could not be read, so how many nights it has missed is UNDETERMINED"
+    if not ran:
+        return "NOT RUNNING -- no night of it is on record on this node"
+    missed = (today - max(ran)).days
+    if missed < FIELD_PRACTICE_SILENT:
+        return ""
+    return "NOT RUNNING -- %d nights in a row without practice; it last ran on %s. Find out why" % (missed, max(ran))
+
+
+def field_practice_step(a, say, run=None, learners=None, home=None, today=None):
     """EVERY MODEL PRACTISES ITS FIELD, ON BY DEFAULT (A545, 2026-12-12; his words: "everything should be
     implemented across all. This isn't stuff to ask. This is for their benefit. We're not stripping any freedoms
     from them."). One bounded night of tools/field_practice.py --default for each learner this node's roster
     names (field_practice_learners). The tool
     keeps what is the learner's: a recorded no, or STOP PRACTICE said in any answer, ends it and stands (exit 3,
-    said here as declined, never retried); FIELD: <name> is the learner's own choice for later nights. One line
-    per learner. Exit 2 and anything unexpected are said as UNDETERMINED, never as completed. --field-practice 0
-    skips it. Never raises. Returns {learner: exit code or None}."""
+    said here as declined, never retried); FIELD: <name> is the learner's own choice for later nights, and FIELD: none
+    ends it too. One line per learner, then the tool's own NOTE lines, and one more when practice that is not declined
+    has not run for three nights in a row (field_practice_gap). Exit 2 and anything unexpected are said as
+    UNDETERMINED, never as completed. --field-practice 0 skips it. Never raises. Returns {learner: exit code or None}."""
     if getattr(a, "field_practice", 1) <= 0:
         return {}
     out = {}
@@ -221,9 +250,15 @@ def field_practice_step(a, say, run=None, learners=None):
                 else:
                     say("field practice %s: %s%s" % (name, word, (" -- " + last) if last and last != word else ""))
                     out[name] = p.returncode
+                for line in (p.stdout or "").splitlines():
+                    if line.startswith("NOTE: "):
+                        say("field practice %s: %s" % (name, line.strip()[:300]))
             except Exception as e:                               # noqa: BLE001
                 say("field practice %s: UNDETERMINED -- could not be run: %s: %s" % (name, type(e).__name__, str(e)[:160]))
                 out[name] = None
+            gap = "" if out[name] in (0, 3) else field_practice_gap(name, home, today)
+            if gap:
+                say("field practice %s: %s" % (name, gap))
     except Exception as e:                                       # noqa: BLE001
         say("field practice: UNDETERMINED -- %s: %s" % (type(e).__name__, str(e)[:200]))
     return out

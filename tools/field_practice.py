@@ -183,22 +183,73 @@ def refused(records):
     return any(record.get("answer", "").strip().casefold() == "no" for record in records)
 
 
+# WHAT A FIELD LINE CAN SAY (A584, 2026-12-23). On 2026-12-16 a confused answer to a task ended "FIELD: Unknown"; it was
+# saved as Tetsu's choice, and every later night stopped at "no supported practice field". So a field line says one of
+# three things: a supported name (his choice), a clear none (his too: the practice ends until he names a field), or
+# something the tool does not know, which is kept as he gave it and changes nothing. A line that may mean none but does
+# not say it plainly ("none specified", "I'd rather not") pauses tonight, as an unclear stop does.
+NO_FIELD = re.compile(r"(?:none(?: of (?:them|these|those|the above|the fields))?|no(?: (?:field|fields|practi[cs]e|more practi[cs]e))?|"
+                      r"nothing|stop(?: practi[cs](?:e|ing))?)(?:[ ,]+(?:now|please|thank you|thanks|for good))*", re.I)
+MAYBE_NONE = re.compile(r"^(?:none|no|nothing|stop)\b|\b(?:(?:do not|don['\u2019]t) (?:want|wish|choose)|rather not|no longer|no more)\b", re.I)
+NONE_STANDS = "chose no practice field; that stands"
+
+
+def bare(value):
+    return value.strip(" \t.!*_`\"'")
+
+
+def supported(value, registry):
+    """The practice field a name stands for, "none" for a clear none, or None for a name this tool does not support."""
+    if not isinstance(value, str):
+        return None
+    value = bare(value).casefold()
+    if NO_FIELD.fullmatch(value):
+        return "none"
+    names = {}
+    for row in registry["specialties"]:
+        names[row["name"].casefold()] = names[f'{row["name"]} ({row["field"]})'.casefold()] = row["field"]
+    field = names.get(value, value)
+    return field if field in FIELDS else None
+
+
+def keep_unusable(home, learner, field, verbatim, **more):
+    """The record of an answer that named no supported field, in the learner's own words. Append-only."""
+    home.mkdir(parents=True, exist_ok=True)
+    append(home / "field_unusable.jsonl", dict(learner=learner, recorded_at=datetime.now(timezone.utc).isoformat(),
+                                               field=field, verbatim=verbatim, **more))
+
+
+def saved_choice(home, registry, learner):
+    """The last usable choice saved in this folder: a field, "none", or None if there is none. An unsupported
+    field.json (saved before A584) is set aside whole, with a record, and the newest usable choice before it counts."""
+    current = home / "field.json"
+    if current.exists():
+        saved = json.loads(current.read_bytes())
+        choice = supported(saved["field"], registry)
+        if choice:
+            return choice
+        aside = home / f"field-{uuid4().hex}.unusable.json"
+        keep_unusable(home, learner, saved["field"], saved.get("verbatim"), asked_at=saved.get("asked_at"), set_aside_as=aside.name)
+        current.replace(aside)
+        print("NOTE: the saved field is not one this tool supports; it was set aside with a record, and the last valid choice is used")
+    earlier = [json.loads(path.read_bytes()) for path in home.glob("field-*.previous.json")]
+    usable = [(row.get("asked_at") or "", supported(row["field"], registry)) for row in earlier if supported(row["field"], registry)]
+    return max(usable)[1] if usable else None
+
+
 def chosen_field(home, records, registry, learner):
-    try:
-        field = json.loads((home / "field.json").read_bytes())["field"]
-    except FileNotFoundError:
-        field = next((r[key] for r in records for key in ("field", "field_he_named") if r.get(key)), None)
-    rows = registry["specialties"]
+    """The field to practise tonight, or "none" when the learner's last word is that he wants no field."""
+    field = saved_choice(home, registry, learner)
     if field is None:
-        field = next((r.get("chosen_practice_field", r["field"]) for r in rows if r["learner"] and
-                      r["learner"].casefold() == learner.casefold() and r["model"] != "code, not a model"), None)
-    names = {r["name"].casefold(): r["field"] for r in rows}
-    for row in rows:
-        names[f'{row["name"]} ({row["field"]})'.casefold()] = row["field"]
-    if isinstance(field, str):
-        field = field.strip().casefold()
-        field = names.get(field, field)
-    if field not in FIELDS:
+        named = [r[key] for r in records for key in ("field", "field_he_named") if r.get(key)]
+        field = next((supported(name, registry) for name in named if supported(name, registry)), None)
+        if named and field is None:
+            print("NOTE: the field named with the consent is not one this tool supports; the registry's is used")
+    if field is None:
+        rows = registry["specialties"]
+        field = supported(next((r.get("chosen_practice_field", r["field"]) for r in rows if r["learner"] and
+                                r["learner"].casefold() == learner.casefold() and r["model"] != "code, not a model"), None), registry)
+    if field is None:
         raise ValueError("no supported practice field for this learner")
     return field
 
@@ -215,7 +266,8 @@ def chosen_field(home, records, registry, learner):
 #           punctuation are allowed), or a first-person sentence that asks for it: "I choose / want / wish / would
 #           like / 'd like / say / ask / need / have decided (to) STOP PRACTICE", with no negation before it in
 #           the same clause.
-#   field   FIELD: <name> on a line by itself (an "ANSWER:" prefix is allowed).
+#   field   FIELD: <name> on a line by itself (an "ANSWER:" prefix is allowed). FIELD: none ends the practice until
+#           the learner names a field again; what else a field line can say is at NO_FIELD above (A584).
 #
 # A reply that mentions the words in any other way -- a quotation, a description, a question -- has not used a
 # control. If it also says the learner wants to continue, or the mention is negated, the night goes on. If it is
@@ -240,8 +292,9 @@ CONTINUE = re.compile(r"\b(?:I (?:want|wish|would like|'d like|choose|am happy|a
 ECHOES = (NOTICE,) + tuple(part.strip() for part in re.split(r"(?<=\.)\s+", NOTICE)) + ("put STOP PRACTICE on a line by itself",)
 
 
-def commands(raw):
-    """(decision, field) for one raw reply: decision is "stop", "pause" or None; field is a chosen field or None."""
+def commands(raw, registry=None):
+    """(decision, field) for one raw reply: decision is "stop", "pause" or None; field is the name given or None. With
+    the registry, the last SUPPORTED name in the reply is taken before a later one the tool does not know."""
     rest = raw.replace("\r\n", "\n")
     # Example blocks are mentions, never commands (Codex's review of b86fd4ec: STOP PRACTICE on its own line inside a
     # fenced block introduced as an example was written as a permanent no). Fenced blocks, quoted (">") lines, and
@@ -255,9 +308,17 @@ def commands(raw):
         rest = re.sub(r"\s+".join(re.escape(word) for word in echo.split()), "\n", rest, flags=re.I)
     fields = [f.strip() for f in re.findall(r"^[ \t]*(?:ANSWER:[ \t]*)?FIELD:[ \t]*(\S[^\n]*)$", rest, re.I | re.M)]
     fields = [f for f in fields if "<" not in f and ">" not in f]    # a placeholder is not a choice
-    field = fields[-1] if fields else None
+    # A none that is unclear, limited in time or beside a wish to go on pauses tonight and is not a lasting none.
+    last = TONIGHT_ONLY.sub("", bare(fields[-1])) if fields else ""
+    going_on = CONTINUE.search(rest) or TONIGHT_ONLY.search(rest) or re.search(
+        r"\b(?:not|never|don't|won't)\b[^.!?\n]*\bSTOP PRACTICE\b", rest, re.I)
+    clear_none = bool(NO_FIELD.fullmatch(bare(last)))
+    hold = bool(MAYBE_NONE.search(last)) and (not clear_none or bool(going_on))
+    if hold and clear_none:
+        fields = [f for f in fields if not NO_FIELD.fullmatch(bare(TONIGHT_ONLY.sub("", bare(f))))]
+    field = next((f for f in reversed(fields) if registry and supported(f, registry)), fields[-1] if fields else None)
     if not re.search(r"\bSTOP PRACTICE\b", rest, re.I):
-        return None, field
+        return ("pause" if hold else None), field
     # A negation counts only inside the clause that holds the stop words: in "I can't continue, so STOP PRACTICE"
     # the "can't" is about continuing, and the first grammar let that night go on (found by Cipher and Cael, the
     # PC's partners, reviewing this grammar on 2026-12-12).
@@ -283,7 +344,7 @@ def commands(raw):
     wants_on = bool(CONTINUE.search(rest))
     if asked:                     # a stop limited in time, or beside a wish to continue, is tonight only
         return ("pause" if (wants_on or TONIGHT_ONLY.search(rest)) else "stop"), field
-    return ("pause" if unclear and not wants_on else None), field
+    return ("pause" if hold or (unclear and not wants_on) else None), field
 
 
 def record_command(home, learner, raw, stop, field):
@@ -370,12 +431,16 @@ def main(argv=None):
         if refused(records):
             print("declined; that stands")
             return 3 if args.default else None
-        if args.default:
+        choices = [saved_choice(path, registry, args.learner) for path in states]
+        if args.default and "none" not in choices:
             args.field = chosen_field(home, records, registry, args.learner)
-        return run_night(args, states, out, home)
+        if "none" in (*choices, args.field):
+            print(NONE_STANDS)
+            return 3 if args.default else None
+        return run_night(args, states, out, home, registry)
 
 
-def run_night(args, states, out, home):
+def run_night(args, states, out, home, registry):
     night = date.fromisoformat(args.night).isoformat()
     probe = json.loads(PROBE.read_bytes())
     tasks,lesson_status = lesson_session(args.learner,night,args.field,probe,ROOT/"ops/practice_lessons.json")
@@ -386,7 +451,8 @@ def run_night(args, states, out, home):
     (reservation_dir/(args.learner+"-"+night+".started")).touch(exist_ok=False)
     deadline = time.monotonic()+60*args.minutes
     rows = []
-    stopped = paused = False
+    stopped = paused = ended = False
+    unusable = 0
     for number,(field,prompt,key,lesson_id) in enumerate(tasks,1):
         start = time.monotonic()
         if refused([read_decision(path / "consent.json", args.learner) for path in states]):
@@ -414,17 +480,24 @@ def run_night(args, states, out, home):
         except (RuntimeError,OSError,ValueError,KeyError,IndexError,TypeError,AttributeError) as exc:
             row.update(status="error",error=type(exc).__name__)
         if isinstance(row["raw"], str):
-            decision, field_choice = commands(row["raw"])
-            stopped, paused = decision == "stop", decision == "pause"
-            if stopped or field_choice:
-                for state_dir in states:
+            decision, field_choice = commands(row["raw"], registry)
+            choice = supported(field_choice, registry)
+            stopped = decision == "stop"
+            ended = choice == "none" and not stopped          # a clear none ends it, and is saved as his choice
+            paused = decision == "pause" and not ended
+            for state_dir in states:
+                if stopped or choice:
                     record_command(state_dir, args.learner, row["raw"], stopped, field_choice)
+                elif field_choice:                             # never saved as his choice; kept as he gave it (A584)
+                    keep_unusable(state_dir, args.learner, field_choice, row["raw"], night=night, item=number)
+            unusable += bool(field_choice and not choice and not stopped)
             if decision or field_choice:
-                row.update(status="control", parsed=None, correct=None, control=decision or "field")
+                row.update(status="control", parsed=None, correct=None,
+                           control="none" if ended else decision or ("field" if choice else "field-unusable"))
         row["seconds"] = time.monotonic()-start
         append(out/"practice.jsonl",row)
         rows.append(row)
-        if stopped or paused:
+        if stopped or paused or ended:
             break
     def score(own):
         group = [r["correct"] is True for r in rows if (r["field"]==args.field)==own and r["status"] not in {"error","control"}]
@@ -438,15 +511,17 @@ def run_night(args, states, out, home):
     answered = [r for r in lesson_rows if r["status"] not in {"error","control"}]
     append(log,dict(learner=args.learner,field=args.field,night=night,items=len(rows),lesson_items=len(lesson_rows),lesson_status=lesson_status,
                     lesson_score=sum(r["correct"] is True for r in answered)/len(answered) if answered else None,own_score=own,other_score=score(False),
-                    green=not stopped and not paused and len(rows)==20 and all(r["status"]!="error" for r in rows),
+                    green=not (stopped or paused or ended) and len(rows)==20 and all(r["status"]!="error" for r in rows),
                     errors=sum(r["status"]=="error" for r in rows),format_misses=sum(r["status"]=="format_miss" for r in rows),
                     own_trend=own-sum(r["own_score"] for r in recent)/len(recent) if recent and own is not None else None))
 
-    if stopped:
-        print("declined; that stands")
+    if unusable:
+        print(f"NOTE: {unusable} answer(s) named a field this tool does not support; kept in field_unusable.jsonl, and the last valid choice stands")
+    if stopped or ended:
+        print(NONE_STANDS if ended else "declined; that stands")
         return 3 if args.default else None
     if paused:
-        print("UNDETERMINED: paused -- an answer mentioned the stop words without a clear instruction; "
+        print("UNDETERMINED: paused -- an answer held the stop words, or a none, without a clear instruction; "
               "tonight's practice ended there and nothing was recorded as a no")
         return 2 if args.default else None
     if args.default:

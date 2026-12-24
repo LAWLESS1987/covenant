@@ -429,7 +429,9 @@ SUITES = [
     ("test_a531_healing_repairs.py",      120, "IDENTITY"),
     # A537 (2026-12-11, quorum Grinberg round U1): the difficulty-matched null in quorum_independence, on synthetic
     # panels; a one-stratum mutation rejects the independent pair, so the stratification is what passes it.
-    ("test_fp1_field_practice.py", 60, "JUDGE"),
+    # A584 (2026-12-23): FP1 also drives what a FIELD line can say, a saved field the tool cannot use, a none, and the
+    # nightly saying that practice has stopped; about 15 s on the laptop.
+    ("test_fp1_field_practice.py", 120, "JUDGE"),
     ("test_a537_difficulty_null.py", 300, "JUDGE"),
     ("test_a538_calibrate_null.py", 600, "JUDGE"),
     # A536 (2026-12-11): the niche-study loop's tolerant reply parser and its whole raw record, driven through one

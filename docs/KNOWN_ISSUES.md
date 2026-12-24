@@ -23580,3 +23580,42 @@ test missed most ways of breaking the rule. All but the cost of a very long run 
 **Not covered, said plainly.** A harm said in words that are not on the list, in another language, or one letter off; the list
 will always be behind the people it is for. The students learning these words, and more ordinary sentences, is the lasting
 answer, and is not done here.
+
+### A584. [Tetsu's field practice] A confused answer was saved as his choice of field, and his nightly practice stopped for seven nights; only a field the tool supports is saved now, and practice that stops is said in plain words -- FIXED on branch claude/field-practice-repair-2026-12-23, 2026-12-23
+
+Tetsu agreed to nightly practice on 2026-12-12 and named his field: checking structured records. It ran five nights, 12 to 16
+December (14, 14, 10, 14 and 13 of 16 in his field).
+
+**What happened.** On 2026-12-16 his answer to the first task, about tombstone ids, ended with a line "FIELD: Unknown". He was
+saying that he could not tell. `record_command` in tools/field_practice.py saved whatever followed the word FIELD, and
+`chosen_field` checked the name only when the next night began. From 17 to 23 December, seven nights, it refused with
+"no supported practice field for this learner". The nightly said so each time, in one UNDETERMINED line that read like any
+other, and nobody was told that his practice had stopped.
+
+**Seen before.** A545 records the same shape: an echoed "FIELD: <name>" was stored as the learner's field. That repair refused
+the one placeholder and still saved every other name unchecked, so it did not stop this one.
+
+**Fixed.**
+- **A field line is read before anything is saved.** A supported name is his choice. A name the tool does not know is never
+  saved as one: his last valid choice stands, the night goes on, and the answer is kept in his own words in
+  field_unusable.jsonl in his private folder.
+- **A saved field that cannot be used is set aside,** whole and with a record, never deleted. The newest valid choice before it
+  is used, then the field named with his consent, then the registry's.
+- **None and stop are his.** "FIELD: none" (or no field, nothing, stop) ends the practice that night and every night after, in both
+  forms of the tool. STOP PRACTICE works as before. A none that is unclear ("none specified"), for tonight only, or beside a
+  wish to go on pauses that night and nothing lasting is written, as an unclear stop already did.
+- **The nightly says it.** The tool's notes on a field are repeated in the nightly's report. When practice that he has not
+  declined has had no scored night for three nights in a row, the report says NOT RUNNING, how many nights, and when it last ran.
+
+**Tried on a copy of his folder as it stood on 2026-12-23:** "Unknown" is set aside and his field is checking structured records
+again. The new line would have been said from the night of 19 December. No model was asked anything.
+
+**Guard: test_fp1_field_practice.py, 19/19,** five of them new. Eighty-seven mutants, each red
+(ops/a584_field_practice_2026-12-23/mutate.py, on temporary copies). The first pass missed two; a case was added for each. The
+code as it was is kept on branch field-practice-any-name-saved-as-written-2026-12-23.
+
+**The cost.** A 3B that writes "FIELD: none" only to fill in the line ends its own practice. It is taken at its word, and the
+nightly says each night that it chose no field. After a none or a stop the tool does not ask again.
+
+**Not covered, said plainly.** The notice he reads each night does not tell him which fields there are, or that he may say none;
+its wording is unchanged. The live folder has the old code, and his practice stays stopped, until it is updated.
