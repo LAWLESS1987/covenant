@@ -14,3 +14,10 @@ changhunshin asked in Hugging Face thread 193761, post 46, whether the 330-chara
   has since split it into 13 sentences; the last one gives a number of days, which fits that count. The last 662 characters have
   not been read.
 - So "every gap answer" was read, as `README.md` says, but one of them not to its end. No count changes.
+
+## 2026-12-24: which models had seen a record when the plan was written
+
+- `PREREG.md` (its title and its amendment) and `README.md` say the plan was written before any model saw a record. That is true of the
+  models that were tested. It is not true of Claude, which wrote the plan: it had already seen three complete records and one full
+  question.
+- The test script was fixed before the run, and no count changes. changhunshin was told in post 47 of the same thread.
