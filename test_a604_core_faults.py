@@ -41,7 +41,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 CODE = os.environ.get("A604_CODE", HERE)
 sys.path.insert(0, CODE)
-TMP = tempfile.mkdtemp(prefix="a604_")
+TMP = os.environ.get("A604_TMP") or tempfile.mkdtemp(prefix="a604_")      # the processes it starts and kills share its folder
 os.environ.update(COVENANT_NONCE_STORE=os.path.join(TMP, "nonces"), COVENANT_ASK_LOG=os.path.join(TMP, "ask.jsonl"),
                   COVENANT_EXEC_GUARD_SHADOW="0", COVENANT_VERDICT_CACHE_OFF="1")
 
@@ -82,13 +82,16 @@ def me(m):
 
 
 REG = {}
+CLOCK = [0.0]
 
 
 def signed(key, pem, receiver="somewhere", amount=0.0, data=None, ts=None):
     if pem not in REG:
         REG[pem] = cov.RegistrationPoW.generate(pem, cov.BASE_REGISTRATION_DIFFICULTY)
+    # Two notes made within one tick of the Windows clock would be the same transaction: same content, same id.
+    CLOCK[0] = max(time.time(), CLOCK[0] + 0.001)
     tx = cov.Transaction(sender_pubkey=pem, receiver=receiver, data=data or {"message": "a plain note"}, amount=amount,
-                         timestamp=ts or time.time(), benefit_score=0.5, reg_nonce=REG[pem])
+                         timestamp=ts or CLOCK[0], benefit_score=0.5, reg_nonce=REG[pem])
     tx.sign(key)
     return tx
 
@@ -275,7 +278,7 @@ class Saving(unittest.TestCase):
         path = os.path.join(tempfile.mkdtemp(dir=TMP), "n.db")
         r = subprocess.run([sys.executable, "-B", "-c", CRASH % {"code": CODE, "here": HERE, "tmp": path + ".nonces"},
                             where, path, door], capture_output=True, text=True, timeout=120, cwd=TMP,
-                           env=dict(os.environ, PYTHONIOENCODING="utf-8", A604_CODE=CODE))
+                           env=dict(os.environ, PYTHONIOENCODING="utf-8", A604_CODE=CODE, A604_TMP=TMP))
         self.assertEqual(r.returncode, 0 if where == "none" else 9, r.stderr[-1500:])
         return path
 
