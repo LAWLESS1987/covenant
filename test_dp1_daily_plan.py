@@ -39,7 +39,7 @@ def stub_gather(say=print):
 def main():
     from cryptography.hazmat.primitives.asymmetric import rsa
     from cryptography.hazmat.primitives import serialization
-    # A594: D16 signs a real request, so its nonce goes to a store in this folder, never ops/operator_nonces.
+    # A596: D16 signs a real request, so its nonce goes to a store in this folder, never ops/operator_nonces.
     with tempfile.TemporaryDirectory() as td, patch.object(DP, "NONCE_STORE", os.path.join(td, "nonces")):
         plan_dir = os.path.join(td, "daily_plan"); approvals = os.path.join(td, "approvals.jsonl"); signers = os.path.join(td, "signers.json")
         say = lambda *a: None

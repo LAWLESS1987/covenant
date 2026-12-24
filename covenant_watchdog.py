@@ -81,7 +81,7 @@ LOGDIR = os.path.join(HERE, "logs")
 LOGFILE = os.path.join(LOGDIR, "watchdog.log")
 LOG_MAX_BYTES = 5 * 1024 * 1024
 LOG_KEEP = 5
-# A594: logs other programs append to and nothing rotated (measured 2026-12-24: sweep_remedy.log 37.8 MB). The guard
+# A596: logs other programs append to and nothing rotated (measured 2026-12-24: sweep_remedy.log 37.8 MB). The guard
 # rotates its own guard.log.
 KEPT_LOGS = ("sweep_remedy.log",)
 KEPT_LOG_MAX_BYTES = 5 * 1024 * 1024
@@ -1580,7 +1580,7 @@ def _self_eval_write(block):
         os.makedirs(os.path.dirname(SELF_EVAL_PATH), exist_ok=True)
         fresh = not os.path.exists(SELF_EVAL_PATH)
         if not fresh and os.path.getsize(SELF_EVAL_PATH) > SELF_EVAL_MAX_BYTES:
-            # A594: the .prev before this one is archived, not replaced. If it cannot be, the ledger grows until it can.
+            # A596: the .prev before this one is archived, not replaced. If it cannot be, the ledger grows until it can.
             prev = SELF_EVAL_PATH + ".prev"
             try:
                 import covenant_logkeep
@@ -1603,7 +1603,7 @@ def _self_eval_write(block):
 
 # ---------------------------------------------------------------- logging --
 def _rotate_log(path, max_bytes):
-    """A594: covenant_logkeep moves a full log on and archives what leaves the last slot. Until then each rotation
+    """A596: covenant_logkeep moves a full log on and archives what leaves the last slot. Until then each rotation
     replaced slot 5 and erased the oldest 5 MB (A366). Without that module nothing rotates: the log grows, and
     nothing is lost."""
     try:
@@ -2630,7 +2630,7 @@ def _evict_twins():
 
 
 # ---------------------------------------------------------------- one watchdog --
-# A594 (2026-12-24), proposed in A566 and by the laptop audit: AN OS LOCK, HELD FOR LIFE. The twin check above finds
+# A596 (2026-12-24), proposed in A566 and by the laptop audit: AN OS LOCK, HELD FOR LIFE. The twin check above finds
 # a second watchdog by its command line, and a process in another logon session shows none (A566), so two could still
 # run, each restarting nodes and starting services. An OS lock is seen from every session and drops when its holder
 # exits or is killed, so there is nothing stale to clear.
@@ -2735,11 +2735,11 @@ def _keep_single():
     elif _single["state"] == "unlocked":
         try:
             if _single_try():
-                log("INFO", "the single-watchdog lock was free: this process holds it now (A594)")
+                log("INFO", "the single-watchdog lock was free: this process holds it now (A596)")
                 return True
             works, who = _holder_works()
             if works:
-                log("WARN", "another watchdog of this tree holds the lock and is at work (%s): this one leaves (A594)" % who)
+                log("WARN", "another watchdog of this tree holds the lock and is at work (%s): this one leaves (A596)" % who)
                 return False
         except Exception:                                    # noqa: BLE001 -- still broken: keep watching
             pass
@@ -2758,7 +2758,7 @@ def _daemon_round():
     except Exception as e:                                  # noqa: BLE001
         log("ERROR", f"watchdog pass failed: {type(e).__name__}: {e}")
     _keep_logs()
-    if not _keep_single():                                  # A594: before the cull, or it would stop the holder
+    if not _keep_single():                                  # A596: before the cull, or it would stop the holder
         sys.exit(0)
     _evict_twins()
 
@@ -2804,15 +2804,15 @@ def main():
     # verifies the PID is a live python before believing it; what would not
     # be harmless is a guard with no pid to check spawning a second watchdog
     # beside a slow one, doubling every restart the first might still make.
-    # A594: the lock first. A newcomer that leaves writes to its own output only: a line in watchdog.log would read
+    # A596: the lock first. A newcomer that leaves writes to its own output only: a line in watchdog.log would read
     # as the running watchdog's heartbeat (the guard reads death from that file), and watchdog.pid must stay its pid.
     verdict, why = claim_single()
     if verdict == "leave":
-        print("a watchdog of this tree is already at work (%s): this one leaves (A594)" % why, flush=True)
+        print("a watchdog of this tree is already at work (%s): this one leaves (A596)" % why, flush=True)
         sys.exit(0)
     if verdict == "unlocked":
         log("WARN", "running WITHOUT the single-watchdog lock: %s. A second watchdog is stopped only if the twin "
-                    "check can see it; the lock is tried again every round (A594)" % why)
+                    "check can see it; the lock is tried again every round (A596)" % why)
     _evict_twins()                                                # A160
     try:
         with open(os.path.join(LOGDIR, "watchdog.pid"), "w",

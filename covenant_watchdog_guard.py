@@ -56,7 +56,7 @@ WD_PID = os.path.join(LOGDIR, "watchdog.pid")
 WD_SRC = os.path.join(HERE, "covenant_watchdog.py")
 GUARD_LOG = os.path.join(LOGDIR, "guard.log")
 STATE = os.path.join(LOGDIR, "guard_state.json")
-GUARD_LOG_MAX_BYTES = 5 * 1024 * 1024      # A594: it had none (10.0 MB on 2026-12-24)
+GUARD_LOG_MAX_BYTES = 5 * 1024 * 1024      # A596: it had none (10.0 MB on 2026-12-24)
 
 # 180s, not 300s. The watchdog writes at least every 60s in this
 # deployment (its own silence contract says so), and 300s meant tolerating

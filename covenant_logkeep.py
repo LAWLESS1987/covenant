@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""covenant_logkeep.py -- a log can be moved on when it is full, and no line of it is ever dropped (A594, 2026-12-24).
+"""covenant_logkeep.py -- a log can be moved on when it is full, and no line of it is ever dropped (A596, 2026-12-24).
 
 WHAT IT REPLACES. `covenant_watchdog._rotate` renamed watchdog.log.4 over watchdog.log.5, so every rotation erased
 the oldest 5 MB; A366 copied that history aside by hand on 2026-10-17 and called the rotation itself the next repair.

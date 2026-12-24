@@ -84,7 +84,7 @@ def find_log(explicit: str = "") -> str:
 
 def stamps(path: str):
     out = []
-    # A594: guard.log rotates now, so just after a rotation the live file holds a line or two. The slot before it
+    # A596: guard.log rotates now, so just after a rotation the live file holds a line or two. The slot before it
     # (guard.log.1) is read as well, or the history this tool reports would vanish every time.
     for p in (path + ".1", path):
         try:

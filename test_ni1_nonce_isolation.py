@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""NI1 (A594, closes A448): no suite leaves a nonce in the store it was not told to use.
+"""NI1 (A596, closes A448): no suite leaves a nonce in the store it was not told to use.
 
 `covenant_daily_plan.NONCE_STORE` defaults to the operator's real `ops/operator_nonces`. A suite that signs a request
 without moving it writes there when somebody runs that suite by hand.

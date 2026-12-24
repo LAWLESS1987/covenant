@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""LK1 (A594): a log that rotates loses no line, and the two logs that never rotated now do.
+"""LK1 (A596): a log that rotates loses no line, and the two logs that never rotated now do.
 
 Everything runs in a temp folder: the shipped covenant_logkeep, the watchdog's own log(), its self-evaluation ledger
 and the guard's glog(), each pointed there. Every line written carries a number, and after the rotations every number

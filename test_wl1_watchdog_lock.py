@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""WL1 (A594): one tree, one watchdog, by a lock the OS holds; and a lock that fails wrongly never means no watchdog.
+"""WL1 (A596): one tree, one watchdog, by a lock the OS holds; and a lock that fails wrongly never means no watchdog.
 
 REAL PROCESSES, NO REAL WATCHDOG. Each case copies covenant_watchdog.py and the modules its start needs into a temp
 folder and runs main() there from a small driver that replaces the two parts that look outside: one_pass() (it asks

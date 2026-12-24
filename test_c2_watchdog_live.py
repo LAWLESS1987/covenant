@@ -221,7 +221,7 @@ def taken(ports):
 
 
 def main():
-    # A594: on 2026-12-24 the commit hook ran this suite beside the real nodes, because it was staged. Its own nodes
+    # A596: on 2026-12-24 the commit hook ran this suite beside the real nodes, because it was staged. Its own nodes
     # could not start, the REAL ones answered in their place, and its watchdog asked them every 3 s until they
     # refused (429). Free ports were a line in the docstring; now the suite asks, before it touches anything.
     busy = taken([port for _, port, _ in NODES])
@@ -239,7 +239,7 @@ def main():
     # not the cause. A module a file IMPORTS is part of that file's delivery.
     for f in ("covenant_unified_v8.py", "covenant_path_pattern.py",
               "covenant_watchdog.py", "covenant_quiet.py",
-              "covenant_oslock.py", "covenant_watchdog_guard.py", "covenant_logkeep.py"):   # A594: the lock and its liveness question
+              "covenant_oslock.py", "covenant_watchdog_guard.py", "covenant_logkeep.py"):   # A596: the lock and its liveness question
         shutil.copy2(os.path.join(HERE, f), WORK)
     with open(os.path.join(WORK, "run_node.py"), "w") as fh:
         fh.write(LAUNCHER_STUB)
