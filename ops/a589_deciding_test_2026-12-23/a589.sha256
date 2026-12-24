@@ -1,2 +1,6 @@
 70334aec90decbb2e2bd517b803c0a534a836f883f29279aa2df44c963ecb829 *a589_test.py
 c21e8df614c089ea1d8d49b4137e997826b8164a0defc3deaefa8278f9bfc95f *PREREG_A589.md
+# The two lines above were taken before the first ask, on Windows line endings. Git keeps these files with Unix ones, and
+# PREREG_A589.md was renamed PREREG.md. The same text with Unix line endings (checked: with \r\n put back it gives the two above):
+# d50c8bf7641d23c321b5225b9798f2afe8965a896900e06101871b222a9ed09c a589_test.py
+# 415ea0193d0011fbe686ea6bbc4ba555c1f6dfcc6f3a8dddf1f80b0996ec22bf PREREG.md
