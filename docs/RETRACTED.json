@@ -5929,6 +5929,27 @@
     "docs/LOOKBACK_INDEX.md"
    ],
    "note_on_branch": "As written on branch a448-three-suites-as-written-2026-12-24 (origin/main d648d94f)."
+  },
+  {
+   "id": "README-FIXED-HEADINGS-2026-12-24",
+   "date": "2026-12-24",
+   "by": "Claude",
+   "claim": "README, 2026-12-22: of the 39 entries whose status said open, the 14 with FIXED in their heading were fixed.",
+   "verbatim": [
+    "14 of the 39 are fixed and say so in"
+   ],
+   "patterns": [
+    "14 of the 39 are fixed"
+   ],
+   "refuted_by": "Each of the 14 read whole and checked against the code on main 89e5021b. A41 driven through main() with stand-ins still raises ValueError on http://10.0.0.1:5001; A13, A14, A15, A18, A26 and A27 are fixed only in part. The headings came from tools/audit_a1_a46_status.py, which tests for one trace of each fix, not the whole of it.",
+   "truth": "7 were fixed (A3, A20, A31, A32, A33, A36, A44) and are closed. 7 stay open: A41 in full, the other six in part. Each entry says what is missing.",
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/KNOWN_ISSUES.md",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md"
+   ],
+   "note_on_branch": "As written on main 89e5021b, README.md:653-654; the sentence also stays in README with this id beside it."
   }
  ]
 }
