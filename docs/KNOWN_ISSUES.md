@@ -24036,3 +24036,31 @@ only that one is answered differently.
 "added differently". She chooses what to say, and the screens read it.
 
 **Guard: test_aw1_free_writes_back.py, 228/228.** Two new checks bury an update under twelve newer ones. With the fix taken out, two checks fail.
+
+### A595. [unfinished pull requests, finished] The refine check was red for eleven days over a kept test tool; four of Codex's older changes go in with it -- FIXED on branch claude/finish-prs-1-2026-12-24, 2026-12-24
+
+**His words, 2026-12-24:** "Look for any unfinished work that we started through all the chats as well, and finish that stuff too."
+
+**The refine check (A555).** Every fifteen minutes it looks for a sabotage left behind by a test: any tracked `.py` that holds the marker
+word. From 2026-12-13 it was red for `ops/a547_tmp_guard_2026-12-13/mutate.py`, a kept tool that holds the word because planting
+faults is its job. Read on 2026-12-24: 874 tracked `.py` files on main, two with the word, both kept tools (the second is
+`ops/a584_field_practice_2026-12-23/mutate.py`). A check that is always red cannot show the next real one.
+
+**Fixed.** `covenant_refine_check.py` lists those two files, each with the sha256 of its bytes (line endings as LF). Nothing else is let
+through: not the folder, not the file name, not the same bytes under another path. A listed file whose bytes change is red until a person
+has read it and moved its pin. **Guard: test_rk1_refine_kept_tools.py, 6/6.** On the code as it was, 4 of the 6 fail. Six
+weaker versions were tried (a match by file name, by folder, without the hash, a changed file let through once the word is gone, line
+endings not normalised, everything let through) and each turns it red. The first draft of the test missed the match by file name: both
+tools are called `mutate.py` and it copied only one of them elsewhere.
+
+**Codex's pull requests, kept as Codex's commits, each read line by line and tested on current main:**
+- #215 (replaces #158): the pre-verdict audit reports what share of reviews is unresolved or missing. 9/9.
+- #217 (replaces #214): the collective sampler's thirteen checks run in the sweep. 13/13.
+- #219: `tools/trace_improvement.py` finds the exact extraction and source of one saved suggestion. 111/111.
+- #224: the refine check says when a failed ambassador self-test ends with its own AM31 line. Claude's review of 12-16 named a gap: nothing
+  tied the matcher to the wording the self-test really prints. RC2 now runs that ending out of `covenant_ambassador.py` itself. 10/10, and red
+  when AM31 or the tally is reworded there or a check is added after AM31.
+
+**Found while merging, not fixed here.** `tools/ledger_merge.py` treats all of `docs/CORRECTIONS.md` as generated. Only the list between
+its two markers is. On a conflict it takes the incoming side whole, so merging #224 put back an old hand-written paragraph and dropped the
+two restatements of 2026-12-16 and 12-17 (R2-CLIMB-COUNT-MIXED-2026-12-16). Seen in the diff and put right by hand. The updaters use the same code.

@@ -42,6 +42,7 @@ LICENCE: public domain.
 """
 from __future__ import annotations
 
+import hashlib
 import os
 import subprocess
 import sys
@@ -116,6 +117,16 @@ SUITES = [
     ("test_security_audit.py", []),
 ]
 STALE_LOCK_S = 900          # a lock older than one interval is a dead run
+
+# KEPT TEST TOOLS (A595, 2026-12-24). These two plant faults to prove a guard, so they hold the marker word for good.
+# From 2026-12-13 the first one kept this check red every fifteen minutes, and a check that is always red hides the
+# next real leftover. The list is a file and its exact bytes (sha256, line endings normalised to LF), never a folder
+# or a name pattern: a sabotage left beside one, or in one, is still red. A file whose bytes change is red until a
+# person has read it and moved its pin here. Guard: test_rk1_refine_kept_tools.py.
+KEPT_TOOLS = {
+    "ops/a547_tmp_guard_2026-12-13/mutate.py": "70ff2199c5c6e177c0d1a160321ad9ffbfa0a0aa5592521e698a00b6ac98a8e0",
+    "ops/a584_field_practice_2026-12-23/mutate.py": "4e66c40f64f3d409119c5d2f6758356894b954a69d227d5891bd6fb46affc2d0",
+}
 
 
 def _am31_failure_text_seen(stdout, audit_path):
@@ -264,11 +275,16 @@ def main():
             if os.path.abspath(full) == me:
                 continue
             try:
-                with open(full, encoding="utf-8", errors="replace") as fh:
-                    if needle in fh.read():
-                        stray.append(rel)
+                with open(full, "rb") as fh:
+                    data = fh.read()
             except OSError:
                 continue
+            pin = KEPT_TOOLS.get(rel)
+            if pin is not None:
+                if hashlib.sha256(data.replace(b"\r\n", b"\n")).hexdigest() != pin:
+                    stray.append(rel + " (kept test tool, bytes changed)")
+            elif needle.encode() in data:
+                stray.append(rel)
         # A .mutbak backup is untracked by definition, so git cannot list it.
         # Look in every directory that holds tracked python, which is where a
         # mutation tool writes the backup it means to restore from.

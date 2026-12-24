@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """RC2. Exercise the scheduled parent in isolation. Never run the real child."""
+import ast
 import contextlib
 import io
 import os
@@ -156,6 +157,43 @@ class Observation(unittest.TestCase):
             self.assertIn("RED: " + CHILD + " rc=1", text)
             self.assertNotIn(TAG, text)
             self.assertNotIn("private-canary", text)
+
+    def real_child_ending(self, before, after):
+        """Run the ambassador's own last check and tally, lifted from its source. Returns (its printed bytes, exit code).
+
+        Every fixture above is this suite's copy of the wording. This one is the child's: relabel AM31, add a check
+        after it, or reword the tally, and the parent stops recognising it. The rest of the selftest is not run."""
+        source = (Path(parent.__file__).parent / CHILD).read_text(encoding="utf-8")
+        functions = {n.name: n for n in ast.parse(source).body if isinstance(n, ast.FunctionDef)}
+        printer = [n for n in functions["selftest"].body if isinstance(n, ast.FunctionDef) and n.name == "check"]
+        body = functions["_selftest_body"].body
+        last = [i for i, n in enumerate(body) if any(isinstance(c, ast.Constant) and str(c.value).startswith("AM31 ")
+                                                     for c in ast.walk(n))]
+        self.assertEqual((len(printer), len(last)), (1, 1), "the child's last check has moved")
+        wrapper = ast.parse("def ending(ok, say, _real_audit, _real_audit_size):\n    pass").body[0]
+        wrapper.body = printer + body[last[0] - 1:]         # from the size reading before AM31 to the return
+        namespace = {"os": os}
+        exec(compile(ast.fix_missing_locations(ast.Module([wrapper], [])), CHILD, "exec"), namespace)
+        printed = []
+        with tempfile.TemporaryDirectory() as root:
+            audit = Path(root) / "ops" / "judged_by_student.jsonl"
+            audit.parent.mkdir()
+            audit.write_bytes(b"x" * after)
+            code = namespace["ending"]([True] * 9, printed.append, str(audit), before)
+        return "".join(line + "\n" for line in printed).encode("utf-8"), code, str(audit)
+
+    def test_the_real_childs_own_wording(self):
+        out, code, audit = self.real_child_ending(12, 13)
+        self.assertEqual(code, 1)
+        self.assertTrue(parent._am31_failure_text_seen(out, audit), out)
+        self.assertTrue(parent._am31_failure_text_seen(out.replace(b"\n", b"\r\n"), audit), out)
+        out, code, audit = self.real_child_ending(13, 13)
+        self.assertEqual(code, 0)
+        self.assertFalse(parent._am31_failure_text_seen(out, audit), out)
+        # The parent names the audit file itself. It must be the one the child measures.
+        import covenant_judge_defer
+        self.assertEqual(os.path.normcase(covenant_judge_defer.AUDIT_PATH),
+                         os.path.normcase(os.path.join(parent.HERE, "ops", "judged_by_student.jsonl")))
 
     def test_real_child_and_guarded_log(self):
         # Real binary pipes exercise decoding and distinguish stdout from stderr.
