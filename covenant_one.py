@@ -618,6 +618,8 @@ SUITES = [
     # through covenant_own_account (the miner had none and mined u/covenant-node on 11-08), narrowed so the agent our
     # reply parroted is not us. Driven both ways by 6 mutations with FW1 (all red), control green.
     ("test_im10_own_account.py",          60,  "SECURITY"),
+    # IM11: locate the exact extraction and source for one saved backlog row, even after a retry.
+    ("test_im11_trace.py",                60,  "SECURITY"),
     # A115 (2026-09-14), registered in the change that created it. Sits beside
     # the outage suite above because it guards the opposite mistake: that one
     # pins the watchdog NOTICING an outage, this one pins it not INVENTING one.
