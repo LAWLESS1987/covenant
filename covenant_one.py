@@ -154,6 +154,9 @@ SUITES = [
     # DR1 (A574, 2026-12-22): the node's doors -- a POST from another site's page, one signature sent many times at
     # once, a peer's nonce in the node's own keys, an old heartbeat sent again, a replay record shorter than its signature.
     ("test_dr1_doors.py",                120,  "SECURITY"),
+    # NI1 (A594, 2026-12-24, closes A448): every suite that signs a request is RUN against an empty default nonce store
+    # and must leave nothing in it; two copies with their isolation taken out must be counted as leaking.
+    ("test_ni1_nonce_isolation.py",      360,  "SECURITY"),
 ("test_a447_ally_not_operator.py",    60,  "SECURITY"),
     ("test_a446_run_refusal_reason.py",   60,  "SECURITY"),
     ("test_k1_runner_key_preservation.py",120, "SECURITY"),

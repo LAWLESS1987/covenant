@@ -15,6 +15,7 @@ import os
 import sys
 import tempfile
 import time
+from unittest.mock import patch
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -38,7 +39,8 @@ def stub_gather(say=print):
 def main():
     from cryptography.hazmat.primitives.asymmetric import rsa
     from cryptography.hazmat.primitives import serialization
-    with tempfile.TemporaryDirectory() as td:
+    # A594: D16 signs a real request, so its nonce goes to a store in this folder, never ops/operator_nonces.
+    with tempfile.TemporaryDirectory() as td, patch.object(DP, "NONCE_STORE", os.path.join(td, "nonces")):
         plan_dir = os.path.join(td, "daily_plan"); approvals = os.path.join(td, "approvals.jsonl"); signers = os.path.join(td, "signers.json")
         say = lambda *a: None
         plan = DP.write(say=say, plan_dir=plan_dir, gatherer=stub_gather)
