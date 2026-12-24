@@ -35,6 +35,10 @@ class VenueError(Exception):
     """Anything the venue refused or could not answer. Always carries the why."""
 
 
+class VenueRefused(VenueError):
+    """Definitely not booked: stopped here before it was sent, or the venue's own answer says no (A601)."""
+
+
 # --------------------------------------------------------------------- shared
 def _http(req, timeout=30):
     try:
@@ -96,6 +100,7 @@ class KrakenVenue:
     def __init__(self):
         self._key = self._secret = None
         self._pairs = None
+        self.partial = ""
 
     # -- credentials --------------------------------------------------------
     def has_credentials(self):
@@ -144,7 +149,10 @@ class KrakenVenue:
             errs = "; ".join(body["error"])
             if "Permission denied" in errs:
                 errs += "  -> this key lacks the permission for that call"
-            raise VenueError(f"kraken: {errs}")
+            # Only the families that say the order itself was turned down. EService and the rest may follow a booking.
+            sure = all(str(e).startswith(("EOrder:", "EAPI:Invalid", "EGeneral:Permission denied",
+                                          "EGeneral:Invalid arguments")) for e in body["error"])
+            raise (VenueRefused if sure else VenueError)(f"kraken: {errs}")
         return body.get("result", {})
 
     # -- market metadata ----------------------------------------------------
@@ -176,21 +184,26 @@ class KrakenVenue:
         p = self.pairs()
         m = p.get(symbol.upper()) or p.get(ALIAS.get(symbol.upper(), symbol.upper()))
         if not m:
-            raise VenueError(f"kraken does not list a USD pair for {symbol}")
+            raise VenueRefused(f"kraken does not list a USD pair for {symbol}")
         return m
 
     # -- reads --------------------------------------------------------------
     def balances(self):
         raw = self._private("Balance")
-        out = {}
+        self.partial, out = "", {}
         for code, amt in raw.items():
             try:
                 amt = float(amt)
             except (TypeError, ValueError):
+                self.partial = f"the amount of {code} is not a number"
                 continue
             if amt <= 0:
                 continue
-            spot = code.split(".")[0]          # SOL.S / ADA.F -> same exposure
+            # SOL.S / ADA.F -> same exposure. Only the endings Kraken's balance page describes as the same coin: staked,
+            # opt-in rewards, Kraken Rewards, yield-bearing. .T is a tokenized asset, and any other ending is not
+            # known here: those keep their whole name, find no price, and hold the cycle under it (A601).
+            base, _dot, ending = code.partition(".")
+            spot = base if ending in ("S", "M", "F", "B") else code
             out[spot] = out.get(spot, 0.0) + amt
         return out
 
@@ -209,22 +222,23 @@ class KrakenVenue:
         m = self.meta(symbol)
         vol = _round_down(float(qty), m["lot_decimals"])
         if vol <= 0:
-            raise VenueError(f"{symbol}: quantity rounds to zero at "
+            raise VenueRefused(f"{symbol}: quantity rounds to zero at "
                              f"{m['lot_decimals']} decimals")
         if m["ordermin"] and vol < m["ordermin"]:
-            raise VenueError(f"{symbol}: {vol} is below Kraken's minimum "
+            raise VenueRefused(f"{symbol}: {vol} is below Kraken's minimum "
                              f"{m['ordermin']}")
         data = {"pair": m["pair"], "type": side, "ordertype": ordertype,
                 "volume": f"{vol:.{m['lot_decimals']}f}".rstrip("0").rstrip(".")}
         if ordertype == "limit":
             if price is None:
-                raise VenueError("limit order needs a price")
+                raise VenueRefused("limit order needs a price")
             data["price"] = f"{_round_down(price, m['pair_decimals']):.{m['pair_decimals']}f}"
         if not live:
             data["validate"] = "true"
         res = self._private("AddOrder", data)
         return {"venue": self.name, "live": live, "symbol": symbol, "side": side,
                 "qty": vol, "pair": m["pair"],
+                "resting": ordertype != "market",     # accepted is not filled; see guards._proceeds
                 "descr": (res.get("descr") or {}).get("order"),
                 "txid": res.get("txid")}
 
@@ -259,6 +273,7 @@ class CoinbaseVenue:
     def __init__(self):
         self._cred = None
         self._products = None
+        self.partial = ""
 
     def has_credentials(self):
         return (os.path.exists(os.path.join(self.CRED_DIR, "credentials"))
@@ -340,15 +355,49 @@ class CoinbaseVenue:
         return _http(req)
 
     # -- reads --------------------------------------------------------------
+    MAX_ACCOUNT_PAGES = 20    # of 250, the most List Accounts gives at once
+
     def balances(self):
-        js = self._call("GET", "/api/v3/brokerage/accounts")
-        out = {}
-        for a in js.get("accounts", []):
-            bal = a.get("available_balance") or {}
-            v = float(bal.get("value") or 0)
-            h = float((a.get("hold") or {}).get("value") or 0)
-            if v + h > 0:
-                out[bal.get("currency") or a.get("currency", "?")] = v + h
+        """Every page of List Accounts (A601): has_next says there are more, cursor asks for them. What could not be
+        read to the end is named in `partial`, and the trader then orders nothing. Each account counts once."""
+        self.partial = ""
+        out, seen, asked, cursor, nameless = {}, set(), set(), "", False
+        for page in range(1, self.MAX_ACCOUNT_PAGES + 1):
+            path = "/api/v3/brokerage/accounts?limit=250"
+            if cursor:
+                path += "&cursor=" + urllib.parse.quote(cursor, safe="")
+            try:
+                js = self._call("GET", path)
+                if not isinstance(js, dict) or not isinstance(js.get("accounts"), list):
+                    raise VenueError("coinbase: the reply carries no list of accounts")
+            except VenueError:
+                if page == 1:
+                    raise
+                self.partial = f"page {page} of the accounts could not be read"
+                break
+            for a in js["accounts"]:
+                uid = a.get("uuid")
+                if uid and uid in seen:
+                    continue
+                seen.add(uid)
+                nameless = nameless or not uid
+                bal = a.get("available_balance") or {}
+                v = float(bal.get("value") or 0)
+                h = float((a.get("hold") or {}).get("value") or 0)
+                if v + h > 0:
+                    cur = bal.get("currency") or a.get("currency", "?")
+                    out[cur] = out.get(cur, 0.0) + v + h
+            if not js.get("has_next"):
+                if page > 1 and nameless:
+                    self.partial = "an account came without its id, so it may have been counted twice"
+                break
+            cursor = js.get("cursor") or ""
+            if not cursor or cursor in asked:
+                self.partial = f"there are more accounts after page {page}, and Coinbase gave no new page to ask for"
+                break
+            asked.add(cursor)
+        else:
+            self.partial = f"there are more than {self.MAX_ACCOUNT_PAGES} pages of accounts"
         return out
 
     def products(self):
@@ -370,7 +419,7 @@ class CoinbaseVenue:
     def meta(self, symbol):
         m = self.products().get(symbol.upper())
         if not m:
-            raise VenueError(f"coinbase does not list a USD spot product for {symbol}")
+            raise VenueRefused(f"coinbase does not list a USD spot product for {symbol}")
         return m
 
     def open_orders(self):
@@ -394,7 +443,7 @@ class CoinbaseVenue:
             bids, asks = pb.get("bids") or [], pb.get("asks") or []
             if bids and asks:
                 return float(bids[0]["price"]), float(asks[0]["price"])
-        raise VenueError(f"{product_id}: no bid/ask in the pricebook")
+        raise VenueRefused(f"{product_id}: no bid/ask in the pricebook")
 
     # -- orders -------------------------------------------------------------
     # Maker orders rest with a deadline, not for ever. A GTC post-only limit
@@ -434,10 +483,10 @@ class CoinbaseVenue:
         size_s = self._snap(qty, m["base_increment"], "BUY")
         size = float(size_s)
         if size <= 0:
-            raise VenueError(f"{symbol}: quantity rounds to zero at the "
+            raise VenueRefused(f"{symbol}: quantity rounds to zero at the "
                              f"product's base increment {m['base_increment']}")
         if m["base_min_size"] and size < m["base_min_size"]:
-            raise VenueError(f"{symbol}: {size} is below Coinbase's minimum "
+            raise VenueRefused(f"{symbol}: {size} is below Coinbase's minimum "
                              f"{m['base_min_size']}")
         # FEES. Advanced Trade charges the taker rate on anything that crosses
         # the book (every market order) and the lower maker rate on anything
@@ -457,7 +506,7 @@ class CoinbaseVenue:
             cfg = {"market_market_ioc": {"base_size": size_s}}
         else:
             if price is None:
-                raise VenueError(f"{symbol}: a limit order needs a price")
+                raise VenueRefused(f"{symbol}: a limit order needs a price")
             price = self._snap(price, m["quote_increment"], side)
             end = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(time.time() + self.MAKER_TTL_S))
             cfg = {"limit_limit_gtd": {"base_size": size_s, "limit_price": price,
@@ -483,11 +532,12 @@ class CoinbaseVenue:
                 f"covenant:{day}:{m['product_id']}:{side.upper()}:{size_s}".encode()).hexdigest()[:32]
         res = self._call("POST", path, body)
         if live and not res.get("success", True):
-            raise VenueError(f"coinbase refused: {json.dumps(res)[:300]}")
+            raise VenueRefused(f"coinbase refused: {json.dumps(res)[:300]}")
         if not live and res.get("errs"):
             raise VenueError(f"coinbase preview rejected: {json.dumps(res['errs'])[:300]}")
         return {"venue": self.name, "live": live, "symbol": symbol, "side": side,
                 "qty": size, "product": m["product_id"],
+                "resting": ordertype != "market",
                 "descr": json.dumps(res.get("order_configuration") or cfg)[:120],
                 "txid": ((res.get("success_response") or {}).get("order_id")
                          if live else None)}
@@ -591,7 +641,7 @@ class RobinhoodVenue:
             "GET", f"/api/v1/crypto/trading/trading_pairs/?symbol={sym}")
         rows = res.get("results") or []
         if not rows:
-            raise VenueError(f"robinhood does not list a USD pair for {symbol}")
+            raise VenueRefused(f"robinhood does not list a USD pair for {symbol}")
         r = rows[0]
         return {"pair": sym, "symbol": symbol.upper(),
                 "ordermin": float(r.get("min_order_size") or 0),
@@ -618,11 +668,11 @@ class RobinhoodVenue:
     def place(self, symbol, side, qty, live=False, ordertype="market",
               price=None):
         if side.lower() not in ("buy", "sell"):
-            raise VenueError(f"robinhood: bad side {side!r}")
+            raise VenueRefused(f"robinhood: bad side {side!r}")
         m = self.meta(symbol)
         size = float(qty)
         if m["ordermin"] and size < m["ordermin"]:
-            raise VenueError(f"robinhood: {size} {symbol} is under the "
+            raise VenueRefused(f"robinhood: {size} {symbol} is under the "
                              f"minimum order size {m['ordermin']}")
         if not live:
             # LOCAL ONLY -- see the class docstring. There is no venue-side
@@ -644,6 +694,7 @@ class RobinhoodVenue:
         res = self._call("POST", "/api/v1/crypto/trading/orders/", body)
         return {"venue": self.name, "live": True, "venue_validated": True,
                 "symbol": symbol.upper(), "side": side.lower(), "qty": size,
+                "resting": ordertype != "market",
                 "product": m["pair"], "descr": json.dumps(res)[:120],
                 "txid": res.get("id")}
 

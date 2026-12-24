@@ -35,7 +35,7 @@ DESIGN RULES
     threshold instead of guessing at the reason.
 """
 from __future__ import annotations
-import json, os, time
+import json, math, os, time
 from dataclasses import dataclass, field
 from typing import List, Optional
 
@@ -516,7 +516,15 @@ def bought_total_now(path: Optional[str] = None) -> Optional[float]:
         return None
 
 
-def _proceeds(orders):
+def _raised(o):
+    """Whether this sale is known to have brought money in (A601). Every sell row used to count: one whose answer was
+    lost, one refused, and a post-only one still waiting on the book. The buy after it then passed as rotation, with no
+    dollar permission and no charge to either budget. Now: accepted, and at market. Nothing here reads fills back, so
+    a waiting sale never counts. A row with no status is from before statuses were kept."""
+    return o.get("status") is None or (o.get("status") == "PLACED" and o.get("resting") is False)
+
+
+def _proceeds(orders, every_sale=False):
     """(raised by selling today, spent buying today), or None if a side is
     unreadable. An order whose side is not recorded cannot be counted on
     either line, and guessing which would be the whole question."""
@@ -530,7 +538,7 @@ def _proceeds(orders):
         except (TypeError, ValueError):
             return None
         if side == "sell":
-            sold += usd
+            sold += usd if every_sale or _raised(o) else 0.0
         elif side == "buy":
             bought += usd
         else:
@@ -913,11 +921,15 @@ class FiatBuyPermission(Guard):
         sold, bought = got
         room = sold - bought
         if room <= 0:
+            waiting = sum(1 for o in st.orders_today
+                          if str(o.get("side", "")).lower() == "sell" and not _raised(o))
             return Verdict(False, self.name,
                            f"nothing left from today's sales to buy with "
                            f"(${sold:,.2f} raised, ${bought:,.2f} already spent) -- "
                            f"a purchase now comes out of dollars, and that needs "
-                           f"allow_fiat_buys in trader_config.json")
+                           f"allow_fiat_buys in trader_config.json"
+                           + (f"; {waiting} sale(s) today are not counted, because "
+                              f"nothing confirms they were filled" if waiting else ""))
         return Verdict(True, self.name,
                        f"${room:,.2f} of today's sale proceeds may be re-bought "
                        f"without spending dollars (${sold:,.2f} raised, "
@@ -1060,6 +1072,17 @@ class GuardStack:
 HALT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "TRADER_HALT")
 
 
+def halt_file():
+    """The name of the file that halts ordering, or None. Any name that BEGINS with TRADER_HALT (A601): Notepad saves
+    TRADER_HALT.txt, and with file endings hidden it looks right and did nothing. A folder that cannot be listed halts."""
+    folder, stem = os.path.split(HALT)
+    try:
+        names = os.listdir(folder or ".")
+    except OSError as e:
+        return "%s cannot be ruled out: %s" % (stem, type(e).__name__)
+    return next((n for n in sorted(names) if n.upper().startswith(stem.upper())), None)
+
+
 def load_config(path: Optional[str] = None) -> dict:
     """The whole trader config as a dict. Unreadable or malformed reads as {},
     which makes `armed` false -- the posture allow_fiat_buys() already takes."""
@@ -1118,10 +1141,12 @@ def preconditions(order, cfg=None, st=None, sealed_ok=None, guard_blocks=None,
         bad.append(STATE_UNREADABLE)
         st = {}
 
-    if not cfg.get("armed"):
-        bad.append("armed=false in trader_config.json")
-    if os.path.exists(HALT):
-        bad.append("TRADER_HALT file present")
+    if cfg.get("armed") is not True:              # only true arms; the text "false" used to (A601)
+        bad.append("armed=false in trader_config.json" if not cfg.get("armed") else
+                   "armed is %r in trader_config.json, and only true arms" % (cfg.get("armed"),))
+    halt = halt_file()
+    if halt:
+        bad.append("TRADER_HALT file present" + ("" if halt == os.path.basename(HALT) else " (%s)" % halt))
     # 7. THE DAY'S PLAN IS APPROVED (2026-09-12, the operator's decision: "i'll
     # have to daily approve of the strategy it lays out"). No order goes live
     # without a signed approve for TODAY's plan, matching its hash --
@@ -1157,7 +1182,9 @@ def preconditions(order, cfg=None, st=None, sealed_ok=None, guard_blocks=None,
             bad.append(f"{v.guard}: {v.reason}")
     room = per_trade.largest_allowed(gs)
     usd = float(order.get("usd") or 0.0)
-    if usd < _n("min_order_usd"):
+    if not math.isfinite(usd):                    # NaN answers no to every comparison below (A601)
+        bad.append("the order's size is not a number (%r)" % order.get("usd"))
+    elif usd < _n("min_order_usd"):
         bad.append(f"${usd:,.2f} under min_order_usd ${_n('min_order_usd'):,.2f}")
     elif room is not None and room > 0 and usd > room + 1e-9:
         # `room > 0` on purpose. When the day is fully used the two guards
