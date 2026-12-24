@@ -24597,8 +24597,8 @@ caps, Rule 5, the 50 percent reserve and the hold-only floors are untouched.
   passed as rotation. Now a sale counts only when it was accepted at market. A buy is charged to both budgets when it is sent, and gets the
   money back only on a clear refusal; before, a buy whose answer was lost was never charged.
 - *Half a read (MY-08).* What could not be priced or read dropped out of the total, so the rest looked too big and was sold. Now such a cycle
-  orders nothing, says what was missing, and names the trim that waits. That covers a missing price, a venue that does not answer, and a first
-  page of Coinbase accounts when Coinbase says there are more. An asset on daily.py's list of those no venue prices (EOS) does not hold the rest.
+  orders nothing, says what was missing, and names the trim that waits. That covers a missing price, a venue that does not answer, and accounts
+  that could not be read to the end. An asset on daily.py's list of those no venue prices (EOS) does not hold the rest.
 - *Two cycles at once (MY-15).* One lock over the state and the signal ledger, held by the operating system (A459, `covenant_oslock.py`). A second
   cycle waits a minute, then refuses. A call that was settled twice counts once towards Rule 5's 30.
 - *Refused written as unknown (MY-16).* "Definitely not booked" is its own answer now (`venues.VenueRefused`) and is written as REFUSED. The row
@@ -24611,6 +24611,16 @@ caps, Rule 5, the 50 percent reserve and the hold-only floors are untouched.
   longer stops the day's plan, and Rule 5 does not clear while it is there. A signer is not registered over a list that cannot be read. A profit
   reported twice is credited once, as before, and now also counted once, and the reply says so.
 
+**Added the same day: the reads are complete where they can be.** The first version held every cycle when Coinbase had a second page of accounts
+or bitcoin sat at Kraken.
+- *Coinbase.* Every page is read, 250 accounts at a time, by the `limit`, `cursor` and `has_next` of its List Accounts page. An account seen twice
+  counts once. A page that fails, a cursor that comes back or is missing, or more than 20 pages still makes the read partial. The token is signed for
+  the method, host and path without the query. Coinbase's samples do the same; its pages say nothing about queries.
+- *Kraken.* The coins on Kraken's own list of names with an X or Z in front are known now (XXBT is BTC, XXDG is DOGE, and nine more), and dollars.
+  One coin under two names, such as XXBT and XBT.F, is added up; before, the last one read replaced the other. Endings are taken off only where
+  Kraken describes the same coin: .S, .M, .F, .B. Before, every ending was, also .T, a tokenized asset. An amount that is not a number is named.
+- *What follows from it.* Bitcoin at Kraken now counts in the total and under the 20 percent cap, so it can be trimmed like any other holding.
+
 **A real sale during half a read.** The trader decides one kind of sale: the trim of a holding over the 20 percent cap. It has no stop-loss. A trim
 that is due waits for the next full read, and is named each time. A sale the operator makes at the exchange, or approves on Tetsu's path, does
 not pass through this code.
@@ -24618,10 +24628,11 @@ not pass through this code.
 **Found while testing it.** Charging a lost buy leaves less of the week, so the next buy came out smaller and could fit under the day's cap where
 the full one is refused. The size is now worked out as before, and only whole orders that fit are kept.
 
-**Guard: test_a601_trader_guards.py, 36/36.** On the code before, 29 of the 36 fail, some of
+**Guard: test_a601_trader_guards.py, 40/40.** On the code before, 33 of the 40 fail, some of
 them only because a new name is not there; the other 7 are what must stay as it was.
-Each of 49 pieces of the change was taken out by itself, and the suite noticed every time (one by hanging: the lock that is never given back).
-Old and new were also run side by side on 6000 made-up single cycles from the same state: the old code sent 3832 orders, the new one 1865, and
+On the first version of this change, the 5 checks of the added part fail.
+49 pieces of the first version and 20 of the added part were each taken out by themselves, and the suite noticed every time (one by hanging: the lock that is never given back).
+Old and new (its first version) were also run side by side on 6000 made-up single cycles from the same state: the old code sent 3832 orders, the new one 1865, and
 in no case did the new one send an order the old one did not. On 4000 made-up runs of one to three cycles in one day there was one such case: two
 buys were held back in the second cycle, which left two places in the day's count, and two smaller buys took them in the third. The money sent was
 less than on the old code, and every cap held. The trader is scheduled once a day.
@@ -24631,8 +24642,10 @@ Stand-in venues, temporary files, and every connection refused and counted: none
 - MY-17 is left. Robinhood gets a new order id on each try, Kraken none, and both sell at market with no price limit. The code does not say what
   either does with a repeated id, and Robinhood's page could not be read. A retry by hand after a lost answer can still book twice.
 - Nothing reads fills back. Coinbase orders wait on the book by default, so there a sale never counts as raised, and a buy after it is new money.
-- Coinbase accounts past the first page are noticed, not read. With more than one page, every cycle waits.
-- Kraken's name for bitcoin there (XXBT) is still not known to the trader: it would read as having no price, and every cycle would wait.
+- The new reads were tested on made-up replies, never against a venue.
+- Other money at Kraken (ZEUR, ZGBP and so on), its fee credits, and coins under an ending its page does not describe have no price here. While any
+  is held, every cycle waits and names it. Mapping euros would have them trimmed and bought like a coin.
+- `coinbase_balance.py`, which other reports use, still reads one page of accounts.
 - On half a read the day's opening value is still taken from what was read, so that day's loss limit can start too low.
 - Two trade reports of the same loss still count twice. The finding was about profit.
 - `money_posture.py` and `covenant_pause.py` look for the exact name TRADER_HALT, so they can say "not halted" while the gate halts.

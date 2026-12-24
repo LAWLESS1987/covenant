@@ -297,16 +297,131 @@ class Partial(Tmp):
         self.none_sent([Stub(held={"AAA": 100.0, "USD": 100.0}), Stub(held=V.VenueError("unreachable"), name="other")],
                        {"AAA": 1.0}, "other did not answer")
 
-    def test_P4_a_first_page_only(self):
-        cb = V.CoinbaseVenue()
-        row = {"available_balance": {"value": "100", "currency": "AAA"}}
-        for more, want in ((True, True), (False, False), (None, False)):
-            with mock.patch.object(cb, "_call", lambda *a: dict({"accounts": [row]}, **({} if more is None else {"has_next": more}))):
-                self.assertEqual(cb.balances(), {"AAA": 100.0})
-            self.assertEqual(bool(cb.partial), want)
-        v = Stub(held={"AAA": 100.0, "USD": 100.0})
-        v.partial = "only the first page of accounts was read"
-        self.none_sent([v], {"AAA": 1.0}, "only the first page")
+    def pages(self, *replies):
+        """A Coinbase whose replies are made up -> (balances, partial, the paths it asked for). It signs nothing."""
+        cb, asked, left = V.CoinbaseVenue(), [], list(replies)
+
+        def call(method, path, body=None):
+            asked.append((method, path))
+            r = left.pop(0) if len(left) > 1 else left[0]
+            if isinstance(r, Exception):
+                raise r
+            return r
+        with mock.patch.object(cb, "_call", call):
+            return cb.balances(), cb.partial, asked
+
+    def page(self, *accounts, more=False, cursor=""):
+        rows = [{"uuid": u, "available_balance": {"value": str(v), "currency": c}, "hold": {"value": str(h)}}
+                for u, c, v, h in accounts]
+        return {"accounts": rows, "has_next": more, "cursor": cursor, "size": len(rows)}
+
+    def test_P4_every_page_of_accounts(self):
+        one = self.page(("1", "AAA", 100, 0), ("2", "USD", 50, 5), more=True, cursor="a+b/c=&x")
+        two = self.page(("3", "BBB", 7, 0), ("1", "AAA", 100, 0), more=True, cursor="c3")     # account 1 comes again
+        three = self.page(("4", "AAA", 1, 0), ("5", "CCC", 0, 2), ("6", "DDD", 0, 0))
+        got, partial, asked = self.pages(one, two, three)
+        self.assertEqual((got, partial), ({"AAA": 101.0, "USD": 55.0, "BBB": 7.0, "CCC": 2.0}, ""))
+        base = "/api/v3/brokerage/accounts?limit=250"
+        self.assertEqual(asked, [("GET", base), ("GET", base + "&cursor=a%2Bb%2Fc%3D%26x"), ("GET", base + "&cursor=c3")])
+        last = {"accounts": one["accounts"]}                                    # the last page need not say more
+        self.assertEqual(self.pages(last)[1:], ("", [("GET", base)]))
+
+    def test_P8_what_cannot_be_read_to_the_end_is_partial(self):
+        one, two = self.page(("1", "AAA", 100, 0), more=True, cursor="c2"), self.page(("2", "BBB", 7, 0), more=True, cursor="c2")
+        for second in (V.VenueError("HTTP 500: x"), V.VenueError("no response"), {}, [], {"accounts": None}):
+            got, partial, asked = self.pages(one, second)
+            self.assertEqual((got, len(asked)), ({"AAA": 100.0}, 2), second)
+            self.assertIn("page 2 of the accounts could not be read", partial)
+        got, partial, asked = self.pages(one, two)                              # the same cursor again
+        self.assertEqual((got, len(asked)), ({"AAA": 100.0, "BBB": 7.0}, 2))
+        self.assertIn("no new page", partial)
+        got, partial, asked = self.pages(self.page(("1", "AAA", 1, 0), more=True))                       # and none at all
+        self.assertEqual((got, len(asked)), ({"AAA": 1.0}, 1))
+        self.assertIn("no new page", partial)
+        endless = [self.page((str(n), "AAA", 1, 0), more=True, cursor="c%d" % n) for n in range(40)]
+        got, partial, asked = self.pages(*endless)
+        self.assertEqual((got, len(asked)), ({"AAA": 20.0}, 20))
+        self.assertIn("more than 20 pages", partial)
+        nameless = self.page((None, "BBB", 7, 0))
+        self.assertIn("without its id", self.pages(one, nameless)[1])
+        self.assertEqual(self.pages(nameless)[1], "")
+        for first in (V.VenueError("HTTP 500: x"), {}, []):
+            with self.assertRaises(V.VenueError):
+                self.pages(first)
+
+    def coinbase(self, *replies):
+        cb, left = V.CoinbaseVenue(), list(replies)
+        placed = []
+
+        def call(method, path, body=None):
+            r = left.pop(0)
+            if isinstance(r, Exception):
+                raise r
+            return r
+        cb.has_credentials, cb._call = lambda: True, call
+        cb.place = lambda *a, **k: placed.append((a[0], a[1], k.get("live"))) or dict(WAITING)
+        return cb, placed
+
+    def test_P9_a_cycle_over_pages(self):
+        names = ("AAA", "BBB", "CCC", "DDD", "EEE")
+        one = self.page(("1", "AAA", 100, 0), ("9", "USD", 100, 0), more=True, cursor="c2")
+        two = self.page(*[(s, s, 100, 0) for s in names[1:]])
+        prices = {s: 1.0 for s in names}
+        cb, placed = self.coinbase(one, two)                                    # all of it: nothing is over the cap
+        _, text = self.cycle([cb], prices)
+        self.assertEqual(placed, [])
+        self.assertNotIn("PARTIAL READ", text)
+        cb, placed = self.coinbase(one, V.VenueError("HTTP 500: x"))            # half of it: AAA looks too big, and waits
+        _, text = self.cycle([cb], prices)
+        self.assertEqual(placed, [])
+        self.assertIn("PARTIAL READ (coinbase: page 2 of the accounts could not be read)", text)
+        self.assertIn("a trim of AAA (50.0% of what was read)", text)
+        big = self.page(("B", "BIG", 900, 0))                                   # a trim that is due goes, with two pages
+        cb, placed = self.coinbase(one, big)
+        self.cycle([cb], dict(prices, BIG=1.0))
+        self.assertEqual(placed, [("BIG", "sell", True)])
+
+    def test_P10_the_token_is_signed_for_the_path_alone(self):
+        import base64
+        cb, sent = V.CoinbaseVenue(), []
+        cb._cred = ("made-up", base64.b64encode(os.urandom(64)).decode())
+        replies = [self.page(("1", "AAA", 1, 0), more=True, cursor="c 2"), self.page(("2", "AAA", 1, 0))]
+        with mock.patch.object(V, "_ipv4_only", lambda: None), \
+                mock.patch.object(V, "_http", lambda req, timeout=30: sent.append(req) or replies[len(sent) - 1]):
+            self.assertEqual(cb.balances(), {"AAA": 2.0})
+        for req in sent:
+            body = req.get_header("Authorization").split(".")[1]
+            claim = json.loads(base64.urlsafe_b64decode(body + "=" * (-len(body) % 4)))
+            self.assertEqual(claim["uri"], "GET api.coinbase.com/api/v3/brokerage/accounts")
+        self.assertTrue(sent[1].full_url.endswith("?limit=250&cursor=c%202"))
+
+    def kraken(self, raw, prices):
+        k = V.KrakenVenue()
+        k.has_credentials, k._private = lambda: True, lambda endpoint, data=None: raw
+        k.place = lambda *a, **kw: dict(TAKEN)
+        seen = {}
+
+        def prefetch(syms, _source=None):
+            return {s: ((prices[s], [prices[s]] * 60, None, [], []) if s in prices else (None, None, "no", [], [])) for s in syms}
+        with mock.patch.object(T.V, "all_venues", lambda: [k]), mock.patch.object(T.daily, "prefetch", prefetch):
+            pf = T.gather(self.cfg)
+        seen.update({p["sym"]: p["at"] for p in pf["positions"]})
+        return seen, pf["cash"], pf["partial"]
+
+    def test_P11_krakens_names(self):
+        for code, sym in (("XXBT", "BTC"), ("XBT", "BTC"), ("XBT.M", "BTC"), ("XBT.F", "BTC"), ("XXDG", "DOGE"), ("XDG", "DOGE"),
+                          ("XETH", "ETH"), ("XETC", "ETC"), ("XLTC", "LTC"), ("XMLN", "MLN"), ("XREP", "REP"), ("XXLM", "XLM"),
+                          ("XXMR", "XMR"), ("XXRP", "XRP"), ("XZEC", "ZEC"), ("SOL.S", "SOL"), ("ADA.B", "ADA"), ("SOL", "SOL")):
+            self.assertEqual(self.kraken({code: "2.0"}, {sym: 3.0}), ({sym: {"kraken": 2.0}}, 0.0, []), code)
+        # one coin under several names is added up, dollars too
+        got = self.kraken({"XXBT": "1.0", "XBT.F": "0.5", "XBT.M": "0.25", "ZUSD": "10", "USD.F": "5"}, {"BTC": 3.0})
+        self.assertEqual(got, ({"BTC": {"kraken": 1.75}}, 15.0, []))
+        # what the documentation does not say is the same coin keeps its whole name, and holds the cycle under it
+        everything = {"AAPL": 1.0, "DOT": 1.0, "EUR": 1.0, "DOT28": 1.0}
+        for code, name in (("AAPL.T", "AAPL.T"), ("DOT.P", "DOT.P"), ("ZEUR", "ZEUR"), ("USD.HOLD", "USD.HOLD"), ("NEW.X.S", "NEW.X.S")):
+            self.assertEqual(self.kraken({code: "2.0"}, everything), ({}, 0.0, ["%s has no price" % name]), code)
+        self.assertEqual(self.kraken({"SOL": "1.0", "ADA": None}, {"SOL": 1.0, "ADA": 1.0}),
+                         ({"SOL": {"kraken": 1.0}}, 0.0, ["kraken: the amount of ADA is not a number"]))
 
     def test_P5_a_buy_does_not_take_the_held_sells_place(self):
         self.cfg.update(allow_fiat_buys=True, weekly_fiat_budget_usd=100.0)

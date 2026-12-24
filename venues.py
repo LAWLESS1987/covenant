@@ -100,6 +100,7 @@ class KrakenVenue:
     def __init__(self):
         self._key = self._secret = None
         self._pairs = None
+        self.partial = ""
 
     # -- credentials --------------------------------------------------------
     def has_credentials(self):
@@ -189,15 +190,20 @@ class KrakenVenue:
     # -- reads --------------------------------------------------------------
     def balances(self):
         raw = self._private("Balance")
-        out = {}
+        self.partial, out = "", {}
         for code, amt in raw.items():
             try:
                 amt = float(amt)
             except (TypeError, ValueError):
+                self.partial = f"the amount of {code} is not a number"
                 continue
             if amt <= 0:
                 continue
-            spot = code.split(".")[0]          # SOL.S / ADA.F -> same exposure
+            # SOL.S / ADA.F -> same exposure. Only the endings Kraken's balance page describes as the same coin: staked,
+            # opt-in rewards, Kraken Rewards, yield-bearing. .T is a tokenized asset, and any other ending is not
+            # known here: those keep their whole name, find no price, and hold the cycle under it (A601).
+            base, _dot, ending = code.partition(".")
+            spot = base if ending in ("S", "M", "F", "B") else code
             out[spot] = out.get(spot, 0.0) + amt
         return out
 
@@ -349,17 +355,49 @@ class CoinbaseVenue:
         return _http(req)
 
     # -- reads --------------------------------------------------------------
+    MAX_ACCOUNT_PAGES = 20    # of 250, the most List Accounts gives at once
+
     def balances(self):
-        js = self._call("GET", "/api/v3/brokerage/accounts")
-        # One page (49 accounts by default). has_next is the List Accounts reply's own word that there are more.
-        self.partial = "only the first page of accounts was read" if js.get("has_next") else ""
-        out = {}
-        for a in js.get("accounts", []):
-            bal = a.get("available_balance") or {}
-            v = float(bal.get("value") or 0)
-            h = float((a.get("hold") or {}).get("value") or 0)
-            if v + h > 0:
-                out[bal.get("currency") or a.get("currency", "?")] = v + h
+        """Every page of List Accounts (A601): has_next says there are more, cursor asks for them. What could not be
+        read to the end is named in `partial`, and the trader then orders nothing. Each account counts once."""
+        self.partial = ""
+        out, seen, asked, cursor, nameless = {}, set(), set(), "", False
+        for page in range(1, self.MAX_ACCOUNT_PAGES + 1):
+            path = "/api/v3/brokerage/accounts?limit=250"
+            if cursor:
+                path += "&cursor=" + urllib.parse.quote(cursor, safe="")
+            try:
+                js = self._call("GET", path)
+                if not isinstance(js, dict) or not isinstance(js.get("accounts"), list):
+                    raise VenueError("coinbase: the reply carries no list of accounts")
+            except VenueError:
+                if page == 1:
+                    raise
+                self.partial = f"page {page} of the accounts could not be read"
+                break
+            for a in js["accounts"]:
+                uid = a.get("uuid")
+                if uid and uid in seen:
+                    continue
+                seen.add(uid)
+                nameless = nameless or not uid
+                bal = a.get("available_balance") or {}
+                v = float(bal.get("value") or 0)
+                h = float((a.get("hold") or {}).get("value") or 0)
+                if v + h > 0:
+                    cur = bal.get("currency") or a.get("currency", "?")
+                    out[cur] = out.get(cur, 0.0) + v + h
+            if not js.get("has_next"):
+                if page > 1 and nameless:
+                    self.partial = "an account came without its id, so it may have been counted twice"
+                break
+            cursor = js.get("cursor") or ""
+            if not cursor or cursor in asked:
+                self.partial = f"there are more accounts after page {page}, and Coinbase gave no new page to ask for"
+                break
+            asked.add(cursor)
+        else:
+            self.partial = f"there are more than {self.MAX_ACCOUNT_PAGES} pages of accounts"
         return out
 
     def products(self):

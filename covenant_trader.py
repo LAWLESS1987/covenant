@@ -446,6 +446,13 @@ def admitted(seal_result):
 
 
 # ------------------------------------------------------------------ portfolio
+# The names Kraken keeps with an X or Z in front, from its own list (support article 360001206766, read 2026-12-24), and
+# its two own names, XBT and XDG. The other currencies on that list (ZEUR, ZGBP, ...) are left out on purpose: they are
+# not coins, and mapping them would have them trimmed and bought like one. They stay without a price, and are named.
+ASSET_ALIAS = {"XBT": "BTC", "XXBT": "BTC", "XDG": "DOGE", "XXDG": "DOGE", "ZUSD": "USD", "XXLM": "XLM", "XXRP": "XRP",
+               "XETH": "ETH", "XETC": "ETC", "XLTC": "LTC", "XMLN": "MLN", "XREP": "REP", "XXMR": "XMR", "XZEC": "ZEC"}
+
+
 def gather(cfg):
     """Balances per venue + live prices and 200d regime. Returns a portfolio."""
     per_venue, venue_notes = {}, []
@@ -466,9 +473,9 @@ def gather(cfg):
     merged = {}
     for vname, bal in per_venue.items():
         for sym, amt in bal.items():
-            s = {"XBT": "BTC", "ZUSD": "USD", "XXLM": "XLM", "XXRP": "XRP",
-                 "XETH": "ETH"}.get(sym, sym)
-            merged.setdefault(s, {})[vname] = amt
+            s = ASSET_ALIAS.get(sym, sym)
+            at = merged.setdefault(s, {})          # XXBT and XBT.F are one coin: added, where the last one used to win
+            at[vname] = at.get(vname, 0.0) + amt
 
     cash = sum(a for s, per in merged.items()
                if s in ("USD", "USDC", "USDT") for a in per.values())
