@@ -861,8 +861,8 @@ def main(argv=None):
     if cmd == "status":
         print("grid-guard: reference implementation, PROPOSE-ONLY, no real grid bound.")
         print("detectors:", json.dumps(snapshot_detectors(), indent=2))
-        print("ledger:", LEDGER, "| chain intact:",
-              cc.verify(ledger_path=LEDGER, chain_path=CHAIN)[0])
+        ok, findings = cc.verify(ledger_path=LEDGER, chain_path=CHAIN)
+        print("ledger:", LEDGER, "| chain intact:", "nothing recorded yet" if findings == [cc.NOTHING] else ok)
         return 0
     if cmd == "simulate" and len(argv) > 1:
         env, ok = _load_json(argv[1])
@@ -872,10 +872,11 @@ def main(argv=None):
         return 0
     if cmd == "verify":
         ok, findings = cc.verify(ledger_path=LEDGER, chain_path=CHAIN)
-        print("PASS" if ok else "FAIL")
+        empty = findings == [cc.NOTHING]
+        print("PASS" if ok else "UNDETERMINED" if empty else "FAIL")
         for f in findings:
             print("  -", f)
-        return 0 if ok else 1
+        return 0 if ok else 2 if empty else 1
     print("usage: covenant_grid_guard.py [status|simulate <envelope.json>|verify]")
     return 2
 

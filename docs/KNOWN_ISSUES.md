@@ -24660,3 +24660,50 @@ It sends no letter, runs no WSL command, uploads nothing, and uses made-up keys 
 - G12 still passes when only a declared package was missing, or a suite on disk was not on the runner's list.
 - A damaged letter is said in the round's log only. Nobody is told on the phone.
 - `pairstore_excl.py` was also given to an outside project. That copy keeps the old lock, and this one now needs `covenant_oslock.py` beside it.
+
+
+### A600. [records and checks] Some checks read "could not be read" as "clean": a flagged file known only by its name, an unread virus history, a consent record with both files gone, an undetermined HEAD check, and an answer with no verdict in it -- FIXED on branch claude/records-failclosed-2026-12-24, 2026-12-24
+
+From the full scan of 2026-12-22, second pass (rows CN-03 to CN-06, CN-08, CN-09, CN-11, CN-12, CN-15).
+
+**Fixed.**
+- **A file Defender flagged (covenant_provenance.py, A217).** A file that could not be read was settled as ours by its NAME, wherever it had
+  been. Now a missing file is ours only when it was in the folder its archive is unpacked in, and the answer says its bytes were NOT checked.
+  A file that is still there and cannot be read is not settled. When a detection names several files, all of them must be ours; before, only
+  the last was judged. The detector judges the whole list, not the 400 characters its ledger keeps, and judges every row when the ledger
+  cannot be written.
+- **The defence (covenant_immune.py).** `vet()` trusted an unknown file when the detection history could not be read, because unread before
+  and after counted as nothing new. Both readings must now succeed. `state()` is not healthy over a history it could not read.
+- **The consent record (covenant_consent_chain.py).** With both files missing or empty, `verify` said clean. It now says UNDETERMINED, and the
+  command exits 2. The highway's detector says UNKNOWN for an emptied pair. The first row of a new record is still accepted; a pair of files
+  with bytes in them and no row that can be read is not a new record. The grid guard uses the same code, so its `verify` on a machine with
+  no grid ledger now says UNDETERMINED and exits 2, where it said PASS.
+- **The HEAD verifier (verify_head_commitment.py).** Its text promised exit 2 for undetermined and the code gave 0 for an undetermined binding.
+  It gives 2. A ledger whose last rows were cut off is still whole by itself, so `--held FILE` takes a docs/HEAD_COMMITMENT.json somebody
+  kept and fails if the ledger no longer holds it.
+- **The two seats' rule (judge_resolve.py).** Only an explicit True or False is a verdict. An object without one, or a plain dict, read as clean;
+  it is a hold. No live seat gives such an answer.
+- **The deferring judge's selftest (covenant_judge_defer.py), 12/17 since the note under A575.** The design moved on 2026-09-12 and the test did
+  not. D1, D1b, D1b4 and D2 put a stand-in where the default policy no longer asks: they now name the policy that asks it, as F2 does. L5
+  counted lines, and since that day a hold is written too, without a label: it now wants one labelled line and two holds that carry
+  no label. No fault of the gate was behind any of the five. 17/17, with no network, and test_a600 runs it, so a sweep does.
+
+**Closed before this, nothing changed here (A579):** his blocks on his records (CN-04), an objection upheld while a pass runs (CN-05), a contest
+nobody ruled on, which stays open and is recorded as not judged (CN-06), and the damaged quiet file and the grant that says "false" (CN-11). The
+GitHub half of CN-15 went with A592: that path is no longer asked.
+
+**Who reads the new exit 2.** Counted by search: `covenant_head_commit.py verify` prints it by name; the highway's HEAD detector reads only 1 as a
+tamper and stays ABSENT for undetermined, as its text says, but no longer calls it PASS. No workflow, hook or scheduled script in the repository
+reads either command's code. A fresh clone has both consent files, and lacks the HEAD ledger, which was already exit 2.
+
+**Guard: test_a600_records_fail_closed.py, 17/17.** 15 of the 17 fail on the code before it; the other two (V2, V6) hold what must stay. 25 ways
+to break the fixes on purpose: each turned it red. Read only, against the laptop's own records: the detection of 2026-09-21 in the live folder
+still settles; the one in a staged copy would now reach him, and that folder has not been staged since A201. The live HEAD ledger still exits 0.
+
+**Not covered, said plainly.**
+- A file swapped in the archive's own folder, under a right name, and removed by Defender before anybody read it still settles. The answer says
+  the bytes were not checked.
+- `vet()` compares counts, so a file already flagged before it was asked about adds nothing new. As before.
+- If somebody deletes both consent files and a new row is then written, the record starts again and reads clean. The signed HEAD commitment and
+  the copy in git are what show it. The grid detector still says "no ledger yet" when its ledger alone is gone.
+- `--held` helps only somebody who kept a copy.

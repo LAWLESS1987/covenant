@@ -825,6 +825,8 @@ SUITES = [
     ("test_a579_stops_hold.py",           120,  "SECURITY"),
     # A603 (2026-12-24): ten small findings of the December 22 scan, each driven both ways on stand-ins.
     ("test_a603_small_fixes.py",          180,  "SECURITY"),
+    # A600 (2026-12-24): a record or a check that could not be read is not a clean one. Runs the deferring judge's selftest.
+    ("test_a600_records_fail_closed.py",  180,  "SECURITY"),
     ("test_im1_immunity.py",              120,  "JUDGE"),
     ("test_mk1_model_keeper.py",          120,  "JUDGE"),
     # A265 (2026-10-05), registered in the change that created it: the keeper's stop is a stop only
