@@ -5707,6 +5707,26 @@
     "docs/LOOKBACK_INDEX.md"
    ],
    "note_on_branch": "As written in commit 3e7fa5cd on claude/early-work-refresh-2026-12-23."
+  },
+  {
+   "id": "RC2-SUBTEST-TALLY-2026-12-16",
+   "date": "2026-12-16",
+   "by": "Codex (AI)",
+   "claim": "The first RC2 draft subtracted counts of individual subtest failures and errors from a count of test methods.",
+   "verbatim": [
+    "print(\"RC2: %d/%d passed\" % (n - len(result.failures) - len(result.errors), n))"
+   ],
+   "patterns": [
+    "RC2:\\s*%d/%d passed.{0,16}\\bn\\s*-\\s*len\\(result\\.failures\\)\\s*-\\s*len\\(result\\.errors\\)"
+   ],
+   "refuted_by": "In the archived test_rc2_refine_observation.py, make run_parent raise an assertion for every subtest of test_no_inference_from_suspicious_or_partial_text only. The draft subtracts the same failed method repeatedly. A failure and an error in separate subtests of that method also count it twice.",
+   "truth": "Count a failed method once across both lists using its parent test ID, as in test_a430_run_sha256.py. Bound the displayed count for fixture errors. Keep the unsuccessful process exit.",
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md"
+   ],
+   "note_on_branch": "Runnable draft on rc2-tally-as-written-2026-12-16 at eb7746d8. The instrumentation is a separate reversible change."
   }
  ]
 }
