@@ -24610,6 +24610,48 @@ runner serves a name and not a digest.
 
 Tests: test_a599_one_stop_reason.py.
 
+### A600. [records / one disk] Records git does not hold were on one disk, and nothing copied them -- BUILT on branch claude/home-backup-2026-12-24, 2026-12-24; IN USE only from the day named in a dated note below
+
+**Found.** Following up the quorum's second-copy question (A599): what free sent, her messages to Lawrence, the chat folder, both assistants' session
+logs, and commits that are on no server were on one disk of the laptop. redundancy.py keeps copies of the memory only.
+
+**His words, 2026-12-24:** "If it's not a waste of space, do so. Anything on the Windows PCs should be copied elsewhere, just in case, though."
+
+**Measured that day, on the laptop.** 335,372 files, 34.9 GB. With equal files once, and packed, about 18 GB for the first copy. Sending every
+changed file whole would have been about 0.9 GB a night, which would be a waste: so a file that only grew sends its new end.
+
+**Built.** tools/home_backup.py packs new and changed files into parts, encrypted to a public key; the private half exists only locked with the
+owner's passphrase. tools/home_backup_receive.py is the forced command of one SSH key on the receiving machine: it stores one part and
+answers with the SHA-256 of what it wrote. A file counts as copied only on a matching answer. Neither end deletes or overwrites.
+The list of folders and the receiver's name are in a private file outside this repository.
+
+**Driven both ways** (test_hb1_home_backup.py): each of five safeguards taken out in turn makes it fail: the comparison of a grown file's start, the
+matching answer, the rule that a twin must not be changing in the same run, the receiver's digest, and the check against the list.
+The last of the five was NOT caught at first: every damaged part in the test was one gpg already refused. HB1e now has a sound part whose list disagrees.
+
+**A key that opens nothing.** The Linux run of the test failed once: a new key did not open what it had locked. The first explanation, that
+GnuPG's own passphrase lock was at fault, was WRONG. It rested on 0 bad of 213 keys locked another way, and the next loop had 1 bad of 32. Taking the
+steps apart gave the answer. The lock is sound (159 locked files, each opened three times). A cv25519 key, exported and read back in a new
+folder, answered "Bad secret key" to 1,107 of 1,107 messages with GnuPG 2.4.8 and libgcrypt 1.12.0 on Linux, while it still opened them where it was
+made; RSA failed 0 of 1,082. Copies made to such a key could never have been opened. The key is RSA now, and it counts only after it has
+opened three messages through the locked file itself, each in a new folder. Why earlier loops failed only now and then was not found.
+
+**A run that stood still.** Three Windows runs of the test gave no word at all under load. The test had finished: a gpg helper that outlived it
+held the output open, and whoever read that output waited. The copying step read gpg's messages from such a pipe too. It now starts no helper and
+reads them from a file.
+
+**What the receiving side asked for.** The Claude session on that tower read the plan and named four gaps: a total limit for the folder (45 GB), one part at
+a time (a lock the system holds), an end to a sender that falls silent (120 s), and a last step that can not replace a file. All four are in,
+and the first three were taken out in turn: the test fails, or for the silent sender never ends. It also asked for a new whole copy now
+and then, as later parts need the earlier ones: "run --fresh".
+
+**Limits.** One more machine, one more disk: not a cloud and not a third place. All parts are needed to restore, oldest first. Names that look like
+keys or passwords are left out, so those have no second copy from this. What is deleted here stays there until it is removed there. The
+receiving folder fills up in time; the receiver refuses a part over 45 GB in all, or one that would leave under 15 GB free, and the run then says
+so. Which old copies go is their owner's to decide: no program here deletes one.
+
+Tests: test_hb1_home_backup.py.
+
 ### Concurrent highway graders could credit the same start twice (2026-12-18)
 
 **Defect.** A pass selected pending repairs before measuring their detectors. Another process could
