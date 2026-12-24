@@ -1038,6 +1038,13 @@ def main():
             lines.insert(1, "**NOT GREEN after this pass -- read the gates and suites below.**")
             tell_him_not_green(lines, say)
         say("green: %s" % ("yes" if green else "NO"))
+    # Is anything still learning? (A587, 2026-12-23: four loops had stopped and no one was told.) It reports, and fails nothing.
+    try:
+        import covenant_growth
+        covenant_growth.step(say=say, lines=lines)
+    except Exception as e:                                       # noqa: BLE001
+        say("growth FAILED: %s" % type(e).__name__)
+
     say("took %.0f minutes" % ((time.time() - t0) / 60.0))
     os.makedirs(os.path.dirname(REPORT), exist_ok=True)
     new = not os.path.exists(REPORT)

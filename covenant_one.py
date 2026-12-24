@@ -769,6 +769,9 @@ SUITES = [
     # with a stub for the door. Hermetic; four mutations each turn it red.
     ("test_si1_seat_injection.py",        60,   "IDENTITY"),
     ("test_ct1_contact.py",              120,  "JUDGE"),
+    # GW1 (2026-12-23, A587): the watch that says when a local model or a learning loop has stopped improving. Every threshold is
+    # driven from both sides on records written into a temp folder; nothing is sent.
+    ("test_gw1_growth.py",                60,  "JUDGE"),
     ("test_a170_promotion_dispositions.py", 600, "JUDGE"),
     ("test_tp1_persona.py",               120,  "JUDGE"),
     ("test_tf1_tetsu_forum.py",           120,  "JUDGE"),
