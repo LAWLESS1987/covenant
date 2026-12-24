@@ -97,11 +97,13 @@ LICENCE: Apache-2.0.
 from __future__ import annotations
 
 import argparse
+import calendar
 import json
 import os
 import re
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 
 import covenant_moltbook as MB
@@ -314,6 +316,62 @@ def harvest_comments(post_id, limit=35, timeout=20, key=None):
         r["source"] = "moltbook/comment"
         rows.append(r)
     return rows, "read %d comment(s), %d long enough to keep" % (len(tree), len(rows))
+
+
+THREAD_PAGES = 4      # pages of 100 read from one post before "not found" is said of the rest
+
+
+def replies_to_ours(post_id, ours, own=(), pages=THREAD_PAGES, timeout=20, key=None, pause=1.1):
+    """(rows, note) -- the comments on `post_id` that answer one of OUR comments directly (A582, 2026-12-23).
+
+    Who is us is covenant_own_account's rule: an author whose comment begins with one of `ours`, then every comment by
+    that author. Read from the comment TREE, so "wrote back" means a reply under her comment, not another comment
+    somewhere on the post. Each row is MB.candidate()'s, as harvest_comments makes them, plus:
+      comment_id   the comment that answers her        answers    what she had written, that it answers
+      at           when it was written (epoch, None)   answered   True when one of ours already sits under it
+      our_turns    how many of our comments lead to it (1 = it answers her first one)
+    rows is None when the post could not be read: unknown is not "nobody answered"."""
+    import covenant_own_account as OA
+    tree, cursor, more = [], None, False
+    for n in range(max(1, int(pages))):
+        if n and pause:
+            time.sleep(pause)
+        try:
+            page = _api("/posts/%s/comments?sort=best&limit=100%s"
+                        % (post_id, "&cursor=" + urllib.parse.quote(str(cursor)) if cursor else ""), timeout, key)
+        except Exception as e:                                    # noqa: BLE001
+            if n:
+                more = True                                       # what was read stands; the rest is said to be unread
+                break
+            return None, "comments unavailable (%s: %s)" % (type(e).__name__, str(e)[:80])
+        tree.extend(page.get("comments") or [])
+        cursor, more = page.get("next_cursor"), bool(page.get("has_more"))
+        if not (more and cursor):
+            break
+    name = lambda c: MB._author_name(c.get("author")) or c.get("author_id")   # noqa: E731
+    own = set(own) | OA.own_authors([{"author": name(c), "text": c.get("content")} for c in _flatten(tree)], ours)
+    rows = []
+
+    def walk(nodes, parent, turns):
+        for c in nodes or []:
+            if not isinstance(c, dict):
+                continue
+            mine = name(c) in own
+            if parent is not None and name(parent) in own and not mine and not c.get("is_deleted"):
+                body = str(c.get("content") or "")
+                r = MB.candidate(body[:MB.MAX_CHARS], "https://www.moltbook.com/post/%s#comment-%s"
+                                 % (post_id, c.get("id")), author=name(c))
+                try:
+                    at = calendar.timegm(time.strptime(str(c.get("created_at"))[:19], "%Y-%m-%dT%H:%M:%S"))
+                except ValueError:
+                    at = None
+                r.update({"source": "moltbook/comment", "post_id": post_id, "comment_id": c.get("id"), "at": at,
+                          "answers": str(parent.get("content") or ""), "our_turns": turns,
+                          "answered": any(isinstance(k, dict) and name(k) in own for k in c.get("replies") or [])})
+                rows.append(r)
+            walk(c.get("replies"), c, turns + int(mine))
+    walk(tree, None, 0)
+    return rows, "%d comment(s) answer ours%s" % (len(rows), " (more pages unread)" if more else "")
 
 
 def learn(limit=25, submolt=None, with_comments=True, pause=1.2, say=print, tag=None):

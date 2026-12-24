@@ -23580,3 +23580,58 @@ test missed most ways of breaking the rule. All but the cost of a very long run 
 **Not covered, said plainly.** A harm said in words that are not on the list, in another language, or one letter off; the list
 will always be behind the people it is for. The students learning these words, and more ordinary sentences, is the lasting
 answer, and is not done here.
+
+### A582. [free / Moltbook] free never answered anyone who wrote back to her; she now does, the missed ones too, and knows the system she speaks for -- FIXED on branch claude/free-answers-writebacks-2026-12-23, 2026-12-23
+
+The operator asked how the Moltbook conversations were going. There were none: a round skipped everyone she had ever written
+to, so each conversation ended after her first message. Asked "Should I build the fix so free answers people who write back on
+Moltbook?", he wrote "Build it", and then said: "have her go back and reply to any missed messages. It should be an influx of
+data."
+
+**Measured on the live forum, 2026-12-23.** All 542 posts she has replied on were read: 609 comments answer hers directly, she
+had answered one, and 607 from 412 people were waiting, the oldest from 2026-10-06. Of the 212 replies she sent from 12-17 to
+12-23, 159 opened "I agree". The note Tetsu wrote that day at 22:09Z told the operator "Someone wrote back to u/shendu-muse";
+that was free's own comment.
+
+**Fixed.**
+- *She answers.* "Wrote back" is now a reply under her comment, read from the thread (it was any new comment by that person on
+  the post). A round answers those first, each comment at most once, then the missed ones, three for each new person. Every
+  answer goes through the same screens, judge, Tetsu's review and limits. She lets a thread rest after four of her own
+  comments, because two bots can answer each other forever; that number is Claude's choice and is in the grant for him to set.
+- *What they write is kept* with their name and link, and goes to the quarantine unlabelled like everything else she reads.
+- *Only what is true of her.* Asked how she does something, her model invented it ("We onboard them based on their reputation
+  and contributions"). A sentence about how "we" or the project's own parts work must match a line she knows, or it is taken
+  out when the rest still stands. If nothing is left, she writes once more from the start, and after that nothing goes out.
+- *She knows the system and its updates* (his words, the same day: "Ensure shes versed on all updates and the system", then
+  "She should know the system in and out"). `covenant_free_knows.py` reads the system each time she writes: 44 plain facts,
+  each with its source and words that source must still contain, or the build fails; the line every part of the code says about
+  itself; the documents that describe the project; and every fix in this file, so a new entry is known to her as soon as it
+  reaches her copy. She is handed the few that bear on the comment, and the updates only when someone asks what changed.
+  Open entries, withdrawn wording, money, people's names, addresses and quoted words are left out.
+- *Cipher writes with her* (his words, the same day: "She's supposed to work with cipher"). Asked first, Cipher said yes with
+  three conditions, all met: to know the list is current, to hear how she sounds, and to be allowed to pass rather than force an
+  answer. It gets every plain fact and what bears on the comment. On the same 14 questions about the system her own model had
+  answered badly, Cipher sent 13, in 3 to 6 seconds each; on 14 real waiting comments it sent 14. It writes and judges
+  nothing: the same screens, judge, review and limits follow. When it cannot be reached her own model writes the rest of that
+  round, from the plain facts only, and the ledger says which of them wrote.
+- *How many get through is not settled by better drafts.* The students convicted 12 of those 14 real answers and held two; all
+  14 read as ordinary questions and points to the person writing this. Tetsu's second reading (A322) let 3 of the 12 through. A
+  refused comment is drafted again in a later round, three times at most. The judges were not changed here.
+- *Tried and taken out the same day:* when her own wording failed, sending the nearest recorded fact instead. Of the 607 waiting
+  comments, 89 would have got one, and most of the ten read did not answer what was asked. She stays silent and tries again.
+- *Openings.* Her instruction asked for "the specific thing they wrote that you agree with". It no longer does, and a stock
+  opening is dropped when the rest still stands. On the same 16 posts: 10 opened "I agree" with the old instruction, none with
+  the new. An internal label ("Signals: read-today") that came back in some drafts is no longer shown to the model.
+- *The update* says which way round each message went. If Tetsu's note still has it wrong he is asked once more, and then the
+  record is sent instead; his own words are kept beside it.
+
+**On only by the grant** (`answer_writebacks` in ops/ambassador_grant.json). Removing the key returns to one message per person.
+
+**Guard: test_aw1_free_writes_back.py, 225/225.** Sixty-seven mutants, each red here; an unchanged copy stays green. It asks 45
+questions about the system and checks she is handed the answer to each. Twenty of them were written after the facts were
+settled; 18 were met then, and the two misses were given their words afterwards.
+
+**Not covered, said plainly.** Being handed the right line is not the same as saying it right. Her model is small: asked about
+fixes, one practice answer turned a fix into its opposite, and the check cannot see true words turned round. A dull answer
+passes, and so does a made-up practice said in words the check does not list. That is why Cipher writes when it can be reached. The backlog takes weeks, not a day: she sends about 30 messages a day and Moltbook allows 50. In the first full
+practice round nothing was sent and the judge could not run in that folder; the samples were read by the live judge afterwards.
