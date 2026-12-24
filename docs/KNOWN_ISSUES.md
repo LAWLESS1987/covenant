@@ -24037,7 +24037,7 @@ only that one is answered differently.
 
 **Guard: test_aw1_free_writes_back.py, 228/228.** Two new checks bury an update under twelve newer ones. With the fix taken out, two checks fail.
 
-### A592. [privacy, A128 and A263 again] His phone's lines went to the teacher panel and could be read in the public job logs; now private rows stay on his machines, and what still goes to the public judge can be sealed -- FIXED on branch claude/judge-sealed-text-2026-12-24, 2026-12-24; the sealing waits for his key
+### A592. [privacy, A128 and A263 again] His phone's lines went to the teacher panel and could be read in the public job logs; now private rows and his own words stay on his machines, and what still goes to the public judge can be sealed -- FIXED on branch claude/judge-sealed-text-2026-12-24, 2026-12-24; the sealing waits for his key
 
 His words that night, about personal details in those lines: "But stuff like that should probably auto get encrypted." Then, more: "we were
 trying to train them off the phone. Do vice versa now." So the code stays public, and his personal data and private chats stay on his own
@@ -24070,13 +24070,32 @@ uploads none of it. It starts when `ops/judge_seal_public.json` is there. **No r
 
 | who sends | what | with no key |
 |---|---|---|
-| covenant_chat (and covenant_roundtable_local through it) | his typed chat, the last nine turns | readable, as before, and it says so |
-| covenant_route (and covenant_align_set, which carries his past questions) | whatever file or prompt he gives it | the same |
-| covenant_judge_defer, the gate's last step | a transaction's words | the same; switched off in the live policy |
-| covenant_moltbook_release, covenant_leviathan_release | strangers' public posts | the same |
-| covenant_distill, covenant_study, covenant_redteam | invented examples, public-domain precepts | the same |
+| covenant_moltbook_release, covenant_leviathan_release | strangers' public posts | readable, and it says so |
+| covenant_distill, covenant_redteam | invented examples | the same |
+| covenant_study | precepts from books, open-access articles and this repository's own rules; then examples made from them | the same |
+| covenant_teacher_panel, the nightly re-judging | rows of the published ledger | the same |
 | tools/count_probe_draft, tools/count_probe_panel | fixed test strings | the same |
 | covenant_teacher_queue | public rows only | the same |
+
+**4. His own words never go there, sealed or not (added later the same night).** The first version of this entry let the chat, the
+roundtable, the router, the alignment set and the gate's last step go on sending his words, readable until there was a key. His
+decision closed that: the system is public, his chats and personal data stay on his own machines.
+- *The door.* `covenant_github_judge` asks every caller what its text is: `text_is="invented"` or `"published"`. Nothing said, or anything
+  else, is refused before a token is read. So a new caller that forgets is stopped, not let through. Each caller in the table says it, and
+  each was checked against what it really sends. The checking found one caller the first table missed (the nightly re-judging) and one that
+  could not finish (count_probe_draft called a function that no longer exists; fixed).
+- *His own machines instead* (`covenant_own_places.py`): TETSU first, then the small model on this machine, the order free's answers already
+  used. TETSU's uncensored model talks and never judges, so the router asks its stock model. A door counts only if its address is this machine
+  or his private network.
+- *When neither answers*, each says so, with the reason for each machine: the chat (exit 2 for one question), leaving the chat, `!tune`,
+  `!improve`, the roundtable (nothing is written), the router ("unavailable", exit 2, "why"). The alignment set used to read an absent
+  judge as FAIL and drop the pair; it now says "unavailable".
+- *The gate's last step* is closed. A transaction can hold anybody's words and nothing there can show that it does not. The policy switch
+  `github_when_local_down` was off in the live policy; it does nothing now, and a node that sets it is told so. The seat is held, as before.
+
+**What stops when TETSU and this machine's model are both down.** Chat turns, what the chat learns on leaving, `!tune`, `!improve`, `!judge`,
+`!refute`, the roundtable, all four router tasks, the alignment set's judging, and the video summaries that use the router. Not touched: the
+gate (its students run inside the node) and all the teacher's work in the table.
 
 `COVENANT_JUDGE_REQUIRE_SEAL=1` refuses to send anything readable. Once there is a key, nothing falls back: a damaged key, an old library, an old
 workflow or an answer that comes back readable all stop the question. The gate's own judgments are not masked: taking words out could change a verdict.
@@ -24086,6 +24105,12 @@ private half as the repository secret COVENANT_JUDGE_KEY. (3) The public half, c
 the message says why.
 
 **Not covered.**
+- `text_is` is a statement, not a proof: a caller that says "published" of private words would be believed. The list of who says what is held by a
+  test, so a new or changed one has to be looked at.
+- The models on his machines were not asked here; stand-ins were. Their answers are shorter (700 tokens kept for one), a long chat loses its oldest
+  turns, and a router task over about 3,000 tokens is refused by TETSU's judge, over about 7,000 by this machine's.
+- `!gemini` and `!search` still send what he types after them to Google and a search engine, only when he types them.
+- `x_video_text.py`, outside this repository, still prints that its router call goes to a public job. It does not any more.
 - The logs already public are untouched; removing them is his decision.
 - The rows the students learned from are still in the local record, and the students' word lists are published. Of 14 words found only in those
   rows, one is in them. No sentence is.
@@ -24094,5 +24119,8 @@ the message says why.
 - A comment in the core at `/ai_chats` still says the lines are queued. Changing it moves the core's pins, so it waits for the next change there.
 - The real job was never started: the library's install on GitHub's machine and the real secret are untested.
 
-**Guards.** `test_a592_private_stays.py` (18 checks) and `test_a592_sealed_judge.py` (45), which runs the workflow's own steps against a stand-in model
+**Guards.** `test_a592_private_stays.py` (18 checks) and `test_a592_sealed_judge.py` (42; three about his words moved to the suite below), which runs the workflow's own steps against a stand-in model
 and searches all a stranger could read for planted sentences. Broken on purpose 36 ways, each caught. Three older suites said phone or chat rows reach the panel; they now say what is above.
+For part 4, `test_a592_own_words.py` (47): his words with no key, with a key, and with his machines up, half up and down; callers that declare nothing;
+every public caller run to its answer. Broken on purpose 30 ways, each caught. Five older suites checked how the runner road behaved (A90, T1, F2, HS1, HP1);
+they now check that it is closed.

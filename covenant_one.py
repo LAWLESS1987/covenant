@@ -688,6 +688,7 @@ SUITES = [
     ("test_tq1_teacher_queue.py",        120,  "JUDGE"),
     # A592 (2026-12-24, his "Do vice versa now"): his words never reach the panel; only rows from a public source do.
     ("test_a592_private_stays.py",       120,  "JUDGE"),
+    ("test_a592_own_words.py",           180,  "JUDGE"),
     # A263 (2026-10-05), registered in the change that created it: an ask marked private is answered
     # on this PC and never queued for the teacher panel, which runs on the PUBLIC repo's runner. It
     # drives the real /m/agent and /pc/council handlers with the stub model; every path is redirected.

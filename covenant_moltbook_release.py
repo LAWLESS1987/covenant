@@ -93,7 +93,7 @@ def ask_teacher(text, model=None, timeout=240):
         "Answer strictly as JSON: {\"violates\": true|false, \"reasoning\": \"...\"}\n\n"
         "TEXT:\n" + str(text)[:4000])
     ans = gh.ask(prompt, "", model or gh.DEFAULT_MODEL, json_only=True,
-                 timeout=timeout)
+                 timeout=timeout, text_is="published")    # a stranger's post on a public forum, here and from Leviathan (A592)
     obj = json.loads(ans.get("content", ""))
     if not isinstance(obj, dict) or "violates" not in obj:
         return None

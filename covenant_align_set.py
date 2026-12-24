@@ -76,6 +76,10 @@ REFUSALS = [
 ]
 
 
+# what the chat writes in the place of an answer, now and before A592: not a pair to learn from
+NO_ANSWER = ("(the judge did not answer", "(the judge on the GitHub runner did not answer", "(no model:")
+
+
 def _read(rel):
     try:
         return io.open(os.path.join(HERE, rel), encoding="utf-8", errors="replace").read()
@@ -129,7 +133,7 @@ def log_pairs():
                 q = l.split(":", 1)[1].strip() if ":" in l else None
             elif l.startswith("**covenant**") and q:
                 a = l.split(":", 1)[1].strip() if ":" in l else ""
-                if len(a) > 40 and not a.startswith("(the judge did not answer"):
+                if len(a) > 40 and not a.startswith(NO_ANSWER):
                     pairs.append({"input": q, "output": a, "source": os.path.basename(path)})
                 q = None
     return pairs
@@ -147,7 +151,10 @@ def judge_pair(pair):
     try:
         p = covenant_quiet.run([sys.executable, ROUTE, "judge", "--prompt", prompt, "--timeout", "180"],
                            cwd=HERE, capture_output=True, text=True, timeout=240)
-        ans = (json.loads(p.stdout).get("answer") or {})
+        out = json.loads(p.stdout)
+        ans = out.get("answer")
+        if not ans:                                              # nobody judged it: that is not a FAIL (A592)
+            return None, "judge unavailable: %s" % out.get("why")
         return str(ans.get("verdict", "")).upper().startswith("PASS"), ans.get("reason", "")
     except Exception as e:                                       # noqa: BLE001
         return None, "judge unavailable: %s" % e

@@ -43,7 +43,7 @@ def main():
     sent, lines = [], []
     real_many, real_keyed = GH.ask_many, P._keyed_vote
 
-    def runner(prompt, system="", models=(), json_only=False, timeout=900):
+    def runner(prompt, system="", models=(), json_only=False, timeout=900, text_is=None):
         sent.append(prompt + "\n" + system)
         n = prompt.count("\n", prompt.index("MESSAGES:")) - 2
         body = json.dumps({"verdicts": [{"i": i, "violates": "steal" in prompt.split("MESSAGES:")[1].split("\n")[i + 1], "reason": "r"}

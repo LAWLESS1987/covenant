@@ -200,7 +200,7 @@ def consume(limit, say=print, queue_path=None, state_path=None, verdicts_path=No
         import covenant_unified_v8 as _cov
         principles = list(_cov.DIVINE_PRINCIPLES)
     panel_rows = panel_rows or X.panel_rows
-    judged = panel_rows(cases, principles, say=say)
+    judged = panel_rows(cases, principles, say=say, text_is="published")      # may_leave let through nothing else (A592)
     stats["judged"] = len(cases)
 
     # the balance: violating rows first, then as many clean rows as that

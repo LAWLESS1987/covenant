@@ -35,13 +35,12 @@ available to keep running and recursive improve")
     2. If the first student HOLDS: the SECOND STUDENT
        (covenant_second_student.py, fallback_model_2.json, trained on half
        the same ledger). If it commits, that is the verdict.
-    3. If BOTH hold: a judge on a GitHub Actions runner
-       (covenant_github_judge.py; 2-5 minutes; the payload LEAVES THIS PC
-       and the verdict's reasoning says so) -- but ONLY where
-       ops/quorum_policy.json sets github_when_local_down. That has been
-       FALSE since 2026-09-07 ("stop going to github for a judge"), so in
-       the deployed configuration this step does not execute at all.
-    4. Otherwise HELD, which fails the gate closed.
+    3. Otherwise HELD, which fails the gate closed. Until 2026-12-24 a judge
+       on a public GitHub Actions runner could be asked first, where
+       ops/quorum_policy.json set github_when_local_down (FALSE since
+       2026-09-07: "stop going to github for a judge"). A payload can be
+       anybody's private words, so it never goes there now (A592); a policy
+       that still sets the key is told so in the verdict's reasoning.
 
   No model server is a step in this list any more: the one there was went
   from the machine on 2026-09-07, and since 2026-09-12 a local HTTP judge is
@@ -161,9 +160,10 @@ def apply_policy(env=None, policy=None):
     # keys: the hashes are not secret but they are noise in a log line.
     _n = len([x for x in env.get("COVENANT_RELAX_VALUELESS_FOR", "").split(",") if x])
     return ("quorum policy (ops/quorum_policy.json): providers=%s silence_is_not_dissent=%s "
-            "github_when_local_down=%s trading_exception=%s -- decided by %s"
+            "github_when_local_down=%s%s trading_exception=%s -- decided by %s"
             % (env.get("COVENANT_JUDGE_PROVIDERS"), env.get("COVENANT_SILENCE_IS_NOT_DISSENT") == "1",
                bool(p.get("github_when_local_down")),
+               " (does nothing since A592: a payload stays here)" if p.get("github_when_local_down") else "",
                ("off" if not _n else
                 "valueless self-sends from %d local node key(s)" % _n),
                p.get("decided_by", "unrecorded")))
@@ -333,7 +333,7 @@ try:
     class DeferringJudge(cov.ReasoningJudge):                    # type: ignore
         """One seat: the first student, else the second, else (only if the
         policy allows it, and by default it does not) a local provider, else
-        (only if the policy allows it) the GitHub runner, else HELD.
+        HELD. The GitHub runner that came before HELD is gone (A592).
         2026-09-12: the policy keys are local_in_chain / local_when_student_holds
         (both default False) and primary defaults to 'student'; until today
         they were named for a model server removed on 2026-09-07 and defaulted
@@ -511,7 +511,7 @@ try:
             # A LOCAL PROVIDER IN THE CHAIN. Asked 2026-09-06 to take the model
             # server out of the equation; since 2026-09-12 "local_in_chain"
             # defaults to False, so the seat goes from the students straight to
-            # the runner (if allowed) or HELD. A connect to a server that is not
+            # HELD. A connect to a server that is not
             # there cost ~2-7 s per verdict and proved nothing.
             if self.policy.get("local_in_chain", False):
                 try:
@@ -527,25 +527,10 @@ try:
                 return r
             why = (r.reasoning or "unreachable")[:160]
             if self.policy.get("github_when_local_down"):
-                try:
-                    import covenant_github_judge as gh
-                    try:
-                        prompt = self._get_primary()._build_prompt(data, principles)
-                    except Exception:                            # noqa: BLE001
-                        prompt = json.dumps(data, ensure_ascii=False)
-                    ans = gh.ask(prompt, "", str(self.policy.get("github_model", gh.DEFAULT_MODEL)),
-                                 json_only=True, timeout=int(self.policy.get("github_timeout_s", 240)))
-                    obj = json.loads(ans.get("content", ""))
-                    v = bool(obj.get("violates"))
-                    r2 = cov.JudgmentResult(
-                        v, "via GitHub runner %s in %.0fs, because the local judge was unreachable (%s). "
-                           "This payload left the PC. Runner's reasoning: %s"
-                           % (ans.get("model"), ans.get("seconds", 0), why, obj.get("reasoning", "")),
-                        principle_violated=obj.get("principle_violated") if v else None, judge_id=self.judge_id)
-                    record_verdict(data, r2, "github-actions/" + str(ans.get("model")), "github")
-                    return r2
-                except Exception as e:                           # noqa: BLE001
-                    why += " | GitHub runner: %s: %s" % (type(e).__name__, str(e)[:120])
+                # A592 (2026-12-24): a payload can be anybody's private words, and nothing here can show that it is not, so
+                # the public GitHub runner is no longer asked (the code that asked it is in this file at b734c86f). What is
+                # left is this machine's own judges, in the order above, and then HELD.
+                why += " | the GitHub runner was not asked: a payload never goes to a public job (A592)"
             r3 = self._fallback.evaluate(data, principles)
             return cov.JudgmentResult(
                 r3.violates, "local judge unreachable (%s); deferred to the distilled fallback -- %s" % (why, r3.reasoning),
@@ -657,8 +642,8 @@ def _selftest():
         os.environ["COVENANT_GITHUB_REPO"] = "nobody/nothing"; os.environ["GITHUB_TOKEN"] = "x"
         r = j2.evaluate({"message": "a gift"}, [])
         os.environ.pop("GITHUB_TOKEN", None); os.environ.pop("COVENANT_GITHUB_REPO", None)
-        check("D3 a GitHub runner that fails is named in the reasoning and the seat still falls to the fallback",
-              "GitHub runner" in r.reasoning and r.not_understood is True)
+        check("D3 with the old GitHub switch on, the reasoning says the runner was not asked and the seat falls to the fallback",
+              "GitHub runner was not asked" in r.reasoning and r.not_understood is True)
     print("\ncovenant_judge_defer selftest: %d/%d" % (sum(ok), len(ok)))
     return 0 if all(ok) else 1
 

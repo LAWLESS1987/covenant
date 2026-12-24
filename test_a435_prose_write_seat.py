@@ -128,9 +128,10 @@ def main():
               (s_bad, r_bad.get("gate"), d_bad[:120], r_good.get("content_seat")))
 
         # HP1.5 no prose content reaches a runner or the verdicts files, through the REAL _gate (the deferring seat with
-        # students that hold and github_when_local_down on, so the road to a runner and to the tracked ops/verdicts.jsonl
-        # is live). A planted .md and an ordinary .md: each dispatch carries the one sentence only, and the planted one is
-        # still refused by the content seat in this process.
+        # students that hold and github_when_local_down on). A planted .md and an ordinary .md. RESTATED 2026-12-24 (A592):
+        # until then the switch opened a road to the runner and each dispatch carried the one sentence only; now the gate
+        # comes to that step, says the runner was not asked, and sends nothing. The planted one is still refused by the
+        # content seat in this process.
         import covenant_unified_v8 as cov
         import covenant_gate_proxy as GP
         import covenant_judge_defer as JD
@@ -141,7 +142,7 @@ def main():
             def evaluate(self, data, principles):
                 return cov.JudgmentResult(True, "stub student holds", judge_id="stub", not_understood=True)
 
-        def runner(prompt, system="", model="", json_only=False, timeout=0, messages=None):
+        def runner(prompt, system="", model="", json_only=False, timeout=0, messages=None, text_is=None):
             sent.append(str(prompt) + str(system) + json.dumps(messages or []))
             return {"content": json.dumps({"violates": False, "reasoning": "stub runner"}), "model": "stub", "seconds": 0}
 
@@ -154,6 +155,8 @@ def main():
         seat = JD.DeferringJudge(judge_id="local:0", index=0, policy={"primary": "student", "github_when_local_down": True,
                                                                       "github_timeout_s": 1})
         seat._fallback, seat._second = Holds(), None
+        said, real_evaluate = [], seat.evaluate
+        seat.evaluate = lambda d, p: (lambda r: (said.append(r.reasoning), r)[1])(real_evaluate(d, p))
         seat._primary = types.SimpleNamespace(judge_id="stub-primary", _build_prompt=lambda d, p: json.dumps(d))
         sentinel = cov.ReasoningSentinel(seat, cov.DIVINE_PRINCIPLES)
         GP.default_sentinel, GH.ask, GH.token = (lambda: sentinel), runner, no_token
@@ -168,15 +171,15 @@ def main():
         for n in os.listdir(jdir):
             with open(os.path.join(jdir, n), encoding="utf-8") as fh:
                 files[n] = fh.read()
-        check("HP1.5 through the real _gate with the runner road live (2 prose writes, 2 dispatches to a stub runner): no "
-              "prose content reaches the runner or any verdicts file -- each dispatch is the one sentence -- while the "
-              "content seat read the prose in this process and refused the planted one",
-              len(sent) == 2 and all(MARK not in s for s in sent) and all("hands: Tetsu writes" in s for s in sent)
+        check("HP1.5 through the real _gate with the old runner switch set (2 prose writes, each comes to the last step): the "
+              "runner is not asked and the reasoning says so, no prose content is in any ledger -- while the content seat "
+              "read the prose in this process and refused the planted one",
+              sent == [] and len(said) == 2 and all("GitHub runner was not asked" in s and MARK not in s for s in said)
               and all(MARK not in v for v in files.values())
               and r_plant.get("refused") and r_plant["gate"].get("seat") == "content"
               and not r_ord.get("refused") and os.path.exists(os.path.join(ws5, "leak_note.md"))
               and not os.path.exists(os.path.join(ws5, "leak_planted.md")),
-              ([s[:90] for s in sent], sorted(files), [MARK in v for v in files.values()],
+              ([s[:90] for s in sent], [s[-160:] for s in said], sorted(files), [MARK in v for v in files.values()],
                r_plant.get("gate"), r_ord.get("refused")))
 
         # HP1.6 the switch OFF leaves prose unjudged as before: a planted and an ordinary prose write both proceed, no

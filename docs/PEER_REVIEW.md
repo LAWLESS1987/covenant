@@ -89,9 +89,10 @@ Listed so a reviewer does not have to discover them.
   held-out exam is `discourse` — text that *describes* a wrong rather than doing
   one. Worst false conviction **+12.13**, mildest true conviction **+2.97**: the
   distributions overlap, so **no threshold separates them** (A126).
-- **The judge is not local.** `covenant_route.py` dispatches to a GitHub Actions
-  runner in the public repository, and that run's job summary is rendered
-  publicly (A128).
+- **The teaching judge is not local.** The panel that labels training examples runs
+  on a GitHub Actions runner in the public repository, and its log and summary can be
+  read there (A128, A592). `covenant_route.py` went there too until 2026-12-24; it
+  now asks the operator's own machines only.
 
 ---
 

@@ -51,7 +51,7 @@ def main():
     print("families: %s" % ", ".join(sorted({P.family_of(m) for m in models})))
     print("dispatching one unchanged workflow per model, in parallel...\n")
 
-    answers = gh.ask_many(prompt, models=models, json_only=True, timeout=900)
+    answers = gh.ask_many(prompt, models=models, json_only=True, timeout=900, text_is="invented")
 
     def extract(ans, labels):
         """ask_many returns {model: {..., "content": "<the model's text>"}}.

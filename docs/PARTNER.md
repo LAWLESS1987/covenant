@@ -163,13 +163,14 @@ Set `COVENANT_JUDGE_PROVIDERS` explicitly. The owner's nodes do.
 There are two further egress paths you should know about before you run
 anything:
 
-**The GitHub rung sends the transaction's text off your machine.** When the
-local judge cannot decide, the node can ask a GitHub Actions runner instead.
-That means the text of the transaction being judged leaves your computer and
-is processed on GitHub's infrastructure, under a workflow in the owner's
-repository.
+**The GitHub rung sent the transaction's text off your machine. It is closed
+since 2026-12-24 (KNOWN_ISSUES A592):** the switch below does nothing in this
+version. In an older one, when the local judge could not decide, the node could
+ask a GitHub Actions runner instead. That meant the text of the transaction being
+judged left your computer and was processed on GitHub's infrastructure, under a
+workflow in the owner's repository.
 
-As of 2026-09-16 this is **off unless you turn it on**: the tracked policy
+In versions from 2026-09-16 to that day this is **off unless you turn it on**: the tracked policy
 ships `github_when_local_down=false`, and the node will not reach into your
 machine's credential store unless you set `COVENANT_GITHUB_JUDGE=1`
 (KNOWN_ISSUES A21). Before that date it did both silently, and a node you

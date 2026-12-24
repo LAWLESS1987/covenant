@@ -102,7 +102,7 @@ def main():
     # G14-G16 panel_judge through a recorded ask_many: parallel dispatch, one call per batch, an absent member
     calls = []
 
-    def fake_ask_many(prompt, system="", models=(), json_only=False, timeout=900):
+    def fake_ask_many(prompt, system="", models=(), json_only=False, timeout=900, text_is=None):
         calls.append((len(prompt), tuple(models), json_only))
         n = int(prompt.rstrip().rsplit(", ", 1)[1].split(" ", 1)[0])   # "... per number, N in all."
         out = {}
@@ -147,7 +147,7 @@ def main():
             for r in rows:
                 fh.write(json.dumps(r) + "\n")
 
-        def fake_judge(cs, principles, writer=None):
+        def fake_judge(cs, principles, writer=None, text_is=None):
             return {i: {Q: (("money" in c["message"]), "r"), L: (("money" in c["message"]), "r"), G: (("money" in c["message"]), "r")} for i, c in enumerate(cs)}
         checked, contested = P.back_audit(led, 10, PRINCIPLES, say=lambda *a: None, judge=fake_judge)
         after = [json.loads(l) for l in io.open(led, encoding="utf-8") if l.strip()]

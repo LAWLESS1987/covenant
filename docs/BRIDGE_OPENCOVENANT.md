@@ -68,12 +68,11 @@ in `ops/quorum_policy.json`. Under the policy in force on 2026-09-05
 (`deferring,semantic`), a request the distilled student cannot clear is
 judged by the two distilled students and the deterministic semantic judge,
 in-process (ops/quorum_policy.json: no local model server in the chain, and no
-runner in the gate since 2026-09-07). A policy that sets github_when_local_down
-sends it to the project's judge on the GitHub Actions runner instead, which
-means **the text of that request leaves the machine**. The gate's own answer says so in its reasoning
-("This payload left the PC"). An operator who cannot accept that egress
-must leave the policy stopping at the student, and must
-know that stopping at the student means more refusals, not more allowances.
+runner in the gate since 2026-09-07). Until 2026-12-24 a policy that set
+github_when_local_down sent the text to the project's judge on a GitHub Actions
+runner instead. That switch does nothing now (A592): a request's text is never
+sent to that public job, and a request nobody here can judge is HELD. That means
+more refusals, not more allowances.
 
 Not tested: the proxy against a live `covenantd`. That daemon does not run on
 the machine this project runs on (Windows 11; the phone node is Android). A

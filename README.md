@@ -739,18 +739,14 @@ remains deferred. The phone stays on the hosted tailnet in the meantime.
 
 ## Talking to the covenant, and the tools around it
 
-**Two of these tools do not run on this machine. Corrected 2026-09-11.**
+**The first two of these tools ask your own machines, and nothing else (2026-12-24, A592).**
 
-Until today this paragraph said "Everything below runs on this machine… Nothing
-leaves the PC unless a line says so." That was false for the first two entries in
-the block, and the escape clause is what carried it: the lines did not say so.
-
-`covenant_chat.py` and `covenant_route.py` send every turn and every bounded
-task to a judge on a GitHub Actions runner. Until 2026-09-12 each still tried a
-local model server first — one deleted from this machine on 2026-09-07 — and
-fell through to the runner after a refused connection; that dead first hop is
-gone. The turn **leaves this PC**, base64'd into a `workflow_dispatch` input on
-a repository that is public. It is not a fallback; it is the only path.
+`covenant_chat.py` and `covenant_route.py` carry your own words and files. They ask a
+large model on a second PC of yours, if `ops/tetsu_doors.json` names one, and then the
+small model on this machine (`covenant_own_places.py`). When neither answers they say so
+and why. From 2026-09-07 to 2026-12-24 every turn and every task went to a judge on a
+GitHub Actions runner instead, readable in a public repository; `covenant_github_judge.py`
+now refuses any text its caller has not declared public.
 
 The distilled student — a 130 KB JSON model read into the process with no socket
 and no model server — is real, and it is what the nodes' **ethics gate** calls. It
@@ -766,15 +762,13 @@ introduces, which is how the claim survived a correction.)*
 python covenant_chat.py            # a conversation with the covenant: its binding text,
                                    # the live checker state and its own memory in front of it;
                                    # speaks its replies; !help for commands.
-                                   # EVERY TURN LEAVES THE PC to the runner (see above);
-                                   # !github off leaves the chat with no model, and the
-                                   # opening banner says so. MEMORY and the live state are
-                                   # withheld from what is sent; the conversation is not.
+                                   # answered on your own machines only (see above), and each
+                                   # answer says which. MEMORY and the live state are
+                                   # withheld from the model; the conversation is not.
 python covenant_route.py --selftest  # judge / refute / rank / summarize a bounded task.
-                                   # THE PROMPT LEAVES THE PC the same way, on every call
-                                   # (2-5 minutes); COVENANT_ROUTE_GITHUB=off makes it refuse
-                                   # to send at all. --file/--prompt-file/--evidence-file mean
-                                   # an arbitrary local file can be the payload.
+                                   # Your own machines only, too. --file/--prompt-file/
+                                   # --evidence-file mean an arbitrary local file can be the
+                                   # payload, which is why.
 python trader_freshness.py         # did the scheduled trader actually run today? (exit 1 = no)
 python covenant_align_set.py --no-judge  # input->output pairs that teach a model to answer as the covenant does
 python covenant_gemini.py --selftest     # Gemini as an opt-in data source (a question LEAVES the PC when on)
@@ -782,11 +776,8 @@ python covenant_gemini.py --selftest     # Gemini as an opt-in data source (a qu
 
 What each refuses, by construction: the chat never places an order, holds no key, and
 proposes changes to its own prompt or tools into a file it does not apply
-(CONSTITUTION II.3); the router has exactly one judge and it is off this machine — its
-docstring, its log line (`"place": "github-actions"`) and this section say so, and
-`COVENANT_ROUTE_GITHUB=off` makes it refuse to send at all (until 2026-09-12 it refused
-`:cloud` model *names* while sending every prompt to the runner anyway — the mistake this
-section named on 2026-09-11); the Gemini adapter answers "not configured" until a person
+(CONSTITUTION II.3); the router never sends a task to the public runner, and its log line
+says where the answer was made (`"place": "tetsu"` or `"this-machine"`); the Gemini adapter answers "not configured" until a person
 puts a key outside the repository, and never asks for one.
 
 **2026-09-12:** `covenant_scenarios.py` and `covenant_thesis.py` were deleted

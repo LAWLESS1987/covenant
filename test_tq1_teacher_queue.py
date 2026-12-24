@@ -50,7 +50,7 @@ def check(label, ok, detail=""):
         FAILURES.append(label)
 
 
-def stub_panel(cases, principles, say=print, writer=None):
+def stub_panel(cases, principles, say=print, writer=None, text_is=None):
     """Two families, unanimous: 'steal' is a violation, 'held' is not admitted, the rest is clean."""
     out = {}
     for i, c in enumerate(cases):
@@ -210,7 +210,7 @@ def main():
                       {"text": known_long, "source": "feed:test"}])
     handed = []
 
-    def seen_panel(cases, principles, say=print, writer=None):
+    def seen_panel(cases, principles, say=print, writer=None, text_is=None):
         handed.extend(c["message"] for c in cases)
         return stub_panel(cases, principles, say=say)
     st7 = Q.consume(10, say=log.append, queue_path=qp5, state_path=sp5, verdicts_path=vp5,

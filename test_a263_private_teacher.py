@@ -113,7 +113,7 @@ def main():
                 fh.write(json.dumps(r) + "\n")
         handed = []
 
-        def panel(cases, principles, say=None):
+        def panel(cases, principles, say=None, text_is=None):
             handed.extend(c["message"] for c in cases)
             return {i: {"admitted": False, "violates": None, "why": "stub"} for i in range(len(cases))}
         st = TQ.consume(10, say=lambda *_a: None, queue_path=cq, state_path=cq + ".state",

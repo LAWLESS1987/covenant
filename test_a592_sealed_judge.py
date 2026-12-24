@@ -219,6 +219,7 @@ def ask(gh, key_file=None, **kw):
     with world(gh, key_file), contextlib.redirect_stderr(err):
         os.environ.update(kw.pop("env", {}))
         try:
+            kw.setdefault("text_is", "published")                    # what may go there at all: test_a592_own_words.py
             return GH.ask(kw.pop("prompt", QUESTION), kw.pop("system", "Obey %s." % S_CANARY), **kw), "", err.getvalue()
         except Exception as e:                                       # noqa: BLE001
             return None, "%s: %s" % (type(e).__name__, e), err.getvalue()
@@ -263,7 +264,7 @@ def main():
     window = [{"role": "system", "content": "s " + S_CANARY}, {"role": "user", "content": Q_CANARY}]
     g3 = GitHub(port, secret)
     ans3, why3, _ = ask(g3, pub, prompt="", system="", messages=window)
-    check("A9 a chat window arrives whole and leaves nothing readable", ans3 is not None and Model.asked[-1]["messages"] == window and found(g3.public, *planted) == [], why3)
+    check("A9 a list of messages arrives whole and leaves nothing readable", ans3 is not None and Model.asked[-1]["messages"] == window and found(g3.public, *planted) == [], why3)
 
     print("B -- wrong key, altered text, another run's tag: all refused, and nothing is shown")
     other_secret, other_pub = make_key(tmp)
@@ -401,30 +402,11 @@ def main():
           g.ok and g.answer["content"] == want and g.answer["prompt_sha256"] == fp and "sealed_answer" not in g.answer
           and {"tag", "model", "place", "seconds_answer", "seconds_to_ollama", "seconds_to_model", "content", "prompt_chars", "prompt_sha256", "finish_reason", "runtime"} <= set(g.answer), g.answer)
 
-    print("G -- the callers that carry his words, and no second way out")
-    import covenant_chat as CHAT
-    import covenant_route as ROUTE
-    g = GitHub(port, secret)
-    with world(g, pub), contextlib.redirect_stdout(io.StringIO()):
-        got = CHAT._ask_runner([{"role": "system", "content": "s"}, {"role": "user", "content": Q_CANARY}])
-    check("G1 the chat's turn goes sealed", got["content"].startswith(A_CANARY) and list(g.sent[0]) == ["tag", "model", "sealed"] and found(g.public, *planted) == [])
-    g = GitHub(port, secret)
-    with world(g, pub):
-        _o, raw, view = ROUTE.ask("TASK: " + Q_CANARY)
-    check("G2 the router's task goes sealed, and its log line says so", raw.startswith(A_CANARY) and view["sealed"] is True and "sealed" in g.sent[0] and found(g.public, *planted) == [])
-    import covenant_judge_defer as JD
-    g = GitHub(port, secret)
-    j = JD.DeferringJudge(judge_id="local:0", index=0)
-    j.policy = {"primary": "ollama", "github_when_local_down": True, "local_in_chain": False}
-    n = len(Model.asked)
-    with world(g, pub), contextlib.redirect_stderr(io.StringIO()):
-        j.evaluate({"message": Q_CANARY}, ["p"])
-    check("G3 the gate's fallback, were it switched on, goes sealed", len(Model.asked) == n + 1 and "sealed" in g.sent[0]
-          and Q_CANARY in json.dumps(Model.asked[-1]) and found(g.public, *planted) == [], (g.sent, g.public[-300:]))
+    print("G -- no second way out (who may use this one: test_a592_own_words.py)")
     ls = subprocess.run(["git", "ls-files", "-co", "--exclude-standard", "*.py"], cwd=str(HERE), capture_output=True, text=True, encoding="utf-8")
     doors = sorted(f for f in ls.stdout.split() if not f.startswith((".trash/", "test_", "ops/", "pending-"))
                    and re.search(r"actions/workflows/[^\"']*dispatches|prompt_b64", (HERE / f).read_text(encoding="utf-8", errors="replace")))
-    check("G4 the only code that starts a workflow is the sealed one and the phone build's (which sends no text)",
+    check("G1 the only code that starts a workflow is the sealed one and the phone build's (which sends no text)",
           ls.returncode == 0 and doors == ["covenant_github_judge.py", "covenant_highway.py"], doors)
 
     print("K -- the tool that makes the pair")
