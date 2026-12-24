@@ -24,7 +24,8 @@ DISARMED IS THE DEFAULT AND IT IS NOT A FORMALITY
 THE PRECONDITIONS FOR A LIVE ORDER
   All of these, every time, or the order is staged instead of sent:
     1. config armed = true
-    2. no TRADER_HALT file in this folder      (drop one to stop everything)
+    2. no TRADER_HALT file in this folder      (drop one to stop everything;
+       TRADER_HALT.txt, or any name beginning so, counts)
     3. the order is inside max_order_usd, and today is inside
        max_daily_notional_usd and max_orders_per_day -- these are
        guards.PerTradeCap and guards.PerDayCap since 2026-09-04, so
@@ -57,7 +58,9 @@ USAGE
   python covenant_trader.py --status         nodes, venues, config, counters
   python covenant_trader.py --once           one full cycle
   python covenant_trader.py --loop           every loop_seconds, until stopped
-  python covenant_trader.py --plan-only      plan and print; touch no venue
+  python covenant_trader.py --plan-only      read balances, plan and print;
+                                             send no order, seal nothing
+                                             (the state file is still updated)
 """
 from __future__ import annotations
 import hashlib
@@ -125,13 +128,49 @@ def load_config():
     return cfg
 
 
+class StateUnreadable(Exception):
+    """The state file is there and cannot be read (A601). The cycle refuses, and the file is kept for repair."""
+
+
+class CycleBusy(Exception):
+    """Another trading cycle on this machine holds the lock (A601)."""
+
+
 def load_state():
-    try:
-        return json.load(open(STATE, encoding="utf-8"))
-    except Exception:
+    """MISSING IS NOT DAMAGED (A601). A missing file is a first run. A damaged one used to give the same fresh
+    defaults: no orders today, nothing ever bought. So the day's caps and the lifetime budget started again, and the
+    next save wrote over the evidence."""
+    if not os.path.lexists(STATE):
         return {"orders_today": [], "day": "", "equity_peak": 0.0,
                 "equity_start_of_day": 0.0, "closed_trades": [], "last_sold": {},
                 "sealed_signals": 0, "bought_total_usd": 0.0}
+    try:
+        with open(STATE, encoding="utf-8") as fh:
+            st = json.load(fh)
+        if not isinstance(st, dict):
+            raise ValueError("it holds a %s" % type(st).__name__)
+    except (OSError, ValueError) as e:
+        raise StateUnreadable("the trader's state cannot be read (%s): no cycle, no order. The file is kept as it "
+                              "is; repair or restore it: %s" % (type(e).__name__, STATE)) from e
+    return st
+
+
+LOCK_WAIT_S = 60.0            # a cycle that finds another one running waits this long, then refuses
+
+
+def _take_cycle_lock():
+    """One cycle at a time over the state file and the signal ledger (A601). Two at once could each save over the
+    other's order rows. Held by the operating system, never taken over by age (covenant_oslock, A459)."""
+    import covenant_oslock
+    path, give_up = STATE + ".lock", time.monotonic() + LOCK_WAIT_S
+    while True:
+        held = covenant_oslock.acquire(path)
+        if held is not None:
+            return held
+        if time.monotonic() >= give_up:
+            raise CycleBusy("another trading cycle is still running (process %s): this one did not start"
+                            % covenant_oslock.note(path).get("pid", "unknown"))
+        time.sleep(0.2)
 
 
 def save_state(st):
@@ -141,11 +180,11 @@ def save_state(st):
     window mattered here more than anywhere else on the machine: `orders_today`
     and `sealed_signals` live in this file and the daily caps are computed FROM
     them. A power cut mid-write does not leave a missing state -- it leaves a
-    file that still exists and will not parse, and load_state above catches
-    Exception and returns DEFAULTS, so the count of orders placed today
-    silently resets to zero. guards.preconditions refuses an unparseable state
-    (G4.3) and would have caught it at the gate; this removes the cause rather
-    than relying on the last check in the chain.
+    file that still exists and will not parse, and load_state above caught
+    Exception and returned DEFAULTS, so the count of orders placed today
+    silently reset to zero. (This said guards.preconditions would have caught
+    it at the gate. It could not: this caller hands it the defaults. Since A601
+    load_state refuses.) This removes the cause.
     """
     os.makedirs(os.path.dirname(STATE), exist_ok=True)
     import durable
@@ -410,13 +449,18 @@ def admitted(seal_result):
 def gather(cfg):
     """Balances per venue + live prices and 200d regime. Returns a portfolio."""
     per_venue, venue_notes = {}, []
+    partial = []            # what this read is missing; plan() orders nothing while there is any (A601)
     for v in V.all_venues():
         if not v.has_credentials():
             venue_notes.append(f"{v.name}: no credential installed")
             continue
         try:
             per_venue[v.name] = v.balances()
+            if getattr(v, "partial", ""):
+                partial.append(f"{v.name}: {v.partial}")
+                venue_notes.append(partial[-1])
         except V.VenueError as e:
+            partial.append(f"{v.name} did not answer")
             venue_notes.append(f"{v.name}: {e}")
 
     merged = {}
@@ -439,6 +483,10 @@ def gather(cfg):
         qty = sum(merged[s].values())
         if px is None:
             unpriced.append({"sym": s, "qty": qty, "why": why or "no price"})
+            # An asset on daily's list of those no venue prices (EOS, delisted) is not an outage: waiting for its price
+            # would hold every order for ever. It stays out of the total and is printed, as before.
+            if s not in daily.NOT_ON_COINBASE:
+                partial.append(f"{s} has no price")
             continue
         s200 = statistics.fmean(closes) if closes and len(closes) >= 50 else None
         positions.append({"sym": s, "qty": qty, "px": px, "val": qty * px,
@@ -448,7 +496,7 @@ def gather(cfg):
                           "at": dict(merged[s])})
     total = sum(p["val"] for p in positions) + cash
     return {"positions": positions, "cash": cash, "total": total,
-            "unpriced": unpriced, "venue_notes": venue_notes,
+            "unpriced": unpriced, "venue_notes": venue_notes, "partial": partial,
             "venues_read": sorted(per_venue)}
 
 
@@ -593,7 +641,7 @@ def reserve_baseline(pf, path=RESERVE_PATH):
     return base, held, raised
 
 
-def plan(cfg, pf, week_spent=0.0):
+def plan(cfg, pf, week_spent=0.0, unsure=0.0):
     """The five rules -> concrete orders, plus R6 when the operator has set a
     weekly contribution budget. Sells first; see the note on Rule 4.
 
@@ -612,6 +660,18 @@ def plan(cfg, pf, week_spent=0.0):
     total, cap = pf["total"], cfg["max_position_pct"]
     if total <= 0:
         return orders, ["portfolio total is zero -- nothing to plan"]
+
+    # A PARTIAL READ ORDERS NOTHING (A601). What could not be read or priced is missing from the total, so everything
+    # else looks bigger than it is, and the cap sold it. Buys wait too: a missing holding makes the cash share look
+    # bigger, and a sell held here would have left its place in the day's count to a buy. The sells made below are the
+    # only ones this program decides -- there is no stop-loss in it, and a sale the operator makes at the exchange
+    # or approves on Tetsu's path does not pass here. A real trim waits for the next full read, and is named.
+    if pf.get("partial"):
+        over = ["%s (%.1f%% of what was read)" % (p["sym"], 100.0 * p["val"] / total)
+                for p in pf["positions"] if p["val"] / total > cap]
+        return [], ["PARTIAL READ (%s) -- planning NO orders this cycle, buy or sell." % "; ".join(pf["partial"]),
+                    ("held back until everything held is read and priced: a trim of " + ", ".join(over)
+                     if over else "no holding that was read is over the %.0f%% cap" % (cap * 100))]
 
     # THE RESERVE. Every order this function can produce is a SELL, and the
     # guard stack is consulted for buys only ("a guard never stops a sale"),
@@ -710,7 +770,10 @@ def plan(cfg, pf, week_spent=0.0):
         floor_pct = float(cfg.get("contribution_min_cash_pct", cfg.get("min_cash_pct", 0.10)))
         cash_after = pf["cash"] + sum(o["usd"] for o in orders)   # today's trims raise cash first
         spare = cash_after - floor_pct * total
-        room = min(weekly - float(week_spent or 0.0), spare)
+        # `unsure` is the part of week_spent that may not have been spent: a buy whose answer was lost, or one paid from
+        # a sale nobody saw filled (A601). The size is worked out without it, and then as many whole orders as fit with
+        # it are kept. Shrinking them instead would slip a smaller buy under the day's cap where this one is refused.
+        room = min(weekly - (float(week_spent or 0.0) - unsure), spare)
         # HOLD-ONLY IS NO LONGER EXCLUDED FROM CONTRIBUTIONS (2026-09-07,
         # "able to add"). It never blocked buying in guards.py either --
         # ReserveFloor declares side="sell" and may_buy() skips it, pinned by
@@ -741,6 +804,11 @@ def plan(cfg, pf, week_spent=0.0):
                     notes.append(f"R6 contribution: ${share:,.2f} per order is under the "
                                  f"${float(cfg.get('min_order_usd', 5.0)):,.2f} minimum -- wait for cash")
                 else:
+                    fit = min(n, max(0, int((weekly - float(week_spent or 0.0) + 1e-6) // share)))
+                    if fit < n:
+                        notes.append(f"R6 contribution: {n - fit} of {n} held back -- ${unsure:,.2f} of this week's "
+                                     f"budget is on buys that may or may not have been booked or paid by a sale")
+                        n = fit
                     for p in eligible[:n]:
                         orders.append({"sym": p["sym"], "side": "buy", "qty": share / p["px"],
                                        "usd": share, "px": p["px"],
@@ -748,9 +816,10 @@ def plan(cfg, pf, week_spent=0.0):
                                        "why": (f"weekly budget ${weekly:,.0f}, ${float(week_spent):,.0f} "
                                                f"used; above the 200d line, {p['val'] / total:.1%} of book"),
                                        "at": p["at"]})
-                    notes.append(f"R6 contribution: ${share:,.2f} into each of "
-                                 f"{', '.join(p['sym'] for p in eligible[:n])} (${room:,.2f} room "
-                                 f"this week, floor kept)")
+                    if n:
+                        notes.append(f"R6 contribution: ${share:,.2f} into each of "
+                                     f"{', '.join(p['sym'] for p in eligible[:n])} (${room:,.2f} room "
+                                     f"this week, floor kept)")
     return orders, notes
 
 
@@ -829,6 +898,7 @@ def execute(cfg, st, orders, sealed_ok, guard_blocks, plan_only=False,
         go_live = not bad
         pending = None
         fiat_part = float(o["usd"])
+        charge, leaned = None, 0.0
         if go_live:
             # THE FIAT PORTION IS MEASURED FIRST, from the day's sale headroom
             # before this order exists in orders_today -- appending first would
@@ -848,6 +918,8 @@ def execute(cfg, st, orders, sealed_ok, guard_blocks, plan_only=False,
                 # room is None when the day cannot be read; the whole order
                 # is then treated as new money, which is the safe direction.
                 fiat_part = max(0.0, float(o["usd"]) - (room or 0.0))
+                sold, bought = _guards._proceeds(before.orders_today or [], every_sale=True) or (0.0, 0.0)
+                leaned = fiat_part - max(0.0, float(o["usd"]) - max(0.0, sold - bought))
             # RECORD THE INTENT NEXT, AND WRITE IT. If the venue's answer is
             # lost -- a read timeout after the POST was sent -- the order may
             # well be booked, and the per-day caps must count it either way.
@@ -857,6 +929,15 @@ def execute(cfg, st, orders, sealed_ok, guard_blocks, plan_only=False,
             pending = {"sym": o["sym"], "usd": o["usd"], "side": o.get("side"),
                        "at": time.time(), "txid": None, "status": "PENDING"}
             st.setdefault("orders_today", []).append(pending)
+            # THE BUDGETS ARE CHARGED WITH THE ROW (A601), not when the answer arrives. A buy whose answer was lost may
+            # be booked, and was never charged to either. Only a definite refusal gives the money back.
+            if o.get("side") == "buy" and fiat_part > 0:
+                before_total = st.get("bought_total_usd")
+                st["bought_total_usd"] = float(
+                    st.get("bought_total_usd") or 0.0) + fiat_part
+                # the trailing-week record guards.WeeklyBudget reads
+                charge = {"at": time.time(), "usd": fiat_part, "sym": o["sym"], "unsure": fiat_part}
+                st.setdefault("fiat_buys", []).append(charge)
             save_state(st)
         try:
             r = v.place(o["sym"], o["side"], o["qty"], live=go_live)
@@ -866,12 +947,9 @@ def execute(cfg, st, orders, sealed_ok, guard_blocks, plan_only=False,
             if go_live:
                 pending["txid"] = r.get("txid")
                 pending["status"] = "PLACED"
-                if o.get("side") == "buy" and fiat_part > 0:
-                    st["bought_total_usd"] = float(
-                        st.get("bought_total_usd") or 0.0) + fiat_part
-                    # the trailing-week record guards.WeeklyBudget reads
-                    st.setdefault("fiat_buys", []).append({"at": time.time(), "usd": fiat_part,
-                                                           "sym": o["sym"]})
+                if charge is not None:
+                    charge["unsure"] = leaned
+                pending["resting"] = r.get("resting")       # guards._raised: only an order known not to wait is money
                 # THE SELL-SIDE COUNTERPART, AND IT HAD NO WRITER. A83
                 # (2026-09-10). guards.CooldownPeriod reads st["last_sold"] to
                 # stop a symbol being sold and bought straight back. daily.py
@@ -888,18 +966,30 @@ def execute(cfg, st, orders, sealed_ok, guard_blocks, plan_only=False,
                 save_state(st)
         except V.VenueError as e:
             msg = str(e)
+            # DEFINITELY NOT BOOKED is its own answer (A601). It was written down as UNKNOWN, the same as a lost reply.
+            # The row still counts against the day's caps, as it did; only a 4xx frees it, as before.
+            refused = isinstance(e, V.VenueRefused) or msg.startswith("HTTP 4")
+            if refused and charge is not None:
+                st["fiat_buys"] = [x for x in st["fiat_buys"] if x is not charge]
+                if before_total is None:
+                    st.pop("bought_total_usd", None)        # it was unknown before, and still is
+                else:
+                    st["bought_total_usd"] = before_total
             if pending is not None and msg.startswith("HTTP 4"):
                 # A definite refusal (4xx): nothing was booked. Free the row so
                 # the caps do not charge for an order that never existed.
                 st["orders_today"] = [x for x in st.get("orders_today", []) if x is not pending]
                 pending = None
                 save_state(st)
+            elif pending is not None and refused:
+                pending["status"] = ("REFUSED: " + msg)[:160]
+                save_state(st)
             elif pending is not None:
                 # No answer, a 5xx, or anything else: it MAY be booked. The row
                 # stays and says so; the caps count it; the operator reads it.
                 pending["status"] = ("UNKNOWN: " + msg)[:160]
                 save_state(st)
-            results.append({**o, "status": "UNKNOWN" if pending is not None else "REFUSED",
+            results.append({**o, "status": "UNKNOWN" if pending is not None and not refused else "REFUSED",
                             "detail": msg[:160], "blocked_by": bad, "venue": v.name})
         except Exception as e:                                   # noqa: BLE001
             # Anything else on the live path must not lose the row either.
@@ -921,6 +1011,16 @@ LAST_SEAL_OK = True   # set by run_once; main() turns a failed required seal int
 
 
 def run_once(cfg, plan_only=False):
+    """One cycle, one at a time. Raises StateUnreadable or CycleBusy when it may not start."""
+    import covenant_oslock
+    held = _take_cycle_lock()
+    try:
+        return _cycle(cfg, plan_only)
+    finally:
+        covenant_oslock.release(held)
+
+
+def _cycle(cfg, plan_only):
     st = roll_day(load_state())
 
     hr(f"COVENANT TRADER   {time.strftime('%Y-%m-%d %H:%M')}"
@@ -994,7 +1094,8 @@ def run_once(cfg, plan_only=False):
 
     week_cut = time.time() - 7 * 86400
     week_spent = sum(float(r.get("usd", 0)) for r in st.get("fiat_buys", []) if float(r.get("at", 0)) >= week_cut)
-    orders, notes = plan(cfg, pf, week_spent=week_spent)
+    unsure = sum(float(r.get("unsure", 0)) for r in st.get("fiat_buys", []) if float(r.get("at", 0)) >= week_cut)
+    orders, notes = plan(cfg, pf, week_spent=week_spent, **({"unsure": unsure} if unsure else {}))
     print("\n  PLAN")
     for n in notes:
         print(f"    - {n}")
@@ -1003,9 +1104,11 @@ def run_once(cfg, plan_only=False):
 
     # RULE 5. Record this cycle's regime calls, settle any that flipped, and
     # write the settled count into state -- the only writer sealed_signals has.
+    # Planning only reads the count (A601): it used to take the day's one reading before the day's own cycle could.
     try:
-        r5 = signal_ledger.record_cycle(pf["positions"],
-                                        min_signals=cfg.get("min_sealed_signals", 30))
+        r5 = (signal_ledger.summary(min_signals=cfg.get("min_sealed_signals", 30)) if plan_only else
+              signal_ledger.record_cycle(pf["positions"],
+                                         min_signals=cfg.get("min_sealed_signals", 30)))
     except Exception as e:                       # a broken ledger blocks, never frees
         r5 = {"settled": st.get("sealed_signals", 0), "open": 0, "clears": False,
               "why": f"ledger unavailable ({type(e).__name__}: {e})"}
@@ -1082,14 +1185,16 @@ def run_once(cfg, plan_only=False):
               # int(hashlib.sha256(snapshot_bytes).hexdigest(), 16) == int(value).
               "snapshot_commitment": str(int(snap_sha, 16))}
     sealed_ok, seal_detail = (False, "nothing to seal")
-    if orders or cfg.get("seal_required"):
+    if plan_only:
+        seal_detail = "not sealed: planning only"
+    elif orders or cfg.get("seal_required"):
         if not snapshot_ok:
             sealed_ok, seal_detail = False, "decision snapshot could not be written; refusing to seal a hash of bytes nobody holds"
         else:
             sealed_ok, seal_detail = seal_decision(cfg, record)
-    print(f"\n  SEAL  {'ok' if sealed_ok else 'FAILED'} -- {seal_detail}")
+    print(f"\n  SEAL  {'ok' if sealed_ok else 'none' if plan_only else 'FAILED'} -- {seal_detail}")
     global LAST_SEAL_OK
-    LAST_SEAL_OK = sealed_ok or not (orders or cfg.get("seal_required"))
+    LAST_SEAL_OK = plan_only or sealed_ok or not (orders or cfg.get("seal_required"))
 
     # A83: the per-symbol question, asked only on the buy path. `state` above
     # is the same object the audit print used; may_buy re-evaluates it WITH the
@@ -1123,10 +1228,16 @@ def run_once(cfg, plan_only=False):
 
 
 def cmd_status(cfg):
-    st = roll_day(load_state())
+    try:
+        st = roll_day(load_state())
+    except StateUnreadable as e:
+        hr("STATUS")
+        print(f"  STATE UNREADABLE   : {e}")
+        return
     hr("STATUS")
     print(f"  armed              : {cfg.get('armed')}")
-    print(f"  halt file present  : {os.path.exists(HALT)}  ({os.path.basename(HALT)})")
+    halt = _guards.halt_file() if _guards else None
+    print(f"  halt file present  : {bool(halt) or os.path.exists(HALT)}  ({halt or os.path.basename(HALT)})")
     print(f"  max order          : ${cfg['max_order_usd']:,.0f}")
     print(f"  daily notional cap : ${cfg['max_daily_notional_usd']:,.0f}")
     print(f"  orders per day     : {cfg['max_orders_per_day']}")
@@ -1155,14 +1266,14 @@ def main():
     g.add_argument("--once", action="store_true", help="one full cycle")
     g.add_argument("--loop", action="store_true", help="repeat every loop_seconds")
     g.add_argument("--status", action="store_true", help="config, venues, nodes, counters")
-    g.add_argument("--plan-only", action="store_true", help="plan and print; touch no venue")
+    g.add_argument("--plan-only", action="store_true", help="read balances, plan and print; send no order, seal nothing")
     a = ap.parse_args()
     cfg = load_config()
 
     if a.status or not (a.once or a.loop or a.plan_only):
         cmd_status(cfg)
         if not (a.once or a.loop or a.plan_only):
-            print("\n  --once to run a cycle, --plan-only to touch no venue, "
+            print("\n  --once to run a cycle, --plan-only to send no order, "
                   "--loop to keep going.")
         return 0
     if a.loop:
@@ -1177,7 +1288,12 @@ def main():
             except Exception as e:
                 print(f"\n  cycle failed: {type(e).__name__}: {e}")
             time.sleep(max(60, int(cfg["loop_seconds"])))
-    run_once(cfg, plan_only=a.plan_only)
+    try:
+        run_once(cfg, plan_only=a.plan_only)
+    except (StateUnreadable, CycleBusy) as e:
+        # No completion line: this cycle did not run, and trader_freshness.py should say so.
+        print(f"\n  REFUSING THIS CYCLE -- {e}")
+        return 4
     # THE COMPLETION MARKER, added 2026-09-09. trader_freshness.py answered
     # "is there a run header dated today?", and its docstring claimed that
     # header was written by "the run itself". It is not: TRADER_TASK.bat:30

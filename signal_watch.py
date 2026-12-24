@@ -26,11 +26,13 @@ PHONE SETUP (free, no account)
   1. install the "ntfy" app (iOS/Android)
   2. subscribe to a private topic name you invent, e.g. covenant-lawre-8f3k2
      (anyone who knows the topic can read it -- make it random, not "xrp")
-  3. run with:  --topic covenant-lawre-8f3k2
+  3. put the name in the environment, NTFY_TOPIC. It works as a password, and a
+     command line can be read by every other program on the machine, so it is
+     not taken there (A601).
 
 USAGE
-  python signal_watch.py --symbol XRP-USD --topic covenant-lawre-8f3k2
-  python signal_watch.py --symbol XRP-USD --topic mytopic --interval 900
+  python signal_watch.py --symbol XRP-USD
+  python signal_watch.py --symbol XRP-USD --interval 900
   python signal_watch.py --once                 # single check, no loop
   python signal_watch.py --record               # print the track record and exit
 """
@@ -154,13 +156,16 @@ def main():
     ap.add_argument("--fast", type=int, default=12)
     ap.add_argument("--slow", type=int, default=48)
     ap.add_argument("--capital", type=float, default=1000.0)
-    ap.add_argument("--topic", default=os.environ.get("NTFY_TOPIC", ""),
-                    help="your private ntfy topic for phone alerts")
+    ap.add_argument("--topic", dest="typed_topic", help=argparse.SUPPRESS)
     ap.add_argument("--interval", type=int, default=900, help="seconds between checks")
     ap.add_argument("--once", action="store_true", help="check once and exit")
     ap.add_argument("--record", action="store_true", help="print track record and exit")
     ap.add_argument("--test-push", action="store_true", help="send a test alert and exit")
     args = ap.parse_args()
+    if args.typed_topic is not None:
+        ap.error("the topic works as a password and is not taken on the command line, where other programs can read "
+                 "it. Set NTFY_TOPIC in the environment instead.")
+    args.topic = os.environ.get("NTFY_TOPIC", "").strip()
 
     cost = CostModel(taker_fee_bps=10, spread_bps=5, slippage_bps=5, min_notional=5.0)
 
@@ -175,7 +180,7 @@ def main():
         return
 
     if not args.topic:
-        print("No --topic set, so alerts will only print here. Add --topic <name>")
+        print("NTFY_TOPIC is not set, so alerts will only print here. Set it to a name")
         print("and subscribe to that name in the ntfy phone app to get them on your phone.\n")
 
     strat = sma_cross(args.fast, args.slow)

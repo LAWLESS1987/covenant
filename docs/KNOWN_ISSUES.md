@@ -24583,3 +24583,58 @@ cause of any historical repeat, a duplicate external action, or coordination acr
 A damaged ledger that cannot establish record identity still requires review.
 
 *Dated note, 2026-12-24 (A595).* A damaged line no longer stops the pass: it is named, the starts before it are held, and repairs go on.
+
+### A601. [trader / its guards] Where the trader could not tell, it carried on: a damaged state file became a fresh day, half a read became a sale, a sale nobody saw filled became money to spend -- FIXED on branch claude/trader-guards-2026-12-24, 2026-12-24
+
+From the scan of December 22 (rows MY-03, 07, 08, 15, 16, 18, 21, 22). No live order can go out today: Rule 5 is not met. The switch, the
+caps, Rule 5, the 50 percent reserve and the hold-only floors are untouched.
+
+**What was wrong, and what it does now.**
+- *Damaged state (MY-03).* `load_state` gave the same fresh defaults for a damaged file as for a missing one: no orders today, nothing ever
+  bought. The next save wrote over the evidence. Now a missing file is a first run; a damaged one stops the cycle, says so, and is left as it
+  is. The command ends with 4 and prints no completion line, and the day's plan says the planner was NOT ASKED.
+- *Money that had not come in (MY-07).* Every sell row counted as raised, also one refused, unanswered, or waiting on the book. The buy after it
+  passed as rotation. Now a sale counts only when it was accepted at market. A buy is charged to both budgets when it is sent, and gets the
+  money back only on a clear refusal; before, a buy whose answer was lost was never charged.
+- *Half a read (MY-08).* What could not be priced or read dropped out of the total, so the rest looked too big and was sold. Now such a cycle
+  orders nothing, says what was missing, and names the trim that waits. That covers a missing price, a venue that does not answer, and a first
+  page of Coinbase accounts when Coinbase says there are more. An asset on daily.py's list of those no venue prices (EOS) does not hold the rest.
+- *Two cycles at once (MY-15).* One lock over the state and the signal ledger, held by the operating system (A459, `covenant_oslock.py`). A second
+  cycle waits a minute, then refuses. A call that was settled twice counts once towards Rule 5's 30.
+- *Refused written as unknown (MY-16).* "Definitely not booked" is its own answer now (`venues.VenueRefused`) and is written as REFUSED. The row
+  still counts against the day's caps, as before.
+- *Readings that let through (MY-18, guards.py).* Only `true` arms: the text "false" used to. A size that is not a number is refused.
+  `TRADER_HALT.txt`, or any name that begins with TRADER_HALT, halts.
+- *Planning (MY-21).* `--plan-only` said it touched no venue. It reads balances, and it also sealed a decision and took Rule 5's one reading of the
+  day. The help is right now, and planning does neither. It still updates the state file.
+- *Small ones (MY-22).* `signal_watch.py` takes its topic from NTFY_TOPIC only; `start_alerts.bat` follows. A bad byte in the signal ledger no
+  longer stops the day's plan, and Rule 5 does not clear while it is there. A signer is not registered over a list that cannot be read. A profit
+  reported twice is credited once, as before, and now also counted once, and the reply says so.
+
+**A real sale during half a read.** The trader decides one kind of sale: the trim of a holding over the 20 percent cap. It has no stop-loss. A trim
+that is due waits for the next full read, and is named each time. A sale the operator makes at the exchange, or approves on Tetsu's path, does
+not pass through this code.
+
+**Found while testing it.** Charging a lost buy leaves less of the week, so the next buy came out smaller and could fit under the day's cap where
+the full one is refused. The size is now worked out as before, and only whole orders that fit are kept.
+
+**Guard: test_a601_trader_guards.py, 36/36.** On the code before, 29 of the 36 fail, some of
+them only because a new name is not there; the other 7 are what must stay as it was.
+Each of 49 pieces of the change was taken out by itself, and the suite noticed every time (one by hanging: the lock that is never given back).
+Old and new were also run side by side on 6000 made-up single cycles from the same state: the old code sent 3832 orders, the new one 1865, and
+in no case did the new one send an order the old one did not. On 4000 made-up runs of one to three cycles in one day there was one such case: two
+buys were held back in the second cycle, which left two places in the day's count, and two smaller buys took them in the third. The money sent was
+less than on the old code, and every cap held. The trader is scheduled once a day.
+Stand-in venues, temporary files, and every connection refused and counted: none was tried.
+
+**Not covered, said plainly.**
+- MY-17 is left. Robinhood gets a new order id on each try, Kraken none, and both sell at market with no price limit. The code does not say what
+  either does with a repeated id, and Robinhood's page could not be read. A retry by hand after a lost answer can still book twice.
+- Nothing reads fills back. Coinbase orders wait on the book by default, so there a sale never counts as raised, and a buy after it is new money.
+- Coinbase accounts past the first page are noticed, not read. With more than one page, every cycle waits.
+- Kraken's name for bitcoin there (XXBT) is still not known to the trader: it would read as having no price, and every cycle would wait.
+- On half a read the day's opening value is still taken from what was read, so that day's loss limit can start too low.
+- Two trade reports of the same loss still count twice. The finding was about profit.
+- `money_posture.py` and `covenant_pause.py` look for the exact name TRADER_HALT, so they can say "not halted" while the gate halts.
+- `daily.py --push` and `trade_daily.py --push` still take the topic on the command line.
+- MY-01, MY-02 and MY-19 are not in this change.

@@ -32,7 +32,7 @@ import time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 from covenant_unified_v8 import (
-    _domain_frame, Database, StakingPool, SuccessionGuardianSystem, ReasoningSentinel,
+    _db, _domain_frame, Database, StakingPool, SuccessionGuardianSystem, ReasoningSentinel,
 )
 # Import the CORE's TradingBridgeError so an exception this bridge raises is the
 # SAME class object a route's `except TradingBridgeError` catches (object identity
@@ -233,7 +233,11 @@ class TradingBridge:
         """Credit realized PROFIT to the pool's spendable balance AND record a
         pnl event. Signed, sequence-gated. Amount + signature are checked BEFORE
         the sequence is advanced, so a rejected report never consumes a sequence
-        number."""
+        number.
+
+        A profit already on the ledger (same exchange and reference under a new
+        sequence) is not credited again, is not a second pnl event, and the
+        reply says so (A601)."""
         _require_finite(pnl_usd, "pnl_usd", self.error_cls)
         _require_finite(timestamp, "timestamp", self.error_cls)
         if pnl_usd <= 0:
@@ -257,11 +261,24 @@ class TradingBridge:
         )
         ref_id = f"trading_profit:{exchange}:{external_ref}"
         self.db.save_judgment(ref_id, judgment)
-        self.db.record_ledger_entry(pool_pubkey_pem, pnl_usd, "trading_profit", ref_id=ref_id)
-        self.db.record_trading_pnl_event(pool_pubkey_pem, asset, exchange, external_ref,
-                                         pnl_usd, timestamp, ref_id=ref_id, sequence=sequence)
+        new = self.db.record_ledger_entry(pool_pubkey_pem, pnl_usd, "trading_profit", ref_id=ref_id)
+        event = pnl_usd
+        if not new:
+            # A stop between the two writes leaves a credit with no event. A repeat then writes it, at the amount that
+            # was credited.
+            with _db(self.db.db_path) as conn:
+                row = conn.execute(
+                    "SELECT delta FROM ledger_entries WHERE pubkey=? AND reason='trading_profit' AND ref_id=? AND NOT "
+                    "EXISTS (SELECT 1 FROM trading_pnl_events e WHERE e.pubkey=ledger_entries.pubkey AND "
+                    "e.ref_id=ledger_entries.ref_id)", (pool_pubkey_pem, ref_id)).fetchone()
+            event = row[0] if row else None
+        if event is not None:
+            self.db.record_trading_pnl_event(pool_pubkey_pem, asset, exchange, external_ref,
+                                             event, timestamp, ref_id=ref_id, sequence=sequence)
         return {
-            "credited": pnl_usd, "sequence": sequence,
+            "credited": pnl_usd if new else 0.0,
+            **({} if new else {"duplicate": True, "note": "this profit was already credited; nothing was added"}),
+            "sequence": sequence,
             "new_balance": self.db.get_balance(pool_pubkey_pem),
             "judgment": judgment.reasoning, "ref_id": ref_id,
         }
