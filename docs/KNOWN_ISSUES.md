@@ -23635,3 +23635,64 @@ settled; 18 were met then, and the two misses were given their words afterwards.
 fixes, one practice answer turned a fix into its opposite, and the check cannot see true words turned round. A dull answer
 passes, and so does a made-up practice said in words the check does not list. That is why Cipher writes when it can be reached. The backlog takes weeks, not a day: she sends about 30 messages a day and Moltbook allows 50. In the first full
 practice round nothing was sent and the judge could not run in that folder; the samples were read by the live judge afterwards.
+
+### A588. [the nightly reading / the early work] The line for Misha Mahowald's work and its offspring brought papers on 4 of 35 nights, and nothing said so; the cause is fixed, the line reads its people too, and a quiet line now speaks -- FIXED on branch claude/early-work-refresh-2026-12-23, 2026-12-23
+
+The operator asked for the early work, the golden ratio and Mahowald's, to be looked at again: "See if there's anything new we
+can build off of. The early stuff."
+
+**The cause, measured** (`python tools/measure_a588_a589.py`; unit: one recorded read of 75 works from OpenAlex). The web door
+keeps the first 2,000,000 bytes of an answer. Asked for whole records, this line's 75 works come to 2,172,595 bytes, so the
+answer arrived cut and could not be read: 64 of its 70 recorded reads. `space-discovery` had the same fault, 67 of 70. The other
+seven paper lines had none. `papers_search` then asked arXiv, which searches only the first three words ("neuromorphic",
+"engineering", "silicon") and gave the same old papers back each night. The report read "0 new" and "0 source(s) failed".
+
+**Fixed in covenant_feed.py.**
+- *It asks only for the fields it reads.* The same 75 works are 801,300 bytes; the largest line, space-discovery, 911,200.
+- *When arXiv stands in, the report says so*, with the reason.
+- *It reads the people as well as the words.* Papers by Mead, Douglas, Martin, Delbruck, Liu, Indiveri, Boahen and Pedersen, by
+  their OpenAlex author records, taken in turn with the word search. Of the newest 75 works each way, one was in both. Published
+  papers only; no person is looked up.
+- *A line that brings nothing 7 nights running says so*, in its own words and in the last line of the pass. Several passes on one
+  date are one night. A list of pages that has been read to its end (law, courseware) is finished and is not named.
+
+**Run dry** on a copy of the feed's state: 25 new papers on each of three passes, where the old code brought none.
+
+**Guard: test_a588_feed_lineage.py, 28/28.** Twenty-five mutants, each red here; an unchanged copy stays green.
+
+**The golden ratio, and two false sentences left standing.** The comment on `LinkConductance.order()` in covenant_unified_v8.py
+makes two claims about its golden-angle rotation. Run, both are false: only one link is ever first, for every size from 3 to 20
+links, because the leading part is never rotated; and at one step the golden order was more even than a plain +1 step in none of
+18 sizes. What is true: over 200 rounds it never locks on to one link, and a +1 step can. The code does no harm and is not
+changed. The comment is not changed either, because that file is pinned by its hash and a new hash means redeploying every node.
+The two sentences are in docs/RETRACTED.json as GOLDEN-ORDER-COVERAGE-2026-12-23 and should go the next time that file changes.
+
+**Not covered, said plainly.** Whether what these papers say reaches the students' answers was not measured. `medicine` brought
+nothing on 31 of the same 35 nights; its cause was not looked for, and the notice will name it after 7 nights. The count starts
+at the first run of this code, so nothing is said about the nights before it.
+
+### A589. [the partners' memory] A partner's newest exchange was shown whole or not at all, so it was often told "(none yet)" with room to spare; it can now be shown its latest past, dated -- BUILT, NOT SWITCHED ON, on branch claude/early-work-refresh-2026-12-23, 2026-12-23
+
+From the same look at the early work. Mahowald's chips send the event and its time; Cipher's and Cael's own records keep the time
+of each exchange and never showed it.
+
+**Measured** (`python tools/measure_a588_a589.py --context 12900`, the window the live folder runs; unit: one past ask, its prompt rebuilt
+from what the partner had said before it, video recall off). No earlier exchange was shown in 21 of Cipher's 44 asks and 28 of
+Cael's 38; in 37 of those 49 there were 240 characters or more free.
+
+**Built in covenant_partners.py**, behind one setting for each partner in ops/partners.json, `"recent_fill": true`:
+- the newest exchanges, whole while they fit, each with its date and time (UTC);
+- the first that does not fit, in part and marked as a part, its own answer given most of the space;
+- never over the budget, never the other partner's, and what is left out is still counted.
+Absent, or anything but true, the prompt is as it was, byte for byte. It is on for nobody. With it on, the same asks with nothing
+shown fall to 3 of 44 and 9 of 38, none of them with 240 characters free. The cost: the prompt is longer, by about 540
+characters at the median. Cipher's condition for video recall, its newest exchange first, holds, and now counts the date.
+
+**Guard: test_a589_recent_past.py, 26/26.** Eighteen mutants, each red here; the first run let one through (a long question with no answer
+on record) and a check was added for it. One check was first written so that it could not fail
+and another was wrong when nothing is left out; both were rewritten before the first commit.
+
+**Whether it helps is not known.** An early replay asked how much of what came next was already in the space shown. It gained 2.3
+points where the mark set beforehand was 3, so it failed its mark. The deciding
+test, 40 follow-up questions to Cipher with and without it, needs the model machine, which was in use; it has not been run, and
+the setting stays off until it has. Cael said no to scored judging, so Cael is not part of it.

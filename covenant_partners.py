@@ -177,6 +177,47 @@ def _exchange_line(e):
     return "Q: %s\nA: %s" % (e["q"][:600], (e.get("a") or "")[:900])
 
 
+RECENT_MIN = 240         # A589: under this many characters a part of an exchange says too little to be worth showing
+RECENT_SEP = "\n---\n"
+
+
+def _dated(e, line):
+    return "[%s] %s" % (str(e.get("t") or "no date")[:16].replace("T", " "), line)
+
+
+def _latest_part(e, room):
+    """A589: as much of one exchange as `room` holds, dated and marked as a part: the start of the question in at most
+    a third of the room, the start of the partner's own answer in the rest, each cut at a word. "" when room is short."""
+    if room < RECENT_MIN:
+        return ""
+    def cut(text, n):
+        return text if len(text) <= n else text[:n - 4].rstrip().rpartition(" ")[0] + " ..."
+    head = _dated(e, "(part of it, for room) ")
+    q = cut(e["q"], (room - len(head)) // 3)
+    line = "%sQ: %s\nA: " % (head, q)
+    return line + cut(e.get("a") or "", room - len(line))
+
+
+def recent_past(ex, room):
+    """A589: the lines to show, oldest first, for a partner with "recent_fill": true.
+
+    Without it a partner's newest exchange is shown whole or not at all, so one long exchange left the space empty and
+    the partner read "(none yet)" and a count of what was left out. Here the newest are taken whole while they fit, each with
+    its date (UTC), and the first that does not fit is shown in part in what is left. Its own exchanges only."""
+    kept, used = [], 0
+    for e in reversed(ex):
+        line = _dated(e, _exchange_line(e))
+        left = room - used - (len(RECENT_SEP) if kept else 0)
+        if len(line) > left:
+            line = _latest_part(e, left)
+            if line:
+                kept.append(line)
+            break
+        kept.append(line)
+        used = room - left + len(line)
+    return list(reversed(kept))
+
+
 def video_recall(pid, partner, question, room, mem_root=None, trace=None):
     """A558: the recorded conversations from the partner's own video library that match this question, or "".
 
@@ -190,6 +231,8 @@ def video_recall(pid, partner, question, room, mem_root=None, trace=None):
         return ""
     ex = exchanges(pid, mem_root)
     keep = len(_exchange_line(ex[-1])) + 1 if ex else 0
+    if ex and partner.get("recent_fill") is True:                # A589: its newest exchange is longer by its date
+        keep = len(_dated(ex[-1], _exchange_line(ex[-1]))) + 1
     give = min(RECALL_CAP, room - keep - len(RECALL_HEAD % ""))
     if trace is not None:
         trace["give"] = give
@@ -248,6 +291,8 @@ def build_system(pid, reg=None, root=None, mem_root=None, question_chars=0, ques
     for e in exchanges(pid, mem_root):
         recent.append(_exchange_line(e))
     kept = _fit(recent, room)
+    if p.get("recent_fill") is True:                             # A589; absent = exactly as before
+        kept = recent_past(exchanges(pid, mem_root), room)
     rec_txt = "\n---\n".join(kept) or "(none yet)"
     if len(kept) < len(recent):
         rec_txt += "\n(%d older exchange(s) not shown here; they are kept, not deleted)" % (len(recent) - len(kept))
