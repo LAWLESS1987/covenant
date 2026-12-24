@@ -628,3 +628,5 @@ ops/covenant_adopt.disabled
 
 # A529 (2026-12-05): the route census map holds this machine's addresses; it never leaves the machine.
 ops/route_census.local.json
+# A585 (2026-12-23): the texts a reader stopped, per comment (covenant_speech_stops), its lock, log and any damaged copy
+ops/speech_stops.json*

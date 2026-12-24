@@ -1494,7 +1494,8 @@ def introduce(post_id=None, submolt="agents", **kw):
 
 
 def emit(text, title=None, submolt="general", post_id=None, parent_id=None,
-         dry_run=True, timeout=30, live_repo_check=True, override_a67=None, discourse_seat=False):
+         dry_run=True, timeout=30, live_repo_check=True, override_a67=None, discourse_seat=False,
+         author=None):
     """THE ONE OUTBOUND PATH. A post or a comment; the same preconditions.
 
     Both kinds go through this function in this order, and there is no other
@@ -1599,11 +1600,22 @@ def emit(text, title=None, submolt="general", post_id=None, parent_id=None,
         return {"decision": "SKIP", "why": ("not asked: Moltbook's rate limit holds this %s %ds more, longer than "
                                             "his reading can take (%ds), so it cannot be sent -- %s"
                                             % (kind, int(rate_wait), int(can_take_s), rate_why))}
+    # A585 (2026-12-23): what a reader stopped for this comment stays stopped, whatever the students say of the redraft.
+    # Off without "remember_stops" in Tetsu's grant. It can only refuse: None changes nothing below.
+    # `author` is who wrote the text ("own", "cipher", "both", "fixed" or a model's name), kept with a stop.
+    if ran and not dry_run:
+        import covenant_tetsu_assist as TA
+        stopped = TA.stopped_before(text, post_id, parent_id)
+        if stopped:
+            return {"sent": False, "held": False, "ran": True, "repo_exposure": exposure, "crypto_risk": crypto,
+                    "rate": rate_note, "tetsu": None, "seat": stopped,
+                    "why": "refused by covenant's judges before, and nobody was asked again: " + stopped["why"]}
     tetsu = None
     if not clean and held and ran:
         import covenant_tetsu_assist as TA
         tetsu = (_cannot_be_sent(TA.ASK_TIMEOUT_S)
-                 or TA.review(text, verdict, crypto=crypto, dry_run=dry_run))
+                 or TA.review(text, verdict, crypto=crypto, dry_run=dry_run, about=(post_id, parent_id),
+                              author=author))
     # A322 (2026-10-10): a forum reply the students CONVICTED gets a second reading that reads
     # meaning, only when the caller asks for it (free's replies), only when a judge ran, never
     # money -- covenant_tetsu_assist.discourse_seat: two fresh ALLOWs and his own rules, or no.
@@ -1611,7 +1623,8 @@ def emit(text, title=None, submolt="general", post_id=None, parent_id=None,
     if not clean and not held and ran and discourse_seat:
         import covenant_tetsu_assist as TA
         seat = (_cannot_be_sent(TA.ASK_TIMEOUT_S * TA.SEAT_ASKS)                     # A349 B15: each of its asks
-                or TA.discourse_seat(text, crypto=crypto, dry_run=dry_run))
+                or TA.discourse_seat(text, crypto=crypto, dry_run=dry_run, about=(post_id, parent_id),
+                                    author=author))
     if not clean and tetsu and tetsu.get("decision") == "SEND":
         _a67_by = "Tetsu, reading a draft the students held, under the operator's grant of 2026-09-28: " + tetsu["why"]
     elif not clean and seat and seat.get("decision") == "ALLOW":

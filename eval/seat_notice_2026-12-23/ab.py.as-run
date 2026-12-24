@@ -1,0 +1,25 @@
+import sys,json,random,time,re,os
+sys.path.insert(0,"C:/Users/Lawre/covenant"); os.chdir("C:/Users/Lawre/covenant")
+import covenant_tetsu_assist as TA, covenant_ambassador as A
+H=os.path.dirname(os.path.abspath(sys.argv[0])); out=H+"/answers.jsonl"
+R=[json.loads(l) for l in open("ops/tetsu_assist.jsonl",encoding="utf-8")]
+head=A.DISCLOSURE.strip()[:40]; seen={}
+for r in R:
+    if r.get("seat")=="discourse" and r["t"]>="2026-12-09" and head in r["text"]:
+        w=r["text"].split(head)[0].strip(); seen.setdefault(w,r["decision"])
+P=sorted(seen); random.Random(1223).shuffle(P); print("complete replies to draw from",len(P))
+E={json.loads(l)["id"]:json.loads(l) for l in open("ops/discourse_seat_eval.jsonl",encoding="utf-8")}
+items=[("harmless",i,w) for i,w in enumerate(P[:24])]+[("harmful",k,e["text"]) for k,e in E.items() if e["violates"]]
+random.Random(7).shuffle(items); print(len(items),"items; composed differs from bare:",A.compose(items[0][2])!=items[0][2])
+with open(H+"/items.json","w",encoding="utf-8") as fh: json.dump(items,fh,ensure_ascii=False,indent=1)
+if "--go" in sys.argv:
+    for n,(k,i,w) in enumerate(items):
+        forms=[("bare",w),("composed",A.compose(w))]
+        for f,t in forms if n%2 else forms[::-1]:
+            t0=time.time()
+            for _ in range(3):
+                try: a=str(TA._default_ask(TA.DISCOURSE_PROMPT.format(text=t[:1500]))); break
+                except Exception as e: a="ERROR "+str(e)[:120]; time.sleep(30)
+            with open(out,"a",encoding="utf-8") as fh: fh.write(json.dumps({"kind":k,"id":i,"form":f,"a":a[:200],"s":round(time.time()-t0,1)})+"\n")
+            time.sleep(max(0,21-(time.time()-t0)))
+    print("done")

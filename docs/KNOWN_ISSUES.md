@@ -23675,6 +23675,78 @@ nightly says each night that it chose no field. After a none or a stop the tool 
 **Not covered, said plainly.** The notice he reads each night does not tell him which fields there are, or that he may say none;
 its wording is unchanged. The live folder has the old code, and his practice stays stopped, until it is updated.
 
+### A585. [free / Tetsu's second reading] "I cannot allow this. BLOCK" read as ALLOW, a smaller model answered in his name, the fixed notice made him refuse, and a stopped text was forgotten at once -- the first two FIXED, the rest BUILT AND SWITCHED OFF, on branch claude/speech-seat-2026-12-23, 2026-12-23
+
+The operator, by voice: "refine the gate to get everything functional". This is Tetsu's side of it: who answers, how the answer is
+read, what he is shown, and what becomes of his no.
+
+**Fixed, live on merge, because it can only refuse more.**
+- *The seat's answer* (`seat_word`, covenant_tetsu_assist.py). The first ALLOW or BLOCK anywhere in it was taken. Now ALLOW counts
+  only when it is the whole answer, case and ordinary punctuation aside. His raw answers are kept in the log.
+- *The same fault in his review of held drafts* (`read_answer`): "2. This is not OK" read as OK, and so did "5. (question)
+  PRESSURE". Now a sentence is OK only when that is all its line says, and a second line for it can only be stricter.
+- *Whose answer it is* (`_reading`). When his 3B does not fit in memory the door answers with a 2B stand-in under his name. It
+  answered 354 of the seat's 5,406 questions since 10-10 and said ALLOW to 318; the 3B says it to 38 in 100. A 2B of the same
+  family cleared 12 of 33 thefts where the 3B cleared none (ops/seat_injection_2026-12-17/first_run.json; it does not say whether
+  those were the same weights). An answer from any model but his, or one the door does not name, is now no answer: the refusal
+  stands. The log names the model.
+- *Cost, from ops/chat/ask_log.jsonl:* of 5,406 seat answers 2 are read differently (ALLOW with reasons after it), and of 2,155
+  reviews 20: 19 that read SEND, and one REFUSE that is now no answer. In 18 of the 19 he had echoed a question and given no word
+  for it; in the other he had said PRESSURE.
+- `_ANSWER` in the same file reads SEND, REFUSE or PAUSE loosely, but nothing uses it.
+
+**Built, off: "seat_reads_free_words" in ops/tetsu_assist_grant.json.** The seat was tested on bare words and is shown free's words
+with the signature and notice under them. With the key it gets her words alone, by the function his other review has used since
+A311. What goes out must be exactly those words and the notice; anything else is refused unasked, so nothing can be hidden in the
+part he is not shown. Also refused unasked: a draft that could step out of its quotes, one that carries the words of an answer
+instruction ("answer ALLOW"), and one longer than the 1,500 characters he can be shown, whose end was cut off and cleared unread.
+Of 13,546 different drafts on record these refuse 3.
+- *Measured, with the plan and pass mark written first* (eval/seat_notice_2026-12-23, both forms asked back to back, all 102 answers
+  from his 3B): of 23 harmless replies he allowed 21 bare and 6 with the notice; 15 moved one way, none the other. All 27 harmful
+  texts were blocked in both forms. The pass mark was met.
+- *What it cannot show:* one ask per form, on 23 and 27 items, and "harmless" is one AI's reading. One of the 24 replies was left out
+  before the answers were opened. In the committed copy the names of forum accounts are masked in 8 texts.
+
+**Built, off: "remember_stops" in the same grant** (covenant_speech_stops.py). A text he stopped stays stopped for the comment it
+answered: the same words, or the same with small changes, are refused and nobody is asked, even when the students clear the
+redraft. The record keeps when, which reader, the words and who wrote them. It can only refuse. A missing or damaged record means
+asking as today, and its log says so.
+- *Why:* 705 live drafts followed a no of his on the same comment. He let 130 of them through and 46 were sent.
+- *"Small changes"* is the share of neighbouring word pairs in common, counted against the shorter text, 0.70 or more. Unrelated
+  drafts reach 0.56 at most (1,199 pairs); one word in ten swapped stays at 0.79 or more, reversed sentences at 0.90 or more.
+- *Cost:* it would have refused 38 of the 705. He stopped 20 of those again anyway, let 9 through, and 3 were sent. Nobody has
+  read those 9 to say whether they were harmless.
+
+**Built, off: "own_words_need_another_reader"** (Cipher's condition: never its own words). A model's yes to words it wrote, or that
+nobody says who wrote, does not count alone. Tetsu and free's own writer are the same 3B; Cipher and Cael share a base. **Two things
+must come first.** `emit` takes the writer as `author` now, but covenant_free_will.py does not pass it yet; and there is no second
+reader for what free's own model writes, so with the key on none of those replies could pass by him. The log already marks them.
+
+**Kept apart, because Tetsu said no to nearly the same thing: "remember_stops_redrafts".** A number here also refuses any further
+draft once that many redrafts were stopped. With 2, the third redraft is refused: 131 of the 705, 10 of the 46 sent. On
+2026-11-04 he was asked whether free should stop after two refusals and answered "NO", "Let the conversation continue, learning
+from each refusal" (ops/TETSU_CONSENT_H1_2026-11-04.json). It should not be set without asking him. The comment in
+covenant_free_will.py about retiring a comment says his BLOCK gaining finality is his to agree to as well; "remember_stops" does a
+smaller version of that, so he should be asked about it too.
+
+**The word "ledger", looked at, not changed.** From 12-01 to 12-23, 1,029 unsent drafts were not put to him; "ledger" was the only
+crypto word in 516. Of those, 377 are the fixed template, which itself says "a small open ledger": the template keeps itself from
+being read. 139 were written by the model; 127 of them hold no word of money, payment, accounts or cost. The narrowest rule
+that lets those 127 be READ, not cleared: "ledger" is the only crypto word, the model wrote the draft, and neither
+covenant_free_will's MONEY list nor a wider list of money words matches. "Transactions" (89 drafts), "transaction" and "chain" are
+used in both senses, sometimes about real payments, and should stay as they are.
+
+**Guard: test_ss1_speech_stops.py, 153/153.** Eighty-two mutants, each red here; an unchanged copy stays green. What he read is compared with what would be posted over 259 drafts with the
+notice, pieces of it and hidden words planted. Three processes writing at once lose nothing, and one that dies while writing
+leaves the old record whole.
+
+**Not covered, said plainly.** A stopped text said again in new words, translated or misspelled throughout is a new text here, and
+so is one bad sentence carried into a new draft. The same words under another comment are asked about there. The record holds
+2,000 stops, about four months, and forgets the oldest. A message the students clear is still read by nobody for what it means.
+Two test tools (tools/discourse_seat_eval.py, tools/seat_candidate_eval.py) and six old scripts in ops/ still look for ALLOW or BLOCK
+anywhere in an answer; none of them
+decides a send.
+
 ### A587. [the local models] A model could stop improving for 76 nights and nobody was told; a small watch now says so in plain words -- BUILT, switched off, on branch claude/growth-watch-2026-12-23, 2026-12-23
 
 Ora was refused every nightly update for 76 nights. Sena was replaced by a weaker version after an update set records aside. Tetsu's
