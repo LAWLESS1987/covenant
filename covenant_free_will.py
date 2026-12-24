@@ -1182,7 +1182,10 @@ def _threads_load(path):
 
 def thread_posts(rows, state, limit=THREADS_PER_ROUND, newest=20):
     """The posts to read this round: her newest, then those where someone still waits, then those never read, newest
-    first. So the ones missed before A582 are all reached, a round at a time, and none is read for nothing twice."""
+    first. So the ones missed before A582 are all reached, a round at a time, and none is read for nothing twice.
+    [A598, 2026-12-24: the last clause superseded, kept as written. A post read once with nobody waiting was never read
+    again once twenty newer ones stood before it, which at thirty sends a day is within a day; whoever answered her
+    after that was never seen. So what room is left goes to the posts read longest ago, and every post comes round.]"""
     posts = []
     for r in reversed(rows):
         if r.get("kind") == "reply" and r.get("sent") and r.get("actor") != "tetsu" and r.get("post_id"):
@@ -1191,7 +1194,8 @@ def thread_posts(rows, state, limit=THREADS_PER_ROUND, newest=20):
     waiting = [p for p in posts if (state.get(p) or {}).get("waiting")]
     unread = [p for p in posts if p not in state]
     out = []
-    for p in posts[:newest] + waiting + unread:
+    again = sorted((p for p in posts if p in state), key=lambda p: float((state.get(p) or {}).get("read") or 0))
+    for p in posts[:newest] + waiting + unread + again:
         if p not in out:
             out.append(p)
     return out[:limit], max(0, len(set(unread) - set(out[:limit])))
@@ -1516,6 +1520,33 @@ def _their_words(post_id, author, fetch=None):
         return []
 
 
+SAID_SHOWN, SAID_CHARS = 3, 240
+
+
+def what_they_said(rows, limit=SAID_SHOWN, chars=SAID_CHARS):
+    """"" or, for his phone, what the people who wrote back this round said, in their own words, each with its link (A598).
+
+    2026-12-24, his words: Tetsu "flagged a bunch that he thought I would find useful". His notes are one to three
+    sentences ("a few that might be relevant to you"); who said what, and where, rode only in the email of A342, and
+    email was never set up: 398 letters waited and none was sent. These are the ledger's words, not a model's, and they
+    stand after Tetsu's note, which is not changed. A quote that trips the line's own screen is left out: a message the
+    screen refuses never reaches him, and one stranger's sentence must not cost him Tetsu's note."""
+    import covenant_contact as CC
+    said = [r for r in rows or [] if r.get("kind") == "answer" and not r.get("missed") and str(r.get("said") or "").strip()]
+    parts, left = [], 0
+    for r in said:
+        t = re.sub(r"\s+", " ", str(r["said"])).strip()
+        t = t if len(t) <= chars else t[:chars].rsplit(" ", 1)[0] + " ..."
+        one = "u/%s: \"%s\" %s" % (r.get("author"), t, r.get("url") or "")
+        if len(parts) >= limit or CC._screen.search(CC.REFUSED, one):
+            left += 1
+            continue
+        parts.append(one.strip())
+    if not parts:
+        return ""
+    return "In their words -- " + " | ".join(parts) + ((" | and %d more" % left) if left else "")
+
+
 def mail_letter(text, rows, fetch=None):
     """(subject, body) for one TELL: Tetsu's words, then the round's facts with links."""
     lines = ["Tetsu thinks you should know:", "", "  " + text, "", "WHAT HAPPENED (from the round's own record):"]
@@ -1679,7 +1710,11 @@ def tetsu_update(out, rows, reviews=(), ask=None, tell=None, log_path=None, mail
         if tell is None:
             import covenant_contact
             tell = covenant_contact.say
-        told = tell(text, "moltbook: what Tetsu thinks you should know", "tetsu")
+        try:
+            said = what_they_said(rows)
+        except Exception:                                         # noqa: BLE001 -- his note goes whatever happens here
+            said = ""
+        told = tell(text + (" " + said if said else ""), "moltbook: what Tetsu thinks you should know", "tetsu")
     mailed = None
     if decision == "TELL" and text:
         try:
@@ -1833,7 +1868,7 @@ def _read_answers(AMB, g, ours, own, sends_path, now, dry_run, out, say, read_th
         read_thread = lambda pid: AMB.replies_to_ours(pid, ours, {me} if me else own, only=bool(me))   # noqa: E731
     known = {r.get("comment_id") for r in rows if r.get("kind") == "answer" and r.get("comment_id")}
     turns = g.get("conversation_turns", CONVERSATION_TURNS)
-    waiting, answered, read = [], 0, 0
+    waiting, answered, read, unseen = [], 0, 0, 0
     for n, pid in enumerate(posts):
         if n:
             nap(1.1)                                              # their limit: 60 reads a minute
@@ -1845,6 +1880,9 @@ def _read_answers(AMB, g, ours, own, sends_path, now, dry_run, out, say, read_th
         mine = open_answers(got, rows, now, turns, any_author=bool(g.get("free_rein")))
         waiting += mine
         state[pid] = {"read": now, "waiting": len(mine)}
+        if str(note).startswith(AMB.OURS_NOT_SEEN):               # A598: read, and still unknown; it comes round again
+            state[pid]["ours_seen"] = False
+            unseen += 1
         for r in got:
             if r.get("comment_id") in known or dry_run:
                 continue
@@ -1874,8 +1912,9 @@ def _read_answers(AMB, g, ours, own, sends_path, now, dry_run, out, say, read_th
         row = dict(r, conversation=True, missed=late, best_url=r.get("url"), best_signals=[], evidence={})
         (behind if busy else missed if late else fresh).append((row, r["post_id"], r["comment_id"]))
     missed += behind
-    say("free: %d thread(s) read, %d answer(s) to her wait (%d recent, %d missed earlier), %d thread(s) still unread"
-        % (read, len(waiting), len(fresh), len(missed), unread))
+    say("free: %d thread(s) read, %d answer(s) to her wait (%d recent, %d missed earlier), %d thread(s) still unread%s"
+        % (read, len(waiting), len(fresh), len(missed), unread,
+           ("; on %d her own comment was not seen, so whether anyone answered there is unknown" % unseen) if unseen else ""))
     return fresh, missed, answered, read
 
 

@@ -319,6 +319,9 @@ def harvest_comments(post_id, limit=35, timeout=20, key=None):
 
 
 THREAD_PAGES = 4      # pages of 100 read from one post before "not found" is said of the rest
+# A598 (2026-12-24): "nobody answered her" is a reading only when her own comment was in what was read. It is the control:
+# a thread cut short, or a comment of hers that Moltbook hid, gives the same empty list as a thread where nobody spoke.
+OURS_NOT_SEEN = "none of our comments was in what was read, so who answered them is unknown"
 
 
 def replies_to_ours(post_id, ours, own=(), pages=THREAD_PAGES, timeout=20, key=None, pause=1.1, only=False):
@@ -372,6 +375,8 @@ def replies_to_ours(post_id, ours, own=(), pages=THREAD_PAGES, timeout=20, key=N
                 rows.append(r)
             walk(c.get("replies"), c, turns + int(mine))
     walk(tree, None, 0)
+    if not any(name(c) in own for c in _flatten(tree)):
+        return rows, OURS_NOT_SEEN + (" (more pages unread)" if more else "")
     return rows, "%d comment(s) answer ours%s" % (len(rows), " (more pages unread)" if more else "")
 
 

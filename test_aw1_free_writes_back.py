@@ -232,8 +232,10 @@ for _ in range(6):
 check("AW1d every old thread is read within a few rounds, none is left out", len(reached) == 120 and left == 0, (len(reached), left))
 state = {r["post_id"]: {"waiting": 0} for r in many}
 state["z003"]["waiting"] = 1
-check("AW1d after that, a round reads her newest and those where someone waits, no more", len(FW.thread_posts(many, state)[0]) == 21
-      and "z003" in FW.thread_posts(many, state)[0], FW.thread_posts(many, state)[0])
+# A598 (2026-12-24) replaces "her newest and those where someone waits, no more" (21 posts here): read once with nobody
+# waiting, a post was never read again, and whoever answered her later was never seen.
+check("AW1d after that, a round reads her newest, then where someone waits, then fills up with the posts read longest ago",
+      FW.thread_posts(many, state)[0][20] == "z003" and len(FW.thread_posts(many, state)[0]) == FW.THREADS_PER_ROUND, FW.thread_posts(many, state)[0])
 
 twice = [sent_to("k", "one")] + [sent_to("k%d" % i, "same") for i in range(5)]
 check("AW1d a post she wrote on several times takes one place, so it does not push another out",
@@ -366,7 +368,10 @@ row, told, asked = update(SENT + BACK, "TELL: " + WRONG, "TELL: " + WRONG)
 check("AW1i wrong twice: the record speaks, with names and their words", len(told) == 1 and "1 wrote back to free: u/onix said \"We hash the raw bytes first.\"" in told[0]
       and "free wrote for the first time to u/shendu-muse" in told[0], told)
 row, told, asked = update(SENT + BACK, "TELL: u/onix wrote back: they hash the raw bytes first.")
-check("AW1i a true note is told as he wrote it, asked once", told == ["u/onix wrote back: they hash the raw bytes first."] and len(asked) == 1 and "wrong" not in row, (told, row))
+# A598 (2026-12-24): his words are told as before; the quotes and links from the record now follow them. Until then this
+# line held told == [his words] and nothing after.
+check("AW1i a true note is told as he wrote it, asked once", len(told) == 1 and told[0].startswith("u/onix wrote back: they hash the raw bytes first.")
+      and row["text"] == "u/onix wrote back: they hash the raw bytes first." and len(asked) == 1 and "wrong" not in row, (told, row))
 row, told, asked = update(SENT, "NOTHING")
 check("AW1i his NOTHING stays NOTHING", not told and len(asked) == 1 and row["decision"] == "NOTHING", (told, row))
 digest = FW._round_digest({"replied": 1}, SENT + BACK + [{"kind": "answer", "direct": True, "missed": True, "author": "old1", "said": "x"}], ())
