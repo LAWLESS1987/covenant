@@ -24443,6 +24443,8 @@ the real watchdog among them (commit a0e949e6 says one). No real node or watchdo
 nothing if they are not; the next commit met that refusal. On Linux with no network it reads 21/26, and the same five fail on
 main (O4, L3, J1, J2, J2b): not looked into here.
 
+### A597. [free / Cipher reads her words] IN FLIGHT on branch claude/cipher-reads-free-2026-12-24, 2026-12-24 -- the number is taken
+
 ### Concurrent highway graders could credit the same start twice (2026-12-18)
 
 **Defect.** A pass selected pending repairs before measuring their detectors. Another process could

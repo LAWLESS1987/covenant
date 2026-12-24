@@ -203,6 +203,11 @@ def together(row, own, cipher, own_msgs, out=None, helper=ask_model, score=None,
         ours = _OURS.search(text)
         return bool(_WORDS.match(text) or (ours and ours.group(0).lower() not in str(row.get("text") or _evidence(row)).lower()))
 
+    def wrote(whose):
+        """Whose words each text handed back is (A597): "own", free's draft as it stands or her own answer after Cipher passed,
+        or "cipher". Who may read it before it goes out depends on this, not on who took part."""
+        note.setdefault("words", []).append(whose)
+
     def ask(msgs, max_tokens=260):
         hers = ""
         if note["lead"] == "free":
@@ -217,6 +222,7 @@ def together(row, own, cipher, own_msgs, out=None, helper=ask_model, score=None,
                                      ASK_NOTE if talk else ""), max_tokens)
             note.update(draft=hers[:400], kept=bool(_KEEP.match(text)))
             if note["kept"]:
+                wrote("own")
                 return hers, {"model": "free, read by Cipher"}
         else:
             text = cipher_says(_with(msgs, "Write it now.", ASK_NOTE if talk else ""), max_tokens)
@@ -252,6 +258,7 @@ def together(row, own, cipher, own_msgs, out=None, helper=ask_model, score=None,
                                          "put to them as a question. Write only the answer."), max_tokens=max_tokens)[0]).strip(), CIPHER
             if is_ours(text):
                 return "PASS", {"model": who}
+        wrote("cipher" if who == CIPHER else "own")
         return text, {"model": who}
 
     return ask

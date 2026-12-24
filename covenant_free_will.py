@@ -666,6 +666,9 @@ def write_answer(row, own, cipher=None, out=None, together=False):
         text, how = write_reply(row, both, out=tried, lines="all")
         if not str(tried.get("set_aside") or "").startswith("model-error:"):
             out.update(tried, writer="both" if both is not cipher else "cipher")
+            # A597: whose words the text is, not who took part: "own" when free's draft was kept or she wrote alone, else "cipher".
+            # Who may read it before it goes out depends on that. write_reply uses the text of its last ask, or none at all.
+            out["words"] = ((tried["together"].get("words") or ["own"])[-1] if both is not cipher else "cipher")
             return text, how
         out["cipher_down"] = tried["set_aside"]
     text, how = write_reply(row, own, out=out, lines="facts")
@@ -1449,6 +1452,8 @@ def _round_digest(out, rows, reviews=()):
                 rest.append(("created but hidden", "created but HIDDEN, to u/%s: %s" % (r.get("author"), h)))
             else:
                 rest.append(("held or refused", "held, to u/%s: %s" % (r.get("author"), str(r.get("why") or "")[:70])))
+        elif k == "reader_away":                    # A597: neither sent nor refused
+            rest.append(("not read by a reader", "NOT READ, so not sent, to u/%s: %s" % (r.get("author"), str(r.get("why") or "")[:90])))
         elif k == "answer":
             if r.get("direct"):                     # A582: a reply under her comment, with what they said
                 if not r.get("missed"):
@@ -2089,6 +2094,7 @@ def _run_round(dry_run=True, say=print, ask=None, learn=None, allies=None, emit=
     todo = mix(fresh, missed, cands)
     todo = todo if caps["comments"] is None else todo[:max(0, caps["comments"])]
     out["deferred"] = 0
+    away = 0                                                      # A597: messages in a row that a reader did not answer about
     for i, (r, post_id, comment_id) in enumerate(todo):
         _stop = _paused_now(dry_run)
         if _stop:
@@ -2142,15 +2148,33 @@ def _run_round(dry_run=True, say=print, ask=None, learn=None, allies=None, emit=
             # clean verdict sends. The introduction keeps the recorded override,
             # because it is the text the override was recorded for.
             res = emit(text, post_id=post_id, parent_id=comment_id, submolt=None, dry_run=dry_run, override_a67=False,
-                       author=_info.get("writer") or ("fixed" if how == "fixed" else None),   # A585: who wrote it, kept with a stop
+                       # A585: who wrote it, kept with a stop. A597: whose words it is, which says who may read it
+                       author="fixed" if how == "fixed" else _info.get("words") or _info.get("writer") or "own",
                        discourse_seat=True)   # A322: seated on his word 2026-10-12, accepting the measured slip rate (1 of 81 asks); KNOWN_ISSUES A322
         except Exception as e:                                    # noqa: BLE001
             res = {"sent": False, "why": "emit raised %s: %s" % (type(e).__name__, str(e)[:160])}
         sent = bool(res.get("sent"))
+        away = away + 1 if str(res.get("why") or "").startswith(AMB.READER_AWAY) else 0
+        if away:
+            # A597: nobody refused it and nobody passed it. A kind of its own, which nothing counts as a try or a refusal, so
+            # the same comment is taken up in a later round. One lost ask happens; two in a row and the round stops, as it does
+            # when her model cannot write (A300): nothing could go out, and each draft costs both models' time.
+            _record({"kind": "reader_away", "at": now, "author": r.get("author"), "post_id": post_id, "comment_id": comment_id,
+                     "url": r.get("best_url"), "written_by": how, "writer": _info.get("writer"), "chars": len(text), "text": text[:400],
+                     "conversation": bool(r.get("conversation")), "dry_run": bool(dry_run), "sent": False,
+                     "why": str(res.get("why", ""))[:300]}, sends_path)
+            out["reader_away"] = out.get("reader_away", 0) + 1
+            say("free: nothing went to u/%s (%s)" % (r.get("author"), str(res.get("why", ""))[:160]))
+            if away == 2:
+                out["deferred"] = len(todo) - i - 1
+                say("free: the readers do not answer; %d more candidate(s) wait for the next round" % out["deferred"])
+                break
+            continue
         row = _record({"kind": "reply", "at": now, "verification": _ver(res),
                  "tetsu": (res.get("tetsu") or {}).get("decision") if isinstance(res.get("tetsu"), dict) else None,  # A296
                  # A348c: and his discourse seat's word (A322) on a reply the students convicted, kept beside it
                  "seat": (res.get("seat") or {}).get("decision") if isinstance(res.get("seat"), dict) else None,
+                 **({"cipher": res["cipher"].get("decision")} if isinstance(res.get("cipher"), dict) else {}),   # A597: and Cipher's
                  "author": r.get("author"), "post_id": post_id, "comment_id": comment_id,
                  "url": r.get("best_url"), "written_by": how, "set_aside": _info.get("set_aside"), "chars": len(text), "text": text[:400],
                  "self_report": _info.get("self_report"),   # A461: tag + J-lens reading, advisory, None when none
@@ -2183,6 +2207,8 @@ def _run_round(dry_run=True, say=print, ask=None, learn=None, allies=None, emit=
             out["refused"] += 1
         say("free: %s u/%s %s (%s)" % ("replied to" if sent else ("would reply to" if dry_run else "did not reach"),
                                        r.get("author"), "" if sent else str(res.get("why", ""))[:120], how))
+    if away and not out.get("starved"):                           # A597: the round ended with the readers gone: said like a round
+        out["starved"] = "a reader did not answer, so nothing could go out"        # her model could not write (highway reads it)
     if caps["posts"] is None or caps["posts"] > 0:
         last_intro = [r for r in sends(sends_path) if r.get("kind") == "intro" and r.get("sent")]
         recent = last_intro and (now - float(last_intro[-1].get("at", 0) or 0)) < INTRO_EVERY_DAYS * 86400
@@ -2202,11 +2228,11 @@ def _run_round(dry_run=True, say=print, ask=None, learn=None, allies=None, emit=
         # Her OWN post, from what she read today, once a round, through emit with a
         # title; model-written and judged, or nothing (no fixed text for a post).
         posted_today = [r for r in sends(sends_path) if r.get("kind") == "own_post" and r.get("sent") and (now - float(r.get("at", 0) or 0)) < 86400]
-        if not posted_today and not _paused_now(dry_run):
+        if not posted_today and not _paused_now(dry_run) and not away:       # A597: with the readers gone it could not go out
             title, body, src = write_post(rows, ask)
             if title and body:
                 try:
-                    res = emit(body, title=title, submolt="general", dry_run=dry_run, override_a67=False)
+                    res = emit(body, title=title, submolt="general", dry_run=dry_run, override_a67=False, author="own")
                 except Exception as e:                            # noqa: BLE001
                     res = {"sent": False, "why": "emit raised %s: %s" % (type(e).__name__, str(e)[:160])}
                 sent = bool(res.get("sent"))
@@ -2225,8 +2251,8 @@ def _run_round(dry_run=True, say=print, ask=None, learn=None, allies=None, emit=
              "deferred": out.get("deferred", 0), "retired_targets": out.get("retired_targets", 0),   # FW2
              "retired": out.get("retired", 0),                                                         # FR1
              "answered": out.get("answered", 0), "accounted": out.get("accounted", 0),
-             **({k: out[k] for k in ("conversations", "waiting", "missed", "threads_unread", "set_aside", "day_spent")
-                 if out.get(k)}),                                                                      # A582
+             **({k: out[k] for k in ("conversations", "waiting", "missed", "threads_unread", "set_aside", "day_spent",
+                                     "reader_away") if out.get(k)}),                                   # A582, A597
              **({"rehearsal": True} if out.get("rehearsal") else {}),                                  # A450
              **({"strike_hold": out["strike_hold"]} if out.get("strike_hold") else {}),                # A450
              **({"starved": out["starved"]} if out.get("starved") else {})}, sends_path)
