@@ -5730,6 +5730,27 @@
     "docs/CORRECTIONS.md",
     "docs/LOOKBACK_INDEX.md"
    ]
+  },
+  {
+   "id": "A448-THREE-SUITES-2026-12-24",
+   "date": "2026-12-24",
+   "by": "Claude",
+   "claim": "A448 (2026-11-18) named three suites that write fixture nonces into the live store when run by hand.",
+   "verbatim": [
+    "Three suites write fixture nonces into the live store ops/operator_nonces.pairs"
+   ],
+   "patterns": [
+    "[Tt]hree suites write fixture nonces into the live store"
+   ],
+   "refuted_by": "test_dp1_daily_plan.py at ba051de, the commit A448 measured, run once on 2026-12-24 against an empty temporary store: 42/42 passed and 1 file left. A448's list of suites that were run does not name it.",
+   "truth": "Four suites did. A596 isolates all four, and test_ni1_nonce_isolation.py finds the suites by content and counts what each leaves.",
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/KNOWN_ISSUES.md",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md"
+   ],
+   "note_on_branch": "As written on branch a448-three-suites-as-written-2026-12-24 (origin/main d648d94f)."
   }
  ]
 }
