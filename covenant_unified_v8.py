@@ -13655,7 +13655,7 @@ class ClaudeReasoningJudge(_APIReasoningJudge):
                 "messages": [{"role": "user", "content": self._build_prompt(data, principles)}],
             },
             timeout=JUDGE_TIMEOUT_S,
-            allow_redirects=False,          # A599: requests would copy the key header to another site
+            allow_redirects=False,          # A606: requests would copy the key header to another site
         )
         resp.raise_for_status()
         body = resp.json()
@@ -13681,7 +13681,7 @@ class OpenAIReasoningJudge(_APIReasoningJudge):
                 "max_tokens": 512,
             },
             timeout=JUDGE_TIMEOUT_S,
-            allow_redirects=False,          # A599: requests would copy the key header to another site
+            allow_redirects=False,          # A606: requests would copy the key header to another site
         )
         resp.raise_for_status()
         body = resp.json()
@@ -13721,7 +13721,7 @@ class GoogleReasoningJudge(_APIReasoningJudge):
                      "x-goog-api-key": self.api_key},
             json={"contents": [{"parts": [{"text": self._build_prompt(data, principles)}]}]},
             timeout=JUDGE_TIMEOUT_S,
-            allow_redirects=False,          # A599: requests would copy the key header to another site
+            allow_redirects=False,          # A606: requests would copy the key header to another site
         )
         resp.raise_for_status()
         body = resp.json()

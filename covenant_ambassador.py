@@ -317,6 +317,9 @@ def harvest_comments(post_id, limit=35, timeout=20, key=None):
 
 
 THREAD_PAGES = 4      # pages of 100 read from one post before "not found" is said of the rest
+# A598 (2026-12-24): "nobody answered her" is a reading only when her own comment was in what was read. It is the control:
+# a thread cut short, or a comment of hers that Moltbook hid, gives the same empty list as a thread where nobody spoke.
+OURS_NOT_SEEN = "none of our comments was in what was read, so who answered them is unknown"
 
 
 def replies_to_ours(post_id, ours, own=(), pages=THREAD_PAGES, timeout=20, key=None, pause=1.1, only=False):
@@ -370,6 +373,8 @@ def replies_to_ours(post_id, ours, own=(), pages=THREAD_PAGES, timeout=20, key=N
                 rows.append(r)
             walk(c.get("replies"), c, turns + int(mine))
     walk(tree, None, 0)
+    if not any(name(c) in own for c in _flatten(tree)):
+        return rows, OURS_NOT_SEEN + (" (more pages unread)" if more else "")
     return rows, "%d comment(s) answer ours%s" % (len(rows), " (more pages unread)" if more else "")
 
 
@@ -1542,7 +1547,7 @@ def emit(text, title=None, submolt="general", post_id=None, parent_id=None,
     else:
         _a67_by = "caller passed override_a67=%r" % (override_a67,)
     text = compose(text)
-    judged = text if post_id else MB.judged_text(text, title)     # A599: a title is published, so it is read with the body
+    judged = text if post_id else MB.judged_text(text, title)     # A606: a title is published, so it is read with the body
     # EVERY PRECONDITION IS MEASURED BEFORE ANY OF THEM CAN RETURN, so a dry run
     # shows the WHOLE picture instead of only the first thing in the way.
     #
@@ -1558,7 +1563,7 @@ def emit(text, title=None, submolt="general", post_id=None, parent_id=None,
     # Reported on every send, never acted on: their filter is theirs, and a
     # keyword veto of our own would be the mistake we filed as A67.
     crypto = crypto_risk(text)
-    money = crypto_risk(judged)                                   # A599: what is not Tetsu's to clear counts the title too
+    money = crypto_risk(judged)                                   # A606: what is not Tetsu's to clear counts the title too
     if judged != text:
         crypto["title_terms"] = crypto_risk(title)["terms"]
     exposure = None

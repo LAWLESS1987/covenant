@@ -277,7 +277,7 @@ class Saving(unittest.TestCase):
     def crash(self, where, door="mine"):
         path = os.path.join(tempfile.mkdtemp(dir=TMP), "n.db")
         r = subprocess.run([sys.executable, "-B", "-c", CRASH % {"code": CODE, "here": HERE, "tmp": path + ".nonces"},
-                            where, path, door], capture_output=True, text=True, timeout=120, cwd=TMP,
+                            where, path, door], capture_output=True, text=True, encoding="utf-8", timeout=120, cwd=TMP,
                            env=dict(os.environ, PYTHONIOENCODING="utf-8", A604_CODE=CODE, A604_TMP=TMP))
         self.assertEqual(r.returncode, 0 if where == "none" else 9, r.stderr[-1500:])
         return path

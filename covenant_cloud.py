@@ -133,7 +133,7 @@ def _api(path, method="GET", body=None, config=CONFIG, raw=False):
     data = json.dumps(body).encode("utf-8") if body is not None else None
     req = urllib.request.Request(GUI + path, data=data, method=method,
                                  headers={"Content-Type": "application/json"})
-    req.add_unredirected_header("X-API-Key", _apikey(config))     # A599: not copied to where a redirect points
+    req.add_unredirected_header("X-API-Key", _apikey(config))     # A606: not copied to where a redirect points
     with urllib.request.urlopen(req, timeout=15) as r:
         b = r.read()
     return b if raw else (json.loads(b.decode("utf-8")) if b else None)

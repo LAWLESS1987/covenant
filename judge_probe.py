@@ -46,7 +46,7 @@ def post(url, body, headers, timeout):
     req = urllib.request.Request(url, data=json.dumps(body).encode(),
                                  headers={"content-type": "application/json"})
     for name, value in headers.items():
-        req.add_unredirected_header(name, value)     # A599: a key is not copied to where a redirect points
+        req.add_unredirected_header(name, value)     # A606: a key is not copied to where a redirect points
     with urllib.request.urlopen(req, timeout=timeout) as r:
         return json.loads(r.read().decode())
 

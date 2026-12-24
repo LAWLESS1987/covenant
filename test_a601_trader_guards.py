@@ -444,7 +444,7 @@ class Lock(Tmp):
     def test_L1_a_second_cycle_waits_then_refuses(self):
         code = ("import sys; sys.path.insert(0, %r); import covenant_oslock as O; h = O.acquire(%r); print('held', flush=True); "
                 "sys.stdin.read(); O.release(h)" % (HERE, self.state + ".lock"))
-        p = subprocess.Popen([sys.executable, "-B", "-c", code], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
+        p = subprocess.Popen([sys.executable, "-B", "-c", code], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, encoding="utf-8")
         self.addCleanup(p.stdout.close)
         try:
             self.assertEqual(p.stdout.readline().strip(), "held")

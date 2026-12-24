@@ -160,7 +160,7 @@ def say(kind, target, body, emit=None, dry_run=False, grant_path=None, sends_pat
     m = _screen.search(FW.OFF_LIMITS, body) or (_screen.search(FW.OFF_LIMITS, target) if kind == "tetsu_post" else None)
     if m:
         return refuse("not on the forum: it names the funding route or the researchers written to (%r); that conversation is separate" % m.group(0))
-    m = _screen.search(FW.MONEY, body) or (_screen.search(FW.MONEY, target) if kind == "tetsu_post" else None)      # A599
+    m = _screen.search(FW.MONEY, body) or (_screen.search(FW.MONEY, target) if kind == "tetsu_post" else None)      # A606
     if m:
         return refuse("nothing about money, tokens, prices or trading on the forum (%r)" % m.group(0))
     cap_key = "comments" if kind == "tetsu_reply" else "posts"

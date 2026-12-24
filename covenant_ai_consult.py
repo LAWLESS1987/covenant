@@ -208,7 +208,7 @@ _SECRET_PATTERNS = [
     re.compile(r"\bCOVENANT_[A-Z_]*(?:TOKEN|SECRET|PASSWORD|KEYSTORE)[A-Z_]*\s*[:=]"),
     re.compile(r"\bPHONE_KEYSTORE_(?:B64|PASSWORD)\b"),
     re.compile(r"\bghp_[A-Za-z0-9]{20,}\b"),                      # a live-shaped GitHub token
-    # A599. covenant_actuator_guide.SECRET_PATTERNS holds the same list; test_a599 fails when the two differ.
+    # A606. covenant_actuator_guide.SECRET_PATTERNS holds the same list; test_a606 fails when the two differ.
     re.compile(r"\bgithub_pat_[A-Za-z0-9_]{20,}"),                  # GitHub, the newer kind
     re.compile(r"\bgh[ousr]_[A-Za-z0-9]{20,}\b"),                   # GitHub's other kinds
     re.compile(r"\bsk-(?=[A-Za-z_-]{0,80}[0-9])[A-Za-z0-9_-]{20,}"),     # OpenAI, Anthropic and others; a real one holds a digit, a hyphenated phrase does not

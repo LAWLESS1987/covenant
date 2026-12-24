@@ -38,7 +38,7 @@ LABEL = "[built from outside text; not our own statement] "
 # Characters a reader does not see, as ranges of code numbers (written as numbers so this file holds none of them):
 # zero-width and direction marks, direction overrides, invisible joiners, the byte-order mark, and the "tag" letters.
 INVISIBLE = ((0x200B, 0x200F), (0x202A, 0x202E), (0x2060, 0x2064), (0xFEFF, 0xFEFF), (0xE0000, 0xE007F))
-# A599: more that a reader does not see. The soft hyphen, the direction isolates and their like stand in ordinary pages,
+# A606: more that a reader does not see. The soft hyphen, the direction isolates and their like stand in ordinary pages,
 # so they are counted as a kind of their own: a caller that refuses a text for "invisible character" (the hands' prose
 # seat) does not begin to refuse ordinary German or Arabic. The second row is ordinary after an emoji, a digit or a letter of another alphabet,
 # and is left there; after any other plain ASCII character it can only be splitting a mark.
@@ -66,7 +66,7 @@ PASSES = 6                      # taking one mark out can leave another whole; o
 def clean(text):
     """(cleaned text, {kind: how many were taken out}). Ordinary text comes back unchanged with an empty count.
 
-    A599: what cannot be seen goes first, then the marks, and again until nothing is found: a mark split by a zero-width
+    A606: what cannot be seen goes first, then the marks, and again until nothing is found: a mark split by a zero-width
     space came out whole, because the marks were looked for before the space was taken out. A text still giving up marks
     after PASSES rounds was built to; every < and | left in it goes, and no mark of these kinds can be left."""
     removed = collections.OrderedDict()

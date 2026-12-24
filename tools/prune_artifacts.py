@@ -81,7 +81,7 @@ def _headers():
 
 def _api(path, tok, method="GET"):
     req = urllib.request.Request(API + path, headers=_headers(), method=method)
-    req.add_unredirected_header("Authorization", "Bearer " + tok)     # A599: not copied to where a redirect points
+    req.add_unredirected_header("Authorization", "Bearer " + tok)     # A606: not copied to where a redirect points
     with urllib.request.urlopen(req, timeout=40) as r:
         body = r.read()
         return json.loads(body) if body else {}

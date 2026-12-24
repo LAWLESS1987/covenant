@@ -71,7 +71,7 @@ def kraken_private(endpoint: str, key: str, secret: str, data=None):
         headers={"User-Agent": "covenant-balance/1.0",
                  "Content-Type": "application/x-www-form-urlencoded"})
     for name, value in (("API-Key", key), ("API-Sign", base64.b64encode(sig).decode())):
-        req.add_unredirected_header(name, value)     # A599: not copied to where a redirect points
+        req.add_unredirected_header(name, value)     # A606: not copied to where a redirect points
     try:
         with urllib.request.urlopen(req, timeout=25) as r:
             body = json.loads(r.read().decode())

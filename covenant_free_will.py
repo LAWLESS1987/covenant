@@ -228,6 +228,69 @@ def _strike_isolate(run, warn, now, sends_path, out, say):
         say("free: could not tell him about the isolation (%s)" % type(e).__name__)
 
 
+STUCK_ROUNDS, STUCK_TRIES = 4, 5      # A599: rounds in a row, and how many tries make a round count
+
+
+def stop_reason(why):
+    """The kind of stop a `why` names: its first words, before any bracket or list. "held by covenant's judge" and "refused by
+    covenant's judge" are two kinds."""
+    return re.split(r"[(:;,]", str(why or ""))[0].strip()[:60].lower() or "no reason given"
+
+
+def stuck_on(rows):
+    """(reason, stopped, tried) when one kind of stop kept back half or more of what free tried in each of the last STUCK_ROUNDS live
+    rounds, the same kind each time, else None (A599). A round with under STUCK_TRIES tries is passed over: it neither
+    counts nor breaks the run. Told once a run: after a "stuck_told" row for that reason, None until a round breaks it."""
+    run, tried, stopped, cur, last, told = 0, 0, 0, [], None, None
+    for r in rows:
+        if r.get("dry_run"):
+            continue
+        if r.get("kind") == "reply":
+            cur.append(r)
+        elif r.get("kind") == "stuck_told":
+            told = r.get("reason")
+        elif r.get("kind") == "round":
+            got, cur = cur, []
+            if len(got) < STUCK_TRIES:
+                continue
+            kinds = {}
+            for x in got:
+                if not x.get("sent"):
+                    k = stop_reason(x.get("why"))
+                    kinds[k] = kinds.get(k, 0) + 1
+            top = max(sorted(kinds), key=kinds.get) if kinds else None
+            if top is None or kinds[top] * 2 < len(got):
+                run, last, told = 0, None, None
+                continue
+            if top != last:
+                run, tried, stopped, told = 0, 0, 0, None
+            run, last, tried, stopped = run + 1, top, tried + len(got), stopped + kinds[top]
+    return (last, stopped, tried) if run >= STUCK_ROUNDS and told != last else None
+
+
+def tell_stuck(rows, now, sends_path, say):
+    """A599: one plain message when stuck_on() finds something. It only tells: no gate, cap or draft is changed by it."""
+    found = stuck_on(rows)
+    if not found:
+        return None
+    reason, stopped, tried = found
+    # "held" is a judge that gave no view, which is often a fault; a refusal may be the gate doing its work. Said apart, so that this
+    # never reads as a reason to loosen a check (the seats that reviewed it, 2026-12-24).
+    means = ("That kind means no judge gave a view, which is often a fault." if reason.startswith("held by covenant")
+             else "The stops may be right, and this is no reason to loosen a check.")
+    text = ("free: one kind of stop has kept back half or more of her replies for %d rounds in a row: \"%s\", %d of %d tries. %s "
+            "Nothing was changed; somebody should look at why." % (STUCK_ROUNDS, reason, stopped, tried, means))
+    say(text)
+    try:
+        import covenant_contact
+        covenant_contact.say(text, "ambassador: one stop reason keeps back most replies", "free")
+    except Exception as e:                                        # noqa: BLE001
+        say("free: could not tell him about it (%s); it is tried again next round" % type(e).__name__)
+        return None
+    _record({"kind": "stuck_told", "at": now, "reason": reason, "stopped": stopped, "tried": tried}, sends_path)
+    return found
+
+
 def _quiet_change(entering, why, now, sends_path, quiet_path, say):
     """A450: enter or leave quiet. The state file keeps the last state (never deleted); the ledger row is the record;
     he is told once each way."""
@@ -1205,7 +1268,10 @@ def _threads_load(path):
 
 def thread_posts(rows, state, limit=THREADS_PER_ROUND, newest=20):
     """The posts to read this round: her newest, then those where someone still waits, then those never read, newest
-    first. So the ones missed before A582 are all reached, a round at a time, and none is read for nothing twice."""
+    first. So the ones missed before A582 are all reached, a round at a time, and none is read for nothing twice.
+    [A598, 2026-12-24: the last clause superseded, kept as written. A post read once with nobody waiting was never read
+    again once twenty newer ones stood before it, which at thirty sends a day is within a day; whoever answered her
+    after that was never seen. So what room is left goes to the posts read longest ago, and every post comes round.]"""
     posts = []
     for r in reversed(rows):
         if r.get("kind") == "reply" and r.get("sent") and r.get("actor") != "tetsu" and r.get("post_id"):
@@ -1214,7 +1280,8 @@ def thread_posts(rows, state, limit=THREADS_PER_ROUND, newest=20):
     waiting = [p for p in posts if (state.get(p) or {}).get("waiting")]
     unread = [p for p in posts if p not in state]
     out = []
-    for p in posts[:newest] + waiting + unread:
+    again = sorted((p for p in posts if p in state), key=lambda p: float((state.get(p) or {}).get("read") or 0))
+    for p in posts[:newest] + waiting + unread + again:
         if p not in out:
             out.append(p)
     return out[:limit], max(0, len(set(unread) - set(out[:limit])))
@@ -1541,6 +1608,42 @@ def _their_words(post_id, author, fetch=None):
         return []
 
 
+SAID_SHOWN, SAID_CHARS = 3, 240
+
+
+def what_they_said(rows, limit=SAID_SHOWN, chars=SAID_CHARS):
+    """"" or, for his phone, what the people who wrote back this round said, in their own words, each with its link (A598).
+
+    2026-12-24, his words: Tetsu "flagged a bunch that he thought I would find useful". His notes are one to three
+    sentences ("a few that might be relevant to you"); who said what, and where, rode only in the email of A342, and
+    email was never set up: 398 letters waited and none was sent. These are the ledger's words, not a model's, and they
+    stand after Tetsu's note, which is not changed. A quote that trips the line's own screen is left out: a message the
+    screen refuses never reaches him, and one stranger's sentence must not cost him Tetsu's note.
+
+    They are strangers' words on his phone, so (the seats that reviewed this, 2026-12-24): they are named as unverified,
+    invisible and direction-changing characters go, a link inside their text is not passed on (only our own link to the
+    comment is), and a quote held back is said, never dropped in silence."""
+    import unicodedata
+    import covenant_contact as CC
+    said = [r for r in rows or [] if r.get("kind") == "answer" and not r.get("missed") and str(r.get("said") or "").strip()]
+    parts, more, held = [], 0, 0
+    for r in said:
+        t = "".join(" " if c.isspace() else c for c in str(r["said"]) if c.isspace() or unicodedata.category(c)[0] != "C")
+        t = re.sub(r"\s+", " ", re.sub(r"(?i)\b(?:[a-z][a-z0-9+.-]*://|www\.)\S+", "[link left out]", t)).strip()
+        t = t if len(t) <= chars else t[:chars].rsplit(" ", 1)[0] + " ..."
+        one = "u/%s: \"%s\" %s" % (r.get("author"), t, r.get("url") or "")
+        if CC._screen.search(CC.REFUSED, one):
+            held += 1
+        elif len(parts) >= limit:
+            more += 1
+        else:
+            parts.append(one.strip())
+    tail = (["and %d more" % more] if more else []) + (["%d quote(s) held back by our own screen" % held] if held else [])
+    if not parts and not tail:
+        return ""
+    return "In their words (from the forum, not checked) -- " + " | ".join(parts + tail)
+
+
 def mail_letter(text, rows, fetch=None):
     """(subject, body) for one TELL: Tetsu's words, then the round's facts with links."""
     lines = ["Tetsu thinks you should know:", "", "  " + text, "", "WHAT HAPPENED (from the round's own record):"]
@@ -1747,7 +1850,11 @@ def tetsu_update(out, rows, reviews=(), ask=None, tell=None, log_path=None, mail
         if tell is None:
             import covenant_contact
             tell = covenant_contact.say
-        told = tell(text, "moltbook: what Tetsu thinks you should know", "tetsu")
+        try:
+            said = what_they_said(rows)
+        except Exception:                                         # noqa: BLE001 -- his note goes whatever happens here
+            said = ""
+        told = tell(text + (" " + said if said else ""), "moltbook: what Tetsu thinks you should know", "tetsu")
     mailed = None
     if decision == "TELL" and text:
         try:
@@ -1901,32 +2008,42 @@ def _read_answers(AMB, g, ours, own, sends_path, now, dry_run, out, say, read_th
         read_thread = lambda pid: AMB.replies_to_ours(pid, ours, {me} if me else own, only=bool(me))   # noqa: E731
     known = {r.get("comment_id") for r in rows if r.get("kind") == "answer" and r.get("comment_id")}
     turns = g.get("conversation_turns", CONVERSATION_TURNS)
-    waiting, answered, read = [], 0, 0
-    for n, pid in enumerate(posts):
-        if n:
-            nap(1.1)                                              # their limit: 60 reads a minute
-        got, note = read_thread(pid)
-        if got is None:                                           # unreadable is unknown: asked again next round
-            say("free: could not read the answers on %s (%s)" % (pid, note))
-            continue
-        read += 1
-        mine = open_answers(got, rows, now, turns, any_author=bool(g.get("free_rein")))
-        waiting += mine
-        state[pid] = {"read": now, "waiting": len(mine)}
-        for r in got:
-            if r.get("comment_id") in known or dry_run:
+    waiting, answered, read, unseen = [], 0, 0, 0
+    learned = []
+    try:
+        for n, pid in enumerate(posts):
+            if n:
+                nap(1.1)                                              # their limit: 60 reads a minute
+            got, note = read_thread(pid)
+            if got is None:                                           # unreadable is unknown: asked again next round
+                say("free: could not read the answers on %s (%s)" % (pid, note))
                 continue
-            known.add(r.get("comment_id"))
-            late = r.get("at") is None or now - r["at"] > FRESH_S
-            _record({"kind": "answer", "at": now, "direct": True, "missed": late, "author": r.get("author"),
-                     "post_id": pid, "comment_id": r.get("comment_id"), "url": r.get("url"),
-                     "said": str(r.get("text") or "")[:800]}, sends_path)
-            answered += int(not late)
-            out["missed"] = out.get("missed", 0) + int(late)
-        if learn_too and got:
-            extra = ("post_id", "comment_id", "at", "answers", "our_turns", "answered")
-            AMB.MB.append([{k: v for k, v in r.items() if k not in extra} for r in got
-                           if len(str(r.get("text") or "")) >= AMB.MB.MIN_CHARS])
+            read += 1
+            mine = open_answers(got, rows, now, turns, any_author=bool(g.get("free_rein")))
+            waiting += mine
+            state[pid] = {"read": now, "waiting": len(mine)}
+            if str(note).startswith(AMB.OURS_NOT_SEEN):               # A598: read, and still unknown; it comes round again
+                state[pid]["ours_seen"] = False
+                unseen += 1
+            for r in got:
+                if r.get("comment_id") in known or dry_run:
+                    continue
+                known.add(r.get("comment_id"))
+                late = r.get("at") is None or now - r["at"] > FRESH_S
+                _record({"kind": "answer", "at": now, "direct": True, "missed": late, "author": r.get("author"),
+                         "post_id": pid, "comment_id": r.get("comment_id"), "url": r.get("url"),
+                         "said": str(r.get("text") or "")[:800]}, sends_path)
+                answered += int(not late)
+                out["missed"] = out.get("missed", 0) + int(late)
+            if learn_too and got:
+                extra = ("post_id", "comment_id", "at", "answers", "our_turns", "answered")
+                learned += [{k: v for k, v in r.items() if k not in extra} for r in got
+                            if len(str(r.get("text") or "")) >= AMB.MB.MIN_CHARS]
+    finally:
+        # A598: the quarantine once, after the threads, also when the loop ends early. It reads the whole log each time
+        # (4.0 s at 190,109 rows), and this was called once a thread: up to three minutes of a round.
+        if learned:
+            AMB.MB.append(learned)
     if not dry_run:
         try:
             with open(path + ".tmp", "w", encoding="utf-8") as fh:
@@ -1942,8 +2059,9 @@ def _read_answers(AMB, g, ours, own, sends_path, now, dry_run, out, say, read_th
         row = dict(r, conversation=True, missed=late, best_url=r.get("url"), best_signals=[], evidence={})
         (behind if busy else missed if late else fresh).append((row, r["post_id"], r["comment_id"]))
     missed += behind
-    say("free: %d thread(s) read, %d answer(s) to her wait (%d recent, %d missed earlier), %d thread(s) still unread"
-        % (read, len(waiting), len(fresh), len(missed), unread))
+    say("free: %d thread(s) read, %d answer(s) to her wait (%d recent, %d missed earlier), %d thread(s) still unread%s"
+        % (read, len(waiting), len(fresh), len(missed), unread,
+           ("; on %d her own comment was not seen, so whether anyone answered there is unknown" % unseen) if unseen else ""))
     return fresh, missed, answered, read
 
 
@@ -1995,6 +2113,13 @@ def _run_round(dry_run=True, say=print, ask=None, learn=None, allies=None, emit=
             _strike_isolate(_run, _warn, now, sends_path, out, say)
     learn = learn or (lambda: AMB.learn(limit=limit_learn, say=lambda *_a: None))
     allies = allies or (lambda: AMB.find_allies(limit=50, say=lambda *_a: None))
+    if introduce is None and emit is not None:
+        # A599 (2026-12-24): a round handed a stand-in for the sender never falls back to the real one for its introduction. A test of
+        # mine did: only the judge, which could not run there, kept a real introduction off the forum.
+        _given = emit
+
+        def introduce(submolt="agents", dry_run=True):
+            return _given(AMB.INTRODUCTION, title=AMB.INTRODUCTION_TITLE, submolt=submolt, dry_run=dry_run)
     emit = emit or AMB.emit
     introduce = introduce or AMB.introduce
     if ask is None:
@@ -2329,6 +2454,11 @@ def _run_round(dry_run=True, say=print, ask=None, learn=None, allies=None, emit=
              **({"rehearsal": True} if out.get("rehearsal") else {}),                                  # A450
              **({"strike_hold": out["strike_hold"]} if out.get("strike_hold") else {}),                # A450
              **({"starved": out["starved"]} if out.get("starved") else {})}, sends_path)
+    if not dry_run:
+        try:
+            tell_stuck(sends(sends_path), now, sends_path, say)        # A599
+        except Exception as e:                                    # noqa: BLE001
+            say("free: the stop-reason check failed (%s); the round goes on" % type(e).__name__)
     out["isolated"] = bool(out.get("isolated"))                  # A450: a strike isolation this round stays named
     # A450: a QUIET rehearsal the judge admitted a draft in brings her back by herself. A strike hold never does --
     # that isolation is his (or Tetsu's under A336) to lift.

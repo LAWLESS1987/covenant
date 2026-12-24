@@ -89,7 +89,7 @@ def _refuse_address(host):
         return "does not resolve (%s)" % e
     for info in infos:
         ip = ipaddress.ip_address(info[4][0])
-        ip = getattr(ip, "ipv4_mapped", None) or ip      # A599: ::ffff:a.b.c.d is a.b.c.d, and the tailnet test is an IPv4 one
+        ip = getattr(ip, "ipv4_mapped", None) or ip      # A606: ::ffff:a.b.c.d is a.b.c.d, and the tailnet test is an IPv4 one
         if (ip.is_private or ip.is_loopback or ip.is_link_local or ip.is_multicast or ip.is_reserved
                 or ip.is_unspecified or (ip.version == 4 and ip in _TAILNET)):
             return "resolves to %s, which is not the public internet" % ip
@@ -108,7 +108,7 @@ def check_url(url):
         return False, "no host"
     if u.username or u.password or "@" in u.netloc:
         return False, "a credential in the URL is refused, not stripped"
-    if "%" in u.netloc:                    # A599: urllib decodes it before it connects, so the name checked is not the one reached
+    if "%" in u.netloc:                    # A606: urllib decodes it before it connects, so the name checked is not the one reached
         return False, "a host written with % codes is refused, not decoded"
     if u.port and u.port in (5000, 5001, 5011, 5020, 5021, 5031, 5060, 5061, 5071, 5199):
         return False, "the node's own ports are never a target"
@@ -175,7 +175,7 @@ def api_get(url, allow_hosts, timeout=60, max_bytes=MAX_BYTES, ledger_path=None,
     return raw.decode(m.group(1) if m else "utf-8", "replace")
 
 
-# A599 (2026-12-24): THE COST GROWS IN STEP WITH THE PAGE. A pattern of the shape "open mark, anything, close mark" looks
+# A606 (2026-12-24): THE COST GROWS IN STEP WITH THE PAGE. A pattern of the shape "open mark, anything, close mark" looks
 # to the end of the page again from every open mark that has no close, so a page of unclosed marks cost four times as
 # much for each doubling, and Python lets nothing else in the process run while a pattern matches. These take out exactly
 # what those patterns took out; each looks for a close that is not there once.

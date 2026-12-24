@@ -47,7 +47,7 @@ def main():
         req = U.Request("https://api.github.com/repos/%s/%s/pulls" % (OWNER, REPO), data=body,
                         headers={"Accept": "application/vnd.github+json",
                                  "User-Agent": "covenant-pr", "Content-Type": "application/json"})
-        req.add_unredirected_header("Authorization", "Bearer " + tok)     # A599: not copied to where a redirect points
+        req.add_unredirected_header("Authorization", "Bearer " + tok)     # A606: not copied to where a redirect points
         try:
             with U.urlopen(req, timeout=30) as r:
                 pr = json.loads(r.read())

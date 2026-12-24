@@ -1,4 +1,4 @@
-"""A599 -- reading pages, and sending text out: what the scan of 2026-12-22 found.
+"""A606 -- reading pages, and sending text out: what the scan of 2026-12-22 found.
 
   W  the cost of reading a page grows in step with its size, and what is read is what was read before
   T  a post's title is judged and screened with its body, on every way out
@@ -94,7 +94,7 @@ class Page:
 
 
 def read_page(body):
-    d = tempfile.mkdtemp(prefix="a599_")
+    d = tempfile.mkdtemp(prefix="a606_")
     try:
         with open(os.path.join(d, "g.json"), "w", encoding="utf-8") as fh:
             json.dump({"granted": True, "words": "test"}, fh)
@@ -181,7 +181,7 @@ BODY = "A gate that did not answer is not a gate that disagreed, and we keep the
 
 class Titles(unittest.TestCase):
     def setUp(self):
-        self.d = tempfile.mkdtemp(prefix="a599_")
+        self.d = tempfile.mkdtemp(prefix="a606_")
         self.addCleanup(shutil.rmtree, self.d, True)
         self.judged, self.sent = [], []
         for target, name, value in (
@@ -645,5 +645,5 @@ class Shapes(unittest.TestCase):
 if __name__ == "__main__":
     prog = unittest.main(verbosity=2, exit=False)
     n, bad = prog.result.testsRun, len({str(t[0]).split(" (")[0] for t in prog.result.failures + prog.result.errors})
-    print("A599: %d/%d passed" % (n - bad, n))        # the sweep reads this line; without it a run counts as no result
+    print("A606: %d/%d passed" % (n - bad, n))        # the sweep reads this line; without it a run counts as no result
     sys.exit(1 if bad or not n else 0)

@@ -124,7 +124,7 @@ MANIFEST = {
     # P19 23/23 and A3s 51/51 were run against THESE bytes BEFORE this line
     # moved, the order the b969 lesson below requires.
     "covenant_unified_v8.py":
-        "51a5a0003abeb1d5d6808b1f5d7c67e9c5fb8cc60a0679171663c5d8fb881956",
+        "aa8d04596eb534843810d97082d9ad55ea7c7405943f31adba0cc7740e2868ec",
     "test_a3s_send_bounds.py":
         "c1fdf4d1efc0f361767aef62b1172b3037284c181a5d1a5ae19a73dad4e63fa1",
     # run_all_tests.sh re-pinned 2026-08-29 three times: test_c2_watchdog_live

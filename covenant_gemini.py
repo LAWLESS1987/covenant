@@ -70,7 +70,7 @@ def ask(prompt, system=None, timeout=90, max_tokens=800):
         body["systemInstruction"] = {"parts": [{"text": system}]}
     req = urllib.request.Request(url, data=json.dumps(body).encode(),
                                  headers={"Content-Type": "application/json"})
-    req.add_unredirected_header("x-goog-api-key", k)     # A599: not copied to where a redirect points
+    req.add_unredirected_header("x-goog-api-key", k)     # A606: not copied to where a redirect points
     t0 = time.time()
     try:
         with urllib.request.urlopen(req, timeout=timeout) as r:

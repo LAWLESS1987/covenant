@@ -239,7 +239,7 @@ def fetch_cdp(cred):
     host, path = "api.coinbase.com", "/api/v3/brokerage/accounts"
     tok = cdp_jwt(cred["name"], cred["privateKey"], "GET", host, path)
     req = urllib.request.Request(f"https://{host}{path}")
-    req.add_unredirected_header("Authorization", f"Bearer {tok}")     # A599: not copied to where a redirect points
+    req.add_unredirected_header("Authorization", f"Bearer {tok}")     # A606: not copied to where a redirect points
     with urllib.request.urlopen(req, timeout=30) as r:
         js = json.loads(r.read().decode())
     out = {}
@@ -265,7 +265,7 @@ def fetch_exchange(cred):
     req = urllib.request.Request(f"https://{host}{path}", headers={"Accept": "application/json"})
     for name, value in (("CB-ACCESS-KEY", cred["key"]), ("CB-ACCESS-SIGN", sig), ("CB-ACCESS-TIMESTAMP", ts),
                         ("CB-ACCESS-PASSPHRASE", cred["passphrase"])):
-        req.add_unredirected_header(name, value)     # A599: not copied to where a redirect points
+        req.add_unredirected_header(name, value)     # A606: not copied to where a redirect points
     with urllib.request.urlopen(req, timeout=30) as r:
         js = json.loads(r.read().decode())
     out = {}

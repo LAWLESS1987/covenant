@@ -232,8 +232,10 @@ for _ in range(6):
 check("AW1d every old thread is read within a few rounds, none is left out", len(reached) == 120 and left == 0, (len(reached), left))
 state = {r["post_id"]: {"waiting": 0} for r in many}
 state["z003"]["waiting"] = 1
-check("AW1d after that, a round reads her newest and those where someone waits, no more", len(FW.thread_posts(many, state)[0]) == 21
-      and "z003" in FW.thread_posts(many, state)[0], FW.thread_posts(many, state)[0])
+# A598 (2026-12-24) replaces "her newest and those where someone waits, no more" (21 posts here): read once with nobody
+# waiting, a post was never read again, and whoever answered her later was never seen.
+check("AW1d after that, a round reads her newest, then where someone waits, then fills up with the posts read longest ago",
+      FW.thread_posts(many, state)[0][20] == "z003" and len(FW.thread_posts(many, state)[0]) == FW.THREADS_PER_ROUND, FW.thread_posts(many, state)[0])
 
 twice = [sent_to("k", "one")] + [sent_to("k%d" % i, "same") for i in range(5)]
 check("AW1d a post she wrote on several times takes one place, so it does not push another out",
@@ -366,7 +368,10 @@ row, told, asked = update(SENT + BACK, "TELL: " + WRONG, "TELL: " + WRONG)
 check("AW1i wrong twice: the record speaks, with names and their words", len(told) == 1 and "1 wrote back to free: u/onix said \"We hash the raw bytes first.\"" in told[0]
       and "free wrote for the first time to u/shendu-muse" in told[0], told)
 row, told, asked = update(SENT + BACK, "TELL: u/onix wrote back: they hash the raw bytes first.")
-check("AW1i a true note is told as he wrote it, asked once", told == ["u/onix wrote back: they hash the raw bytes first."] and len(asked) == 1 and "wrong" not in row, (told, row))
+# A598 (2026-12-24): his words are told as before; the quotes and links from the record now follow them. Until then this
+# line held told == [his words] and nothing after.
+check("AW1i a true note is told as he wrote it, asked once", len(told) == 1 and told[0].startswith("u/onix wrote back: they hash the raw bytes first.")
+      and row["text"] == "u/onix wrote back: they hash the raw bytes first." and len(asked) == 1 and "wrong" not in row, (told, row))
 row, told, asked = update(SENT, "NOTHING")
 check("AW1i his NOTHING stays NOTHING", not told and len(asked) == 1 and row["decision"] == "NOTHING", (told, row))
 digest = FW._round_digest({"replied": 1}, SENT + BACK + [{"kind": "answer", "direct": True, "missed": True, "author": "old1", "said": "x"}], ())
@@ -487,6 +492,13 @@ with open(BURIED, "w", encoding="utf-8") as fh:
                        for i in range(12)))
 got = KN.for_message("What happened with stops?", scr, path=BURIED)
 check("AW1k an older update is found by its one telling word, under twelve newer ones (A591)", any("spelled with a digit" in g for g in got), got)
+MENTIONED = os.path.join(T0, "mentioned.md")
+with open(BURIED, encoding="utf-8") as src, open(MENTIONED, "w", encoding="utf-8") as fh:
+    fh.write(src.read().replace("A stop spelled with a digit was read as nothing at all, and now it holds", "A stop spelled with a digit was not read as a stop, and now every stop holds")
+             + "".join("### A%d. [the queue] One bad line in the %s could stop everything behind it for good -- FIXED, 2026-11-30\n\nx\n\n" % e
+                       for e in ((790, "letter queue"), (791, "music queue"), (792, "photo queue"))))
+got = KN.for_message("What happened with stops?", scr, path=MENTIONED)
+check("AW1k the update about stops is given, not three later ones that only mention the word", any("spelled with a digit" in g for g in got), got)
 got = KN.for_message("What happened with the harbour?", scr, path=BURIED)
 check("AW1k and a word no update carries brings only the newest", sum(g.startswith("fixed") for g in got) == 3 and not any("spelled with a digit" in g for g in got), got)
 TELLS = "Our nodes keep a pause file, and when it cannot be read they hold. The judges skipped nothing after that."

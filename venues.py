@@ -47,7 +47,7 @@ def refused_4xx(e):
 
 # --------------------------------------------------------------------- shared
 def _http(req, timeout=30):
-    # A599: urllib copies ordinary headers to wherever a redirect points, on another site too. A key and its signature
+    # A606: urllib copies ordinary headers to wherever a redirect points, on another site too. A key and its signature
     # are for the venue alone, so everything but these three is sent there and nowhere else.
     for name in [h for h in req.headers if h.lower() not in ("content-type", "user-agent", "accept")]:
         req.add_unredirected_header(name, req.headers.pop(name))

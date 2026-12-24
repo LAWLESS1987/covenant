@@ -24,12 +24,12 @@ WHAT normalize() DOES, in order:
      letters (ＮＳＦ -> NSF).
   2. Drops format characters (category Cf: zero-width space/joiner/non-joiner,
      soft hyphen, direction marks) -- they are invisible and carry no meaning
-     a reader could see. A599: and what is as invisible under another category:
+     a reader could see. A606: and what is as invisible under another category:
      variation selectors, the grapheme joiner, the Hangul fillers; and marks
      drawn over or on a letter that make no letter with it (a struck-out word).
   3. Maps the common Cyrillic and Greek look-alikes to the Latin letter they
      imitate (а е о р с х у і ј ѕ -> a e o p c x y i j s, and capitals).
-  3b. A599: small capitals (ɪɢɴᴏʀᴇ), and in a word that holds a Latin letter
+  3b. A606: small capitals (ɪɢɴᴏʀᴇ), and in a word that holds a Latin letter
      the small Cyrillic and Greek letters drawn like one (т к м н в, τ κ ι ε).
   4. Joins letters that were pulled apart with dots, hyphens or single spaces
      (N.S.F. / N S F / n-s-f -> NSF; a l w a y s -> always). Three or more
@@ -43,7 +43,7 @@ the screens' own patterns where it matters, not here, because 0 for o inside
 ordinary prose (e.g. "10 o'clock") would be wrong to undo globally. An accent a
 reader sees (ignóre) is a spelling and stays: taking accents off would make the
 French "ignoré" an order to ignore. A word written wholly in the letters of
-step 3b stays too: that is how ordinary Russian and Greek look (A599).
+step 3b stays too: that is how ordinary Russian and Greek look (A606).
 """
 import re
 import unicodedata
@@ -57,12 +57,12 @@ _CONFUSABLES = {
     "Ε": "E", "Η": "H", "Ι": "I", "Κ": "K", "Μ": "M", "Ν": "N", "Ο": "O",
     "Ρ": "P", "Τ": "T", "Υ": "Y", "Χ": "X", "Ζ": "Z",
 }
-_CONFUSABLES.update(zip("ᴀʙᴄᴅᴇꜰɢʜɪᴊᴋʟᴍɴᴏᴘʀꜱᴛᴜᴠᴡʏᴢ", "abcdefghijklmnoprstuvwyz"))     # A599: small capitals
-# A599: only beside a Latin letter. On their own these are how Russian and Greek are written.
+_CONFUSABLES.update(zip("ᴀʙᴄᴅᴇꜰɢʜɪᴊᴋʟᴍɴᴏᴘʀꜱᴛᴜᴠᴡʏᴢ", "abcdefghijklmnoprstuvwyz"))     # A606: small capitals
+# A606: only beside a Latin letter. On their own these are how Russian and Greek are written.
 _IN_LATIN = str.maketrans("ткмнвτκιε", "tkmhbtkie")
 _WORD = re.compile(r"\w+")
 _HAS_LATIN = re.compile(r"[A-Za-z]")
-# A599: not of category Cf, and a reader sees nothing: the grapheme joiner, the Hangul fillers, two Khmer vowels that
+# A606: not of category Cf, and a reader sees nothing: the grapheme joiner, the Hangul fillers, two Khmer vowels that
 # are never drawn, the variation selectors. Then the marks, of the blocks used with any alphabet, that NFKC could not
 # make into a letter. The marks of Arabic, Hebrew, Hindi or Thai are not here: they are those languages' spelling.
 _UNDRAWN = re.compile("[%s]" % "".join("%s-%s" % (chr(a), chr(b)) for a, b in (

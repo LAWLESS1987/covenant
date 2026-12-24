@@ -738,6 +738,8 @@ SUITES = [
     ("test_fw2_refusal_retire.py",       120,  "JUDGE"),
     # AW1 (2026-12-23, A582, his "Build it"): free answers the people who write back to her, the missed ones too, and says
     # only what is true of herself; the update says who wrote to whom.
+    ("test_a598_what_was_said.py",        60,  "JUDGE"),       # A598: Tetsu's flag carries their words; a zero needs a control
+    ("test_a599_one_stop_reason.py",      60,  "JUDGE"),       # A599: one kind of stop keeps back most replies: said once
     ("test_aw1_free_writes_back.py",     120,  "JUDGE"),
     # WT1 (2026-12-23, A583, his "they could work together and double check each other"): free and Cipher draft and read each
     # other, ask another local model when unsure, and nothing of how they work is ever said to the person.
@@ -827,8 +829,8 @@ SUITES = [
     ("test_a603_small_fixes.py",          180,  "SECURITY"),
     # A600 (2026-12-24): a record or a check that could not be read is not a clean one. Runs the deferring judge's selftest.
     ("test_a600_records_fail_closed.py",  180,  "SECURITY"),
-    # A599 (2026-12-24): reading pages in step with their size, titles judged with their bodies, and what a screen can see.
-    ("test_a599_web_and_outward_text.py", 180,  "SECURITY"),
+    # A606 (2026-12-24): reading pages in step with their size, titles judged with their bodies, and what a screen can see.
+    ("test_a606_web_and_outward_text.py", 180,  "SECURITY"),
     # A602 (2026-12-24): the edges of Tetsu's money path and of earn -- old prices, lost answers, one charge for one job, the overfitting
     # test on the same days. Every venue, payment service and key is made up; a connection off the machine fails the suite.
     ("test_a602_money_edges.py",          240,  "SECURITY"),

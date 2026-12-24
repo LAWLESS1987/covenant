@@ -127,7 +127,7 @@ def repo():
     try:
         url = covenant_quiet.run(["git", "remote", "get-url", "origin"], cwd=HERE,
                              capture_output=True, text=True, timeout=10).stdout.strip()
-        # A599: only a remote ON github.com names a repository there. Read anywhere in the address, "notgithub.com/a/b"
+        # A606: only a remote ON github.com names a repository there. Read anywhere in the address, "notgithub.com/a/b"
         # named a/b, which a stranger may own; every other remote gives the public name below, as no remote does.
         m = GITHUB_REMOTE.match(url)
         _CACHE["repo"] = m.group(1) if m else "LAWLESS1987/covenant"
@@ -221,7 +221,7 @@ def _req(path, tok, data=None, method=None, timeout=30):
                                           "X-GitHub-Api-Version": "2022-11-28", "Content-Type": "application/json",
                                           "User-Agent": "covenant-github-judge"},
                                  method=method or ("POST" if data is not None else "GET"))
-    req.add_unredirected_header("Authorization", "Bearer " + tok)     # A599: urllib does not copy it to where a redirect points
+    req.add_unredirected_header("Authorization", "Bearer " + tok)     # A606: urllib does not copy it to where a redirect points
     try:
         with urllib.request.urlopen(req, timeout=timeout) as r:
             raw = r.read()

@@ -196,7 +196,7 @@ class Chain(Tmp):
 
         def run():
             p = subprocess.run([sys.executable, "-B", self.f("covenant_consent_chain.py"), "verify"],
-                               capture_output=True, text=True, timeout=60)
+                               capture_output=True, text=True, encoding="utf-8", timeout=60)
             return p.returncode, p.stdout
         code, said = run()
         self.assertEqual(code, 2, said)
@@ -289,7 +289,7 @@ class Head(Tmp):
         self.assertEqual(self.run_(self.f("held9.json", json.dumps(dict(rows[1], signature="AA=="))))[0], 1)
         p = subprocess.run([sys.executable, "-B", os.path.join(HERE, "verify_head_commitment.py"), "--ledger", self.led,
                             "--pubkey", self.pub, "--repo", self.repo, "--held", self.f("none.json")],
-                           capture_output=True, text=True, timeout=60)
+                           capture_output=True, text=True, encoding="utf-8", timeout=60)
         self.assertEqual(p.returncode, 2, p.stdout + p.stderr)
 
 

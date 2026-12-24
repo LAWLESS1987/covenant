@@ -88,7 +88,7 @@ import urllib.parse
 import urllib.request
 
 import covenant_screen as _screen   # A176: the directive screen reads the text a reader sees
-import covenant_web as _web         # A599: taking the marks out of a page, at a cost that grows in step with the page
+import covenant_web as _web         # A606: taking the marks out of a page, at a cost that grows in step with the page
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 QUARANTINE = os.environ.get("COVENANT_MOLTBOOK_QUARANTINE") or os.path.join(
@@ -374,7 +374,7 @@ def harvest_api(limit=25, submolt=None, pause=1.2, say=print):
 
 
 def open_keyed(req, key, timeout=30):
-    """urlopen for a request that carries the forum key. The key goes to the host it was meant for and no other (A599).
+    """urlopen for a request that carries the forum key. The key goes to the host it was meant for and no other (A606).
 
     urllib copied the Authorization header on to wherever a redirect pointed. Here it is a header urllib does not copy.
     A read that the SAME host sends to another of its addresses is asked again there, with the key. Any other redirect
@@ -403,7 +403,7 @@ def open_keyed(req, key, timeout=30):
 
 
 def judged_text(text, title=None):
-    """What goes out, as one text for whoever judges it: a post's title is published over its body (A599)."""
+    """What goes out, as one text for whoever judges it: a post's title is published over its body (A606)."""
     return "%s\n\n%s" % (str(title).strip(), text) if str(title or "").strip() else text
 
 
@@ -547,7 +547,7 @@ def post(text, title=None, submolt="general", dry_run=True, timeout=30):
                         "repo_check": why}
     except ImportError:
         pass          # the checker is a record, not a gate; see repo_link_policy
-    _res = judge_outbound(judged_text(text, title))      # A599: the title is published too
+    _res = judge_outbound(judged_text(text, title))      # A606: the title is published too
     clean, reasons, held = _res[:3]
     ran = _res[3] if len(_res) > 3 else True
     verdict = "; ".join(reasons)
