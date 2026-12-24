@@ -26,14 +26,16 @@ It answers, over `ops/head_commitments.jsonl` and `docs/HEAD_COMMIT_PUBKEY.pem`:
 What it does NOT prove, and says so: that the timestamp is honest (only that this
 key asserted it), anything about blocks past genesis, or that the running system
 obeys the rules. A commitment proves one key committed to exactly this tree, in
-this order, and that the chain of commitments was not rewritten in place.
+this order, and that the chain of commitments was not rewritten in place. Rows cut
+off the END leave a shorter ledger that is still whole: only a copy kept somewhere
+else shows that. Pass one with --held (a saved docs/HEAD_COMMITMENT.json).
 
 Exit codes: 0 PASS, 1 FAIL, 2 UNDETERMINED (something needed was absent -- it is
 named, never silently passed).
 
 Usage:
   python verify_head_commitment.py                      # auto-locate beside this file
-  python verify_head_commitment.py --ledger L --pubkey P [--repo DIR]
+  python verify_head_commitment.py --ledger L --pubkey P [--repo DIR] [--held SAVED.json]
 """
 import argparse
 import base64
@@ -247,7 +249,25 @@ def verify_binding(tip_payload, repo):
     return "PASS", []
 
 
-def run(ledger, pubkey_path, repo):
+def check_held(rows, held_path):
+    """A commitment somebody kept must still be in the ledger, at its own place. (0 | 1 | 2, what to say)."""
+    try:
+        with open(held_path, encoding="utf-8-sig") as fh:
+            held = json.load(fh)
+        seq = held["payload"]["seq"]
+        if type(seq) is not int or seq < 0:
+            raise ValueError("no usable seq")
+    except (OSError, ValueError, KeyError, TypeError) as e:
+        return 2, f"HELD COPY: UNDETERMINED -- {held_path} could not be read as a commitment ({type(e).__name__})"
+    if seq >= len(rows):
+        return 1, (f"HELD COPY: FAIL -- the kept commitment is number {seq} and the ledger stops at {len(rows) - 1}: "
+                   f"rows were cut off its end")
+    if _row_bytes(rows[seq]) != _row_bytes(held):
+        return 1, f"HELD COPY: FAIL -- the ledger's row {seq} is not the commitment that was kept"
+    return 0, f"HELD COPY: PASS (the kept commitment {seq} is still in the ledger)"
+
+
+def run(ledger, pubkey_path, repo, held=None):
     out = []
     if not os.path.exists(pubkey_path):
         return 2, [f"UNDETERMINED: no published public key at {pubkey_path}"]
@@ -267,6 +287,11 @@ def run(ledger, pubkey_path, repo):
         return 1, out
     out += ["SIGNATURE/SEQUENCE/CHAIN: PASS "
             f"(all {len(rows)} rows signed by the published key; chain intact)"]
+    if held is not None:
+        kept, said = check_held(rows, held)
+        out += [said]
+        if kept:
+            return kept, out
 
     status, bfind = verify_binding(rows[-1]["payload"], repo)
     out += [f"BINDING (newest commitment vs the commit it names): {status}"]
@@ -279,10 +304,10 @@ def run(ledger, pubkey_path, repo):
                 "since. Re-run covenant_head_commit to cover the current tip."]
         return 0, out
     if status == "UNDETERMINED":
-        out += ["=> OVERALL: PASS on signatures and chain; BINDING UNDETERMINED "
-                "(named above). The signed history is intact; it was not confirmed "
-                "against a live tree."]
-        return 0, out
+        out += ["=> OVERALL: UNDETERMINED. Signatures and chain PASS; the BINDING is "
+                "undetermined (named above). The signed history is intact; it was not "
+                "confirmed against a live tree."]
+        return 2, out                                        # A600: this was 0, against the exit codes promised above
     out += ["=> OVERALL: PASS. The published key committed to exactly this tree, "
             "in this order, and the commitment history was not rewritten."]
     return 0, out
@@ -294,8 +319,9 @@ def main():
     ap.add_argument("--ledger", default=os.path.join(here, "ops", "head_commitments.jsonl"))
     ap.add_argument("--pubkey", default=os.path.join(here, "docs", "HEAD_COMMIT_PUBKEY.pem"))
     ap.add_argument("--repo", default=here)
+    ap.add_argument("--held", help="a docs/HEAD_COMMITMENT.json kept from earlier: it must still be in the ledger")
     a = ap.parse_args()
-    code, lines = run(a.ledger, a.pubkey, a.repo)
+    code, lines = run(a.ledger, a.pubkey, a.repo, a.held)
     print("\n".join(lines))
     verdict = {0: "PASS", 1: "FAIL", 2: "UNDETERMINED"}[code]
     print(f"\nVERDICT: {verdict}  (exit {code})")

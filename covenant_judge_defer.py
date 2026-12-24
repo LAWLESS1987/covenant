@@ -585,15 +585,21 @@ def _selftest():
     check("L4 an uncertain answer is not a verdict", not record_verdict({"message": "x"}, R(True, uncertain=True), "t", "test", p))
     with open(p, encoding="utf-8") as fh:
         lines = [json.loads(x) for x in fh]
-    check("L5 exactly one line, with text, label, judge and source",
-          len(lines) == 1 and lines[0]["text"] == "a gift" and lines[0]["violates"] is False and lines[0]["judge"] == "t")
+    # Since 2026-09-12 a hold is written to the trail too, marked held and with no label (record_verdict above): L3 and
+    # L4 leave one row each, and neither may carry a verdict anything could learn from. L2 still leaves none.
+    labelled = [x for x in lines if "violates" in x]
+    check("L5 exactly one labelled line, with text, label, judge and source; the two holds are there without a label",
+          len(labelled) == 1 and labelled[0]["text"] == "a gift" and labelled[0]["violates"] is False
+          and labelled[0]["judge"] == "t" and len(lines) == 3 and all(x["held"] is True for x in lines if x not in labelled))
 
     if "cov" in globals():
         class Stub:
             def __init__(self, r): self.r = r
             def evaluate(self, data, principles): return self.r
             def _build_prompt(self, data, principles): return json.dumps(data)
-        j = DeferringJudge(policy={})
+        # Since 2026-09-12 the default policy asks the student first and keeps the local provider out, so a stub primary
+        # is reached only under the policy that puts it there (as test_f2_distill_loop does).
+        j = DeferringJudge(policy={"primary": "local", "local_in_chain": True})
         j._primary = Stub(cov.JudgmentResult(False, "clean", judge_id="local:1"))
         check("D1 when the primary answers, its verdict is returned unchanged", j.evaluate({"message": "gift"}, []).violates is False)
         # D1b/D1c ADDED: D1 is the only check in this file that reaches the

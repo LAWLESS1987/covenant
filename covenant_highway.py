@@ -2282,8 +2282,11 @@ def detect_defender_threat(health=None):
     judged, unsettled = [], []
     try:
         _prov = importlib.import_module("covenant_provenance")
-        for r in (kept or rows):
-            j = _prov.judge_detection(r)
+        # A600: judged on every row and on everything the row names. `kept` is what the ledger holds: its list of
+        # files is cut at 400 characters, and it is short when a write failed part-way.
+        for i, r in enumerate(rows):
+            j = _prov.judge_detection(dict(kept[i] if i < len(kept) else r, resources=r.get("resources")))
+            j["resources"] = str(r.get("resources"))[:400]
             judged.append(j)
             if not j.get("settled"):
                 unsettled.append(j)
@@ -2567,7 +2570,8 @@ def detect_head_commitment_broken(health=None, ledger=None, pub=None, repo=None,
     if code == 1:   # FAIL -- a real tamper the outside verifier would also catch
         return {"state": PRESENT, "measured": {"verdict": "FAIL", "detail": " | ".join(lines)[:300]}}
     stale = any("STALE" in ln for ln in lines)
-    m = {"verdict": "STALE" if stale else "PASS"}
+    # A600: an undetermined binding was reported here as PASS. The state is as documented above; the word is now true.
+    m = {"verdict": "STALE" if stale and code == 0 else "UNDETERMINED" if code else "PASS"}
     if stale:                                                # benign: the tree advanced past the commitment
         m["hint"] = "re-run covenant_head_commit to cover the current tip (not a tamper)"
     return {"state": ABSENT, "measured": m}
@@ -2600,6 +2604,8 @@ def detect_consent_chain_broken(health=None, ledger=None, chain=None, **kwargs):
     if ok:
         return {"state": ABSENT, "measured": {"rows": len(ccc.read_ledger_lines(ledger)),
                                               "tip": ccc.tip(chain)[:16]}}
+    if findings == [ccc.NOTHING]:                            # A600: an emptied pair is not a clean one, nor a finding
+        return {"state": UNKNOWN, "measured": {"why": findings[0]}}
     tamper = any(("edited in place" in m) or ("removed/truncated" in m) or ("link is broken" in m)
                  for m in findings)
     return {"state": PRESENT, "measured": {
