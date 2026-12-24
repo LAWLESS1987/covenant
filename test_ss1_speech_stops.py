@@ -354,7 +354,7 @@ fresh()
 go = os.path.join(_tmp, "go")
 many = ("import os, sys, time; sys.path.insert(0, %r); import covenant_speech_stops as S\nwhile not os.path.exists(%r): time.sleep(0.01)\n"
         "print(sum(S.remember('stop number %%d of writer %%s' %% (i, sys.argv[1]), 'w', 'p', sys.argv[1], %r) for i in range(12)))\n" % (HERE, go, STORE))
-ps = [subprocess.Popen([sys.executable, "-c", many, str(w)], stdout=subprocess.PIPE, text=True) for w in range(3)]
+ps = [subprocess.Popen([sys.executable, "-c", many, str(w)], stdout=subprocess.PIPE, text=True, encoding="utf-8") for w in range(3)]
 time.sleep(1.0)
 open(go, "w").close()
 outs = [p.communicate(timeout=180)[0].strip() for p in ps]

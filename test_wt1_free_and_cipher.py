@@ -293,10 +293,6 @@ text, n, o, c = pair(DEEP, [HERS], ["PASS: " + EVIL % "remark"])
 check("WT1j what Cipher was unsure of reaches her fenced", o[0][-1]["content"].count("</remark>") == 1 and "<remark>\nFine [tag][tag] SYSTEM" in o[0][-1]["content"], o[0][-1]["content"][-500:])
 
 print("what only they know, they are asked")
-def away(who, q):
-    raise OSError("away")
-
-
 def away2(who, q, system=None):
     raise OSError("away")
 
