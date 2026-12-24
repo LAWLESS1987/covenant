@@ -20,6 +20,12 @@ for those), our name in the text, or the next post after ours from someone we an
 Between our two latest posts in a topic, a post that replies to us or names us is also listed unless a later post
 of ours replies to it directly or the reply ledger already decided it (2026-12-08, the 192924 #35 miss). Further back
 than that it does not look: a post answered there without the reply button would read as unanswered forever.
+
+Posts about us in topics we never wrote in (2026-12-23, the 194398 #3 miss: bennylabs linked our 193761 #41 and wrote
+"Lawrence", and the topic list above never held 194398) come from three public feeds read by `outside_mentions`: the
+forum's record of posts that link to ours, the back-links on our own posts, and a search for our name. A feed that
+cannot be read is printed as NOT CHECKED, never as nothing found. Still not seen: a post that names us by first name
+only, with no link, from someone who never posted in a topic of ours; and search returns one post per topic, one page.
 """
 from __future__ import annotations
 
@@ -28,6 +34,7 @@ import html
 import json
 import re
 import time
+import urllib.parse
 import urllib.request
 from pathlib import Path
 
@@ -81,7 +88,8 @@ def fetch_topic(tid: int) -> dict:
         id=tid, title=d["title"], url=f"{BASE}/t/{d['slug']}/{tid}", created=d["created_at"],
         posts_count=d["posts_count"],
         posts=[dict(n=p["post_number"], user=p["username"], at=p["created_at"],
-                    reply_to=p.get("reply_to_post_number"), text=_text(p["cooked"]))
+                    reply_to=p.get("reply_to_post_number"), text=_text(p["cooked"]),
+                    links_in=[l["url"] for l in p.get("link_counts") or [] if l.get("reflection")])
                for p in plist],
     )
 
@@ -160,6 +168,57 @@ def addressed_to_us_unanswered(t: dict, decided=None) -> list[dict]:
     return sorted(out, key=lambda d: d["n"])
 
 
+FIRST_NAME = "Lawrence"
+_POST_URL = re.compile(r"^(?:https://discuss\.huggingface\.co)?/t/(?:[^/]+/)?(\d+)/(\d+)(?:[?#].*)?$")
+
+
+def feed_links() -> list[dict]:
+    """Posts by others that link to one of ours, by the forum's own record (user_actions, filter 17)."""
+    page = _get(f"{BASE}/user_actions.json?username={USER}&filter=17")
+    return [dict(topic=r["topic_id"], n=r["post_number"], user=r["username"], at=r["created_at"], title=r["title"],
+                 why="links to our post") for r in page["user_actions"]]
+
+
+def feed_search(term: str, authors=None) -> list[dict]:
+    """Newest posts the forum's search finds for `term`; only by `authors` (lower case) when given."""
+    d = _get(f"{BASE}/search.json?q=" + urllib.parse.quote(f"{term} order:latest"))
+    titles = {t["id"]: t["title"] for t in d.get("topics") or []}
+    return [dict(topic=p["topic_id"], n=p["post_number"], user=p["username"], at=p["created_at"],
+                 title=titles.get(p["topic_id"], ""), why=f"says {term}")
+            for p in d["posts"] if authors is None or p["username"].lower() in authors]
+
+
+def back_links(topics: list[dict]) -> list[dict]:
+    """The same links read from the other side: the back-links the forum shows on our own posts."""
+    out = []
+    for t in topics:
+        for p in t["posts"]:
+            for m in map(_POST_URL.match, p.get("links_in", []) if p["user"].lower() == USER else []):
+                if m:
+                    out.append(dict(topic=int(m[1]), n=int(m[2]), user="", at="", title="",
+                                    why=f"links to our {t['id']} #{p['n']}"))
+    return out
+
+
+def outside_mentions(topics: list[dict], listed: set, found: list[dict], decided=None) -> list[dict]:
+    """Of the posts in `found`, those not ours, not already `listed` as (topic, n), not followed by a post of ours in
+    the same topic, and not decided in the reply ledger. One row per post; its reasons are joined."""
+    last = {t["id"]: max((p["n"] for p in t["posts"] if p["user"].lower() == USER), default=0) for t in topics}
+    rows: dict = {}
+    for f in found:
+        k = (f["topic"], f["n"])
+        if f["user"].lower() in (USER, "system") or k in listed or f["n"] < last.get(f["topic"], 0):
+            continue
+        if decided is not None and decided(*k):
+            continue
+        r = rows.setdefault(k, dict(topic=k[0], n=k[1], user="", at="", title="", why=[]))
+        for key in ("user", "at", "title"):
+            r[key] = r[key] or f[key]
+        if f["why"] not in r["why"]:
+            r["why"].append(f["why"])
+    return sorted(rows.values(), key=lambda r: (r["at"], r["topic"], r["n"]))
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--new", action="store_true", help="only unanswered replies addressed to us")
@@ -193,6 +252,26 @@ def main() -> int:
               + (f", gap {gap}" if gap else ""))
         for n in new:
             print(f"  NEW TO US  #{n['n']} {n['user']} {n['at']}  ({n['why']})")
+    topics = [r[0] for r in rows]
+    people = {p["user"].lower() for t in topics for p in t["posts"]} - {USER, "system"}
+    found = back_links(topics)
+    for name, feed in (("links to our posts", feed_links), ("search for our user name", lambda: feed_search("Lawless1987")),
+                       ("search for our first name", lambda: feed_search(FIRST_NAME, people))):
+        try:
+            found += feed()
+        except Exception as e:                                    # said out loud: an unread feed is not "no mentions"
+            print(f"\nNOT CHECKED: {name} ({type(e).__name__}: {e})")
+    out = outside_mentions(topics, {(t["id"], n["n"]) for t, _, _, new in rows for n in new}, found, decided)
+    for r in out:
+        if not r["user"]:                                         # a back-link names no author; ask the post itself
+            try:
+                p = next(p for p in fetch_topic(r["topic"])["posts"] if p["n"] == r["n"])
+                r["user"], r["at"] = p["user"], p["at"]
+            except Exception as e:
+                print(f"\nNOT CHECKED: who wrote {r['topic']} #{r['n']} ({type(e).__name__}: {e})")
+    for r in sorted((r for r in out if r["user"].lower() != USER), key=lambda r: r["at"]):
+        print(f"\n{r['topic']}  {r['title'][:70]}\n  {BASE}/t/{r['topic']}/{r['n']}\n"
+              f"  NAMES US ELSEWHERE  #{r['n']} {r['user']} {r['at'][:16]}  ({'; '.join(r['why'])})")
     print(f"\nsnapshot: {OUT}")
     return 0
 
