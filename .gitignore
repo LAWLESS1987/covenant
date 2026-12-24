@@ -325,6 +325,8 @@ ops/local_rules_card_door.json
 ops/local_field_practice.json
 # the planets this node draws on its 3D page and the phone's Worlds screen, with mesh addresses (node-local)
 ops/local_mesh.txt
+# A593: the other machines this one should hear from, with addresses (covenant_cutoff.py). The example beside it is tracked.
+ops/expected_machines.txt
 ops/site_autodeploy.lock*
 # The pre-push guard's record of pushes let through on his say (masked values only).
 ops/opsec_overrides.jsonl

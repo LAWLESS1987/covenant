@@ -1,0 +1,18 @@
+# Example only, with made-up names. Copy it to ops/expected_machines.txt (gitignored) and write the real ones there.
+# covenant_cutoff.py reads it to say "heard 5 of 8". The real file holds addresses: never commit it.
+#
+# List every OTHER machine this one should hear from. Do not list this machine itself.
+#   name = address, another address of the same machine
+# 192.0.2.x is the documentation range. A port is needed only for a road through this same computer (127.0.0.1:PORT).
+#
+# A machine that is off on purpose gets an end date. Until then it is not counted, and it is always shown as marked off.
+# After that date it is counted again, so a forgotten mark cannot hide a real loss.
+#   name = address ; off until 2027-01-15
+#
+# count is how many machines follow. If the file is ever cut short, the numbers disagree and none of it is used.
+
+count = 4
+oak = 192.0.2.11
+birch = 192.0.2.12, 127.0.0.1:15999
+willow = 192.0.2.13:5001
+hazel = 192.0.2.14 ; off until 2027-01-15
