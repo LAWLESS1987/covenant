@@ -22,6 +22,7 @@ Measured that night: the desk had opened Notepad 192 times (logs/watchdog.log), 
 opened a window. The desk still WRITES logs/FOR_YOU.txt and still remembers what it has written, so nothing is
 lost and nothing changes on the line; it opens Notepad only when asked by hand (--open) or when POPUP is set
 True again by him. Why the phone leaves messages uncollected is a separate defect (A517 names it, not fixed here).
+A594 (2026-12-24) found it: the phone had shown them, and the PC had dropped their marks. Fixed in covenant_contact.
 
 WHO CALLS IT. The watchdog, every DESK_EVERY rounds, and only as the daemon (its persist flag) -- a suite
 that imports the watchdog can never open a window on his screen (the A235 lesson). Tests pass open_fn.
@@ -52,13 +53,12 @@ def _open_notepad(path):
 
 def stuck(outbox=None, state_path=None, now=None):
     """Messages on the line that the phone has not collected within STUCK_S, oldest first."""
-    # pending() hands the phone a trimmed row (no "at", no "kind"), so read the line's own rows and the same
-    # seen-set pending() uses; the first version read pending() and could never find a message old enough.
+    # pending() hands the phone a trimmed row (no "at", no "kind") and only one answer's worth, so read the line's own
+    # rows through the test pending() uses; the first version read pending() and could never find a message old enough.
+    # What a summary stands in for (A594) is not stuck: the summary is.
     import covenant_contact as C
     now = time.time() if now is None else now
-    seen = set((C._state(state_path).get("seen") or {}).keys())
-    return [r for r in C._rows(outbox) if r.get("id") and r["id"] not in seen
-            and now - float(r.get("at") or now) >= STUCK_S]
+    return [r for r in C.waiting(C._rows(outbox), C._state(state_path)) if now - float(r.get("at") or now) >= STUCK_S]
 
 
 def render(rows, now=None):
@@ -104,7 +104,9 @@ def notice(outbox=None, state_path=None, desk_file=None, desk_state=None, open_f
     with open(tmp, "w", encoding="utf-8") as fh:
         fh.write(render(rows, now))
     os.replace(tmp, desk_file)
-    st["shown"] = sorted(shown | {r["id"] for r in new if r.get("id")})[-2000:]
+    # A594: this kept 2,000 ids, so with more stuck than that some always looked new and the file was rewritten every
+    # time. What was shown matters only while it is stuck, so exactly those are kept.
+    st["shown"] = sorted(r["id"] for r in rows)
     st["last_written"] = now
     if popup:
         st["last_opened"] = now

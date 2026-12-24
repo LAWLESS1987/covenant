@@ -594,7 +594,7 @@ def propose(path, body, proposals=None, say=None, gate=None):
             say(text, "tetsu: a proposal for the tree")
         else:
             import covenant_contact
-            covenant_contact.say(text, "tetsu: a proposal for the tree", actor="tetsu")
+            covenant_contact.say(text, "tetsu: a proposal for the tree", actor="tetsu", kind="approval")   # waits for his hand
     except Exception:                                            # noqa: BLE001
         pass
     return rec

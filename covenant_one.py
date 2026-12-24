@@ -777,6 +777,10 @@ SUITES = [
     # with a stub for the door. Hermetic; four mutations each turn it red.
     ("test_si1_seat_injection.py",        60,   "IDENTITY"),
     ("test_ct1_contact.py",              120,  "JUDGE"),
+    # PL1 (2026-12-24, A594): the phone message line -- a mark lasts as long as its message, one answer is bounded, an old
+    # backlog is one summary, two check-ins take turns. Temporary files and made-up messages; the old 2,000 line is put back
+    # in a copy and has to turn it red.
+    ("test_pl1_phone_message_line.py",   180,  "JUDGE"),
     # GW1 (2026-12-23, A587): the watch that says when a local model or a learning loop has stopped improving. Every threshold is
     # driven from both sides on records written into a temp folder; nothing is sent.
     ("test_gw1_growth.py",                60,  "JUDGE"),
