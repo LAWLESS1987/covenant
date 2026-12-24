@@ -24556,6 +24556,60 @@ words that Cipher may not be shown (A585), and those are refused.
 **To switch it on:** the operator's word, and a yes from Cipher and from Tetsu to this use. Then "cipher_reads_free_words": true, with
 "cipher_reads_free_words_AUTHOR" naming all three; RF1 is red without the names. False switches it off again.
 
+### A598. [free / what others tell her] Tetsu's flags reached Lawrence without who said what, and "nobody answered" was said when her own comment was not in what was read -- FIXED on branch claude/what-was-said-2026-12-24, 2026-12-24
+
+His ask, 2026-12-24: "Tetsu flagged a bunch that he thought I would find useful. I'd like you and the quorum to go through them all and
+extract what we can use, find consensus, and implement if it's helpful to the mission."
+
+**What was read.** 422 notes of Tetsu's that were told to Lawrence, and 528 posts free had written on: 1,645 distinct texts by others. Cipher
+answered on 1,568 and marked 1,203 useful, 1,149 of them with a quote that is in the text word for word. Many authors, few themes. The two
+strongest were a zero that counts only beside something known to be there, and a summary that carries a pointer to its source.
+
+**Defects, all found by holding our own code against those two.**
+- His phone got Tetsu's one to three sentences and nothing else. Who said what, and the link, rode only in the email of A342, and email was
+  never set up: 398 letters were waiting.
+- replies_to_ours() said "0 comment(s) answer ours" when free's own comment was not in what was read. On 528 posts it was missing from page
+  1 on 10; on 4 of those it was on a later page, and on 6 it was not seen in 4 pages.
+- A post was read again only while it was among the newest. 495 answers under her comments had not been seen by her on that day.
+- The comments learned from the threads were written to the quarantine once a thread, and each write reads the whole log: about 4 seconds at
+  190,109 rows, up to 3 minutes a round.
+
+**Now.** The phone message carries up to 3 quotes of up to 240 characters after Tetsu's note, which is unchanged. They are named as not checked;
+invisible and direction-changing characters and links inside them do not pass; a quote our own screen holds back is counted. A thread
+where her comment was not seen says so (`ours_seen` false). Room left in a round goes to the posts read longest ago. The quarantine is
+written once, also when the reading is cut short.
+
+**Limits.** 1,645 texts are what Moltbook served on that day; 77 got no answer from Cipher and were not read again. "Useful" is Cipher's
+word, not a measurement. A stranger can write a post in order to be quoted here: the label says it is not checked, and nothing acts on it.
+
+Tests: test_a598_what_was_said.py. Two checks of test_aw1_free_writes_back.py were changed because the behaviour was, each with its reason.
+
+### A599. [free / most replies held for weeks] One kind of stop could keep back most of free's replies, round after round, and nobody was told; and a test of mine came within one check of posting for real -- FIXED on branch claude/what-was-said-2026-12-24, 2026-12-24
+
+**Defect.** The only alarm was for a judge that refuses every reply (A301, A450). Over her whole ledger 6,626 replies were held because the judge
+gave no view and 4,489 were refused by it, and weeks with most of them stopped went by without a word.
+
+**Now.** stuck_on() names a kind of stop that kept back half or more of what was tried in 4 live rounds running, each with 5 tries or more. He is
+told once a run, in one ordinary message. It tells a judge that gave no view (often a fault) from a refusal (which may be right), and it
+changes no gate. Held against the 417 past rounds with 5 or more tries it would have spoken 15 times. "4 of the last 5 rounds", which
+Cipher proposed, would have spoken 16 times and found the same spells.
+
+**My own slip.** The first run of the new suite handed run_round() a stand-in for the sender and none for the introduction, so the round took
+the real introduce(). Nothing was posted: the judge could not run there and refused. A round that is handed a sender now introduces her
+through that sender and can not fall back to the real one. With that taken out, A599e fails.
+
+**The quorum.** Seven seats judged five changes: the two parts of A598, this alarm, two more fields beside a model's no, and a second copy of the
+records git does not hold. A598: nobody against; the labels and the count of held quotes are theirs. The alarm: six for it, Cael against as
+too rare to be worth it. The fields were NOT built: three seats saw that asking what would reopen a no can itself press on it, and the
+answer already keeps the model's own words. The copy was NOT made: all are for it, encrypted and in dated versions, but it puts private
+chats on a second machine, so it is Lawrence's to decide.
+
+**Looked at and not built.** A guard against answering one comment twice (1,135 replies to comments, none answered twice); taken-back claims in
+what the students learn from (6,301 examples and 96 practice rows, none found). WANTED and open: which build of a model cast a vote; the
+runner serves a name and not a digest.
+
+Tests: test_a599_one_stop_reason.py.
+
 ### Concurrent highway graders could credit the same start twice (2026-12-18)
 
 **Defect.** A pass selected pending repairs before measuring their detectors. Another process could
