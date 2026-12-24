@@ -809,12 +809,18 @@ def g12():
         bad = int(m_bad.group(1)) if m_bad else 0
         m_int = re.search(r"folder integrity\s+(.+)", text)
         inplace_bad = re.findall(r"([^\s,=]+)=FAIL", m_int.group(1)) if m_int else []
+        # A603 (2026-12-24): a sweep with suites it never measured, or an in-place check that was not there, is one the
+        # runner itself calls "NOT a pass"; it passed here. The two lines are read, not the RESULT line, for the reason above.
+        m_un = re.search(r"suites unmeasured\s+(\d+)(?:\s*->\s*(.+))?", text)
+        unmeasured = int(m_un.group(1)) if m_un else 0
+        inplace_absent = re.findall(r"([^\s,=]+)=ABSENT", m_int.group(1)) if m_int else []
         m_res = re.search(r"^\s*RESULT:\s*(PASS|FAIL|INCOMPLETE)", text, re.M)
         partial = bool(re.search(r"^#\s*scope:\s*PARTIAL\b", text, re.M))
         only_gates = bool(re.search(r"^\s*gates\s+BLOCKED", text, re.M))
         red = bool(m_res and m_res.group(1) == "FAIL" and not only_gates)
         if (ran > 0 and failed == 0 and sha == disk and plat_ok and age_d <= 7
-                and not bad and not inplace_bad and not partial and not red):
+                and not bad and not inplace_bad and not partial and not red
+                and not unmeasured and not inplace_absent):
             return R("G12", g12._title, PASS,
                      "%s: %d suites, 0 failed, 0 not clean, core %s == disk, platform %s, %s (%.1f d old)%s."
                      % (rel, ran, sha, plat, when, age_d,
@@ -822,6 +828,8 @@ def g12():
         why = []
         if bad: why.append("%d not clean (%s)" % (bad, (m_bad.group(2) or "unnamed").strip()[:120]))
         if inplace_bad: why.append("in-place FAIL: " + ", ".join(inplace_bad)[:120])
+        if unmeasured: why.append("%d not measured (%s)" % (unmeasured, (m_un.group(2) or "unnamed").strip()[:120]))
+        if inplace_absent: why.append("in-place not measured: " + ", ".join(inplace_absent)[:120])
         if partial: why.append("a partial run (--only)")
         if red and not (bad or inplace_bad or failed > 0): why.append("its own RESULT is FAIL")
         if ran == 0: why.append("no sweep tally (a --check transcript?)")

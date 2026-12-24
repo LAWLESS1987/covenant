@@ -18,9 +18,10 @@ Version 2 changes, from an adversarial review (ChatGPT, Gemini, DeepSeek, Cael, 
     truncated exp and delete a live pair.
   * Pair files are parsed strictly (full body, trailing newline, and the hash of the key equals the file name).
     Anything else is kept, never pruned, and listed by audit().
-  * prune() runs under a cross-process lock (an O_EXCL lock file), so two pruners can never act on one name: with a
+  * prune() runs under a cross-process lock, so two pruners can never act on one name: with a
     single pruner, a pair file it read cannot be replaced before it unlinks it, because records only ever create
-    absent names. A lock older than PRUNE_LOCK_STALE_S is taken over. prune(now, grace) deletes only pairs with
+    absent names. Since A603 (2026-12-24) that is an OS lock (covenant_oslock), which ends with its holder; the
+    lock file taken over by age that it replaces could be won by two pruners. prune(now, grace) deletes only pairs with
     now >= exp + grace; set grace to cover the clock skew between the pruner and every verifier (see CLOCKS).
   * Orphan temp files (a process killed between write and link) older than TEMP_STALE_S are removed by prune().
   * migrate_json(path, now) imports the still-live pairs of an old PairStore JSON file. Run it once, with every old
@@ -49,7 +50,6 @@ import stat
 import tempfile
 import time
 
-PRUNE_LOCK_STALE_S = 600
 TEMP_STALE_S = 3600
 _NAME = re.compile(r"[0-9a-f]{64}")
 _BODY = re.compile(rb"(\d+)\n([^\n]+)\n")
@@ -144,22 +144,12 @@ class ExclPairStore:
     def prune(self, now, grace=0):
         """Drop complete pair records with now >= exp + grace. One pruner at a time across processes; if another
         pruner holds the lock, returns 0 without pruning. Malformed records are kept (see audit())."""
-        lock = os.path.join(self.dir, ".prune.lock")
-        try:
-            lfd = os.open(lock, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
-        except FileExistsError:
-            try:
-                if time.time() - os.stat(lock).st_mtime <= PRUNE_LOCK_STALE_S:
-                    return 0
-                stale = lock + ".stale-%d-%d" % (os.getpid(), time.time_ns())
-                os.rename(lock, stale)
-                os.unlink(stale)
-                lfd = os.open(lock, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
-            except (FileNotFoundError, FileExistsError):
-                return 0
+        import covenant_oslock
+        lock = covenant_oslock.acquire(os.path.join(self.dir, ".prune.oslock"))   # a new name: an older copy still
+        if lock is None:                                                          # running would move the old one aside
+            return 0
         dropped = 0
         try:
-            os.close(lfd)
             for p in list(self._pair_files()):
                 try:
                     exp = self._read(p)
@@ -183,10 +173,7 @@ class ExclPairStore:
             if dropped:
                 self._fsync_path(self.dir)
         finally:
-            try:
-                os.unlink(lock)
-            except OSError:
-                pass
+            covenant_oslock.release(lock)
         return dropped
 
     def audit(self):

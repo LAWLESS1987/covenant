@@ -180,8 +180,7 @@ SKIP = {".git", ".trash", "pending-v8.38", "node_modules", ".venv", "__pycache__
 KNOWN = {
     # A486 converted paper_run.AppendLock and tools/site_autodeploy.main to covenant_oslock; they left this list, so a
     # return of the old shape in either now turns SL1.19 red.
-    ("pairstore_excl.py", "prune"): "same window, but a double prune of expired pairs is harmless; shared with an "
-                                    "outside project's adopted copy",
+    # A603 converted pairstore_excl.prune too; nothing is left on this list.
 }
 
 
