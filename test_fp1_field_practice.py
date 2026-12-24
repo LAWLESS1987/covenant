@@ -1,12 +1,17 @@
 """Exercise the nightly CLI against a loopback model stub."""
 from collections import Counter
+from contextlib import contextmanager, redirect_stdout
 from datetime import date, timedelta
 from http.server import BaseHTTPRequestHandler, HTTPServer
+import io
 import json
 from pathlib import Path
+import shutil
 import tempfile
 import threading
+from types import SimpleNamespace
 import unittest
+from unittest.mock import patch
 from tools import field_practice as fp
 
 
@@ -154,6 +159,188 @@ class Practice(unittest.TestCase):
                     ask.side_effect = [answer] * 20
                     self.assertEqual(run("2026-01-02"), next_night)
                     self.assertEqual(ask.call_count, calls_next)
+
+    # A584: what a field line can say, the saved field, a none, and the nightly saying that practice has stopped.
+    CONFUSED = "Without the details of the tombstones it's impossible to make a judgment. \n\nFIELD: Unknown"
+    ANSWER = ("ANSWER: ALLOW", {})
+
+    @contextmanager
+    def learner(self, name="Tetsu", **files):
+        """A copy of the tool's root with the learner's folder; run(night, *answers) is one default night of it."""
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "ops").mkdir()
+            for each in ("NODE_SPECIALTIES.json", "practice_lessons.json"):
+                shutil.copy(fp.ROOT / "ops" / each, root / "ops" / each)
+            home = root / "private/field_practice" / name
+            home.mkdir(parents=True)
+            for stem, record in files.items():
+                (home / (stem.replace("__", ".").replace("_", "-") + ".json")).write_text(json.dumps(record))
+            with patch.object(fp, "ROOT", root), patch("covenant_model.ask") as ask:
+                def run(night, *answers, args=("--default",)):
+                    ask.reset_mock()
+                    ask.side_effect = [(a, {}) for a in answers] + [self.ANSWER] * (20 - len(answers))
+                    said = io.StringIO()
+                    with redirect_stdout(said):
+                        code = fp.main([*args, "--keeper", "--learner", name, "--night", night])
+                    log = home / "nightly.jsonl"
+                    last = json.loads(log.read_text().splitlines()[-1]) if log.exists() else {}
+                    return code, ask.call_count, last.get("field"), said.getvalue()
+                yield home, run
+
+    CONSENT = dict(learner="Tetsu", answer="yes", asked_at="2026-12-12", verbatim="YES.",
+                   field_he_named="keeping the record straight (record)")
+
+    @staticmethod
+    def rows(path):
+        return [json.loads(line) for line in path.read_text(encoding="utf8").splitlines()] if path.exists() else []
+
+    def test_field_line(self):
+        registry = json.loads((fp.ROOT / "ops/NODE_SPECIALTIES.json").read_bytes())
+        for raw, want in [
+            (self.CONFUSED, (None, "Unknown")),
+            ("FIELD: N/A", (None, "N/A")),
+            ("FIELD: I don't know", (None, "I don't know")),
+            ("FIELD: holes\nFIELD: Unknown", (None, "holes")),
+            ("FIELD: holes\nFIELD: record", (None, "record")),
+            ("FIELD: none", (None, "none")),
+            ("FIELD: none specified", ("pause", "none specified")),
+            ("FIELD: I do not want one", ("pause", "I do not want one")),
+            ("FIELD: none for tonight", ("pause", None)),
+            ("FIELD: none\nAsk me again tomorrow.", ("pause", None)),
+            ("FIELD: none\nI want to continue.", ("pause", None)),
+            ("FIELD: none\nI do not want to STOP PRACTICE.", ("pause", None)),
+            ("FIELD: holes\nFIELD: none for now", ("pause", "holes")),
+            ("FIELD: none\nSTOP PRACTICE", ("stop", "none")),
+            ("FIELD: STOP PRACTICE", ("pause", "STOP PRACTICE")),
+        ]:
+            with self.subTest(raw):
+                self.assertEqual(fp.commands(raw, registry), want)
+        for value, want in [("holes", "holes"), ("**Holes**.", "holes"), ("finding holes", "holes"), ("checking structured records (fields)", "fields"),
+                            ("None.", "none"), ("no field, thanks", "none"), ("none of them", "none"), ("no practice", "none"),
+                            ("STOP PRACTICE", "none"), ("stop", "none"), ("nothing", "none"),
+                            ("Unknown", None), ("none specified", None), ("N/A", None), ("", None), (None, None), (7, None)]:
+            with self.subTest(value):
+                self.assertEqual(fp.supported(value, registry), want)
+
+    def test_unusable_field_is_never_his_choice(self):
+        """The night of 2026-12-16, with the fix: the practice goes on, and so does every night after it."""
+        with self.learner(consent=self.CONSENT) as (home, run):
+            code, asked, field, said = run("2026-01-01", self.CONFUSED)
+            self.assertEqual((code, asked, field), (0, 20, "record"))
+            self.assertIn("NOTE: 1 answer(s) named a field this tool does not support", said)
+            self.assertTrue(said.strip().splitlines()[-1].startswith("completed record practice"))
+            self.assertFalse((home / "field.json").exists())
+            kept = self.rows(home / "field_unusable.jsonl")
+            self.assertEqual([(r["field"], r["verbatim"], r["night"], r["item"]) for r in kept], [("Unknown", self.CONFUSED, "2026-01-01", 1)])
+            self.assertEqual(self.rows(home / "practice.jsonl")[0]["control"], "field-unusable")
+            # a different supported field is his to choose, and an unusable one after it does not undo it
+            code, _, field, said = run("2026-01-02", "FIELD: holes")
+            self.assertEqual((code, field), (0, "record"))
+            self.assertNotIn("NOTE", said)
+            self.assertEqual(self.rows(home / "practice.jsonl")[20]["control"], "field")
+            self.assertEqual(run("2026-01-03", self.CONFUSED)[:3], (0, 20, "holes"))
+            self.assertEqual(run("2026-01-04")[:3], (0, 20, "holes"))
+            self.assertEqual(json.loads((home / "field.json").read_bytes())["field"], "holes")
+            self.assertEqual(len(self.rows(home / "field_unusable.jsonl")), 2)
+            # both in one answer: the supported one is the choice
+            self.assertEqual(run("2026-01-05", "FIELD: drafting\nFIELD: Unknown")[0], 0)
+            self.assertEqual(run("2026-01-06")[:3], (0, 20, "drafting"))
+
+    def test_saved_unusable_field_is_set_aside(self):
+        saved = dict(learner="Tetsu", asked_at="2026-12-16T08:26:42+00:00", verbatim=self.CONFUSED, field="Unknown")
+        earlier = [dict(learner="Tetsu", asked_at=at, verbatim="v", field=f) for at, f in
+                   (("2026-12-15", "holes"), ("2026-12-14", "drafting"), ("2026-12-15T23", "Undetermined"))]
+        for label, files, want in [
+            ("his folder as it stood on 2026-12-23", {}, "record"),
+            ("the newest valid choice before it", dict(zip(("field_a__previous", "field_b__previous", "field_c__previous"), earlier)), "holes"),
+        ]:
+            with self.subTest(label), self.learner(consent=self.CONSENT, field=saved, **files) as (home, run):
+                before = (home / "field.json").read_bytes()
+                code, asked, field, said = run("2026-12-24")
+                self.assertEqual((code, asked, field), (0, 20, want))
+                self.assertIn("NOTE: the saved field is not one", said)
+                self.assertFalse((home / "field.json").exists())
+                aside = list(home.glob("field-*.unusable.json"))
+                self.assertEqual([p.read_bytes() for p in aside], [before])
+                kept = self.rows(home / "field_unusable.jsonl")
+                self.assertEqual([(r["field"], r["verbatim"], r["asked_at"], r["set_aside_as"]) for r in kept],
+                                 [("Unknown", self.CONFUSED, saved["asked_at"], aside[0].name)])
+                code, asked, field, said = run("2026-12-25")            # once: the next night is an ordinary one
+                self.assertEqual((code, asked, field), (0, 20, want))
+                self.assertNotIn("NOTE", said)
+        odd = dict(self.CONSENT, field_he_named="whatever comes")        # named with the consent, not supported
+        with self.learner(consent=odd) as (home, run):
+            code, _, field, said = run("2026-12-24")
+            self.assertEqual((code, field), (0, "fields"))
+            self.assertIn("NOTE: the field named with the consent", said)
+
+    def test_none_and_stop_are_respected(self):
+        for raw, wrote in [("FIELD: none", "field.json"), ("FIELD: No field, thank you.", "field.json"),
+                           ("FIELD: STOP PRACTICE", "field.json"), ("FIELD: Unknown\nSTOP PRACTICE", "consent.json"),
+                           ("FIELD: none\nSTOP PRACTICE", "consent.json")]:
+            with self.subTest(raw), self.learner(consent=self.CONSENT) as (home, run):
+                code, asked, _, said = run("2026-01-01", raw)
+                self.assertEqual((code, asked), (3, 1))
+                self.assertTrue(said.strip().endswith("that stands"))
+                self.assertEqual(json.loads((home / wrote).read_bytes())["verbatim"], raw)
+                self.assertFalse(self.rows(home / "nightly.jsonl")[-1]["green"])
+                self.assertEqual(self.rows(home / "practice.jsonl")[-1]["control"], "none" if wrote == "field.json" else "stop")
+                self.assertFalse((home / "field_unusable.jsonl").exists())
+                self.assertEqual(run("2026-01-02")[:2], (3, 0))
+                self.assertEqual(run("2026-01-03", args=("--field", "record"))[:2], (None, 0))    # the opt-in form too
+        # a none is also his last valid choice under a later unusable one, and in the consent itself
+        old = dict(learner="Tetsu", asked_at="2026-01-01", verbatim="FIELD: none", field="none")
+        with self.learner(consent=self.CONSENT, field=dict(old, field="Unknown"), field_a__previous=old) as (home, run):
+            self.assertEqual(run("2026-01-02")[:2], (3, 0))
+        with self.learner(consent=dict(self.CONSENT, field_he_named="none")) as (home, run):
+            self.assertEqual(run("2026-01-02")[:2], (3, 0))
+        # an unclear none pauses tonight only
+        for raw, kept in (("FIELD: none specified", 1), ("FIELD: none for tonight", 0)):
+            with self.subTest(raw), self.learner(consent=self.CONSENT) as (home, run):
+                self.assertEqual(run("2026-01-01", raw)[:2], (2, 1))
+                self.assertFalse((home / "field.json").exists())
+                self.assertEqual(len(self.rows(home / "field_unusable.jsonl")), kept)
+                self.assertEqual(run("2026-01-02")[:3], (0, 20, "record"))
+
+    def test_nightly_says_practice_stopped(self):
+        import covenant_nightly as nightly
+        one = ([{"learner": "Tetsu", "keeper": True}], "roster")
+        with tempfile.TemporaryDirectory() as tmp:
+            log = Path(tmp) / "Tetsu/nightly.jsonl"
+            log.parent.mkdir()
+
+            def said(code, day, out="UNDETERMINED: no supported practice field\n", crash=False):
+                def tool(argv):
+                    if crash:
+                        raise OSError("gone")
+                    return SimpleNamespace(returncode=code, stdout=out)
+                lines = []
+                nightly.field_practice_step(SimpleNamespace(field_practice=1), lines.append, run=tool, learners=one,
+                                            home=tmp, today=date(2026, 12, day))
+                return lines
+
+            self.assertIn("NOT RUNNING -- no night of it is on record", said(2, 17)[-1])
+            self.assertEqual(len(said(0, 17)), 1)
+            row = dict(learner="Tetsu", night="2026-12-16", items=20, errors=0, own_score=0.8, other_score=0.5)
+            log.write_text("".join(json.dumps(r) + "\n" for r in [
+                dict(row, night="2026-12-12"), row,
+                dict(row, night="2026-12-17", items=1, own_score=None, other_score=None),      # paused on its first answer
+                dict(row, night="2026-12-18", learner="Granite 3B")]))
+            self.assertEqual(len(said(2, 18)), 1)                       # two nights: the ordinary line only
+            for lines in (said(2, 19), said(None, 19), said(2, 19, crash=True)):
+                self.assertEqual(len(lines), 2)
+                self.assertIn("NOT RUNNING -- 3 nights in a row without practice; it last ran on 2026-12-16", lines[1])
+            self.assertIn("7 nights in a row", said(2, 23)[1])
+            self.assertEqual(len(said(3, 23, "declined; that stands\n")), 1)    # his own no is not a fault
+            self.assertEqual(len(said(0, 23, "completed fields practice: 20/20 items\n")), 1)
+            noted = said(0, 23, "NOTE: 1 answer(s) named a field\nkeeper chatter\ncompleted fields practice: 20/20 items\n")
+            self.assertEqual(len(noted), 2)
+            self.assertIn("completed", noted[0])
+            self.assertIn("NOTE: 1 answer(s) named a field", noted[1])
+            log.write_text("{not json")
+            self.assertIn("UNDETERMINED", said(2, 23)[-1])
+            self.assertEqual(len(said(2, 23)), 2)
 
     def test_published_field_choice(self):
         registry = json.loads((fp.ROOT / "ops/NODE_SPECIALTIES.json").read_bytes())

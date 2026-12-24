@@ -146,6 +146,9 @@ INPUT_LEDGERS = {
         "the 80 answers of the first deciding test; recorded result, never rewritten",
     "ops/a589_deciding_test_2026-12-23/second/a589v2_answers.jsonl":
         "the 80 answers of the second deciding test; recorded result, never rewritten",
+    # A585 (2026-12-23): written once by ab.py.as-run beside it; a new run writes a new file.
+    "eval/seat_notice_2026-12-23/answers.jsonl":
+        "102 answers of Tetsu's seat with and without the fixed notice (A585); recorded result, never rewritten",
     # A563 (2026-12-17, moved here 2026-12-18): the measured runs behind the review packet. Frozen evidence: the runners
     # APPEND to the file they are given and resume ids already there, so a rerun into this folder would change them; the
     # hash makes that visible. A new run writes a new file.

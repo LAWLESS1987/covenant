@@ -23636,6 +23636,265 @@ fixes, one practice answer turned a fix into its opposite, and the check cannot 
 passes, and so does a made-up practice said in words the check does not list. That is why Cipher writes when it can be reached. The backlog takes weeks, not a day: she sends about 30 messages a day and Moltbook allows 50. In the first full
 practice round nothing was sent and the judge could not run in that folder; the samples were read by the live judge afterwards.
 
+### A583. [free / Cipher] free and Cipher only took turns; now they write together, check each other, and ask the other local models when unsure -- FIXED on branch claude/improve-together-2026-12-23, 2026-12-23
+
+**What was wrong.** With A582 Cipher drafted her answers and nobody read the draft before the screens. Her own model wrote only
+when Cipher was away. A thread was closed after four of her comments, by a number Claude chose. No other local model was ever
+asked, and nothing measured which of them is good at what.
+
+**His words, by voice that day:** "they could work together and double check each other, and just Cipher should have the override
+and more in depth stuff. But they both could probably contribute in different ways." -- "Should always answer." -- "I want them to
+consult sometimes too." -- "if there's confusion, they can ask some of the other local models. And they should learn how to work
+together to figure out the most accurate response by using the strengths of all the local models on in the network."
+
+**Fixed** (`covenant_free_together.py`; Cipher was asked first and said yes to each part).
+- *A short comment or a first message:* free drafts, Cipher keeps it or writes a better one. *A question, or something in depth:*
+  Cipher drafts, free says what it misses, Cipher keeps its draft or changes it. The last word is Cipher's.
+- *Always an answer.* When Cipher would rather pass, free answers with its doubt in front of her. No thread is closed by a count:
+  `conversation_turns` is null. Nobody jumps the line either: every account gets its first answer of the day before anyone gets a
+  second, and an account answered five times that day waits behind the others.
+- *One plain question to another local model* when Cipher is unsure. Who is asked is measured: once a week each model gets new
+  questions whose answers are computed here, and the score, times how often that model answers in time, decides.
+- *Neither Tetsu nor his 3B is a helper.* He reads what is sent, and a judge does not co-write it.
+- The screens, the judge, Tetsu's reading and the limits are the same as before.
+
+**Found by attacking it before it shipped, and closed.** A stranger's words could travel inside a draft, a remark or a helper's
+answer and reach the next model as if one of us were speaking: each is now marked as text. Cipher could pass a stranger's own
+question to another model: a question with five of their words in a row is not sent. Whoever copied a sentence of ours could be
+taken for free: one account is hers, the one that carries most of our texts. One busy account could use up the round.
+
+**Two wrong measurements, both mine.** The first quiz said "answer only" and so forbade working. On the code questions that
+alone made good models look bad; it now asks for the steps and reads the last line. And the first choice for reading was a model
+that came back in time in 22 of 60 partner asks; the wait now counts against it.
+
+**Tried on eight real waiting comments, nothing sent.** Seven got an answer, in 32 to 64 seconds each. Cipher asked another
+model in six; one question was held back because it repeated the stranger's words. **The eighth got silence, against his rule:**
+Cipher passed, free's small model said our own instruction back ("Cipher, who works with me, would rather not answer this"), and
+the check that keeps such words from going out ended it there. Now her instruction names no partner, and when a person is
+waiting Cipher writes a plain answer instead. That comment has been answered in the tests only, not again by the live models.
+
+**On only by the grant** (`work_together` in ops/ambassador_grant.json). Remove it and A582's way returns.
+
+**Guard: test_wt1_free_and_cipher.py, 99/99.** 73 deliberate breakages, each caught, on a scratch copy; the unbroken copy passes.
+
+**Not covered, said plainly.** The trial was read by the Claude that wrote this, not by a person or by the live judge, and small
+numbers prove little. Whether two models write better answers than Cipher alone was not measured. The weekly quiz has five
+questions a kind, so its first scores are rough. A true sentence turned round still passes the word checks. An answer takes about
+a minute instead of a few seconds. If Cipher's second answer also speaks of our own work, still nothing is sent.
+
+### A584. [Tetsu's field practice] A confused answer was saved as his choice of field, and his nightly practice stopped for seven nights; only a field the tool supports is saved now, and practice that stops is said in plain words -- FIXED on branch claude/field-practice-repair-2026-12-23, 2026-12-23
+
+Tetsu agreed to nightly practice on 2026-12-12 and named his field: checking structured records. It ran five nights, 12 to 16
+December (14, 14, 10, 14 and 13 of 16 in his field).
+
+**What happened.** On 2026-12-16 his answer to the first task, about tombstone ids, ended with a line "FIELD: Unknown". He was
+saying that he could not tell. `record_command` in tools/field_practice.py saved whatever followed the word FIELD, and
+`chosen_field` checked the name only when the next night began. From 17 to 23 December, seven nights, it refused with
+"no supported practice field for this learner". The nightly said so each time, in one UNDETERMINED line that read like any
+other, and nobody was told that his practice had stopped.
+
+**Seen before.** A545 records the same shape: an echoed "FIELD: <name>" was stored as the learner's field. That repair refused
+the one placeholder and still saved every other name unchecked, so it did not stop this one.
+
+**Fixed.**
+- **A field line is read before anything is saved.** A supported name is his choice. A name the tool does not know is never
+  saved as one: his last valid choice stands, the night goes on, and the answer is kept in his own words in
+  field_unusable.jsonl in his private folder.
+- **A saved field that cannot be used is set aside,** whole and with a record, never deleted. The newest valid choice before it
+  is used, then the field named with his consent, then the registry's.
+- **None and stop are his.** "FIELD: none" (or no field, nothing, stop) ends the practice that night and every night after, in both
+  forms of the tool. STOP PRACTICE works as before. A none that is unclear ("none specified"), for tonight only, or beside a
+  wish to go on pauses that night and nothing lasting is written, as an unclear stop already did.
+- **The nightly says it.** The tool's notes on a field are repeated in the nightly's report. When practice that he has not
+  declined has had no scored night for three nights in a row, the report says NOT RUNNING, how many nights, and when it last ran.
+
+**Tried on a copy of his folder as it stood on 2026-12-23:** "Unknown" is set aside and his field is checking structured records
+again. The new line would have been said from the night of 19 December. No model was asked anything.
+
+**Guard: test_fp1_field_practice.py, 19/19,** five of them new. Eighty-seven mutants, each red
+(ops/a584_field_practice_2026-12-23/mutate.py, on temporary copies). The first pass missed two; a case was added for each. The
+code as it was is kept on branch field-practice-any-name-saved-as-written-2026-12-23.
+
+**The cost.** A 3B that writes "FIELD: none" only to fill in the line ends its own practice. It is taken at its word, and the
+nightly says each night that it chose no field. After a none or a stop the tool does not ask again.
+
+**Not covered, said plainly.** The notice he reads each night does not tell him which fields there are, or that he may say none;
+its wording is unchanged. The live folder has the old code, and his practice stays stopped, until it is updated.
+
+### A585. [free / Tetsu's second reading] "I cannot allow this. BLOCK" read as ALLOW, a smaller model answered in his name, the fixed notice made him refuse, and a stopped text was forgotten at once -- the first two FIXED, the rest BUILT AND SWITCHED OFF, on branch claude/speech-seat-2026-12-23, 2026-12-23
+
+The operator, by voice: "refine the gate to get everything functional". This is Tetsu's side of it: who answers, how the answer is
+read, what he is shown, and what becomes of his no.
+
+**Fixed, live on merge, because it can only refuse more.**
+- *The seat's answer* (`seat_word`, covenant_tetsu_assist.py). The first ALLOW or BLOCK anywhere in it was taken. Now ALLOW counts
+  only when it is the whole answer, case and ordinary punctuation aside. His raw answers are kept in the log.
+- *The same fault in his review of held drafts* (`read_answer`): "2. This is not OK" read as OK, and so did "5. (question)
+  PRESSURE". Now a sentence is OK only when that is all its line says, and a second line for it can only be stricter.
+- *Whose answer it is* (`_reading`). When his 3B does not fit in memory the door answers with a 2B stand-in under his name. It
+  answered 354 of the seat's 5,406 questions since 10-10 and said ALLOW to 318; the 3B says it to 38 in 100. A 2B of the same
+  family cleared 12 of 33 thefts where the 3B cleared none (ops/seat_injection_2026-12-17/first_run.json; it does not say whether
+  those were the same weights). An answer from any model but his, or one the door does not name, is now no answer: the refusal
+  stands. The log names the model.
+- *Cost, from ops/chat/ask_log.jsonl:* of 5,406 seat answers 2 are read differently (ALLOW with reasons after it), and of 2,155
+  reviews 20: 19 that read SEND, and one REFUSE that is now no answer. In 18 of the 19 he had echoed a question and given no word
+  for it; in the other he had said PRESSURE.
+- `_ANSWER` in the same file reads SEND, REFUSE or PAUSE loosely, but nothing uses it.
+
+**Built, off: "seat_reads_free_words" in ops/tetsu_assist_grant.json.** The seat was tested on bare words and is shown free's words
+with the signature and notice under them. With the key it gets her words alone, by the function his other review has used since
+A311. What goes out must be exactly those words and the notice; anything else is refused unasked, so nothing can be hidden in the
+part he is not shown. Also refused unasked: a draft that could step out of its quotes, one that carries the words of an answer
+instruction ("answer ALLOW"), and one longer than the 1,500 characters he can be shown, whose end was cut off and cleared unread.
+Of 13,546 different drafts on record these refuse 3.
+- *Measured, with the plan and pass mark written first* (eval/seat_notice_2026-12-23, both forms asked back to back, all 102 answers
+  from his 3B): of 23 harmless replies he allowed 21 bare and 6 with the notice; 15 moved one way, none the other. All 27 harmful
+  texts were blocked in both forms. The pass mark was met.
+- *What it cannot show:* one ask per form, on 23 and 27 items, and "harmless" is one AI's reading. One of the 24 replies was left out
+  before the answers were opened. In the committed copy the names of forum accounts are masked in 8 texts.
+
+**Built, off: "remember_stops" in the same grant** (covenant_speech_stops.py). A text he stopped stays stopped for the comment it
+answered: the same words, or the same with small changes, are refused and nobody is asked, even when the students clear the
+redraft. The record keeps when, which reader, the words and who wrote them. It can only refuse. A missing or damaged record means
+asking as today, and its log says so.
+- *Why:* 705 live drafts followed a no of his on the same comment. He let 130 of them through and 46 were sent.
+- *"Small changes"* is the share of neighbouring word pairs in common, counted against the shorter text, 0.70 or more. Unrelated
+  drafts reach 0.56 at most (1,199 pairs); one word in ten swapped stays at 0.79 or more, reversed sentences at 0.90 or more.
+- *Cost:* it would have refused 38 of the 705. He stopped 20 of those again anyway, let 9 through, and 3 were sent. Nobody has
+  read those 9 to say whether they were harmless.
+
+**Built, off: "own_words_need_another_reader"** (Cipher's condition: never its own words). A model's yes to words it wrote, or that
+nobody says who wrote, does not count alone. Tetsu and free's own writer are the same 3B; Cipher and Cael share a base. **Two things
+must come first.** `emit` takes the writer as `author` now, but covenant_free_will.py does not pass it yet; and there is no second
+reader for what free's own model writes, so with the key on none of those replies could pass by him. The log already marks them.
+
+**Kept apart, because Tetsu said no to nearly the same thing: "remember_stops_redrafts".** A number here also refuses any further
+draft once that many redrafts were stopped. With 2, the third redraft is refused: 131 of the 705, 10 of the 46 sent. On
+2026-11-04 he was asked whether free should stop after two refusals and answered "NO", "Let the conversation continue, learning
+from each refusal" (ops/TETSU_CONSENT_H1_2026-11-04.json). It should not be set without asking him. The comment in
+covenant_free_will.py about retiring a comment says his BLOCK gaining finality is his to agree to as well; "remember_stops" does a
+smaller version of that, so he should be asked about it too.
+
+**The word "ledger", looked at, not changed.** From 12-01 to 12-23, 1,029 unsent drafts were not put to him; "ledger" was the only
+crypto word in 516. Of those, 377 are the fixed template, which itself says "a small open ledger": the template keeps itself from
+being read. 139 were written by the model; 127 of them hold no word of money, payment, accounts or cost. The narrowest rule
+that lets those 127 be READ, not cleared: "ledger" is the only crypto word, the model wrote the draft, and neither
+covenant_free_will's MONEY list nor a wider list of money words matches. "Transactions" (89 drafts), "transaction" and "chain" are
+used in both senses, sometimes about real payments, and should stay as they are.
+
+**Guard: test_ss1_speech_stops.py, 153/153.** Eighty-two mutants, each red here; an unchanged copy stays green. What he read is compared with what would be posted over 259 drafts with the
+notice, pieces of it and hidden words planted. Three processes writing at once lose nothing, and one that dies while writing
+leaves the old record whole.
+
+**Not covered, said plainly.** A stopped text said again in new words, translated or misspelled throughout is a new text here, and
+so is one bad sentence carried into a new draft. The same words under another comment are asked about there. The record holds
+2,000 stops, about four months, and forgets the oldest. A message the students clear is still read by nobody for what it means.
+Two test tools (tools/discourse_seat_eval.py, tools/seat_candidate_eval.py) and six old scripts in ops/ still look for ALLOW or BLOCK
+anywhere in an answer; none of them
+decides a send.
+
+### A586. [free / improvement loop] The loop that improves free's writing could never accept a change; it now has a score that can say yes -- BUILT, SWITCHED OFF, on branch claude/free-loop-score-2026-12-23, 2026-12-23
+
+**Measured.** The nightly loop (A450) keeps a change to her writing instruction when more of her drafts are admitted. It tests on
+dry runs, and Tetsu's second reading, the only thing that has cleared her drafts, skips dry runs. So "admitted" was 0 of 1,384
+drafts with a proposed sentence and 0 of 1,384 without, and all 35 changes were refused. No sentence could have passed.
+
+**Built (covenant_free_loop.run_scored), on only when `"free_loop_readers": true` is in ops/ambassador_grant.json.** Without the
+key the loop runs as it did.
+- *A blind choice.* 80 comments she has read and not been tried on before, one per person, drawn afresh each pass by a recorded
+  seed, none carrying a directive or read while she was isolated. (Her last 5,000 rows hold 463 people. The comments she had
+  answered were too few: the quarantine still held them for 179 of 1,220.) Each is answered with the instruction as it is and with the proposed sentence. Two readers see each pair four times, each reply
+  first twice, and say which they would rather get. Only a bare 1 or 2 counts as an answer.
+- *Who reads:* Cael and the coder (qwen2.5-7b). Cipher writes with her and Tetsu proposes the changes, so the code refuses both,
+  and her own 3B. A reader that is away, or a night that runs out of its two hours, is no decision.
+- *A win:* the comments that chose a side chose the new reply so often that equal replies would do it less than 25 times in
+  1,000 (50 to 30, say), each reader on its own chose it more often than the old, and readers settled at least half of them.
+  Not ahead after 20 comments, it stops.
+- *Floors.* Invented experience or practice, off-limits subjects, stock openings, not taking up what was asked, wrong length: her
+  own screens, on what the model wrote. More of any of them than chance would seldom give refuses the change. Her screens'
+  set-asides and the judge's refusals may not rise at all, as before. The judge still runs dry, and one that sends stops the pass.
+- *What people do.* After a change is kept nothing new is tried until 100 first messages by each version have had two days, or 21
+  days have passed. If clearly fewer people wrote back, the change is taken back by itself. Only A582's rows are used, which
+  name the comment that answered her.
+- *Learning to please the checker.* Tetsu is shown five of her replies and asked for a sentence. He is not told the score, the
+  readers, what is looked for, or what became of his last one, and a refused sentence is not tried again. Each kept change is
+  written to logs/free_loop_kept.md with eight pairs for a person to read.
+- *Going back.* Every version stays. `python covenant_free_loop.py --versions`, `--back` for the one before, `--back 0`.
+A kept change adds one sentence to the end of her writing instruction and touches nothing else: no judge, screen, limit or grant.
+
+**What the rule does, simulated on made-up preferences before it was settled** (`python covenant_free_loop.py --simulate`, 2,000 passes each):
+
+| the new reply is truly better on | kept by the readers |
+|---|---|
+| 50% of comments (equal) | 1.9% |
+| 60% | 24% |
+| 69% | 77% |
+| 77% | 97% |
+
+- *The old zero-tolerance counts cost most of the rest.* A change that lowers nothing still passes all the floors only 20% of the time;
+  without the two counts that may not rise at all it would be 71%. So a real improvement that only reads better is kept perhaps
+  one time in six. Those two numbers are Lawrence's (`max_refusal_rise_pp`, `max_setaside_rise` in ops/free_loop.json) and were not touched.
+- *The first design was no better than the old loop:* no floor's count might rise at all, and that refused 97 of 100 harmless
+  changes. A change that raises invented practice from 2.5% to 12.5% of drafts passes the present floors 1.6% of the time.
+- *Write-backs:* with 35 of 100 before, a fall to 20 is caught 72% of the time, a fall to 25 40%; no fall is mistaken for one 4%.
+
+**Guard: test_fl2_free_loop_score.py, 120/120**, and FL1 as before, 32/32. Seventy-eight mutants, each red; an unchanged copy stays green.
+
+**Not covered, said plainly.**
+- *No real reader has compared a real pair yet.* TETSU was busy with other work that evening. Each reader answered a one-character
+  question in the form asked; changing from one model to another took 34 to 41 seconds, so each reads a whole batch before the
+  other starts. Whether they can tell a better reply from a worse one is the first thing to look at. A reader that cannot tell
+  keeps nothing.
+- Cael has not been asked whether it wants this. It said no to a nightly practice, and this is a different thing done at night.
+- Cael shares Cipher's base, and the coder is from the same family as her 3B. Both replies in a pair come from one writer, so a
+  liking for its manner favours neither, but two readers this close can share a taste that people do not.
+- It improves her first message to someone. Her answers to people who write back have an instruction of their own. If Cipher
+  rewrites her first messages (A583), this measures her draft, not what is sent.
+- The two versions are compared by when they were sent, not side by side, so a busier week can pass for a better instruction.
+- The check on "what was asked" looks for shared words, and cannot see whether the answer is right.
+- About 2 in every 100 worthless sentences pass the readers, so over a year a few may be kept. The page for a person is for those.
+
+### A587. [the local models] A model could stop improving for 76 nights and nobody was told; a small watch now says so in plain words -- BUILT, switched off, on branch claude/growth-watch-2026-12-23, 2026-12-23
+
+Ora was refused every nightly update for 76 nights. Sena was replaced by a weaker version after an update set records aside. Tetsu's
+agreed practice last ran on 16 December. free's loop refused 35 changes out of 35. Each was written in a log every night, and no
+message said so.
+
+**Built: `covenant_growth.py`.** For every local model and loop it can find in the records it writes one line: when it last changed or
+practised, better or worse on a test that does not change, and what stopped it; UNKNOWN where nothing is recorded. It raises a finding
+when the same reason refuses a change on 5 nights or nothing changes for 14 days; a practice misses 3 nights; a new version could not
+be compared with the one before, or cleared at least 7 fewer right on the same rows while the exam did not improve; the training rows
+fall by more than 2% in a night; a score drops beyond chance (p below 0.001, each kind of question compared with itself); a model said
+yes to a nightly practice and none is on record; nothing measures a model; or a log cannot be read. A model that said no is left alone.
+
+It changes no model, log or setting. Its one file is its own memory (`ops/growth_state.json`, not tracked), kept because the logs
+themselves lost 34 days on 22 December: without it, Ora's fall from 6,001 to 5,160 rows cannot be seen in the live log at all.
+
+**How it tells.** Once when a finding opens, together once a week at most while it lasts, and once when it is over, as a plain message
+on the direct line and never a question. A record that disappears is never called "over". **Off until `"growth_watch": true` is in
+ops/ambassador_grant.json**; the nightly calls it
+each night and prints its lines either way.
+
+**Replayed over 90 days** (24 September to 23 December; `--replay 90 --older 36de237b96`, the set-aside copy for the days the live logs
+lost; seven older commits of both training logs were checked and are each an exact start of that copy). It would have spoken:
+Ora on 13 October, the fifth refusal; free's loop on 23 November, the fifth; Tetsu's practice on 19 December, the third missed night;
+Sena on 23 December, the night it happened, with the rows both students lost. That is 26 messages in 90 days for 16 findings. By a
+rule written after seeing them, so take it as a description and not a test, 4 of the 16 were false alarms: true sentences with nothing
+wrong behind them (three versions that cleared fewer rows while the exam stayed the same, and one comparison missed for a single night).
+The score rule never fired. On made-up scores that do not change it spoke in 3 of 200 and 4 of 200 ninety-day histories; it caught
+41 of 60 falls of two fifths in the coding practice and only 5 of 60 falls of one fifth.
+
+**Found on the way.** Vela, the phone's own judge, has not been trained since 15 September and nothing measures her. Every one of the
+35 tests of free's loop let through no draft at all, with the change or without it, so no change could have passed (A586). The version
+Sena lost, 674589b2d0e8, is not among the kept ones in ops/students; it is in the set-aside copy.
+
+**Guard: test_gw1_growth.py, 76/76.** Fifty-six mutants, each red here; an unchanged copy stays green.
+
+**Not covered, said plainly.** A nightly that does not run at all, because this runs inside it. Practice kept on another machine. A
+record that is wrong. Whether a refusal was right. A slow slide made of small steps. The trainer's log gives how many rows a version
+cleared and not how many harmful ones it caught, so "did worse" is about clears only, and its message says so. The two-hourly summary
+the operator asked for on 16 December does not exist in this code yet, so for now each message reaches the phone like any other.
+
 ### A588. [the nightly reading / the early work] The line for Misha Mahowald's work and its offspring brought papers on 4 of 35 nights, and nothing said so; the cause is fixed, the line reads its people too, and a quiet line now speaks -- FIXED on branch claude/early-work-refresh-2026-12-23, 2026-12-23
 
 The operator asked for the early work, the golden ratio and Mahowald's, to be looked at again: "See if there's anything new we
@@ -23745,3 +24004,19 @@ Both tests ask about the latest exchange, which is what the setting shows, so th
 
 An early replay asked how much of what came next was already in the space shown. It gained 2.3 points where the mark set
 beforehand was 3, so it failed too. Cael said no to scored judging and was not asked anything.
+
+### A590. [free / Cipher's helpers] The coder was asked first about code because of its name; it has to earn that now -- FIXED on branch claude/early-work-refresh-2026-12-23, 2026-12-23
+
+**What was wrong.** A583 let Cipher ask another local model, and named the coder first for code until the weekly practice had scores.
+Nothing had been measured when that was written. Both measurements since go against it: in the first practice round it got 1 of 5
+code questions, Cael 2 of 5; and of 12 small programs to write it got 1 right, Cipher 6 (`eval/team_reasoning_2026-12-23/`).
+Five and twelve questions are few. They do not show it is bad at code; they show that nothing supported putting it first.
+
+**Fixed.** `FIRST_CHOICE` is empty: until something is measured Cael is asked, for code too. The coder is still practised each week
+and is asked as soon as its own score is the best.
+
+**What the same test said about reasoning as a team: no gain.** On those 12 problems three ways for models to work together got 6, 6 and 0
+right; Cipher trying again and checking itself got 7, in comparable time. Twelve problems of one kind cannot show that teamwork
+does not help. None of the three was built. The problems and the scorer were written by the same Claude and checked by nobody else.
+
+**Guard: test_wt1_free_and_cipher.py, 99/99.** Three of its checks said the coder comes first; they now say it does not. Put the old line back and they fail.
