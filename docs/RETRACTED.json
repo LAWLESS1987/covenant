@@ -5727,6 +5727,48 @@
     "docs/LOOKBACK_INDEX.md"
    ],
    "note_on_branch": "Runnable draft on rc2-tally-as-written-2026-12-16 at eb7746d8. The instrumentation is a separate reversible change."
+  },
+  {
+   "id": "LM-CORRECTIONS-GENERATED-2026-12-24",
+   "date": "2026-12-24",
+   "by": "Claude (AI)",
+   "claim": "tools/ledger_merge.py listed docs/CORRECTIONS.md with the generated files, so a conflict in it was settled by taking the incoming copy whole.",
+   "verbatim": [
+    "GENERATED = (\"MANIFEST.sha256\", \"docs/LOOKBACK_INDEX.md\", \"docs/CORRECTIONS.md\")"
+   ],
+   "patterns": [
+    "GENERATED\\s*=\\s*\\(\"MANIFEST\\.sha256\",\\s*\"docs/LOOKBACK_INDEX\\.md\",\\s*\"docs/CORRECTIONS\\.md\""
+   ],
+   "refuted_by": "Merging PR 224 on 2026-12-24 put back an old paragraph and dropped two hand-written restatements. The tool reported the file as resolved. LM1.30 to LM1.35 fail on that version.",
+   "truth": "Only the list between its two markers is generated. The rest is written by hand and is merged by the rule for KNOWN_ISSUES.md: both sides' insertions are kept, and two answers to one line are left for a person.",
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/KNOWN_ISSUES.md",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md"
+   ],
+   "note_on_branch": "ledger-merge-as-written-2026-12-24 holds the tool as it was at 837c9d37, still runnable."
+  },
+  {
+   "id": "LM-UNION-SPLICE-2026-12-24",
+   "date": "2026-12-24",
+   "by": "Claude (AI)",
+   "claim": "tools/ledger_merge.py used git's union merge and said it kept both sides of a conflict made of two insertions.",
+   "verbatim": [
+    "rcu, union = _merge_file(ours, base, theirs, \"--union\")"
+   ],
+   "patterns": [
+    "_merge_file\\(ours,\\s*base,\\s*theirs,\\s*\"--union\"\\)"
+   ],
+   "refuted_by": "Two entries that share a few lines came back with the shared lines once and the rest of each spliced around them, with no conflict reported. LM1.32 and LM1.36 fail on that version.",
+   "truth": "Each side's added text is kept whole, ours first, from a diff3 merge that does not split the conflict at shared lines.",
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/KNOWN_ISSUES.md",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md"
+   ],
+   "note_on_branch": "ledger-merge-as-written-2026-12-24 holds the tool as it was at 837c9d37, still runnable."
   }
  ]
 }

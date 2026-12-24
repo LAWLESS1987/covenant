@@ -24064,3 +24064,20 @@ tools are called `mutate.py` and it copied only one of them elsewhere.
 **Found while merging, not fixed here.** `tools/ledger_merge.py` treats all of `docs/CORRECTIONS.md` as generated. Only the list between
 its two markers is. On a conflict it takes the incoming side whole, so merging #224 put back an old hand-written paragraph and dropped the
 two restatements of 2026-12-16 and 12-17 (R2-CLIMB-COUNT-MIXED-2026-12-16). Seen in the diff and put right by hand. The updaters use the same code.
+
+**The merge tool, FIXED on branch claude/finish-prs-2-2026-12-24, 2026-12-24.** Two faults in `tools/ledger_merge.py`, which the updater
+(`tools/covenant_adopt.py`) uses for every merge of main into a live line.
+- `docs/CORRECTIONS.md` is now merged by hand-written text and generated list separately. Both sides' added entries are kept. Two
+  answers to one line, a change against a deletion, or a list that has lost a marker is left for a person and named
+  (LM-CORRECTIONS-GENERATED-2026-12-24).
+- Found while fixing it: two entries added to `docs/KNOWN_ISSUES.md` that share a few lines came back spliced, the shared lines once and the
+  rest mixed, with no conflict reported. Each is now kept whole (LM-UNION-SPLICE-2026-12-24).
+- `regenerate` no longer runs over an open conflict: its `git add` told git the conflict was settled.
+
+**Did either fault lose anything? No.** Every merge commit on main (140), the live line (192) and claude/reconcile-2026-12-24 (194) was compared
+with both parents. No hand-written line of CORRECTIONS.md was dropped, and a planted copy of the drop was found. No KNOWN_ISSUES entry was
+spliced since the tool came in on 2026-12-04. Not checked: branches on other machines, and merges thrown away before a commit.
+
+**Guards.** test_lm1_ledger_merge.py, 28/28: seven of the eight new checks fail on the old tool. test_ca1_covenant_adopt.py builds
+the updater's own candidate: both new tests fail on the old tool. Replaying the merge of #224 gives main's hand-written text back, and 600
+random merges of added entries kept every entry whole.

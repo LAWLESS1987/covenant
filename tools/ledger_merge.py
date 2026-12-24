@@ -15,8 +15,11 @@ generated files rebuilt"). This does exactly those three things, and nothing els
                         is two pure insertions at the same place (the shape of two lines each appending an entry).
                         A conflict where either side changed an existing line is left for a person: joining it would
                         keep both versions of one paragraph.
-  generated files       MANIFEST.sha256, docs/LOOKBACK_INDEX.md, docs/CORRECTIONS.md: rebuilt with the repo's own
-                        tools after the merge (`regenerate`), never hand-picked from one side.
+                        Each side's added entry is kept whole, ours first (A595).
+  docs/CORRECTIONS.md   the list between its two markers is generated and is rebuilt. Everything outside them is
+                        written by hand, and is merged by the same rule as KNOWN_ISSUES.md (A595).
+  generated files       MANIFEST.sha256 and docs/LOOKBACK_INDEX.md: rebuilt with the repo's own tools after the merge
+                        (`regenerate`), never hand-picked from one side.
 
 Any other conflicted path is left for a person, and `resolve` says which.
 
@@ -34,7 +37,9 @@ import sys
 
 RETRACTED = "docs/RETRACTED.json"
 APPEND_LEDGERS = ("docs/KNOWN_ISSUES.md",)
-GENERATED = ("MANIFEST.sha256", "docs/LOOKBACK_INDEX.md", "docs/CORRECTIONS.md")
+CORRECTIONS = "docs/CORRECTIONS.md"
+GENERATED = ("MANIFEST.sha256", "docs/LOOKBACK_INDEX.md")     # nothing in these is written by hand
+REBUILT = GENERATED + (CORRECTIONS,)                          # what `regenerate` writes and a caller commits
 
 
 class Unresolved(Exception):
@@ -129,16 +134,77 @@ def only_insertions(diff3):
 
 
 def merge_appended(base, ours, theirs):
+    if base is None:
+        raise Unresolved("both sides added the file, so there is no common text to merge from")
+    for side in (base, ours, theirs):
+        if any(ln.startswith((b"<<<<<<< ", b"||||||| ", b"=======", b">>>>>>> ")) for ln in side.split(b"\n")):
+            raise Unresolved("the text already holds lines that look like conflict markers")
     rc, merged = _merge_file(ours, base, theirs)
     if rc == 0:
         return merged
     rc3, diff3 = _merge_file(ours, base, theirs, "--diff3")
     if not only_insertions(diff3):
         raise Unresolved("a conflict changes an existing line, not only adds")
-    rcu, union = _merge_file(ours, base, theirs, "--union")
-    if rcu != 0:
-        raise Unresolved("git merge-file --union did not complete")
-    return union
+    return join_insertions(diff3)
+
+
+def join_insertions(diff3):
+    """A --diff3 merge whose every conflict is two insertions -> the text with ours, whole, then theirs, whole.
+
+    A595 (2026-12-24). This was git's own union merge. Git first takes out the lines the two sides share, so two entries
+    with the same few lines in them came back spliced: the shared lines once, the rest of each around them, and no
+    conflict reported. A --diff3 merge does not split a conflict that way, so each side is here as it was written."""
+    out, state = [], None
+    for line in diff3.split(b"\n"):
+        if line.startswith(b"<<<<<<< "):
+            state = "ours"
+        elif line.startswith(b"||||||| ") and state == "ours":
+            state = "base"
+        elif line.startswith(b"=======") and state == "base":
+            state = "theirs"
+        elif line.startswith(b">>>>>>> ") and state == "theirs":
+            state = None
+        else:
+            out.append(line)
+    return b"\n".join(out)
+
+
+_LIST_BEGIN = b"<!-- RETRACTIONS-INDEX:BEGIN"                 # tools/corrections_index.py writes both markers
+_LIST_END = b"<!-- RETRACTIONS-INDEX:END -->"
+_LIST_SLOT = b"<!-- the generated list goes here -->"
+
+
+def split_corrections(data):
+    """docs/CORRECTIONS.md -> (the hand-written text with a slot where the generated list was, the list or None)."""
+    if data.count(_LIST_BEGIN) == 0 and data.count(_LIST_END) == 0:
+        return data, None                                     # a side from before the list was generated
+    a, b = data.find(_LIST_BEGIN), data.find(_LIST_END)
+    if data.count(_LIST_BEGIN) != 1 or data.count(_LIST_END) != 1 or b < a or _LIST_SLOT in data:
+        raise Unresolved("the markers around the generated list are not one pair, so its edges are unknown")
+    b += len(_LIST_END)
+    return data[:a] + _LIST_SLOT + data[b:], data[a:b]
+
+
+def merge_corrections(base, ours, theirs):
+    """Three versions of docs/CORRECTIONS.md -> the merged file. The generated list is taken from the incoming side
+    and rebuilt by `regenerate`; the hand-written text is merged. Raises Unresolved where a person must choose.
+
+    A595 (2026-12-24). The whole file was treated as generated, so a conflict anywhere in it took the incoming copy.
+    Merging PR 224 that way put back an old paragraph and dropped two restatements, and nothing said so."""
+    ho, lo = split_corrections(ours)
+    ht, lt = split_corrections(theirs)
+    hb = split_corrections(base)[0] if base is not None else None
+    if ho == ht or ht == hb:
+        hand = ho
+    elif ho == hb:
+        hand = ht
+    elif hb is None:
+        raise Unresolved("both sides added the file and the hand-written text differs")
+    else:
+        hand = merge_appended(hb, ho, ht)
+    if hand.count(_LIST_SLOT) > 1:
+        raise Unresolved("the merged text would hold the generated list twice")
+    return hand.replace(_LIST_SLOT, lt or lo or b"")
 
 
 # ---------------------------------------------------------------------------------------------- resolve
@@ -158,11 +224,11 @@ def resolve(repo):
                 b = _stage(repo, 1, path)
                 data = merge_retracted(b.decode("utf-8") if b else None, o.decode("utf-8"),
                                        t.decode("utf-8")).encode("utf-8")
-            elif path in APPEND_LEDGERS:
+            elif path in APPEND_LEDGERS or path == CORRECTIONS:
                 o, t = _stage(repo, 2, path), _stage(repo, 3, path)
                 if o is None or t is None:
                     raise Unresolved("one side deleted it")
-                data = merge_appended(_stage(repo, 1, path), o, t)
+                data = (merge_corrections if path == CORRECTIONS else merge_appended)(_stage(repo, 1, path), o, t)
             else:
                 left.append(path)
                 continue
@@ -213,6 +279,13 @@ def regenerate(repo):
     bad = ledger_problems(repo)
     if bad:
         return bad
+    # A595: the `git add` below tells git a conflict is settled. While one is open that is a person's to say.
+    try:
+        still = unmerged(repo)
+    except RuntimeError as e:
+        return ["git could not list the conflicts (%s)" % str(e).strip()[-160:]]
+    if still:
+        return ["still conflicted, so nothing was rebuilt: %s" % ", ".join(still)]
     failed = []
     for cmd in (["tools/lookback_index.py", "--write"], ["tools/corrections_index.py", "--write"]):
         if os.path.exists(os.path.join(repo, cmd[0])):
@@ -223,7 +296,7 @@ def regenerate(repo):
     # pre-commit hook uses it. The two indexes just rebuilt differ from the index until staged, so without this add it
     # refused (exit 3) on every run -- and exit 3 was counted as success, so the manifest was silently left stale.
     # verify_bundle says what 3 means: "left alone". It is a failure here.
-    for f in GENERATED:
+    for f in REBUILT:
         if f != "MANIFEST.sha256" and os.path.exists(os.path.join(repo, f)):
             _git(repo, "add", "--", f)
     if os.path.exists(os.path.join(repo, "verify_bundle.py")):
