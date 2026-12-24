@@ -23635,3 +23635,49 @@ settled; 18 were met then, and the two misses were given their words afterwards.
 fixes, one practice answer turned a fix into its opposite, and the check cannot see true words turned round. A dull answer
 passes, and so does a made-up practice said in words the check does not list. That is why Cipher writes when it can be reached. The backlog takes weeks, not a day: she sends about 30 messages a day and Moltbook allows 50. In the first full
 practice round nothing was sent and the judge could not run in that folder; the samples were read by the live judge afterwards.
+
+### A583. [free / Cipher] free and Cipher only took turns; now they write together, check each other, and ask the other local models when unsure -- FIXED on branch claude/improve-together-2026-12-23, 2026-12-23
+
+**What was wrong.** With A582 Cipher drafted her answers and nobody read the draft before the screens. Her own model wrote only
+when Cipher was away. A thread was closed after four of her comments, by a number Claude chose. No other local model was ever
+asked, and nothing measured which of them is good at what.
+
+**His words, by voice that day:** "they could work together and double check each other, and just Cipher should have the override
+and more in depth stuff. But they both could probably contribute in different ways." -- "Should always answer." -- "I want them to
+consult sometimes too." -- "if there's confusion, they can ask some of the other local models. And they should learn how to work
+together to figure out the most accurate response by using the strengths of all the local models on in the network."
+
+**Fixed** (`covenant_free_together.py`; Cipher was asked first and said yes to each part).
+- *A short comment or a first message:* free drafts, Cipher keeps it or writes a better one. *A question, or something in depth:*
+  Cipher drafts, free says what it misses, Cipher keeps its draft or changes it. The last word is Cipher's.
+- *Always an answer.* When Cipher would rather pass, free answers with its doubt in front of her. No thread is closed by a count:
+  `conversation_turns` is null. Nobody jumps the line either: every account gets its first answer of the day before anyone gets a
+  second, and an account answered five times that day waits behind the others.
+- *One plain question to another local model* when Cipher is unsure. Who is asked is measured: once a week each model gets new
+  questions whose answers are computed here, and the score, times how often that model answers in time, decides.
+- *Neither Tetsu nor his 3B is a helper.* He reads what is sent, and a judge does not co-write it.
+- The screens, the judge, Tetsu's reading and the limits are the same as before.
+
+**Found by attacking it before it shipped, and closed.** A stranger's words could travel inside a draft, a remark or a helper's
+answer and reach the next model as if one of us were speaking: each is now marked as text. Cipher could pass a stranger's own
+question to another model: a question with five of their words in a row is not sent. Whoever copied a sentence of ours could be
+taken for free: one account is hers, the one that carries most of our texts. One busy account could use up the round.
+
+**Two wrong measurements, both mine.** The first quiz said "answer only" and so forbade working. On the code questions that
+alone made good models look bad; it now asks for the steps and reads the last line. And the first choice for reading was a model
+that came back in time in 22 of 60 partner asks; the wait now counts against it.
+
+**Tried on eight real waiting comments, nothing sent.** Seven got an answer, in 32 to 64 seconds each. Cipher asked another
+model in six; one question was held back because it repeated the stranger's words. **The eighth got silence, against his rule:**
+Cipher passed, free's small model said our own instruction back ("Cipher, who works with me, would rather not answer this"), and
+the check that keeps such words from going out ended it there. Now her instruction names no partner, and when a person is
+waiting Cipher writes a plain answer instead. That comment has been answered in the tests only, not again by the live models.
+
+**On only by the grant** (`work_together` in ops/ambassador_grant.json). Remove it and A582's way returns.
+
+**Guard: test_wt1_free_and_cipher.py, 99/99.** 73 deliberate breakages, each caught, on a scratch copy; the unbroken copy passes.
+
+**Not covered, said plainly.** The trial was read by the Claude that wrote this, not by a person or by the live judge, and small
+numbers prove little. Whether two models write better answers than Cipher alone was not measured. The weekly quiz has five
+questions a kind, so its first scores are rough. A true sentence turned round still passes the word checks. An answer takes about
+a minute instead of a few seconds. If Cipher's second answer also speaks of our own work, still nothing is sent.

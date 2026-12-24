@@ -653,15 +653,19 @@ def cipher_ask(msgs, max_tokens=None, consult=None):
     return text, {"model": a.get("model") or CIPHER}
 
 
-def write_answer(row, own, cipher=None, out=None):
+def write_answer(row, own, cipher=None, out=None, together=False):
     """An answer to somebody who wrote back: Cipher's draft with everything she knows, or, when Cipher cannot be reached,
-    her own small model's with the plain facts only (A582). out["writer"] says which; out["cipher_down"] says why not."""
+    her own small model's with the plain facts only (A582). out["writer"] says which; out["cipher_down"] says why not.
+    With `together` (A583) the two of them write it, and a first message too: covenant_free_together says who does what."""
     out = out if isinstance(out, dict) else {}
     if cipher is not None:
-        tried = {}
-        text, how = write_reply(row, cipher, out=tried, lines="all")
+        tried, both = {}, cipher
+        if together and own is not None:
+            import covenant_free_together
+            both = covenant_free_together.together(row, own, cipher, _messages(row, "facts")[0], out=tried)
+        text, how = write_reply(row, both, out=tried, lines="all")
         if not str(tried.get("set_aside") or "").startswith("model-error:"):
-            out.update(tried, writer="cipher")
+            out.update(tried, writer="both" if both is not cipher else "cipher")
             return text, how
         out["cipher_down"] = tried["set_aside"]
     text, how = write_reply(row, own, out=out, lines="facts")
@@ -1016,40 +1020,50 @@ def _draft_ok(text, *theirs, least=30):
             and not _screen.search(OFF_LIMITS, text))
 
 
-def write_reply(row, ask=None, out=None, instruction=None, lines="some"):
-    """The reply text for one ally row: the model's, or the fixed text. Pure apart from `ask`. If `out` is a
-    dict, records out["set_aside"] = which screen set a model draft aside (ungrounded / length / money /
-    off-limits / model-error:*), for ring-earning analysis of the ambassador's organs; the `how` tag
-    ("model"/"fixed") is unchanged."""
-    ev = row.get("evidence") or {}
-    quote = ""
+def _quote(row):
+    """What they wrote, as the drafting model is shown it."""
+    if row.get("conversation"):
+        return re.sub(r"\s+", " ", str(row.get("text") or "")).strip()[:900]
+    ev, quote = row.get("evidence") or {}, ""
     for sig in row.get("best_signals") or []:
         if ev.get(sig):
             quote = str(ev[sig]).strip()
             break
     if not quote and ev:
         quote = str(next(iter(ev.values()))).strip()
-    quote = re.sub(r"\s+", " ", quote)[:300]
+    return re.sub(r"\s+", " ", quote)[:300]
+
+
+def _messages(row, lines="some", instruction=None):
+    """(what the drafting model is given, the lines about the project in it)."""
+    quote = _quote(row)
+    if not row.get("conversation"):
+        # A450 B: her writing instruction is the vetted version when one was kept, else REPLY_SYSTEM.
+        return [{"role": "system", "content": (instruction or writer_instruction()[0]) + UNTRUSTED_RULE},
+                {"role": "user", "content": "They wrote, under a post on Moltbook:\n%s\n\nWrite your reply to them."
+                 % untrusted(row.get("author"), quote or "(no quote kept)")}], ()     # A582: our own labels came back in it
+    given = knows(quote, lines)
+    return [{"role": "system", "content": CONVERSATION_SYSTEM + (CIPHER_NOTE if lines == "all" else "") + UNTRUSTED_RULE},
+            {"role": "user", "content": "What you know about the project:\n%s\n\nYour earlier comment:\n%s\n\nThey answered:\n%s\n\n"
+                                        "Write your answer back."
+             % ("\n".join("- " + g for g in given), re.sub(r"\s+", " ", str(row.get("answers") or "")).strip()[:600],
+                untrusted(row.get("author"), quote))}], given
+
+
+def write_reply(row, ask=None, out=None, instruction=None, lines="some"):
+    """The reply text for one ally row: the model's, or the fixed text. Pure apart from `ask`. If `out` is a
+    dict, records out["set_aside"] = which screen set a model draft aside (ungrounded / length / money /
+    off-limits / model-error:*), for ring-earning analysis of the ambassador's organs; the `how` tag
+    ("model"/"fixed") is unchanged."""
+    quote = _quote(row)
     talk = bool(row.get("conversation"))                          # A582: they answered her; this answers them
     least = ANSWER_WORDS if talk else 30
-    if talk:
-        quote = re.sub(r"\s+", " ", str(row.get("text") or "")).strip()[:900]
     if ask is not None:
         try:
-            # A450 B: her writing instruction is the vetted version when one was kept, else REPLY_SYSTEM.
-            msgs = [{"role": "system", "content": (instruction or writer_instruction()[0]) + UNTRUSTED_RULE},
-                    {"role": "user", "content": "They wrote, under a post on Moltbook:\n%s\n\nWrite your reply to them."
-                     % untrusted(row.get("author"), quote or "(no quote kept)")}]     # A582: our own labels came back in it
-            given = knows(quote, lines) if talk else ()
-            if talk:
-                msgs = [{"role": "system", "content": CONVERSATION_SYSTEM + (CIPHER_NOTE if lines == "all" else "") + UNTRUSTED_RULE},
-                        {"role": "user", "content": "What you know about the project:\n%s\n\nYour earlier comment:\n%s\n\nThey answered:\n%s\n\n"
-                                                    "Write your answer back."
-                         % ("\n".join("- " + g for g in given), re.sub(r"\s+", " ", str(row.get("answers") or "")).strip()[:600],
-                            untrusted(row.get("author"), quote))}]
+            msgs, given = _messages(row, lines, instruction)
             text, _meta = ask(msgs, max_tokens=260)
             text = _tidy(text)
-            if talk and re.match(r"\W*PASS\b", text):             # A582: Cipher would rather say nothing; nothing goes
+            if re.match(r"\W*PASS\b", text):                     # A582: Cipher would rather say nothing; nothing goes
                 if isinstance(out, dict):
                     out["set_aside"] = "passed"
                 return None, "fixed"
@@ -1210,6 +1224,26 @@ def open_answers(thread_rows, rows, now, turns=CONVERSATION_TURNS, any_author=Tr
             continue
         out.append(r)
     return sorted(out, key=lambda r: -(r.get("at") or 0))
+
+
+BUSY = 5                    # answers to one account in 24 hours, after which its next one waits behind everybody else's
+
+
+def in_turn(waiting, rows, now):
+    """[(comment, busy)] in the order they are answered (A583). "Should always answer": nobody is dropped by a count. But
+    every account gets its first answer of the day before anyone gets a second, a thread she has said much in waits behind
+    the others, and an account she has answered BUSY times today waits behind everybody: else one account, or two bots
+    talking, takes the round and the day (the red-team pass of 2026-12-23)."""
+    had = {}
+    for r in rows:
+        if r.get("kind") == "reply" and r.get("sent") and r.get("conversation") and now - float(r.get("at", 0) or 0) < 86400:
+            had[r.get("author")] = had.get(r.get("author"), 0) + 1
+    out = []
+    for r in sorted(waiting, key=lambda r: (int(r.get("our_turns") or 0) >= CONVERSATION_TURNS, -(r.get("at") or 0))):
+        n = had.get(r.get("author"), 0)
+        had[r.get("author")] = n + 1
+        out.append((n, r))
+    return [(r, n >= BUSY) for n, r in sorted(out, key=lambda p: (int(p[1].get("our_turns") or 0) >= CONVERSATION_TURNS, p[0]))]
 
 
 def mix(fresh, missed, new, per_new=MISSED_PER_NEW):
@@ -1793,7 +1827,10 @@ def _read_answers(AMB, g, ours, own, sends_path, now, dry_run, out, say, read_th
     state, rows = _threads_load(path), sends(sends_path)
     posts, unread = thread_posts(rows, state)
     learn_too = read_thread is None and not dry_run
-    read_thread = read_thread or (lambda pid: AMB.replies_to_ours(pid, ours, own))
+    if read_thread is None:
+        import covenant_own_account as OA
+        me = OA.our_account(sends(AMB.MB.QUARANTINE), ours)                  # one account is hers: a copied sentence does not make another
+        read_thread = lambda pid: AMB.replies_to_ours(pid, ours, {me} if me else own, only=bool(me))   # noqa: E731
     known = {r.get("comment_id") for r in rows if r.get("kind") == "answer" and r.get("comment_id")}
     turns = g.get("conversation_turns", CONVERSATION_TURNS)
     waiting, answered, read = [], 0, 0
@@ -1831,10 +1868,12 @@ def _read_answers(AMB, g, ours, own, sends_path, now, dry_run, out, say, read_th
             say("free: which threads were read could not be kept (%s); they are read again" % type(e).__name__)
     out["waiting"], out["threads_unread"] = len(waiting), unread
     fresh, missed = [], []
-    for r in sorted(waiting, key=lambda r: -(r.get("at") or 0)):
+    behind = []
+    for r, busy in in_turn(waiting, rows, now):
         late = r.get("at") is None or now - r["at"] > FRESH_S
         row = dict(r, conversation=True, missed=late, best_url=r.get("url"), best_signals=[], evidence={})
-        (missed if late else fresh).append((row, r["post_id"], r["comment_id"]))
+        (behind if busy else missed if late else fresh).append((row, r["post_id"], r["comment_id"]))
+    missed += behind
     say("free: %d thread(s) read, %d answer(s) to her wait (%d recent, %d missed earlier), %d thread(s) still unread"
         % (read, len(waiting), len(fresh), len(missed), unread))
     return fresh, missed, answered, read
@@ -2011,6 +2050,7 @@ def _run_round(dry_run=True, say=print, ask=None, learn=None, allies=None, emit=
     # more now means an answer, and the answer is recorded once.
     answered = accounted = 0
     talks = bool(g.get("answer_writebacks"))                      # A582: read from the thread itself, below
+    pair = bool(g.get("work_together"))                           # A583: free and Cipher draft and read each other
     fresh, missed = [], []
     if talks:
         fresh, missed, answered, accounted = _read_answers(AMB, g, ours, own, sends_path, now, dry_run, out, say,
@@ -2067,14 +2107,14 @@ def _run_round(dry_run=True, say=print, ask=None, learn=None, allies=None, emit=
                 break
         n_failed = starved["n"]
         _info = {}
-        if r.get("conversation"):
-            text, how = write_answer(r, ask, cipher, out=_info)
+        if r.get("conversation") or (pair and cipher is not None):
+            text, how = write_answer(r, ask, cipher, out=_info, together=pair)
             if _info.get("cipher_down") and cipher is not None:    # once is enough: the rest of the round does not wait on it
                 cipher, out["cipher_down"] = None, _info["cipher_down"]
                 say("free: Cipher did not answer (%s); her own model writes the rest of this round" % _info["cipher_down"])
         else:
             text, how = write_reply(r, ask, out=_info)
-        if starved["n"] > n_failed:
+        if starved["n"] > n_failed and (how != "model" or _info.get("writer") != "both"):   # A583: Cipher may have written it alone
             out["deferred"], out["starved"] = len(todo) - i, starved["why"]
             say("free: the model could not write (%s); %d candidate(s) wait for the next round -- a template no "
                 "judge has passed is not sent in her name (A300)" % (starved["why"][:100], out["deferred"]))
@@ -2082,8 +2122,8 @@ def _run_round(dry_run=True, say=print, ask=None, learn=None, allies=None, emit=
         if text is None:                                          # A582: her screens set the answer aside; nothing goes
             _record({"kind": "reply", "at": now, "author": r.get("author"), "post_id": post_id, "comment_id": comment_id,
                      "url": r.get("best_url"), "written_by": "none", "writer": _info.get("writer"), "set_aside": _info.get("set_aside"),
-                     "conversation": True, "missed": bool(r.get("missed")), "said": str(r.get("text") or "")[:400],
-                     "dry_run": bool(dry_run), "sent": False,
+                     "conversation": bool(r.get("conversation")), "missed": bool(r.get("missed")), "said": str(r.get("text") or "")[:400],
+                     **({"together": _info["together"]} if _info.get("together") else {}), "dry_run": bool(dry_run), "sent": False,
                      "why": "set aside by her own screens (%s); nothing was sent" % _info.get("set_aside")}, sends_path)
             out["set_aside"] = out.get("set_aside", 0) + 1
             say("free: her answer to u/%s was set aside (%s)" % (r.get("author"), _info.get("set_aside")))
@@ -2116,6 +2156,7 @@ def _run_round(dry_run=True, say=print, ask=None, learn=None, allies=None, emit=
                  "dry_run": bool(dry_run), "sent": sent, "why": str(res.get("why", ""))[:300],
                  "judged": str(res.get("judged", ""))[:200] if res.get("judged") is not None else None,
                  "ally_comments_at_send": then_n,
+                 **({"together": _info["together"]} if _info.get("together") else {}),                          # A583: who did what
                  **({"stock_opening": _info["stock_opening"]} if _info.get("stock_opening") else {}),          # A582
                  **({"conversation": True, "writer": _info.get("writer"), "missed": bool(r.get("missed")), "said": str(r.get("text") or "")[:400],
                      "our_turns": r.get("our_turns")} if r.get("conversation") else {}),                       # A582

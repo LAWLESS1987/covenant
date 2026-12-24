@@ -87,6 +87,18 @@ def own_authors(rows, ours):
     return own
 
 
+def our_account(rows, ours):
+    """The ONE account that is ours: the author whose comments carry the most of our texts, or None. own_authors() asks "could
+    this be us?", which is right for leaving a row out; whoever copies one of our openings passes it. To treat a comment as
+    HERS, and an answer under it as an answer to her, takes this (A583)."""
+    seen = {}
+    for row in rows or ():
+        if isinstance(row, dict) and row.get("author") and is_our_text(row.get("author"), row.get("text"), ours):
+            seen.setdefault(row.get("author"), set()).add(norm(row.get("text")))
+    best = sorted(((len(t), a) for a, t in seen.items()), reverse=True)[:2]
+    return best[0][1] if best and best[0][0] >= 3 and (len(best) < 2 or best[0][0] > best[1][0]) else None
+
+
 def held_by_isolation(row):
     """True when a row was read while free was isolated and no judge-gated release has passed it yet (A433).
 

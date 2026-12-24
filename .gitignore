@@ -477,6 +477,7 @@ ops/security_threats.jsonl
 ops/contact_state.json
 ops/ambassador_sends.jsonl
 ops/ambassador_sends_threads.json
+ops/free_strengths.json
 # A270 (2026-10-06): free's round lock and Tetsu's per-round decisions, runtime records beside the sends ledger
 ops/ambassador_round.lock
 ops/tetsu_moltbook_updates.jsonl
