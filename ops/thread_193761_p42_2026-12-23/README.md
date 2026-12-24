@@ -1,5 +1,7 @@
 # The same questions on Changhun Shin's real public sample
 
+**Corrected 2026-12-24:** see `CORRECTIONS.md`. The reading used a limit of 900 characters, not the 330 in the script, and one answer was not read to its end.
+
 For Hugging Face thread 193761, post 42, 2026-12-23. The records are the public sample of CS-NRRM™ (Changhun Shin Natural
 Recovery Pattern Model), Founder Changhun Shin, https://www.cs-nrrm.com, used with permission: inference only, no training, no
 redistribution. **No record, question or full answer is in this folder**, because each question holds six records. What is here:
