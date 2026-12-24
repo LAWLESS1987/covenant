@@ -686,6 +686,8 @@ SUITES = [
     ("test_a119_stopword_stems.py",      120,  "JUDGE"),
     ("test_teacher_panel.py",            120,  "JUDGE"),
     ("test_tq1_teacher_queue.py",        120,  "JUDGE"),
+    # A592 (2026-12-24, his "Do vice versa now"): his words never reach the panel; only rows from a public source do.
+    ("test_a592_private_stays.py",       120,  "JUDGE"),
     # A263 (2026-10-05), registered in the change that created it: an ask marked private is answered
     # on this PC and never queued for the teacher panel, which runs on the PUBLIC repo's runner. It
     # drives the real /m/agent and /pc/council handlers with the stub model; every path is redirected.
@@ -2154,6 +2156,7 @@ def staged_env(base=None):
 
 IN_PLACE = [
     ("test_judge_digest_pin.py", 60, "the workflow under .github is only present in the checkout"),
+    ("test_a592_sealed_judge.py", 180, "runs the steps of the workflow under .github, which is only present in the checkout"),
     ("test_subprocess_encoding_ratchet.py", 300, "inventory uses git ls-files in the tracked checkout"),
     # A573 (2026-12-22): it asks git what is ignored and tracked. From the scratch copy it printed 0/0 in every sweep,
     # so the export boundary was never measured by one.

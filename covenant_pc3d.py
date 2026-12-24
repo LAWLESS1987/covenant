@@ -1116,8 +1116,7 @@ def register(api, caller, refused, cov):
             pass
         try:
             import covenant_teacher_queue
-            q, _ = _bounded(covenant_teacher_queue.pending, ([], None), label="queue")
-            out["detail"]["queue"] = len(q)
+            out["detail"]["queue"] = _bounded(covenant_teacher_queue.waiting, 0, label="queue")
         except Exception:                                        # noqa: BLE001
             pass
         try:

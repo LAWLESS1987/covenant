@@ -24036,3 +24036,63 @@ only that one is answered differently.
 "added differently". She chooses what to say, and the screens read it.
 
 **Guard: test_aw1_free_writes_back.py, 228/228.** Two new checks bury an update under twelve newer ones. With the fix taken out, two checks fail.
+
+### A592. [privacy, A128 and A263 again] His phone's lines went to the teacher panel and could be read in the public job logs; now private rows stay on his machines, and what still goes to the public judge can be sealed -- FIXED on branch claude/judge-sealed-text-2026-12-24, 2026-12-24; the sealing waits for his key
+
+His words that night, about personal details in those lines: "But stuff like that should probably auto get encrypted." Then, more: "we were
+trying to train them off the phone. Do vice versa now." So the code stays public, and his personal data and private chats stay on his own
+machines.
+
+**What was wrong.** The judge job runs in the public repository. GitHub prints a step's inputs in its log, and the question was an input,
+in plain base64. The answer, which can quote the question, went to the public summary and a public file. The session that found it
+read 55 logs: all 55 held the question, and 9 held lines read from his phone's AI apps, a few emails, names and network addresses among them.
+
+**Why A128 and A263 did not stop it.** A128 made one tool say where a prompt goes. A263 let a caller mark text private. Both left the
+default as "send", so anything nobody marked still went, and his phone never marks anything; A263 said so and left it to him. Both also
+spoke of the summary page and not of the log, which showed the question itself. This time the default is turned round: a queue row leaves only if its
+source is on a short list of public ones.
+
+**1. Private rows never leave, sealed or not.** `covenant_daily_plan.may_leave` lets out two sources: `own-work:A...` (entries of this
+file) and `feed:...` (digests of open sources). Every other source stays, unknown and missing ones too. Measured in the live queue,
+counts only: 75,044 rows, 2,232 already passed over; of the rest 71,776 are now private (51,049 from the phone) and 1,036 public.
+They stay in the queue file, which nothing rewrites, so nothing is lost; the withheld file gets no copy, because a second copy of
+private text is one more to look after. The place marker moves past them, so an older version would not send them either. The
+run says one line with the counts. "Waiting for the teacher" now counts public rows only, in the four places that show it.
+
+**2. The phone's lines are no longer queued.** `record_ai_chats` still keeps them on this machine (`ops/chat/phone/`). What depended on
+the queue: the panel's labels. Of 2,008 phone rows it judged, 26 became lessons for the students, and the 64 rows of his talks
+with Tetsu that it judged were all turned down. The phone app reads only how many lines were recorded, so it needs no change.
+
+**3. What else goes to the public judge can be sealed** (`covenant_judge_seal.py`, `judge.yml`). Everything goes through
+`covenant_github_judge.ask`, so that is where it is done. HPKE (RFC 9180) from the `cryptography` package; a fresh key for every message; bound to
+the run's tag; the answer sealed to a one-time key only the asking process holds. The job opens the question in memory and prints, writes and
+uploads none of it. It starts when `ops/judge_seal_public.json` is there. **No real key was made, so nothing is sealed yet.**
+
+| who sends | what | with no key |
+|---|---|---|
+| covenant_chat (and covenant_roundtable_local through it) | his typed chat, the last nine turns | readable, as before, and it says so |
+| covenant_route (and covenant_align_set, which carries his past questions) | whatever file or prompt he gives it | the same |
+| covenant_judge_defer, the gate's last step | a transaction's words | the same; switched off in the live policy |
+| covenant_moltbook_release, covenant_leviathan_release | strangers' public posts | the same |
+| covenant_distill, covenant_study, covenant_redteam | invented examples, public-domain precepts | the same |
+| tools/count_probe_draft, tools/count_probe_panel | fixed test strings | the same |
+| covenant_teacher_queue | public rows only | the same |
+
+`COVENANT_JUDGE_REQUIRE_SEAL=1` refuses to send anything readable. Once there is a key, nothing falls back: a damaged key, an old library, an old
+workflow or an answer that comes back readable all stop the question. The gate's own judgments are not masked: taking words out could change a verdict.
+
+**Order.** (1) This code; old and new callers and workflows work together until there is a key. (2) `tools/judge_seal_keygen.py`, and its
+private half as the repository secret COVENANT_JUDGE_KEY. (3) The public half, committed. Public half before secret: the questions are refused, and
+the message says why.
+
+**Not covered.**
+- The logs already public are untouched; removing them is his decision.
+- The rows the students learned from are still in the local record, and the students' word lists are published. Of 14 words found only in those
+  rows, one is in them. No sentence is.
+- If the private key ever leaks, sealed questions that someone kept can be read. GitHub's machine sees the text while it answers.
+- An own-work row is read from the copy of this file on his machine, so an entry written there could be sent before it is published.
+- A comment in the core at `/ai_chats` still says the lines are queued. Changing it moves the core's pins, so it waits for the next change there.
+- The real job was never started: the library's install on GitHub's machine and the real secret are untested.
+
+**Guards.** `test_a592_private_stays.py` (18 checks) and `test_a592_sealed_judge.py` (45), which runs the workflow's own steps against a stand-in model
+and searches all a stranger could read for planted sentences. Broken on purpose 36 ways, each caught. Three older suites said phone or chat rows reach the panel; they now say what is above.

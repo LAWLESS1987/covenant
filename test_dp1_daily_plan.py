@@ -189,20 +189,26 @@ def main():
             DP.record_checkin(json.dumps({"node_id": "phone"}).encode(), "phone", led2)
             r2 = [json.loads(l) for l in open(led2, encoding="utf-8")]
             # D21c (2026-09-19): the AI-chat batch recorder and the teacher's queue, both ways.
+            # Since A592 (2026-12-24, "Do vice versa now") the lines are kept here and NOT queued: the queue file is watched.
             cd, qp = os.path.join(td2, "chats"), os.path.join(td2, "queue.jsonl")
+            prev_q = os.environ.get("COVENANT_TEACHER_QUEUE")
+            os.environ["COVENANT_TEACHER_QUEUE"] = qp
             body = json.dumps({"v": 1, "node_id": "phone", "lines": [
                 {"t": 1, "pkg": "com.openai.chatgpt", "text": "a plain line about hash chains", "secret": "x" * 500},
                 {"t": 2, "pkg": "../evil/../", "text": "y" * 900},
                 "not a dict", {"t": 3, "pkg": "ai.x.grok", "text": "   "}]}).encode()
-            code, out = DP.record_ai_chats(body, "phone", chats_dir=cd, queue_path=qp)
+            code, out = DP.record_ai_chats(body, "phone", chats_dir=cd)
             files = sorted(os.listdir(cd))
-            q = [json.loads(l) for l in open(qp, encoding="utf-8")]
-            check("D21c a signed batch keeps the named fields only, caps a line at 600, sanitises the package name, skips junk and blanks, and queues every kept line for the teacher",
-                  code == 200 and out["recorded"] == 2 and out["queued"] == 2 and files == ["..evil...jsonl", "com.openai.chatgpt.jsonl"]
-                  and len(q) == 2 and len(q[1]["text"]) == 600 and "secret" not in open(os.path.join(cd, "com.openai.chatgpt.jsonl"), encoding="utf-8").read(),
-                  (code, out, files, [len(x["text"]) for x in q]))
-            code2, _ = DP.record_ai_chats(b"{}", "phone", chats_dir=cd, queue_path=qp)
-            check("D21c a body without a lines list is refused 400 and nothing is written", code2 == 400 and len([json.loads(l) for l in open(qp, encoding="utf-8")]) == 2)
+            evil = [json.loads(l) for l in open(os.path.join(cd, "..evil...jsonl"), encoding="utf-8")]
+            check("D21c a signed batch keeps the named fields only, caps a line at 600, sanitises the package name, and skips junk and blanks",
+                  code == 200 and out["recorded"] == 2 and files == ["..evil...jsonl", "com.openai.chatgpt.jsonl"]
+                  and len(evil) == 1 and len(evil[0]["text"]) == 600
+                  and "secret" not in open(os.path.join(cd, "com.openai.chatgpt.jsonl"), encoding="utf-8").read(),
+                  (code, out, files, [len(x["text"]) for x in evil]))
+            check("D21c ...and nothing of it reaches the teacher's queue (A592)", out["queued"] == 0 and not os.path.exists(qp), out)
+            code2, _ = DP.record_ai_chats(b"{}", "phone", chats_dir=cd)
+            check("D21c a body without a lines list is refused 400 and nothing is written", code2 == 400 and sorted(os.listdir(cd)) == files
+                  and len(open(os.path.join(cd, "..evil...jsonl"), encoding="utf-8").readlines()) == 1)
             # D21d (2026-09-25): NOTHING SAID TO TETSU IS DROPPED. This check used to pin a
             # 5,000-line cap; on 2026-09-25 that cap had closed the live queue at 11:13:47
             # with 4,904 rows still unconsumed, and every lesson after it was lost. His
@@ -217,20 +223,24 @@ def main():
                   got == 3 and len(lines) == 5004 and json.loads(lines[-1])["text"] == "new c", (got, len(lines)))
             # D21g (2026-09-26, "filter the screen clutter too"): status lines and input prompts are
             # dropped, a real line is kept, and a line already recorded for that app is not again.
-            cdg, qdg = os.path.join(td2, "chats_g"), os.path.join(td2, "queue_g.jsonl")
+            cdg = os.path.join(td2, "chats_g")
             batch = {"v": 1, "node_id": "phone", "lines": [
                 {"t": 1, "pkg": "com.openai.chatgpt", "text": "Generating..."},
                 {"t": 2, "pkg": "com.openai.chatgpt", "text": "· still thinking…"},
                 {"t": 3, "pkg": "com.openai.chatgpt", "text": "Type / for commands"},
                 {"t": 4, "pkg": "com.openai.chatgpt", "text": "Can you check the hash chain for me please"}]}
-            c1, o1 = DP.record_ai_chats(json.dumps(batch).encode(), "phone", chats_dir=cdg, queue_path=qdg)
-            c2, o2 = DP.record_ai_chats(json.dumps(batch).encode(), "phone", chats_dir=cdg, queue_path=qdg)
+            c1, o1 = DP.record_ai_chats(json.dumps(batch).encode(), "phone", chats_dir=cdg)
+            c2, o2 = DP.record_ai_chats(json.dumps(batch).encode(), "phone", chats_dir=cdg)
             recs = [json.loads(l)["text"] for l in open(os.path.join(cdg, "com.openai.chatgpt.jsonl"), encoding="utf-8")]
             check("D21g clutter (a status, a thinking line, an input prompt) is dropped and counted; the real line is kept once, its repeat skipped",
                   o1["recorded"] == 1 and o1["skipped_clutter"] == 3 and o2["recorded"] == 0 and o2["skipped_repeat"] == 1
                   and recs == ["Can you check the hash chain for me please"], (o1, o2, recs))
             check("D21g a real short line that ends in dots but says something is not clutter",
                   not DP.is_screen_clutter("I think we should wait until tomorrow to push it...") and DP.is_screen_clutter("Synthesizing..."))
+            check("D21g ...and the teacher's queue is still not there (A592)", not os.path.exists(qp))
+            os.environ.pop("COVENANT_TEACHER_QUEUE", None)
+            if prev_q is not None:
+                os.environ["COVENANT_TEACHER_QUEUE"] = prev_q
             # D21e (2026-09-26): the app's CPU time and uptime are kept as integers; anything else is dropped.
             led3 = os.path.join(td2, "cpu.jsonl")
             DP.record_checkin(json.dumps({"node_id": "phone", "cpu_ms": 12345, "up_ms": "600000"}).encode(), "phone", led3)

@@ -7,7 +7,16 @@
 # fetched with the runner's own curl and kept in actions/cache. The caller
 # passes the model tags it always did (qwen2.5:7b ...); the "Resolve the
 # model" step maps each to a GGUF, so covenant_github_judge.py is unchanged.
-# Public repo, so the minutes are free. Nothing here has a key.
+# Public repo, so the minutes are free, and so are the logs: anyone can read them.
+#
+# SEALED QUESTIONS (A592, 2026-12-24). GitHub prints a step's inputs in the log, so
+# `sealed` carries the question encrypted to this repository's judge key
+# (covenant_judge_seal.py: HPKE, RFC 9180) and the answer goes back encrypted to a
+# one-time key that travels inside it. The Answer step opens the question in memory;
+# no word of the question or the answer is printed, summarised, uploaded or written
+# to a file. The one secret here is COVENANT_JUDGE_KEY, the private half, and only
+# the Answer step is given it. `prompt_b64` / `system_b64` are the old readable way,
+# kept while callers change over; a question sent that way is public, as it always was.
 #
 # Latency measured at first use is written into covenant_github_judge.py.
 # Inputs are capped by GitHub at 65,535 characters in total; the prompt is
@@ -27,9 +36,15 @@ on:
         required: false
         default: "qwen2.5:7b"
         type: string
+      sealed:
+        description: "the question, sealed to this repository's judge key by covenant_judge_seal.py"
+        required: false
+        default: ""
+        type: string
       prompt_b64:
-        description: "base64 UTF-8: either the prompt text, or a JSON array of chat messages"
-        required: true
+        description: "READABLE BY ANYONE. base64 UTF-8: either the prompt text, or a JSON array of chat messages"
+        required: false
+        default: ""
         type: string
       system_b64:
         description: "base64 UTF-8 system prompt (ignored when prompt_b64 is a message array)"
@@ -58,6 +73,39 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
+      # First, so a request nobody can answer stops before a 4 GB model is fetched.
+      - name: Check the request
+        env:
+          SEALED: ${{ inputs.sealed != '' }}
+          READABLE: ${{ inputs.prompt_b64 != '' }}
+          HAS_KEY: ${{ secrets.COVENANT_JUDGE_KEY != '' }}
+        run: |
+          set -euo pipefail
+          if [ "$SEALED" = true ] && [ "$READABLE" = true ]; then
+            echo "::error::Send the question sealed or readable, not both."; exit 1
+          elif [ "$SEALED" = true ] && [ "$HAS_KEY" != true ]; then
+            echo "::error::This repository has no COVENANT_JUDGE_KEY secret, so a sealed question cannot be opened here. If this is a fork, make your own pair with tools/judge_seal_keygen.py and add the private half as that secret."; exit 1
+          elif [ "$SEALED" != true ] && [ "$READABLE" != true ]; then
+            echo "::error::There is no question in this request."; exit 1
+          elif [ "$SEALED" != true ]; then
+            echo "::warning::This question is not sealed: it and its answer are readable by anyone."
+          fi
+
+      # Pinned by hash, so what reads the question is exactly what was tested. Into a
+      # folder of its own; nothing is installed over the runner's Python.
+      - name: Install the sealing library
+        if: inputs.sealed != ''
+        run: |
+          set -euo pipefail
+          cat > "$RUNNER_TEMP/seal-requirements.txt" <<'REQ'
+          cryptography==50.0.0 --hash=sha256:82148ec5bddac30b51a5b3c1945075f896fa022cb93f8e4a01e9f6ee95292c5f --hash=sha256:b42a28c1844fd9de8f3f7d540e36b66f3a9c83fceac7170ebc7a6a19edd9dcae --hash=sha256:06a32a980526a6ab9a4b9bf8f7385800791e2bb960903cb6b530e4817509a3b7
+          cffi==2.1.1 --hash=sha256:c1453022f490d2459a11819d83ad1d586e9ff65a12ac3e705ffebd46d3685dcf --hash=sha256:a931079504ecc49efed7744c476a5c343a92fabf66dec2db95edb1b2fdc770e2 --hash=sha256:b0431303acaea1089ad4b3e9ce4e6518193def1118d4073ca848635ee4ea2e96
+          pycparser==3.12 --hash=sha256:a076f3f489b39b43ed13563a1dafe42447445bec2e294154ec5c57fcdda4c85e
+          REQ
+          python3 -m pip install --quiet --disable-pip-version-check --no-input --only-binary :all: \
+            --require-hashes --target "$RUNNER_TEMP/seal" -r "$RUNNER_TEMP/seal-requirements.txt"
+          PYTHONPATH="$RUNNER_TEMP/seal" python3 -c "from cryptography.hazmat.primitives import hpke"
+
       # The Ollama-era numbers (2026-09-04, 157 s per call: 100 s of it
       # installing the runtime) are why everything below is cached. The
       # llama.cpp runtime is 17 MB, so its cache entry is trivial; the model
@@ -183,81 +231,150 @@ jobs:
             exit 1
           fi
           curl -sf http://127.0.0.1:8080/health
+          # what the server wrote before it was given any question: all that may be shown later
+          wc -l < llama.log > log_before
           date -u +%s > t_ready
 
+      # Nothing the question or the answer says may leave this step unsealed: not by
+      # print, summary, file or error. test_a592_sealed_judge.py runs this very block.
       - name: Answer
         env:
           MODEL: ${{ inputs.model }}
+          SEALED: ${{ inputs.sealed }}
           PROMPT_B64: ${{ inputs.prompt_b64 }}
           SYSTEM_B64: ${{ inputs.system_b64 }}
           JSON_ONLY: ${{ inputs.json_only }}
           TAG: ${{ inputs.tag }}
+          JUDGE_KEY: ${{ secrets.COVENANT_JUDGE_KEY }}
+          PYTHONPATH: ${{ runner.temp }}/seal
         run: |
           python3 - <<'PY'
-          import base64, hashlib, json, os, re, time, urllib.request
-          prompt = base64.b64decode(os.environ["PROMPT_B64"]).decode("utf-8", "replace")
-          system = base64.b64decode(os.environ.get("SYSTEM_B64") or b"").decode("utf-8", "replace")
-          if prompt.lstrip().startswith("["):
+          import base64, hashlib, json, os, re, sys, time, urllib.request
+          sealed, secret = os.environ.pop("SEALED", "").strip(), os.environ.pop("JUDGE_KEY", "").strip()
+          tag, model = os.environ["TAG"], os.environ["MODEL"]
+          at = "reading the request"
+
+          def suite():
+              from cryptography.hazmat.primitives import hpke
+              return hpke.Suite(hpke.KEM.X25519, hpke.KDF.HKDF_SHA256, hpke.AEAD.CHACHA20_POLY1305)
+
+          def stop(why):
+              print("::error::judge: " + why)
+              sys.exit(1)
+
+          def open_question():
+              from cryptography.exceptions import InvalidTag
+              from cryptography.hazmat.primitives.asymmetric.x25519 import X25519PrivateKey, X25519PublicKey
+              version, wanted, box = (sealed.split(".") + ["", ""])[:3]
+              if version != "v1":
+                  stop("this job opens questions sealed as v1 only")
+              key = X25519PrivateKey.from_private_bytes(base64.b64decode(secret, validate=True))
+              have = hashlib.sha256(key.public_key().public_bytes_raw()).hexdigest()[:16]
+              if wanted != have:
+                  stop("the question is sealed to key %s, and this repository's secret is key %s"
+                       % (wanted if re.fullmatch("[0-9a-f]{16}", wanted) else "(unreadable)", have))
               try:
-                  messages = json.loads(prompt)
-              except ValueError:
-                  messages = [{"role": "user", "content": prompt}]
-          else:
-              messages = ([{"role": "system", "content": system}] if system else []) + \
-                         [{"role": "user", "content": prompt}]
-          # Kept from the Ollama era: Qwen3's soft switch. No-op for the five mapped models.
-          if os.environ["MODEL"].startswith("qwen3") and messages and messages[-1].get("role") == "user":
-              messages[-1]["content"] = messages[-1]["content"].rstrip() + chr(10) + "/no_think"
-          body = {"model": "judge", "messages": messages, "stream": False,
-                  "temperature": 0, "seed": 42, "max_tokens": 3000,
-                  "chat_template_kwargs": {"enable_thinking": False}}
-          if os.environ.get("JSON_ONLY", "false") == "true":
-              # Grammar-enforced: the output is valid JSON by construction. The
-              # inner schema forces an OBJECT; a bare {"type":"json_object"} is
-              # schema {} = any JSON, which admits a string or an array. The
-              # schema is never shown to the model -- the prompt still names the keys.
-              body["response_format"] = {"type": "json_object", "schema": {"type": "object"}}
-          t0 = time.time()
-          req = urllib.request.Request("http://127.0.0.1:8080/v1/chat/completions",
-                                       data=json.dumps(body).encode(),
-                                       headers={"Content-Type": "application/json",
-                                                "Authorization": "Bearer no-key"})
-          with urllib.request.urlopen(req, timeout=1200) as r:
-              res = json.loads(r.read().decode("utf-8", "replace"))
-          choice = (res.get("choices") or [{}])[0]
-          content = (choice.get("message") or {}).get("content") or ""
-          finish = choice.get("finish_reason")
-          # Belt and braces for any model: keep only what follows the last </think>.
-          content = re.sub(r"<think>.*?</think>", "", content, flags=re.S)
-          content = content.rsplit("</think>", 1)[-1].strip()
-          t_start = int(open("t_start").read())
-          # Same keys as the Ollama-era answer.json (the caller passes them
-          # through). seconds_to_ollama = runtime healthy; seconds_to_model =
-          # GGUF on disk. Two extra keys, finish_reason and runtime, for the log:
-          # finish_reason "length" means the grammar-valid prefix was cut off.
-          out = {"tag": os.environ["TAG"], "model": os.environ["MODEL"], "place": "github-actions",
-                 "seconds_answer": round(time.time() - t0, 1),
-                 "seconds_to_ollama": int(open("t_ready").read()) - t_start,
-                 "seconds_to_model": int(open("t_pulled").read()) - t_start,
-                 "content": content, "prompt_chars": len(prompt),
-                 # Echo a fingerprint of the prompt so the CALLER can prove this answer is for the
-                 # request it sent -- not a mislabelled or swapped artifact (Moltbook binding critique,
-                 # Tetsu "A: harden it" 2026-10-27). The caller refuses any answer whose echo does not match.
-                 "prompt_sha256": hashlib.sha256(prompt.encode("utf-8")).hexdigest()[:16],
-                 "finish_reason": finish,
-                 "model_revision": os.environ["GGUF_REV"], "model_sha256": os.environ["GGUF_SHA256"],
-                 "runtime_sha256": os.environ["LLAMA_TARBALL_SHA256"],
-                 "runtime": "llama.cpp " + os.environ.get("LLAMA_BUILD", "") + " " + os.environ.get("GGUF_REPO", "") + "/" + os.environ.get("GGUF_FILE", "")}
-          json.dump(out, open("answer.json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
-          with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as fh:
-              fh.write("## judge %s\n\nmodel `%s` (%s), answered in %.1fs, finish %s\n\n```\n%s\n```\n"
-                       % (os.environ["TAG"], os.environ["MODEL"], out["runtime"], out["seconds_answer"], finish, content[:4000]))
-          print(json.dumps(out, ensure_ascii=False)[:2000])
+                  plain = suite().decrypt(base64.b64decode(box, validate=True), key,
+                                          info=b"covenant-judge/v1/question/" + tag.encode())
+              except InvalidTag:
+                  stop("the sealed question does not open: it was altered, or it belongs to another run")
+              head, _, text = plain.partition(b"\n")
+              head = json.loads(head)
+              if head["tag"] != tag or head["model"] != model:
+                  stop("the sealed question was written for another run or another model")
+              n = head["prompt_bytes"]
+              return (text[:n].decode("utf-8"), text[n:].decode("utf-8"), head["json_only"] is True,
+                      X25519PublicKey.from_public_bytes(base64.b64decode(head["reply_key"], validate=True)))
+
+          def main():
+              global at
+              reply_key = None
+              if sealed:
+                  at = "opening the sealed question"
+                  prompt, system, json_only, reply_key = open_question()
+              else:
+                  prompt = base64.b64decode(os.environ["PROMPT_B64"]).decode("utf-8", "replace")
+                  system = base64.b64decode(os.environ.get("SYSTEM_B64") or b"").decode("utf-8", "replace")
+                  json_only = os.environ.get("JSON_ONLY", "false") == "true"
+              if prompt.lstrip().startswith("["):
+                  try:
+                      messages = json.loads(prompt)
+                  except ValueError:
+                      messages = [{"role": "user", "content": prompt}]
+              else:
+                  messages = ([{"role": "system", "content": system}] if system else []) + \
+                             [{"role": "user", "content": prompt}]
+              # Kept from the Ollama era: Qwen3's soft switch. No-op for the five mapped models.
+              if model.startswith("qwen3") and messages and messages[-1].get("role") == "user":
+                  messages[-1]["content"] = messages[-1]["content"].rstrip() + chr(10) + "/no_think"
+              body = {"model": "judge", "messages": messages, "stream": False,
+                      "temperature": 0, "seed": 42, "max_tokens": 3000,
+                      "chat_template_kwargs": {"enable_thinking": False}}
+              if json_only:
+                  # Grammar-enforced: the output is valid JSON by construction. The
+                  # inner schema forces an OBJECT; a bare {"type":"json_object"} is
+                  # schema {} = any JSON, which admits a string or an array. The
+                  # schema is never shown to the model -- the prompt still names the keys.
+                  body["response_format"] = {"type": "json_object", "schema": {"type": "object"}}
+              at = "asking the model"
+              t0 = time.time()
+              req = urllib.request.Request("http://127.0.0.1:8080/v1/chat/completions",
+                                           data=json.dumps(body).encode(),
+                                           headers={"Content-Type": "application/json",
+                                                    "Authorization": "Bearer no-key"})
+              with urllib.request.urlopen(req, timeout=1200) as r:
+                  res = json.loads(r.read().decode("utf-8", "replace"))
+              at = "handing the answer back"
+              choice = (res.get("choices") or [{}])[0]
+              content = (choice.get("message") or {}).get("content") or ""
+              finish = choice.get("finish_reason")
+              # Belt and braces for any model: keep only what follows the last </think>.
+              content = re.sub(r"<think>.*?</think>", "", content, flags=re.S)
+              content = content.rsplit("</think>", 1)[-1].strip()
+              t_start = int(open("t_start").read())
+              # Same keys as the Ollama-era answer.json (the caller passes them
+              # through). seconds_to_ollama = runtime healthy; seconds_to_model =
+              # GGUF on disk. Two extra keys, finish_reason and runtime, for the log:
+              # finish_reason "length" means the grammar-valid prefix was cut off.
+              out = {"tag": tag, "model": model, "place": "github-actions",
+                     "seconds_answer": round(time.time() - t0, 1),
+                     "seconds_to_ollama": int(open("t_ready").read()) - t_start,
+                     "seconds_to_model": int(open("t_pulled").read()) - t_start,
+                     "prompt_chars": len(prompt), "finish_reason": finish,
+                     "model_revision": os.environ["GGUF_REV"], "model_sha256": os.environ["GGUF_SHA256"],
+                     "runtime_sha256": os.environ["LLAMA_TARBALL_SHA256"],
+                     "runtime": "llama.cpp " + os.environ.get("LLAMA_BUILD", "") + " " + os.environ.get("GGUF_REPO", "") + "/" + os.environ.get("GGUF_FILE", "")}
+              # Echo a fingerprint of the prompt so the CALLER can prove this answer is for the
+              # request it sent -- not a mislabelled or swapped artifact (Moltbook binding critique,
+              # Tetsu "A: harden it" 2026-10-27). The caller refuses any answer whose echo does not match.
+              # Sealed with the answer: a public fingerprint would let anyone test a guess at the question.
+              private = {"content": content, "prompt_sha256": hashlib.sha256(prompt.encode("utf-8")).hexdigest()[:16]}
+              if reply_key is not None:
+                  shown, text = dict(out, sealed=True), "(sealed: only the machine that asked can read this answer)"
+                  out["sealed_answer"] = base64.b64encode(suite().encrypt(
+                      json.dumps(private).encode(), reply_key, info=b"covenant-judge/v1/answer/" + tag.encode())).decode()
+              else:
+                  out.update(private)
+                  shown, text = out, content[:4000]
+              json.dump(out, open("answer.json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+              with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as fh:
+                  fh.write("## judge %s\n\nmodel `%s` (%s), answered in %.1fs, finish %s\n\n```\n%s\n```\n"
+                           % (tag, model, out["runtime"], out["seconds_answer"], finish, text))
+              print(json.dumps(shown, ensure_ascii=False)[:2000])
+
+          try:
+              main()
+          except Exception as e:
+              # the kind of error and where, never its message: a message can quote what it failed on
+              code = " (HTTP %s)" % e.code if isinstance(getattr(e, "code", None), int) else ""
+              stop("failed while %s: %s%s" % (at, type(e).__name__, code))
           PY
 
+      # Only the lines written before the question was sent: a later one can quote it.
       - name: Show the server log on failure
         if: failure()
-        run: tail -n 120 llama.log 2>/dev/null || true
+        run: |
+          if [ -s log_before ]; then head -n "$(cat log_before)" llama.log | tail -n 120; echo "(later lines are not shown: they can quote the question)"; fi
 
       - name: Hand the answer back
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4

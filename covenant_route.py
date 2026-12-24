@@ -113,7 +113,7 @@ def ask(prompt, timeout=900):
     ans = gh.ask(prompt, SYSTEM, _github_model(), json_only=True, timeout=timeout)
     raw = ans.get("content", "")
     view = {"model": "github-actions/" + str(ans.get("model")), "place": "github-actions",
-            "seconds": round(time.time() - t0, 1), "run_url": ans.get("run_url")}
+            "seconds": round(time.time() - t0, 1), "run_url": ans.get("run_url"), "sealed": ans.get("sealed")}
     try:
         return json.loads(raw), raw, view
     except ValueError:
@@ -343,7 +343,8 @@ def main():
                              "views": [], "log": LOG}, a.out, 2)
             sys.stderr.write(
                 "note: %s is under private/ and this judge dispatches to the "
-                "PUBLIC %s -- the run's job summary is rendered publicly "
+                "PUBLIC %s -- unless the question is sealed (the judge says when "
+                "it is not, A592) the run's log and job summary are public "
                 "(A128). COVENANT_HOLD_PRIVATE=1 refuses instead.\n"
                 % (os.path.basename(a.file), _judge_repo()))
 

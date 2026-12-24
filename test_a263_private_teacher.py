@@ -120,14 +120,15 @@ def main():
                         verdicts_path=cq + ".v", rejected_path=cq + ".r", panel_rows=panel, principles=["p"])
         return st, handed, DP.teacher_withheld_path(cq)
 
-    rows = [{"text": CANARY + " reached the queue marked private", "source": "hand", "private": True},
-            {"text": "an ordinary sentence the panel should see", "source": "you:x"}]
+    # A public source (it was "hand" until A592), so that the mark alone holds this row back and M2 can still fail.
+    rows = [{"text": CANARY + " reached the queue marked private", "source": "feed:hand", "private": True},
+            {"text": "an ordinary sentence the panel should see", "source": "feed:x"}]   # "you:x" until A592: his words stay here
     st, handed, cwh = consume_with(rows)
     check("C1 a private row that reached the queue is never handed to the panel",
           not any(CANARY in h for h in handed), handed)
     check("C1 ...it is withheld with its reason, counted, and consumed",
           st.get("private") == 1 and has(cwh, CANARY) and st.get("consumed") == 2, (st, rows_of(cwh)))
-    check("C2 ordinary rows still reach the panel", "an ordinary sentence the panel should see" in handed, handed)
+    check("C2 rows from a public source still reach the panel", "an ordinary sentence the panel should see" in handed, handed)
 
     # ---- D: /m/agent, the real handler ----------------------------------------------------
     m = cov.CovenantUnifiedMaster("A263", host="127.0.0.1", port=5411, p2p_port=5412,

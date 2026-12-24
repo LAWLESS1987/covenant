@@ -496,6 +496,23 @@ AI_CHATS_MAX_LINES, AI_CHATS_LINE_CAP = 200, 600
 # by the size of what is said to Tetsu; nothing here drops a row.
 
 
+# HIS WORDS STAY HERE (A592, 2026-12-24, his words: "we were trying to train them off the phone. Do vice
+# versa now"). The code is public; his personal data and private chats stay on his own machines. So:
+#   * a phone's chat lines are kept in CHATS_DIR and no longer reach the queue (record_ai_chats);
+#   * only a row whose source is on PUBLIC_SOURCES is ever carried to the teacher (covenant_teacher_queue).
+#     Every other source is private, an unknown or missing one too: a new writer has to be added here, by
+#     someone who has checked that everything it writes is already public.
+# This replaces, for what leaves, the A166 and A263 rule that unmarked rows ride to the panel.
+PUBLIC_SOURCES = re.compile(r"own-work:A\d+[a-z]?"            # entries of docs/KNOWN_ISSUES.md, which is published
+                            r"|feed:[a-z0-9-]+", re.ASCII)    # digests of open sources (covenant_feed.TOPICS)
+
+
+def may_leave(row):
+    """Whether a queue row may be carried off this machine: not marked private, and from a source known to be public."""
+    return (isinstance(row, dict) and not is_private(row)
+            and PUBLIC_SOURCES.fullmatch(str(row.get("source") or "")) is not None)
+
+
 # WHERE THE TEACHER IS (A263, 2026-10-05). The queue is read by covenant_teacher_queue.consume,
 # which hands each row's text to covenant_teacher_panel.panel_judge -> covenant_github_judge: a
 # workflow_dispatch input on the PUBLIC repository, whose judge.yml writes the model's answer to
@@ -503,8 +520,8 @@ AI_CHATS_MAX_LINES, AI_CHATS_LINE_CAP = 200, 600
 # caller marks private ({"private": True}, exactly True) is therefore never written to the queue:
 # it goes to the queue's local twin, <queue>.withheld.jsonl -- gitignored, read by nothing that
 # sends -- with the reason, so it is recorded and never silently dropped. Releasing one to the
-# teacher is a person moving that line into the queue by hand. Unmarked rows are untouched: his
-# own conversations ride the queue by design (A166, "so it actually learns from me").
+# teacher is a person moving that line into the queue by hand. Unmarked rows are queued as before,
+# and may_leave (A592, above) decides which of them the consumer may carry.
 PRIVATE_REASON = "private: answered on this machine; withheld from the teacher panel, which runs on the public repository's runner (A263)"
 
 
@@ -589,10 +606,11 @@ def _recorded_texts(path):
     return seen
 
 
-def record_ai_chats(body_bytes, who, chats_dir=None, queue_path=None):
+def record_ai_chats(body_bytes, who, chats_dir=None):
     """A signed batch of AI-app chat lines from a phone. Only the named fields are
     kept, capped; the batch is bounded; everything else is dropped unread. Screen
-    clutter and lines already recorded for that app are skipped and counted."""
+    clutter and lines already recorded for that app are skipped and counted. They
+    are kept on this machine only: not queued for the teacher (A592)."""
     try:
         data = json.loads(body_bytes.decode("utf-8"))
     except (ValueError, UnicodeDecodeError):
@@ -601,7 +619,7 @@ def record_ai_chats(body_bytes, who, chats_dir=None, queue_path=None):
         return 400, {"status": "error", "message": "body needs a lines list"}
     chats_dir = chats_dir or os.environ.get("COVENANT_CHATS_DIR") or CHATS_DIR
     os.makedirs(chats_dir, exist_ok=True)
-    kept, per_file, seen, skipped = [], {}, {}, {"clutter": 0, "repeat": 0}
+    recorded, per_file, seen, skipped = 0, {}, {}, {"clutter": 0, "repeat": 0}
     for r in data["lines"][:AI_CHATS_MAX_LINES]:
         if not isinstance(r, dict):
             continue
@@ -620,13 +638,12 @@ def record_ai_chats(body_bytes, who, chats_dir=None, queue_path=None):
         seen[pkg].add(text)
         row = {"t": r.get("t") if isinstance(r.get("t"), (int, float)) else 0, "signer": who, "pkg": pkg, "text": text}
         per_file.setdefault(pkg, []).append(row)
-        kept.append({"text": text, "source": "phone:" + pkg})
+        recorded += 1
     for pkg, rows in per_file.items():
         with open(os.path.join(chats_dir, pkg + ".jsonl"), "a", encoding="utf-8") as fh:
             for row in rows:
                 fh.write(json.dumps(row, ensure_ascii=False) + "\n")
-    queued = teacher_queue_append(kept, path=queue_path)
-    return 200, {"status": "success", "recorded": len(kept), "queued": queued, "apps": sorted(per_file),
+    return 200, {"status": "success", "recorded": recorded, "queued": 0, "apps": sorted(per_file),
                  "skipped_clutter": skipped["clutter"], "skipped_repeat": skipped["repeat"]}
 
 

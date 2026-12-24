@@ -410,8 +410,7 @@ def _build_brief(now):
         parts.append("phone build: " + _phone_build(now))
     try:
         import covenant_teacher_queue as TQ
-        rows, _ = TQ.pending()
-        parts.append("teacher's queue: %d row(s) waiting" % len(rows))
+        parts.append("teacher's queue: %d row(s) waiting" % TQ.waiting())
     except Exception:                                             # noqa: BLE001
         pass
     try:                                                          # A181: the money, truthfully: paper only, where comfort stands

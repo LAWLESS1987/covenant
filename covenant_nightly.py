@@ -728,10 +728,11 @@ def main():
     feed_step(a, say)
 
     # THE TEACHER'S QUEUE (2026-09-21, his words: "apply the teacher queue
-    # patch so it actually learns from me"). What he says to Tetsu, what
-    # Tetsu answers, and the chat lines his phone reads from his AI apps are
-    # queued by the doors (covenant_daily_plan.teacher_queue_append); this
-    # carries them to the PANEL before the cycle, so the student that refines
+    # patch so it actually learns from me"). SINCE A592 (2026-12-24, "Do vice
+    # versa now") his words stay on this machine: of what the doors queue
+    # (covenant_daily_plan.teacher_queue_append) only rows from a public source
+    # (may_leave: the published record, the open-source digests) are carried.
+    # This carries them to the PANEL before the cycle, so the student that refines
     # tonight trains on them -- balanced, once each, panel-labelled only
     # (covenant_teacher_queue). Its failure is reported and does not stop the
     # pass.
@@ -752,7 +753,7 @@ def main():
             import covenant_teacher_queue as TQ
             qs = TQ.consume(a.queue, say=say)
             say("queue: %d kept for the student (%d violating, %d clean), %d rejected, %d waiting"
-                % (qs["kept"], qs["kept_violates"], qs["kept_clean"], qs["rejected"], len(TQ.pending()[0])))
+                % (qs["kept"], qs["kept_violates"], qs["kept_clean"], qs["rejected"], TQ.waiting()))
     except Exception as e:                                       # noqa: BLE001
         say("queue FAILED: %s: %s" % (type(e).__name__, str(e)[:200]))
 

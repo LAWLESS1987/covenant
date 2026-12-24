@@ -23,7 +23,16 @@ WHAT LEAVES THIS PC
   account whose token git already holds. That is the whole point and it is
   also the whole cost: a thing answered here does not stay here. Every caller
   says so in its log line ("place": "github-actions"). Nothing in this file
-  reads a key file, a database or the trader.
+  reads a private key file, a database or the trader.
+
+SEALED OR NOT (A592, 2026-12-24)
+  The repository is public, so its job logs are. When this checkout holds the
+  repository's judge key (ops/judge_seal_public.json), EVERY question is sealed
+  before it is sent and the answer comes back sealed; the log then shows the
+  tag, the model, times and lengths, never the words. If sealing fails, nothing
+  is sent. When there is no key, the question goes out as it always did, readable
+  by anyone, and this file says so on stderr and in "sealed": false.
+  COVENANT_JUDGE_REQUIRE_SEAL=1 refuses instead. See covenant_judge_seal.py.
 
 HOW IT AUTHENTICATES
   GITHUB_TOKEN from the environment if set; otherwise the credential git
@@ -59,6 +68,7 @@ from __future__ import annotations
 
 import base64
 import hashlib
+import importlib
 import io
 import json
 import os
@@ -70,6 +80,10 @@ import urllib.request
 import uuid
 import zipfile
 import covenant_quiet                                    # no console window on Windows (covenant_quiet.py)
+
+# A592: the question and the answer, sealed. By name, not `import`: the phone build's check follows import
+# statements from the gate, and a new one there turns the phone's build red.
+seal = importlib.import_module("covenant_judge_seal")
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 API = "https://api.github.com"
@@ -204,11 +218,28 @@ def _get(path, tok):
     return _req(path, tok)[1]
 
 
-def dispatch(tok, tag, model, prompt, system="", json_only=False, ref="main"):
-    inputs = {"tag": tag, "model": model,
-              "prompt_b64": base64.b64encode(prompt.encode("utf-8")).decode(),
-              "system_b64": base64.b64encode(system.encode("utf-8")).decode(),
-              "json_only": "true" if json_only else "false"}   # the API wants strings, even for a boolean input
+def _judge_key():
+    """The raw public key to seal to, or None when this repository has none: then the question goes out readable,
+    said once per process, or is refused under COVENANT_JUDGE_REQUIRE_SEAL=1. A damaged key raises."""
+    raw, why = seal.load_public(repo())
+    if raw is None:
+        if os.environ.get("COVENANT_JUDGE_REQUIRE_SEAL", "").strip().lower() in ("1", "true", "yes"):
+            raise RuntimeError("not sent: COVENANT_JUDGE_REQUIRE_SEAL is set and %s" % why)
+        if not _CACHE.get("said_unsealed"):
+            _CACHE["said_unsealed"] = True
+            print("judge: NOT sealed -- %s. This question and its answer can be read by anyone on the public "
+                  "Actions page of %s." % (why, repo()), file=sys.stderr, flush=True)
+    return raw
+
+
+def dispatch(tok, tag, model, prompt, system="", json_only=False, ref="main", sealed=None):
+    if sealed is not None:
+        inputs = {"tag": tag, "model": model, "sealed": sealed}
+    else:
+        inputs = {"tag": tag, "model": model,
+                  "prompt_b64": base64.b64encode(prompt.encode("utf-8")).decode(),
+                  "system_b64": base64.b64encode(system.encode("utf-8")).decode(),
+                  "json_only": "true" if json_only else "false"}   # the API wants strings, even for a boolean input
     total = sum(len(str(v)) for v in inputs.values())
     if total > 65000:
         raise ValueError("inputs are %d chars; GitHub caps workflow inputs at 65,535 -- shorten the prompt" % total)
@@ -303,7 +334,16 @@ def ask(prompt, system="", model=DEFAULT_MODEL, json_only=False, timeout=900, me
     tag = time.strftime("%Y%m%d-%H%M%S") + "-" + uuid.uuid4().hex[:6]
     text = json.dumps(messages, ensure_ascii=False) if messages else prompt
     t0 = time.time()
-    status = dispatch(tok, tag, model, text, system, json_only)
+    key, once, box = _judge_key(), None, None
+    if key is not None:
+        box, once = seal.seal_question(key, tag, model, text, system, json_only)
+    try:
+        status = dispatch(tok, tag, model, text, system, json_only, sealed=box)
+    except RuntimeError as e:
+        if box is not None and "HTTP 422" in str(e):
+            raise RuntimeError("not sent: judge.yml on %s does not take sealed questions yet, and a sealed question "
+                               "is never sent readable instead. Land the workflow first (A592). %s" % (repo(), e)) from None
+        raise
     if status not in (200, 204):
         raise RuntimeError("dispatch answered HTTP %s" % status)
     run = find_run(tok, tag)
@@ -313,10 +353,17 @@ def ask(prompt, system="", model=DEFAULT_MODEL, json_only=False, timeout=900, me
     if not done:
         raise RuntimeError("run %s did not complete in %ds: %s" % (run["id"], timeout, run.get("html_url")))
     if done.get("conclusion") != "success":
-        raise RuntimeError("run %s concluded %s: %s" % (run["id"], done.get("conclusion"), done.get("html_url")))
+        raise RuntimeError("run %s concluded %s: %s%s" % (run["id"], done.get("conclusion"), done.get("html_url"),
+                           " (the question was sealed; if the run says it cannot be opened, the repository needs the "
+                           "secret COVENANT_JUDGE_KEY that fits key %s)" % seal.key_id(key) if box is not None else ""))
     ans = artifact(tok, run["id"], tag)
     if not ans:
         raise RuntimeError("run %s succeeded but left no judge-%s artifact" % (run["id"], tag))
+    if box is not None:
+        if "sealed_answer" not in ans or "content" in ans:
+            raise RuntimeError("run %s answered a sealed question in the clear; the answer is refused" % run["id"])
+        ans.update(seal.open_answer(ans.pop("sealed_answer"), once, tag))
+    ans["sealed"] = box is not None
     _check_prompt_binding(ans, text)          # the answer must prove it is for THIS prompt (fail-closed)
     ans["seconds"] = round(time.time() - t0, 1)
     ans["run_url"] = done.get("html_url")
@@ -351,7 +398,7 @@ def ask_many(prompt, system="", models=(), json_only=False, timeout=900):
         try:
             ans = ask(prompt, system, m, json_only, timeout)
             _log_line({"kind": "ask_many", "model": m, "tag": ans.get("tag"), "seconds": ans.get("seconds"),
-                       "outcome": "answered", "run_url": ans.get("run_url")})
+                       "sealed": ans.get("sealed"), "outcome": "answered", "run_url": ans.get("run_url")})
             return m, ans
         except Exception as e:                                   # noqa: BLE001
             err = "%s: %s" % (type(e).__name__, str(e)[:200])

@@ -157,7 +157,7 @@ exists on 2026-09-21:
 | read the pack and say what is green | the agent door answers questions over the tree at about ten tokens a second | no suite measures its answers against the transcript; a wrong "green" from it is the failure mode this repository was built to refuse |
 | draft an outward reply from the kit's numbers | the app drafts and nothing leaves the device | no guard yet pins that a draft quotes only figures a script printed |
 | decide a fix and apply it | the code proposals path exists and refuses every proposal on Windows (no sandbox) | by design; a model that edits its own guards unwatched is the thing the covenant judges, not the thing it is |
-| close the students' loop from its own use | done 2026-09-21 (A166): conversations and the phone's AI-app screens go to the teacher's queue, and the nightly carries it to the panel, balanced, once each | none open; the panel and the promotion gate decide what teaches |
+| close the students' loop from its own use | done 2026-09-21 (A166): conversations and the phone's AI-app screens go to the teacher's queue, and the nightly carries it to the panel, balanced, once each. Changed 2026-12-24 (A592): only public rows are carried; his words and the phone's stay on his machines | none open; the panel and the promotion gate decide what teaches |
 
 The honest order is the same as the phone-app rule already on record: the
 pipeline first, then one app build, then the local model doing more. None of
