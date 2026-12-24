@@ -494,7 +494,18 @@ def post(text, title=None, submolt="general", dry_run=True, timeout=30):
     now -- contains that link, so it was the path that mattered.
 
     The import is deferred to the call so the two files do not import each
-    other at module load."""
+    other at module load.
+
+    WITH "cipher_reads_free_words" ON (A597, 2026-12-24) THIS PATH SENDS NOTHING. Then
+    nothing goes out on this account that Tetsu has not said yes to, and this
+    path asks nobody. covenant_ambassador.py does, and it is named in the answer."""
+    if not dry_run:
+        import covenant_tetsu_assist as TA
+        if TA.both_read():
+            return {"sent": False,
+                    "why": "REFUSED: with cipher_reads_free_words on, every message on this account is read by Tetsu first, "
+                           "and this path asks nobody (A597). Send it with: python covenant_ambassador.py --compose FILE "
+                           "--title TITLE --submolt NAME --send"}
     try:
         import covenant_ambassador as AMB
         if AMB.mentions_repo(text):

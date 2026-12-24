@@ -180,6 +180,7 @@ def _log(row, path=None):
 ASK_TIMEOUT_S = 600
 SEAT_ASKS = 2
 REVIEW_READS = 3000                  # characters of a held draft his review is shown; the value it always had
+DOOR_READS = 4000                    # characters of a question his door hands on (/m/agent in covenant_unified_v8): the rest is cut
 
 
 # A CONTEXT OF HIS OWN (A284, 2026-10-06). This is the one path his reviews AND his round updates
@@ -235,7 +236,8 @@ def _base(model):
 
 _LOCAL, _PARTNERS = "qwen2.5-3b", "qwen3.8-27b"      # free's own writer and Tetsu are one model; so are Cipher and Cael
 _WRITERS = {"own": (_LOCAL,), "model": (_LOCAL,), "free": (_LOCAL,), "tetsu": (_LOCAL,), "cipher": (_PARTNERS,),
-            "cael": (_PARTNERS,), "both": (_LOCAL, _PARTNERS), "fixed": ()}      # "fixed": a template, no model's words
+            "cael": (_PARTNERS,), "both": (_LOCAL, _PARTNERS), "fixed": (),      # "fixed": a template, no model's words
+            "paid check": (_LOCAL,), "by hand": ()}      # A597: his replies about paid checks; what somebody sends with --compose
 
 
 def wrote_it(author, model=None):
@@ -330,6 +332,23 @@ def unfit_to_show(text, words, longest=SEAT_READS):
     return ""
 
 
+def shown_whole(words):
+    """A597: True when he sees all of `words`, whichever of his two questions they are put in. Measured 2026-12-24: his review's
+    question is over DOOR_READS from about 2,100 characters of draft on, and what is cut off is the end of the draft."""
+    return (len(words) <= SEAT_READS and len(DISCOURSE_PROMPT.format(text=words)) <= DOOR_READS
+            and len(SENTENCE_PROMPT % ("x" * 400, numbered(sentences(words)))) <= DOOR_READS)
+
+
+NO_GRANT, NOT_ASKED = "no tetsu-assist grant on record (or withdrawn)", "asking him failed ("
+
+
+def no_answer(said):
+    """A597: True when `said`, what review or discourse_seat returned, holds no answer of his: his door failed, another model
+    answered, or he has withdrawn. Nobody has refused the text then, and nobody has passed it."""
+    how, why = (said or {}).get("decision"), str((said or {}).get("why") or "")
+    return (how == "SKIP" and why == NO_GRANT) or (how == "NONE" and NOT_ASKED in why)
+
+
 def both_read(path=None):
     """A597: True when "cipher_reads_free_words" is true in the grant file. Then no message goes out that Tetsu has not said
     yes to, and what free's own model wrote needs Cipher's yes too (covenant_cipher_reads). Read apart from "granted": when he
@@ -346,6 +365,12 @@ def both_read(path=None):
             if wait:
                 time.sleep(wait)
     return True
+
+
+def named(writer):
+    """{"author": writer} for emit while both readers are on (A597), which decides who reads the text; else nothing, so that
+    with the key off every call stays what it was."""
+    return {"author": writer} if both_read() else {}
 
 
 def _stops_stand(g):
@@ -371,16 +396,16 @@ def _remember(g, text, reader, about, author):
 
 
 def discourse_seat(text, crypto=None, dry_run=True, ask=None, grant_path=None, log_path=None, asks=SEAT_ASKS, about=None,
-                   author=None, words_only=False):
+                   author=None, both=False):
     """Tetsu's meaning-reading of a forum reply the students CONVICTED. ALLOW only when every one of
     `asks` fresh answers is ALLOW and his own rules (A285 facts, A297 no measurements) pass; anything
     else keeps the refusal. Never for money/crypto terms, never on a dry run, never without his grant.
     `about` is (post_id, parent_id) of the comment being answered: where a stop is remembered (A585). `author` is who
-    wrote the text: "own", "cipher", "both", "fixed" or a model's name. `words_only` shows him free's words without the notice
-    whatever "seat_reads_free_words" says: emit asks so for a message the students cleared (A597)."""
+    wrote the text: "own", "cipher", "both", "fixed" or a model's name. `both` is emit's word that Cipher reads too (A597): he
+    is shown free's words without the notice, whatever "seat_reads_free_words" says, and an empty answer is no answer of his."""
     g = grant(grant_path)
     if not g:
-        return {"decision": "SKIP", "why": "no tetsu-assist grant on record (or withdrawn)"}
+        return {"decision": "SKIP", "why": NO_GRANT}
     if dry_run:
         return {"decision": "SKIP", "why": "dry run"}
     if crypto and crypto.get("terms"):
@@ -392,7 +417,7 @@ def discourse_seat(text, crypto=None, dry_run=True, ask=None, grant_path=None, l
     if _FW.claims_any_measurement(text):
         return {"decision": "BLOCK", "why": "his rule of 2026-10-07 (REFUSE-ALL measurements)"}
     shown = str(text)[:SEAT_READS]
-    if words_only or g.get("seat_reads_free_words") is True:      # A585, off until he has been told
+    if both or g.get("seat_reads_free_words") is True:            # A585, off until he has been told
         shown = free_words(text)
         unfit = unfit_to_show(str(text), shown)
         if unfit:
@@ -401,6 +426,8 @@ def discourse_seat(text, crypto=None, dry_run=True, ask=None, grant_path=None, l
     for _ in range(max(1, int(asks))):
         try:
             raw, model = _reading(ask, DISCOURSE_PROMPT.format(text=shown))
+            if both and not str(raw).strip():
+                raise RuntimeError("an empty answer")
         except Exception as e:                                    # noqa: BLE001
             answers.append("ERROR %s" % type(e).__name__)
             err = "%s: %s" % (type(e).__name__, str(e)[:200])
@@ -415,7 +442,7 @@ def discourse_seat(text, crypto=None, dry_run=True, ask=None, grant_path=None, l
         # A349 B10 (2026-10-14, his "fix if tetsu agrees"; Tetsu: AGREE): a door that did not answer is no answer of his,
         # NONE with its message -- not his BLOCK (the 10-14 sweep read 18 of one round's 41 seat calls failing, timed to
         # the door's 30-asks-in-10-minutes limit, each recorded as his BLOCK). Only ALLOW passes emit: the refusal stands.
-        decision, why = "NONE", "%s -- no answer: asking him failed (%s); the refusal stands" % (why, err)
+        decision, why = "NONE", "%s -- no answer: %s%s); the refusal stands" % (why, NOT_ASKED, err)
     alone = _alone(g, author, model) if decision == "ALLOW" else ""
     if alone:
         decision, why = "NONE", "%s -- %s" % (why, alone)
@@ -448,12 +475,12 @@ def _pause(why):
 
 
 def review(text, verdict, crypto=None, dry_run=True, ask=None, grant_path=None, log_path=None, teach=True, about=None,
-           author=None):
+           author=None, both=False):
     """Tetsu's reading of one HELD draft. Returns {"decision": SEND|REFUSE|PAUSE|NONE|SKIP, "why": ...}.
-    Only SEND lets the caller proceed; every other value keeps the hold. `about` and `author`: as in discourse_seat."""
+    Only SEND lets the caller proceed; every other value keeps the hold. `about`, `author`, `both`: as in discourse_seat."""
     g = grant(grant_path)
     if not g:
-        return {"decision": "SKIP", "why": "no tetsu-assist grant on record (or withdrawn)"}
+        return {"decision": "SKIP", "why": NO_GRANT}
     if dry_run:
         return {"decision": "SKIP", "why": "dry run: his time is not spent on a message that will not be sent"}
     if crypto and crypto.get("terms"):
@@ -468,10 +495,12 @@ def review(text, verdict, crypto=None, dry_run=True, ask=None, grant_path=None, 
     sents = sentences(free_words(text)[:REVIEW_READS])            # A311: free's words, one sentence at a time
     try:
         raw, model = _reading(ask, SENTENCE_PROMPT % (str(verdict)[:400], numbered(sents)))
+        if both and not str(raw).strip():
+            raise RuntimeError("an empty answer")
     except Exception as e:                                        # noqa: BLE001
         err = "%s: %s" % (type(e).__name__, str(e)[:200])
     if err:
-        decision, why = "NONE", "asking him failed (%s) -- the hold stands" % err
+        decision, why = "NONE", "%s%s) -- the hold stands" % (NOT_ASKED, err)
     else:
         decision, why = read_answer(raw, sents)
         if decision in ("REFUSE", "PAUSE"):                       # A585: his own no, not a rule the code keeps for him

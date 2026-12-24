@@ -16,6 +16,7 @@ WHAT IT PINS (every check runs the code; none greps it):
   FC1     agent_history() skips a fresh row and keeps the ordinary ones around it
   FC2     the real /m/agent: a fresh ask from a caller WITH history sends the model the rules and the
           question only; the reply and the ask-log row say fresh
+  FC2c    how much of a question that door hands on is what covenant_tetsu_assist counts on (A597)
   FC3     the next ordinary ask from that caller replays its earlier turns, never the fresh exchange
   FC4     only JSON true is fresh: "true", 1 and "yes" are ordinary asks and replay history
   FC5     nothing else changes for a fresh ask: its answer is still judged and withheld when refused, and
@@ -494,6 +495,16 @@ def main():
         check("FC2 ...the reply says fresh, and so does its ask-log row",
               j.get("fresh") is True and len(row) == 1 and row[0].get("fresh") is True and row[0].get("answer"),
               (j.get("fresh"), row))
+
+        # A597 (2026-12-24): a held draft is judged on what he sees of it. covenant_tetsu_assist.shown_whole counts on DOOR_READS
+        # being what this door hands on, so it is read off the door here, not off its source.
+        import covenant_tetsu_assist as TA_
+        sent.clear()
+        long_q = "".join("%06d" % i for i in range(TA_.DOOR_READS // 6 + 500))
+        client.post("/m/agent", json={"text": long_q, "fresh": True}, environ_base={"REMOTE_ADDR": CALLER})
+        got_q = sent[0][-1]["content"] if sent else ""
+        check("FC2c the door hands on the first covenant_tetsu_assist.DOOR_READS characters of a question, and no more (A597)",
+              got_q == long_q[:TA_.DOOR_READS] and len(got_q) < len(long_q), (len(got_q), TA_.DOOR_READS))
 
         sent.clear()
         r = client.post("/m/agent", json={"text": "AN ORDINARY ASK"}, environ_base={"REMOTE_ADDR": CALLER})

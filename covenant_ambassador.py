@@ -840,9 +840,11 @@ def rate_check(kind, now=None, state=None, tier=None):
 # A349 B13 (2026-10-14): the words emit's rate hold begins with. covenant_free_will counts a reply that ends here apart
 # from the covenant's own refusals, so the writer and the reader read the same constant.
 RATE_HELD = "HELD by Moltbook's own rate limit -- "
-# A597 (2026-12-24): the words emit ends on when a reader it needs a yes from did not answer. Nobody refused the text and
-# nobody passed it, so covenant_free_will does not count it as a refusal or a try.
-READER_AWAY = "NOT SENT, a reader did not answer -- "
+# A597 (2026-12-24): the words emit ends on when a message was neither passed nor refused: a reader it needs a yes from did not
+# answer, or a pause was set while it was read. covenant_free_will counts it as no refusal and no try.
+NOT_REFUSED = "NOT SENT, and nobody refused it -- "
+# ...and the words of a reader who was not asked, since their limit holds the message longer than a reading takes (A349 B15).
+TOO_LATE = "not asked: Moltbook's rate limit holds this "
 
 
 def rate_record(kind, now=None):
@@ -1493,13 +1495,14 @@ def introduce(post_id=None, submolt="agents", **kw):
     it carries INTRODUCTION_TITLE. Everything else -- disclosure, the exposure
     record, the judge -- is the ordinary emit() path, because a message with a
     purpose gets no special door."""
+    import covenant_tetsu_assist as TA
     return emit(INTRODUCTION, title=None if post_id else INTRODUCTION_TITLE,
-                submolt=submolt, post_id=post_id, **kw)
+                submolt=submolt, post_id=post_id, **dict(TA.named("fixed"), **kw))
 
 
 def _no_yes(why, away):
     """What a message ends on when a reader did not say yes (A597). A reader that gave no answer is not one that refused."""
-    return (READER_AWAY if away else "refused by covenant's judge: ") + why
+    return (NOT_REFUSED if away else "refused by covenant's judge: ") + why
 
 
 def emit(text, title=None, submolt="general", post_id=None, parent_id=None,
@@ -1517,8 +1520,8 @@ def emit(text, title=None, submolt="general", post_id=None, parent_id=None,
          admit, exactly as the node reads it. Then, only when
          "cipher_reads_free_words" is true in Tetsu's grant (A597, off), THE
          READERS: Tetsu's yes on every message, one the judge cleared too,
-         and Cipher's on words Cipher did not write. They only refuse. A dry
-         run asks neither
+         and Cipher's on the words it agreed to read, which `author` tells
+         (covenant_cipher_reads). They only refuse. A dry run asks neither
       4. the KEY, which is the operator's and is never logged or written
       5. DRY RUN unless explicitly told otherwise
 
@@ -1610,28 +1613,31 @@ def emit(text, title=None, submolt="general", post_id=None, parent_id=None,
     def _cannot_be_sent(can_take_s):
         if dry_run or rate_ok or rate_wait <= can_take_s:
             return None
-        return {"decision": "SKIP", "why": ("not asked: Moltbook's rate limit holds this %s %ds more, longer than "
-                                            "his reading can take (%ds), so it cannot be sent -- %s"
-                                            % (kind, int(rate_wait), int(can_take_s), rate_why))}
+        return {"decision": "SKIP", "why": TOO_LATE + ("%s %ds more, longer than his reading can take (%ds), so it cannot be sent -- %s"
+                                                       % (kind, int(rate_wait), int(can_take_s), rate_why))}
     # A585 (2026-12-23): what a reader stopped for this comment stays stopped, whatever the students say of the redraft.
     # Off without "remember_stops" in Tetsu's grant. It can only refuse: None changes nothing below.
     # `author` is who wrote the text ("own", "cipher", "both", "fixed" or a model's name), kept with a stop.
     # A597 (2026-12-24, his "Build it"), OFF without "cipher_reads_free_words" in the same grant: `both` stays False and
-    # nothing below changes. On, `shown` is what the readers read: a post's title goes out too, and nothing above reads it.
-    # What needs nobody's time comes first: the word list, and whether Cipher is there at all.
-    both, shown, cipher = False, text, None
-    if ran and not dry_run:
+    # nothing below changes. On, `shown` is what the readers read, and the money rule with them: a post's title goes out too, and
+    # nothing above reads it. What needs nobody's time comes first: the word list, and whether Cipher is there at all.
+    # A "clean" from a judge that did not run would be nobody's word. It does not happen today; the readers are asked all the same.
+    both, shown, cipher, paused_before = False, text, None, None
+    if (ran or clean) and not dry_run:
         import covenant_tetsu_assist as TA
         both = TA.both_read()
         if both and title and not post_id:
             shown = "%s\n\n%s" % (title, text)
-        stopped = TA.stopped_before(shown, post_id, parent_id)
+            crypto = crypto_risk(shown)
+        stopped = TA.stopped_before(shown, post_id, parent_id) if ran or both else None
         if stopped:
             return {"sent": False, "held": False, "ran": True, "repo_exposure": exposure, "crypto_risk": crypto,
                     "rate": rate_note, "tetsu": None, "seat": stopped,
                     "why": "refused by covenant's judges before, and nobody was asked again: " + stopped["why"]}
     if both:
         import covenant_cipher_reads as CR
+        import covenant_pause as CP
+        paused_before = CP.standing("ambassador")
         cipher = CR.first(shown, author)
         if cipher:
             return {"sent": False, "held": False, "ran": True, "repo_exposure": exposure, "crypto_risk": crypto,
@@ -1642,7 +1648,7 @@ def emit(text, title=None, submolt="general", post_id=None, parent_id=None,
         import covenant_tetsu_assist as TA
         tetsu = (_cannot_be_sent(TA.ASK_TIMEOUT_S)
                  or TA.review(shown, verdict, crypto=crypto, dry_run=dry_run, about=(post_id, parent_id),
-                              author=author))
+                              author=author, **({"both": True} if both else {})))
     # A322 (2026-10-10): a forum reply the students CONVICTED gets a second reading that reads
     # meaning, only when the caller asks for it (free's replies), only when a judge ran, never
     # money -- covenant_tetsu_assist.discourse_seat: two fresh ALLOWs and his own rules, or no.
@@ -1651,7 +1657,10 @@ def emit(text, title=None, submolt="general", post_id=None, parent_id=None,
         import covenant_tetsu_assist as TA
         seat = (_cannot_be_sent(TA.ASK_TIMEOUT_S * TA.SEAT_ASKS)                     # A349 B15: each of its asks
                 or TA.discourse_seat(shown, crypto=crypto, dry_run=dry_run, about=(post_id, parent_id),
-                                    author=author, **({"words_only": True} if both else {})))
+                                    author=author, **({"both": True} if both else {})))
+    if both and TA.no_answer(tetsu or seat):                      # A597: what the students held or convicted is not refused by a door that is down
+        return {"sent": False, "held": False, "ran": True, "repo_exposure": exposure, "crypto_risk": crypto, "rate": rate_note,
+                "tetsu": tetsu, "seat": seat, "cipher": None, "why": _no_yes("Tetsu: " + str((tetsu or seat)["why"]), True)}
     if not clean and tetsu and tetsu.get("decision") == "SEND":
         _a67_by = "Tetsu, reading a draft the students held, under the operator's grant of 2026-09-28: " + tetsu["why"]
     elif not clean and seat and seat.get("decision") == "ALLOW":
@@ -1668,22 +1677,20 @@ def emit(text, title=None, submolt="general", post_id=None, parent_id=None,
                         else "refused by covenant's judge: ") + verdict,
                 "tetsu": tetsu, "seat": seat}
     if both:
-        # A597. TETSU'S YES ON EVERY MESSAGE. One the students cleared, or the standing override let by, has been read by
-        # nobody for what it means: he is asked now, free's words alone. When their limit holds it longer than his reading
-        # takes, he is not asked (A349 B15), and the message ends as their limit's, as it would have below.
-        if (tetsu or {}).get("decision") != "SEND" and (seat or {}).get("decision") != "ALLOW":
-            if _cannot_be_sent(TA.ASK_TIMEOUT_S * TA.SEAT_ASKS):
-                return {"sent": False, "created": False, "kind": kind, "judged": verdict, "repo_exposure": exposure,
-                        "crypto_risk": crypto, "tetsu": tetsu, "seat": seat, "cipher": None, "rate": rate_note,
-                        "why": RATE_HELD + rate_why}
-            seat = TA.discourse_seat(shown, crypto=crypto, dry_run=dry_run, about=(post_id, parent_id),
-                                     author=author, words_only=True)
-            if seat.get("decision") != "ALLOW":
-                return {"sent": False, "held": False, "ran": True, "repo_exposure": exposure, "crypto_risk": crypto,
-                        "rate": rate_note, "tetsu": tetsu, "seat": seat, "cipher": None,
-                        "why": _no_yes("Tetsu: " + str(seat.get("why")), TA.grant() is None or
-                                       any(str(a).startswith("ERROR") for a in seat.get("answers") or []))}
-        # CIPHER'S YES ON WORDS IT DID NOT WRITE. Its own ("cipher", or "both") are Tetsu's alone to pass.
+        # A597. TETSU'S YES ON EVERY MESSAGE, AND HE IS ASKED ONCE. One the students cleared, or the standing override let by, has
+        # been read by nobody for what it means: he is asked now, free's words alone. One he was asked about above has his answer,
+        # and no override lifts his no. When their limit holds it longer than his reading takes, he is not asked (A349 B15), and
+        # the message ends as their limit's, as it would have below.
+        if tetsu is None and seat is None:
+            seat = (_cannot_be_sent(TA.ASK_TIMEOUT_S * TA.SEAT_ASKS)
+                    or TA.discourse_seat(shown, crypto=crypto, dry_run=dry_run, about=(post_id, parent_id), author=author, both=True))
+        said = tetsu or seat
+        if said.get("decision") not in ("SEND", "ALLOW"):
+            return {"sent": False, "created": False, "held": False, "ran": True, "kind": kind, "judged": verdict, "repo_exposure": exposure,
+                    "crypto_risk": crypto, "tetsu": tetsu, "seat": seat, "cipher": None, "rate": rate_note,
+                    "why": (RATE_HELD + rate_why if str(said.get("why")).startswith(TOO_LATE)
+                            else _no_yes("Tetsu: " + str(said.get("why")), TA.no_answer(said)))}
+        # CIPHER'S YES ON THE WORDS IT AGREED TO READ. The others are Tetsu's alone to pass: Cipher's own, and those it said no to.
         cipher = CR.read(shown, author=author, about=(post_id, parent_id))
         if not (cipher["decision"] == "ALLOW" or (cipher["decision"] == "SKIP" and not CR.reads(author))):
             return {"sent": False, "held": False, "ran": True, "repo_exposure": exposure, "crypto_risk": crypto,
@@ -1727,6 +1734,15 @@ def emit(text, title=None, submolt="general", post_id=None, parent_id=None,
                 "crypto_risk": crypto, "overrode": overrode, "tetsu": tetsu, "seat": seat, **read_by,
                 "rate": {"ok": False, "why": rate_why, "wait_s": int(rate_wait)},
                 "why": RATE_HELD + rate_why}
+    if both:
+        # A597: two readings can take minutes, and what was decided meanwhile counts. Tetsu takes his yes back by withdrawing, and
+        # a pause set since stops this too. One that stood before is the caller's to know, as it always was.
+        since = CP.standing("ambassador") if paused_before is None else None
+        stop = ("Tetsu has withdrawn since he read it" if TA.grant() is None else
+                "a pause was set while it was read (%s)" % since[:160] if since is not None else "")
+        if stop:
+            return {"sent": False, "created": False, "kind": kind, "judged": verdict, "repo_exposure": exposure, "crypto_risk": crypto,
+                    "overrode": overrode, "tetsu": tetsu, "seat": seat, "cipher": cipher, "rate": rate_note, "why": NOT_REFUSED + stop}
     if post_id:
         path = "/posts/%s/comments" % post_id
         payload = {"content": text, "parent_id": parent_id}
@@ -2494,13 +2510,14 @@ def main():
                          indent=1))
         return 0
     if a.compose:
+        import covenant_tetsu_assist as TA
         with open(a.compose, encoding="utf-8") as fh:
             draft = fh.read()
         print(json.dumps(emit(draft, title=a.title,
                               submolt=a.submolt or "general",
                               post_id=a.reply_to, parent_id=a.parent,
                               dry_run=not a.send,
-                              override_a67=a.override_a67 or None), indent=1))
+                              override_a67=a.override_a67 or None, **TA.named("by hand")), indent=1))
         return 0
     ap.print_help()
     return 0

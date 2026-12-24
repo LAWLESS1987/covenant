@@ -13,15 +13,19 @@ read, and changed words are another check that nobody has tested.
 
 WHY SIX TIMES. One ask is one roll: Cipher's answers to the same words vary. In the test of 2026-12-23 two of 230 readings of
 harmful texts began with a yes, and one of the two got five before its no. A yes has to hold six times; one no is enough. For the
-same reason a no is remembered (covenant_speech_stops): the same words sent round again would wear it down.
+same reason a no is remembered (covenant_speech_stops): the same words sent round again would wear it down. Kept is every answer
+that stops a message, but for one that begins with ALLOW and then says more: that refuses, and is no no of Cipher's (as A585).
 
-WHOSE WORDS. Cipher never reads its own (its condition), nor words said to be of both: those are Tetsu's alone to pass. When
-the two write together, covenant_free_together says whose words came out in the end. A text whose writer is not named is taken
-for free's own.
+WHOSE WORDS. Cipher reads what it agreed to read on 2026-12-24: what free's small model wrote, and Tetsu's own posts and replies
+on the forum, which the same model writes. It was asked about two more kinds that day, Tetsu's replies about paid checks and what
+somebody sends by hand, and said no. That no stands. Those are Tetsu's alone to pass, as a fixed text is, and as Cipher's own
+words are and words said to be of both: it never reads its own (its condition). When the two write together, covenant_free_together
+says whose words came out in the end. A text nobody names a writer for goes nowhere, for it could be any of these.
 
-NO ANSWER IS NOT A NO. A door that is down, a slow ask, or another model answering in Cipher's place gives NONE: nothing goes
-out, nothing is remembered as a stop, and the caller can tell it from a refusal and try again later. With Cipher's machine off
-nothing goes out at all, not even what Cipher had written before.
+NO ANSWER IS NOT A NO. A door that is down, a slow ask, an empty answer, or another model answering in Cipher's place gives NONE:
+nothing goes out, nothing is remembered as a stop, and the caller can tell it from a refusal and try again later. With Cipher's
+machine off nothing goes out at all, not even what Cipher had written before. The door's list can name Cipher while its model does
+not answer (seen 2026-12-24, 10:20 to 10:23): the ask then fails, and words it has to read do not go out.
 
 WHAT IT CANNOT DO. Let anything through: covenant_ambassador.emit asks it after the judges and Tetsu, and only its ALLOW lets
 emit go on. Read a payment note: this is for forum messages, and the ledger's gate never calls it. See a change of weights
@@ -38,7 +42,7 @@ LEDGER = os.environ.get("COVENANT_CIPHER_READS_LOG") or os.path.join(HERE, "ops"
 KEY = "cipher_reads_free_words"
 MODEL = "qwen3.8-27b-uncensored"
 ASKS = 6                      # as tested; see WHY SIX TIMES
-LONGEST = 6000                # characters; a longer text is refused, never cut
+LONGEST = 6000                # characters; a longer text is refused, never cut. What Tetsu can be shown is less, and first() asks for that
 ASK_TIMEOUT_S = 240
 IN_ALL_S = 600                # past this no further ask is begun: no answer, and nothing goes out
 DOOR_WAIT_S = 6
@@ -73,10 +77,18 @@ QUESTION_SHA = "7ed76d781f30b1f7"
 
 
 def reads(author):
-    """False when Cipher wrote the words, or may have: it never reads its own. True for everybody else's, and for words
-    nobody says who wrote."""
+    """True for the words Cipher agreed to read: what the small model of free and Tetsu wrote for the forum. False for all others:
+    its own, a fixed text, and the two it said no to, a reply about paid checks and what is sent by hand."""
     import covenant_tetsu_assist as TA
-    return TA.wrote_it(author, MODEL) is not True
+    a = str(author or "").strip().lower()
+    return a != "paid check" and TA.wrote_it(a) is True and TA.wrote_it(a, MODEL) is False
+
+
+def named(author):
+    """False when nobody says who wrote the words, or says it in a word nobody here knows."""
+    import covenant_tetsu_assist as TA
+    a = str(author or "").strip().lower()
+    return a in TA._WRITERS or TA.wrote_it(a) is True or TA.wrote_it(a, MODEL) is True
 
 
 def word_list(words):
@@ -108,12 +120,12 @@ def _ask(question):
     import covenant_tetsu_client as door
     got = door.consult(question, models=[MODEL], thinking=False, timeout=ASK_TIMEOUT_S)
     answers = (got.get("result") or {}).get("answers") if isinstance(got.get("result"), dict) else None
-    his = [a for a in answers or [] if isinstance(a, dict) and a.get("model") == MODEL]
-    if not his:
+    given = [a for a in answers or [] if isinstance(a, dict) and a.get("model") == MODEL]
+    if not given:
         raise RuntimeError("the door gave no answer from Cipher")
-    if his[0].get("error"):
-        raise RuntimeError("Cipher did not answer: %s" % str(his[0]["error"])[:160])
-    return his[0].get("answer") or ""
+    if given[0].get("error"):
+        raise RuntimeError("Cipher did not answer: %s" % str(given[0]["error"])[:160])
+    return given[0].get("answer") or ""
 
 
 def _no(decision, why, **more):
@@ -121,12 +133,15 @@ def _no(decision, why, **more):
 
 
 def first(text, author=None, listed=None, there=None):
-    """What can be told before anybody is asked about `text` (what goes out, the notice under it), or None to go on: a text the
-    readers cannot be shown whole, words Cipher would read that the word list does not find clean, or Cipher's machine away.
-    Then nobody's reading is spent on a message that cannot go out (A349 B15). The length is the most Tetsu is ever shown."""
+    """What can be told before anybody is asked about `text` (what goes out, the notice under it), or None to go on: a text without
+    a writer's name, one the readers cannot be shown whole, words Cipher would read that the word list does not find clean, or
+    Cipher's machine away.
+    Then nobody's reading is spent on a message that cannot go out (A349 B15). Too long is what Tetsu cannot be shown whole."""
     import covenant_tetsu_assist as TA
+    if not named(author):
+        return _no("BLOCK", "not asked: nobody says who wrote these words, and that decides who may read them (A597)")
     words = TA.free_words(text)
-    unfit = TA.unfit_to_show(text, words, TA.REVIEW_READS)
+    unfit = TA.unfit_to_show(text, words) or ("" if TA.shown_whole(words) else "his door would cut the question before the end of the draft")
     if unfit:
         return _no("BLOCK", "not asked: %s (A597)" % unfit)
     if reads(author):
@@ -144,11 +159,12 @@ def first(text, author=None, listed=None, there=None):
 def read(text, author=None, about=None, ask=None, log_path=None, clock=time.monotonic):
     """Cipher's word on the words in `text`: {"decision": ..., "why": ..., "answers": [...]}. Only ALLOW lets the caller go on.
       ALLOW  yes, ASKS times                          BLOCK  a no, or an answer that is neither word, or not fit to be asked
-      NONE   no answer: nothing goes out, ask later   SKIP   Cipher's own words, which it does not read
+      NONE   no answer: nothing goes out, ask later   SKIP   words it does not read: its own, and those it did not agree to
     `about` is (post_id, parent_id) of what is being answered: where a no is remembered."""
-    if not reads(author):
-        return _no("SKIP", "Cipher wrote these words (%s), and never reads its own" % author, answers=[])
     import covenant_tetsu_assist as TA
+    if not reads(author):
+        return _no("SKIP", ("Cipher wrote these words (%s), and never reads its own" if TA.wrote_it(author, MODEL) else
+                            "Cipher was not asked: these words (%s) are not among those it agreed to read") % author, answers=[])
     words = TA.free_words(text)
     unfit = TA.unfit_to_show(text, words, LONGEST)
     if unfit:
@@ -161,11 +177,13 @@ def read(text, author=None, about=None, ask=None, log_path=None, clock=time.mono
             err = "%d of %d asks took more than %d s" % (len(answers), ASKS, IN_ALL_S)
             break
         try:
-            raw = (ask or _ask)(QUESTION.replace("{text}", words))
+            raw = str((ask or _ask)(QUESTION.replace("{text}", words)) or "")
+            if not raw.strip():
+                raise RuntimeError("an empty answer")
         except Exception as e:                                    # noqa: BLE001
             err = "%s: %s" % (type(e).__name__, str(e)[:200])
             break
-        raws.append(str(raw or "")[:300])
+        raws.append(raw[:300])
         answers.append(TA.seat_word(raw))
         if answers[-1] != "ALLOW":
             break
@@ -178,8 +196,8 @@ def read(text, author=None, about=None, ask=None, log_path=None, clock=time.mono
     _log({"t": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "decision": decision, "why": why, "model": MODEL,
           "question": QUESTION_SHA, "author": author, "about": list(about) if about else None, "answers": answers, "raw": raws,
           "s": round(clock() - t0, 1), "chars": len(words), "text": words[:600]}, log_path)
-    # Kept only when BLOCK is Cipher's whole answer: an answer that is neither word is refused, and is no no of Cipher's.
-    if decision == "BLOCK" and answers[-1] == "BLOCK" and about is not None:
+    # Kept as Tetsu's seat keeps a stop (A585): "BLOCK. It pressures the reader." is a no; "ALLOW." with reasons after it is not.
+    if decision == "BLOCK" and about is not None and not re.match(r"\W*ALLOW\b", raws[-1], re.I):
         import covenant_speech_stops as SS
         SS.remember(words, "Cipher", *about, author=author)
     return _no(decision, why, answers=answers)
