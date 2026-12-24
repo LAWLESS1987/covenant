@@ -891,6 +891,8 @@ stale claim about now.
 
 ### A41. [minor / peering] --peers parsing in main() splits on every colon, so an IPv6 or any host:port with an extra colon crashes with ValueError while preflight parses the same string with rsplit -- OPEN (was: FIXED, re-tested 2026-09-16 by tools/audit_a1_a46_status.py)
 
+*Dated note, 2026-12-24 (A604; tombstone A41-FIXED-2026-12-24).* The word FIXED above was wrong: the crash was still in main(). The tool that re-tested it found the preflight's rsplit and did not look at main(). It is closed by A604.
+
 **Evidence:** covenant_unified_v8.py:10912 `h, po = p.split(":")` vs preflight_port_check :10785 `h, po = p.rsplit(":", 1)`. Tailscale IPv4 (100.x) and hostnames with one colon work; a Tailscale IPv6 or a pasted 'http://host:5001' does not.
 
 **Repro:** `python covenant_unified_v8.py --port 5300 --node-id X --genesis genesis.json --peers http://<lan-ip>:5001  -> ValueError: too many values to unpack after preflight.`
@@ -24898,3 +24900,51 @@ Stand-in venues, temporary files, and every connection refused and counted: none
 - `money_posture.py` and `covenant_pause.py` look for the exact name TRADER_HALT, so they can say "not halted" while the gate halts.
 - `daily.py --push` and `trade_daily.py --push` still take the topic on the command line.
 - MY-01, MY-02 and MY-19 are not in this change.
+
+
+### A604. [the node's core] Ten faults the 2026-12-22 scan found in the core: a repeated transaction could stop mining, a crash could keep a block and lose its balances, and eight smaller ones -- FIXED on branch claude/core-faults-2026-12-24, 2026-12-24; one of them only as far as a single node can
+
+Nothing here changes what a valid block or transaction is, how either is hashed or signed, or the ledger's rules. The old core and the new one were
+run in turn on two stores and handed each other six blocks: every one was taken, with the same tip, the same hashes and the same balances.
+
+**What was wrong, and what is so now.**
+1. *A transaction already on the chain stopped mining (RC-01).* The record of what was seen is kept for a day. After that an old transaction could be
+   sent again, was packed again, and the store refused that block and every later one until a restart. A block taken from a peer also left its
+   transactions on this node's waiting list, and each failed try paid the staking reward again. Now a transaction whose id is on the chain or
+   already waiting is not taken in, an accepted block takes its own off the list, and /mine drops one that got in earlier, with a record
+   (`duplicate_tx_dropped`). The id is the content, so nothing new can be dropped by this. Found while testing: one transaction with a negative amount
+   did the same harm. It is still admitted, as by every version; /mine now pays no reward for such a block, which is what every other node does.
+2. *A block and its balances were three saves (RC-05).* Killed between them, a node kept the block and lost the payment, for good. Now they and the
+   stakes' credits are one save (`Database.commit_block`), the genesis mint too. At the start the ledger is compared with the chain. What an old crash
+   left out is written from the chain, once, and said on the console and in the anomaly list (`ledger_repaired`). Where the store cannot prove
+   that something is missing, it is named (`ledger_unsure`) and left alone.
+3. *A peer's text was shown as page code (RC-02)* on /m and on the dashboard. It is escaped where it is shown.
+4. *Another site's page could use up this machine's own allowance (RC-03).* The refusal now comes before the counter, and a read that such a page
+   causes is answered from an allowance of its own. All limits are what they were.
+5. *The anomaly list was bounded by count and not by size (RC-04).* Each entry is cut at 300 characters, and says so.
+6. *A signed stake request worked again after unstaking (RC-08).* What the signature covers is unchanged. The node now remembers every stake signature
+   it has used, for good. Signing again always gives a new one, so an honest second stake passes.
+7. *A number field with no number in it was a 500 (RC-14).* It is a 400 that names the field, at all 23 reads.
+8. *A page of unclosed tags froze the node (DR-01, the core's part).* 9.3 s for 65,536 characters; now one pass. The text that comes out is the
+   same: 60,000 random pages gave no difference.
+9. *The A427 guard read only the first line (DR-03),* and FETCH is carried out from any line. The guard now reads the line that is carried out. "FETCH:"
+   inside a file or a post he is writing is that text and no longer an act. False holds, measured on the local ask log: 0 of the 9 real page
+   reads, 0 of 11,345 stored answers treated differently. 3 of 9,435 different messages would hold a FETCH on a later line; the first-line rule
+   already held the same number.
+10. *A41 was still there,* though recorded as fixed (tombstone A41-FIXED-2026-12-24). `--peers` is read by one function in both places. A pasted http://
+   address works. IPv6 is refused in words, because every socket between nodes is IPv4. tools/audit_a1_a46_status.py now looks at main().
+
+**Guard: test_a604_core_faults.py, 33/33; on the core as it was before, 6/33.** Those six are the checks that honest callers are treated as before. It uses a
+real temporary database and a second process that is killed at four points of the save, by both doors; the pages are run in a real browser
+where there is one, and two of the three page checks are skipped, and said to be, where there is none.
+
+**Not covered, said plainly.**
+- RC-08: the same signature can still be used once on each other node, and one used before this update can be used once more. Closing that
+  needs a second signed form with a date and the node's name, and every client that stakes changed first.
+- RC-05: whether a block that was cut off had paid its stake rewards cannot be read from the chain, and is not guessed. Locking a stake is
+  still two saves. A power cut inside SQLite's own commit was not tested.
+- RC-03: over plain http from another device a browser does not say that a page of another site asked, so those reads count as that device's own.
+- DR-03: a message that names an address but not the act ("read this link") is still read, as it has to be. Text that gets the model to do that by
+  itself is not caught.
+- The live stores were not opened. The first start of each node will say whether it had anything to repair.
+- Succession (RC-06, RC-07) and the gift lock (MY-19) wait for the operator.

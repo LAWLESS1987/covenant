@@ -347,14 +347,18 @@ def check_propose_code():
 
 
 def check_peers_parsing():
-    """A41: --peers splits on every colon, so host:port with extra colons dies."""
+    """A41: --peers splits on every colon, so host:port with extra colons dies.
+
+    Until 2026-12-24 this looked for one rsplit(':', 1) anywhere in the core and said FIXED: the preflight had it and
+    main(), where the crash is, did not. Now (A604): no split on every colon in main(), and main() uses the one reader."""
     t = read("covenant_unified_v8.py")
     if t is None:
         rec("A41", UNDET, "core file not readable")
         return
-    safe = re.search(r'rsplit\(\s*["\']:["\']\s*,\s*1\s*\)', t)
+    body = t.rpartition("\ndef main():")[2]
+    safe = "parse_peers(" in body and not re.search(r'split\(\s*["\']:["\']\s*\)', body)
     rec("A41", FIXED if safe else OPEN,
-        "peer parsing %s rsplit(':', 1)" % ("uses" if safe else "does not use"))
+        "main() %s the shared peer reader" % ("uses" if safe else "does not use"))
 
 
 def _runtime_rows_added():

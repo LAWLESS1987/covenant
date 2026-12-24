@@ -834,6 +834,9 @@ SUITES = [
     ("test_a602_money_edges.py",          240,  "SECURITY"),
     # A601 (2026-12-24): the trader and its guards refuse when they cannot tell. Stand-in venues; the network is shut.
     ("test_a601_trader_guards.py",        120,  "SECURITY"),
+    # A604 (2026-12-24): faults in the node's core -- one save for a block and its balances, a repair at start, mining that
+    # a repeated transaction cannot stop, and seven smaller doors. A browser is used where there is one; no network.
+    ("test_a604_core_faults.py",          420,  "SECURITY"),
     ("test_im1_immunity.py",              120,  "JUDGE"),
     ("test_mk1_model_keeper.py",          120,  "JUDGE"),
     # A265 (2026-10-05), registered in the change that created it: the keeper's stop is a stop only
