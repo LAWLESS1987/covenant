@@ -1,0 +1,232 @@
+{
+ "first": "2026-12-07T01:24:48Z",
+ "last": "2026-12-14T01:19:49Z",
+ "moments": {
+  "tested": 573,
+  "with_a_flag_on_any_node": 28
+ },
+ "nodes": {
+  "A": {
+   "constants_dropped": 35,
+   "features_used": 29,
+   "flag_and_spike": 0,
+   "flag_only": 0,
+   "flagged": 0,
+   "flagged_by_seed": {
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0,
+    "4": 0
+   },
+   "flagged_share": 0.0,
+   "neither": 557,
+   "not_in_the_plan": {
+    "flags_with_a_value_never_seen_in_training": 0
+   },
+   "spike_among_train": 1,
+   "spike_only": 1,
+   "stood_out_most": {},
+   "test": 571,
+   "test_missing_a_feature": 13,
+   "test_scored": 558,
+   "train": 1428,
+   "train_missing_a_feature": 1,
+   "train_used": 1427
+  },
+  "B": {
+   "constants_dropped": 39,
+   "features_used": 22,
+   "flag_and_spike": 0,
+   "flag_only": 0,
+   "flagged": 0,
+   "flagged_by_seed": {
+    "0": 0,
+    "1": 1,
+    "2": 3,
+    "3": 3,
+    "4": 0
+   },
+   "flagged_share": 0.0,
+   "neither": 561,
+   "not_in_the_plan": {
+    "flags_with_a_value_never_seen_in_training": 0
+   },
+   "spike_among_train": 1,
+   "spike_only": 0,
+   "stood_out_most": {},
+   "test": 573,
+   "test_missing_a_feature": 12,
+   "test_scored": 561,
+   "train": 1428,
+   "train_missing_a_feature": 4,
+   "train_used": 1424
+  },
+  "C": {
+   "constants_dropped": 41,
+   "features_used": 19,
+   "flag_and_spike": 0,
+   "flag_only": 0,
+   "flagged": 0,
+   "flagged_by_seed": {
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0,
+    "4": 0
+   },
+   "flagged_share": 0.0,
+   "neither": 561,
+   "not_in_the_plan": {
+    "flags_with_a_value_never_seen_in_training": 0
+   },
+   "spike_among_train": 2,
+   "spike_only": 0,
+   "stood_out_most": {},
+   "test": 573,
+   "test_missing_a_feature": 12,
+   "test_scored": 561,
+   "train": 1428,
+   "train_missing_a_feature": 5,
+   "train_used": 1423
+  },
+  "D": {
+   "constants_dropped": 40,
+   "features_used": 34,
+   "flag_and_spike": 0,
+   "flag_only": 20,
+   "flagged": 20,
+   "flagged_by_seed": {
+    "0": 20,
+    "1": 24,
+    "2": 31,
+    "3": 58,
+    "4": 20
+   },
+   "flagged_share": 0.0351,
+   "neither": 550,
+   "not_in_the_plan": {
+    "flags_with_a_value_never_seen_in_training": 20
+   },
+   "spike_among_train": 1,
+   "spike_only": 0,
+   "stood_out_most": {
+    "/health/heartbeats_skipped": 2,
+    "/health/mesh/heard_s_ago/(a peer)": 20,
+    "/health/substrate/sampled_s_ago": 7,
+    "latency/anomalies": 4,
+    "latency/mycelium": 3
+   },
+   "test": 571,
+   "test_missing_a_feature": 1,
+   "test_scored": 570,
+   "train": 1400,
+   "train_missing_a_feature": 21,
+   "train_used": 1379
+  },
+  "F": {
+   "constants_dropped": 42,
+   "features_used": 19,
+   "flag_and_spike": 0,
+   "flag_only": 8,
+   "flagged": 8,
+   "flagged_by_seed": {
+    "0": 8,
+    "1": 16,
+    "2": 29,
+    "3": 18,
+    "4": 14
+   },
+   "flagged_share": 0.0143,
+   "neither": 550,
+   "not_in_the_plan": {
+    "flags_with_a_value_never_seen_in_training": 8
+   },
+   "spike_among_train": 0,
+   "spike_only": 0,
+   "stood_out_most": {
+    "/health/heartbeats_skipped": 5,
+    "/health/mesh/heard_s_ago/(a peer)": 4,
+    "/health/substrate/available_memory_mb": 1,
+    "/health/substrate/sampled_s_ago": 8,
+    "latency/health": 4
+   },
+   "test": 560,
+   "test_missing_a_feature": 2,
+   "test_scored": 558,
+   "train": 1384,
+   "train_missing_a_feature": 4,
+   "train_used": 1380
+  },
+  "G": {
+   "constants_dropped": 42,
+   "features_used": 17,
+   "flag_and_spike": 0,
+   "flag_only": 0,
+   "flagged": 0,
+   "flagged_by_seed": {
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0,
+    "4": 0
+   },
+   "flagged_share": 0.0,
+   "neither": 559,
+   "not_in_the_plan": {
+    "flags_with_a_value_never_seen_in_training": 0
+   },
+   "spike_among_train": 0,
+   "spike_only": 0,
+   "stood_out_most": {},
+   "test": 559,
+   "test_missing_a_feature": 0,
+   "test_scored": 559,
+   "train": 1419,
+   "train_missing_a_feature": 15,
+   "train_used": 1404
+  },
+  "H": {
+   "constants_dropped": 39,
+   "features_used": 19,
+   "flag_and_spike": 0,
+   "flag_only": 0,
+   "flagged": 0,
+   "flagged_by_seed": {
+    "0": 0,
+    "1": 0,
+    "2": 4,
+    "3": 3,
+    "4": 0
+   },
+   "flagged_share": 0.0,
+   "neither": 560,
+   "not_in_the_plan": {
+    "flags_with_a_value_never_seen_in_training": 0
+   },
+   "spike_among_train": 0,
+   "spike_only": 0,
+   "stood_out_most": {},
+   "test": 560,
+   "test_missing_a_feature": 0,
+   "test_scored": 560,
+   "train": 1394,
+   "train_missing_a_feature": 1,
+   "train_used": 1393
+  }
+ },
+ "plan": "docs/SHADOW_IFOREST.md",
+ "samples_per_tree": 256,
+ "seed": 0,
+ "split": "2026-12-12T01:24:48Z",
+ "trees": 100,
+ "walks": 2004,
+ "watchdog_alert_lines": {
+  "in_the_test_days": 3498,
+  "not": 3347,
+  "not_in_the_plan": {
+   "share_of_the_test_time_within_5_min_of_a_flag": 0.0782
+  },
+  "within_5_min_of_a_flag": 151
+ }
+}

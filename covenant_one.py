@@ -412,6 +412,10 @@ SUITES = [
     # LK1 (A596, closes A366's open half): log rotation. Numbered lines through the watchdog's log, its self-evaluation
     # ledger, the guard's log and sweep_remedy.log: every line is found once afterwards; the old rotation loses some.
     ("test_lk1_log_keeping.py", 120, "IDENTITY"),
+    # SH1 and SF1 (A596): the shadow data's collector and its one analysis (docs/SHADOW_IFOREST.md). Made-up data with a
+    # known answer, no network, no live file; the analysis is wired to nothing.
+    ("test_sh1_shadow_collect.py", 60, "IDENTITY"),
+    ("test_sf1_shadow_iforest.py", 120, "IDENTITY"),
     # A492 (2026-11-25, the Debian towers): three Windows-only paths broke under
     # Linux -- hidden_task's creationflags (ValueError, child never ran), the
     # guard's tasklist (a live watchdog read as dead), and the twin check's
