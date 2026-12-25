@@ -35,6 +35,10 @@ WHAT IT WILL NOT DO.
     covenant_watchdog.relaunch_missing must find the node's database and key,
     non-empty, in THIS tree first. Run it from the production tree; a copy of
     this tree has the same ports and none of the files.
+  * It never takes "I could not see it" for "it is not running" (A618,
+    2026-12-25). A list of running programs that could not be read is tried
+    again and then said to be unread; and a port that answers while no program
+    in the list is that node ends the run at once, with the reason.
 
 ORDER. B is the hub -- A and C each peer only with B, so while B is down those
 two cannot reach each other. Nothing can avoid that; it is done in the middle,
@@ -51,6 +55,7 @@ import argparse
 import hashlib
 import json
 import os
+import re
 import subprocess
 import sys
 import time
@@ -64,6 +69,7 @@ import covenant_quiet; covenant_quiet.install()   # A204: every child of this pr
 ORDER = ["C", "B", "A"]          # the hub in the middle; the phone's node last
 UP_TIMEOUT_S = 120               # a cold node adopts genesis and builds its judges
 PORT_FREE_TIMEOUT_S = 30
+LIST_WAITS_S = (0, 5, 15)        # before each try to read the list of running programs (A618)
 
 # ONE RESTART AT A TIME (A459, 2026-11-19). Nothing stopped two of these running at once. That day a run
 # started by hand and the highway's own remedy_restart_nodes (which starts this script detached when it sees
@@ -216,10 +222,25 @@ def health(port, timeout=4):
     return detail if state == "up" else None
 
 
+class ListUnread(Exception):
+    """The list of running programs could not be read. That is not an empty list (A618)."""
+
+
 def pids_for(node_id, port=None):
-    """Every python process whose command line names this node -- and, when the
-    port is given, THIS node on THIS port. The command line is the only thing
-    that identifies one of these; see the module docstring.
+    """(pids, hidden): every python process whose command line names this node
+    -- and, when the port is given, THIS node on THIS port -- and how many
+    python processes do not show their command line to this session. The command
+    line is the only thing that identifies one of these; see the module docstring.
+    Raises ListUnread when the list could not be read to its end.
+
+    A618 (2026-12-25; the operator's "Build them", to "A node restart no longer
+    takes a failed list of running programs to mean that nothing is running.").
+    Every failure came back as [] here, the caller read [] as "nothing is
+    running as node C", and node C was answering. It raises now, so no caller
+    can read a failure as an answer. The second way to the same false sentence
+    is a list that is read and is blind: from a reader who is not elevated,
+    Windows hides the command line of a program in another logon session, and
+    the nodes started at boot are in one (A566). `hidden` counts those.
 
     Scoped by port on 2026-09-20 (A164). Two trees on one machine both run
     nodes named A, B and C: by id alone this stopped the OTHER tree's node,
@@ -229,26 +250,50 @@ def pids_for(node_id, port=None):
     a node that holds this tree's port. With no port given it behaves as
     before, for callers that have only an id."""
     like = ("*--port " + str(port) + " --node-id " + node_id + "*") if port else ("*--node-id " + node_id + "*")
-    ps = ("Get-CimInstance Win32_Process -Filter \"Name LIKE 'python%'\" | "
-          "Where-Object { $_.CommandLine -like '" + like + "' } | "
-          "Select-Object -ExpandProperty ProcessId")
+    ps = ("$ErrorActionPreference = 'Stop'; "
+          "$p = @(Get-CimInstance Win32_Process -Filter \"Name LIKE 'python%'\"); "
+          "$p | Where-Object { $_.CommandLine -like '" + like + "' } | ForEach-Object { $_.ProcessId }; "
+          "'hidden'; @($p | Where-Object { $null -eq $_.CommandLine }).Count; 'end'")
     try:
-        out = subprocess.run(["powershell", "-NoProfile", "-Command", ps],
-                             capture_output=True, text=True, timeout=60).stdout
-    except Exception:                                             # noqa: BLE001
-        return []
-    return [int(x) for x in out.split() if x.strip().isdigit()]
+        r = subprocess.run(["powershell", "-NoProfile", "-Command", ps],
+                           capture_output=True, text=True, timeout=60)
+    except Exception as e:                                        # noqa: BLE001
+        raise ListUnread(type(e).__name__) from e
+    whole = re.fullmatch(r"\s*((?:\d+\s+)*)hidden\s+(\d+)\s+end\s*", r.stdout or "")
+    if r.returncode or not whole:
+        raise ListUnread("exit %s, %s" % (r.returncode, (r.stderr or "").strip()[:160] or "the list is cut short"))
+    return [int(x) for x in whole.group(1).split()], int(whole.group(2))
 
 
 def stop(node_id, say, port=None):
-    pids = pids_for(node_id, port)
+    """True: this node is stopped, or was not running. False: nothing was stopped,
+    and it was said why."""
+    name = "node %s%s" % (node_id, (" on port %s" % port) if port else "")
+    for wait in LIST_WAITS_S:
+        time.sleep(wait)
+        try:
+            pids, hidden = pids_for(node_id, port)
+            break
+        except ListUnread as e:
+            say("    the list of running programs could not be read (%s)" % e)
+    else:
+        say("    NOT stopped -- whether %s is running is not known, so nothing was done about it" % name)
+        return False
     if not pids:
-        say("    nothing is running as node %s%s" % (node_id, (" on port %s" % port) if port else ""))
+        if port and probe(port)[0] != "down":
+            say("    NOT stopped -- something answers on port %s, and no program this session can see is node %s%s" % (
+                port, node_id, "; %d python program(s) hide their command line from it, as those started at boot do "
+                "(A566)" % hidden if hidden else ""))
+            return False
+        say("    nothing is running as %s" % name)
         return True
     say("    stopping pid(s) %s" % ", ".join(str(p) for p in pids))
-    subprocess.run(["powershell", "-NoProfile", "-Command",
-                    "Stop-Process -Id %s -Force -ErrorAction SilentlyContinue" % ",".join(str(p) for p in pids)],
-                   capture_output=True, timeout=60)
+    try:
+        subprocess.run(["powershell", "-NoProfile", "-Command",
+                        "Stop-Process -Id %s -Force -ErrorAction SilentlyContinue" % ",".join(str(p) for p in pids)],
+                       capture_output=True, timeout=60)
+    except subprocess.TimeoutExpired:         # it may well have stopped: an exception here left it down, unstarted (A618)
+        say("    the stop did not report back within 60 s; whether the port falls silent decides")
     return True
 
 
@@ -343,7 +388,8 @@ def restart_one(node, want_sha, say):
         say("    NOT stopped -- this tree (%s) cannot relaunch it: %s not here. A relaunch "
             "resumes a node; it never creates one (A244)" % (HERE, ", ".join(map(str, missing))))
         return False
-    stop(node["id"], say, node.get("port"))
+    if not stop(node["id"], say, node.get("port")):
+        return False
     if not port_free(node["port"], time.time() + PORT_FREE_TIMEOUT_S, say):
         return False
     if W.start_node(node) is False:
