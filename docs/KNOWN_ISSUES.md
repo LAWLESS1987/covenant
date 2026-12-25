@@ -24763,6 +24763,10 @@ It sends no letter, runs no WSL command, uploads nothing, and uses made-up keys 
 - A damaged letter is said in the round's log only. Nobody is told on the phone.
 - `pairstore_excl.py` was also given to an outside project. That copy keeps the old lock, and this one now needs `covenant_oslock.py` beside it.
 
+**2026-12-25 00:00 UTC, found the same evening.** The rule for new labels starts on that date, and every check of it had run before the
+date. When it started, `test_tq1_teacher_queue.py` turned red: its stand-in panel left out a field that the real writer always sets. The
+rule and the real writer are right and unchanged. The stand-in now uses the real writer. A rule that starts later has to be run past its
+date before it is merged; only its own suite had done that.
 
 ### A600. [records and checks] Some checks read "could not be read" as "clean": a flagged file known only by its name, an unread virus history, a consent record with both files gone, an undetermined HEAD check, and an answer with no verdict in it -- FIXED on branch claude/records-failclosed-2026-12-24, 2026-12-24
 
