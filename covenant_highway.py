@@ -1336,10 +1336,18 @@ def _verify_chain_text(text):
     if amd not in _sys.path:
         _sys.path.insert(0, amd)
     from memory_store import MemoryStore
+    import covenant_scratch
     d = tempfile.mkdtemp(prefix="threefold_chain_")
-    with open(os.path.join(d, "audit.jsonl"), "w", encoding="utf-8", newline="") as fh:
-        fh.write(text)
-    return MemoryStore(d).verify_chain()
+    try:
+        with open(os.path.join(d, "audit.jsonl"), "w", encoding="utf-8", newline="") as fh:
+            fh.write(text)
+        store = MemoryStore(d)
+        try:
+            return store.verify_chain()
+        finally:
+            store.index.close()                                  # an open index cannot be removed on Windows
+    finally:
+        covenant_scratch.remove(d)                               # A610: a copy per reading, and none was ever removed
 
 
 def detect_threefold_witness(health=None, read=None, now=None, cache=None):
