@@ -738,6 +738,8 @@ run test_g12_inflight.py 60
 run test_purge_tool.py 60
 run test_gate_proxy.py 90
 run test_sentinel_gate.py 60
+# TWR1 (2026-12-25): a tower's status file, the page that hands it out, and the reader. Loopback only.
+run test_twr1_tower_status.py 180
 echo "=== XRP SIGNER + MAINNET GUARDS (offline) ==="
 # probe_final_pass.py is an ADVERSARIAL PROBE, not a pass/fail suite: it prints
 # FINDINGS: n. Any n > 0 means a closed hole has reopened.

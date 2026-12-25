@@ -797,6 +797,9 @@ SUITES = [
     # A593 (2026-12-24): "heard 5 of 8" -- eight simulated nodes with three cut away, the list damaged every way, clocks
     # that disagree, and two real node processes on spare ports with throw-away keys.
     ("test_a593_cutoff.py",               300,  "HTTP"),
+    # TWR1 (2026-12-25): what is wrong INSIDE a tower that still answers -- its status file, the page that hands it out and
+    # the word it becomes. Real page and reader over loopback; the writer's Linux-only parts say NOT RUN elsewhere.
+    ("test_twr1_tower_status.py",         180,  "HTTP"),
     # RP1 (A563, 2026-12-17): the draft-review packet -- check-first instructions, calibration items verbatim from
     # the record, a scorer that flags held-true and passed-false. Hermetic, no model; five mutations each turn it red.
     ("test_rp1_review_packet.py",         60,   "IDENTITY"),
