@@ -840,6 +840,8 @@ SUITES = [
     # A604 (2026-12-24): faults in the node's core -- one save for a block and its balances, a repair at start, mining that
     # a repeated transaction cannot stop, and seven smaller doors. A browser is used where there is one; no network.
     ("test_a604_core_faults.py",          420,  "SECURITY"),
+    # A608 (2026-12-24): the live watchdog suite starts nothing while any port of its three nodes is in use.
+    ("test_a608_live_suite_ports.py",     120,  "SECURITY"),
     ("test_im1_immunity.py",              120,  "JUDGE"),
     ("test_mk1_model_keeper.py",          120,  "JUDGE"),
     # A265 (2026-10-05), registered in the change that created it: the keeper's stop is a stop only

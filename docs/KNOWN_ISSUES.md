@@ -25065,3 +25065,22 @@ where there is one, and two of the three page checks are skipped, and said to be
   itself is not caught.
 - The live stores were not opened. The first start of each node will say whether it had anything to repair.
 - Succession (RC-06, RC-07) and the gift lock (MY-19) wait for the operator.
+
+### A608. [tests / the live watchdog suite] It asked whether three of its nine ports were free, so on a tower with a relay its test node spoke to a real one -- FIXED, 2026-12-24
+
+Found by the session on tower G. `test_c2_watchdog_live.py` starts three real nodes on the real ports. Since A596 it first asks whether the
+ports are free, but it asked about the three API ports only. Each node also takes a P2P port (+1) and a bridge port (+11). On that tower a
+relay to another machine's node listens on one of the P2P ports. The suite ran there twice on 2026-12-24: its node A could not start, and its
+node B announced a chain of height 0 to that port, which leads to a real node.
+
+**What reached the real node.** Its chain stayed at 230 blocks, and every table of its store is the same as in a copy taken between the two
+runs. There is no copy from before the first run; the watchdog logged height 230 throughout.
+
+**What changed.** The suite asks about all nine ports and starts nothing when any of them answers. A608 is the entry; A605 and A607 are held by
+open branches.
+
+**Guard.** `test_a608_live_suite_ports.py`: the suite's own `main()` on spare ports with each of the nine held in turn, and with all free. The
+core's own port check is asked which ports a node takes, so the two cannot drift apart. With the old question it fails for the P2P and the
+bridge ports.
+
+**Not covered.** A relay that opens after the question was asked. A machine where the nodes are reached by another address than 127.0.0.1.
