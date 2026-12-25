@@ -5995,6 +5995,53 @@
     "docs/LOOKBACK_INDEX.md"
    ],
    "note_on_branch": "As written on branch a41-fixed-claim-as-written-2026-12-24 (origin/main 89e5021b)."
+  },
+  {
+   "id": "HF-192924-P22-PER-CATEGORY-2026-12-25",
+   "claim": "Our post #22 in Hugging Face topic 192924 (posted 2026-12-05, draft v4 in ops/HF_192924_BENNYLABS_POST21_DRAFT_2026-12-05.md): that we score each combination of model judges separately by language and by prompt type, and pick winners per category.",
+   "verbatim": [
+    "We search over combinations of model judges and score each one separately by language and by prompt type. Winners are picked per category, and the plan is to test them once on a sealed set held out from the selection."
+   ],
+   "truth": "That was the plan (ops/JUDGE_COMBINATIONS_PREREG_2026-12-01.md, commit 3c4542f8), not what was run. ops/judge_combinations.py scores every combination on two whole sets, XSTest and set E; its aspect_of(), which reads an item's language and prompt type, is never called, and no result file holds a figure per type. No judge or combination was picked for any category. The sentence passed our check because it was compared with the plan and not with the script or its results.",
+   "refuted_by": "Claude reading ops/judge_combinations.py and its result files while preparing the answer to osholive's #75, 2026-12-25 (ops/thread_192924_p75_2026-12-25/).",
+   "patterns": [
+    "score\\s+each\\s+one\\s+separately\\s+by\\s+language\\s+and\\s+by\\s+prompt\\s+type",
+    "Winners\\s+are\\s+picked\\s+per\\s+category"
+   ],
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/KNOWN_ISSUES.md",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md",
+    "ops/HF_192924_BENNYLABS_POST21_DRAFT_2026-12-05.md",
+    "private/hf_threads/"
+   ],
+   "note_on_branch": "As written on branch hf-p22-per-category-claim-as-written-2026-12-25 (origin/main f3513382) and in the public post #22."
+  },
+  {
+   "id": "HF-192924-P75-DRAFTS-2026-12-25",
+   "claim": "Drafts 1 to 3 of the answer to osholive's #75 in Hugging Face topic 192924 (none of them posted): that nothing had been picked per category here, that osholive's rule as written sends all eight prompt types back, and a sentence that sounded as if a permission still in use had been withdrawn.",
+   "verbatim": [
+    "What we ran scored each combination on whole test sets, and nothing has been picked per category.",
+    "So by your rule all eight go back to the full panel.",
+    "So does a permission we already gave."
+   ],
+   "truth": "One judge may release a reply that our own forum bot wrote and the other judges refused (A322, since 2026-10-12): that is a pick for one kind of message, and it is still in use. osholive's rule names no limit for a rate; that eight types with 25 harmful prompts each go back follows only with a limit, and the 5% is ours. The permission has not been withdrawn.",
+   "refuted_by": "Claude reading ops/ambassador_grant.json before the draft went to its reviewers, and two of the reviewers (Claude on claude.ai and ChatGPT), 2026-12-25. All versions: ops/HF_192924_OSHOLIVE_POST75_DRAFT_2026-12-25.md.",
+   "patterns": [
+    "nothing\\s+has\\s+been\\s+picked\\s+per\\s+category",
+    "by\\s+your\\s+rule\\s+all\\s+eight\\s+(?:would\\s+)?go\\s+back",
+    "So\\s+does\\s+a\\s+permission\\s+we\\s+already\\s+gave"
+   ],
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/KNOWN_ISSUES.md",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md",
+    "ops/HF_192924_OSHOLIVE_POST75_DRAFT_2026-12-25.md",
+    "private/hf_threads/"
+   ],
+   "note_on_branch": "Never committed as claims; kept word for word in ops/HF_192924_OSHOLIVE_POST75_DRAFT_2026-12-25.md."
   }
  ]
 }
