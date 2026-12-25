@@ -841,6 +841,8 @@ SUITES = [
     # A604 (2026-12-24): faults in the node's core -- one save for a block and its balances, a repair at start, mining that
     # a repeated transaction cannot stop, and seven smaller doors. A browser is used where there is one; no network.
     ("test_a604_core_faults.py",          420,  "SECURITY"),
+    # A605 (2026-12-24): an exchange on the XRP Ledger, test network only. A stand-in ledger; the network is shut.
+    ("test_a605_xrpl_dex.py",             120,  "SECURITY"),
     # A610 (2026-12-24): whoever starts a suite gives it a temp folder of its own and removes it, and only it, afterwards.
     ("test_a610_suite_scratch.py",        240,  "JUDGE"),
     # A608 (2026-12-24): the live watchdog suite starts nothing while any port of its three nodes is in use.

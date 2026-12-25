@@ -25066,6 +25066,110 @@ where there is one, and two of the three page checks are skipped, and said to be
 - The live stores were not opened. The first start of each node will say whether it had anything to repair.
 - Succession (RC-06, RC-07) and the gift lock (MY-19) wait for the operator.
 
+
+### A605. [money / the XRP Ledger's own exchange] A module that can price a trade there, and place one on the TEST network only; six play-money orders went through, and nothing shows a profit -- BUILT, not connected to anything, 2026-12-24
+
+The operator asked for a way to trade without Coinbase's fees. This answers what it would cost, and prepares a test with play money.
+(Written before the first play-money trade; it said then that nothing had been sent and no wallet made. The last part below, "The first
+play-money trades", says what happened after.) **Nothing here says that trading wins:** our own tests found no
+strategy that does, even at zero cost, and a cheaper trade does not change that.
+
+**What `covenant_xrpl_dex.py` does.**
+- *A price.* The order book and the pool are read from one validated ledger and used together, always the cheaper of the two next, each bit
+  once. Expired offers are left out, and an owner's money is counted once over all of that owner's offers. The issuer's transfer fee is on top
+  for whoever sends the token. A size that is too big for the market, or an answer that is missing, old or odd, refuses.
+- *Tokens.* A short list of currency and issuer for each network, from the issuers' own pages. Bitstamp's USD is the exception: its issuer is
+  the example on xrpl.org, and the account names bitstamp.net as its domain; Bitstamp's own file could not be read.
+- *An order.* An immediate OfferCreate for what is there now, with a worst price. Exact numbers, rounded against the worst price's edge, never past
+  it. The reserve and the network fee are kept aside. A dry run is the default and does not even sign.
+- *Sending.* The order is on the disk, with its hash and last ledger, before it goes out, and goes out once. What was exchanged is read
+  from the validated transaction. A lost answer is UNKNOWN; no other order goes out until `--look` has settled it. It is called expired only
+  when every ledger it could be in was searched and its sequence number is unused.
+- *Caps.* 10 XRP an order, 50 XRP and 10 orders in 24 hours, from its own config file; the code holds upper limits the file cannot pass. A missing
+  or damaged file refuses and is left as it is. One process at a time. TRADER_HALT halts it.
+
+**Why it cannot reach the main network.** The address is a constant and the server must say its network id is 1, asked again before signing. Only
+test network issuers are signed for. And nothing is signed unless its last ledger is under 100,000,000: the main network was at 109 million on
+2026-12-24 and only counts up, so a signature made here has already expired there. The test network was at 766 thousand. There is no
+switch. Going there would be a separate decision by the operator, and a change of this code.
+
+**What it is not.** Not in `venues.all_venues()`, on no schedule, called by no trader. It reads its own wallet file in its own folder and no other,
+so the hold-only XRP is out of its reach. The command line has no option that sends.
+
+**Measured, from public read-only answers, 2026-12-24.**
+- Main network, XRP against RLUSD, buying and selling straight back: 0.085 to 0.100% on $25 and 0.076 to 0.111% on $1,000, plus 20 drops,
+  in four readings of each within an hour. It moves with the market. The same with Bitstamp's USD cost 1.957% on $25.
+- What moved, as read here from the results of 503 real offers of others, agreed each time with xrpl-py's own reading.
+- Real trades of others, priced here on the ledger before and compared with what they got: 18 against RLUSD, all from the order book, and 7 against
+  Bitstamp's USD, 6 from the pool and 1 from pool and book, 2 of them with the issuer's fee. The largest difference was 0.0001%. These were trades
+  with nothing before them in their ledger; the ones that had were left out, so this says nothing about being beaten to a price.
+- The network fee is usually 10 drops, but asked for about 5,000 (0.005 XRP) in several readings that evening. Above 1,000 this refuses and says so.
+- On the test network the whole dry run went through on live answers with the address of a stranger's account, which needs no key.
+
+**Guard: test_a605_xrpl_dex.py, 64/64,** with a stand-in ledger, keys made in memory, and every connection refused and counted: none was tried.
+176 breakages were put into a copy one at a time, and the suite noticed every one. The first version of the suite missed 9 of them, among them the two sides of the pool swapped, because its pool was the same on both
+sides; checks were added for all 9.
+
+**Not covered, said plainly.**
+- No real server has taken an order from this. Sending, and settling an order of our own, were tested on made-up answers only.
+- The price assumes nobody trades first. The round trip prices both ways on one ledger, as if the first had not moved it.
+- The ledger splits a trade between pool and book by its own steps; the split here is the ideal one, and can differ slightly.
+- Only the direct market is read. A path through a third token could be cheaper and is not seen. At most 100 offers a side are asked for.
+- If the wallet is used by anything else while an order is lost, the order stays UNKNOWN and a person must look.
+- The cost of getting dollars into RLUSD and back out is not in any number above, and nor is tax.
+- The public main network server refuses many questions in a row as too busy; the quote then refuses, and has no second server to ask.
+
+**Pages read** (xrpl.org/docs unless named): offercreate, offers, automated-market-makers, transfer-fees, trust-line-tokens, freezes, reserves,
+reliable-transaction-submission, finality-of-results, look-up-transaction-results, transaction-cost, parallel-networks, common-fields, metadata,
+transaction-results, currency-formats, and the methods book_offers, amm_info, tx, submit, server_info, fee, ledger, account_info, account_lines,
+account_offers; xrpl.org/resources/known-amendments; docs.ripple.com/products/stablecoin/developer-resources/rlusd-on-the-xrpl;
+developers.circle.com/stablecoins/usdc-contract-addresses; and the server's source, github.com/XRPLF/xrpld, branch release/3.4.x. The full
+addresses of the main ones are at the top of `covenant_xrpl_dex.py`.
+
+**Before a first play-money trade:** the operator approves it; then `--init`, a test wallet file (`wallet_testnet.seed` in `.xrpl_dex_testnet` in the
+home folder), and free test
+XRP from the public faucet. A first order is a sale of test XRP for test RLUSD, by `place(..., dry_run=False)` from Python.
+
+**Added the same day: two servers, or nothing.** A review by local models (2026-12-24) named one weakness, three of them independently: every
+number came from one public server. The ledger keeps an order to its worst price, but that price was worked out from that server's answers, so a server
+that is stuck, on a fork, or lying could have had a bad one signed. Nothing had been sent.
+- *The price.* A plan and an order now need a second server, run by somebody else. It must be on the same network, hold the same ledger
+  under the same hash, and give the same price for the same size from its own order book and pool. No difference is allowed for: one ledger has one
+  content and the sums are exact. The network fee alone is not compared; it is each server's own reading and is not in the ledger. A disagreement, no
+  answer, or one that cannot be read refuses, and so does a second server more than 3 ledgers ahead. It never goes on with one.
+- *The end of an order.* FILLED, PARTIAL, NOT_FILLED or EXPIRED ends an order and frees the day's cap, and that also rested on one server. Now both
+  must give the same result to the drop. Otherwise the order stays open, counts whole, and no other goes out.
+- *A quote* still asks one server, and now says whose, and that it is one server's word. `--both` asks the second.
+- *Who runs them* is from https://xrpl.org/docs/tutorials/public-servers. Test network: Ripple and XRPL Labs. Main network, prices only: InFTF
+  and Ripple. Honeycluster has servers for both too; from here each question to it took about 20 seconds.
+- *In part.* An order is NOT "all or nothing" by default. The default takes what is there at the worst price or better and drops the rest, so it can be
+  filled whole, in part, or not at all. Only the option `fok` is all or nothing. The text above did not say so plainly; the module now does.
+- *Measured, read-only.* The two servers gave the same price to the last digit 24 of 24 times (three ledgers on each network, up to 20,000 XRP), and
+  the same result for 12 of 12 real test network offers of others. A whole dry run took 5 seconds.
+- *What it still cannot catch.* Both servers wrong together: different operators, but largely the same server program. The market moving after the
+  ledger was read; the worst price limits what that costs. The wallet's own balance and sequence number are read from the first server only: a lie
+  there can make an order fail, not make its price worse.
+- *What it costs.* XRPL Labs keeps about 1,600 ledgers, under two hours. An order whose answer was lost and that is looked up later than that cannot be
+  confirmed, so it stays open and a person must look. Two servers can also be busy where one was; then nothing is ordered. This replaces the line above that
+  a quote has no second server to ask.
+- *Guard.* 73/73, 9 of them new. 212 breakages, 36 of them of the new checks, were put in one at a time, and the suite noticed every one.
+
+**The first play-money trades, 2026-12-24.** The operator, asked in chat whether a wallet could be made on the test network, answered "use your
+discernment", and it was made: a new test key in its own file, closed to other accounts of the computer before the key was in it, and
+100 test XRP from the public faucet. Nothing of value is involved, and the main network stays refused.
+- *Six orders went through:* sales of 5, 1 and 1 XRP and purchases of 2, 3 and 1, against test RLUSD, all filled whole. One was all or nothing.
+  For the first four, the tokens exchanged differ from the price quoted by less than 0.000001%. The test market says nothing about real
+  prices or real competition.
+- *Refused as they should be:* 11 XRP, over the cap of 10; and a new order while an earlier one had no answer.
+- *An answer lost after sending,* forced: the order read UNKNOWN, nothing else could go out, and `look()` then found it FILLED. It was not
+  sent again.
+- *An order written down that never left,* forced: UNKNOWN at first, and EXPIRED once every ledger it could be in had passed.
+- *Checked apart from the module's own settling:* both servers list the same seven transactions (the faucet's and the six orders) and the same
+  balances; the balances equal the sums worked out by hand after the first four; the module's own record agrees with the ledger.
+
+So the first line under "Not covered" is answered for whole fills. A partial fill, a price that moves between reading and sending, and two servers
+that disagree have still been met only on made-up answers.
+
 ### A610. [tests / the temp folder] Test suites left their temp folders behind, 38,646 of them on one day here, and on a tower they filled the memory that holds /tmp -- FIXED, 2026-12-24
 
 Found by the session on tower H, whose /tmp is kept in memory: 38,000 leftovers held 3.0 of its 3.9 GB, about 3,570 new ones a day, and most
@@ -25108,3 +25212,25 @@ core's own port check is asked which ports a node takes, so the two cannot drift
 bridge ports.
 
 **Not covered.** A relay that opens after the question was asked. A machine where the nodes are reached by another address than 127.0.0.1.
+
+### A609. [redundancy / the failover proof] Each run stopped the live beacon pair, and failed where it was not allowed to -- FIXED, 2026-12-24
+
+`covenant_failover.prove()`, which FO1h in `test_fo1_failover.py` and `--prove` run, showed the failover on the live Windows and WSL beacons
+themselves. Two things followed.
+- *Started from a user's own session it failed, 50/51.* The live Windows beacon had been started by the watchdog, which runs as a background task in
+  session 0. Windows refuses to let the user's session end it (error 5, measured on the live beacon), so the primary never went down and
+  the steps after that were wrong. It failed the same on main and on the scan-repair branch, which is how it came to be looked at.
+- *Started by the scheduled sweep it is allowed to,* so each run ended the live pair and left it down until the highway next repaired it. The watchdog's log has
+  that repair six times between 19:58Z on 12-24 and 01:54Z on 12-25, once after at least 14 minutes with the pair degraded. Whether each of
+  the six came from a proof was not traced.
+
+**What changed.** The proof stands up a second pair on two spare ports (18771 and up, asked first), with an arm marker of its own in a temporary folder,
+and takes both away afterwards. The service table in the process is put back even when a step raises. The live pair is never started, stopped or
+counted.
+
+**Guard: FO1s, 5 checks, in the same suite.** `prove()` itself is run with every start and stop recorded: none may name a live port, and the
+table and marker must be as they were, also when a start fails. Five breakages in copies were each noticed. Live on the laptop from a user's
+session: 56/56, FO1h among them, and both live beacons had the same process number before and after.
+
+**Not covered.** `prove_githost()` still ends whatever listens on the git host's standby port. It only runs while the primary git host is up, when no
+standby should be there. It does not check that. The check that nothing answers on a port is made just before, not held.
