@@ -740,6 +740,7 @@ SUITES = [
     # only what is true of herself; the update says who wrote to whom.
     ("test_a598_what_was_said.py",        60,  "JUDGE"),       # A598: Tetsu's flag carries their words; a zero needs a control
     ("test_a599_one_stop_reason.py",      60,  "JUDGE"),       # A599: one kind of stop keeps back most replies: said once
+    ("test_hb1_home_backup.py",          120, "GUARD"),       # A607: what only this PC has, encrypted, on another machine
     ("test_aw1_free_writes_back.py",     120,  "JUDGE"),
     # WT1 (2026-12-23, A583, his "they could work together and double check each other"): free and Cipher draft and read each
     # other, ask another local model when unsure, and nothing of how they work is ever said to the person.
