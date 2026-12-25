@@ -5995,6 +5995,31 @@
     "docs/LOOKBACK_INDEX.md"
    ],
    "note_on_branch": "As written on branch a41-fixed-claim-as-written-2026-12-24 (origin/main 89e5021b)."
+  },
+  {
+   "id": "A611-KEY-NEVER-2026-12-25",
+   "date": "2026-12-25",
+   "by": "Claude, in the first draft of A611, and in a message to the owner at 00:35 that night",
+   "claim": "That the backup as built in A607 would never have sent the key that opens the copies; and that with the old tool the first five new checks of the extended suite fail.",
+   "verbatim": [
+    "The key that opens the copies would never have been sent, so after a loss no copy could have been opened",
+    "So every night would have stored parts,\nno night would have sent the key",
+    "without that database the first five new checks fail"
+   ],
+   "patterns": [
+    "would never have been sent, so after a loss no copy could",
+    "no night would have sent the key",
+    "the first five new checks fail"
+   ],
+   "refuted_by": "Tried on 2026-12-25 on the tool at f3513382 with made-up files and a receiver that refuses one of them: a run with a time limit that ends before that file sent 4 parts and the key; two runs that went to their end sent 6 parts and no key. The fifth check asks about a lock that this run of the suite had left out, so its failure says nothing about the tool.",
+   "truth": "The key went last, and only when nothing had failed until then. Every run that went to its end would have failed at the file the receiver refuses, so without the key; a run stopped earlier by its time limit would have sent it. Four of the first five new checks fail for the old tool.",
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/KNOWN_ISSUES.md",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md"
+   ],
+   "note_on_branch": "No as-written branch: the draft was never committed. The code as it was is at f3513382."
   }
  ]
 }

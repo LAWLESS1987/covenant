@@ -12,15 +12,18 @@ HOW IT WORKS
   * The receiver takes a part and answers with the SHA-256 of what it wrote. Only a matching answer marks the files as copied. No
     answer, a wrong one, or a run cut short: the same files go again next time.
   * The same bytes are sent once. A file equal to one that was already received is only listed, with its name and digest, so
-    restoring needs ALL parts, in the order of their names.
+    restoring needs ALL parts, in the order of their names. They are numbered, and a restore names the numbers that are missing.
   * A file that only grew, as a log does, sends its new end. The start is read and compared with what was received first.
   * The private half, locked with the owner's passphrase, is stored beside the copies, so the loss of this PC does not lose it.
   * It never deletes or overwrites, here or there. Every version that was sent stays, under its date.
 
 LIMITS
   * A file that is written to while it is read is taken up to the size it had; a log loses at most its newest lines until the next run.
-    SQLite files are taken through SQLite's own backup, so they are whole.
+    SQLite files are taken through SQLite's own backup, so they are whole; one that a program holds locked is named and taken next time.
+  * A file larger than one part (LARGEST), a folder that cannot be read and a folder that is not there are named in the run's note, not copied.
   * What is deleted here is NOT deleted there. That is the point of it, and it is also a cost: removing something for good means removing it there.
+    A restore puts what was already gone at the last run into a folder of its own (GONE): left in place, a permission that was withdrawn by removing
+    its file would be back, and a git branch would stand at an old commit.
   * Names that look like keys or passwords are left out (SECRET). A secret inside an ordinary file is not noticed; it goes encrypted.
   * While the key is made, and while copies are opened, the private half is unlocked in a folder of its own for those moments.
   * An answered SHA-256 shows that the bytes arrived. That a part can be opened is shown by "restore", which needs the private key.
@@ -30,9 +33,10 @@ LIMITS
   python tools/home_backup.py run [--minutes N]         pack and send; stops cleanly after N minutes and goes on next time
                                                         --fresh begins a new whole copy that needs none of the older parts
   python tools/home_backup.py restore PART.. --out DIR  open parts, or a folder of them, into an EMPTY folder; check every file (asks for the passphrase)
-  python tools/home_backup.py status                    the last run and what is still waiting
+  python tools/home_backup.py status                    one line on the last run and what it did not take; exit 1 when no run was good for two days
 """
 import argparse
+import calendar
 import fnmatch
 import getpass
 import gzip
@@ -59,8 +63,13 @@ SECRET_DIRS = {".covenant-keys", ".ssh", ".gnupg", "gnupg"}
 SKIP_DIRS = {".venv", "venv", "node_modules", "__pycache__", ".cache", "site-packages", ".pytest_cache", ".gradle", "target"}
 KEEP_FREE = 5e9                                                   # bytes that stay free on this PC
 GROWN_FROM = 65536                                                # bytes; a smaller file goes whole
+GONE = "NO LONGER THERE"                                          # in a restore: files that were deleted here before the last run
 SAME_FROM = 256                                                   # bytes; under this a second copy costs less than its mention
 SQLITE = b"SQLite format 3\x00"
+BESIDE = ("-wal", "-shm", "-journal")                             # SQLite's own files next to a database: their content is in the copy it makes
+LARGEST = 5.9                                                     # GB of one file; the receiver takes a part of 6 (home_backup_receive.MAX_BYTES)
+LOCKED_FOR = 30                                                   # seconds to wait for a database that a program holds locked
+STALE_H = 48                                                      # hours without a good run before `status` says so with its exit code
 
 
 def config(base=None, whole=True):
@@ -73,17 +82,29 @@ def config(base=None, whole=True):
 
 
 def load_state(base=None):
-    try:
-        with open(os.path.join(base or BASE, "state.json"), encoding="utf-8") as fh:
-            return json.load(fh)
-    except FileNotFoundError:
-        return {"files": {}, "have": {}, "parts": 0}
+    """What was received. If a power cut spoiled the newest, the one before it: then a few files go twice, which is harmless."""
+    p, spoiled = os.path.join(base or BASE, "state.json"), None
+    for x in (p, p + ".before"):
+        try:
+            with open(x, encoding="utf-8") as fh:
+                return json.load(fh)
+        except FileNotFoundError:
+            continue
+        except ValueError as e:
+            spoiled = e
+    if spoiled:
+        raise spoiled
+    return {"files": {}, "have": {}, "parts": 0}
 
 
 def save_state(st, base=None):
     p = os.path.join(base or BASE, "state.json")
     with open(p + ".tmp", "w", encoding="utf-8") as fh:
         json.dump(st, fh, ensure_ascii=False)
+        fh.flush()
+        os.fsync(fh.fileno())
+    if os.path.exists(p):
+        os.replace(p, p + ".before")
     os.replace(p + ".tmp", p)
 
 
@@ -97,8 +118,20 @@ def is_secret(name):
     return any(fnmatch.fnmatch(n, pat) for pat in SECRET) and not n.endswith((".py", ".md"))
 
 
-def walk(c):
-    """(root's name, path from the root, full path, size, mtime) of every file the config asks for. Links are never followed."""
+def _is_database(p):
+    try:
+        with open(p, "rb") as fh:
+            return fh.read(16) == SQLITE
+    except OSError:
+        return False
+
+
+def walk(c, seen=None):
+    """(root's name, path from the root, full path, size, mtime) of every file the config asks for. Links are never followed. `seen` is told what could
+    not be looked at ("missed": [name, why]) and how many files stay here on purpose ("left_out": {why: count}). A root with "only_files" gives the
+    files that lie in it, and none of its folders."""
+    seen = {} if seen is None else seen
+    missed, left = seen.setdefault("missed", []), seen.setdefault("left_out", {})
     for r in c["roots"]:
         top, skip_d = os.path.join(HOME, r["path"]), set(r.get("skip_dirs") or []) | SKIP_DIRS | SECRET_DIRS
         skip_f = [x.lower() for x in (r.get("skip_files") or []) + (c.get("skip_files") or [])]
@@ -108,53 +141,98 @@ def walk(c):
             d = stack.pop()
             try:
                 entries = sorted(os.scandir(d), key=lambda e: e.name)
-            except OSError:
+            except OSError as err:
+                missed.append([(r["path"] + "/" + os.path.relpath(d, _long(top)).replace("\\", "/")).replace("/.", ""), type(err).__name__])
                 continue
+            beside = {e.name for e in entries if e.name.endswith(BESIDE)}
             for e in entries:
                 try:
                     st = e.stat(follow_symlinks=False)
                     if e.is_symlink() or getattr(st, "st_file_attributes", 0) & 0x400 or getattr(st, "st_file_attributes", 0) & 0x400000:
+                        left["link or cloud"] = left.get("link or cloud", 0) + 1
                         continue                                  # a link, or a cloud file that is not on this disk
                     rel = os.path.relpath(e.path, _long(top)).replace("\\", "/")
                     if e.is_dir(follow_symlinks=False):
-                        if e.name not in skip_d and rel.lower() not in skip_under:
+                        if e.name not in skip_d and rel.lower() not in skip_under and not r.get("only_files"):
                             stack.append(e.path)
-                    elif not is_secret(e.name) and not any(fnmatch.fnmatch(e.name.lower(), x) for x in skip_f):
-                        yield r["path"], rel, e.path, st.st_size, st.st_mtime_ns
-                except OSError:
-                    continue
+                    elif is_secret(e.name) or any(fnmatch.fnmatch(e.name.lower(), x) for x in skip_f):
+                        why = "secret by its name" if is_secret(e.name) else "kind of file"
+                        left[why] = left.get(why, 0) + 1
+                    elif e.name not in beside or not _is_database(e.path.rpartition("-")[0]):
+                        # A -wal that is copied raw comes back beside a later copy of its database, and SQLite plays it over the newer rows
+                        # without a word (shown 2026-12-24: 400 rows came back of 1,000, integrity "ok"). Its time counts as the database's.
+                        mt = st.st_mtime_ns
+                        if e.name + "-wal" in beside:
+                            mt = max(mt, os.stat(e.path + "-wal").st_mtime_ns)
+                        yield r["path"], rel, e.path, st.st_size, mt
+                except OSError as err:
+                    missed.append([r["path"] + "/" + os.path.relpath(e.path, _long(top)).replace("\\", "/"), type(err).__name__])
 
 
-def waiting(c, st):
-    """The files that were never received as they are now. Small first: the records come before the bulk."""
-    out = []
-    for root, rel, full, size, mt in walk(c):
+def not_listed(c):
+    """Folders in the home folder that the config neither takes nor names under "left_alone" (patterns allowed): nobody has decided on those yet.
+    A worktree of git is not named: what is committed in it lies in its repository."""
+    known = {x["path"].replace("\\", "/").split("/")[0].lower() for x in c["roots"]}
+    no = [x.lower() for x in c.get("left_alone") or []]
+    links = (0xA0000003, 0xA000000C)                              # Windows' own junctions in a home folder; one that lives in a cloud is named
+    return sorted(e.name for e in os.scandir(HOME) if e.is_dir(follow_symlinks=False) and getattr(e.stat(follow_symlinks=False), "st_reparse_tag", 0) not in links
+                  and e.name.lower() not in known and not any(fnmatch.fnmatch(e.name.lower(), x) for x in no)
+                  and not os.path.isfile(os.path.join(e.path, ".git")))
+
+
+def waiting(c, st, seen=None):
+    """The files that were never received as they are now. Small first: the records come before the bulk. `seen` is also told which received files are
+    "gone" since; nothing is said about those in a folder that could not be looked at."""
+    out, seen, gone = [], {} if seen is None else seen, set(st["files"])
+    for root, rel, full, size, mt in walk(c, seen):
+        gone.discard(root + "/" + rel)
         if (st["files"].get(root + "/" + rel) or [])[:2] != [size, mt]:
             out.append((root, rel, full, size, mt))
+    seen["gone"] = sorted(n for n in gone if not any(n == x or n.startswith(x + "/") for x, _why in seen["missed"]))
     order = {r["path"]: i for i, r in enumerate(c["roots"])}
     return sorted(out, key=lambda x: (order[x[0]], x[1]))
+
+
+def _sqlite_copy(src, copy, mode):
+    """SQLite's own whole copy. Python's backup() waits for a locked database without end, so the limit is kept here."""
+    if os.path.exists(copy):
+        os.remove(copy)
+    end = time.time() + LOCKED_FOR
+
+    def step(status, _left, _all):
+        if status in (5, 6) and time.time() > end:                # SQLITE_BUSY, SQLITE_LOCKED
+            raise TimeoutError("a program holds it locked")
+    a = sqlite3.connect("file:%s?mode=%s" % (src.replace("\\\\?\\", "").replace("\\", "/").replace("%", "%25").replace("?", "%3f").replace("#", "%23"), mode),
+                        uri=True, timeout=min(5, LOCKED_FOR))
+    b = sqlite3.connect(copy)
+    try:
+        a.backup(b, progress=step)
+    finally:
+        b.close()
+        a.close()
 
 
 def _content(full, size, tmp):
     """(open file, size) of what to pack: the first `size` bytes, or SQLite's own whole copy of a database."""
     fh = open(full, "rb")
     if size >= 100 and fh.read(16) == SQLITE:
-        copy = os.path.join(tmp, "db")
-        if os.path.exists(copy):
-            os.remove(copy)
-        try:
-            src = sqlite3.connect("file:%s?mode=ro" % full.replace("\\\\?\\", "").replace("\\", "/").replace("%", "%25").replace("?", "%3f")
-                                  .replace("#", "%23"), uri=True, timeout=5)
-            dst = sqlite3.connect(copy)
+        copy, own = os.path.join(tmp, "db"), os.path.join(tmp, "own")
+        for mode in ("ro", "rw"):
             try:
-                src.backup(dst)
-            finally:
-                dst.close()
-                src.close()
-            fh.close()
-            return open(copy, "rb"), os.path.getsize(copy)
-        except sqlite3.Error:
-            pass                                                  # not a database after all, or locked: its bytes as they are
+                if mode == "rw":                                  # its program died in mid-write: SQLite undoes that, in a copy of all its files
+                    for x in ("",) + BESIDE:
+                        if os.path.exists(own + x):
+                            os.remove(own + x)
+                        if os.path.exists(full + x):
+                            shutil.copyfile(full + x, own + x)
+                _sqlite_copy(full if mode == "ro" else own, copy, mode)
+                fh.close()
+                return open(copy, "rb"), os.path.getsize(copy)
+            except TimeoutError:
+                fh.close()
+                raise
+            except sqlite3.Error:
+                pass                                              # the second time: not a database after all, so its bytes as they are
     fh.seek(0)
     return fh, size
 
@@ -314,10 +392,10 @@ def digest_of(fh, size):
     return h.hexdigest()
 
 
-def pack(c, files, out, base=None, deadline=None, known=None, before=None):
+def pack(c, files, out, base=None, deadline=None, known=None, before=None, gone=()):
     """One part from the front of `files`. known(sha256) is the name of a received file that holds those bytes and does not change in
     this run, or None: such a file is listed under "same" and its bytes stay out. before(name) is [size, time, sha256] as last received, or
-    None: a file that still starts with those bytes sends only what follows. Unreadable files are named."""
+    None: a file that still starts with those bytes sends only what follows. Unreadable files are named, and so are those that are `gone`."""
     limit, taken, listed, unread, raw = int(c.get("part_mb", 512)) * 1000000, [], [], [], 0
     same, here = [], {}
     with tempfile.TemporaryDirectory(prefix="hb_") as tmp, open(out, "wb") as sink, tempfile.TemporaryFile() as errs:
@@ -333,6 +411,9 @@ def pack(c, files, out, base=None, deadline=None, known=None, before=None):
                 if taken and (raw + size > limit or len(taken) >= 40000 or (deadline and time.time() > deadline)):
                     break
                 n += 1
+                if size > 1e9 * float(c.get("largest_gb", LARGEST)):   # the receiver would refuse it, and everything after it would wait for ever
+                    unread.append([root + "/" + rel, "larger than one part, %.1f GB" % (size / 1e9)])
+                    continue
                 try:
                     fh, size2 = _content(full, size, tmp)
                 except OSError as e:
@@ -365,7 +446,8 @@ def pack(c, files, out, base=None, deadline=None, known=None, before=None):
                 listed.append([root + "/" + rel, size2, src.h.hexdigest()] + (["short by %d" % src.short] if src.short else []))
                 here.setdefault(src.h.hexdigest(), root + "/" + rel)
                 taken.append((f, src.h.hexdigest()))
-            m = json.dumps({"made": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "files": listed, "same": same, "unread": unread}, ensure_ascii=False).encode("utf-8")
+            m = json.dumps({"made": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "files": listed, "same": same, "unread": unread, "gone": list(gone)},
+                           ensure_ascii=False).encode("utf-8")
             ti = tarfile.TarInfo("HOME_BACKUP_MANIFEST.json")
             ti.size, ti.mtime = len(m), time.time()
             tar.addfile(ti, io.BytesIO(m))
@@ -384,7 +466,7 @@ def send(c, path, label, digest, size, timeout=3600):
     """True when the receiver answers with the digest of what it stored. The first line says what comes; the rest is the part."""
     cmd = [x.replace("{home}", HOME) for x in c["send"]]
     with tempfile.TemporaryFile() as ans:
-        p = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=ans, stderr=subprocess.STDOUT, creationflags=NO_WINDOW)
+        p, gone = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=ans, stderr=subprocess.STDOUT, creationflags=NO_WINDOW), ""
         try:
             p.stdin.write(("%s %s %d %s\n" % (MAGIC, label, size, digest)).encode("ascii"))
             with open(path, "rb") as fh:
@@ -392,58 +474,119 @@ def send(c, path, label, digest, size, timeout=3600):
             p.stdin.close()
             p.wait(timeout=timeout)
         except (OSError, subprocess.TimeoutExpired) as e:
-            p.kill()
-            p.wait()
-            return False, type(e).__name__
+            gone = type(e).__name__
+            try:
+                p.wait(timeout=20 if isinstance(e, OSError) else 0)    # it hung up in the middle: why, may still be on its way
+            except subprocess.TimeoutExpired:
+                p.kill()
+                p.wait()
         ans.seek(0)
         text = ans.read(4000).decode("utf-8", "replace")
     m = re.search(r"^OK (\S+) (\d+) ([0-9a-f]{64})\s*$", text, re.M)
-    ok = p.returncode == 0 and bool(m) and int(m[2]) == size and m[3] == digest
+    ok = not gone and p.returncode == 0 and bool(m) and int(m[2]) == size and m[3] == digest
     no = re.search(r"^NO ([ -~]{1,120})", text, re.M)
-    return ok, m[1] if ok else ("it said: " + no[1].strip()) if no else "no matching answer (exit %s)" % p.returncode
+    return ok, m[1] if ok else ("it said: " + no[1].strip()) if no else gone or "no matching answer (exit %s)" % p.returncode
 
 
 def note(row, base=None):
     row = dict({"t": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}, **row)
-    with open(os.path.join(base or BASE, "runs.jsonl"), "a", encoding="utf-8") as fh:
-        fh.write(json.dumps(row, ensure_ascii=False) + "\n")
+    with open(os.path.join(base or BASE, "runs.jsonl"), "a+b") as fh:
+        if fh.seek(0, os.SEEK_END) and (fh.seek(-1, os.SEEK_END), fh.read(1))[1] != b"\n":
+            fh.write(b"\n")                                       # a line a power cut left open must not spoil this one too
+        fh.write(json.dumps(row, ensure_ascii=False).encode("utf-8") + b"\n")
+
+
+def notes(base=None):
+    """The notes of all runs. A line that cannot be read is passed over: it must not stop the runs after it."""
+    out = []
+    try:
+        with open(os.path.join(base or BASE, "runs.jsonl"), encoding="utf-8", errors="replace") as fh:
+            for line in fh:
+                try:
+                    r = json.loads(line)
+                except ValueError:
+                    continue
+                if isinstance(r, dict):
+                    out.append(r)
+    except FileNotFoundError:
+        pass
+    return out
 
 
 def kept_there(base):
     """Bytes of all parts the receiver has answered for. What its owner removes there is not known here."""
-    try:
-        with open(os.path.join(base, "runs.jsonl"), encoding="utf-8") as fh:
-            return sum(r["bytes"] for r in map(json.loads, fh) if r["kind"] == "part")
-    except FileNotFoundError:
-        return 0
+    return sum(r.get("bytes", 0) for r in notes(base) if r.get("kind") == "part")
+
+
+def standing(base=None, now=None, names=True):
+    """(exit code, one line): when a run last was good, and what it did not take. 1 when the copies are in use and no run was good for STALE_H hours.
+    names=False for a report that others can read: counts only."""
+    base = base or BASE
+    if not os.path.exists(os.path.join(base, LOCKED)):
+        return 0, "home backup: not in use on this machine"
+    runs = [r for r in notes(base) if r.get("kind") == "run"]
+    good, last = [r for r in runs if r.get("ok")], runs[-1] if runs else {}
+    began = calendar.timegm(time.strptime(good[-1]["t"], "%Y-%m-%dT%H:%M:%SZ")) if good else os.path.getmtime(os.path.join(base, LOCKED))
+    line = "last good run %s, %d file(s) waiting" % (good[-1]["t"] if good else "never", last.get("waiting", 0))
+    if runs and not last.get("ok"):
+        line += "; the newest run failed" + (": %s" % last.get("why") if names else "")
+    for k, what in (("unread", "not taken"), ("missed", "not looked at")):
+        if last.get(k):
+            line += "; %d %s" % (last[k], what) + (": " + ", ".join("%s (%s)" % tuple(x) for x in last.get(k + "_names", [])[:3]) if names else "")
+    if last.get("not_listed"):
+        line += "; %d folder(s) at home in neither list" % len(last["not_listed"]) + (": " + ", ".join(last["not_listed"][:5]) if names else "")
+    if last.get("filling"):
+        line += "; the receiver is filling up, %.0f GB" % (last["there"] / 1e9)
+    late = (time.time() if now is None else now) - began > STALE_H * 3600
+    return int(late), "home backup %s" % ("FAIL: " if late else "ok: ") + line
 
 
 def run(minutes=None, say=print, base=None, fresh=False):
-    base = base or BASE
-    if fresh and os.path.exists(os.path.join(base, "state.json")):    # set aside: the next parts are a whole copy that needs none of the older ones
-        os.replace(os.path.join(base, "state.json"), os.path.join(base, "state-until-%s.json" % time.strftime("%Y%m%dT%H%M%S")))
+    """One run, and a note of it whatever happens: without one, `status` would go on showing the last that was good."""
+    try:
+        return _run(minutes, say, base or BASE, fresh)
+    except Exception as e:                                        # noqa: BLE001
+        note({"kind": "run", "ok": False, "why": "%s: %s" % (type(e).__name__, " ".join(str(e).split())[:160])}, base)
+        raise
+
+
+def _run(minutes, say, base, fresh):
+    for x in ("state.json", "state.json.before"):
+        if fresh and os.path.exists(os.path.join(base, x)):       # set aside: the next parts are a whole copy that needs none of the older ones
+            os.replace(os.path.join(base, x), os.path.join(base, "state-until-%s%s" % (time.strftime("%Y%m%dT%H%M%S"), x[5:])))
     c, st = config(base), load_state(base)
     deadline = time.time() + 60 * float(minutes) if minutes else None
-    todo = waiting(c, st)
+    seen = {}
+    todo = waiting(c, st, seen)
     total = len(todo)
     say("home backup: %d file(s) to copy, %.2f GB before packing" % (total, sum(f[3] for f in todo) / 1e9))
     stage = os.path.join(base, "stage")
     os.makedirs(stage, exist_ok=True)
     done = sent = 0
-    changing = {f[0] + "/" + f[1] for f in todo}                  # a twin must still hold the bytes when its part is opened
+    gone = seen["gone"]
+    changing = {f[0] + "/" + f[1] for f in todo} | set(gone)      # a twin must still hold the bytes when its part is opened
 
     def known(d):
         name = st["have"].get(d)
         return name if name and name not in changing and (st["files"].get(name) or [0, 0, None])[2] == d else None
     why, unread_all = "", []
-    while todo and not (deadline and time.time() > deadline):
+    if not st.get("key_kept") and os.path.exists(os.path.join(base, LOCKED)):      # before all else: nobody can open what follows without it
+        with open(os.path.join(base, LOCKED), "rb") as fh:
+            key = fh.read()
+        ok, what = send(c, os.path.join(base, LOCKED), "LOCKED-KEY", hashlib.sha256(key).hexdigest(), len(key))
+        if ok:
+            st["key_kept"] = what
+            save_state(st, base)
+        else:
+            why = "the locked key was not received: " + what
+    while (todo or gone) and not why and not (deadline and time.time() > deadline):
         if shutil.disk_usage(stage).free < KEEP_FREE:
             why = "less than %.0f GB is free here" % (KEEP_FREE / 1e9)
             break
         part = os.path.join(stage, "part.gpg")
-        digest, size, taken, n, unread, raw, twins = pack(c, todo, part, base, deadline, known, st["files"].get)
+        digest, size, taken, n, unread, raw, twins = pack(c, todo, part, base, deadline, known, st["files"].get, gone)
         unread_all += unread
-        if taken:
+        if taken or gone:
             label = time.strftime("%Y%m%dT%H%M%S", time.gmtime()) + "-%05d" % (st["parts"] + 1)
             ok, what = send(c, part, label, digest, size)
             if not ok:
@@ -453,30 +596,27 @@ def run(minutes=None, say=print, base=None, fresh=False):
                 name = root + "/" + rel
                 st["files"][name], st["have"][d] = [fsize, mt, d], name
                 changing.discard(name)                            # it went, and it goes only once a run
+            for name in gone:
+                st["files"].pop(name, None)                       # should it come back, it goes whole
+            gone = []
             st["parts"] += 1
             save_state(st, base)
             note({"kind": "part", "label": label, "stored_as": what, "sha256": digest, "bytes": size, "raw": raw, "files": len(taken), "same": twins}, base)
             done, sent = done + len(taken), sent + size
             say("  part %d received: %d files (%d of them listed, their bytes were there), %.0f MB packed from %.0f MB" % (st["parts"], len(taken), twins, size / 1e6, raw / 1e6))
         todo = todo[n:]
-    if st["parts"] and not st.get("key_kept") and not why and os.path.exists(os.path.join(base, LOCKED)):
-        with open(os.path.join(base, LOCKED), "rb") as fh:
-            key = fh.read()
-        ok, what = send(c, os.path.join(base, LOCKED), "LOCKED-KEY", hashlib.sha256(key).hexdigest(), len(key))
-        if ok:
-            st["key_kept"] = what
-            save_state(st, base)
-        else:
-            why = "the locked key was not received: " + what
     left = len(todo)
     why = why or ("time is up" if left else "")
     there, most = kept_there(base), float(c.get("receiver_limit_gb", 45)) * 1e9
     if there > 0.75 * most:
-        say("WARNING: the copies fill %.0f of %.0f GB at the receiver. Before it is full, its owner has to decide which old ones go." % (there / 1e9, most / 1e9))
+        say("WARNING: the copies fill %.0f of %.0f GB at the receiver. Before it is full, its owner has to decide which old ones go: a restore needs every part "
+            "since the last whole copy, so begin a new one first (run --fresh)." % (there / 1e9, most / 1e9))
     note({"kind": "run", "there": there, "filling": there > 0.75 * most, "ok": not why, "why": why, "files": done, "bytes": sent, "waiting": left, "unread": len(unread_all),
-          "unread_names": unread_all[:20]}, base)
-    say("home backup: %d of %d file(s) received, %.0f MB sent, %d waiting, %d could not be read%s"
-        % (done, total, sent / 1e6, left, len(unread_all), (" -- " + why) if why else ""))
+          "unread_names": unread_all[:20], "missed": len(seen["missed"]), "missed_names": seen["missed"][:20], "left_out": seen["left_out"],
+          "not_listed": not_listed(c)[:40]}, base)
+    say("home backup: %d of %d file(s) received, %.0f MB sent, %d waiting, %d could not be read%s%s"
+        % (done, total, sent / 1e6, left, len(unread_all), ", %d folder(s) or file(s) not looked at" % len(seen["missed"]) if seen["missed"] else "",
+           (" -- " + why) if why else ""))
     return 0 if not why else 1
 
 
@@ -489,7 +629,7 @@ def restore(parts, out, passphrase, say=print, base=None, locked=None):
     if os.path.isdir(out) and os.listdir(out):
         raise SystemExit("home_backup: %s is not empty; nothing was written" % out)
     os.makedirs(out, exist_ok=True)
-    top, good, bad = os.path.realpath(out), 0, []
+    top, good, bad, aside = os.path.realpath(out), 0, [], 0
     parts = [y for x in parts for y in ([os.path.join(x, n) for n in os.listdir(x) if n.endswith(".gpg")] if os.path.isdir(x) else [x])]
     keys = [x for x in parts if "LOCKED-KEY" in os.path.basename(x)]
     parts = [x for x in parts if x not in keys]
@@ -499,16 +639,21 @@ def restore(parts, out, passphrase, say=print, base=None, locked=None):
         if not key.opened:
             say("restore: that passphrase does not open the key; nothing was written")
             return 1
-        for part in sorted(parts, key=os.path.basename):
+        parts, last = sorted(parts, key=os.path.basename), 0
+        for part in parts:
+            number = int((re.search(r"-(\d{5})(?!\d)", os.path.basename(part)) or [0, 0])[1])
+            if number > last + 1:                                 # they count up by one, and a new whole copy (--fresh) begins at 1 again
+                bad.append(["part %d%s" % (last + 1, " to %d" % (number - 1) if number > last + 2 else ""), "not here, and neither is what was only in it"])
+            last = number or last
             p = key.start(part)
-            seen, listed, same = {}, None, []
+            seen, listed, same, gone = {}, None, [], []
             try:
                 with tarfile.open(fileobj=p.stdout, mode="r|gz") as tar:
                     for ti in tar:
                         fh = tar.extractfile(ti)
                         if ti.name == "HOME_BACKUP_MANIFEST.json":
                             m = json.loads(fh.read().decode("utf-8"))
-                            listed, same = m["files"], m.get("same") or []
+                            listed, same, gone = m["files"], m.get("same") or [], m.get("gone") or []
                             continue
                         dst = os.path.realpath(os.path.join(top, ti.name))
                         if not ti.isfile() or os.path.commonpath([top, dst]) != top:
@@ -555,7 +700,14 @@ def restore(parts, out, passphrase, say=print, base=None, locked=None):
                     good += 1
                 except (OSError, ValueError) as e:
                     bad.append([name, "its bytes are those of %s: %s" % (twin, str(e)[:80])])
-    say("restore: %d file(s) whole, %d problem(s)" % (good, len(bad)))
+            for name in gone:
+                src, dst = (os.path.realpath(os.path.join(top, *x)) for x in ((name,), (GONE, name)))
+                if all(os.path.commonpath([top, x]) == top for x in (src, dst)) and os.path.isfile(_long(src)):
+                    os.makedirs(_long(os.path.dirname(dst)), exist_ok=True)
+                    os.replace(_long(src), _long(dst))
+                    aside += 1
+    say("restore: %d part(s), the newest is %s" % (len(parts), os.path.basename(parts[-1]) if parts else "not there"))
+    say("restore: %d file(s) whole, %d problem(s)%s" % (good, len(bad), '; %d that were deleted before the last copy are in "%s"' % (aside, GONE) if aside else ""))
     for b in bad[:20]:
         say("  %s -- %s" % tuple(b))
     return 0 if good and not bad else 1
@@ -577,23 +729,23 @@ def main(argv=None):
     if a.what == "key":
         return make_key(getpass.getpass)
     if a.what == "status":
-        try:
-            with open(os.path.join(BASE, "runs.jsonl"), encoding="utf-8") as fh:
-                runs = [r for r in map(json.loads, fh) if r["kind"] == "run"]
-        except FileNotFoundError:
-            runs = []
-        print(json.dumps(runs[-1], ensure_ascii=False) if runs else "no run yet")
-        return 0
+        code, line = standing()
+        print(line)
+        return code
     if a.what == "plan":
-        c, st = config(whole=False), load_state()
+        c, st, seen = config(whole=False), load_state(), {}
         by = {}
-        for root, _rel, _full, size, _mt in waiting(c, st):
+        for root, _rel, _full, size, _mt in waiting(c, st, seen):
             n, b = by.get(root, (0, 0))
             by[root] = (n + 1, b + size)
         for r in c["roots"]:
             n, b = by.get(r["path"], (0, 0))
             print("%9.1f MB %7d files  %s" % (b / 1e6, n, r["path"]))
         print("%9.1f MB %7d files  in all, before packing" % (sum(b for _n, b in by.values()) / 1e6, sum(n for n, _b in by.values())))
+        print("left out: %s" % json.dumps(seen["left_out"]))
+        for x in seen["missed"]:
+            print("not looked at: %s (%s)" % tuple(x))
+        print("folders at home in neither list: %s" % (", ".join(not_listed(c)) or "none"))
         return 0
     lock = os.path.join(BASE, "run.lock")                         # held by the system for as long as this process lives (A459)
     fh = open(lock, "a+b")

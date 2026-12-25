@@ -1029,6 +1029,18 @@ def main():
         rc = 1
         say("sentinels FAILED: %s: %s" % (type(e).__name__, str(e)[:200]))
 
+    # The copy of this PC's records on another machine (A607). Its notes were read by nobody, so a copy that has stopped looked like one that goes on
+    # (laptop audit, 2026-12-24). Counts only: this report is public, and file names are not.
+    try:
+        sys.path.insert(0, os.path.join(HERE, "tools"))
+        import home_backup as HBK
+        _code, _line = HBK.standing(names=False)
+        say(_line)
+        if _code:
+            rc = 1
+    except Exception as e:                                       # noqa: BLE001
+        say("home backup: its notes cannot be read: %s" % type(e).__name__)
+
     green = None
     if not a.no_verify:
         try:

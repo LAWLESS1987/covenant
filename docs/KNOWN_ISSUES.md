@@ -25084,3 +25084,45 @@ core's own port check is asked which ports a node takes, so the two cannot drift
 bridge ports.
 
 **Not covered.** A relay that opens after the question was asked. A machine where the nodes are reached by another address than 127.0.0.1.
+
+### A611. [records / the backup] The key that opens the copies went last, and not at all after a failure; one large file made every full run fail -- FIXED, 2026-12-25
+
+Found by the audit of the laptop's records in the night after A607 went live, before its first run. No key had been made and nothing had been sent, so
+nothing is lost. The owner was asked to hold the passphrase until this is live.
+
+**As built (A607).** The locked private key went last, and only when nothing had failed until then. The list holds one file of 7,597,434,720 bytes that
+packing does not shrink (252 MB of it, taken at 60 places, packed to 1.000 of their size). The receiver takes at most 6,000,000,000 and refuses it, and a
+refused part ended the run. So every run that went on to its end would have failed without sending the key, and the folder that comes after that file, the
+one with the most files (280,655 that night), would never have gone. The key would have gone only with a run that its time limit stopped before that file.
+Without such a run no copy could have been opened after a loss. The tool's own text said that the locked half is stored beside the copies. That was true in
+the tests, whose runs had no failure.
+
+*As first drafted, and as told to the owner that night* (tombstone A611-KEY-NEVER-2026-12-25): the key "would never have been sent". That was too strong. It
+rested on runs that went to their end. Tried on the old tool with made-up files: two such runs sent 6 parts and no key; one with a time limit sent 4 parts
+and the key.
+
+**Also found, shown by the audit with the tool as it was:**
+1. A database could come back as its older self. SQLite's raw `-wal` of an earlier night was played over the newer copy: of 1,000 rows 400 came back, SQLite
+   called the file sound and the restore counted no problem.
+2. A database that a program holds locked held up the run for as long as it was held.
+3. A part that is missing at the receiver was noticed only when a later part needed it.
+4. What had been deleted here came back in its old place: a permission that was withdrawn by removing its file, a git branch at an old commit.
+5. A folder that is missing or cannot be read was passed over without a word. A run that ended in an exception left no note, so `status` went on showing
+   the last good run. Nothing read `status`.
+
+**What changed.** The key goes first, and nothing else goes until it has been received. What cannot go is named and the rest goes. Databases go whole, with
+their newest rows; SQLite's side files stay out. A restore names missing parts by their numbers and puts what had been deleted into a folder of its own.
+Every run leaves a note. `status` exits 1 when no run was good for 48 hours, and the nightly prints that line, with counts and no names. The form of the
+parts, the encryption and the receiving end are unchanged.
+
+**Guard.** HB1i and HB1j in test_hb1_home_backup.py: 75/75 on Windows, 76/76 on Linux with Python 3.10, 3.11, 3.12 and 3.14. With the tool as it was, the
+extended suite stands still at the locked database and was ended after 100 s. With that lock left out, four of the first five new checks fail, the fifth
+asks about the lock itself, and then the suite stops at a field the old notes do not have. (First drafted as "the first five new checks fail": same
+tombstone.) With the key never sent first, an older check is red already.
+
+**A mistake on the way, and its guard.** To measure the old tool, a harness loaded it before the suite had named its own folder. The suite then made its
+test key in the owner's real backup folder. It was seen at the next run and taken out a minute later; nothing had been sent with it. The suite now ends
+with an error, before it writes anything, when the tool works in any folder but its own. Driven both ways.
+
+**Not covered.** A file over 5.9 GB is named, not copied. Parts missing at the end cannot be noticed: the restore says which part is the newest. No copy
+has been opened on another machine yet. What a rebuild needs beside files, such as scheduled tasks and installed programs, is not in the list.

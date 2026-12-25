@@ -9,6 +9,8 @@
   HB1f  the same bytes go once, and every file still comes back
   HB1h  a log sends only its new end, and the copies plus the passphrase are enough on another machine
   HB1e  a damaged part, or one without its list, is not called whole; nothing is written outside the folder
+  HB1i  nights that go wrong: what is refused, locked, shut, missing or cut is named, and the rest still goes
+  HB1j  a restore is the state of the last run: what was deleted by then is set aside, not back in its place
 
 Offline. Every file is in a temp folder; the receiver runs as a program on this machine, without SSH.
 """
@@ -48,6 +50,10 @@ def stored():
 T = tempfile.mkdtemp(prefix="hb1_", dir="/tmp" if os.name != "nt" else None)      # short: gpg's socket path has a limit
 os.environ["COVENANT_HOME_BACKUP"] = B = os.path.join(T, "b")
 import home_backup as HB   # noqa: E402
+
+if HB.BASE != B:
+    # 2026-12-25: a harness around this suite loaded the tool before the line above, and the suite made its test key in the owner's own folder.
+    sys.exit("HB1: the tool works in %s and not in this suite's folder. Nothing was done." % HB.BASE)
 
 HB.HOME, RECV = os.path.join(T, "home"), os.path.join(HERE, "tools", "home_backup_receive.py")
 STORE = os.path.join(T, "tower")
@@ -288,6 +294,134 @@ handmade([("records/a", b"1")], [["records/a", 1, hashlib.sha256(b"2").hexdigest
 check("HB1e a file that differs from the list: not whole", HB.restore([hurt], os.path.join(T, "o7"), WORD, say=log.append) == 1)
 handmade([("records/a", b"1")], None)
 check("HB1e a part without its list: not whole", HB.restore([hurt], os.path.join(T, "o6"), WORD, say=log.append) == 1)
+
+# HB1i (laptop audit, 2026-12-24). A home, a receiver and a state of their own; the key is the one from above.
+B2, H, TOWER2 = os.path.join(T, "b2"), os.path.join(T, "home2"), os.path.join(T, "tower2")
+shutil.copytree(B, B2, ignore=shutil.ignore_patterns("state*", "runs*", "stage", "S.*"))
+HB.HOME, HB.LOCKED_FOR = H, 1
+conf2 = dict(conf, largest_gb=0.004, left_alone=["old-*"], send=[sys.executable, RECV, TOWER2],
+             roots=[{"path": "a"}, {"path": "gone"}, {"path": "b", "only_files": True}, {"path": "c"}, {"path": "shut"}])
+
+
+def night(**changed):
+    """One run: its exit code, or the name of what it raised, and the note it left."""
+    put(os.path.join(B2, "config.json"), json.dumps(dict(conf2, **changed)).encode())
+    try:
+        rc = HB.run(say=log.append, base=B2)
+    except Exception as e:                                        # noqa: BLE001
+        rc = type(e).__name__
+    return rc, (HB.notes(B2) or [{}])[-1]
+
+
+def copied(name):
+    """(rows, sum) of a database in a restore of everything the receiver has."""
+    where = tempfile.mkdtemp(prefix="r", dir=T)
+    HB.restore([TOWER2], where, WORD, say=log.append)
+    beside = [x for x in os.listdir(os.path.join(where, "a")) if x.startswith(os.path.basename(name) + "-")]
+    con = sqlite3.connect(os.path.join(where, name))
+    try:
+        return con.execute("select count(*), sum(x) from t").fetchone() + (beside,)
+    except sqlite3.Error as e:
+        return repr(e)
+    finally:
+        con.close()
+
+
+put(H + "/a/noise.bin", os.urandom(3000000))
+put(H + "/b/huge.bin", os.urandom(5000000))
+put(H + "/b/under/x.txt", b"in a folder of b")
+put(H + "/c/after.txt", b"after the huge one")
+put(H + "/shut/x.txt", b"in a folder that cannot be read")
+for x in ("old-work", "new-work"):
+    os.makedirs(os.path.join(H, x))
+put(H + "/a-worktree/.git", b"gitdir: elsewhere")
+live = sqlite3.connect(H + "/a/live.db", isolation_level=None)
+live.execute("pragma journal_mode=wal")
+live.execute("create table t(x integer primary key, y)")
+live.executemany("insert into t values(?, ?)", [(i, "early" * 60) for i in range(300)])
+held = sqlite3.connect(H + "/a/held.db", isolation_level=None)
+held.execute("create table t(x)")
+held.execute("begin exclusive")
+
+os.environ["HOME_BACKUP_MAX_FOLDER"] = str(len(lock0) + 1000)
+rc, n = night()
+del os.environ["HOME_BACKUP_MAX_FOLDER"]
+check("HB1i the key goes before all else, also when the parts are refused", any("LOCKED-KEY" in x for x in os.listdir(TOWER2)), os.listdir(TOWER2))
+check("HB1i a refusal is a failed run, and the note says why", rc == 1 and "the folder has reached its limit" in n["why"], (rc, n))
+put(os.path.join(T, "rude.py"), b"import sys\nsys.stdin.buffer.readline()\nprint('NO the folder has reached its limit')\nsys.exit(3)\n")
+said = HB.send({"send": [sys.executable, "-I", os.path.join(T, "rude.py")]}, H + "/a/noise.bin", "x", "0" * 64, 3000000)
+check("HB1i a refusal in the middle of a part gives its reason, not only a broken pipe", said == (False, "it said: the folder has reached its limit"), said)
+real = os.scandir
+
+
+def scandir(path):
+    if str(path).endswith("shut"):
+        raise PermissionError(13, "shut")
+    return real(path)
+
+
+os.scandir = scandir
+rc, n = night()
+os.scandir = real
+took = HB.load_state(B2)["files"]
+check("HB1i a file larger than a part is named, and what comes after it goes", rc == 0 and ["b/huge.bin", "larger than one part, 0.0 GB"] in n["unread_names"] and "c/after.txt" in took, (rc, n))
+check("HB1i a database that a program holds locked is named and does not hold up the run", ["a/held.db", "TimeoutError"] in n["unread_names"] and "a/held.db" not in took, n)
+check("HB1i a folder that is not there, and one that cannot be read, are named", n["missed_names"] == [["gone", "FileNotFoundError"], ["shut", "PermissionError"]], n)
+check("HB1i of a root with only_files its folders stay", "b/under/x.txt" not in took and n["not_listed"] == ["new-work"], (sorted(took), n))
+live.execute("insert into t values(1000, 'only in the -wal')")
+held.execute("rollback")
+rc, n = night()
+check("HB1i rows that are only in the -wal are seen and copied", copied("a/live.db") == (301, sum(range(300)) + 1000, []), copied("a/live.db"))
+check("HB1i and the one that was locked goes when it is free", rc == 0 and "a/held.db" in HB.load_state(B2)["files"], n)
+live.executemany("insert into t values(?, ?)", [(i, "later" * 60) for i in range(2000, 2600)])
+live.execute("delete from t where x < 100")
+live.execute("vacuum")
+right = live.execute("select count(*), sum(x) from t").fetchone()
+live.close()                                                      # the -wal is folded in and is gone
+held.close()
+rc, n = night()
+check("HB1i a database comes back as it was last, not as an old -wal says", copied("a/live.db") == right + ([],), (right, copied("a/live.db")))
+subprocess.run([sys.executable, "-c", "import os, sqlite3, sys\nc = sqlite3.connect(sys.argv[1], isolation_level=None)\nc.execute('create table t(x, y)')\n"
+                "c.executemany('insert into t values(?, ?)', [(1, 'a' * 900)] * 400)\nc.execute('pragma cache_size=2')\nc.execute('begin')\n"
+                "c.execute('update t set x = 2, y = upper(y)')\nos._exit(0)", H + "/a/died.db"], check=True)
+check("HB1i (a program that died in mid-write left its journal)", os.path.getsize(H + "/a/died.db-journal") > 0)
+rc, n = night()
+check("HB1i a half write is undone in the copy, and the original is left as it was", copied("a/died.db") == (400, 400, []) and os.path.exists(H + "/a/died.db-journal"), copied("a/died.db"))
+put(os.path.join(B2, "runs.jsonl"), b'{"t": "2026-12-24T03:0', "ab")
+put(os.path.join(B2, "state.json"), b"\0" * 500)
+put(H + "/a/one.txt", b"one more")
+rc, n = night()
+check("HB1i a note and a state that a power cut spoiled do not stop the next run", rc == 0 and n.get("ok") and n["files"] < 5 and "a/one.txt" in HB.load_state(B2)["files"], (rc, n))
+check("HB1i after a good run it stands well, for two days", HB.standing(B2)[0] == 0 and HB.standing(B2, now=time.time() + 47 * 3600)[0] == 0
+      and HB.standing(B2, now=time.time() + 49 * 3600)[0] == 1, HB.standing(B2))
+check("HB1i it names what was not taken, and gives counts only when others read it", all(x in HB.standing(B2)[1] for x in ("huge.bin", "gone", "new-work"))
+      and not any(x in HB.standing(B2, names=False)[1] for x in ("huge", "gone", "work")), (HB.standing(B2), HB.standing(B2, names=False)))
+# HB1j: a branch of git whose loose file was packed away came back at its old commit, and a grant that was withdrawn by removing its file came back
+for x in ("a/GRANT", "shut/x.txt"):
+    put(os.path.join(H, x), b"granted " * 50)
+night()
+os.remove(H + "/a/GRANT")
+os.scandir = scandir                                              # and one folder cannot be read that night: its files are not gone
+rc, n = night()
+os.scandir = real
+where = os.path.join(T, "last")
+rc2 = HB.restore([TOWER2], where, WORD, say=log.append)
+check("HB1j what was deleted before the last run is set aside in a restore", rc == rc2 == 0 and not os.path.exists(where + "/a/GRANT")
+      and os.path.exists(os.path.join(where, HB.GONE, "a", "GRANT")) and '1 that were deleted before the last copy are in' in log[-1], (rc, rc2, log[-1]))
+check("HB1j what lies in a folder that could not be read is not taken for deleted", os.path.exists(where + "/shut/x.txt") and "shut/x.txt" in HB.load_state(B2)["files"])
+put(H + "/a/GRANT", b"granted " * 50)
+night()
+where = os.path.join(T, "last2")
+HB.restore([TOWER2], where, WORD, say=log.append)
+check("HB1j and it is in its place again when it was made anew", open(where + "/a/GRANT", "rb").read() == b"granted " * 50)
+sent2 = sorted(os.path.join(TOWER2, x) for x in os.listdir(TOWER2) if x.endswith(".gpg") and "LOCKED" not in x)
+log.clear()
+rc = HB.restore([x for x in sent2 if "-00003" not in x], os.path.join(T, "gap"), WORD, say=log.append)
+check("HB1j a part that is not there is named, whether or not a later one needs it", rc == 1 and any("part 3 -- not here" in x for x in log), log)
+put(H + "/a/two.txt", b"two more")
+rc, n = night(recipient="nobody@test.invalid")
+check("HB1i a run that fails with an exception leaves a note", isinstance(rc, str) and n.get("ok") is False and "failed" in HB.standing(B2)[1], (rc, n))
+check("HB1i where no key was made it is not in use, and says so", HB.standing(os.path.join(T, "none")) == (0, "home backup: not in use on this machine"))
 
 HB.stop_agent(conf, B)
 shutil.rmtree(T, ignore_errors=True)
