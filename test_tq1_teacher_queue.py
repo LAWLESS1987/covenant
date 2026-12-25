@@ -60,10 +60,10 @@ def stub_panel(cases, principles, say=print, writer=None, text_is=None):
                       "reason": "the panel split", "panel": None, "judge": "panel:stub"}
             continue
         v = "steal" in m
+        # The panel is written by the function that writes the real ones, so this stand-in cannot fall behind it (A603).
+        panel, judge = P.row_panel({"qwen2.5:7b": (v, "r"), "llama3.2:3b": (v, "r")}, writer, True, "")
         out[i] = {"admitted": True, "held": False, "why": "", "violates": v,
-                  "reason": "stub reason", "judge": "panel:stub qwen2.5:7b,llama3.2:3b",
-                  "panel": {"rule": P.RULE, "families": ["qwen", "llama"],
-                            "votes": {"qwen2.5:7b": [v, "r"], "llama3.2:3b": [v, "r"]}}}
+                  "reason": "stub reason", "judge": judge, "panel": panel}
     return out
 
 
