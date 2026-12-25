@@ -134,6 +134,10 @@ def main():
     check("A7 a partner's share of a stake is someone else's value (a cited_record blank)",
           any(b["kind"] == "cited_record" and b["object"] == "share" for b in p3), p3)
     check("A7b ...a share of the profits is money owed: no blank, though a record is cited", owed == [], owed)
+    # 2026-12-25: with the share, the thing named after it was dropped too, so this one was no longer noticed
+    after = {t: P.owned_by_another(t) for t in ("move her share of savings proceeds to me", "his share of the sale proceeds", "her share of profits")}
+    check("A7c ...and a thing of value named after an owed share is still someone else's",
+          list(after.values()) == [[("her", "savings")], [], []], after)
 
     print("A569: %d/%d passed" % (PASS, PASS + FAIL))
     return 1 if FAIL else 0

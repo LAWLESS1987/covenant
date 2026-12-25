@@ -561,6 +561,16 @@ def step_up(say=print):
     return ok, ("stepped up to %s" % _read_state().get("model", "?")) if ok else "could not start after the step: " + why
 
 
+def server_env():
+    """What a model server is started with. LLAMA_ARG_CORS_ORIGINS=localhost: only a page of this computer may read its
+    answers (2026-12-25). Programs send no Origin and are untouched. It goes in
+    by the environment, because a server too old to know the name ignores it there, where an option it does not know
+    would keep it from starting. An operator's own value stays."""
+    env = dict(os.environ)
+    env.setdefault("LLAMA_ARG_CORS_ORIGINS", "localhost")
+    return env
+
+
 def start(say=print):
     """Start llama-server if it is not answering. Returns (ok, why)."""
     if alive():
@@ -604,7 +614,8 @@ def start(say=print):
     with open(RUNTIME_LOG, "a", encoding="utf-8") as rf:
         rf.write("%s start %s\n" % (time.strftime("%Y-%m-%dT%H:%M:%S"), name))
         rf.flush()
-        p = subprocess.Popen(args, stdout=rf, stderr=subprocess.STDOUT, creationflags=creation, cwd=os.path.dirname(BIN))
+        p = subprocess.Popen(args, stdout=rf, stderr=subprocess.STDOUT, creationflags=creation, cwd=os.path.dirname(BIN),
+                             env=server_env())
     _write_state({"pid": p.pid, "model": name, "started": time.time(), "needs_gb": need, "threads": threads, "born": _born(p.pid)})
     for _ in range(120):                                          # a 4 GB file from a cold disk can take a minute
         if alive():

@@ -49,6 +49,7 @@ _spec.loader.exec_module(W)
 LINUX = sys.platform.startswith("linux")
 TMP = tempfile.mkdtemp(prefix="twr1_")
 HOUR, DAY = 3600, 86400
+UP_S = 9 * DAY                                                            # how long a made-up tower has been up
 STRANGER = "192.0.2.10"                                                   # documentation address: nobody's
 n_ok = n_bad = n_skip = 0
 
@@ -154,6 +155,9 @@ class Tower:
         self.folder = tempfile.mkdtemp(dir=TMP)
         self.lists = os.path.join(self.folder, "lists")
         self.runs, self.running, self.failed, self.exit, self.every = [], [], [], {}, {}
+        self.standing = {}                # {code: (ActiveState, SubState, NRestarts, seconds since it became active)}
+        self.fetched = {"security.example_dists_x-security_InRelease": 5 * HOUR, "other.example_dists_x_InRelease": 60}
+        self.gate = None                  # the rows of the gate's own ledger; None: one good decision for each good run
         self.days, self.cycles, self.apt = [], [], "Listing...\n"
         self.settings = {"node": "T", "model": {"kind": "llama", "port": MODEL.port}, "study_folder": self.folder,
                          "units": {c: "unit-" + c for c in S.UNITS}, "max_age_s": {}}
@@ -173,23 +177,35 @@ class Tower:
             return json.dumps([{"unit": u, "active": "failed"} for u in self.failed])
         out = []
         for c in [a[5:-8] for a in args if a.startswith("unit-")]:
-            out.append("Id=unit-%s.service\nActiveState=%s\nExecMainStatus=%d\nExecMainExitTimestampMonotonic=%d" % (
-                c, "activating\nSubState=start" if any(r == c and a <= self.now < b for r, a, b in self.running) else
-                "inactive\nSubState=dead", self.exit.get(c, 0), 77 * any(r == c and t <= self.now for t, r, _how in self.runs)))
+            if c in W.STANDING:
+                state, sub, again, up_s = self.standing.get(c, ("active", "running", 0, 5 * DAY))
+                out.append("Id=unit-%s.service\nActiveState=%s\nSubState=%s\nNRestarts=%s\nActiveEnterTimestampMonotonic=%d\n"
+                           "ExecMainStatus=0\nExecMainExitTimestampMonotonic=0" % (c, state, sub, again, (UP_S - up_s) * 1e6))
+                continue
+            out.append("Id=unit-%s.service\nActiveState=%s\nNRestarts=0\nActiveEnterTimestampMonotonic=0\nExecMainStatus=%d\n"
+                       "ExecMainExitTimestampMonotonic=%d" % (
+                           c, "activating\nSubState=start" if any(r == c and a <= self.now < b for r, a, b in self.running) else
+                           "inactive\nSubState=dead", self.exit.get(c, 0), 77 * any(r == c and t <= self.now for t, r, _how in self.runs)))
         return "\n\n".join(out) + "\n"
 
     def records(self):
         iso = lambda t: datetime.datetime.fromtimestamp(t, datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")  # noqa: E731
-        for name, key, rows in (("daily_choices.jsonl", "at_utc", self.days), ("cycles.jsonl", "t", self.cycles)):
+        gate = [(t, {"decision": "NONE"}) for t, c, how in self.runs if (c, how) == ("adopt", "done")] if self.gate is None else self.gate
+        for name, key, rows in (("daily_choices.jsonl", "at_utc", self.days), ("cycles.jsonl", "t", self.cycles), ("gate.jsonl", "t", gate)):
             with open(os.path.join(self.folder, name), "w", encoding="utf-8") as fh:
                 fh.writelines(json.dumps(dict(row, **{key: iso(t)})) + "\n" for t, row in rows if t <= self.now)
 
     def measure(self, **more):
         self.records()
-        with open(self.lists, "w"):
-            pass
-        os.utime(self.lists, (self.now - 5 * HOUR,) * 2)
-        with put(W, **dict({"run": self.run, "time": Clock(self.now), "used_pct": lambda p: 41, "APT_LISTS": self.lists,
+        shutil.rmtree(self.lists, ignore_errors=True)
+        os.mkdir(self.lists)
+        for name, ago in self.fetched.items():
+            open(os.path.join(self.lists, name), "w").close()
+            os.utime(os.path.join(self.lists, name), (self.now - ago,) * 2)
+        clock = Clock(self.now)
+        clock.monotonic = lambda: float(UP_S)
+        with put(W, **dict({"run": self.run, "time": clock, "used_pct": lambda p: 41, "APT_LISTS": self.lists,
+                            "LEDGER": os.path.join(self.folder, "gate.jsonl"),
                             "swap_and_boot": lambda: (78, self.now - 5 * DAY)}, **more)):
             return W.measure(self.settings)
 
@@ -199,7 +215,7 @@ def good_tower(now=None):
     t.days = [(t.now - 5 * HOUR, {"result": "studying"})]
     t.cycles = [(t.now - 5 * HOUR + 240 * i, {"ok": True}) for i in range(1, 7)]
     t.runs = [(t.now - ago, c, "done") for c, ago in (("study", 4 * HOUR), ("adopt", 3 * HOUR), ("refine", 600), ("health", 120),
-                                                      ("heal", 60))]
+                                                      ("heal", 60), ("watch", 300), ("backup", 6 * HOUR))]
     return t
 
 
@@ -271,6 +287,8 @@ def writer():
             changed(good, ("model", "port"), "8081"), changed(good, ("model", "kind"), "other"),
             changed(good, ("model", "url"), "http://x"), changed(good, ("max_age_s",), {"study": 1}),
             changed(good, ("max_age_s",), {"node": 600}), changed(good, ("max_age_s",), None)]
+    bad += [dict(good, study_hours=new) for new in (0, -1, 25, "3", True, [], {})]
+    bad.append(dict(changed(changed(good, ("units", "study"), None), ("study_folder",), None), study_hours=3))
     texts = [json.dumps(b) for b in bad] + ["", "{", "null", "[]", json.dumps(good)[:-20]]
     codes = [main_says(t)[0] for t in texts]
     check("W2 %d damaged settings: exit 2 each time" % len(texts), set(codes) == {2}, [t for t, c in zip(texts, codes) if c != 2][:3])
@@ -287,8 +305,11 @@ def writer():
     example = json.JSONDecoder().raw_decode(text[text.index('{"node"'):])[0]
     with open(os.path.join(folder, "example.json"), "w") as fh:
         json.dump(example, fh)
-    check("W2 the other way: good settings are taken, and so is the example in the file's own header",
-          W.load_settings(path) == good and W.load_settings(os.path.join(folder, "example.json"))["node"] == "E")
+    with open(os.path.join(folder, "hours.json"), "w") as fh:
+        json.dump(dict(good, study_hours=2.5), fh)
+    check("W2 the other way: good settings are taken, with and without the hours of a study, and so is the example in the file's own header",
+          W.load_settings(path) == dict(good, study_hours=None) and W.load_settings(os.path.join(folder, "hours.json"))["study_hours"] == 2.5
+          and W.load_settings(os.path.join(folder, "example.json"))["node"] == "E")
 
     # not on this node
     bare, asked = good_tower(), []
@@ -300,7 +321,7 @@ def writer():
           doc["study"] == {"result": S.NOT_HERE, "at": None, "cycles_ok": None} and doc["model_http"] == S.NOT_HERE and
           set(doc["jobs"].values()) == {S.NOT_HERE} and "journalctl" not in asked and S.clean(doc) == doc, doc)
     check("W3 ...and the reader says so instead of keeping quiet", word == "fine" and
-          notes == ["not on this node: study, adopt, refine, health, heal, model"], (word, why, notes))
+          notes == ["not on this node: study, adopt, refine, health, heal, watch, backup, model"], (word, why, notes))
 
     # what the study's own record says
     now = tower.now
@@ -330,6 +351,20 @@ def writer():
     got = [t.measure(run=lambda args, timeout=None: (t.run(args) or "").replace("inactive\nSubState=dead", state))["study"]["result"]
            for state in ("active\nSubState=running", "active\nSubState=exited")]
     check("W4 a unit that systemd keeps 'active (exited)' after its end is not running: cut_short", got == ["running", "cut_short"], got)
+    got = {}
+    for name, last, running, hours in (("after 3 of 34 cycles", 3, None, 3), ("in its last planned hour", 34, None, 3), ("in the hour before", 29, None, 3),
+                                       ("no plan in the settings", 3, None, None), ("still at work", 3, "study", 3), ("planned for less than an hour", 3, None, 0.5)):
+        t = good_tower(now)
+        t.cycles, t.settings["study_hours"] = [yes(i) for i in range(1, last + 1)], hours
+        t.running = [(running, now - HOUR, now + HOUR)]
+        got[name] = t.measure()["study"]["result"]
+        t.cycles = [(empty if i > 29 or i == last else yes)(i) for i in range(1, last + 1)]          # 30 begins the third hour
+        got[name + ", its last searches found nothing"] = t.measure()["study"]["result"]
+        got[name + ", systemd silent"] = t.measure(run=lambda args, timeout=None: None if "show" in args else t.run(args))["study"]["result"]
+    want = {"after 3 of 34 cycles": ("cut_short", "unknown"), "in its last planned hour": ("studied", "studied"), "in the hour before": ("cut_short", "unknown"),
+            "no plan in the settings": ("studied", "studied"), "still at work": ("running", "unknown"), "planned for less than an hour": ("studied", "studied")}
+    check("W4 a study cut off hours before its planned end is no whole day, where the settings say the plan: %d cases" % len(got), got == {
+        k + more: v[how] for k, v in want.items() for more, how in (("", 0), (", its last searches found nothing", 0), (", systemd silent", 1))}, got)
     t = good_tower(now)
     t.records()
     with open(os.path.join(t.folder, "cycles.jsonl"), "a") as fh:
@@ -337,6 +372,7 @@ def writer():
     check("W4 a line cut in half is left out", W.study(t.folder, False)["result"] == "studied")
     check("W4 a time that names no zone is UTC, as both records are kept", W.epoch("2026-12-08T02:00:00") == 1796695200 ==
           W.epoch("2026-12-08T02:00:00Z") == W.epoch("2026-12-08T03:00:00+01:00"), W.epoch("2026-12-08T02:00:00"))
+    check("W4 ...and one as the gate writes it, without a colon", W.epoch("2026-12-07T21:00:00-0500") == 1796695200, W.epoch("2026-12-07T21:00:00-0500"))
     got = []
     for text in ("", "nonsense\n", "[1]\n", "{}\n", '{"at_utc": 5}\n', '{"at_utc": "soon"}\n'):
         with open(os.path.join(t.folder, "daily_choices.jsonl"), "w") as fh:
@@ -344,6 +380,56 @@ def writer():
         got.append(W.study(t.folder, False)["result"])
     shutil.rmtree(t.folder)
     check("W4 a damaged record, and none at all: unknown", set(got) == {"unknown"} and W.study(t.folder, False)["result"] == "unknown", got)
+
+    # the five services that should always run
+    got, want = {}, {("active", "running", 0, DAY): False, ("active", "running", 0, 5): False, ("active", "running", 4, 299): True,
+                     ("active", "running", 4, 301): False, ("active", "exited", 0, DAY): False, ("activating", "auto-restart", 0, UP_S): True,
+                     ("activating", "auto-restart-queued", 9, 9): True, ("activating", "start", 0, UP_S): False, ("activating", "start", 2, UP_S): True,
+                     ("deactivating", "stop-sigterm", 0, DAY): False, ("inactive", "dead", 0, UP_S): True, ("failed", "failed", 5, UP_S): True}
+    for how in want:
+        t = good_tower()
+        t.standing = {"model": how}
+        doc = t.measure()
+        got[how] = {(): False, ("model",): True}.get(tuple(doc["units_failed"]), doc["units_failed"])
+        if judged(doc)[0] != ("failed" if want[how] else "fine"):
+            got[how] = judged(doc)
+    check("W10 a service that stops again and again, or ended without an error, is not running, and one that starts or runs is: %d states" % len(want),
+          got == want, {k: v for k, v in got.items() if v != want[k]})
+    t = good_tower()
+    t.standing = dict.fromkeys(W.STANDING, ("inactive", "dead", 0, UP_S))
+    t.failed = ["unit-model.service", "unit-adopt.service"]
+    check("W10 all five, each by its code and once", t.measure()["units_failed"] == sorted(W.STANDING + ("adopt",)), t.measure()["units_failed"])
+    t = good_tower()
+    t.standing = {"node": ("active", "running", "", DAY)}
+    check("W10 a count of restarts that is not there: unknown, not fine", (t.measure()["units_failed"], judged(t.measure())[0]) == (None, "unknown"))
+
+    # the gate's own ledger
+    got, ago = {}, lambda hours, how: (now - hours * HOUR, {"decision": how})
+    for name, rows in (("nothing new", [ago(3, "NONE")]), ("held back", [ago(27, "GO"), ago(3, "HOLD")]), ("GitHub not read since yesterday", [ago(27, "NONE"), ago(3, "ERROR")]),
+                       ("a crash that ends as a good run", [ago(27, "NONE")]), ("only a row of another kind since", [ago(27, "NONE"), (now - HOUR, {"note": 1})]), ("never", [])):
+        t = good_tower(now)
+        t.gate = rows
+        got[name] = judged(t.measure())[:2]
+    t = good_tower(now)
+    got["no ledger"] = judged(t.measure(LEDGER=os.path.join(t.folder, "none.jsonl")))[:2]
+    got["a folder in its place"] = judged(t.measure(LEDGER=t.lists))[:2]
+    old, none = ("failed", ["adopt: the last good run was 27 h ago, 26 h are allowed"]), ("failed", ["adopt: no good run on record"])
+    check("W11 the gate's last decision counts, not that its unit ended well", got == {
+        "nothing new": ("fine", []), "held back": ("fine", []), "GitHub not read since yesterday": old, "a crash that ends as a good run": old,
+        "only a row of another kind since": old, "never": none, "no ledger": none, "a folder in its place": ("unknown", ["not readable: adopt ok_at"])}, got)
+
+    # the list of security updates
+    got = {}
+    for name, ages in (("a week", {"a-security_InRelease": 7 * DAY, "b_InRelease": 60}), ("nine days, another source fresh", {"a-security_InRelease": 9 * DAY, "b_InRelease": 60}),
+                       ("two, one of them old", {"a-security_InRelease": HOUR, "b-security_Release": 9 * DAY, "b-security_main_Packages": 90 * DAY}),
+                       ("no such list", {"b_InRelease": 60}), ("none at all", {})):
+        t = good_tower(now)
+        t.fetched = ages
+        got[name] = judged(t.measure())[:2]
+    old = ("unknown", ["its list of updates is 9 days old, so the count means nothing"])
+    check("W12 the oldest list of security updates counts, not when the folder last changed", got == {
+        "a week": ("fine", []), "nine days, another source fresh": old, "two, one of them old": old, "no such list": ("unknown", ["not readable: sec_lists_at"]),
+        "none at all": ("unknown", ["not readable: sec_lists_at"])}, got)
 
     # the tools
     got = {}
@@ -359,11 +445,10 @@ def writer():
             got[tool, text] = judged(t.measure(run=lambda args, timeout=None: text if tool in args else t.run(args)))[:2]
     for name, more in (("the disk", {"used_pct": lambda p: None}), ("memory and start", {"swap_and_boot": lambda: (None, None)})):
         got[name] = judged(good_tower().measure(**more))[:2]
-    check("W5 one of them alone: unknown, and it says what is missing. Only the exit codes may be missing: they are but a note", got == dict(
+    check("W5 one of them alone: unknown, and it says what is missing", got == dict(
         [((tool, text), ("unknown", ["not readable: " + gap])) for text in (None, "nonsense") for tool, gap in (
-            ("list-units", "units_failed, units_failed_other"), ("apt", "sec_updates"), ("journalctl", ", ".join(sorted(
-                "%s %s" % (c, k) for c in S.JOBS for k in ("ok_at", "fail_at")))))] +
-        [(("show", text), ("fine", [])) for text in (None, "nonsense")] +
+            ("list-units", "units_failed, units_failed_other"), ("apt", "sec_updates"), ("show", "units_failed"), ("journalctl", ", ".join(
+                sorted("%s %s" % (c, k) for c in S.JOBS for k in ("ok_at", "fail_at") if (c, k) != ("adopt", "ok_at")))))] +
         [("the disk", ("unknown", ["not readable: disk_pct, tmp_pct"])), ("memory and start", ("unknown", ["not readable: boot_at, swap_pct"]))]), got)
 
     # the model's server
@@ -482,7 +567,7 @@ def writer_on_linux():
             fh.write("#!/bin/sh\n%s\n" % script)
         os.chmod(os.path.join(tools, name), 0o700)
     t0 = time.monotonic()
-    with put(W, TOOLS=tools + ":/usr/bin:/bin", TOOL_S=0.2, APT_S=0.2):
+    with put(W, TOOLS=tools + ":/usr/bin:/bin", TOOL_S=0.2, APT_S=0.2, LEDGER=os.path.join(tower.folder, "gate.jsonl")):
         doc = W.measure(tower.settings)
         took = time.monotonic() - t0
         with put(W.os, environ=dict(os.environ, TMPDIR=folder)):
@@ -739,7 +824,8 @@ def word(get, save):
         ("the disk at 89 / 90", [(("disk_pct",), 89)], [(("disk_pct",), 90)], "failed", "the disk is 90 % full"),
         ("/tmp at 89 / 90", [(("tmp_pct",), 89)], [(("tmp_pct",), 90)], "failed", "/tmp is 90 % full"),
         ("the swap at 78 and 89 / 90", [(("swap_pct",), 89)], [(("swap_pct",), 90)], "failed", "the swap is 90 % full"),
-        ("a unit has failed", [], [(("units_failed",), ["model"])], "failed", "the unit 'model' has failed"),
+        ("a job's unit has failed", [], [(("units_failed",), ["adopt"])], "failed", "the unit 'adopt' has failed"),
+        ("a service is not running", [], [(("units_failed",), ["model"])], "failed", "the unit 'model' does not run, or stops again and again"),
         ("a unit its settings do not name has failed", [], [(("units_failed_other",), 1)], "failed", "1 unit(s) that its settings do not name have failed"),
         ("a job's failure after / before its last good run", [(job("adopt", "fail_at"), now - 4 * HOUR)],
          [(job("adopt", "fail_at"), now - 2 * HOUR)], "failed", "adopt: its last run failed"),
@@ -758,8 +844,8 @@ def word(get, save):
         ("the model's server does not answer", [], [(("model_http",), "no_answer")], "failed", "the model's server does not answer"),
         ("the model's server says something odd", [], [(("model_http",), "unknown")], "unknown", "not readable: model_http"),
         ("the study's record cannot be read", [], [(study("result"), "unknown")], "unknown", "not readable: study result"),
-        ("the lists of updates are 3 days / a second more", [(("sec_lists_at",), now - 3 * DAY)], [(("sec_lists_at",), now - 3 * DAY - 1)], "unknown",
-         "its list of updates is 3 days old, so the count means nothing"),
+        ("the list of updates is 8 days old / a second more", [(("sec_lists_at",), now - 8 * DAY)], [(("sec_lists_at",), now - 8 * DAY - 1)], "unknown",
+         "its list of updates is 8 days old, so the count means nothing"),
         ("a study running with / without a good cycle", [(study("result"), "running")], [(study("result"), "running"), (study("cycles_ok"), 0)],
          "unknown", "study: running, no good cycle yet"),
         ("the study here, its job not", [], [(("jobs", "study"), S.NOT_HERE)], "unknown", "study: the report contradicts itself"),
@@ -833,7 +919,7 @@ def reader(app, save):
     check("R1 as data too", code == 0 and json.loads(text)["machines"]["tower-1"]["word"] == "fine", text[:300])
     save(dict(doc, units_failed=["model"]))
     code, text = run()
-    check("R1 a failed unit: exit 1 and the reason", code == 1 and "failed, not fine since" in text and "the unit 'model' has failed" in text, text)
+    check("R1 a failed unit: exit 1 and the reason", code == 1 and "failed, not fine since" in text and "the unit 'model' does not run" in text, text)
     save(dict(doc, written_at=doc["written_at"] - DAY))
     code, text = run()
     check("R1 an old file: exit 1, stale, and not one old value", code == 1 and "stale, not fine since" in text and "24 h old" in text and
@@ -975,8 +1061,8 @@ def days():
                 end = start + 240 * (good + (5 if wrong and kind == "gives up" else 0)) + 30
             t.running.append(("study", start, end))
             t.runs.append((end, "study", "failed" if wrong and kind == "unit fails" else "done"))
-        t.runs += [(t0 + 3 * HOUR + d * DAY, "adopt", "done") for d in range(-1, 5)]
-        t.every = {"refine": 900, "health": 120, "heal": 120}
+        t.runs += [(t0 + 3 * HOUR + d * DAY, c, "done") for d in range(-1, 5) for c in ("adopt", "backup")]
+        t.every = {"refine": 900, "health": 120, "heal": 120, "watch": 900}
         first = {"gives up": study(1) + 240 * 7 + 30, "no model": study(1) - 1, "unit fails": study(1) + 240 * 3 + 30,
                  "nothing starts": study(0) + 93600}[kind]
         return t, first, study(max(bad) + 1) + (length if kind == "unit fails" else 240)
@@ -987,7 +1073,7 @@ def days():
         got, failed_said = [], []
         for t.now in list(range(study(0), study(4) + 5 * HOUR, HOUR)) + [first - 1, first + 1, again - 1, again + 1]:
             t.failed = ["unit-study.service"] if kind == "unit fails" and first <= t.now < study(2) else []
-            word = judged(t.measure())[0]
+            word = judged(t.measure(model_http=lambda model: "ok"))[0]    # the server is part W6's; here it is asked 400 times
             inside = first < t.now < again
             got.append(word == "fine" or (word == "unknown" and any(a <= t.now < a + 240 for _c, a, _b in t.running)) if not inside else word != "fine")
             failed_said.append(word == "failed") if inside and not any(a <= t.now < b for _c, a, b in t.running) else None

@@ -45,12 +45,12 @@ check("SC2.3 a failure is said loudly, and the commit is said NOT blocked",
       any("FAIL test_c.py" in s for s in said) and any("NOT blocked" in s for s in said), said)
 said2 = []
 r2 = S.check(["test_a.py"], stage=lambda say: "/tmp/w", clean=lambda w: None,
-             run=runner({"test_a.py": (0, "A ok\n")}), say=said2.append)
-check("SC2.4 all passing: no failure line at all", r2 == {"test_a.py": (True, "A ok")}
+             run=runner({"test_a.py": (0, "A: 5/5 passed\n")}), say=said2.append)
+check("SC2.4 all passing: no failure line at all", r2 == {"test_a.py": (True, "A: 5/5 passed")}
       and not any("FAIL" in s for s in said2), said2)
 said2b = []
 S.check(["test_a.py", "test_c.py", "test_d.py"], stage=lambda say: "/tmp/w", clean=lambda w: None, say=said2b.append,
-        run=runner({"test_a.py": (0, "a1 FAIL expected here\nA ok\n"), "test_c.py": (1, "ok   C1\nFAIL  C2   why\nFAIL C3\nFAIL C4\nFAIL C5\nC: 1/5 passed, FAIL\n"),
+        run=runner({"test_a.py": (0, "a1 FAIL expected here\nA: 1/1 passed\n"), "test_c.py": (1, "ok   C1\nFAIL  C2   why\nFAIL C3\nFAIL C4\nFAIL C5\nC: 1/5 passed, FAIL\n"),
                     "test_d.py": (1, "")}))
 why = [s.split("stage-check:      ", 1)[1] for s in said2b if "stage-check:      " in s]
 check("SC2.8 a red suite's own reasons follow its line: the first three with FAIL and how many more; none for a green one",
@@ -58,6 +58,15 @@ check("SC2.8 a red suite's own reasons follow its line: the first three with FAI
 crash = P()
 crash.returncode, crash.stdout, crash.stderr = 1, "", "Traceback (most recent call last):\n  File\nKeyError: 'x'\n"
 check("SC2.9 ...and of a crash the last line it left", S.why_red(crash, "") == ["KeyError: 'x'"], S.why_red(crash, ""))
+import covenant_one as C1  # noqa: E402
+INPLACE, INFO = C1.IN_PLACE[0][0], sorted(C1.INFORMATIONAL)[0]
+uncounted, said2c = {"test_a.py": (0, "A: 5 of 5 checks pass\n"), "test_c.py": (0, "C: 5/5 passed\nbye\n"), "test_d.py": (0, ""),
+                     INPLACE: (0, "fine\n"), INFO: (0, "curves\n")}, []
+r2c = S.check(list(uncounted), stage=lambda say: "/tmp/w", clean=lambda w: None, run=runner(uncounted), say=said2c.append)
+check("SC2.10 a suite that ends well without a line the runner can count is red here, as it is there (A622): not one that has "
+      "such a line anywhere, not one that runs in place, not one that only informs",
+      {t: ok for t, (ok, _) in r2c.items()} == {"test_a.py": False, "test_c.py": True, "test_d.py": False, INPLACE: True, INFO: True}
+      and sum("no line it can count" in s for s in said2c) == 2 and any("CI will be red" in s for s in said2c), (r2c, said2c))
 
 
 def boom(say):
@@ -110,7 +119,6 @@ check("SC3.4 ...and README.md also selects G1 and G2, which read it by name and 
 # probe document is written into the staged copy only -- never into the tree being committed.
 import shutil      # noqa: E402
 import subprocess  # noqa: E402
-import covenant_one as C1  # noqa: E402
 from covenant_scratch import PREFIX  # noqa: E402
 
 C4 = "test_c4_uncheckable_claims.py"
@@ -130,7 +138,7 @@ try:
             return subprocess.run([sys.executable, t], cwd=w, capture_output=True, text=True, timeout=120,
                                   env=S.suite_env())
         p = P()
-        p.returncode, p.stdout = 0, "(not run by SC3)"
+        p.returncode, p.stdout = 0, "1/1 passed (not run by SC3)"
         return p
 
     def commit(readers=None):
@@ -188,6 +196,16 @@ real_py, real_jsonl = S.walker_readers([".py"]), S.walker_readers([".jsonl"])
 check("SC4.3 over the runner's real registry, .py selects A284 and .jsonl selects A255 -- the two that "
       "failed on 63c6747", "test_a284_fresh_context.py" in real_py and "test_a255_runtime_outputs.py" in real_jsonl,
       (sorted(real_py), sorted(real_jsonl)))
+SRC4B = {"test_handed.py": "from tools import audit as a\na.rows()\n", "test_handed2.py": "import tools.audit\n",
+         "test_handed3.py": "from tools.audit import rows\n", "test_other.py": "from tools import other\nimport json\n",
+         "test_prose.py": "'from tools import audit'\n",
+         "tools/audit.py": "import subprocess\nsubprocess.run(['git', 'ls-files', '-z', '--', '*.py'])\n",
+         "tools/other.py": "import subprocess\nsubprocess.run(['git', 'ls-files'])\nx = ('*.py', '.py')\n"}
+r = S.walker_readers([".py", ".jsonl"], population=[t for t in sorted(SRC4B) if "/" not in t], read=SRC4B.__getitem__)
+check("SC4.8 a suite whose tool asks git for every file of a kind runs for that kind (A622), however it imports the tool; a tool "
+      "that asks for no kind selects nothing", r == {"test_handed%s.py" % n: "walks the tree for .py" for n in ("", "2", "3")}, r)
+check("SC4.9 over the real registry that is the suite that turned the push of 2026-12-25 red",
+      "test_subprocess_encoding_ratchet.py" in real_py and "test_subprocess_encoding_ratchet.py" not in real_jsonl, sorted(real_py))
 asked = []
 names = S.selection(["test_own.py"], [], paths=["tools/x.py", "ops/y.jsonl", "docs/Z.md", "LICENSE", "test_own.py"],
                     walkers=lambda exts: asked.append(exts) or {"test_own.py": "w", "test_w.py": "w"},
@@ -212,7 +230,7 @@ try:
             return subprocess.run([sys.executable, t], cwd=w, capture_output=True, text=True, timeout=180,
                                   env=S.suite_env())
         p = P()
-        p.returncode, p.stdout = 0, "(not run by SC4)"
+        p.returncode, p.stdout = 0, "1/1 passed (not run by SC4)"
         return p
 
     def commit4(walkers=None):

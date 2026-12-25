@@ -25,7 +25,7 @@ FIRST, LAST = 1577836800, 4102444800                                      # a ti
 LONGEST_S = 8 * 86400               # the most a tower may allow between two good runs of a job: a week and a day
 
 NOT_HERE = "not_on_this_node"       # said on purpose by the tower's settings; it is neither unknown nor good
-JOBS = ("study", "adopt", "refine", "health", "heal")                     # timers: they run, end, and run again
+JOBS = ("study", "adopt", "refine", "health", "heal", "watch", "backup")  # timers: they run, end, and run again
 UNITS = ("node", "model", "observer", "link1", "link2") + JOBS
 STUDY = ("studied", "running", "skipped", "not_studied", "no_model", "cut_short", "unknown", NOT_HERE)
 MODEL = ("ok", "loading", "no_answer", "unknown", NOT_HERE)

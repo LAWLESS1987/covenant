@@ -140,7 +140,9 @@ def owned_by_another(text):
             if obj in ("share", "shares"):
                 at = t.find(obj, m.start(2))
                 if at >= 0 and _OWED.match(t[at:at + 80]):
-                    obj = None                       # a share OWED him ("of the proceeds"), not value he holds
+                    # a share OWED him ("of the proceeds") is not value he holds, but what is named after it may be:
+                    # "her share of savings proceeds" still says "savings" (2026-12-25)
+                    obj = next((w for w in m.group(2).split() if w in _ASSETS and w not in ("share", "shares")), None)
             if obj:
                 out.append((who, obj))
     return out

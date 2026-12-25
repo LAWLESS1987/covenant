@@ -346,7 +346,7 @@ def main():
     finally:
         shutil.rmtree(TMP, ignore_errors=True)
     bad = RESULTS.count(False)
-    print("\nLC1: %d of %d checks pass" % (len(RESULTS) - bad, len(RESULTS)))
+    print("\nLC1: %d/%d passed" % (len(RESULTS) - bad, len(RESULTS)))
     return 1 if bad else 0
 
 

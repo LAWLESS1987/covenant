@@ -6164,6 +6164,48 @@
     "docs/LOOKBACK_INDEX.md"
    ],
    "note_on_branch": "No branch of its own: as written it stands at 8484f2fc."
+  },
+  {
+   "id": "A622-GRANITE-NIGHTLY-2026-12-25",
+   "date": "2026-12-25",
+   "by": "Claude, in ops/NODE_SPECIALTIES.json on 2026-12-12",
+   "claim": "That Granite 3B, tower H's model, had said yes to a nightly practice in the field \"meaning\".",
+   "verbatim": [
+    "yes to probe and nightly (verbatim on tower H)"
+   ],
+   "patterns": [
+    "yes\\s+to\\s+probe\\s+and\\s+nightly\\s+\\(verbatim\\s+on\\s+tower\\s+H\\)"
+   ],
+   "refuted_by": "Tower H's own records, sent on 2026-12-25. On 2026-12-12 at 22:15 UTC Granite named a field of its own, clinical documentation and quality improvement, and agreed to a session of about 20 minutes on nights it chooses, its answers kept in its own file. On 2026-12-23 it said no to reading or judging texts that describe harm, and the tasks for \"meaning\" are texts to allow or block.",
+   "truth": "It said yes to practice in its own field, on nights it chooses, and to no fixed nightly. tools/field_practice.py has no tasks in that field, so it refuses for Granite. Nobody practised on tower H in the meantime.",
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/KNOWN_ISSUES.md",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md"
+   ],
+   "note_on_branch": "No branch of its own: as written it stands at 5fa2df92."
+  },
+  {
+   "id": "A622-NOT-A-ROUTER-2026-12-25",
+   "date": "2026-12-25",
+   "by": "Claude, in ops/NODE_SPECIALTIES.json on 2026-12-12 (the first line)",
+   "claim": "That ops/NODE_SPECIALTIES.json is a record which no program reads to give out work.",
+   "verbatim": [
+    "A record, not a router: nothing reads this file to send work or to seat a vote."
+   ],
+   "patterns": [
+    "nothing\\s+reads\\s+this\\s+file\\s+to\\s+send\\s+work"
+   ],
+   "refuted_by": "chosen_field in tools/field_practice.py, driven on 2026-12-25 with the record as it was and an empty folder: for \"Granite 3B\" it gives \"meaning\", the field in this file.",
+   "truth": "It seats no vote. A learner whose own folder names no field gets its practice field from here, so a wrong row gives it the wrong work.",
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/KNOWN_ISSUES.md",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md"
+   ],
+   "note_on_branch": "No branch of its own: as written it stands at 5fa2df92."
   }
  ]
 }

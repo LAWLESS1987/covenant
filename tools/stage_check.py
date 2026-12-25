@@ -60,6 +60,13 @@ runner's 200 suites: 9 walk for .py (about 70 s with A255, R1 alone 42 s, and R1
 commits through docs/KNOWN_ISSUES.md), 2 walk for .jsonl. The same blind spots as rule A, said plainly:
 a suite that hands its walk or its filter to a module, and a filter built at run time.
 
+HANDED ON, AND NOT COUNTED (A622, 2026-12-25). A save passed here and the push was refused an hour later, for two
+reasons that this never looked at. test_subprocess_encoding_ratchet.py reads every tracked .py, but the list is made in
+tools/subprocess_encoding_audit.py (`git ls-files -- *.py`): a suite that imports a module of tools/ which asks git for
+all files of one kind now runs for that kind. Following every walk through a module would add seven suites to each save
+that touches .py, one of them minutes long; this adds one, of seconds. And a new suite ended well with a last line that
+covenant_one's TALLY does not know, which the sweep calls NO RESULT and CI red: that is said here now, by the same TALLY.
+
     python tools/stage_check.py                 # the staged (index) test files and documents
     python tools/stage_check.py test_x.py       # named files
     python tools/stage_check.py docs/X.md       # the suites that read a named document
@@ -162,6 +169,23 @@ def _filters_ext(tree, prose, ext):
     return False
 
 
+def _asks_git_for(tree):
+    """The kinds of file a module lists with git: {".py"} for ["git", "ls-files", "-z", "--", "*.py"]."""
+    said = [[_const(e) or "" for e in n.elts] for n in ast.walk(tree) if isinstance(n, (ast.List, ast.Tuple))]
+    return {s[1:].lower() for row in said if "ls-files" in row for s in row if s.startswith("*.")}
+
+
+def _imports(tree):
+    """The last name of everything imported: x for `import x`, `import tools.x`, `from tools import x`, `from tools.x import f`."""
+    out = set()
+    for n in ast.walk(tree):
+        if isinstance(n, ast.Import):
+            out |= {a.name.rsplit(".", 1)[-1] for a in n.names}
+        elif isinstance(n, ast.ImportFrom):
+            out |= {a.name for a in n.names} if n.module == "tools" else {(n.module or "").rsplit(".", 1)[-1]}
+    return out
+
+
 def _filters_md(tree, prose):
     return _filters_ext(tree, prose, ".md")
 
@@ -176,18 +200,27 @@ def staged_paths(run=None):
 
 def walker_readers(exts, population=None, read=None):
     """{suite: why} -- the registered suites whose CODE walks the tree and filters on one of these extensions
-    (A323: rule A for any extension). Unreadable or unparseable suites are skipped: they fail their own run."""
+    (A323: rule A for any extension), or that import a module of tools/ which lists all tracked files of one (A622).
+    Unreadable or unparseable suites are skipped: they fail their own run."""
     read = read or (lambda t: open(os.path.join(HERE, t), encoding="utf-8").read())
-    out = {}
+    out, listed = {}, {}
+
+    def lists(module):
+        if module not in listed:
+            try:
+                listed[module] = _asks_git_for(ast.parse(read("tools/%s.py" % module)))
+            except (OSError, SyntaxError, ValueError, KeyError):      # not a module of tools/
+                listed[module] = set()
+        return listed[module]
+
     for t in (runner_suites() if population is None else population):
         try:
             tree = ast.parse(read(t))
         except (OSError, SyntaxError, ValueError, UnicodeDecodeError):
             continue
-        if not _walks_tree(tree):
-            continue
         prose = _prose(tree)
-        hit = [e for e in exts if _filters_ext(tree, prose, e)]
+        hit = [e for e in exts if _filters_ext(tree, prose, e)] if _walks_tree(tree) else []
+        hit = hit or [e for e in exts if any(e in lists(m) for m in sorted(_imports(tree)))]
         if hit:
             out[t] = "walks the tree for " + ", ".join(hit)
     return out
@@ -316,6 +349,10 @@ def check(tests, stage=None, clean=None, run=None, say=print, timeout=300):
                     idle.append(t)
                 elif p.returncode:
                     why = why_red(p, last)
+                elif where != HERE and t not in C1.INFORMATIONAL and not C1.TALLY.search(p.stdout or ""):
+                    out[t] = (False, last)
+                    why = ["it ended well, but the runner finds no line it can count (like \"5/5 passed\"): NO RESULT there, "
+                           "and that is red"]
             except Exception as e:                               # noqa: BLE001
                 out[t] = (False, "did not run: %s" % type(e).__name__)
             ok, last = out[t]

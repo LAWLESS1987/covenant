@@ -15,8 +15,8 @@ THE WORDS. The first rule that applies gives the word; every reason found is sai
                updates; or nobody asked lately ("not asked since ...")
   fine         none of these. What is still worth knowing is said beside it.
 
-CANNOT SEE: a model that hangs between two studies while its server says ok; a service that was stopped, or ended without
-an error; system services that need root; why a tower is unreachable; who really answered at an address.
+CANNOT SEE: a model that hangs between two studies while its server says ok; system services that need root; why a tower is
+unreachable; who really answered at an address.
 The list gives a node's PEER port, or none when that is 5001; the page is one port lower.
 
 Run:  python covenant_tower_watch.py            ask now, say it, write it down
@@ -45,7 +45,7 @@ UNREACHABLE, STALE, FAILED, UNKNOWN, FINE = WORDS = "unreachable", "stale", "fai
 
 UNREACHABLE_AFTER = 3        # askings in a row: one or two silent ones can be a restart or the nightly update
 CLOCK_APART_S = 120          # further apart than this, a time written on one machine means little on the other
-LISTS_OLD_S = 3 * 86400      # the package lists are refreshed daily; after three days "0 waiting" says nothing
+LISTS_OLD_S = 8 * 86400      # the date is when the list of security updates was published, which is not every day
 DISK_FULL_PCT = 90           # the last tenth is what the database, the logs and an update need to end cleanly
 SWAP_FULL_PCT = 90           # A PROPOSAL. Swap in use is no fault: Linux moves idle memory there and leaves it. Nearly
 #                              full is one: then the kernel ends a program to get room, and the model is the largest. One
@@ -94,7 +94,8 @@ def judge(answer, now, misses=0, known=True):
                "its report is %s old, so the writer there has stopped" % _span(age))
         return STALE, [why], []
 
-    bad = ["the unit '%s' has failed" % u for u in doc["units_failed"] or []]
+    bad = ["the unit '%s' %s" % (u, "has failed" if u in S.JOBS else "does not run, or stops again and again")
+           for u in doc["units_failed"] or []]
     if doc["units_failed_other"]:
         bad.append("%d unit(s) that its settings do not name have failed" % doc["units_failed_other"])
     here, study = {c: j for c, j in doc["jobs"].items() if j != S.NOT_HERE}, doc["study"]

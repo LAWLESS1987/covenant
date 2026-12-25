@@ -125,6 +125,19 @@ def main():
         # server stays up. On tower H (7.6 GB) it reached 5.6 GB resident plus 4.5 GB swap and model calls timed out
         # (ops/niche_study_2026-12-03/README.md, "Operating note"). This laptop had 1.78 GB free when checked.
         check("N5 start() caps the host prompt cache (--cache-ram 256)", flag(args, "--cache-ram") == "256", args)
+        # N6 (2026-12-25): by its own default the server lets every web page read its answers. In the environment, not among
+        # the options: a server too old to know an option does not start.
+        env = (kws[0].get("env") if kws else None) or {}
+        name = "LLAMA_ARG_CORS_ORIGINS"
+        check("N6 start() lets only this computer's own pages read the answers, and passes the rest of the environment on",
+              env.get(name) == os.environ.get(name, "localhost") and {k: v for k, v in env.items() if k != name}
+              == {k: v for k, v in os.environ.items() if k != name} and not any("cors" in str(a) for a in args), (env.get(name), len(env)))
+        kept = os.environ.get(name)
+        os.environ[name] = "https://his.own.example"
+        try:
+            check("N6b an operator's own value stays", M.server_env()[name] == "https://his.own.example", M.server_env()[name])
+        finally:
+            os.environ.pop(name) if kept is None else os.environ.__setitem__(name, kept)
     finally:
         M.STATE, M.LOG, M.BIN, M.pick_model, M.alive, M._watch_idle, M.subprocess.Popen = real
         M.RUNTIME_LOG, M.USED = real_a348b

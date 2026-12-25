@@ -1019,7 +1019,7 @@ with open(os.path.join(b, "run.lock"), "a+b") as fh:              # as a run tha
     else:
         import fcntl
         fcntl.flock(fh, fcntl.LOCK_EX | fcntl.LOCK_NB)
-    q = subprocess.run([sys.executable, os.path.join(HERE, "tools", "home_backup.py"), "run"], capture_output=True, text=True,
+    q = subprocess.run([sys.executable, os.path.join(HERE, "tools", "home_backup.py"), "run"], capture_output=True, encoding="utf-8", errors="replace",
                        env=dict(os.environ, COVENANT_HOME_BACKUP=b, HOME=h, USERPROFILE=h))
 check("HB1h a second run at the same time leaves the first alone", q.returncode == 0 and "another run is going on" in q.stdout
       and lies == (len(HB.notes(b)), len(os.listdir(r))), (q.stdout, q.stderr[-300:]))
@@ -1034,7 +1034,8 @@ shutil.which, os.path.exists = which, exists
 check("HB1p no GnuPG to be found: what to do about it", str(rc).startswith("SystemExit") and "GnuPG" in str(rc) and "PATH" in str(rc), rc)
 rc, told, got, aside = back([TOWER2])
 check("HB1p what the runs could not take is said, as nobody would miss it otherwise", any("could not be copied" in x and "b/huge.bin (larger than one part" in x for x in told), told)
-q = subprocess.run([sys.executable, os.path.join(HERE, "tools", "home_backup.py"), "restore", "--help"], capture_output=True, text=True)
+q = subprocess.run([sys.executable, os.path.join(HERE, "tools", "home_backup.py"), "restore", "--help"], capture_output=True, encoding="utf-8",
+                   errors="replace")
 check("HB1p the printed help leads somebody through who has nothing but the copies", all(x in q.stdout for x in ("WITH NOTHING BUT THE COPIES", "LOCKED-KEY", "GnuPG", "--out")), q.stdout[-300:])
 
 os.environ["COVENANT_CONTACT_OUTBOX"] = os.path.join(T, "outbox.jsonl")      # no word of this suite on his line

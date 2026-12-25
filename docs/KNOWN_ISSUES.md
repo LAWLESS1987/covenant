@@ -25067,6 +25067,49 @@ where there is one, and two of the three page checks are skipped, and said to be
 - The live stores were not opened. The first start of each node will say whether it had anything to repair.
 - Succession (RC-06, RC-07) and the gift lock (MY-19) wait for the operator.
 
+### A622. [the towers / the judges' helpers / the check at a save] Tower H read our update: the status page could call a dead service fine, Granite's answers stood wrongly in the record, and a machine's own small model was asked for work it had not agreed to -- FIXED, 2026-12-25
+
+Tower H's chat read the update of this day and reported ten points. Each one was driven here before anything was changed.
+
+**1. The status page (A620) called five things fine that were not.** It is installed nowhere yet.
+- A service that should always run and crashes again and again, with ten seconds or more between two tries, is never "failed" for systemd. One that ended without an error is "inactive".
+  Both count now, and so does one that systemd itself started again less than five minutes ago.
+- The update gate's unit takes exit code 1 for a good end, because 1 also means "held back for a person". A crash of Python ends with 1 too. The page goes by the last decision in the
+  gate's own ledger now.
+- A study that broke off after 3 of 34 cycles read as "studied". Where the settings say how many hours are planned (`study_hours`), its last cycle must lie in the last of them.
+- The age of the list of security updates was the time at which its folder last changed, and every other package source renews that. It is the publishing date of the oldest list of security
+  updates now, with a limit of 8 days instead of 3.
+- A job that looks after the model, and a backup job, have their place on the page.
+
+**2. Granite's answers.** `ops/RULES_CARD_OFFER.md` said that it had not been asked yet, and `ops/NODE_SPECIALTIES.json` that it had said yes to a nightly practice in "meaning" (tombstone
+A622-GRANITE-NIGHTLY-2026-12-25). By tower H's records it said no to the card and no to its rules as practice on 2026-12-12, and chose a field of its own, on nights it chooses. On 2026-12-23 it said
+no to reading or judging texts that describe harm. The tasks for "meaning" are texts to allow or block, and `tools/field_practice.py` takes a learner's field from that file, although its first line
+said the opposite (tombstone A622-NOT-A-ROUTER-2026-12-25). It has not come to that: tower H lets nobody practise there. The records are corrected, with the old wording beside them. For Granite's own
+field the tool has no tasks yet, so it refuses. Its test suite used Granite's name for a made-up learner; it uses an invented one now.
+
+**3. A claim to look at went to whatever small model runs on a machine.** On this laptop that is Tetsu's, whose role covers it. On a tower it is another model that nobody had asked.
+`covenant_own_places.py` asks only the weights Tetsu answers with now. Elsewhere it says that the model has not agreed, and asks nothing.
+
+**4. Two faults in the judges' helpers.** `_leftovers` (`covenant_judge_fallback.py`) tried one pattern again for every word of a text; tower H measured 1.2 s for 16 KB, and 5 ms with the pattern
+tried once. `owned_by_another` (`covenant_preconditions.py`) lost the valuable when a share of it was named, as in "her share of savings proceeds". It sees it again. Of 2,425 texts with the word
+"share" in our records none is decided differently.
+
+**5. Two checks of where a request comes from,** at the model's server and at the node's pages, now hold for one more case each. Details when the towers have this update. The first takes effect
+when the server is started the next time.
+
+**6. The check at a save missed two reasons for which a push is refused.** The update of this day passed it, and the check in Linux refused the push an hour later. Two calls in
+`test_hb1_home_backup.py` did not name their text encoding, which `test_subprocess_encoding_ratchet.py` counts; that suite reads every Python file through a module in `tools/`, so nobody chose it for
+the save. And `test_lc1_link_dates.py` ended with a line that the runner cannot count, which it calls NO RESULT. Both tests are repaired, and `tools/stage_check.py` sees both cases now: it follows a
+suite into a tool that asks git for every file of one kind (one suite more of 442, of seconds), and it looks for a countable line with the runner's own pattern.
+
+**Checks.** `test_twr1_tower_status.py` 121 of 121 on Windows (7 more need Linux), 128 of 128 on Linux; 24 faults planted one at a time, and each one turns it red (a time zone
+without a colon only on a Python older than 3.11, tried with 3.10). `test_a592_own_words.py` 59 of 59, `test_a578_whole_message.py` 22 of 22, `test_a569_cited_record.py` 11 of 11,
+`test_dr1_doors.py` 19 of 19, `test_a269_model_one_slot.py` 7 of 7, `test_fp1_field_practice.py` 19 of 19, `test_sc1_stage_check.py` 35 of 35. Each has a check that is red over the code or the record as
+it was. As first written, the page is on branch `claude/tower-status-2026-12-25`.
+
+**Not covered.** A tower whose settings leave out `study_hours` still calls a study that broke off after some good cycles "studied". Of the other points, two belong to the update gate and one is
+Lawrence's to decide; what the report says about the backup was found in its first version, and tower H tries the corrected one (A611).
+
 ### A621. [the check at a save] A suite that makes commits of its own was red at every save and green everywhere else, and the report did not say why -- FIXED, 2026-12-25
 
 `git commit` hands its hook the author of the commit being made. `tools/stage_check.py` takes git's repository settings away before it starts a
@@ -25096,6 +25139,8 @@ another machine. Nothing calls that reader yet.
 line afterwards. One fault was found and repaired: a job that has never failed makes `journalctl` print a line of text, so a healthy tower read as "unknown".
 
 **Not covered.** It runs on no tower: that waits for each tower's own yes. A report edited on the tower can publish a wrong number, never a text.
+
+*Corrected on the same day, before it was installed anywhere: A622, point 1.*
 
 ### A617. [from a repair to the running system] The sealing service ran code from before two merged repairs, a check called "could not run here" a failure, and the mirror's sign-ins stood in the list of running programs -- FIXED, 2026-12-25
 

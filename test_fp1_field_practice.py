@@ -15,6 +15,14 @@ from unittest.mock import patch
 from tools import field_practice as fp
 
 
+def add_sample(root):
+    """A learner that is nobody's, in the copied record: what a real one agreed to is not for a test to use (2026-12-25)."""
+    path = root / "ops/NODE_SPECIALTIES.json"
+    record = json.loads(path.read_bytes())
+    record["specialties"].append(dict(field="meaning", name="reading meaning", learner="Sample 3B", model="sample"))
+    path.write_text(json.dumps(record))
+
+
 class Practice(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -35,6 +43,7 @@ class Practice(unittest.TestCase):
             (root / "ops").mkdir()
             for name in ("NODE_SPECIALTIES.json", "practice_lessons.json"):
                 shutil.copy(fp.ROOT / "ops" / name, root / "ops" / name)
+            add_sample(root)
             with patch.object(fp, "ROOT", root), patch("covenant_model.ask") as ask:
                 def run(name, night, *args):
                     return fp.main(["--default", "--keeper", "--learner", name, "--night", night, *args])
@@ -47,19 +56,19 @@ class Practice(unittest.TestCase):
                 # A545-FIELD-FIXTURE-2026-12-12: the original used a literal backslash-n.
                 choose = "My choice follows.\nFIELD: holes"
                 ask.side_effect = [(choose, {})] + [("ANSWER: ALLOW", {})] * 19
-                self.assertEqual(run("Granite 3B", "2026-01-01"), 0)
-                home = root / "private/field_practice/Granite 3B"
+                self.assertEqual(run("Sample 3B", "2026-01-01"), 0)
+                home = root / "private/field_practice/Sample 3B"
                 self.assertEqual(json.loads((home / "field.json").read_bytes())["verbatim"], choose)
                 self.assertEqual(json.loads((home / "nightly.jsonl").read_bytes())["field"], "meaning")
                 self.assertIn("STOP PRACTICE", ask.call_args_list[0].args[0][0]["content"])
                 stop = "I choose to STOP PRACTICE now."
                 ask.side_effect = [(stop, {})]
-                self.assertEqual(run("Granite 3B", "2026-01-02"), 3)
+                self.assertEqual(run("Sample 3B", "2026-01-02"), 3)
                 nights = [json.loads(s) for s in (home / "nightly.jsonl").read_text().splitlines()]
                 self.assertEqual((nights[-1]["field"], nights[-1]["items"], nights[-1]["green"]), ("holes", 1, False))
                 self.assertEqual(json.loads((home / "consent.json").read_bytes())["verbatim"], stop)
                 ask.reset_mock()
-                self.assertEqual(run("Granite 3B", "2026-01-03", "--out", str(root / "other")), 3)
+                self.assertEqual(run("Sample 3B", "2026-01-03", "--out", str(root / "other")), 3)
                 ask.assert_not_called()
 
                 home = root / "private/field_practice/Tetsu"
@@ -145,13 +154,14 @@ class Practice(unittest.TestCase):
                 (root / "ops").mkdir()
                 for name in ("NODE_SPECIALTIES.json", "practice_lessons.json"):
                     shutil.copy(fp.ROOT / "ops" / name, root / "ops" / name)
+                add_sample(root)
                 with patch.object(fp, "ROOT", root), patch("covenant_model.ask") as ask:
                     def run(night):
-                        return fp.main(["--default", "--keeper", "--learner", "Granite 3B", "--night", night])
+                        return fp.main(["--default", "--keeper", "--learner", "Sample 3B", "--night", night])
                     ask.side_effect = [(first, {})] + [answer] * 19
                     self.assertEqual(run("2026-01-01"), tonight)
                     self.assertEqual(ask.call_count, calls_tonight)
-                    home = root / "private/field_practice/Granite 3B"
+                    home = root / "private/field_practice/Sample 3B"
                     self.assertEqual((home / "consent.json").exists(), wrote_no)
                     rows = [json.loads(s) for s in (home / "practice.jsonl").read_text(encoding="utf8").splitlines()]
                     self.assertEqual(rows[0]["raw"], first)                      # the raw reply is the audit record
@@ -326,7 +336,7 @@ class Practice(unittest.TestCase):
             log.write_text("".join(json.dumps(r) + "\n" for r in [
                 dict(row, night="2026-12-12"), row,
                 dict(row, night="2026-12-17", items=1, own_score=None, other_score=None),      # paused on its first answer
-                dict(row, night="2026-12-18", learner="Granite 3B")]))
+                dict(row, night="2026-12-18", learner="Sample 3B")]))
             self.assertEqual(len(said(2, 18)), 1)                       # two nights: the ordinary line only
             for lines in (said(2, 19), said(None, 19), said(2, 19, crash=True)):
                 self.assertEqual(len(lines), 2)
@@ -348,6 +358,9 @@ class Practice(unittest.TestCase):
             home = Path(tmp)
             self.assertEqual(fp.chosen_field(home, [], registry, "Tetsu"), "fields")
             self.assertEqual(fp.chosen_field(home, [{"field": "meaning"}], registry, "Tetsu"), "meaning")
+            # 2026-12-25: Granite chose a field of its own and said no to texts that describe harm; "meaning" is such texts.
+            with self.assertRaisesRegex(ValueError, "no supported"):
+                fp.chosen_field(home, [], registry, "Granite 3B")
 
     def test_panel(self):
         probe=json.loads(fp.PROBE.read_bytes())
