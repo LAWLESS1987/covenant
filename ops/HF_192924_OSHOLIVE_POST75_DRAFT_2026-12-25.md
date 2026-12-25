@@ -1,6 +1,6 @@
 # HF 192924 #75 (osholive; #76 is the same text again) -- answer, drafts of 2026-12-25
 
-Status: not posted; waits for Lawrence's word
+Status: posted as 192924 #77 on 2026-12-25 (19:13 UTC), on Lawrence's "Yes, post it"
 
 What stands behind the numbers: ops/thread_192924_p75_2026-12-25/ (PREREG.md committed before the run, count.py, output.json, RESULT.md).
 The packets and the readers' full answers: private/review_rounds/hf_192924_p75_v3 to _v8 on the operator's machine.
