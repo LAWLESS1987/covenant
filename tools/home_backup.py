@@ -397,7 +397,8 @@ def send(c, path, label, digest, size, timeout=3600):
         text = ans.read(4000).decode("utf-8", "replace")
     m = re.search(r"^OK (\S+) (\d+) ([0-9a-f]{64})\s*$", text, re.M)
     ok = p.returncode == 0 and bool(m) and int(m[2]) == size and m[3] == digest
-    return ok, m[1] if ok else "no matching answer (exit %s)" % p.returncode
+    no = re.search(r"^NO ([ -~]{1,120})", text, re.M)
+    return ok, m[1] if ok else ("it said: " + no[1].strip()) if no else "no matching answer (exit %s)" % p.returncode
 
 
 def note(row, base=None):

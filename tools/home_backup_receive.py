@@ -8,7 +8,8 @@ The file named there is a copy outside any checkout, compared with its SHA-256 w
 change what the key may do.
 
 It reads one line, "covenant-backup 1 <label> <bytes> <sha256>", and then exactly that many bytes. It writes them under a name made of the
-time here and the label, and answers "OK <name> <bytes> <sha256 of what is on the disk>". It never lists, reads out, overwrites or
+time here, the label and the start of the digest, and answers "OK <name> <bytes> <sha256 of the stored file, read again>". That reading may still
+come from memory; a test restore is what proves the disk. It never lists, reads out, overwrites or
 deletes, and it ignores whatever command the sender asked for. A part that did not arrive whole is dropped before it gets a name.
 Refused: a part over MAX_BYTES, a part that would bring the folder over MAX_FOLDER or leave less than KEEP_FREE on the disk (looked at first, and
 again while it is written), a second part while one is coming in, and a sender that says nothing for IDLE seconds.
@@ -99,7 +100,7 @@ def receive(folder, inp, answer):
 
 
 def store(folder, inp, answer, label, size, want):
-    name = "%s_%s.tar.gz.gpg" % (time.strftime("%Y%m%dT%H%M%SZ", time.gmtime()), label)
+    name = "%s_%s_%s.tar.gz.gpg" % (time.strftime("%Y%m%dT%H%M%SZ", time.gmtime()), label, want[:8])
     final, part = os.path.join(folder, name), os.path.join(folder, ".%s.%d.part" % (name, os.getpid()))
     fd = os.open(part, os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_BINARY", 0), 0o600)
     try:
@@ -116,9 +117,9 @@ def store(folder, inp, answer, label, size, want):
                     looked = left
                     if shutil.disk_usage(folder).free - left < KEEP_FREE:
                         return answer("NO the disk here is nearly full", 3)
+            wait_at_most(0)                                       # it is all here; a slow disk may take its time
             fh.flush()
             os.fsync(fh.fileno())
-        wait_at_most(0)
         h = hashlib.sha256()                                      # of the file, not of what came in
         with open(part, "rb") as fh:
             for b in iter(lambda: fh.read(1 << 20), b""):

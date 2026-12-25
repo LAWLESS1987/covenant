@@ -227,7 +227,14 @@ for what, data, env in (("cut short", head() + body[:500], {}), ("altered", head
     code, said = recv(data, **env)
     check("HB1d %s: refused, and nothing is left behind" % what, code != 0 and said.startswith("NO") and sorted(stored()) == before, (code, said))
 code, said = recv(head() + body)
-check("HB1d a whole one is stored", code == 0 and said.startswith("OK ") and len(stored()) == len(before) + 1, said)
+same = [recv(head("twin", 1000, hashlib.sha256(x).hexdigest()) + x) for x in (b"1" * 1000, b"2" * 1000)]
+check("HB1d two with one label, one after the other, are both stored", all(c0 == 0 for c0, _s in same), same)
+os.environ["HOME_BACKUP_MAX_FOLDER"] = "1000"
+put(H + "/records/late2.txt", b"late too")
+rc = HB.run(say=log.append)
+del os.environ["HOME_BACKUP_MAX_FOLDER"]
+check("HB1d a refusal is a failed run, and the reason is passed on", rc == 1 and "the folder has reached its limit" in log[-1], log[-1])
+check("HB1d a whole one is stored", code == 0 and said.startswith("OK ") and len(stored()) == len(before) + 3, said)
 p1 = subprocess.Popen([sys.executable, RECV, STORE], stdin=subprocess.PIPE, stdout=subprocess.PIPE, env=dict(os.environ, HOME_BACKUP_IDLE="4"))
 p1.stdin.write(head("slow") + body[:10])
 p1.stdin.flush()
