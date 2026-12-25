@@ -144,7 +144,7 @@ def main(argv=None):
     for b in blocks:
         for tx in (b.get("transactions") or []):
             d = tx.get("data") or {}
-            if d.get("source") != "sentinel_witness":
+            if not isinstance(d, dict) or d.get("source") != "sentinel_witness":
                 continue
             found += 1
             ok, reasons, where = verify(a.node, _recompute_id(tx), d, tail=a.tail)

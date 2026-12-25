@@ -24650,6 +24650,53 @@ runner serves a name and not a digest.
 
 Tests: test_a599_one_stop_reason.py.
 
+### A607. [records / one disk] Records git does not hold were on one disk, and nothing copied them -- BUILT on branch claude/home-backup-2026-12-24, 2026-12-24; IN USE only from the day named in a dated note below
+
+**Found.** Following up the quorum's second-copy question (A599): what free sent, her messages to Lawrence, the chat folder, both assistants' session
+logs, and commits that are on no server were on one disk of the laptop. redundancy.py keeps copies of the memory only.
+
+**His words, 2026-12-24:** "If it's not a waste of space, do so. Anything on the Windows PCs should be copied elsewhere, just in case, though."
+
+**Measured that day, on the laptop.** 335,372 files, 34.9 GB. With equal files once, and packed, about 18 GB for the first copy. Sending every
+changed file whole would have been about 0.9 GB a night, which would be a waste: so a file that only grew sends its new end.
+
+**Built.** tools/home_backup.py packs new and changed files into parts, encrypted to a public key; the private half exists only locked with the
+owner's passphrase. tools/home_backup_receive.py is the forced command of one SSH key on the receiving machine: it stores one part and
+answers with the SHA-256 of what it wrote. A file counts as copied only on a matching answer. Neither end deletes or overwrites.
+The list of folders and the receiver's name are in a private file outside this repository.
+
+**Driven both ways** (test_hb1_home_backup.py): each of five safeguards taken out in turn makes it fail: the comparison of a grown file's start, the
+matching answer, the rule that a twin must not be changing in the same run, the receiver's digest, and the check against the list.
+The last of the five was NOT caught at first: every damaged part in the test was one gpg already refused. HB1e now has a sound part whose list disagrees.
+
+**A key that opens nothing.** The Linux run of the test failed once: a new key did not open what it had locked. The first explanation, that
+GnuPG's own passphrase lock was at fault, was WRONG. It rested on 0 bad of 213 keys locked another way, and the next loop had 1 bad of 32. Taking the
+steps apart gave the answer. The lock is sound (159 locked files, each opened three times). A cv25519 key, exported and read back in a new
+folder, answered "Bad secret key" to 1,107 of 1,107 messages with GnuPG 2.4.8 and libgcrypt 1.12.0 on Linux, while it still opened them where it was
+made; RSA failed 0 of 1,082. Copies made to such a key could never have been opened. The key is RSA now, and it counts only after it has
+opened three messages through the locked file itself, each in a new folder. Why earlier loops failed only now and then was not found.
+
+**A run that stood still.** Three Windows runs of the test gave no word at all under load. The test had finished: a gpg helper that outlived it
+held the output open, and whoever read that output waited. The copying step read gpg's messages from such a pipe too. It now starts no helper and
+reads them from a file.
+
+**One Python too new.** GitHub's run on Python 3.11 stopped at a compression option that tarfile has from 3.12 on for a stream. The machines here run
+3.12 and 3.14, so neither local run could see it. It now goes through gzip itself, and the test was run on 3.10, 3.11 and 3.12 as well.
+
+**What the receiving side asked for.** The Claude session on that tower read the plan and named four gaps: a total limit for the folder (45 GB), one part at
+a time (a lock the system holds), an end to a sender that falls silent (120 s), and a last step that can not replace a file. All four are in,
+and the first three were taken out in turn: the test fails, or for the silent sender never ends. It also asked for a new whole copy now
+and then, as later parts need the earlier ones: "run --fresh".
+
+**Limits.** One more machine, one more disk: not a cloud and not a third place. All parts are needed to restore, oldest first. Names that look like
+keys or passwords are left out, so those have no second copy from this. What is deleted here stays there until it is removed there. The
+receiving folder fills up in time; the receiver refuses a part over 45 GB in all, or one that would leave under 15 GB free, and the run then says
+so. Which old copies go is their owner's to decide: no program here deletes one.
+
+*Number.* Written as A600 and pushed so on its branch (464ad3d7). Another branch had taken A600 to A606 meanwhile, and reached main first.
+
+Tests: test_hb1_home_backup.py.
+
 ### Concurrent highway graders could credit the same start twice (2026-12-18)
 
 **Defect.** A pass selected pending repairs before measuring their detectors. Another process could
@@ -25123,6 +25170,30 @@ discernment", and it was made: a new test key in its own file, closed to other a
 So the first line under "Not covered" is answered for whole fills. A partial fill, a price that moves between reading and sending, and two servers
 that disagree have still been met only on made-up answers.
 
+### A610. [tests / the temp folder] Test suites left their temp folders behind, 38,646 of them on one day here, and on a tower they filled the memory that holds /tmp -- FIXED, 2026-12-24
+
+Found by the session on tower H, whose /tmp is kept in memory: 38,000 leftovers held 3.0 of its 3.9 GB, about 3,570 new ones a day, and most
+of the machine's swap was in use. The laptop had the same and more: 148,210 items in its temp folder, by day 8,249 on 2026-12-18, 23,606 on
+2026-12-23 and 38,646 on 2026-12-24. Listing the folder took 6.3 seconds.
+
+**Where they come from.** A suite makes its folders with `tempfile.mkdtemp()` and most never remove them. The check that runs every fifteen
+minutes starts 13 of them, 96 times a day. At a commit the suites that read a changed file run too, and there were many commits. A547 met the
+same shape on 2026-12-13 for the sweep's staged copies, which are 78 MB each; its repair looks at that one name only.
+
+**What changed.** The repair is where suites are started, not in the hundreds of places that make a folder. `covenant_scratch.py` gives each suite
+an empty temp folder of its own and removes that one folder when the suite is over, also when it failed or ran out of time. The quarter-hour
+check, the commit check, the sweep and the in-place suites use it. One reading of the live system left a copy of a ledger each time it looked
+(`_verify_chain_text`); it now closes and removes it.
+
+**Measured.** One real pass of the quarter-hour check, with a temp folder to itself: GREEN and 0 items left. A tower had counted about 37 a pass.
+
+**Guard.** `test_a610_suite_scratch.py`: a real child that leaves plain, read-only and locked things and three kinds of link, through each of the
+four places that start suites. Broken eleven ways, it fails each time; three of those let the clean-up reach through a link, and what lies
+outside has to keep its content and its mode.
+
+**Not covered.** A suite started by hand, and `run_all_tests.sh`, still use the common folder. What a program holds open stays. The old leftovers are
+still there: they are listed for Lawrence, and nothing removes them by itself, except on the towers, where the system clears what is ten days old.
+
 ### A608. [tests / the live watchdog suite] It asked whether three of its nine ports were free, so on a tower with a relay its test node spoke to a real one -- FIXED, 2026-12-24
 
 Found by the session on tower G. `test_c2_watchdog_live.py` starts three real nodes on the real ports. Since A596 it first asks whether the
@@ -25141,3 +25212,25 @@ core's own port check is asked which ports a node takes, so the two cannot drift
 bridge ports.
 
 **Not covered.** A relay that opens after the question was asked. A machine where the nodes are reached by another address than 127.0.0.1.
+
+### A609. [redundancy / the failover proof] Each run stopped the live beacon pair, and failed where it was not allowed to -- FIXED, 2026-12-24
+
+`covenant_failover.prove()`, which FO1h in `test_fo1_failover.py` and `--prove` run, showed the failover on the live Windows and WSL beacons
+themselves. Two things followed.
+- *Started from a user's own session it failed, 50/51.* The live Windows beacon had been started by the watchdog, which runs as a background task in
+  session 0. Windows refuses to let the user's session end it (error 5, measured on the live beacon), so the primary never went down and
+  the steps after that were wrong. It failed the same on main and on the scan-repair branch, which is how it came to be looked at.
+- *Started by the scheduled sweep it is allowed to,* so each run ended the live pair and left it down until the highway next repaired it. The watchdog's log has
+  that repair six times between 19:58Z on 12-24 and 01:54Z on 12-25, once after at least 14 minutes with the pair degraded. Whether each of
+  the six came from a proof was not traced.
+
+**What changed.** The proof stands up a second pair on two spare ports (18771 and up, asked first), with an arm marker of its own in a temporary folder,
+and takes both away afterwards. The service table in the process is put back even when a step raises. The live pair is never started, stopped or
+counted.
+
+**Guard: FO1s, 5 checks, in the same suite.** `prove()` itself is run with every start and stop recorded: none may name a live port, and the
+table and marker must be as they were, also when a start fails. Five breakages in copies were each noticed. Live on the laptop from a user's
+session: 56/56, FO1h among them, and both live beacons had the same process number before and after.
+
+**Not covered.** `prove_githost()` still ends whatever listens on the git host's standby port. It only runs while the primary git host is up, when no
+standby should be there. It does not check that. The check that nothing answers on a port is made just before, not held.

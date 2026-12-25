@@ -73,6 +73,7 @@ try:
     import covenant_quiet; covenant_quiet.install()   # A204: every child of this process is windowless, whatever module spawns it
 except Exception:                                    # noqa: BLE001 -- a window is a nuisance, never a reason to stop
     pass
+from covenant_scratch import suite_scratch           # A610: a temp folder per suite, removed when it ends
 # A203 (2026-09-21, his words: 'We got multiple screens popping up interfering with my screen'):
 # every suite this runner starts is a console program; started from a shell with no console,
 # each one opened a window of its own. None may. covenant_quiet does the same for the nightly.
@@ -740,6 +741,7 @@ SUITES = [
     # only what is true of herself; the update says who wrote to whom.
     ("test_a598_what_was_said.py",        60,  "JUDGE"),       # A598: Tetsu's flag carries their words; a zero needs a control
     ("test_a599_one_stop_reason.py",      60,  "JUDGE"),       # A599: one kind of stop keeps back most replies: said once
+    ("test_hb1_home_backup.py",          120, "GUARD"),       # A607: what only this PC has, encrypted, on another machine
     ("test_aw1_free_writes_back.py",     120,  "JUDGE"),
     # WT1 (2026-12-23, A583, his "they could work together and double check each other"): free and Cipher draft and read each
     # other, ask another local model when unsure, and nothing of how they work is ever said to the person.
@@ -841,6 +843,8 @@ SUITES = [
     ("test_a604_core_faults.py",          420,  "SECURITY"),
     # A605 (2026-12-24): an exchange on the XRP Ledger, test network only. A stand-in ledger; the network is shut.
     ("test_a605_xrpl_dex.py",             120,  "SECURITY"),
+    # A610 (2026-12-24): whoever starts a suite gives it a temp folder of its own and removes it, and only it, afterwards.
+    ("test_a610_suite_scratch.py",        240,  "JUDGE"),
     # A608 (2026-12-24): the live watchdog suite starts nothing while any port of its three nodes is in use.
     ("test_a608_live_suite_ports.py",     120,  "SECURITY"),
     ("test_im1_immunity.py",              120,  "JUDGE"),
@@ -2345,7 +2349,8 @@ def phase_integrity(say, transported=False):
             say("    ABSENT -- not on disk. NOT measured, and not a pass.")
             out.append((name, "ABSENT"))
             continue
-        rc = run_open(say, [sys.executable, name], timeout=tmo, env=in_place_env())
+        with suite_scratch(in_place_env()) as env:               # A610: its temp folders go with it
+            rc = run_open(say, [sys.executable, name], timeout=tmo, env=env)
         out.append((name, "ok" if rc == 0 else "FAIL rc=%s" % rc))
 
     # THE RULES THEMSELVES. Added 2026-08-30, on discovering that NOTHING ran
@@ -2467,8 +2472,8 @@ def phase_sweep(say, only=None, repeat=1, verbose=False):
         log = os.path.join(work, "logs", suite + ".log")
         os.makedirs(os.path.dirname(log), exist_ok=True)     # A419: a suite in a subfolder logs in a subfolder
         t0 = time.time()
-        with open(log, "w", encoding="utf8", errors="replace") as lf:
-            p = subprocess.Popen([sys.executable, suite], cwd=work, env=env,
+        with open(log, "w", encoding="utf8", errors="replace") as lf, suite_scratch(env) as own:       # A610
+            p = subprocess.Popen([sys.executable, suite], cwd=work, env=own,
                                  stdout=lf, stderr=subprocess.STDOUT,
                                  stdin=subprocess.DEVNULL,
                                  start_new_session=not WIN, creationflags=_NOWIN)

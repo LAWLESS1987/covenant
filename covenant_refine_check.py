@@ -48,6 +48,8 @@ import subprocess
 import sys
 import time
 
+from covenant_scratch import suite_scratch
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 try:
     import sys as _sys_a204; _sys_a204.path.insert(0, HERE)
@@ -201,9 +203,10 @@ def main():
                 continue
             ambassador_test = suite == "covenant_ambassador.py" and args == ["--selftest"]
             try:
-                r = subprocess.run([PY, path] + args, cwd=HERE, timeout=300,
-                                   capture_output=True, text=not ambassador_test,
-                                   creationflags=_NO_WINDOW)
+                with suite_scratch() as env:                     # A610: its temp folders go with it
+                    r = subprocess.run([PY, path] + args, cwd=HERE, timeout=300, env=env,
+                                       capture_output=True, text=not ambassador_test,
+                                       creationflags=_NO_WINDOW)
                 rc = r.returncode
             except subprocess.TimeoutExpired:
                 rc = "timeout"
