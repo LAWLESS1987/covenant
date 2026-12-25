@@ -2349,9 +2349,12 @@ class Transaction:
 
         Unrecognised labels are passed through unchanged and are counted and
         reported by MedianGovernor.update rather than silently dropped.
+
+        2026-12-25: data can have any shape JSON has, and so can the label
+        in it. Whatever is not a text label is counted as "unreadable".
         """
-        raw = self.data.get("origin", "inorganic")
-        return self._ORIGIN_ALIASES.get(raw, raw)
+        raw = self.data.get("origin", "inorganic") if isinstance(self.data, dict) else "unreadable"
+        return self._ORIGIN_ALIASES.get(raw, raw) if isinstance(raw, str) else "unreadable"
 
 
 @dataclass
@@ -6303,7 +6306,7 @@ class MedianGovernor:
                 labels = sorted({tx.origin_type for tx in unclassified})
                 if not self._warned_unclassified:
                     self._warned_unclassified = True
-                    print(f"NOTE: governor ignoring transactions with origin labels {labels} "
+                    print(f"NOTE: governor ignoring transactions with origin labels {ascii(labels)[:300]} "
                           f"-- only {Transaction.ORIGIN_BUCKETS} influence alignment. "
                           f"See MedianGovernor.update.")
             self._organic_scores.extend(organic)
@@ -7865,7 +7868,7 @@ class Database:
                 if ok:
                     self.apply_ledger_event(evt, tx.get_id(), conn)
                 else:
-                    print(f"rejected on-chain ledger_event in {tx.get_id()[:12]}: {why}")
+                    print(f"rejected on-chain ledger_event in {tx.get_id()[:12]}: {ascii(why)[:300]}")
             self._move_amount(tx, conn)
 
     def _move_amount(self, tx: "Transaction", conn=None):
@@ -14696,6 +14699,9 @@ def preflight_port_check(host: str, api_port: int, peers_arg: str) -> None:
 
 
 def main():
+    for stream in (sys.stdout, sys.stderr):
+        with contextlib.suppress(AttributeError, ValueError, OSError):
+            stream.reconfigure(errors="backslashreplace")       # a character this log cannot hold is written as its escape
     parser = argparse.ArgumentParser()
     parser.add_argument("--real", action="store_true", default=True, help="Run real P2P node")
     parser.add_argument("--sim", action="store_true", help="Run simulation (not implemented in this merge)")

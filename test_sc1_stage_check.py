@@ -101,6 +101,7 @@ check("SC3.4 ...and README.md also selects G1 and G2, which read it by name and 
 import shutil      # noqa: E402
 import subprocess  # noqa: E402
 import covenant_one as C1  # noqa: E402
+from covenant_scratch import PREFIX  # noqa: E402
 
 C4 = "test_c4_uncheckable_claims.py"
 PROBE = "docs/_sc3_probe.md"
@@ -266,9 +267,15 @@ INPLACE5 = PROBE5 % (SEEN, "'SC5 probe: 1/1 passed'")                  # in plac
 def seen(d):
     try:
         with open(os.path.join(d, SEEN), encoding="utf-8") as fh:
-            return json.load(fh)
+            env = json.load(fh)
     except (OSError, ValueError):
         return None
+    # A610: each run gets a temp folder of its own, so its name differs by design. That it is one of its own, under all
+    # three names, is still compared: a starter that hands on the caller's differs from one that does not.
+    own = {env.get(k) for k in ("TMPDIR", "TEMP", "TMP")}
+    if len(own) == 1 and os.path.basename(own.pop() or "").startswith(PREFIX):
+        env.update(TMPDIR="its own", TEMP="its own", TMP="its own")
+    return env
 
 
 def put(d, name, src):

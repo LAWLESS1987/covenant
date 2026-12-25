@@ -25066,6 +25066,30 @@ where there is one, and two of the three page checks are skipped, and said to be
 - The live stores were not opened. The first start of each node will say whether it had anything to repair.
 - Succession (RC-06, RC-07) and the gift lock (MY-19) wait for the operator.
 
+### A610. [tests / the temp folder] Test suites left their temp folders behind, 38,646 of them on one day here, and on a tower they filled the memory that holds /tmp -- FIXED, 2026-12-24
+
+Found by the session on tower H, whose /tmp is kept in memory: 38,000 leftovers held 3.0 of its 3.9 GB, about 3,570 new ones a day, and most
+of the machine's swap was in use. The laptop had the same and more: 148,210 items in its temp folder, by day 8,249 on 2026-12-18, 23,606 on
+2026-12-23 and 38,646 on 2026-12-24. Listing the folder took 6.3 seconds.
+
+**Where they come from.** A suite makes its folders with `tempfile.mkdtemp()` and most never remove them. The check that runs every fifteen
+minutes starts 13 of them, 96 times a day. At a commit the suites that read a changed file run too, and there were many commits. A547 met the
+same shape on 2026-12-13 for the sweep's staged copies, which are 78 MB each; its repair looks at that one name only.
+
+**What changed.** The repair is where suites are started, not in the hundreds of places that make a folder. `covenant_scratch.py` gives each suite
+an empty temp folder of its own and removes that one folder when the suite is over, also when it failed or ran out of time. The quarter-hour
+check, the commit check, the sweep and the in-place suites use it. One reading of the live system left a copy of a ledger each time it looked
+(`_verify_chain_text`); it now closes and removes it.
+
+**Measured.** One real pass of the quarter-hour check, with a temp folder to itself: GREEN and 0 items left. A tower had counted about 37 a pass.
+
+**Guard.** `test_a610_suite_scratch.py`: a real child that leaves plain, read-only and locked things and three kinds of link, through each of the
+four places that start suites. Broken eleven ways, it fails each time; three of those let the clean-up reach through a link, and what lies
+outside has to keep its content and its mode.
+
+**Not covered.** A suite started by hand, and `run_all_tests.sh`, still use the common folder. What a program holds open stays. The old leftovers are
+still there: they are listed for Lawrence, and nothing removes them by itself, except on the towers, where the system clears what is ten days old.
+
 ### A608. [tests / the live watchdog suite] It asked whether three of its nine ports were free, so on a tower with a relay its test node spoke to a real one -- FIXED, 2026-12-24
 
 Found by the session on tower G. `test_c2_watchdog_live.py` starts three real nodes on the real ports. Since A596 it first asks whether the
