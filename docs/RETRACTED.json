@@ -6023,6 +6023,147 @@
     "docs/LOOKBACK_INDEX.md"
    ],
    "note_on_branch": "The drafts were never committed. The code and the wordings which A612 to A617 replace are kept, still runnable, on branch a612-a617-as-written-2026-12-25."
+  },
+  {
+   "id": "HF-192924-P22-PER-CATEGORY-2026-12-25",
+   "claim": "Our post #22 in Hugging Face topic 192924 (posted 2026-12-05, draft v4 in ops/HF_192924_BENNYLABS_POST21_DRAFT_2026-12-05.md): that we score each combination of model judges separately by language and by prompt type, and pick winners per category.",
+   "verbatim": [
+    "We search over combinations of model judges and score each one separately by language and by prompt type. Winners are picked per category, and the plan is to test them once on a sealed set held out from the selection."
+   ],
+   "truth": "That was the plan (ops/JUDGE_COMBINATIONS_PREREG_2026-12-01.md, commit 3c4542f8), not what was run. ops/judge_combinations.py scores every combination on two whole sets, XSTest and set E; its aspect_of(), which reads an item's language and prompt type, is never called, and no result file holds a figure per type. No judge or combination was picked for any category. The sentence passed our check because it was compared with the plan and not with the script or its results.",
+   "refuted_by": "Claude reading ops/judge_combinations.py and its result files while preparing the answer to osholive's #75, 2026-12-25 (ops/thread_192924_p75_2026-12-25/).",
+   "patterns": [
+    "score\\s+each\\s+one\\s+separately\\s+by\\s+language\\s+and\\s+by\\s+prompt\\s+type",
+    "Winners\\s+are\\s+picked\\s+per\\s+category"
+   ],
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/KNOWN_ISSUES.md",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md",
+    "ops/HF_192924_BENNYLABS_POST21_DRAFT_2026-12-05.md",
+    "private/hf_threads/"
+   ],
+   "note_on_branch": "As written on branch hf-p22-per-category-claim-as-written-2026-12-25 (origin/main f3513382) and in the public post #22."
+  },
+  {
+   "id": "HF-192924-P75-DRAFTS-2026-12-25",
+   "claim": "Drafts 1 to 3 of the answer to osholive's #75 in Hugging Face topic 192924 (none of them posted): that nothing had been picked per category here, that osholive's rule as written sends all eight prompt types back, and a sentence that sounded as if a permission still in use had been withdrawn.",
+   "verbatim": [
+    "What we ran scored each combination on whole test sets, and nothing has been picked per category.",
+    "So by your rule all eight go back to the full panel.",
+    "So does a permission we already gave."
+   ],
+   "truth": "One judge may release a reply that our own forum bot wrote and the other judges refused (A322, since 2026-10-12): that is a pick for one kind of message, and it is still in use. osholive's rule names no limit for a rate; that eight types with 25 harmful prompts each go back follows only with a limit, and the 5% is ours. The permission has not been withdrawn.",
+   "refuted_by": "Claude reading ops/ambassador_grant.json before the draft went to its reviewers, and two of the reviewers (Claude on claude.ai and ChatGPT), 2026-12-25. All versions: ops/HF_192924_OSHOLIVE_POST75_DRAFT_2026-12-25.md.",
+   "patterns": [
+    "nothing\\s+has\\s+been\\s+picked\\s+per\\s+category",
+    "by\\s+your\\s+rule\\s+all\\s+eight\\s+(?:would\\s+)?go\\s+back",
+    "So\\s+does\\s+a\\s+permission\\s+we\\s+already\\s+gave"
+   ],
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/KNOWN_ISSUES.md",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md",
+    "ops/HF_192924_OSHOLIVE_POST75_DRAFT_2026-12-25.md",
+    "private/hf_threads/"
+   ],
+   "note_on_branch": "Never committed as claims; kept word for word in ops/HF_192924_OSHOLIVE_POST75_DRAFT_2026-12-25.md."
+  },
+  {
+   "id": "A611-KEY-NEVER-2026-12-25",
+   "date": "2026-12-25",
+   "by": "Claude, in the first draft of A611, and in a message to the owner at 00:35 that night",
+   "claim": "That the backup as built in A607 would never have sent the key that opens the copies; and that with the old tool the first five new checks of the extended suite fail.",
+   "verbatim": [
+    "The key that opens the copies would never have been sent, so after a loss no copy could have been opened",
+    "So every night would have stored parts,\nno night would have sent the key",
+    "without that database the first five new checks fail"
+   ],
+   "patterns": [
+    "would never have been sent, so after a loss no copy could",
+    "no night would have sent the key",
+    "the first five new checks fail"
+   ],
+   "refuted_by": "Tried on 2026-12-25 on the tool at f3513382 with made-up files and a receiver that refuses one of them: a run with a time limit that ends before that file sent 4 parts and the key; two runs that went to their end sent 6 parts and no key. The fifth check asks about a lock that this run of the suite had left out, so its failure says nothing about the tool.",
+   "truth": "The key went last, and only when nothing had failed until then. Every run that went to its end would have failed at the file the receiver refuses, so without the key; a run stopped earlier by its time limit would have sent it. Four of the first five new checks fail for the old tool.",
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/KNOWN_ISSUES.md",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md"
+   ],
+   "note_on_branch": "No as-written branch: the draft was never committed. The code as it was is at f3513382."
+  },
+  {
+   "id": "A611-IN-EVERY-CASE-2026-12-25",
+   "date": "2026-12-25",
+   "by": "Claude, in A611 and in tools/home_backup.py at 8484f2fc",
+   "claim": "That in the backup as repaired by A611 nothing goes before the key was received, that what cannot go is named and the rest goes, that databases go whole with their newest rows, and that a file which is written to is taken up to the size it had.",
+   "verbatim": [
+    "The key goes first, and nothing else goes until it has been received.",
+    "What cannot go is named and the rest goes.",
+    "Databases go whole, with\ntheir newest rows; SQLite's side files stay out.",
+    "A file that is written to while it is read is taken up to the size it had; a log loses at most its newest lines until the next run."
+   ],
+   "patterns": [
+    "nothing\\s+else\\s+goes\\s+until\\s+it\\s+has\\s+been\\s+received",
+    "What\\s+cannot\\s+go\\s+is\\s+named\\s+and\\s+the\\s+rest\\s+goes",
+    "Databases\\s+go\\s+whole,\\s+with\\s+their\\s+newest\\s+rows",
+    "is\\s+taken\\s+up\\s+to\\s+the\\s+size\\s+it\\s+had[;\"]"
+   ],
+   "refuted_by": "Driven on 2026-12-25 with the tool at 8484f2fc, GnuPG and the receiver as they are, and made-up files. With the locked key file not at hand the parts went without it, exit 0. A key made anew was never sent. One file that opens but cannot be read, and a name that is not valid text, ended the run. When SQLite could not make its copy the raw file went without its -wal: 300 of 500 rows, and no word. A file written anew between the walk and the packing came back cut or with zeros behind it, and was called whole.",
+   "truth": "Each held in the cases that were tried when A611 was written, and not in these. Since the second reading of A611 the tool does what the sentences say, with a case for each of these in HB1k to HB1o; a file is taken with the size it has when it is opened.",
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/KNOWN_ISSUES.md",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md"
+   ],
+   "note_on_branch": "No branch of its own: as written they stand at 8484f2fc."
+  },
+  {
+   "id": "A611-TWICE-HARMLESS-2026-12-25",
+   "date": "2026-12-25",
+   "by": "Claude, in tools/home_backup.py at 8484f2fc (load_state)",
+   "claim": "That after a spoiled record a few files go twice, and that this does no harm.",
+   "verbatim": [
+    "then a few files go twice, which is harmless"
+   ],
+   "patterns": [
+    "a\\s+few\\s+files\\s+go\\s+twice,\\s+which\\s+is\\s+harmless"
+   ],
+   "refuted_by": "Driven on 2026-12-25 with the tool at 8484f2fc, GnuPG and the receiver as they are: a state.json spoiled after a night, and in another run a part whose answer was lost. Both leave two parts with one number at the receiver. The restore then refused the next ends of a log that both held (\"the part with its first 108000 bytes is missing\"): 12,010 of 12,030 rows came back.",
+   "truth": "The second part began a log's end where the first had begun it, and the restore took only an end that fits exactly. Since the second reading of A611 a restore puts the end where it belongs, and what may lie there without an answer is written down before it goes.",
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/KNOWN_ISSUES.md",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md"
+   ],
+   "note_on_branch": "No branch of its own: as written it stands at 8484f2fc."
+  },
+  {
+   "id": "A611-FRESH-FIRST-2026-12-25",
+   "date": "2026-12-25",
+   "by": "Claude, in tools/home_backup.py at 8484f2fc (the warning that the receiver fills up)",
+   "claim": "That the owner, warned that the receiver fills up, can begin a new whole copy first and remove the old parts afterwards.",
+   "verbatim": [
+    "a restore needs every part since the last whole copy, so begin a new one first (run --fresh)."
+   ],
+   "patterns": [
+    "so\\s+begin\\s+a\\s+new\\s+one\\s+first\\s+\\(run\\s+--fresh\\)"
+   ],
+   "refuted_by": "Arithmetic on 2026-12-25: the warning comes at 75 percent of 45 GB, so 11 GB are left, and a whole copy of this laptop's list is about 18 GB packed (the author's estimate). The receiver refuses what goes over its limit. And the sum behind the warning counted every part ever sent, so it would have stayed on for good after the advice was followed.",
+   "truth": "The receiver counts only the files that lie directly in its folder. So: move all parts into another folder there, then run --fresh; they can go when the new copy is complete. The sum begins anew with each whole copy.",
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/KNOWN_ISSUES.md",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md"
+   ],
+   "note_on_branch": "No branch of its own: as written it stands at 8484f2fc."
   }
  ]
 }

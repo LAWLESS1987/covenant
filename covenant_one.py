@@ -741,7 +741,7 @@ SUITES = [
     # only what is true of herself; the update says who wrote to whom.
     ("test_a598_what_was_said.py",        60,  "JUDGE"),       # A598: Tetsu's flag carries their words; a zero needs a control
     ("test_a599_one_stop_reason.py",      60,  "JUDGE"),       # A599: one kind of stop keeps back most replies: said once
-    ("test_hb1_home_backup.py",          120, "GUARD"),       # A607: what only this PC has, encrypted, on another machine
+    ("test_hb1_home_backup.py",          900, "GUARD"),       # A607: what only this PC has, encrypted, on another machine
     ("test_aw1_free_writes_back.py",     120,  "JUDGE"),
     # WT1 (2026-12-23, A583, his "they could work together and double check each other"): free and Cipher draft and read each
     # other, ask another local model when unsure, and nothing of how they work is ever said to the person.
@@ -798,6 +798,9 @@ SUITES = [
     # A593 (2026-12-24): "heard 5 of 8" -- eight simulated nodes with three cut away, the list damaged every way, clocks
     # that disagree, and two real node processes on spare ports with throw-away keys.
     ("test_a593_cutoff.py",               300,  "HTTP"),
+    # TWR1 (2026-12-25): what is wrong INSIDE a tower that still answers -- its status file, the page that hands it out and
+    # the word it becomes. Real page and reader over loopback; the writer's Linux-only parts say NOT RUN elsewhere.
+    ("test_twr1_tower_status.py",         180,  "HTTP"),
     # RP1 (A563, 2026-12-17): the draft-review packet -- check-first instructions, calibration items verbatim from
     # the record, a scorer that flags held-true and passed-false. Hermetic, no model; five mutations each turn it red.
     ("test_rp1_review_packet.py",         60,   "IDENTITY"),

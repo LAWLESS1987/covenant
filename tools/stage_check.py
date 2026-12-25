@@ -247,12 +247,24 @@ def suite_env(base=None):
     .git-less staged copy, `git ls-files` answered about the repository being committed, and a
     suite's scratch `git init` re-initialized that repository's linked-worktree gitdir -- the
     shared config read core.bare = true and the main working tree stopped working. The runner
-    (covenant_one) never has those variables; now neither does a suite run from here."""
+    (covenant_one) never has those variables; now neither does a suite run from here.
+
+    2026-12-25: `git commit` also hands the hook the author of the commit being made. That name beats the one a suite
+    gives its own scratch commits, so RC1 was red at every commit that ran it and green everywhere else."""
     try:
         import verify_bundle as VB
-        return VB.repo_env(base)
+        return {k: v for k, v in VB.repo_env(base).items() if not k.startswith(("GIT_AUTHOR_", "GIT_COMMITTER_"))}
     except Exception:                                            # noqa: BLE001 -- stricter fallback
         return {k: v for k, v in (os.environ if base is None else base).items() if not k.startswith("GIT_")}
+
+
+def why_red(p, last, most=3):
+    """What a red suite says about it, for the hook's report: its first lines with FAIL, or the last line of a crash.
+    "FO1: 55/56 passed" alone sent a reader looking for hours (2026-12-25)."""
+    hits = [" ".join(x.split())[:300] for x in (p.stdout or "").splitlines() if "FAIL" in x and x.strip() != last.strip()]
+    if not hits:
+        return [" ".join(x.split())[:300] for x in (getattr(p, "stderr", "") or "").strip().splitlines()[-1:]]
+    return hits[:most] + (["and %d more" % (len(hits) - most)] if len(hits) > most else [])
 
 
 def run_env(in_place, base=None):
@@ -294,7 +306,7 @@ def check(tests, stage=None, clean=None, run=None, say=print, timeout=300):
         for t in tests:
             # A255: an IN_PLACE suite measures THE FOLDER (git, the manifest, the hook), so the
             # runner runs it there; staging it produced a false "CI will be red".
-            where = HERE if t in in_place else work
+            where, why = HERE if t in in_place else work, []
             try:
                 # A338: the runner's own wiring for where the suite runs, and its output read as UTF-8.
                 p = (run or (lambda t, w: _run_suite(t, w, timeout)))(t, where)
@@ -302,12 +314,16 @@ def check(tests, stage=None, clean=None, run=None, say=print, timeout=300):
                 out[t] = (p.returncode == 0, last)
                 if p.returncode == 2 and COULD_NOT_RUN.search(last):
                     idle.append(t)
+                elif p.returncode:
+                    why = why_red(p, last)
             except Exception as e:                               # noqa: BLE001
                 out[t] = (False, "did not run: %s" % type(e).__name__)
             ok, last = out[t]
             say("stage-check: %s %s%s -- %s" % ("ok  " if ok else "not run" if t in idle else "FAIL", t,
                                                " (in place, as the runner runs it)" if where == HERE else "",
                                                last))
+            for line in why:
+                say("stage-check:      " + line)
         if idle:
             say("stage-check: %d suite(s) could not run on this machine: %s. Nothing was measured for them here, which is "
                 "not a pass." % (len(idle), ", ".join(idle)))

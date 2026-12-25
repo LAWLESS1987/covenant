@@ -48,6 +48,16 @@ r2 = S.check(["test_a.py"], stage=lambda say: "/tmp/w", clean=lambda w: None,
              run=runner({"test_a.py": (0, "A ok\n")}), say=said2.append)
 check("SC2.4 all passing: no failure line at all", r2 == {"test_a.py": (True, "A ok")}
       and not any("FAIL" in s for s in said2), said2)
+said2b = []
+S.check(["test_a.py", "test_c.py", "test_d.py"], stage=lambda say: "/tmp/w", clean=lambda w: None, say=said2b.append,
+        run=runner({"test_a.py": (0, "a1 FAIL expected here\nA ok\n"), "test_c.py": (1, "ok   C1\nFAIL  C2   why\nFAIL C3\nFAIL C4\nFAIL C5\nC: 1/5 passed, FAIL\n"),
+                    "test_d.py": (1, "")}))
+why = [s.split("stage-check:      ", 1)[1] for s in said2b if "stage-check:      " in s]
+check("SC2.8 a red suite's own reasons follow its line: the first three with FAIL and how many more; none for a green one",
+      why == ["FAIL C2 why", "FAIL C3", "FAIL C4", "and 1 more"], said2b)
+crash = P()
+crash.returncode, crash.stdout, crash.stderr = 1, "", "Traceback (most recent call last):\n  File\nKeyError: 'x'\n"
+check("SC2.9 ...and of a crash the last line it left", S.why_red(crash, "") == ["KeyError: 'x'"], S.why_red(crash, ""))
 
 
 def boom(say):
@@ -253,6 +263,9 @@ check("SC5.2 an in-place suite's environment is covenant_one.in_place_env, witho
       ip == C1.in_place_env(S.suite_env(base5)) and "COVENANT_JUDGE_PROVIDERS" not in ip
       and "COVENANT_SILENCE_IS_NOT_DISSENT" not in ip and "COVENANT_INSECURE_MOCK_JUDGE" not in ip
       and "GIT_DIR" not in ip and ip.get("SC5_KEEP") == "kept", sorted(ip.items()))
+who5 = {"GIT_AUTHOR_NAME": "a", "GIT_AUTHOR_EMAIL": "b", "GIT_AUTHOR_DATE": "@1 +0000", "GIT_COMMITTER_NAME": "c", "GIT_COMMITTER_EMAIL": "d"}
+check("SC5.6 the author that git hands a pre-commit hook does not reach a suite: it beats the name a suite gives its own scratch commits",
+      not any(k in S.run_env(p, dict(base5, **who5)) for k in who5 for p in (False, True)))
 
 SEEN = "_sc5_env.json"
 PROBE5 = ("import json, os\n"

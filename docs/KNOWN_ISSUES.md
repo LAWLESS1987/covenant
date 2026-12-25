@@ -25067,6 +25067,36 @@ where there is one, and two of the three page checks are skipped, and said to be
 - The live stores were not opened. The first start of each node will say whether it had anything to repair.
 - Succession (RC-06, RC-07) and the gift lock (MY-19) wait for the operator.
 
+### A621. [the check at a save] A suite that makes commits of its own was red at every save and green everywhere else, and the report did not say why -- FIXED, 2026-12-25
+
+`git commit` hands its hook the author of the commit being made. `tools/stage_check.py` takes git's repository settings away before it starts a
+suite (A255), but not that name, and the name beats the one a suite gives its own practice commits. `test_rc1_reconnect.py` makes one commit as the
+owner and one as the updater; in the hook both were the owner's. The report showed the suite's last line only, so finding this took two more saves.
+
+**What changed.** A suite no longer gets the author's or the committer's name, address and date. Under a red suite the report now gives its first three
+lines with FAIL and how many more, or the last line of a crash.
+
+**Checks.** The same suite through the real check, with what git hands a hook: red with the function as it was, green as it is now.
+`test_sc1_stage_check.py`: SC2.8, SC2.9 and SC5.6 are new, 32 of 32.
+
+**Not covered.** `test_fo1_failover.py` read 55 of 56 in one of those saves and 56 of 56 through the same check at 14:45, with less running beside it.
+Its live drills have time limits. Which line was red was not kept; the next time the report will say it.
+
+### A620. [the towers / telling the owner] A tower's daily study failed, or its model stopped answering, for a day or more and nobody was told -- BUILT, 2026-12-25, not installed anywhere
+
+It happened twice in December. The other machines only ask whether a tower's node answers, and a node answers while the study, the model or
+the updates beside it stand still.
+
+**What was built.** One page, one writer, one reader. A timer on the tower (`linux/tower_status.py`) writes a small report: study, model, jobs, disk,
+memory and swap, updates. `GET /tower/status` (`covenant_tower_status.py`) hands it out and rebuilds it from known names, words and ranges, so no text,
+path or address can pass; it says "stale" when the report is older than 15 minutes. `covenant_tower_watch.py` turns a report into one word for
+another machine. Nothing calls that reader yet.
+
+**Checks.** `test_twr1_tower_status.py`: 113 of 113 on Windows (7 more need Linux), 120 of 120 on Linux; 68 of 68 planted breaks caught. Read line by
+line afterwards. One fault was found and repaired: a job that has never failed makes `journalctl` print a line of text, so a healthy tower read as "unknown".
+
+**Not covered.** It runs on no tower: that waits for each tower's own yes. A report edited on the tower can publish a wrong number, never a text.
+
 ### A617. [from a repair to the running system] The sealing service ran code from before two merged repairs, a check called "could not run here" a failure, and the mirror's sign-ins stood in the list of running programs -- FIXED, 2026-12-25
 
 Found by the audit of the way from a tested repair to the running system, in the night to 2026-12-25, and corrected by a second, independent reader.
@@ -25292,3 +25322,98 @@ core's own port check is asked which ports a node takes, so the two cannot drift
 bridge ports.
 
 **Not covered.** A relay that opens after the question was asked. A machine where the nodes are reached by another address than 127.0.0.1.
+
+### A611. [records / the backup] The key that opens the copies went last, and not at all after a failure; one large file made every full run fail -- FIXED, 2026-12-25
+
+Found by the audit of the laptop's records in the night after A607 went live, before its first run. No key had been made and nothing had been sent, so
+nothing is lost. The owner was asked to hold the passphrase until this is live.
+
+**As built (A607).** The locked private key went last, and only when nothing had failed until then. The list holds one file of 7,597,434,720 bytes that
+packing does not shrink (252 MB of it, taken at 60 places, packed to 1.000 of their size). The receiver takes at most 6,000,000,000 and refuses it, and a
+refused part ended the run. So every run that went on to its end would have failed without sending the key, and the folder that comes after that file, the
+one with the most files (280,655 that night), would never have gone. The key would have gone only with a run that its time limit stopped before that file.
+Without such a run no copy could have been opened after a loss. The tool's own text said that the locked half is stored beside the copies. That was true in
+the tests, whose runs had no failure.
+
+*As first drafted, and as told to the owner that night* (tombstone A611-KEY-NEVER-2026-12-25): the key "would never have been sent". That was too strong. It
+rested on runs that went to their end. Tried on the old tool with made-up files: two such runs sent 6 parts and no key; one with a time limit sent 4 parts
+and the key.
+
+**Also found, shown by the audit with the tool as it was:**
+1. A database could come back as its older self. SQLite's raw `-wal` of an earlier night was played over the newer copy: of 1,000 rows 400 came back, SQLite
+   called the file sound and the restore counted no problem.
+2. A database that a program holds locked held up the run for as long as it was held.
+3. A part that is missing at the receiver was noticed only when a later part needed it.
+4. What had been deleted here came back in its old place: a permission that was withdrawn by removing its file, a git branch at an old commit.
+5. A folder that is missing or cannot be read was passed over without a word. A run that ended in an exception left no note, so `status` went on showing
+   the last good run. Nothing read `status`.
+
+**What changed.** The key goes first, and nothing else goes until it has been received. What cannot go is named and the rest goes. Databases go whole, with
+their newest rows; SQLite's side files stay out. A restore names missing parts by their numbers and puts what had been deleted into a folder of its own.
+Every run leaves a note. `status` exits 1 when no run was good for 48 hours, and the nightly prints that line, with counts and no names. The form of the
+parts, the encryption and the receiving end are unchanged.
+
+**Guard.** HB1i and HB1j in test_hb1_home_backup.py: 75/75 on Windows, 76/76 on Linux with Python 3.10, 3.11, 3.12 and 3.14. With the tool as it was, the
+extended suite stands still at the locked database and was ended after 100 s. With that lock left out, four of the first five new checks fail, the fifth
+asks about the lock itself, and then the suite stops at a field the old notes do not have. (First drafted as "the first five new checks fail": same
+tombstone.) With the key never sent first, an older check is red already.
+
+**A mistake on the way, and its guard.** To measure the old tool, a harness loaded it before the suite had named its own folder. The suite then made its
+test key in the owner's real backup folder. It was seen at the next run and taken out a minute later; nothing had been sent with it. The suite now ends
+with an error, before it writes anything, when the tool works in any folder but its own. Driven both ways.
+
+**Not covered.** A file over 5.9 GB is named, not copied. Parts missing at the end cannot be noticed: the restore says which part is the newest. No copy
+has been opened on another machine yet. What a rebuild needs beside files, such as scheduled tasks and installed programs, is not in the list.
+
+**Read again before it went live, 2026-12-25.** Two other agents, one after the other, tried to prove the version above (8484f2fc) wrong: with GnuPG and the
+receiver as they are, and with random stories of nights against a model of what a restore must give. Still no key had been made and nothing had been sent.
+Three sentences above were not true of that version in every case: "nothing else goes until it has been received", "What cannot go is named and the rest
+goes", "Databases go whole, with their newest rows" (tombstone A611-IN-EVERY-CASE-2026-12-25). Two are too wide. "Every run leaves a note" holds for a run
+that ends, also with an error; one that is killed leaves none, nor does one that finds another going on. "The form of the parts, the encryption and the
+receiving end are unchanged" holds for the archive; the list inside it has new fields.
+
+*Shown with 8484f2fc, and changed:*
+1. After an answer that was lost, a run that was killed, or a record that a power cut spoiled, two parts at the receiver had the same number. A restore then
+   refused the later ends of a log that both held: of 12,030 rows 12,010 came back. The tool's own text said "a few files go twice, which is harmless"
+   (tombstone A611-TWICE-HARMLESS-2026-12-25). What is in a part is now written down before it goes, and a restore takes both.
+2. A key that the owner made anew after a run was never sent. The nights went on as good ones, and its passphrase opened nothing. A new key now begins a
+   new whole copy, and the key goes again after seven days. Where the locked key was not at hand for the first run, the parts went without it and `status`
+   said "not in use on this machine"; now nothing goes, and it says why.
+3. A restore set aside as deleted what was not deleted: files in a folder with a dot that could not be read for one night (its name was noted wrongly),
+   files that a changed list or the cloud leaves out, and on Windows a file whose name had only changed its case.
+4. A file that became a folder, a folder that became a file, or a name that Windows does not take ended the restore of the whole part.
+5. Size and time came from the folder listing, the content came later. A file written anew in between came back cut, or with zeros behind it, and was called
+   whole; the tool's text said that it "is taken up to the size it had" (same tombstone as the three sentences). Windows' listing is behind for a file that
+   a program holds open: for one live log by hours.
+6. One file that opens but cannot be read ended every run, as the one large file had. So did a name that is not valid text.
+7. A database that SQLite could not copy went without its newest rows, 300 of 500 came back, and nobody was told. And to copy one that is at rest, SQLite
+   left two new files beside it: 1,594 such databases are in the list of this laptop.
+8. What a run could not take stood in its note, on the PC that would be lost; a restore did not say it. It said "0 problem(s)" when the one large file or a
+   whole folder was missing, and also when only two of five files had arrived. Now it names what the newest run could not take or look at, and counts the
+   files that were still to come.
+9. A night on which not one file could be read was a good one. More names than the note can hold (20) is a failed run now.
+10. The nightly's exit code does not reach the owner: the message about a red pass names two causes at most. With the line put into the reports of the last
+    60 nights, a late copy would have been named on 6. It has a message of its own now: once, again after a week, and again when it is late after a good run
+    in between.
+11. Without the key or the parts a restore ended in a traceback, and its help was one line. It leads through now, for somebody who has nothing but the
+    copies: tried on Linux with parts made on Windows, and the other way round.
+12. The warning that the receiver fills up said "so begin a new one first (run --fresh)", which cannot be done (tombstone A611-FRESH-FIRST-2026-12-25).
+13. Smaller: git's empty `refs` was missing in a restore, and without it git knows no repository (57 of 337 in the list); a file that lies in two folders of
+    the list was called a problem; one that is only listed got the time of its twin; the record kept every digest there ever was.
+
+**Guard of that.** HB1f, HB1h and HB1k to HB1q, 73 checks more: 148 on Windows with Python 3.12, 149 on Linux with 3.10, 3.11, 3.12 and 3.14. With the tool
+and the nightly of 8484f2fc 92 of the 149 pass. 77 faults were planted by hand in the corrected code, one at a time, and each one turns the suite red; three
+of them show only on Windows. Of 1,000 random stories with fifteen kinds of trouble at once 999 came back right (2,433 restores); with 8484f2fc it was 41 of
+150 on the same kind of stories. The suite's time limit is 900 s: it took 90 to 200 s on Linux, and 260 to 470 s on Windows beside other work.
+
+*A mistake on the way.* The first corrected version, never committed, took SQLite's raw `-wal` along on a night when a program let nobody read the database.
+A restore then had it beside the later copy: 500 of 1,000 rows in one trial, where SQLite called the file sound, and a malformed file in another. That is
+the fault of point 1 of the audit above, come back through a correction. The random nights knew no databases, so they did not see it. They do now, and HB1o
+has the case.
+
+**Still not covered.** When the receiver's folder was emptied, what goes on arriving is of no use without what was there, and nobody here can see it: after
+that, `run --fresh`. When a disk destroys the record on two nights running, or destroys what was written down about the last part right after a lost answer,
+a file that was deleted or renamed meanwhile can be back in its old place (one story in 1,000, and one in 400); nothing is missing then. A file that cannot
+be taken for many nights stands in `status` with its name and in the nightly's report as a number; nobody is told. A run that is killed leaves no note, so
+`status` goes on showing the last one that ended until its 48 hours are over; and among the temporary files it leaves the copy of the database that it was
+at. While a file is read for the copy, Windows lets no other program put a new one in its place. No copy has been opened from the real receiver yet.
