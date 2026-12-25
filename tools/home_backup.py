@@ -35,6 +35,7 @@ LIMITS
 import argparse
 import fnmatch
 import getpass
+import gzip
 import hashlib
 import io
 import json
@@ -325,7 +326,8 @@ def pack(c, files, out, base=None, deadline=None, known=None, before=None):
         p = gpg(c, "--no-autostart", "--trust-model", "always", "--compress-algo", "none", "--recipient", c["recipient"], "--encrypt", base=base,
                 stdin=subprocess.PIPE, stdout=sink, stderr=errs)
         n = 0
-        with tarfile.open(fileobj=p.stdin, mode="w|gz", compresslevel=4, format=tarfile.PAX_FORMAT) as tar:
+        with gzip.GzipFile(fileobj=p.stdin, mode="wb", compresslevel=4, filename="", mtime=0) as gz, \
+                tarfile.open(fileobj=gz, mode="w|", format=tarfile.PAX_FORMAT) as tar:      # "w|gz" takes no level before Python 3.12
             for f in files:
                 root, rel, full, size, mt = f
                 if taken and (raw + size > limit or len(taken) >= 40000 or (deadline and time.time() > deadline)):

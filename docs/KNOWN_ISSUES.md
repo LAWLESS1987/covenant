@@ -24680,6 +24680,9 @@ opened three messages through the locked file itself, each in a new folder. Why 
 held the output open, and whoever read that output waited. The copying step read gpg's messages from such a pipe too. It now starts no helper and
 reads them from a file.
 
+**One Python too new.** GitHub's run on Python 3.11 stopped at a compression option that tarfile has from 3.12 on for a stream. The machines here run
+3.12 and 3.14, so neither local run could see it. It now goes through gzip itself, and the test was run on 3.10, 3.11 and 3.12 as well.
+
 **What the receiving side asked for.** The Claude session on that tower read the plan and named four gaps: a total limit for the folder (45 GB), one part at
 a time (a lock the system holds), an end to a sender that falls silent (120 s), and a last step that can not replace a file. All four are in,
 and the first three were taken out in turn: the test fails, or for the silent sender never ends. It also asked for a new whole copy now
