@@ -59,3 +59,17 @@ both 27B models but not for the small ones. Lists stay silent more often than no
 
 **Limits known now:** six records at a time, always in view, English, one wording of each question, four models of one family (Qwen), our server's
 default settings, one AI reader. It says nothing about long files, about other models, about the validator or about any medical meaning.
+
+## Added on 2026-12-25, 15:40 local, after round 1 was counted and before anything of round 2 was counted
+Counting round 1 showed a fault in the written rule. It takes the first record that an answer calls first. Some answers start with one
+record and then correct themselves ("wait, ..."), and the rule sorts those wrongly: 22 of the pair answers that were read by hand in round 1
+were LOW, and the rule had called them HIGH. The known pairs that nobody was going to read have the same fault, so their right answers would
+be counted too low, most of all for models that think aloud.
+
+So in both rounds every pair answer that makes more than one claim and was not on the first blind list is read by hand as well, by the
+same blind reader under the same rules (`order_unknown_more.py`; 243 answers in round 1). What stays with the rule are known pairs with one
+single claim. 55 of those were read in round 1, and the rule had all 55 right.
+
+Nothing else changes: questions, limits and guess stand as written above, and the results are given both ways. What I had seen by then is the
+whole table of round 1: no version worked for any model. This addition cannot change that, because every unknown pair had already been read
+by hand and none of the versions had 18 of 20 kept.
