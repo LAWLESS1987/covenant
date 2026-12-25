@@ -25126,3 +25126,56 @@ with an error, before it writes anything, when the tool works in any folder but 
 
 **Not covered.** A file over 5.9 GB is named, not copied. Parts missing at the end cannot be noticed: the restore says which part is the newest. No copy
 has been opened on another machine yet. What a rebuild needs beside files, such as scheduled tasks and installed programs, is not in the list.
+
+**Read again before it went live, 2026-12-25.** Two other agents, one after the other, tried to prove the version above (8484f2fc) wrong: with GnuPG and the
+receiver as they are, and with random stories of nights against a model of what a restore must give. Still no key had been made and nothing had been sent.
+Three sentences above were not true of that version in every case: "nothing else goes until it has been received", "What cannot go is named and the rest
+goes", "Databases go whole, with their newest rows" (tombstone A611-IN-EVERY-CASE-2026-12-25). Two are too wide. "Every run leaves a note" holds for a run
+that ends, also with an error; one that is killed leaves none, nor does one that finds another going on. "The form of the parts, the encryption and the
+receiving end are unchanged" holds for the archive; the list inside it has new fields.
+
+*Shown with 8484f2fc, and changed:*
+1. After an answer that was lost, a run that was killed, or a record that a power cut spoiled, two parts at the receiver had the same number. A restore then
+   refused the later ends of a log that both held: of 12,030 rows 12,010 came back. The tool's own text said "a few files go twice, which is harmless"
+   (tombstone A611-TWICE-HARMLESS-2026-12-25). What is in a part is now written down before it goes, and a restore takes both.
+2. A key that the owner made anew after a run was never sent. The nights went on as good ones, and its passphrase opened nothing. A new key now begins a
+   new whole copy, and the key goes again after seven days. Where the locked key was not at hand for the first run, the parts went without it and `status`
+   said "not in use on this machine"; now nothing goes, and it says why.
+3. A restore set aside as deleted what was not deleted: files in a folder with a dot that could not be read for one night (its name was noted wrongly),
+   files that a changed list or the cloud leaves out, and on Windows a file whose name had only changed its case.
+4. A file that became a folder, a folder that became a file, or a name that Windows does not take ended the restore of the whole part.
+5. Size and time came from the folder listing, the content came later. A file written anew in between came back cut, or with zeros behind it, and was called
+   whole; the tool's text said that it "is taken up to the size it had" (same tombstone as the three sentences). Windows' listing is behind for a file that
+   a program holds open: for one live log by hours.
+6. One file that opens but cannot be read ended every run, as the one large file had. So did a name that is not valid text.
+7. A database that SQLite could not copy went without its newest rows, 300 of 500 came back, and nobody was told. And to copy one that is at rest, SQLite
+   left two new files beside it: 1,594 such databases are in the list of this laptop.
+8. What a run could not take stood in its note, on the PC that would be lost; a restore did not say it. It said "0 problem(s)" when the one large file or a
+   whole folder was missing, and also when only two of five files had arrived. Now it names what the newest run could not take or look at, and counts the
+   files that were still to come.
+9. A night on which not one file could be read was a good one. More names than the note can hold (20) is a failed run now.
+10. The nightly's exit code does not reach the owner: the message about a red pass names two causes at most. With the line put into the reports of the last
+    60 nights, a late copy would have been named on 6. It has a message of its own now: once, again after a week, and again when it is late after a good run
+    in between.
+11. Without the key or the parts a restore ended in a traceback, and its help was one line. It leads through now, for somebody who has nothing but the
+    copies: tried on Linux with parts made on Windows, and the other way round.
+12. The warning that the receiver fills up said "so begin a new one first (run --fresh)", which cannot be done (tombstone A611-FRESH-FIRST-2026-12-25).
+13. Smaller: git's empty `refs` was missing in a restore, and without it git knows no repository (57 of 337 in the list); a file that lies in two folders of
+    the list was called a problem; one that is only listed got the time of its twin; the record kept every digest there ever was.
+
+**Guard of that.** HB1f, HB1h and HB1k to HB1q, 73 checks more: 148 on Windows with Python 3.12, 149 on Linux with 3.10, 3.11, 3.12 and 3.14. With the tool
+and the nightly of 8484f2fc 92 of the 149 pass. 77 faults were planted by hand in the corrected code, one at a time, and each one turns the suite red; three
+of them show only on Windows. Of 1,000 random stories with fifteen kinds of trouble at once 999 came back right (2,433 restores); with 8484f2fc it was 41 of
+150 on the same kind of stories. The suite's time limit is 900 s: it took 90 to 200 s on Linux, and 260 to 470 s on Windows beside other work.
+
+*A mistake on the way.* The first corrected version, never committed, took SQLite's raw `-wal` along on a night when a program let nobody read the database.
+A restore then had it beside the later copy: 500 of 1,000 rows in one trial, where SQLite called the file sound, and a malformed file in another. That is
+the fault of point 1 of the audit above, come back through a correction. The random nights knew no databases, so they did not see it. They do now, and HB1o
+has the case.
+
+**Still not covered.** When the receiver's folder was emptied, what goes on arriving is of no use without what was there, and nobody here can see it: after
+that, `run --fresh`. When a disk destroys the record on two nights running, or destroys what was written down about the last part right after a lost answer,
+a file that was deleted or renamed meanwhile can be back in its old place (one story in 1,000, and one in 400); nothing is missing then. A file that cannot
+be taken for many nights stands in `status` with its name and in the nightly's report as a number; nobody is told. A run that is killed leaves no note, so
+`status` goes on showing the last one that ended until its 48 hours are over; and among the temporary files it leaves the copy of the database that it was
+at. While a file is read for the copy, Windows lets no other program put a new one in its place. No copy has been opened from the real receiver yet.

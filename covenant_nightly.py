@@ -106,6 +106,32 @@ def tell_him_not_green(lines, say=print):
         return None
 
 
+def backup_step(say, now=None):
+    """The copy of this PC's records on another machine (A607). Its notes were read by nobody, so a copy that has stopped looked like one that goes on
+    (laptop audit, 2026-12-24). Counts only: this report is public, and file names are not. Returns 1 when no run was good for two days. Then he is told in
+    a message of its own: the one about a red pass names two causes, and would have left this one out on 54 of the 60 nights before 2026-12-25. Once, and
+    again a week later if it is still late; not every night. Where no key was made it is not in use, and he hears nothing."""
+    now = time.time() if now is None else now
+    why, since = "nightly: the copy of the records is late", time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(now - 7 * 86400))
+    try:
+        sys.path.insert(0, os.path.join(HERE, "tools"))
+        import home_backup as HBK
+        code, line = HBK.standing(now=now, names=False)
+        since = max([since] + [str(r.get("t")) for r in HBK.notes() if r.get("kind") == "run" and r.get("ok")])
+    except Exception as e:                                       # noqa: BLE001
+        code, line = 1, "home backup FAIL: its notes cannot be read: %s" % type(e).__name__
+    say(line)
+    if code:
+        try:
+            import covenant_contact
+            if not any(r.get("why") == why and str(r.get("t")) > since for r in covenant_contact._rows()):
+                covenant_contact.say("The copy of this PC's records to the other machine is late: what is new since the last good one is only here. "
+                                     "%s. The reason is in: python tools/home_backup.py status" % line, why, "nightly")
+        except Exception as e:                                   # noqa: BLE001
+            say("contact: could not tell him: %s" % type(e).__name__)
+    return code
+
+
 COMPACT_ARGV = ["git", "gc", "--prune=never", "--quiet"]
 
 
@@ -1029,18 +1055,6 @@ def main():
         rc = 1
         say("sentinels FAILED: %s: %s" % (type(e).__name__, str(e)[:200]))
 
-    # The copy of this PC's records on another machine (A607). Its notes were read by nobody, so a copy that has stopped looked like one that goes on
-    # (laptop audit, 2026-12-24). Counts only: this report is public, and file names are not.
-    try:
-        sys.path.insert(0, os.path.join(HERE, "tools"))
-        import home_backup as HBK
-        _code, _line = HBK.standing(names=False)
-        say(_line)
-        if _code:
-            rc = 1
-    except Exception as e:                                       # noqa: BLE001
-        say("home backup: its notes cannot be read: %s" % type(e).__name__)
-
     green = None
     if not a.no_verify:
         try:
@@ -1060,6 +1074,9 @@ def main():
         covenant_growth.step(say=say, lines=lines)
     except Exception as e:                                       # noqa: BLE001
         say("growth FAILED: %s" % type(e).__name__)
+
+    if backup_step(say):                                         # after the message about this pass, as it has one of its own
+        rc = 1
 
     say("took %.0f minutes" % ((time.time() - t0) / 60.0))
     os.makedirs(os.path.dirname(REPORT), exist_ok=True)

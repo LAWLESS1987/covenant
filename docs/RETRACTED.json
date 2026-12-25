@@ -6020,6 +6020,75 @@
     "docs/LOOKBACK_INDEX.md"
    ],
    "note_on_branch": "No as-written branch: the draft was never committed. The code as it was is at f3513382."
+  },
+  {
+   "id": "A611-IN-EVERY-CASE-2026-12-25",
+   "date": "2026-12-25",
+   "by": "Claude, in A611 and in tools/home_backup.py at 8484f2fc",
+   "claim": "That in the backup as repaired by A611 nothing goes before the key was received, that what cannot go is named and the rest goes, that databases go whole with their newest rows, and that a file which is written to is taken up to the size it had.",
+   "verbatim": [
+    "The key goes first, and nothing else goes until it has been received.",
+    "What cannot go is named and the rest goes.",
+    "Databases go whole, with\ntheir newest rows; SQLite's side files stay out.",
+    "A file that is written to while it is read is taken up to the size it had; a log loses at most its newest lines until the next run."
+   ],
+   "patterns": [
+    "nothing\\s+else\\s+goes\\s+until\\s+it\\s+has\\s+been\\s+received",
+    "What\\s+cannot\\s+go\\s+is\\s+named\\s+and\\s+the\\s+rest\\s+goes",
+    "Databases\\s+go\\s+whole,\\s+with\\s+their\\s+newest\\s+rows",
+    "is\\s+taken\\s+up\\s+to\\s+the\\s+size\\s+it\\s+had[;\"]"
+   ],
+   "refuted_by": "Driven on 2026-12-25 with the tool at 8484f2fc, GnuPG and the receiver as they are, and made-up files. With the locked key file not at hand the parts went without it, exit 0. A key made anew was never sent. One file that opens but cannot be read, and a name that is not valid text, ended the run. When SQLite could not make its copy the raw file went without its -wal: 300 of 500 rows, and no word. A file written anew between the walk and the packing came back cut or with zeros behind it, and was called whole.",
+   "truth": "Each held in the cases that were tried when A611 was written, and not in these. Since the second reading of A611 the tool does what the sentences say, with a case for each of these in HB1k to HB1o; a file is taken with the size it has when it is opened.",
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/KNOWN_ISSUES.md",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md"
+   ],
+   "note_on_branch": "No branch of its own: as written they stand at 8484f2fc."
+  },
+  {
+   "id": "A611-TWICE-HARMLESS-2026-12-25",
+   "date": "2026-12-25",
+   "by": "Claude, in tools/home_backup.py at 8484f2fc (load_state)",
+   "claim": "That after a spoiled record a few files go twice, and that this does no harm.",
+   "verbatim": [
+    "then a few files go twice, which is harmless"
+   ],
+   "patterns": [
+    "a\\s+few\\s+files\\s+go\\s+twice,\\s+which\\s+is\\s+harmless"
+   ],
+   "refuted_by": "Driven on 2026-12-25 with the tool at 8484f2fc, GnuPG and the receiver as they are: a state.json spoiled after a night, and in another run a part whose answer was lost. Both leave two parts with one number at the receiver. The restore then refused the next ends of a log that both held (\"the part with its first 108000 bytes is missing\"): 12,010 of 12,030 rows came back.",
+   "truth": "The second part began a log's end where the first had begun it, and the restore took only an end that fits exactly. Since the second reading of A611 a restore puts the end where it belongs, and what may lie there without an answer is written down before it goes.",
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/KNOWN_ISSUES.md",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md"
+   ],
+   "note_on_branch": "No branch of its own: as written it stands at 8484f2fc."
+  },
+  {
+   "id": "A611-FRESH-FIRST-2026-12-25",
+   "date": "2026-12-25",
+   "by": "Claude, in tools/home_backup.py at 8484f2fc (the warning that the receiver fills up)",
+   "claim": "That the owner, warned that the receiver fills up, can begin a new whole copy first and remove the old parts afterwards.",
+   "verbatim": [
+    "a restore needs every part since the last whole copy, so begin a new one first (run --fresh)."
+   ],
+   "patterns": [
+    "so\\s+begin\\s+a\\s+new\\s+one\\s+first\\s+\\(run\\s+--fresh\\)"
+   ],
+   "refuted_by": "Arithmetic on 2026-12-25: the warning comes at 75 percent of 45 GB, so 11 GB are left, and a whole copy of this laptop's list is about 18 GB packed (the author's estimate). The receiver refuses what goes over its limit. And the sum behind the warning counted every part ever sent, so it would have stayed on for good after the advice was followed.",
+   "truth": "The receiver counts only the files that lie directly in its folder. So: move all parts into another folder there, then run --fresh; they can go when the new copy is complete. The sum begins anew with each whole copy.",
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/KNOWN_ISSUES.md",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md"
+   ],
+   "note_on_branch": "No branch of its own: as written it stands at 8484f2fc."
   }
  ]
 }
