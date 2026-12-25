@@ -55,6 +55,7 @@ import tempfile
 import threading
 import time
 import urllib.request
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
@@ -208,23 +209,30 @@ def cleanup():
                        stderr=subprocess.DEVNULL)
 
 
+def needed():
+    """Every port the three nodes use: the API, then P2P (+1) and the bridge (+11), as covenant_unified_v8's preflight has it."""
+    return [port + step for _, port, _ in NODES for step in (0, 1, 11)]
+
+
 def taken(ports):
     """The ports that something already answers on. Asked by connecting: on Windows a second bind can succeed."""
-    out = []
-    for p in ports:
+    def answers(p):
         try:
             socket.create_connection(("127.0.0.1", p), timeout=3).close()
-            out.append(p)
+            return True
         except OSError:
-            pass
-    return out
+            return False
+    with ThreadPoolExecutor(max_workers=len(ports) or 1) as pool:      # a closed port takes Windows about 2 s to say so
+        return [p for p, yes in zip(ports, pool.map(answers, ports)) if yes]
 
 
 def main():
     # A596: on 2026-12-24 the commit hook ran this suite beside the real nodes, because it was staged. Its own nodes
     # could not start, the REAL ones answered in their place, and its watchdog asked them every 3 s until they
     # refused (429). Free ports were a line in the docstring; now the suite asks, before it touches anything.
-    busy = taken([port for _, port, _ in NODES])
+    # A608: it asked about the API ports only. On a tower a relay to a real node holds a P2P port, so node B's chain of
+    # height 0 was announced to that real node.
+    busy = taken(needed())
     if busy:
         print("C2-LIVE: NOT RUN -- something already answers on %s; run this with the chain stopped" % busy)
         return 2

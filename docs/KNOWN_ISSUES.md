@@ -24719,6 +24719,10 @@ It sends no letter, runs no WSL command, uploads nothing, and uses made-up keys 
 - A damaged letter is said in the round's log only. Nobody is told on the phone.
 - `pairstore_excl.py` was also given to an outside project. That copy keeps the old lock, and this one now needs `covenant_oslock.py` beside it.
 
+**2026-12-25 00:00 UTC, found the same evening.** The rule for new labels starts on that date, and every check of it had run before the
+date. When it started, `test_tq1_teacher_queue.py` turned red: its stand-in panel left out a field that the real writer always sets. The
+rule and the real writer are right and unchanged. The stand-in now uses the real writer. A rule that starts later has to be run past its
+date before it is merged; only its own suite had done that.
 
 ### A600. [records and checks] Some checks read "could not be read" as "clean": a flagged file known only by its name, an unread virus history, a consent record with both files gone, an undetermined HEAD check, and an answer with no verdict in it -- FIXED on branch claude/records-failclosed-2026-12-24, 2026-12-24
 
@@ -25016,10 +25020,11 @@ where there is one, and two of the three page checks are skipped, and said to be
 - Succession (RC-06, RC-07) and the gift lock (MY-19) wait for the operator.
 
 
-### A605. [money / the XRP Ledger's own exchange] A module that can price a trade there, and place one on the TEST network only; nothing has been sent, and nothing shows a profit -- BUILT, not connected to anything, on branch claude/xrpl-dex-2026-12-24, 2026-12-24
+### A605. [money / the XRP Ledger's own exchange] A module that can price a trade there, and place one on the TEST network only; six play-money orders went through, and nothing shows a profit -- BUILT, not connected to anything, 2026-12-24
 
 The operator asked for a way to trade without Coinbase's fees. This answers what it would cost, and prepares a test with play money.
-**No transaction was ever sent, on any network. No wallet or key was made. Nothing here says that trading wins:** our own tests found no
+(Written before the first play-money trade; it said then that nothing had been sent and no wallet made. The last part below, "The first
+play-money trades", says what happened after.) **Nothing here says that trading wins:** our own tests found no
 strategy that does, even at zero cost, and a cheaper trade does not change that.
 
 **What `covenant_xrpl_dex.py` does.**
@@ -25101,3 +25106,38 @@ that is stuck, on a fork, or lying could have had a bad one signed. Nothing had 
   confirmed, so it stays open and a person must look. Two servers can also be busy where one was; then nothing is ordered. This replaces the line above that
   a quote has no second server to ask.
 - *Guard.* 73/73, 9 of them new. 212 breakages, 36 of them of the new checks, were put in one at a time, and the suite noticed every one.
+
+**The first play-money trades, 2026-12-24.** The operator, asked in chat whether a wallet could be made on the test network, answered "use your
+discernment", and it was made: a new test key in its own file, closed to other accounts of the computer before the key was in it, and
+100 test XRP from the public faucet. Nothing of value is involved, and the main network stays refused.
+- *Six orders went through:* sales of 5, 1 and 1 XRP and purchases of 2, 3 and 1, against test RLUSD, all filled whole. One was all or nothing.
+  For the first four, the tokens exchanged differ from the price quoted by less than 0.000001%. The test market says nothing about real
+  prices or real competition.
+- *Refused as they should be:* 11 XRP, over the cap of 10; and a new order while an earlier one had no answer.
+- *An answer lost after sending,* forced: the order read UNKNOWN, nothing else could go out, and `look()` then found it FILLED. It was not
+  sent again.
+- *An order written down that never left,* forced: UNKNOWN at first, and EXPIRED once every ledger it could be in had passed.
+- *Checked apart from the module's own settling:* both servers list the same seven transactions (the faucet's and the six orders) and the same
+  balances; the balances equal the sums worked out by hand after the first four; the module's own record agrees with the ledger.
+
+So the first line under "Not covered" is answered for whole fills. A partial fill, a price that moves between reading and sending, and two servers
+that disagree have still been met only on made-up answers.
+
+### A608. [tests / the live watchdog suite] It asked whether three of its nine ports were free, so on a tower with a relay its test node spoke to a real one -- FIXED, 2026-12-24
+
+Found by the session on tower G. `test_c2_watchdog_live.py` starts three real nodes on the real ports. Since A596 it first asks whether the
+ports are free, but it asked about the three API ports only. Each node also takes a P2P port (+1) and a bridge port (+11). On that tower a
+relay to another machine's node listens on one of the P2P ports. The suite ran there twice on 2026-12-24: its node A could not start, and its
+node B announced a chain of height 0 to that port, which leads to a real node.
+
+**What reached the real node.** Its chain stayed at 230 blocks, and every table of its store is the same as in a copy taken between the two
+runs. There is no copy from before the first run; the watchdog logged height 230 throughout.
+
+**What changed.** The suite asks about all nine ports and starts nothing when any of them answers. A608 is the entry; A605 and A607 are held by
+open branches.
+
+**Guard.** `test_a608_live_suite_ports.py`: the suite's own `main()` on spare ports with each of the nine held in turn, and with all free. The
+core's own port check is asked which ports a node takes, so the two cannot drift apart. With the old question it fails for the P2P and the
+bridge ports.
+
+**Not covered.** A relay that opens after the question was asked. A machine where the nodes are reached by another address than 127.0.0.1.

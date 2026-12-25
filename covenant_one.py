@@ -841,6 +841,8 @@ SUITES = [
     ("test_a604_core_faults.py",          420,  "SECURITY"),
     # A605 (2026-12-24): an exchange on the XRP Ledger, test network only. A stand-in ledger; the network is shut.
     ("test_a605_xrpl_dex.py",             120,  "SECURITY"),
+    # A608 (2026-12-24): the live watchdog suite starts nothing while any port of its three nodes is in use.
+    ("test_a608_live_suite_ports.py",     120,  "SECURITY"),
     ("test_im1_immunity.py",              120,  "JUDGE"),
     ("test_mk1_model_keeper.py",          120,  "JUDGE"),
     # A265 (2026-10-05), registered in the change that created it: the keeper's stop is a stop only
