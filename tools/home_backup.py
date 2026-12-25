@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""home_backup.py -- what exists only on this PC, encrypted, to another machine of its owner (A600, 2026-12-24).
+"""home_backup.py -- what exists only on this PC, encrypted, to another machine of its owner (A607, 2026-12-24).
 
 WHY. Records git does not hold sat on one disk and nothing copied them. His words, 2026-12-24: "If it's not a waste of space, do so.
 Anything on the Windows PCs should be copied elsewhere, just in case, though."
@@ -233,7 +233,7 @@ def make_key(ask, say=print, base=None):
     c = config(base, whole=False)
     try:
         # RSA, on purpose. A cv25519 key that GnuPG 2.4.8 exported and read back answered "Bad secret key" to every message in one test on
-        # Linux (1,107 of 1,107) and now and then in others; RSA failed 0 of 1,082 in the same test. Such copies could never be opened (A600).
+        # Linux (1,107 of 1,107) and now and then in others; RSA failed 0 of 1,082 in the same test. Such copies could never be opened (A607).
         with open(os.path.join(home, "make.txt"), "w", encoding="ascii") as fh:
             fh.write("%no-protection\nKey-Type: RSA\nKey-Length: 3072\nSubkey-Type: RSA\nSubkey-Length: 4096\nName-Email: " + OWNER
                      + "\nExpire-Date: 0\n%commit\n")

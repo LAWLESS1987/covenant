@@ -471,7 +471,8 @@ def _read_json(path, default):
 
 def accrued_spans(ledger_path=None):
     """Every sealed negative span across the accrual ledger, as (a, b) epoch pairs -- the verified negative set that has
-    accumulated so far. Absent ledger -> empty (no data, no claim)."""
+    accumulated so far. Absent ledger -> empty (no data, no claim). Spans that overlap are joined, so no day counts
+    twice however often it was sealed (A603: after a damaged progress file, 18.0 days read as 36.0)."""
     out = []
     try:
         with open(ledger_path or NEGATIVES_LEDGER, encoding="utf-8") as fh:
@@ -487,7 +488,13 @@ def accrued_spans(ledger_path=None):
                     out.append((float(a), float(b)))
     except OSError:
         return []
-    return out
+    joined = []
+    for a, b in sorted(out):
+        if joined and a <= joined[-1][1]:
+            joined[-1] = (joined[-1][0], max(b, joined[-1][1]))
+        else:
+            joined.append((a, b))
+    return joined
 
 
 def accrue_once(now, checkins_path=None, state_path=None, ledger_path=None,
@@ -502,7 +509,11 @@ def accrue_once(now, checkins_path=None, state_path=None, ledger_path=None,
     if len(times) < 10:
         return {"sealed_spans": 0, "why": "too few check-ins to set a cadence (%d)" % len(times)}
     state = _read_json(state_path, {})
-    sealed_until = float(state.get("phone_sealed_until", 0.0))
+    try:
+        sealed_until = float(state["phone_sealed_until"])
+    except (KeyError, TypeError, ValueError):                     # A603: no mark to read, so the ledger says how far it got
+        state = state if isinstance(state, dict) else {}
+        sealed_until = max((b for _a, b in accrued_spans(ledger_path)), default=0.0)
     incidents = known_incident_windows(times)
     spans = seal_negatives(times, incidents, now, confirm_lag_s, sealed_until)
     gap, pace_fires, cus_fires = _phone_fires(times, fire_gaps)
@@ -519,9 +530,19 @@ def accrue_once(now, checkins_path=None, state_path=None, ledger_path=None,
         with open(ledger_path, "a", encoding="utf-8") as fh:
             fh.write(json.dumps(rec) + "\n")
         state["phone_sealed_until"] = max(sealed_until, float(now) - float(confirm_lag_s))
-        with open(state_path, "w", encoding="utf-8") as fh:
+        with open(state_path + ".tmp", "w", encoding="utf-8") as fh:
             json.dump(state, fh)
+        os.replace(state_path + ".tmp", state_path)               # A603: whole or not at all
     return rec
+
+
+def unlisted_silences(times, spans):
+    """[(start, hours)] -- check-in gaps as long as a known silence that lie in the negatives, so they count as normal
+    time because nobody has named them (A603). Named, never removed: which gap was an outage is a person's word."""
+    known = {a for a, _b in known_incident_windows(times)}
+    least = min(s["min_hours"] for s in KNOWN_SILENCES)
+    return [(a, round((b - a) / 3600.0, 1)) for a, b in zip(times, times[1:])
+            if (b - a) / 3600.0 >= least and a not in known and any(a < y and b > x for x, y in spans)]
 
 
 def prove_or_retire(now, checkins_path=None, ledger_path=None, fire_gaps=6.0,
@@ -544,7 +565,8 @@ def prove_or_retire(now, checkins_path=None, ledger_path=None, fire_gaps=6.0,
     _gap, pace_fires, cus_fires = _phone_fires(times, fire_gaps)
     kept, why, detail = beats_baseline(pace_fires, cus_fires, incidents, spans)
     return {"verdict": "KEEP" if kept else "RETIRE", "why": why,
-            "accrued_negative_days": round(neg_days, 2), "incidents": len(incidents), **detail}
+            "accrued_negative_days": round(neg_days, 2), "incidents": len(incidents),
+            "unlisted_silences": unlisted_silences(times, spans), **detail}
 
 
 # ----------------------------------------------------------------- the REDUNDANCY layer (A375 Amendment 1, his 2026-10-27)
@@ -635,7 +657,10 @@ def redundancy_tell(now, path=None, witness_path=None, fire_gaps=6.0):
             "agree": rep["agree"], "twin_only": rep["twin_only"], "base_only": rep["base_only"]}
 
 
-def phone_side_witness(path=None):
+WITNESS_MAX_AGE_S = 6 * 3600       # the same limit the /pc page puts on this reading (covenant_pc3d._last_checkin_witness)
+
+
+def phone_side_witness(path=None, now=None):
     """The INDEPENDENT reading the redundancy layer was built to want: the phone's OWN witness of the PC, carried in a
     check-in's `pc_witness` block (covenant_daily_plan.record_checkin keeps it). The phone computes it from the
     OUTSIDE -- the one observation path neither the highway nor this module can make on the PC, because both read the
@@ -644,7 +669,8 @@ def phone_side_witness(path=None):
     UNKNOWN until the phone sends one (the sender ships in the app build 447e4f9+; a phone on an older build sends
     nothing -- no data, no claim). When present, agreement with the PC's own view is the healthy state; a disagreement
     (the phone sees the PC as silent while the PC thinks it is answering, or the reverse) is the independent finding
-    that one side is blind. Reads only; acts on nothing."""
+    that one side is blind. Reads only; acts on nothing. With `now`, a reading older than WITNESS_MAX_AGE_S is UNKNOWN; so
+    is one that does not say whether the PC was silent (A603: a 90-day-old block with no reading read ABSENT)."""
     latest = None
     try:
         with open(path or CHECKINS, encoding="utf-8") as fh:
@@ -666,7 +692,13 @@ def phone_side_witness(path=None):
                 "why": "no check-in has carried a phone-side witness yet -- the phone is on an older build, or has "
                        "not run the witness build (0 of the ledger's rows carry one)"}
     at, w = latest
-    spiking_silent = bool(w.get("spiking_silent", False))
+    if not isinstance(w.get("spiking_silent"), bool):
+        return {"state": "UNKNOWN", "independent": False, "at": at,
+                "why": "the phone's latest witness does not say whether the PC was silent"}
+    if now is not None and not (isinstance(at, (int, float)) and now - at <= WITNESS_MAX_AGE_S):
+        return {"state": "UNKNOWN", "independent": False, "at": at,
+                "why": "the phone's latest witness is too old to speak for now (limit %d h)" % (WITNESS_MAX_AGE_S // 3600)}
+    spiking_silent = w["spiking_silent"]
     return {
         "state": "PRESENT" if spiking_silent else "ABSENT", "independent": True, "at": at,
         "charge": w.get("charge"), "theta": w.get("theta"), "beats": w.get("beats"),
@@ -681,7 +713,7 @@ def main(argv=None):
     argv = list(sys.argv[1:] if argv is None else argv)
     import time
     if argv and argv[0] == "phone":
-        print(json.dumps(phone_side_witness(), indent=1, default=str))
+        print(json.dumps(phone_side_witness(now=time.time()), indent=1, default=str))
         return 0
     if argv and argv[0] == "redundancy":
         print(json.dumps(redundancy(), indent=1, default=str))

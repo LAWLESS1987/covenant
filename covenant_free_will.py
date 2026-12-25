@@ -953,7 +953,7 @@ def write_post(rows, ask):
                 grounded, why_not = False, why_inv
         if not grounded:
             print("free: her post was set aside (%s); no post this round" % why_not, flush=True)
-        elif title and 60 <= words <= 220 and not _screen.search(MONEY, body) and not _screen.search(OFF_LIMITS, body + " " + title):
+        elif title and 60 <= words <= 220 and not _screen.search(MONEY, body + " " + title) and not _screen.search(OFF_LIMITS, body + " " + title):
             return title, body, pick
     except Exception as e:                                        # noqa: BLE001
         print("free: the model did not write the post (%s)" % type(e).__name__, flush=True)
@@ -1686,14 +1686,49 @@ def mail_tell(text, rows, queue=None, notify=None, fetch=None):
     queue = queue or MAIL_QUEUE
     subj, body = mail_letter(text, rows, fetch)
     os.makedirs(os.path.dirname(queue), exist_ok=True)
-    with open(queue, "a", encoding="utf-8") as fh:
-        fh.write(json.dumps({"t": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "subject": subj, "body": body,
-                             "sent": False}, ensure_ascii=False) + "\n")
+    line = json.dumps({"t": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "subject": subj, "body": body,
+                       "sent": False}, ensure_ascii=False) + "\n"
+
+    def add():
+        with open(queue, "a", encoding="utf-8") as fh:
+            fh.write(line)
+    import covenant_oslock as _OL
+    try:
+        with _OL.ledger_writer(queue):                            # A603: never between a flush's read and its rewrite
+            _OL.end_open_line(queue)                              # a torn last line would take this letter with it
+            add()
+    except TimeoutError:
+        add()                                                     # a letter that might be lost beats one that is not written
     return mail_flush(queue, notify)
 
 
+def _mail_line(line):
+    """The letter on one line of the queue (bytes), or None when the line is damaged."""
+    try:
+        r = json.loads(line)
+    except ValueError:
+        return None
+    return r if isinstance(r, dict) and (r.get("sent") or ("subject" in r and "body" in r)) else None
+
+
+def _mail_mark(queue, line, row):
+    """Put `row` where `line` stands, in the queue as it is NOW: letters added since it was read stay."""
+    import covenant_oslock as _OL
+    with _OL.ledger_writer(queue):
+        with open(queue, "rb") as fh:
+            now = fh.read().split(b"\n")
+        now[now.index(line)] = json.dumps(row, ensure_ascii=False).encode("utf-8")
+        tmp = queue + ".tmp"
+        with open(tmp, "wb") as fh:
+            fh.write(b"\n".join(now))
+        os.replace(tmp, queue)
+
+
 def mail_flush(queue=None, notify=None):
-    """Send every unsent letter; a letter is sent only when the EMAIL channel says it delivered."""
+    """Send every unsent letter; a letter is sent only when the EMAIL channel says it delivered.
+    A603 (2026-12-24): one damaged line stopped every letter and read as "0 sent, 0 waiting". It is now kept where it
+    is, passed over and said. One sender at a time (another's turn returns at once), and each letter is marked as soon
+    as it is sent, in the file as it then stands."""
     queue = queue or MAIL_QUEUE
     if notify is None:
         # A348c (2026-10-14): the EMAIL channel only, the one that marks a letter sent. covenant_notify.notify also
@@ -1701,28 +1736,36 @@ def mail_flush(queue=None, notify=None):
         # (measured on a stand-in topic: three TELLs, three pushes of "Moltbook: first") and never a later one.
         import covenant_notify
         notify = lambda s, b: {"email": covenant_notify._send_email(covenant_notify.load(), s, b)}   # noqa: E731
-    try:
-        with open(queue, encoding="utf-8") as fh:
-            rows = [json.loads(l) for l in fh if l.strip()]
-    except (OSError, ValueError):
+    import covenant_oslock as _OL
+
+    def lines():
+        with open(queue, "rb") as fh:
+            return [x for x in fh.read().split(b"\n") if x.strip()]
+    if not os.path.exists(queue):
         return 0, 0
-    sent = 0
-    for r in rows:
-        if r.get("sent"):
-            continue
-        res = notify(r["subject"], r["body"]) or {}
-        ok, note = res.get("email", (False, "email not configured"))
-        if ok:
-            r["sent"], r["sent_at"] = True, time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
-            sent += 1
-        else:
-            r["last_try"] = str(note)[:120]
-            break      # the channel is down or not set up: the rest wait, in order
-    tmp = queue + ".tmp"
-    with open(tmp, "w", encoding="utf-8") as fh:
-        fh.write("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows))
-    os.replace(tmp, queue)
-    return sent, sum(1 for r in rows if not r.get("sent"))
+    sent, turn = 0, _OL.acquire(queue + ".sending")
+    try:
+        for line in lines() if turn else []:
+            r = _mail_line(line)
+            if r is None or r.get("sent"):
+                continue
+            res = notify(r["subject"], r["body"]) or {}
+            ok, note = res.get("email", (False, "email not configured"))
+            if ok:
+                r["sent"], r["sent_at"] = True, time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+                sent += 1
+            else:
+                r["last_try"] = str(note)[:120]
+            _mail_mark(queue, line, r)
+            if not ok:
+                break      # the channel is down or not set up: the rest wait, in order
+    finally:
+        _OL.release(turn)
+    rows = [_mail_line(x) for x in lines()]
+    if None in rows:
+        print("moltbook mail: %d damaged line(s) in %s cannot be sent; kept as they are"
+              % (rows.count(None), os.path.basename(queue)))
+    return sent, sum(1 for r in rows if r and not r.get("sent"))
 
 
 _WROTE_BACK = re.compile(r"\b(?:wr(?:ote|itten|iting)|repl(?:ied|ying)|responded|answered|got) back\b", re.I)

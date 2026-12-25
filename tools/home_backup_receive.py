@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""home_backup_receive.py -- the receiving end of tools/home_backup.py (A600). It takes one part and stores it. It can do nothing else.
+"""home_backup_receive.py -- the receiving end of tools/home_backup.py (A607). It takes one part and stores it. It can do nothing else.
 
 Meant as the forced command of one SSH key, on the machine that keeps the copies:
   restrict,from="<the sender>",command="/usr/bin/python3 -I -B /path/home_backup_receive.py /path/to/folder" ssh-ed25519 AAAA...

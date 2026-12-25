@@ -31,8 +31,9 @@ plain yes on a tailnet chat line, "yes <id>" when more than one question is
 open to him; an unclear line is not a yes, C07); the gate clear NOW, re-run; the pause switch off. Then, and only then,
 venues.CoinbaseVenue().place(...) with live=True -- the same call the trader
 makes, maker-by-default, his key from outside this folder. Every outcome is
-a row in ops/tetsu_live.jsonl: requested, blocked, asked, yes, no, placed,
-not placed and why. dry_run=True is the default of every entry point; the
+a row in ops/tetsu_live.jsonl: requested, blocked, asked, yes, no, placing
+(written before a live order is sent), placed, unknown (the answer was lost;
+never sent again), not placed and why. dry_run=True is the default of every entry point; the
 nightly passes live only under --money-live 1.
 
 MEASURED WHEN THIS WAS WRITTEN: the gate blocks every live order today --
@@ -43,6 +44,7 @@ may pass (the rule of A168).
 """
 import calendar
 import json
+import math
 import os
 import re
 import time
@@ -94,8 +96,16 @@ def _append(row, path=None):
     os.makedirs(os.path.dirname(path), exist_ok=True)
     row = dict(row)
     row.setdefault("t", time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()))
-    with open(path, "a", encoding="utf-8") as fh:
-        fh.write(json.dumps(row, ensure_ascii=False) + "\n")
+    line = json.dumps(row, ensure_ascii=False)
+    with open(path, "ab+") as fh:                                 # A602: on the disk, and never joined to a torn line
+        fh.seek(0, os.SEEK_END)
+        if fh.tell():
+            fh.seek(-1, os.SEEK_END)
+            if fh.read(1) != b"\n":
+                line = "\n" + line
+        fh.write((line + "\n").encode("utf-8"))
+        fh.flush()
+        os.fsync(fh.fileno())
     return row
 
 
@@ -125,11 +135,14 @@ def gate_reasons(order, preconditions=None, now=None):
 
 
 def max_order_usd():
+    """The trader's cap for one order. A602: 0 is a cap of nothing (it read as 25), and so is a cap that is no number."""
     try:
         import guards
-        return float(guards.load_config().get("max_order_usd") or 25.0)
+        cap = guards.load_config().get("max_order_usd")
+        cap = 25.0 if cap is None else float(cap)
+        return cap if math.isfinite(cap) and cap > 0 else 0.0
     except Exception:                                             # noqa: BLE001
-        return 25.0
+        return 0.0
 
 
 # A579 (2026-12-22): a stop is read the way he may type it. It had to be the line's first word, with the rule's name
@@ -409,13 +422,15 @@ def took_back(req, ask_log=None, contact_state=None, path=None):
 
 
 def request(side, sym, usd, why, consequence="", ask_fn=None, judge=None, path=None, grant_path=None,
-            preconditions=None, now=None, say=print, strategy=None, ask_log=None, contact_state=None, qty=None):
+            preconditions=None, now=None, say=print, strategy=None, ask_log=None, contact_state=None, qty=None, bar=None):
     """Tetsu's live request: bounded, gated, recorded, and put to him as a straight question -- unless it
     is covered by his yes to a strategy, in which case it is recorded as covered and not asked. Returns the row."""
     side, sym = str(side or "").lower(), str(sym or "").upper()
     row = {"kind": "request", "id": "", "side": side, "sym": sym, "usd": None, "why": str(why or "")[:240],
            "consequence": str(consequence or "")[:400], "blocks": [], "state": "", "question_id": None,
            "strategy": strategy, "covered": None}
+    if bar is not None:
+        row["bar"] = bar                                          # A602: the bar the signal was read on
     if qty is not None and side == "sell":
         # A349 M1: the units bought under the rule, written WITH the row. signals() used to set this
         # on the copy _append returns, after the line was written, so the ledger never held it.
@@ -447,8 +462,12 @@ def request(side, sym, usd, why, consequence="", ask_fn=None, judge=None, path=N
     except (TypeError, ValueError):
         usd = 0.0
     cap = max_order_usd()
-    if usd <= 0:
+    if not math.isfinite(usd) or usd <= 0:
         row["state"] = "refused: a size in dollars is needed"
+        say("live: " + row["state"])
+        return _append(row, path)
+    if cap <= 0:
+        row["state"] = "refused: the trader's max_order_usd is 0 or cannot be read, so no order may be raised"
         say("live: " + row["state"])
         return _append(row, path)
     if usd > cap:
@@ -517,7 +536,7 @@ def _read_named(text, ids):
 def _closed_at(rid, rows):
     """When a request was settled, as an epoch float, or None while it is open."""
     for r in rows:
-        if r.get("request") == rid and r.get("kind") in ("placed", "no", "not_placed", "strategy_yes", "strategy_no"):
+        if r.get("request") == rid and r.get("kind") in ("placed", "no", "not_placed", "unknown", "strategy_yes", "strategy_no"):
             try:
                 return calendar.timegm(time.strptime(str(r.get("t", ""))[:19], "%Y-%m-%dT%H:%M:%S"))
             except ValueError:
@@ -576,6 +595,66 @@ def his_answer(req, ask_log=None, contact_state=None, path=None):
     return _answer(req, ask_log, contact_state, path)[:2]
 
 
+# MY-05 (A602, 2026-12-24): a live order was sent before anything was written. A lost answer was then recorded as a refusal, so
+# the rule could buy again and never sold what it held; a crash before the row was written left the request open and the next
+# run sent it again. This is covenant_trader's repair of 2026-09-06, which was not carried here: write first, then send.
+def _refusal(e):
+    """True when the venue said no by name, or the order was refused before it was sent. Everything else may be booked."""
+    try:
+        import venues
+    except Exception:                                             # noqa: BLE001
+        return False
+    said = str(e)
+    if isinstance(e, venues.VenueRefused) or venues.refused_4xx(e):
+        return True
+    return isinstance(e, venues.VenueError) and bool(
+        re.match(r"coinbase refused: ", said)
+        or re.search(r": quantity rounds to zero at the |: \S+ is below Coinbase's minimum ", said))
+
+
+def unsure(path=None, strategy=None, sym=None):
+    """{request id: its "placing" row} for every live order that was about to be sent and has no outcome on record: the answer
+    was lost, or the run stopped. It may be booked. Nothing here sends it again; looked() closes it."""
+    rows = _rows(path)
+    known = {r.get("request") for r in rows if r.get("kind") in ("placed", "not_placed")}
+    reqs = {r.get("id"): r for r in rows if r.get("kind") == "request"}
+    out = {}
+    for r in rows:
+        rq = reqs.get(r.get("request")) or {}
+        if r.get("kind") == "placing" and r.get("request") not in known and (strategy is None or (
+                rq.get("strategy") == strategy and rq.get("sym") == sym)):
+            out[r["request"]] = r
+    return out
+
+
+def looked(rid, booked, words, path=None):
+    """Record what a look at the venue found for an order whose answer was lost: booked, or not. It sends nothing."""
+    row = unsure(path).get(rid)
+    if row is None:
+        raise ValueError("no order %s is waiting for a look" % rid)
+    if type(booked) is not bool or not str(words or "").strip():
+        raise ValueError("say booked or not, and what the venue showed")
+    if booked:
+        return _append({"kind": "placed", "request": rid, "dry_run": False, "qty": row.get("qty"), "px": row.get("px"),
+                        "looked": str(words)[:300]}, path)
+    return _append({"kind": "not_placed", "request": rid, "why": "a look at the venue found no such order: " + str(words)[:300]}, path)
+
+
+MAX_BAR_AGE_D = 2.0               # MY-04 (A602): the age daily.py refuses at. The series on disk had ended on 2026-09-03.
+
+
+def bar_too_old(bar, now=None):
+    """Why a bar is no basis for an order today, or ''. A date that cannot be read, or lies ahead, is no better."""
+    try:
+        age = ((time.time() if now is None else now) - float(bar)) / 86400.0
+    except (TypeError, ValueError):
+        return "the date of the last bar cannot be read"
+    if -0.5 <= age <= MAX_BAR_AGE_D:
+        return ""
+    return "the last bar is %.1f days old; past %.0f it is not a price to trade on" % (age, MAX_BAR_AGE_D) if age > 0 else \
+        "the last bar is dated ahead of today, or not at all"
+
+
 def settle(dry_run=True, venue=None, path=None, grant_path=None, preconditions=None, ask_log=None, contact_state=None, now=None, say=print):
     """Place every asked request that has his yes and a clear gate NOW; record every other outcome. Returns the list of outcomes."""
     out = []
@@ -586,8 +665,11 @@ def settle(dry_run=True, venue=None, path=None, grant_path=None, preconditions=N
     for name, st in _strategy_states(path, ask_log, contact_state, now).items():
         if "stopped" in st["state"]:                              # A579: a stop read from a long line must not be silent
             say("live: strategy %s is %s" % (name, st["state"]))
+    for rid, r in unsure(path).items():
+        say("live: %s was sent at %s and its answer was lost; it may be booked and is never sent again. Look at the venue, then: "
+            "python covenant_tetsu_live.py --looked %s booked|not-booked --why \"what it showed\"" % (rid, r.get("t"), rid))
     rows = _rows(path)
-    done = {r.get("request") for r in rows if r.get("kind") in ("placed", "no", "not_placed", "strategy_yes", "strategy_no")}
+    done = {r.get("request") for r in rows if r.get("kind") in ("placed", "no", "not_placed", "placing", "unknown", "strategy_yes", "strategy_no")}
     for req in [r for r in rows if r.get("kind") == "request" and (r.get("state", "").startswith("asked") or r.get("covered")) and r.get("id") not in done]:
         if req.get("scope") == "strategy":
             ans, text = his_answer(req, ask_log, contact_state, path)
@@ -604,6 +686,13 @@ def settle(dry_run=True, venue=None, path=None, grant_path=None, preconditions=N
             if cov_req is None or stopped(cov_req, ask_log, contact_state) or req.get("strategy") not in approved_strategies(path, ask_log, contact_state, now):
                 _append({"kind": "not_placed", "request": req["id"], "why": "the strategy yes it relied on (%s) is not on record, was stopped, or is over a day old" % req.get("strategy")}, path)
                 out.append({"request": req["id"], "outcome": "the strategy yes was stopped or missing"})
+                continue
+            held = ("the last order of this rule for %s was sent and its answer was lost" % req.get("sym")) if unsure(
+                path, req.get("strategy"), req.get("sym")) else bar_too_old(req["bar"], now) if "bar" in req else ""
+            if held:                                              # A602
+                _append({"kind": "not_placed", "request": req["id"], "why": held}, path)
+                out.append({"request": req["id"], "outcome": "held: " + held})
+                say("live: %s -- held: %s" % (req["id"], held))
                 continue
             ans, text = "yes", "covered by his yes to strategy %s" % req.get("strategy")
         else:
@@ -630,6 +719,7 @@ def settle(dry_run=True, venue=None, path=None, grant_path=None, preconditions=N
             out.append({"request": req["id"], "outcome": "yes, but blocked: " + "; ".join(blocks)[:200]})
             say("live: %s -- yes, but the gate blocks: %s" % (req["id"], "; ".join(blocks)[:160]))
             continue
+        sent = False
         try:
             if venue is None:
                 import venues
@@ -652,12 +742,20 @@ def settle(dry_run=True, venue=None, path=None, grant_path=None, preconditions=N
                     out.append({"request": req["id"], "outcome": "nothing bought under the rule is left to sell"})
                     say("live: %s -- nothing bought under the rule %s is left to sell" % (req["id"], req.get("strategy")))
                     continue
+            if not dry_run:
+                _append(dict({"kind": "placing", "request": req["id"], "qty": qty, "px": px}, **units), path)
+                sent = True
             res = venue.place(req["sym"], req["side"].upper(), qty, live=not dry_run)
             _append(dict({"kind": "placed", "request": req["id"], "dry_run": bool(dry_run), "qty": qty, "px": px,
                           "venue": str(res)[:400]}, **units), path)
             out.append({"request": req["id"], "outcome": ("dry run: would place" if dry_run else "PLACED") + " %s %.6f %s at %s" % (req["side"], qty, req["sym"], px)})
             say("live: %s -- %s" % (req["id"], out[-1]["outcome"]))
         except Exception as e:                                    # noqa: BLE001
+            if sent and not _refusal(e):
+                _append({"kind": "unknown", "request": req["id"], "why": "the answer was lost: %s: %s" % (type(e).__name__, str(e)[:200])}, path)
+                out.append({"request": req["id"], "outcome": "UNKNOWN: the answer was lost (%s); it may be booked, and is not sent again" % type(e).__name__})
+                say("live: %s -- %s" % (req["id"], out[-1]["outcome"]))
+                continue
             _append({"kind": "not_placed", "request": req["id"], "why": "the venue refused: %s: %s" % (type(e).__name__, str(e)[:200])}, path)
             out.append({"request": req["id"], "outcome": "the venue refused: %s" % type(e).__name__})
             say("live: %s -- the venue refused: %s" % (req["id"], type(e).__name__))
@@ -682,7 +780,8 @@ def bought_under(strategy, sym, path=None):
 def signals(rules=None, files=None, path=None, paper_path=None, ask_log=None, contact_state=None, preconditions=None, now=None, say=print):
     """For every strategy his yes covers: read the rule's signal on the LAST bar and raise the order it calls
     for, covered (no question). +1 -> a buy of max_order_usd; -1 -> a sell of what was bought under it; else
-    nothing. `rules` = [(name, strategy_fn, [symbols])] or None to rebuild them from the paper ledger."""
+    nothing. One order per rule, asset and bar, none on a bar over MAX_BAR_AGE_D days old, and none while the
+    rule's last order for that asset has no answer on record (A602). `rules` = [(name, strategy_fn, [symbols])] or None to rebuild them from the paper ledger."""
     out = []
     approved = approved_strategies(path, ask_log, contact_state)
     if not approved:
@@ -721,15 +820,26 @@ def signals(rules=None, files=None, path=None, paper_path=None, ask_log=None, co
             except Exception as e:                                # noqa: BLE001
                 out.append({"strategy": name, "sym": sym, "signal": None, "note": "%s" % type(e).__name__})
                 continue
+            bar = bars[-1].ts
+            held = bar_too_old(bar, now)
+            if not held and unsure(path, name, sym):
+                held = "its last order was sent and the answer was lost; it waits for a look at the venue"
+            if not held and any(r.get("kind") == "request" and r.get("strategy") == name and r.get("sym") == sym and r.get("bar") == bar
+                                and not str(r.get("state", "")).startswith("refused") for r in _rows(path)):
+                held = "an order was already raised on this bar"
+            if held:
+                out.append({"strategy": name, "sym": sym, "signal": None, "request": None, "note": "held: " + held})
+                say("live: rule %s on %s -- held: %s" % (name, sym, held))
+                continue
             item = {"strategy": name, "sym": sym, "signal": sig, "request": None}
             if sig > 0:
-                r = request("buy", sym, max_order_usd(), "the rule %s reads +1 on the last bar" % name, strategy=name, path=path,
+                r = request("buy", sym, max_order_usd(), "the rule %s reads +1 on the last bar" % name, strategy=name, path=path, bar=bar,
                             preconditions=preconditions, now=now, say=say, ask_log=ask_log, contact_state=contact_state)
                 item["request"] = r.get("id")
             elif sig < 0:
                 held = bought_under(name, sym, path)
                 if held > 0 and sym not in HOLD_ONLY:
-                    r = request("sell", sym, max_order_usd(), "the rule %s reads -1 on the last bar; selling what it bought" % name, strategy=name, path=path,
+                    r = request("sell", sym, max_order_usd(), "the rule %s reads -1 on the last bar; selling what it bought" % name, strategy=name, path=path, bar=bar,
                                 preconditions=preconditions, now=now, say=say, ask_log=ask_log, contact_state=contact_state, qty=held)   # A349 M1
                     item["request"] = r.get("id")
                 else:
@@ -744,7 +854,7 @@ def status(path=None, grant_path=None):
     return {"grant": bool(grant(grant_path)), "requests": len(reqs), "asked": sum(1 for r in reqs if r.get("state", "").startswith("asked")),
             "placed_live": sum(1 for r in rows if r.get("kind") == "placed" and not r.get("dry_run")),
             "placed_dry": sum(1 for r in rows if r.get("kind") == "placed" and r.get("dry_run")),
-            "his_no": sum(1 for r in rows if r.get("kind") == "no"), "not_placed": sum(1 for r in rows if r.get("kind") == "not_placed"),
+            "unknown": len(unsure(path)), "his_no": sum(1 for r in rows if r.get("kind") == "no"), "not_placed": sum(1 for r in rows if r.get("kind") == "not_placed"),
             "gate_today": gate_reasons({"side": "buy", "usd": 5.0, "sym": "BTC"})[:6]}
 
 
@@ -756,9 +866,18 @@ if __name__ == "__main__":
     ap.add_argument("--settle", action="store_true", help="a DRY RUN unless --live")
     ap.add_argument("--live", action="store_true")
     ap.add_argument("--status", action="store_true")
+    ap.add_argument("--looked", nargs=2, metavar=("ID", "booked|not-booked"), help="what a look at the venue showed for an order whose answer was lost; "
+                    "sends nothing. Say what it showed with --why")
     a = ap.parse_args()
     if a.request:
         print(json.dumps(request(a.request[0], a.request[1], a.request[2], a.why), indent=1))
+    elif a.looked:
+        if a.looked[1] not in ("booked", "not-booked"):
+            ap.error("--looked ID booked, or --looked ID not-booked")
+        try:
+            print(json.dumps(looked(a.looked[0], a.looked[1] == "booked", a.why), indent=1))
+        except ValueError as e:
+            ap.error(str(e))
     elif a.settle:
         print(json.dumps(settle(dry_run=not a.live), indent=1))
     elif a.status:

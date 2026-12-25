@@ -46,6 +46,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 LEDGER = os.path.join(HERE, "ops", "tetsu_consent.jsonl")
 CHAIN = os.path.join(HERE, "ops", "tetsu_consent.chain.jsonl")
 ZERO = "0" * 64
+NOTHING = ("UNDETERMINED: no row and no chain entry could be read (both files are missing, empty or "
+           "unreadable), so there is nothing to verify")
 
 
 def _sha(b):
@@ -114,10 +116,14 @@ def _entry(seq, row_bytes, prev):
 
 def verify(ledger_path=LEDGER, chain_path=CHAIN):
     """Returns (ok, findings). The chain must cover exactly the ledger rows, in
-    order, each committing that row's bytes, each linked to the one before."""
+    order, each committing that row's bytes, each linked to the one before.
+    With nothing in either file the answer is (False, [NOTHING]): a pair that was
+    removed together read as clean until A600. It is not a finding of tamper."""
     rows = read_ledger_lines(ledger_path)
     chain = read_chain(chain_path)
     findings = []
+    if not rows and not chain:
+        return False, [NOTHING]
     if len(chain) != len(rows):
         if len(chain) < len(rows):
             findings.append(f"{len(rows) - len(chain)} consent row(s) are NOT chained "
@@ -174,7 +180,9 @@ def append_consent(row, ledger_path=LEDGER, chain_path=CHAIN):
     """The RECOMMENDED way to add a consent record: write the row AND its chain
     entry together, so the chain never lags the ledger. `row` is a dict; it is
     stored with the ledger's own formatting (sort_keys, ensure_ascii=False)."""
-    ok, _ = verify(ledger_path, chain_path)
+    ok, findings = verify(ledger_path, chain_path)
+    if findings == [NOTHING]:                    # the first row of a new record; a file with bytes in it is not new
+        ok = not any(os.path.exists(p) and os.path.getsize(p) for p in (ledger_path, chain_path))
     if not ok:
         raise RuntimeError("consent chain is not clean; refusing to append over a tamper -- run verify")
     row = dict(row)
@@ -211,6 +219,9 @@ def main():
     if ok:
         print("  VERIFY: PASS -- the consent record is intact and append-only.")
         return 0
+    if findings == [NOTHING]:
+        print("  VERIFY: " + NOTHING)
+        return 2
     print("  VERIFY: FAIL")
     for m in findings:
         print(f"    - {m}")

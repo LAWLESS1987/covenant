@@ -5929,6 +5929,72 @@
     "docs/LOOKBACK_INDEX.md"
    ],
    "note_on_branch": "As written on branch a448-three-suites-as-written-2026-12-24 (origin/main d648d94f)."
+  },
+  {
+   "id": "README-FIXED-HEADINGS-2026-12-24",
+   "date": "2026-12-24",
+   "by": "Claude",
+   "claim": "README, 2026-12-22: of the 39 entries whose status said open, the 14 with FIXED in their heading were fixed.",
+   "verbatim": [
+    "14 of the 39 are fixed and say so in"
+   ],
+   "patterns": [
+    "14 of the 39 are fixed"
+   ],
+   "refuted_by": "Each of the 14 read whole and checked against the code on main 89e5021b. A41 driven through main() with stand-ins still raises ValueError on http://10.0.0.1:5001; A13, A14, A15, A18, A26 and A27 are fixed only in part. The headings came from tools/audit_a1_a46_status.py, which tests for one trace of each fix, not the whole of it.",
+   "truth": "7 were fixed (A3, A20, A31, A32, A33, A36, A44) and are closed. 7 stay open: A41 in full, the other six in part. Each entry says what is missing.",
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/KNOWN_ISSUES.md",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md"
+   ],
+   "note_on_branch": "As written on main 89e5021b, README.md:653-654; the sentence also stays in README with this id beside it."
+  },
+  {
+   "id": "XS-PBO-DAYS-2026-12-24",
+   "date": "2026-12-24",
+   "by": "Claude (an AI) in docs/STRATEGY_CROSS_SECTIONAL_2026-09-04.md, reporting what strategy_cross_sectional.pbo() printed. Found by Claude on 2026-12-24 while repairing the same cut in strategy_validate.py",
+   "claim": "That the overfitting figure of the cross-sectional search was 0.914 for 144 variants and rose to 0.986 with the cash filter, so that the filter made the choice less reliable and the procedure was worse than picking at random.",
+   "verbatim": [
+    "PBO rose\nfrom 0.914 to 0.986 when the cash filter was added",
+    "The procedure is worse than picking at random."
+   ],
+   "patterns": [
+    "from 0\\.914 to 0\\.986 when the cash filter",
+    "[Tt]he procedure is worse than picking at random"
+   ],
+   "refuted_by": "Run on 2026-12-24 on the same files (realdata/deep): the old code gives 0.9143 and 0.9857 again; the same returns compared on the 512 days all variants share give 0.7714 and 0.5143.",
+   "truth": "The filter lowered the figure. 0.514 is about a coin toss. The verdict stands: PBO is still 0.5 or over, and the deflated Sharpe and the walk-forward fail as before.",
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md"
+   ],
+   "note_on_branch": "No as-written branch: the document keeps the original sentences with a dated note under them, and docs/results/CROSS_SECTIONAL_2026-09-04.txt keeps the printed output. The code as it was is at 89e5021b."
+  },
+  {
+   "id": "A41-FIXED-2026-12-24",
+   "date": "2026-12-24",
+   "by": "Claude",
+   "claim": "A41 (--peers parsing in main()) was recorded as fixed on 2026-09-16, on the word of tools/audit_a1_a46_status.py.",
+   "verbatim": [
+    "-- FIXED, re-tested 2026-09-16 by tools/audit_a1_a46_status.py",
+    "peer parsing uses rsplit(':', 1)"
+   ],
+   "patterns": [
+    "peer parsing uses rsplit\\(':', 1\\)",
+    "A41[^\\n]{0,300}FIXED, re-tested 2026-09-16"
+   ],
+   "refuted_by": "At 89e5021b main() still split each --peers entry on every colon: --peers http://host:5001 and an IPv6 address end in ValueError. The tool looked for one rsplit(':', 1) anywhere in the core and found the preflight's.",
+   "truth": "A604 (2026-12-24) closes it: the preflight and main() share parse_peers(), and the tool now reads main() itself.",
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/KNOWN_ISSUES.md",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md"
+   ],
+   "note_on_branch": "As written on branch a41-fixed-claim-as-written-2026-12-24 (origin/main 89e5021b)."
   }
  ]
 }

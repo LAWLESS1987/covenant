@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""HB1 (A600, 2026-12-24): the copy of this PC's records on another machine, end to end, with a key made for the test.
+"""HB1 (A607, 2026-12-24): the copy of this PC's records on another machine, end to end, with a key made for the test.
 
   HB1a  what goes and what does not: secrets, links, caches and what the config leaves out stay
   HB1b  a part reaches the receiver, cannot be read on the way, and opens to the same bytes

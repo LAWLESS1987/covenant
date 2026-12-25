@@ -105,7 +105,7 @@ class Review(unittest.TestCase):
         cached = copy.deepcopy(row)
         app = Mock(ledger="unused")
         app.gate.decide.return_value = decision
-        app.facilitator.return_value.verify.return_value = {"isValid": True}
+        app.facilitator.return_value.verify.return_value = {"isValid": True, "payer": "fixture"}      # A602: a facilitator names the payer
         for offer, exact in itertools.product((False, True), repeat=2):
             with patch.object(earn, "_rows", return_value=[row]), patch.object(earn, "design_allowed", return_value=offer):
                 self.assertEqual(earn.App.design(app, "shape")[0], "violates")

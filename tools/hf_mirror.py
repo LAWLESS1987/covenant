@@ -73,8 +73,9 @@ def _gh_token():
 
 def _api(url, token):
     req = urllib.request.Request(url, headers={
-        "Authorization": "Bearer " + token, "Accept": "application/vnd.github+json",
+        "Accept": "application/vnd.github+json",
         "User-Agent": "covenant-hf-mirror"})
+    req.add_unredirected_header("Authorization", "Bearer " + token)     # A606: not copied to where a redirect points
     with urllib.request.urlopen(req, timeout=30) as r:
         return json.loads(r.read()), r.headers.get("Link", "")
 
@@ -388,6 +389,10 @@ def main(argv=None):
                                         say=say, redact=hft)
             say("    %s %s: %s" % ("OK  " if oks else "HELD", hf_id, why))
             done += bool(oks)
+        except Exception as e:                                   # noqa: BLE001 -- A603: one upload that raised ended the run
+            oks = False
+            say("    FAILED %s: %s: %s" % (hf_id, type(e).__name__,
+                                           str(e).replace(ght, "***").replace(hft, "***")[:160]))
         finally:
             if not oks:
                 missed.append(r["name"])

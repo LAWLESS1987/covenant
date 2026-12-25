@@ -271,7 +271,7 @@ def cloud_root(url: str = "", token: str = "") -> Optional[str]:
     try:
         req = urllib.request.Request(url.rstrip("/") + "/mycelium")
         if token:
-            req.add_header("Authorization", f"Bearer {token}")
+            req.add_unredirected_header("Authorization", f"Bearer {token}")
         with urllib.request.urlopen(req, timeout=20) as r:
             data = json.loads(r.read().decode())
         fp = data.get("fingerprint") or {}

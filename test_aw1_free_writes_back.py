@@ -492,6 +492,13 @@ with open(BURIED, "w", encoding="utf-8") as fh:
                        for i in range(12)))
 got = KN.for_message("What happened with stops?", scr, path=BURIED)
 check("AW1k an older update is found by its one telling word, under twelve newer ones (A591)", any("spelled with a digit" in g for g in got), got)
+MENTIONED = os.path.join(T0, "mentioned.md")
+with open(BURIED, encoding="utf-8") as src, open(MENTIONED, "w", encoding="utf-8") as fh:
+    fh.write(src.read().replace("A stop spelled with a digit was read as nothing at all, and now it holds", "A stop spelled with a digit was not read as a stop, and now every stop holds")
+             + "".join("### A%d. [the queue] One bad line in the %s could stop everything behind it for good -- FIXED, 2026-11-30\n\nx\n\n" % e
+                       for e in ((790, "letter queue"), (791, "music queue"), (792, "photo queue"))))
+got = KN.for_message("What happened with stops?", scr, path=MENTIONED)
+check("AW1k the update about stops is given, not three later ones that only mention the word", any("spelled with a digit" in g for g in got), got)
 got = KN.for_message("What happened with the harbour?", scr, path=BURIED)
 check("AW1k and a word no update carries brings only the newest", sum(g.startswith("fixed") for g in got) == 3 and not any("spelled with a digit" in g for g in got), got)
 TELLS = "Our nodes keep a pause file, and when it cannot be read they hold. The judges skipped nothing after that."

@@ -236,7 +236,12 @@ def walk_forward(series, dates, folds=5, embargo=0.02):
 def pbo(returns_by_variant, n_blocks=8):
     """CSCV. Split into S contiguous blocks, take every half as in-sample, and
     count how often the in-sample winner lands below the out-of-sample median.
-    >= 0.5 means the selection procedure is worth nothing."""
+    >= 0.5 means the selection procedure is worth nothing.
+
+    Every variant's returns end on the same day and start after its own
+    lookback, so they are cut to the days they share, from the end (A602,
+    2026-12-24, as MY-09 in strategy_validate.py). Cut from the front, day 1
+    of one rule was up to 90 days after day 1 of another."""
     names = list(returns_by_variant)
     if len(names) < 2:
         return None
@@ -247,7 +252,7 @@ def pbo(returns_by_variant, n_blocks=8):
     blocks = [list(range(edges[i], edges[i + 1])) for i in range(n_blocks)]
 
     def sharpe(name, idx):
-        r = [returns_by_variant[name][i] for i in idx]
+        r = [returns_by_variant[name][len(returns_by_variant[name]) - n + i] for i in idx]
         if len(r) < 2:
             return 0.0
         sd = statistics.pstdev(r)

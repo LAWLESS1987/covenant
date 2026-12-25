@@ -89,7 +89,11 @@ def as_verdict(result):
 
     A hold is `not_understood`, and it is checked FIRST: a held result may
     still carry violates=True as its fail-closed default, and reading that as
-    a conviction would turn every abstention into an accusation."""
+    a conviction would turn every abstention into an accusation.
+
+    Only an explicit True or False is a verdict (A600). An object without
+    `violates`, or a plain dict, read as CLEAN; it is an answer nobody gave,
+    so it is a hold."""
     if isinstance(result, str):
         v = result.strip().lower()
         return v if v in VERDICTS else HOLD
@@ -97,7 +101,8 @@ def as_verdict(result):
         return HOLD
     if getattr(result, "not_understood", False):
         return HOLD
-    return VIOLATES if getattr(result, "violates", False) else CLEAN
+    v = getattr(result, "violates", None)
+    return VIOLATES if v is True else CLEAN if v is False else HOLD
 
 
 def resolve(senior, junior):

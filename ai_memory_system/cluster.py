@@ -138,7 +138,7 @@ def assess(reports: List[Dict[str, Any]]) -> Dict[str, Any]:
 def _get(url: str, token: str = "", timeout: float = 4.0) -> Any:
     req = urllib.request.Request(url, method="GET")
     if token:
-        req.add_header("Authorization", f"Bearer {token}")
+        req.add_unredirected_header("Authorization", f"Bearer {token}")
     with urllib.request.urlopen(req, timeout=timeout) as r:
         return json.loads(r.read().decode())
 
@@ -206,7 +206,7 @@ class MemoryCluster:
             req = urllib.request.Request(url, data=data, method="PUT")
             req.add_header("Content-Type", "application/json")
             if self.token:
-                req.add_header("Authorization", f"Bearer {self.token}")
+                req.add_unredirected_header("Authorization", f"Bearer {self.token}")
             try:
                 with urllib.request.urlopen(req, timeout=timeout) as r:
                     body = json.loads(r.read().decode())
