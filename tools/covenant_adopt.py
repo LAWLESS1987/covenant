@@ -73,7 +73,7 @@ TRACKED = os.environ.get("COVENANT_ADOPT_BRANCH", "origin/main")
 STATE_DIR = os.path.join(REPO, "ops")
 KILL_SWITCH = os.path.join(STATE_DIR, "covenant_adopt.disabled")       # present -> propose-only, instantly
 LEDGER = os.path.join(STATE_DIR, "covenant_adopt.jsonl")              # one JSON line per run (gitignored)
-UPDATER = os.environ.get("COVENANT_ADOPT_UPDATER")                    # the stop+merge+restart script; apply needs it
+UPDATER = os.environ.get("COVENANT_ADOPT_UPDATER")                    # the script that installs; apply needs it
 AUTO = os.environ.get("COVENANT_ADOPT_AUTO", "0") in ("1", "true", "yes", "on")
 MAX_PER_DAY = int(os.environ.get("COVENANT_ADOPT_MAX_PER_DAY", "3"))
 # A452: the record's own readers, loaded when the gate STARTS -- before any apply can change the file on disk.
@@ -1004,7 +1004,9 @@ def untested(info, after, cwd=None):
 
 
 def apply(info, dry):
-    """Hand off to COVENANT_ADOPT_UPDATER (the stop-all/merge/start-all/health-check-all/rollback script).
+    """Hand off to COVENANT_ADOPT_UPDATER, the script that merges, sees every node onto the new code, checks its health
+    and goes back when one is not healthy. How the nodes get there is its business: this said "stop-all", and since
+    2026-12-24 the laptop's stops none (the running system restarts them), while on Linux it still stops and starts them.
     Only reached when ARMED + GO. This tool does NOT merge the live repo itself -- the updater does.
 
     NOTHING HERE MAKES THE UPDATER'S MERGE THE ONE THAT WAS TESTED (A453). An updater that fetches again and
@@ -1018,7 +1020,7 @@ def apply(info, dry):
         steps.update({"error": "COVENANT_ADOPT_UPDATER not set or missing -- not applying", "applied": False})
         return steps
     if dry:
-        steps["dry"] = "would run %s (stop A/B/C, merge %s, restart, health-check, rollback on failure)" % (
+        steps["dry"] = "would run %s (merge %s, every node onto the new code, health check, back if one is not healthy)" % (
             os.path.basename(UPDATER), TRACKED)
         return steps
     cmd = (["powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", UPDATER]
