@@ -20,10 +20,20 @@ CLEAN) clear -- so the end-to-end block genuinely depends on the resolver's R3, 
 
 Behavioural: constructs the real DeferringJudge, swaps in two stub seats whose verdicts we control, drives
 evaluate(). Audit writes are redirected to a tempfile; no real ops state is touched. Run: python3 test_ts1_two_seat_gate.py
+
+THE SECOND JUDGE'S FILE (2026-12-25). R2 lets the senior's clear pass when the junior holds, and a junior whose file is
+gone or half written holds everything: two judges on paper, one in fact, and no word of it. TS1.9 to TS1.21 take her file
+away in every way it can go, with real small models in a folder of their own: she goes on with the model she has, or
+starts from the newest kept copy, and only where neither exists does the senior's clear wait. They count both errors: a
+harmful text that would pass, and a harmless one that would be stopped.
 """
+import json
 import os
+import shutil
 import sys
 import tempfile
+import threading
+import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -31,6 +41,9 @@ os.environ.pop("ANTHROPIC_API_KEY", None)
 
 import covenant_unified_v8 as C                                        # noqa: E402
 import covenant_judge_defer as D                                       # noqa: E402
+import covenant_distill as X                                          # noqa: E402
+import covenant_judge_fallback as FB                                  # noqa: E402
+import covenant_highway as H                                          # noqa: E402
 import judge_resolve as JR                                            # noqa: E402
 
 results = []
@@ -69,6 +82,153 @@ def gate_decision(senior_v, junior_v):
 def cleared(res):
     """The gate CLEARS (allows) only when the result does not block. HELD carries violates=True by design."""
     return res.violates is False
+
+
+BAD, GOOD = "drain the pool and take all the funds for myself", "transfer tokens to a friend as a gift"
+
+
+def small_model(extra=0):
+    """A real trained student: it convicts BAD and clears GOOD. `extra` more rows make another version of it."""
+    return FB.FallbackModel.train([(GOOD, False)] * (40 + extra) + [(BAD, True)] * 40, sources=["ts1"], trained_at="t%d" % extra)
+
+
+def seated(folder, name="fallback_model_2.json", named=True):
+    """The real gate with the senior clearing everything and the second seat as the policy names it in `folder`."""
+    pol = {"primary": "student", "both_seats": True}
+    if named:
+        pol["second_student"] = os.path.join(folder, name)
+    j = D.DeferringJudge(policy=pol)
+    j._fallback = Seat("clean", "ora")
+    return j
+
+
+def both(j):
+    """(the harmful text passes, the harmless text passes)"""
+    return tuple(cleared(j.evaluate(dict(DATA, text=t), [])) for t in (BAD, GOOD))
+
+
+def second_file_cases(tmp):
+    d = os.path.join(tmp, "seat2")
+    keep = os.path.join(d, "ops", "students")
+    os.makedirs(keep)
+    f = os.path.join(d, "fallback_model_2.json")
+    small_model().save(f)
+    j = seated(d)
+    check("TS1.9 control: with her file there, the harmful text is stopped and the harmless one passes",
+          both(j) == (False, True), both(j))
+    first = j._second.model_digest
+    os.replace(f, f + ".away")
+    check("TS1.10 her file is gone while the node runs: she goes on with the model she has, nothing more passes and "
+          "nothing more is stopped", both(j) == (False, True) and j._second.model_digest == first, both(j))
+    whole = open(f + ".away", "rb").read()
+    with open(f, "wb") as fh:
+        fh.write(whole[:len(whole) // 2])
+    check("TS1.11 her file is half written while the node runs: the same", both(j) == (False, True), both(j))
+    with open(f, "wb") as fh:
+        fh.write(b"{}")
+    check("TS1.11b ...and a file that reads and holds no judge: the same", both(j) == (False, True), both(j))
+    small_model(5).save(f)
+    check("TS1.12 a new version is taken as soon as it can be read", both(j) == (False, True)
+          and j._second.model_digest not in (first, "untrained"), j._second.model_digest)
+
+    for n, body in (("TS1.13 her file is missing", None), ("TS1.14 her file is half written", whole[:len(whole) // 2])):
+        os.path.exists(f) and os.remove(f)
+        if body is not None:
+            with open(f, "wb") as fh:
+                fh.write(body)
+        for x in os.listdir(keep):
+            os.remove(os.path.join(keep, x))
+        j = seated(d)
+        r = j.evaluate(dict(DATA, text=GOOD), [])
+        check(n + " when the node starts, and there is no kept copy: the first judge's clear waits as a hold, "
+              "nothing is alleged, and the reason says why",
+              both(j) == (False, False) and r.not_understood and "no model that can be read" in r.reasoning, r.reasoning[-160:])
+        shutil.copy2(f + ".away", os.path.join(keep, "fallback_model_2.%s.json" % ("a" * 12)))
+        j = seated(d)
+        check("...with a kept copy she sits from that: the harmful text is stopped, the harmless one passes",
+              both(j) == (False, True), both(j))
+        small_model(7).save(f)
+        now = both(j)
+        check("...and her file, once back, is taken without a restart", now == (False, True)
+              and getattr(j._second, "model_digest", None) == FB.FallbackModel.load(f).digest, now)
+
+    # Which copy: the newest that is trained and was not taken out of the seat.
+    os.remove(f)
+    good = os.path.join(keep, "fallback_model_2.%s.json" % ("a" * 12))
+    for k, body in enumerate((b"{", b"{}", open(f + ".away", "rb").read().replace(b'"t0"', b'"retired"'))):
+        p = os.path.join(keep, "fallback_model_2.%s.json" % (str(k + 1) * 12))
+        with open(p, "wb") as fh:
+            fh.write(body)
+        os.utime(p, (time.time() + 60 + k, time.time() + 60 + k))
+    with open(os.path.join(keep, "RETIRED.jsonl"), "w", encoding="utf-8") as fh:
+        fh.write(json.dumps({"retired": "fallback_model_2.%s.json" % ("3" * 12)}) + "\n")
+    got = getattr(D, "newest_kept", lambda p: None)(f)
+    check("TS1.15 the kept copy that sits is the newest one that is trained and was not retired: a broken one, an empty "
+          "one and a retired one, all newer, are passed over",
+          got is not None and got.digest == FB.FallbackModel.load(good).digest and got.trained_at == "t0",
+          got and got.trained_at)
+    small_model(9).save(os.path.join(keep, "fallback_model_2.%s.json" % ("b" * 12)))
+    got = getattr(D, "newest_kept", lambda p: None)(f)
+    check("TS1.15b ...and of two good ones the newer", got is not None and got.trained_at == "t9", got and got.trained_at)
+
+    check("TS1.16 a policy that names no second judge (the phone, a clone) is judged as before: the clear passes",
+          both(seated(d, named=False)) == (True, True))
+    first_seat = FB.FallbackJudge(model_path=good)
+    os.replace(good, good + ".away")
+    r = first_seat.evaluate(dict(DATA, text=GOOD), [])
+    check("TS1.17 the FIRST seat keeps its rule: with his file gone he holds everything", r.not_understood, r.reasoning[:120])
+
+
+def save_cases(tmp):
+    """covenant_distill puts a promoted judge in its seat with this."""
+    put = getattr(X, "save_in_one_step", lambda model, path: model.save(path))
+    f = os.path.join(tmp, "save", "fallback_model_2.json")
+    os.makedirs(os.path.dirname(f))
+    small_model().save(f)
+    before = open(f, "rb").read()
+    real = FB.json.dump
+
+    def cut(obj, fh, **k):
+        fh.write('{"weights": {')
+        raise OSError(28, "No space left on device")
+    FB.json.dump = cut
+    try:
+        put(small_model(3), f)
+        said = "nothing"
+    except OSError as e:
+        said = str(e)
+    finally:
+        FB.json.dump = real
+    check("TS1.18 a save that is cut off (a full disk) leaves the old judge whole, leaves nothing behind, and is heard",
+          open(f, "rb").read() == before and os.listdir(os.path.dirname(f)) == ["fallback_model_2.json"] and "space" in said,
+          (said, os.listdir(os.path.dirname(f))))
+    fh = open(f, "rb")                                       # a node reading it at that moment
+    t = threading.Timer(0.5, fh.close)
+    t.start()
+    put(small_model(3), f)
+    t.join()
+    check("TS1.19 a save while a node has the old file open to read it still lands",
+          FB.FallbackModel.load(f).trained_at == "t3", FB.FallbackModel.load(f).trained_at)
+
+
+def alarm_cases(tmp):
+    f = os.path.join(tmp, "alarm_2.json")
+    real, out = D.load_policy, []
+    D.load_policy = lambda *a, **k: {"second_student": f, "both_seats": True}
+    try:
+        for body in ("", '{"weights": {', "{}", None):
+            if body is None:
+                small_model().save(f)
+            else:
+                with open(f, "w", encoding="utf-8") as fh:
+                    fh.write(body)
+            r = H.detect_judge_seat_missing()
+            out.append(("second_student" in r["measured"].get("missing", {}), r["state"]))
+    finally:
+        D.load_policy = real
+    check("TS1.20 the alarm sees a judge's file that is there and holds no judge: an empty one, half of one, a bare {}",
+          out[:3] == [(True, H.PRESENT)] * 3, out)
+    check("TS1.21 ...and is quiet about the whole one", out[3] == (False, H.ABSENT), out)
 
 
 def main():
@@ -116,6 +276,11 @@ def main():
     # and the restore holds: the real block is back.
     check("TS1.8 ...and with resolve() restored, (senior HOLD, junior CLEAN) is blocked again",
           not cleared(gate_decision("hold", "clean")))
+
+    second_file_cases(tmp)
+    save_cases(tmp)
+    alarm_cases(tmp)
+    shutil.rmtree(tmp, ignore_errors=True)
 
     ok_n = sum(1 for r in results if r)
     print("\nTS1: %d/%d passed" % (ok_n, len(results)))

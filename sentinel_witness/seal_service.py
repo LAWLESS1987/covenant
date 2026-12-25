@@ -37,17 +37,21 @@ covenant_trader.preconditions() delegates to -- and ok is the conjunction.
 """
 from __future__ import annotations
 
+import hashlib
 import http.server
 import json
 import os
 import re
 import sys
+import threading
+import time
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, HERE)
 
 MAX_BODY = 8 * 1024
 LISTEN = ("127.0.0.1", 8433)
+STARTED_AT = time.time()
 
 
 def load_cfg():
@@ -308,6 +312,8 @@ def _not_a_program(headers):
 
 def make_handler(sealer=None, cfg=None, gate=None):
     class H(http.server.BaseHTTPRequestHandler):
+        timeout = 60        # a caller that goes silent is let go after a minute, so a step-down can always finish
+
         def log_message(self, *a):
             pass
 
@@ -347,11 +353,94 @@ def make_handler(sealer=None, cfg=None, gate=None):
     return H
 
 
-def serve(listen=LISTEN, sealer=None, cfg=None, ready=None, gate=None):
+# ---- A REPAIR ON DISK IS NOT A REPAIR UNTIL IT RUNS (2026-12-24) -----------
+#
+# This process started on 2026-12-11 12:34:27. Its file changed on 12-19 (A568) and on 12-24 (A602: a web page open on
+# this machine could have text sealed to the chain under the trader's key). Both were on main, on disk and in the
+# record as done, and the process answering on 8433 was still the one of 12-11. The nodes and the watchdog are replaced
+# when their source moves; for this service the watchdog asks one question, does the port answer, and an old process
+# answers it as well as a new one. covenant_earn.py had the same fault on 2026-09-26 and has stepped down by itself
+# since. This is that, for this service: it leaves, and the watchdog's tend_seal_service starts the new code on its next
+# pass. While the port is closed tradeGate.js gets no answer, which it reads as a refusal.
+LOOK_S = 60.0
+
+
+def _sha(path):
+    try:
+        with open(path, "rb") as fh:
+            return hashlib.sha256(fh.read()).hexdigest()
+    except OSError:
+        return ""                                  # being replaced at this moment: no opinion until the next look
+
+
+def _loaded_files():
+    """The files of this repository that this process runs: this one, and what the first order makes it import
+    (covenant_trader, guards, order_claims and what they import)."""
+    out = {os.path.abspath(__file__)}
+    for m in list(sys.modules.values()):
+        f = getattr(m, "__file__", None) or ""
+        if f.endswith(".py") and "site-packages" not in f and os.path.abspath(f).startswith(HERE + os.sep):
+            out.add(os.path.abspath(f))
+    return out
+
+
+SOURCE = {os.path.abspath(__file__): _sha(os.path.abspath(__file__))}      # as loaded
+
+
+def _compiles(paths):
+    """True when every one of these files can be compiled. A merge that stopped half way leaves its markers in a file for as
+    long as somebody works on it; no new process could run that, and the one that answers now can."""
+    try:
+        for p in paths:
+            with open(p, "rb") as fh:
+                compile(fh.read(), p, "exec", dont_inherit=True)
+        return True
+    except (OSError, SyntaxError, ValueError):
+        return False
+
+
+def keeper(srv, stop, period=LOOK_S, files=_loaded_files):
+    """Close the listener when a file this process runs has changed on disk. The change must be the same in two looks
+    running: an update writes its files one after another, and a half-written tree is not the new code; nor is one that
+    does not compile. A file first imported since the last look and written since then too may be newer than what was
+    imported, so it counts as changed; one dated more than a look ahead of now tells nothing. A file that is gone, or that
+    another program holds, has no say until it can be read. Requests being answered are finished first (serve). A look
+    that fails, for whatever reason, is only a look: were this thread to end, the old code would stay for good, and that
+    is the fault it is here for."""
+    base, last, looked = dict(SOURCE), {}, STARTED_AT
+    while not stop.wait(period):
+        now = time.time()
+        try:
+            here = {f: h for f, h in ((f, _sha(f)) for f in files() | set(base)) if h}       # those that can be read now
+            for f in set(here) - set(base):
+                base[f] = "written after it was last seen" if looked < os.path.getmtime(f) < now + period else here[f]
+            looked = now
+            moved = {f: h for f, h in here.items() if h != base[f]}
+            leave, last = bool(moved) and moved == last and _compiles(moved), moved
+        except Exception:                                         # noqa: BLE001
+            continue
+        if leave:
+            try:
+                print("seal service: %s changed on disk; stepping down so the watchdog starts the new code"
+                      % ", ".join(sorted(os.path.basename(f) for f in moved)), flush=True)
+            except (OSError, ValueError):                         # nobody reads it any more: leave all the same
+                pass
+            srv.shutdown()
+            return
+
+
+def serve(listen=LISTEN, sealer=None, cfg=None, ready=None, gate=None, look_s=LOOK_S):
     srv = http.server.ThreadingHTTPServer(listen, make_handler(sealer, cfg, gate))
+    srv.daemon_threads = False                     # server_close() below waits for the requests being answered
+    stop = threading.Event()
+    threading.Thread(target=keeper, args=(srv, stop, look_s), daemon=True).start()
     if ready:
         ready(srv)
-    srv.serve_forever()
+    try:
+        srv.serve_forever()
+    finally:
+        stop.set()
+        srv.server_close()
 
 
 if __name__ == "__main__":

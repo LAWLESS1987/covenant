@@ -72,6 +72,7 @@ LICENCE: public domain.
 from __future__ import annotations
 
 import glob
+import importlib
 import json
 import os
 import tempfile
@@ -270,6 +271,20 @@ def _octopus_observe(strength=1.0):
         pass
 
 
+def _append_row(path, line):
+    """One whole row at the end of `path`. Every program that asks the gate writes here, and on Windows open(path, "a") let two of them take the same
+    end: four rows of judged_by_student.jsonl from 12-11 and 12-12 were written over (laptop audit, 2026-12-24). durable's append is one that several
+    programs may do at once, and costs no more. It is imported by NAME: the phone carries this file without durable.py, its build follows every plain
+    import (M5.2), and there "a" is such an append already."""
+    try:
+        append = importlib.import_module("durable").append_line
+    except ImportError:
+        with open(path, "a", encoding="utf-8") as fh:
+            fh.write(line)
+        return
+    append(path, line, fsync=False)
+
+
 def record_verdict(data, result, judge, source, path=None):
     # The path is resolved at CALL time so a test can rebind VERDICTS. With the
     # default bound at import, every selftest whose stub primary answered
@@ -310,8 +325,7 @@ def record_verdict(data, result, judge, source, path=None):
     # learn from. FileNotFoundError is the real signal and it cannot go stale,
     # so the directory-deleted case still recovers exactly as it did before.
     try:
-        with open(path, "a", encoding="utf-8") as fh:
-            fh.write(line)
+        _append_row(path, line)
         return not held      # a hold is written to the trail, but it is not a label (F2 L4/L5)
     except FileNotFoundError:
         pass
@@ -319,16 +333,61 @@ def record_verdict(data, result, judge, source, path=None):
         return False
     try:
         os.makedirs(os.path.dirname(path), exist_ok=True)
-        with open(path, "a", encoding="utf-8") as fh:
-            fh.write(line)
+        _append_row(path, line)
         return not held
     except OSError:
         return False
 
 
+def newest_kept(model_path):
+    """The newest earlier version of a student that is trained and can be read, or None. covenant_distill's
+    keep_predecessor (A233) leaves one in ops/students/ beside the model at every promotion. Read only: nothing is put
+    back on disk here. A copy that RETIRED.jsonl names was taken out of the seat for a reason and is passed over."""
+    keep = os.path.join(os.path.dirname(os.path.abspath(model_path)), "ops", "students")
+    name = os.path.splitext(os.path.basename(model_path))[0] + "." + "[0-9a-f]" * 12 + ".json"      # its digest
+    try:
+        kept = sorted(glob.glob(os.path.join(glob.escape(keep), name)), key=os.path.getmtime, reverse=True)
+    except OSError:
+        return None
+    try:
+        with open(os.path.join(keep, "RETIRED.jsonl"), encoding="utf-8", errors="replace") as fh:
+            retired = fh.read()
+    except OSError:
+        retired = ""
+    for p in kept:
+        m = FB.FallbackModel.load(p) if os.path.basename(p) not in retired else None
+        if m is not None and m.n_examples >= FB.MIN_EXAMPLES:
+            return m
+    return None
+
+
 try:
     import covenant_unified_v8 as cov
     import covenant_judge_fallback as FB
+
+    class SecondSeat(FB.FallbackJudge):                          # type: ignore
+        """The second student's seat (2026-12-25). Her silence lets the first one's clearance pass alone (judge_resolve
+        R2), and a student without a model holds everything, which is silence. So a file that is gone, half written or
+        empty does not take her voice: she goes on with the model she has, or starts from the newest kept copy, and
+        takes the file as soon as it holds a judge again. The first seat does not have this: with no model he holds
+        everything, which stops a message and never passes one."""
+
+        def __init__(self, judge_id, model_path):
+            super().__init__(judge_id=judge_id, model_path=model_path)
+            kept = newest_kept(model_path) if self.empty else None
+            if kept is not None:
+                self.model, self._mtime = kept, None             # no time noted: the file is looked at again
+
+        @property
+        def empty(self):
+            """No trained model in this seat: not the file, not one kept copy."""
+            return getattr(self.model, "n_examples", FB.MIN_EXAMPLES) < FB.MIN_EXAMPLES
+
+        def _refresh(self):
+            if (self._stat() != self._mtime and not self.empty
+                    and FB.FallbackModel.load(self.model_path).n_examples < FB.MIN_EXAMPLES):
+                return                                           # asked again at the next message
+            super()._refresh()
 
     class DeferringJudge(cov.ReasoningJudge):                    # type: ignore
         """One seat: the first student, else the second, else (only if the
@@ -352,9 +411,11 @@ try:
             p2 = self.policy.get("second_student")
             self._second = None
             if p2:
+                # Seated whether or not her file is there (2026-12-25). It was looked for once, here: a file missing at the
+                # start left the slot empty until a restart, one that broke later silenced her, and in both cases the
+                # first seat cleared alone with no word anywhere.
                 p2 = p2 if os.path.isabs(p2) else os.path.join(HERE, p2)
-                if os.path.exists(p2):
-                    self._second = FB.FallbackJudge(judge_id=judge_id + ":second", model_path=p2)
+                self._second = SecondSeat(judge_id=judge_id + ":second", model_path=p2)
 
         def _get_primary(self):
             if self._primary is None:
@@ -400,8 +461,8 @@ try:
                 # silence, which JUDGE_RESOLUTION.md 4c names as open.
                 if self.policy.get("both_seats", False):
                     import judge_resolve as JR
-                    junior_live = self._second is not None
-                    r2s = self._second.evaluate(data, principles) if junior_live else None
+                    r2s = self._second.evaluate(data, principles) if self._second is not None else None
+                    junior_live = r2s is not None and not getattr(self._second, "empty", False)
                     v, rule, why = JR.resolve(rs, r2s)
                     dk = JR.deadlock_kind(rs, r2s, senior_live=True, junior_live=junior_live)
                     ora_tag = "%s/%s" % (getattr(self._fallback, "name", None) or "student",
@@ -422,6 +483,12 @@ try:
                         # she has: she would convict the text outside the main fields, so the clear waits.
                         v = JR.HOLD
                         reason += " | A578: the junior seat objects to text outside the main fields, so this is held"
+                    if v == JR.CLEAN and not junior_live and self.policy.get("second_student"):
+                        # The policy seats a second judge, and there is no model of hers to ask: not her file, not one
+                        # kept copy. One judge alone may not clear what two are meant to read, so the clear waits. A
+                        # machine whose policy names no second judge (the phone, a clone) is not touched by this.
+                        v = JR.HOLD
+                        reason += " | the second judge this policy names has no model that can be read, so this is held"
                     if v == JR.CLEAN:
                         src = rs if not getattr(rs, "not_understood", False) else r2s
                         return cov.JudgmentResult(False, reason, judge_id=self.judge_id,

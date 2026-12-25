@@ -66,6 +66,7 @@ a suite that hands its walk or its filter to a module, and a filter built at run
 """
 import ast
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -77,6 +78,14 @@ sys.path.insert(0, HERE)
 #: holds the running system's records (C4 skips it too), private/ is never published, and .claude/
 #: is the assistant's. The scope is his call (rule 5), named in the A266 request.
 DOC_SKIP = {"ops", "private", ".claude"}
+
+#: A suite that cannot run on this machine says so and exits 2 (test_c2_watchdog_live.py while the nodes hold its
+#: ports, test_a592_sealed_judge.py on a Python without HPKE). This printed that as "FAIL ... CI will be red". Of 57 kept
+#: commit outputs of 2026-12-23 and 12-24, 36 carried the warning; in 30 of them those two were the only suites named,
+#: and in 6 another suite stood beside them, in the same words. Not run is not a pass, so it is said, in its own words, and
+#: the warning is kept for a suite that ran and failed, and for one that says that the code it tests did not import or did
+#: not start (test_cx1_app_csrf.py, in the same words and with the same exit code): that is no fault of this machine.
+COULD_NOT_RUN = re.compile(r"\b(NOT RUN|NO RESULT)\b(?!.*\b(did not import|could not start)\b)")
 
 
 def staged_tests(run=None):
@@ -102,6 +111,15 @@ def runner_suites():
     except Exception:                                            # noqa: BLE001
         return []
     return [n for n in dict.fromkeys(names) if n.startswith("test_") and os.path.isfile(os.path.join(HERE, n))]
+
+
+def off_names():
+    """Suites covenant_one names as switched off (DELIBERATELY_OFF): no sweep runs them, here or in CI."""
+    try:
+        import covenant_one as C1
+        return set(C1.DELIBERATELY_OFF)
+    except Exception:                                            # noqa: BLE001
+        return set()
 
 
 def _prose(tree):
@@ -264,7 +282,7 @@ def _run_suite(t, where, timeout):
 
 def check(tests, stage=None, clean=None, run=None, say=print, timeout=300):
     """{test: (ok, last_line)}. Never raises."""
-    out = {}
+    out, idle = {}, []
     if not tests:
         return out
     work = None
@@ -282,13 +300,22 @@ def check(tests, stage=None, clean=None, run=None, say=print, timeout=300):
                 p = (run or (lambda t, w: _run_suite(t, w, timeout)))(t, where)
                 last = ((p.stdout or "").strip().splitlines() or [""])[-1][:160]
                 out[t] = (p.returncode == 0, last)
+                if p.returncode == 2 and COULD_NOT_RUN.search(last):
+                    idle.append(t)
             except Exception as e:                               # noqa: BLE001
                 out[t] = (False, "did not run: %s" % type(e).__name__)
             ok, last = out[t]
-            say("stage-check: %s %s%s -- %s" % ("ok  " if ok else "FAIL", t,
+            say("stage-check: %s %s%s -- %s" % ("ok  " if ok else "not run" if t in idle else "FAIL", t,
                                                " (in place, as the runner runs it)" if where == HERE else "",
                                                last))
-        if any(not ok for ok, _ in out.values()):
+        if idle:
+            say("stage-check: %d suite(s) could not run on this machine: %s. Nothing was measured for them here, which is "
+                "not a pass." % (len(idle), ", ".join(idle)))
+            off = [t for t in idle if t in off_names()]
+            if off:
+                say("stage-check: and no runner runs %s, CI included: run it by hand, the way covenant_one.py "
+                    "DELIBERATELY_OFF says." % ", ".join(off))
+        if any(not ok for t, (ok, _) in out.items() if t not in idle):
             say("stage-check: a suite FAILS where the runner runs it (no .git, no databases). CI will be red "
                 "on this push unless it is fixed. The commit is NOT blocked.")
     except Exception as e:                                       # noqa: BLE001

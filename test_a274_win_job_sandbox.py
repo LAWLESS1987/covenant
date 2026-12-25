@@ -263,10 +263,25 @@ if WIN and group("W", "the wall-time limit"):
         kill_pid(pid)
 
 # ------------------------------------------------------------ K kill on close
+SPIN_S = 300        # longer than every wait of this group and than OUTER["K"], so K1 still sees a child that will not die
+
+
+def spinner(pidfile, seconds):
+    """What the child runs: note its pid, then use a whole core until it is killed, or for this long.
+
+    2026-12-24. It was `while True: pass`, and one ran for a week. In the sweep of 2026-12-17 the M-close copy (kill-on-close
+    dropped) passed its 120 s after this group had killed the helper and before the finally below: taskkill /T then found
+    no road from the test to the child, whose parent was gone, and the child kept one core at 97 percent for 7 days,
+    615,000 s of processor time, with nothing on the machine to notice. A child that ends by itself cannot be left
+    behind, however the run that started it ends."""
+    return ("import os, time\nopen(%r, 'w').write(str(os.getpid()))\nend = time.monotonic() + %r\n"
+            "while time.monotonic() < end:\n    pass\n" % (pidfile, seconds))
+
+
 if WIN and group("K", "kill-on-close: the node's death ends the child"):
     td = tempfile.mkdtemp(prefix="a274k_")
     pidfile = os.path.join(td, "child.pid")
-    src = "import os\nopen(%r, 'w').write(str(os.getpid()))\nwhile True:\n    pass\n" % pidfile
+    src = spinner(pidfile, SPIN_S)
     helper = ("import os, sys\nsys.path.insert(0, %r)\nimport covenant_unified_v8 as cov\n"
               "print('HELPER', os.getpid(), flush=True)\n"
               "cov._win_job_run(%r, timeout=600, builtin_names=%r)\n" % (CORE_DIR, src, WIDE))

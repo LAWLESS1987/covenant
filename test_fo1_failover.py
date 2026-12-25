@@ -36,6 +36,9 @@ it should and is silent when it should not.
   FO1h  (live, gated) the real cross-OS beacon pair fails over both ways on the
         control host. Skipped where there is no reachable WSL -- NO RESULT is
         not a pass (rule 9), so the skip is printed, never counted green.
+  FO1h-own  that proof runs on a pair of its own. Until 2026-12-24 it ended the pair in
+        service in every full sweep on this PC, and the highway put it back: 112
+        repairs in 22 days, two thirds of them soon after a sweep began.
 
     python test_fo1_failover.py
 """
@@ -70,6 +73,69 @@ PAIR = {"svc": {"require_redundant": True, "min_environments": 2, "arm_gated": F
 def _probe(up_envs):
     """A probe that reports the named environments live, others down."""
     return lambda inst: inst["env"] in up_envs
+
+
+def drill_ports():
+    """FO1h-own: the live proof keeps its hands off the pair that is IN SERVICE. Every start, stop and question is a
+    stand-in that writes the port down, so this runs on any machine and no process is touched."""
+    import tempfile
+    live = {F.BEACON_WIN_PORT, F.BEACON_WSL_PORT}
+    names = ("_wsl_alive", "_kill_windows_port", "_kill_wsl_beacon", "_start_instance", "_http_probe",
+             "placement_ok", "ARM_MARKER")
+    keep, real_sleep, registry = {n: getattr(F, n) for n in names}, F.time.sleep, F.SERVICES["beacon"]
+    port_of = lambda url: int(url.split(":")[2].split("/")[0])
+
+    def drill(boom=False):
+        up, touched, asked = set(live), [], set()            # `up` starts with the pair in service
+
+        def start(inst, dry_run):
+            if boom:
+                raise RuntimeError("the drill dies half way")
+            touched.append(inst["port"])
+            up.add(inst["port"])
+            return True, "started"
+
+        def stop(port):
+            touched.append(port)
+            up.discard(port)
+
+        def ask(url, timeout=3):
+            if url.endswith("/beacon"):
+                asked.add(port_of(url))
+            return port_of(url) in up
+
+        F._wsl_alive, F._start_instance, F._http_probe = (lambda *a, **k: True), start, ask
+        F._kill_windows_port = F._kill_wsl_beacon = stop
+        F.placement_ok = lambda inst, free_gb=None: (True, "")
+        F.time.sleep = lambda s: None
+        with tempfile.TemporaryDirectory() as td:
+            F.ARM_MARKER = os.path.join(td, "REDUNDANCY_ARMED")
+            try:
+                rec = F.prove(verbose=False)
+            except RuntimeError as e:
+                rec = {"ok": None, "steps": [], "died": str(e)}
+            finally:
+                for n, v in keep.items():
+                    setattr(F, n, v)
+                F.time.sleep = real_sleep
+        return rec, up, touched, asked
+
+    rec, up, touched, asked = drill()
+    check("FO1h-own the drill still proves failover both ways, on a pair of its own",
+          rec.get("ok") is True and len(rec["steps"]) == 8, [x for x in rec["steps"] if not x["ok"]])
+    check("FO1h-own it starts, stops and asks nothing on the ports of the pair in service, which is still up after it",
+          touched and not live & (set(touched) | asked) and live <= up, (sorted(set(touched)), sorted(asked), sorted(up)))
+    check("FO1h-own it leaves nothing of its own running", up == live, sorted(up - live))
+    rec, up, touched, asked = drill(boom=True)
+    check("FO1h-own a drill that dies half way hands the registry back and leaves the pair up",
+          rec.get("died") and F.SERVICES["beacon"] is registry and live <= up, (rec, sorted(up)))
+    real_drill, F._drill_service = F._drill_service, lambda: F.SERVICES["beacon"]
+    try:
+        rec, up, touched, asked = drill()
+    finally:
+        F._drill_service = real_drill
+    check("FO1h-own the other way: given the pair in service, this check sees it taken down",
+          live <= set(touched) and not live & up, (sorted(set(touched)), sorted(up)))
 
 
 def main():
@@ -373,6 +439,8 @@ def main():
         d_deg = F.detect_redundancy_degraded(services=_beaconH(host_env, True), probe=_probe({"windows"}))
         check("FO1r a laptop OS down AND %s asleep reads degraded (the host hides no real loss)" % host_env,
               d_deg["state"] == F.PRESENT, d_deg)
+
+    drill_ports()
 
     # ---- FO1h: live cross-OS proof (gated) ----------------------------------
     if os.name == "nt" and F._wsl_alive() is True:

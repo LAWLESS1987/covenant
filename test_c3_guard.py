@@ -17,6 +17,7 @@ three refusals that matter more than the action:
   S*   last_stamp(): the P16 gap reading the whole thing rests on
   T*   the cooldown state file: written BEFORE the spawn, never after
   R*   REPORT-ONLY by AST -- decide() cannot spawn, kill, or touch a node
+  B*   the first passes after a restart, driven through main() with the numbers of the real ones
 
 No watchdog is started, no process is killed, no node is touched. M13 shape.
 """
@@ -28,6 +29,7 @@ import shutil
 import sys
 import tempfile
 import time
+import types
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -48,6 +50,7 @@ def d(gap, dead=300, alive=False, age=None, cool=900, compiles=True):
 
 def main():
     print("C3 -- the guard: every branch of the decision, and its refusals\n")
+    real_tell, g.tell_him = getattr(g, "tell_him", None), lambda text: None      # no case here may write to him
 
     # ---- D: the decision --------------------------------------------------
     act, why = d(30)
@@ -64,11 +67,26 @@ def main():
           act == "report-only" and "nothing to measure" in why, (act, why))
 
     # The refusal that stops the guard doubling every restart.
-    act, why = d(9999, alive=True)
-    check("D4 a huge gap but a LIVE pid is report-only, never revive -- a "
-          "wedged process is not a dead one, and a second watchdog would "
-          "double every restart the first might still make",
-          act == "report-only" and "wedged" in why, (act, why))
+    # RESTATED 2026-12-24. D4 read "a huge gap but a LIVE pid is report-only, never revive" and drove it with 9,999 s.
+    # That was right while a second watchdog doubled every restart. Since A596 a second one works only when the lock's
+    # holder has been silent for WD_HUNG_S and leaves if it wakes, so "never" had become: a hung watchdog stays, for
+    # good, with one line in a log nobody reads. D4 now holds for every silence a working watchdog has shown.
+    act, why = d(2256, alive=True)
+    check("D4 a LIVE pid and the longest silence measured of a watchdog at work (2,256 s) is report-only: slow is not "
+          "dead, and a second watchdog would double every restart the first might still make",
+          act == "report-only" and "wedged" in why and d(g.GAP_HUNG_S, alive=True)[0] == "report-only", (act, why))
+    act, why = d(g.GAP_HUNG_S + 1, alive=True)
+    check("D10 past the hung threshold a LIVE pid no longer saves it: a newcomer is started, and the reason says hung",
+          act == "revive" and "hung" in why and str(g.GAP_HUNG_S + 1) in why, (act, why))
+    check("D11 ...under every other refusal: the cooldown, a source that does not compile, and the day's limit",
+          [d(9999, alive=True, age=10)[0], d(9999, alive=True, compiles=False)[0],
+           g.decide(9999, 300, True, None, 900, True, hung_today=g.HUNG_A_DAY)[0],
+           g.decide(9999, 300, True, None, 900, True, hung_today=g.HUNG_A_DAY - 1)[0]]
+          == ["hold", "report-only", "report-only", "revive"], "")
+    import covenant_watchdog as W
+    check("D12 the threshold is above the one the newcomer itself uses (A596), or it would start and leave again, and above "
+          "the longest round measured with the longest repair on top (a Defender update and scan, 900 + 1,800 s)",
+          g.GAP_HUNG_S >= W.WD_HUNG_S + 120 and g.GAP_HUNG_S > 2256 + 900 + 1800, (g.GAP_HUNG_S, W.WD_HUNG_S))
 
     act, why = d(400, age=10)
     check("D5 inside the cooldown it HOLDS, and names the numbers",
@@ -237,7 +255,7 @@ def main():
     # that does NOT exist yet (an empty temp folder would already exist and could not go red -- Codex, 2026-11-23),
     # with the started process stubbed and the module's path restored in a finally.
     real_logdir = g.LOGDIR
-    with tempfile.TemporaryDirectory() as td:
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as td:   # a held log file must not end the suite
         fresh = os.path.join(td, "not_yet", "logs")
         g.LOGDIR = fresh
         try:
@@ -289,6 +307,12 @@ def main():
         outs["log_held"] = open(g.GUARD_LOG, encoding="utf-8").read()
         holder.kill()
         holder.wait(timeout=20)
+        # 2026-12-24: Windows frees a dead process's lock a moment after its exit, and under a venv the holder is the
+        # launcher's child (A479). Without this wait L3 went red in 3 of 6 runs on a busy laptop.
+        t_end = time.time() + 20
+        while not g.take_guard_lock(lock)[0] and time.time() < t_end:
+            time.sleep(0.05)
+        g.release_guard_lock(lock)
         outs["rc_after"] = g.main([])
         outs["revived_after"] = len(revived)
         outs["released"] = lock not in g._HELD
@@ -312,6 +336,154 @@ def main():
     check("L4 the pass after that is held by the cooldown it wrote first, and the lock file is never removed",
           outs.get("revived_cool") == outs.get("revived_after") and outs.get("file_kept") is True,
           {k: outs.get(k) for k in ("rc_cool", "revived_cool", "file_kept")})
+
+    # ---- H: a watchdog that is alive and hung (2026-12-24) -----------------
+    # main() over a log whose last line is old and a PID file that names a LIVE python (this one). revive() and the
+    # message to him are stand-ins that count, so nothing is started and nothing is sent.
+    def hung(age_s, state=None, passes=1, guard_age=None, cut=0, alive=True, broken=False):
+        tmp = tempfile.mkdtemp(prefix="c3h_")
+        saved = (g.STATE, g.GUARD_LOG, g.WD_LOG, g.WD_PID, g.node_report, g.revive, g.tell_him, g.time, g.pid_alive, g.WD_SRC)
+        started, told = [], []
+        try:
+            g.STATE = os.path.join(tmp, "guard_state.json")
+            g.GUARD_LOG = os.path.join(tmp, "guard.log")
+            g.WD_LOG = os.path.join(tmp, "watchdog.log")
+            g.WD_PID = os.path.join(tmp, "watchdog.pid")
+            with open(g.WD_LOG, "w", encoding="utf-8") as fh:
+                fh.write(time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(time.time() - age_s)) + " INFO  last line\n")
+            with open(g.WD_PID, "w", encoding="utf-8") as fh:
+                fh.write(str(os.getpid()))
+            if state is not None:
+                g.write_state(state)
+            if guard_age is not None:
+                open(g.GUARD_LOG, "w").close()
+                os.utime(g.GUARD_LOG, (time.time() - guard_age,) * 2)
+            g.node_report = lambda: ([5000, 5020, 5060], [])
+            g.revive = lambda cmd=None: (started.append(1), 4242)[1]
+            g.tell_him = lambda text: told.append(text)
+            if not alive:
+                g.pid_alive = lambda pid: False
+            if broken:
+                g.WD_SRC = os.path.join(tmp, "wd_src.py")
+                with open(g.WD_SRC, "w", encoding="utf-8") as fh:
+                    fh.write("def broken(:\n")
+            if cut:                            # the first pass begins `cut` s ago and ends now: the machine slept inside it
+                back = [cut]
+                g.time = types.SimpleNamespace(time=lambda: time.time() - back[0], strftime=time.strftime, gmtime=time.gmtime)
+                g.node_report = lambda: (back.__setitem__(0, 0), ([5000, 5020, 5060], []))[1]
+            for _ in range(passes):
+                g.main([])
+            return started, told, g.read_state(), open(g.GUARD_LOG, encoding="utf-8").read()
+        finally:
+            (g.STATE, g.GUARD_LOG, g.WD_LOG, g.WD_PID, g.node_report, g.revive, g.tell_him, g.time, g.pid_alive, g.WD_SRC) = saved
+            shutil.rmtree(tmp, ignore_errors=True)
+
+    started, told, st, wrote = hung(4956, passes=2)
+    check("H1 silent for 82 minutes with its process alive, as long as a round may take: nothing is started or said to him",
+          not started and not told and "REPORT-ONLY" in wrote, (started, told, wrote[-200:]))
+    started, told, st, wrote = hung(7200, passes=3)
+    check("H2 silent for two hours: ONE newcomer over three passes (the cooldown is written first), and he is told once",
+          len(started) == 1 and len(told) == 1 and "120 minutes" in told[0] and len(st.get("hung_at", [])) == 1
+          and "HOLD" in wrote, (started, told, st, wrote[-300:]))
+    now = time.time()
+    full = {"last_attempt_epoch": now - 3000, "attempts": 9, "hung_at": [now - 3000 * (i + 1) for i in range(g.HUNG_A_DAY)]}
+    started, told, st, wrote = hung(7200, state=full)
+    check("H3 the day's limit reached: no more are started, and the log says a person must look",
+          not started and not told and "a person must look" in wrote, (started, wrote[-300:]))
+    started, told, st, wrote = hung(7200, state=dict(full, hung_at=[now - 90000] * g.HUNG_A_DAY))
+    check("H4 ...and yesterday's do not count", len(started) == 1 and len(st["hung_at"]) == 1, (started, st))
+    started, told, st, wrote = hung(25200, passes=3, guard_age=25200)
+    check("H5 the first passes after seven hours asleep, the guard's own last line as old as the watchdog's: nothing is "
+          "started and nothing is said to him", not started and not told and "before this machine woke" in wrote,
+          (started, told, wrote[-300:]))
+    started, told, st, wrote = hung(25200, state={"awake_since": now - 7200}, guard_age=60)
+    check("H6 ...and a watchdog still silent two hours after the wake is hung: one newcomer, and he is told of two hours",
+          len(started) == 1 and len(told) == 1 and "120 minutes" in told[0], (started, told, wrote[-300:]))
+    started, told, st, wrote = hung(25230, passes=3, guard_age=25260, cut=25200)
+    check("H7 seven hours asleep in the MIDDLE of a pass: it writes nothing, so the next one still sees the hole and starts "
+          "nothing", not started and not told and "before this machine woke" in wrote, (started, told, wrote[-300:]))
+    started, told, st, wrote = hung(7200, state=full, alive=False)
+    check("H8 a DEAD watchdog is revived on a day that has used up its newcomers, and that revival neither counts as one of "
+          "them nor goes to his phone", len(started) == 1 and not told and st["hung_at"] == full["hung_at"], (started, told, st))
+    started, told, st, wrote = hung(7200, broken=True)
+    check("H9 a hung one whose source no longer compiles: no newcomer that would die at once, and he is not told of one",
+          not started and not told and "does not compile" in wrote, (started, told, wrote[-300:]))
+    # the real tell_him() and the real screen of the direct line, only the outbox is a file of this case
+    import covenant_contact as C
+    tmp, say, told = tempfile.mkdtemp(prefix="c3t_"), C.say, hung(7200)[1]
+    box = os.path.join(tmp, "outbox.jsonl")
+    try:
+        C.say = lambda *a, **k: say(*a, outbox=box, refused_log=os.path.join(tmp, "refused.jsonl"), **k)
+        real_tell(told[0])
+        with open(box, encoding="utf-8") as fh:
+            rows = [json.loads(line) for line in fh]
+    except Exception as e:                                  # noqa: BLE001
+        rows = [repr(e)]
+    finally:
+        C.say = say
+        shutil.rmtree(tmp, ignore_errors=True)
+    check("H10 what he is told goes through the direct line's own screen, once, as a message and not as a question",
+          len(rows) == 1 and isinstance(rows[0], dict) and rows[0]["text"] == told[0] and rows[0]["kind"] == "message", rows)
+
+    # ---- B: after a restart (laptop audit, 2026-12-24) --------------------
+    # Real main() passes over a temp folder. Only the start of the machine, the PID probe, the node probe and the
+    # spawn are stand-ins; the numbers of B1 and B2 are those of the restarts of 2026-12-07 and 2026-12-09. Before
+    # the change B1 logged "ok ... NO node up" and B2 did too, then held for 15 minutes.
+    def passes(line_age, up_for, attempt_age=None, alive=False, broken=False, times=1):
+        """(revivals, guard.log) of `times` passes: the last watchdog line is line_age s old, the machine started
+        up_for s ago (None: unknown), the last recorded attempt was attempt_age s ago."""
+        tmp = tempfile.mkdtemp(prefix="c3b_")
+        names = ("STATE", "GUARD_LOG", "WD_LOG", "WD_PID", "WD_SRC", "node_report", "revive", "pid_alive", "boot_epoch")
+        saved = {n: getattr(g, n, None) for n in names}
+        started, t0 = [], time.time()
+        try:
+            for n, f in (("STATE", "guard_state.json"), ("GUARD_LOG", "guard.log"), ("WD_LOG", "watchdog.log"),
+                         ("WD_PID", "watchdog.pid"), ("WD_SRC", "wd_src.py")):
+                setattr(g, n, os.path.join(tmp, f))
+            for path, text in ((g.WD_LOG, time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(t0 - line_age)) + " INFO  x\n"),
+                               (g.WD_PID, "4242\n"), (g.WD_SRC, "def broken(:\n" if broken else "pass\n")):
+                with open(path, "w", encoding="utf-8") as fh:
+                    fh.write(text)
+            if attempt_age is not None:
+                g.write_state({"last_attempt_epoch": t0 - attempt_age, "attempts": 7})
+            g.node_report = lambda: ([], [5000, 5020, 5060])
+            g.revive = lambda cmd=None: (started.append(1), 4343)[1]
+            g.pid_alive = lambda pid: alive
+            g.boot_epoch = lambda now=None: None if up_for is None else t0 - up_for
+            for _ in range(times):
+                g.main([])
+            with open(g.GUARD_LOG, encoding="utf-8") as fh:
+                return len(started), fh.read()
+        finally:
+            for n in names:
+                setattr(g, n, saved[n])
+            shutil.rmtree(tmp, ignore_errors=True)
+
+    n, log = passes(line_age=51, up_for=22)
+    check("B1 22 s after a start, a last line 51 s old was written by a watchdog the restart ended: revived in that "
+          "pass, and the log says why", n == 1 and "before this machine last started" in log, (n, log[-150:]))
+    n, log = passes(line_age=55, up_for=38, attempt_age=79)
+    check("B2 the cooldown of an attempt made BEFORE the start does not hold the first pass after it",
+          n == 1, (n, log[-150:]))
+    n, log = passes(line_age=55, up_for=38, attempt_age=79, times=3)
+    check("B3 ...but the attempt made since the start does: three passes, one watchdog, then HOLD",
+          n == 1 and log.count("HOLD: ") == 2, (n, log[-150:]))
+    n, log = passes(line_age=224, up_for=86400, attempt_age=241)
+    check("B4 with no restart in between the cooldown is as strict as it was", n == 0 and "HOLD: " in log, (n, log[-150:]))
+    n, log = passes(line_age=51, up_for=22, alive=True)
+    check("B5 a live PID still wins over a line from before the start: a clock set forward looks the same, and a "
+          "second watchdog is the worse mistake", n == 0, (n, log[-150:]))
+    n, log = passes(line_age=51, up_for=22, broken=True)
+    check("B6 a watchdog that does not compile is not revived after a restart either, though the line is under 180 s old",
+          n == 0 and "does not compile" in log, (n, log[-150:]))
+    n, log = passes(line_age=51, up_for=None)
+    check("B7 a start time that cannot be read changes nothing: the old rules hold", n == 0 and "ok: " in log, (n, log[-150:]))
+    real = getattr(g, "boot_epoch", None) or (lambda: None)
+    a = real()
+    time.sleep(0.3)
+    b = real()
+    check("B8 the real start time is in the past and stands still while the clock moves",
+          a is not None and b is not None and a < time.time() and abs(b - a) < 0.2, (a, b))
 
     p = sum(results)
     print(f"\nC3: {p}/{len(results)} passed")

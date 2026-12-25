@@ -261,6 +261,39 @@ def main():
         ok("I5", "with no in-flight name given, behaviour is unchanged: PASS on the green one",
            r["state"] == LC.PASS, r["detail"][:120])
 
+    # 2026-12-24: the nightly asked at 04:04, in the middle of a sweep the watchdog had started at 03:41. Nobody names that
+    # sweep to the gate; its own header names the finished transcript it put aside, and that one is the answer.
+    def beside_a_sweep(tail, days=0, keep=True, silent=0, own=""):
+        with tempfile.TemporaryDirectory() as tmp:
+            os.remove(fake_tree(tmp))
+            run, name = os.path.join(tmp, "ONE_RUN.txt"), "ONE_RUN.2026-12-24T040000.txt"
+            os.makedirs(os.path.join(tmp, "logs", "transcripts"))
+            sha = hashlib.sha256(open(os.path.join(tmp, "covenant_unified_v8.py"), "rb").read()).hexdigest()[:12]
+            head = "core sha256 %s" % sha + NL + "platform %s" % ("Windows-11" if sys.platform.startswith("win") else "Linux-6") + NL
+            if keep:
+                kept = os.path.join(tmp, "logs", "transcripts", name)
+                io.open(kept, "w", encoding="utf-8").write(head + tail)
+                t = time.time() - 86400 * days - 60
+                os.utime(kept, (t, t))
+            io.open(run, "w", encoding="utf-8").write("#  the previous one is kept, not overwritten: %s" % os.path.join("C:/elsewhere", name) + NL + head + own)
+            os.utime(run, (time.time() - silent,) * 2)
+            return run_g12(tmp, None)
+    green = "suites run 5" + NL + "checks failed 0" + NL
+    r = beside_a_sweep(green)
+    ok("I10", "somebody else's sweep is in progress: the finished one it kept is read, PASS",
+       r["state"] == LC.PASS and "ONE_RUN.2026-12-24T040000.txt" in r["detail"], r["detail"][:120])
+    r = beside_a_sweep(green + "suites not clean 1 -> test_red.py" + NL)
+    ok("I11", "...and a red one stays red, with its own reason", r["state"] == LC.UNKNOWN and "test_red.py" in r["detail"], r["detail"][:160])
+    ok("I12", "...and one older than a week, or gone, proves nothing",
+       beside_a_sweep(green, days=8)["state"] == LC.UNKNOWN and beside_a_sweep(green, keep=False)["state"] == LC.UNKNOWN)
+
+    r = beside_a_sweep(green, silent=2 * 3600)
+    ok("I13", "...and a sweep that has written nothing for two hours is not in progress, it died: the green one before it "
+       "does not answer for it", r["state"] == LC.UNKNOWN and "no sweep tally" in r["detail"], r["detail"][:160])
+    r = beside_a_sweep(green, own="suites run 5" + NL + "checks failed 1" + NL)
+    ok("I14", "...and a finished red sweep is read itself, never the green one it put aside",
+       r["state"] == LC.UNKNOWN and "1 failed" in r["detail"], r["detail"][:160])
+
     # The second half is the sweep's: after the tally it asks the gates again.
     src = io.open(os.path.join(HERE, "covenant_one.py"), encoding="utf-8").read()
     ok("I6", "covenant_one names its transcript to the gates (COVENANT_ONE_TRANSCRIPT)",

@@ -33,6 +33,7 @@ wetsuit permission in coinbase. He's free to ask me anything."):
         the bid), never above the cap's dollars, re-read at settlement; the
         gate is shown the same order as before.
 """
+import calendar
 import json
 import os
 import sys
@@ -54,7 +55,9 @@ import covenant_tetsu_live as TL  # noqa: E402
 
 FAILURES = []
 PASSED = [0]
-NOW = 1_800_000_000.0
+# Two days ahead of the real clock, which stamps the questions: an answer dated before its question is no answer. The fixed
+# 1_800_000_000 that stood here would have turned 26 checks red by itself from 2027-01-15 08:00Z on.
+NOW = float(int(time.time()) + 172_800)
 
 
 def check(label, ok, detail=""):
@@ -147,6 +150,17 @@ def main():
     CT.mark_seen([r2["question_id"]], now=NOW + 100)
     chat("no, not that one", NOW + 110)
     check("TL1c a plain no is read as no", TL.his_answer(r2)[0] == "no")
+    # The night summer time ends, 01:00 to 02:00 comes twice; the log writes the offset, which tells which of the two it was.
+    said, shown = calendar.timegm((2027, 11, 7, 5, 10, 0)), calendar.timegm((2027, 11, 7, 5, 40, 0))
+    check("TL1c a line is dated by its own offset: 01:10 comes twice that night, an hour apart",
+          [CT._at({"t": "2027-11-07T01:10:00-0%d00" % h}) - said for h in (4, 5)] == [0, 3600])
+    alog, cst = os.path.join(TMP, "night_ask.jsonl"), os.path.join(TMP, "night_contact.json")
+    with open(alog, "w", encoding="utf-8") as fh:
+        fh.write(json.dumps({"t": "2027-11-07T01:10:00-0400", "kind": "agent", "from": "100.72.0.10", "text": "yes"}) + "\n")
+    with open(cst, "w", encoding="utf-8") as fh:
+        json.dump({"seen": {"q1": shown}}, fh)
+    check("TL1c a yes said half an hour before the question was shown is no answer to it, that night too",
+          TL.his_answer({"id": "aaaa1111", "question_id": "q1"}, alog, cst, os.path.join(TMP, "none.jsonl")) == (None, ""))
 
     print("TL1d -- settle")
     v = Venue()

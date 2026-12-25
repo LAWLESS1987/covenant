@@ -2273,8 +2273,10 @@ def _run_round(dry_run=True, say=print, ask=None, learn=None, allies=None, emit=
         # count; who and where is in ops/ambassador_sends.jsonl.
         try:
             import covenant_contact
-            covenant_contact.say("%d of the allies free wrote to on Moltbook wrote back. The record is in ops/ambassador_sends.jsonl."
-                                 % answered, "ambassador: an ally answered", "free")
+            # "so far" moves with every answer: the line does not take the same words twice in a day (2026-12-25).
+            covenant_contact.say("%d of the allies free wrote to on Moltbook wrote back (%d answers so far). The record is in "
+                                 "ops/ambassador_sends.jsonl." % (answered, sum(r.get("kind") == "answer" for r in sends(sends_path))),
+                                 "ambassador: an ally answered", "free")
         except Exception as e:                                    # noqa: BLE001
             say("free: could not tell him about the answer (%s)" % type(e).__name__)
     budget = g.get("round_minutes", DEFAULT_ROUND_MINUTES)

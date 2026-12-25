@@ -184,7 +184,7 @@ def check(now=None, notify=None, say=print, dry_run=True, path=None, state_path=
         cs = contact_say
         if cs is None:
             import covenant_contact
-            cs = covenant_contact.say
+            cs = lambda *a: covenant_contact.say(*a, kind="approval")   # noqa: E731 -- it asks for his answer: at once, aloud
         row = cs("The succession letter is due and has been written (ops/SUCCESSION_LETTER.txt). If you are reading this, you are not gone: open the app and say so.",
                  "succession: due", "succession")
         out["channels"]["direct_line"] = "queued (%s)" % (row.get("id") if row else "refused")

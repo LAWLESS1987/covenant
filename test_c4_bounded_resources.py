@@ -83,6 +83,25 @@ def succession(db):
     return None
 
 
+def quickest(call, limit=1.0, clock=time.time):
+    """(answer, seconds) of the quickest of up to three calls; it stops at the
+    first one under `limit`, or at one no slow machine explains.
+
+    2026-12-25: G3 read 1.165 s once on GitHub's Windows machine, for work that
+    takes 85 ms here. A busy machine only ever ADDS time, so one slow call says
+    nothing about the code; code that is slow is slow every time (G3b)."""
+    best = None
+    for _ in range(3):
+        t = clock()
+        answer = call()
+        dt = clock() - t
+        if best is None or dt < best[1]:
+            best = (answer, dt)
+        if dt < limit or dt > 10 * limit:
+            break
+    return best
+
+
 def main():
     print("C4 -- nothing a stranger can reach may grow without a bound\n")
 
@@ -90,26 +109,34 @@ def main():
     S = succession(fresh_db())
     check("G0 the succession system is constructible", S is not None)
     if S is not None:
-        t = time.time()
-        ok, msg = S.register(PEM, g(9999),
-                             [g(i) for i in range(C.MAX_SUCCESSION_GUARDIANS + 1)],
-                             2, 30, 15)
-        dt = time.time() - t
+        (ok, msg), dt = quickest(lambda: S.register(
+            PEM, g(9999), [g(i) for i in range(C.MAX_SUCCESSION_GUARDIANS + 1)],
+            2, 30, 15))
         check("G1 one over the cap is REFUSED, and refused in milliseconds -- "
               "5,000 guardians used to return 200 OK after 48.8 seconds",
               (not ok) and dt < 1.0, (ok, round(dt, 3), msg[:60]))
         check("G2 the refusal NAMES the cap and the number supplied, so an "
               "operator can tell a bound from a bug",
               str(C.MAX_SUCCESSION_GUARDIANS) in msg, msg[:90])
-        t = time.time()
-        ok2, _ = S.register(PEM, g(9999),
-                            [g(i) for i in range(C.MAX_SUCCESSION_GUARDIANS)],
-                            2, 30, 15)
-        dt2 = time.time() - t
+        (ok2, _), dt2 = quickest(lambda: S.register(
+            PEM, g(9999), [g(i) for i in range(C.MAX_SUCCESSION_GUARDIANS)],
+            2, 30, 15))
         check("G3 a legitimate registration at the cap still SUCCEEDS, and in "
               "one transaction rather than N -- a cap that broke the feature "
               "would be a worse defect than the one it fixed",
               ok2 and dt2 < 1.0, (ok2, round(dt2, 3)))
+        def timed(*took):                      # a stand-in clock: each call takes the next of these seconds
+            now = [0.0]
+            ticks = iter([x for dt in took for x in (0.0, dt)])
+
+            def clock():
+                now[0] += next(ticks)
+                return now[0]
+            return round(quickest(lambda: True, clock=clock)[1], 3)
+        check("G3b one slow call is the machine, three are the code: 1.165 s and "
+              "then 0.085 passes, 1.165 every time does not, and 48.8 s is not "
+              "tried again", (timed(1.165, 0.085), timed(1.165, 1.2, 1.17), timed(48.8))
+              == (0.085, 1.165, 48.8), (timed(1.165, 0.085), timed(1.165, 1.2, 1.17)))
         ok3, msg3 = S.register("x" * 200000, g(1), [g(1), g(2)], 2, 30, 15)
         check("G4 a 200 KB junk string is not a public key. It was accepted "
               "with 200 OK, and heartbeat/confirm would have rejected it "

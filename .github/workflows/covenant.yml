@@ -222,6 +222,27 @@ jobs:
         run: |
           & "$env:RUNNER_TEMP\venv\Scripts\python.exe" covenant_one.py --ci --out ONE_RUN_win.txt
 
+      # 2026-12-24: this lane had no such step, so a red here said "Process completed with exit code 1" and nothing
+      # else in public. Of its red jobs up to 2026-12-25, two on main (7351db78, ca14308d) still have no known cause
+      # for a reader without a login. The patterns are the Linux step's, word for word (why each is there is written
+      # there), and test_dl1_delivery.py holds the two together.
+      - name: Name the failure where it can be read without a login
+        if: failure()
+        shell: bash
+        run: |
+          set +e +o pipefail     # "shell: bash" turns both on, and here a pattern that finds nothing is no error
+          if [ -f ONE_RUN_win.txt ]; then
+            SUMMARY=$( { grep -E '^[[:space:]]*RESULT:' ONE_RUN_win.txt
+                         grep -E '^[[:space:]]+(checks failed|suites not clean|suites unmeasured|runner list absent|orphaned on disk|listed but NOT SHIPPED|declared deps missing)[[:space:]]+[1-9]' ONE_RUN_win.txt
+                         grep -E '^[[:space:]]*test_[a-z0-9_]+\.py[[:space:]]+(FAIL|ERROR|CRASH|not clean|timeout)' ONE_RUN_win.txt
+                         grep -E '^[[:space:]]*(\|[[:space:]]*)?(FAIL|\[FAIL\])' ONE_RUN_win.txt
+                         grep -E '^[[:space:]]*[A-Za-z]+(Error|Exception)(:|$)|Traceback' ONE_RUN_win.txt | tail -6
+                       } | tr -d '\r' | awk '!seen[$0]++' | head -40 | cut -c1-200 | tr '\n' '~' | cut -c1-3600 )
+            echo "::error title=covenant_one.py --ci (windows)::${SUMMARY:-the transcript named no failure line, so the exit code came from somewhere this pattern does not look. Download the artifact.}"
+          else
+            echo "::error title=covenant_one.py --ci (windows)::no transcript was written -- the runner failed before or during covenant_one.py itself"
+          fi
+
       - name: Upload the transcript
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4

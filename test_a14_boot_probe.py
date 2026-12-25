@@ -229,6 +229,28 @@ class ProbeLog:
                 + ("; " + "; ".join(odd) if odd else "; none ran long or hung, so the time went outside the probes"))
 
 
+TRIES = 3
+
+
+def best_try(attempt, bound):
+    """The quickest of up to TRIES attempts, judged against the SAME bound. attempt() builds its own master and returns
+    a dict holding "dt", the seconds it took.
+
+    2026-12-24. One sample on GitHub's shared Windows machine measures that machine as well as the code. P5b read
+    3.94 s and 2.52 s against 1.0 s in two runs whose change touched neither this file nor the boot probe; each passed
+    when it was run again by hand, half an hour later (A507 item 1 had named it on 2026-11-30, with 8 jobs, and left the
+    check as it was). A fault in the code costs its time in EVERY attempt: the sequential loop pays D x timeout each
+    time, so three attempts are three failures. A stall of the machine does not come back on cue. No bound moves. It
+    stops at the first attempt inside the bound, so a healthy machine runs exactly what it ran before."""
+    tries = []
+    while len(tries) < TRIES and not any(r["dt"] < bound for r in tries):
+        tries.append(attempt())
+    r = min(tries, key=lambda r: r["dt"])
+    r["took"] = f"{r['dt']:.2f} s" + ("" if len(tries) == 1 else
+                                      " (best of " + ", ".join(f"{x['dt']:.2f}" for x in tries) + ")")
+    return r
+
+
 def wait_for(pred, timeout=10.0):
     t0 = time.time()
     while time.time() - t0 < timeout:
@@ -255,23 +277,27 @@ def main():
     rec = Recorder()
 
     # ---------------- P1 / P2: D dead peers listed before the live one
-    J = fresh_master("J", genesis_path=gen)
-    for i, h in enumerate(holes):
-        add_peer(J, f"dead{i}", h.port)
-    add_peer(J, "L", L.node.port)
-    add_peer(J, "rec", rec.port)
-    check("P1 set-up: L at 3, J at 1, 8 blackholes listed before L",
-          len(L.node.chain) == 3 and len(J.node.chain) == 1 and len(J.node.peers) == D + 2)
-    pl = ProbeLog(J)
-    t0 = time.monotonic()
-    gained = J.bootstrap_chain()
-    dt = time.monotonic() - t0
+    def boot_behind_dead_peers():
+        J = fresh_master("J", genesis_path=gen)
+        for i, h in enumerate(holes):
+            add_peer(J, f"dead{i}", h.port)
+        add_peer(J, "L", L.node.port)
+        add_peer(J, "rec", rec.port)
+        rec.seen.clear()                                 # P3 below is about the attempt that is judged
+        ready = len(L.node.chain) == 3 and len(J.node.chain) == 1 and len(J.node.peers) == D + 2
+        pl = ProbeLog(J)
+        t0 = time.monotonic()
+        gained = J.bootstrap_chain()
+        return {"dt": time.monotonic() - t0, "m": J, "pl": pl, "gained": gained, "ready": ready}
+    r = best_try(boot_behind_dead_peers, 2 * TIMEOUT + 1.0 + 0.5 if FIXED else float("inf"))
+    J, pl, gained, dt = r["m"], r["pl"], r["gained"], r["dt"]
+    check("P1 set-up: L at 3, J at 1, 8 blackholes listed before L", r["ready"])
     check("P2a J converged to L's height", len(J.node.chain) == 3 and gained == 2,
           f"height {len(J.node.chain)} gained {gained}")
     if FIXED:
         # two rounds run (round 1 gains, round 2 confirms nothing more) + one pause
         check(f"P2b bootstrap_chain with {D} dead peers ahead of L took < 2 rounds x timeout + pause",
-              dt < 2 * TIMEOUT + 1.0 + 0.5, f"{dt:.2f} s (v8.25: {2*D*TIMEOUT+1.0:.1f} s)"
+              dt < 2 * TIMEOUT + 1.0 + 0.5, f"{r['took']} (v8.25: {2*D*TIMEOUT+1.0:.1f} s)"
               + ("" if dt < 2 * TIMEOUT + 1.0 + 0.5 else " | " + pl.said()))
     else:
         check(f"P2b (PRE-FIX RECORD) bootstrap_chain paid >= {D} x timeout sequentially",
@@ -301,43 +327,47 @@ def main():
               "(L2 answered an empty gap) -- informational", True, f"{k2}")
 
     # ---------------- P5: /sync
-    J3 = fresh_master("J3", genesis_path=gen)
-    for i, h in enumerate(holes):
-        add_peer(J3, f"dead{i}", h.port)
-    add_peer(J3, "L", L.node.port)
-    pl = ProbeLog(J3)
-    t0 = time.monotonic()
-    gained = J3.bootstrap_chain(rounds=1, pause=0.0)   # exactly what /sync calls
-    dt = time.monotonic() - t0
+    def sync_call():
+        J3 = fresh_master("J3", genesis_path=gen)
+        for i, h in enumerate(holes):
+            add_peer(J3, f"dead{i}", h.port)
+        add_peer(J3, "L", L.node.port)
+        pl = ProbeLog(J3)
+        t0 = time.monotonic()
+        gained = J3.bootstrap_chain(rounds=1, pause=0.0)   # exactly what /sync calls
+        return {"dt": time.monotonic() - t0, "m": J3, "pl": pl, "gained": gained}
+    r = best_try(sync_call, 2 * TIMEOUT if FIXED else float("inf"))
+    J3, pl, gained, dt = r["m"], r["pl"], r["gained"], r["dt"]
     check("P5a /sync-shaped call (rounds=1) converges", len(J3.node.chain) == 3 and gained == 2)
     if FIXED:
         check("P5b /sync-shaped call bounded < 2 x timeout", dt < 2 * TIMEOUT,
-              f"{dt:.2f} s" + ("" if dt < 2 * TIMEOUT else " | " + pl.said()))
+              r["took"] + ("" if dt < 2 * TIMEOUT else " | " + pl.said()))
     else:
         check(f"P5b (PRE-FIX RECORD) /sync-shaped call paid >= {D} x timeout", dt >= D * TIMEOUT,
               f"{dt:.2f} s")
 
     # ---------------- P6: a wedged peer (never completes its reply)
     tr = Trickler()
-    J4 = fresh_master("J4", genesis_path=gen)
-    add_peer(J4, "wedged", tr.port)
-    add_peer(J4, "L", L.node.port)
-    pl = ProbeLog(J4)
-    t0 = time.monotonic()
-    done = threading.Event()
-    out = {}
-    def _boot():
-        out["gained"] = J4.bootstrap_chain(rounds=1, pause=0.0)
-        done.set()
-    threading.Thread(target=_boot, daemon=True).start()
     budget = (cov.BOOT_PROBE_DEADLINE_S + 1.0) if FIXED else 6 * TIMEOUT
-    finished = done.wait(budget)
-    dt = time.monotonic() - t0
-    k4 = kinds(J4)
+    def boot_beside_wedged_peer():
+        J4 = fresh_master("J4", genesis_path=gen)
+        add_peer(J4, "wedged", tr.port)
+        add_peer(J4, "L", L.node.port)
+        pl = ProbeLog(J4)
+        t0 = time.monotonic()
+        done = threading.Event()
+        def _boot():
+            J4.bootstrap_chain(rounds=1, pause=0.0)
+            done.set()
+        threading.Thread(target=_boot, daemon=True).start()
+        finished = done.wait(budget)
+        return {"dt": time.monotonic() - t0, "m": J4, "pl": pl, "finished": finished, "kinds": kinds(J4)}
+    r = best_try(boot_beside_wedged_peer, budget if FIXED else float("inf"))
+    J4, pl, finished, dt, k4 = r["m"], r["pl"], r["finished"], r["dt"], r["kinds"]
     if FIXED:
         check("P6a wedged peer does not hold the boot: converged within deadline",
               finished and len(J4.node.chain) == 3 and dt < cov.BOOT_PROBE_DEADLINE_S + 1.0,
-              f"{dt:.2f} s, deadline {cov.BOOT_PROBE_DEADLINE_S}"
+              f"{r['took']}, deadline {cov.BOOT_PROBE_DEADLINE_S}"
               + ("" if finished and dt < cov.BOOT_PROBE_DEADLINE_S + 1.0 else " | " + pl.said()))
         check("P6b bootstrap_probe_timeout recorded for the wedged peer",
               k4.get("bootstrap_probe_timeout", 0) == 1, f"{k4}")
@@ -349,26 +379,30 @@ def main():
     tr.close()
 
     # ---------------- P7: the boot push behind dead peers (K2's path home)
-    rec2 = Recorder()
-    M = fresh_master("M", genesis_path=gen)
-    for b in L.node.chain[1:]:
-        assert M._accept_block_common(clone_block(b))
-    for i, h in enumerate(holes):
-        add_peer(M, f"dead{i}", h.port)
-    add_peer(M, "rec2", rec2.port)
-    t0 = time.monotonic()
-    buf = io.StringIO()
-    with redirect_stdout(buf):
-        M._bootstrap_once()   # includes the 1.5 s settle sleep, then bootstrap, then boot push
-    boot_dt = time.monotonic() - t0
-    ok = wait_for(lambda: any(f.get("type") == "BLOCK_ANNOUNCE" for _, f in rec2.seen), 5)
-    ann = [t for t, f in rec2.seen if f.get("type") == "BLOCK_ANNOUNCE"]
-    arrived = (ann[0] - t0) if ann else float("inf")
+    def boot_push():
+        rec2 = Recorder()
+        M = fresh_master("M", genesis_path=gen)
+        for b in L.node.chain[1:]:
+            assert M._accept_block_common(clone_block(b))
+        for i, h in enumerate(holes):
+            add_peer(M, f"dead{i}", h.port)
+        add_peer(M, "rec2", rec2.port)
+        t0 = time.monotonic()
+        buf = io.StringIO()
+        with redirect_stdout(buf):
+            M._bootstrap_once()   # includes the 1.5 s settle sleep, then bootstrap, then boot push
+        boot_dt = time.monotonic() - t0
+        ok = wait_for(lambda: any(f.get("type") == "BLOCK_ANNOUNCE" for _, f in rec2.seen), 5)
+        ann = [t for t, f in rec2.seen if f.get("type") == "BLOCK_ANNOUNCE"]
+        rec2.close()
+        return {"dt": (ann[0] - t0) if ann else float("inf"), "ok": ok, "buf": buf, "boot_dt": boot_dt}
+    r = best_try(boot_push, 1.5 + 2 * TIMEOUT if FIXED else float("inf"))
+    ok, buf, boot_dt, arrived = r["ok"], r["buf"], r["boot_dt"], r["dt"]
     check("P7a boot push reached the live peer", ok and "boot: announced tip" in buf.getvalue(),
           f"_bootstrap_once took {boot_dt:.2f} s")
     if FIXED:
         check("P7b boot push arrived within 1.5 s settle + 2 x timeout despite 8 dead peers",
-              arrived < 1.5 + 2 * TIMEOUT, f"{arrived:.2f} s")
+              arrived < 1.5 + 2 * TIMEOUT, r["took"])
     else:
         check(f"P7b (PRE-FIX RECORD) boot push delayed >= 1.5 + {D} x timeout",
               arrived >= 1.5 + D * TIMEOUT, f"{arrived:.2f} s")
@@ -386,7 +420,7 @@ def main():
               f"{cov.BOOT_PROBE_DEADLINE_S} vs {cov.PEER_SEND_TIMEOUT_S}")
 
     for h in holes: h.close()
-    rec.close(); rec2.close()
+    rec.close()
     n_ok = sum(1 for _, ok in results if ok)
     print(f"\n{n_ok}/{len(results)} passed")
     return 0 if n_ok == len(results) else 1

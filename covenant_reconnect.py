@@ -7,9 +7,12 @@ way to reconnect with me."
 
 WHAT THE PC CAN SEE OF HIM, each a record it already keeps:
   phone    ops/phone_checkins.jsonl   the app's ten-minute check-in ("at")
-  chat     ops/chat/ask_log.jsonl     his conversations with Tetsu ("t")
+  chat     ops/chat/ask_log.jsonl     his conversations with Tetsu ("t"), sent from his phone
   contact  ops/contact_state.json     the direct line: what he was shown
-  git      the last commit on this tree (he is its author)
+  git      the last commit on this tree that names no AI and is not the updater's
+2026-12-24: chat and git used to take the newest row or commit, whoever made it. By then 2,423 of 2,431 asks in two weeks
+came from this machine itself and 150 of 178 commits named an AI beside him. On 10-10 his phone had been silent for 28.9
+hours and his last ask was 42.6 hours old, and this file wrote that he "was seen on chat 0.0 h ago". It has never reached out.
 signs_of_him() reads all four and says how many hours ago each last spoke;
 a record that does not exist is None, never zero.
 
@@ -65,12 +68,12 @@ def _parse_t(s):
     return None
 
 
-def _tail(path, n=200):
+def _tail(path, n=200, span=200_000):
     try:
         with open(path, "rb") as fh:
             fh.seek(0, 2)
             size = fh.tell()
-            fh.seek(max(0, size - 200_000))
+            fh.seek(max(0, size - span))
             return fh.read().decode("utf-8", "replace").splitlines()[-n:]
     except OSError:
         return []
@@ -92,12 +95,16 @@ def _last_phone(path):
 
 
 def _last_chat(path):
-    for line in reversed(_tail(path)):
+    """His newest ask. Only an ask from the tailnet is his (covenant_contact.answered has the same rule); one from this
+    machine is mostly the models' own work and cannot be told from his."""
+    for line in reversed(_tail(path, 100_000, 16_000_000)):       # thousands of the machines' rows can stand after his
+        if '"100.' not in line:
+            continue
         try:
             r = json.loads(line)
         except ValueError:
             continue
-        if r.get("kind") in ("agent", "ask", "council") and r.get("text"):
+        if r.get("kind") in ("agent", "ask", "council") and r.get("text") and str(r.get("from", "")).startswith("100."):
             t = _parse_t(r.get("t"))
             if t:
                 return t
@@ -115,8 +122,11 @@ def _last_contact(path):
 
 
 def _last_git(cwd):
+    """The newest commit that names no AI as co-author and is not the updater's. An AI that signs no such line still
+    counts as him here, so this sign can say he was seen when he was not; it can not hide him."""
     try:
-        out = subprocess.run(["git", "log", "-1", "--format=%ct"], cwd=cwd, capture_output=True, text=True, timeout=20)
+        out = subprocess.run(["git", "log", "-1", "--format=%ct", "-i", "-P", "--invert-grep", "--grep=^Co-Authored-By:.*(claude|anthropic|codex|openai)",
+                              "--author=^(?!covenant-adopt)"], cwd=cwd, capture_output=True, text=True, timeout=20)
         return float(out.stdout.strip()) if out.returncode == 0 and out.stdout.strip() else None
     except (OSError, ValueError, subprocess.SubprocessError):
         return None

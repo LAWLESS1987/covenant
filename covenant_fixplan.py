@@ -97,6 +97,14 @@ FIX = {
         "gains": "the pin again names the model that is actually judging",
         "cost": "blessing a swapped model would make the swap official",
         "why_not_automatic": "a changed model is never accepted automatically; that is the takeover guard"},
+    "model_swapped": {
+        "owner": "you",
+        "step": "A judge's file is neither the pinned one nor the last one a learning run made. Do not bless "
+                "it. Tell a session: 'find out what wrote it'. Every student a run replaced is kept in ops/students, so "
+                "the right one can be put back; fallback_model_phone.json is made by no run here.",
+        "gains": "the judges are again files whose origin is known",
+        "cost": "a judge from an unknown source rules on what gets through until it is replaced",
+        "why_not_automatic": "putting a model back by itself would erase the trace of what swapped it"},
     "gateway_impostor": {
         "owner": "you, with the TETSU hub",
         "step": "A model behind the TETSU gateway answered its private canaries unlike the fingerprint recorded at pin "
@@ -139,10 +147,20 @@ FIX = {
         "owner": "you (the scheduler's configuration is yours)",
         "step": "Open Task Scheduler on the PC and look at the Covenant task the reading names: its Last Run Result "
                 "and whether it is still enabled. Run it once by hand from there; if it fails, the result code is "
-                "what a session needs to fix it.",
+                "what a session needs to fix it. A task that is gone has to be registered again: ask a session.",
         "gains": "whatever that task starts (the guard, the nightly, the rounds) runs again",
         "cost": "none beyond the run itself",
         "why_not_automatic": "the machine does not rewrite your scheduled tasks"},
+    "refine_check_red": {
+        "owner": "a session",
+        "step": "The fifteen-minute check has been red for an hour about what the reading names. Run "
+                "`python covenant_refine_check.py --status`, then the suite it names. MUTATION LEFT IN TREE comes "
+                "first: a file still holds a planted fault, and once that switched off the trader's guards (A73). "
+                "Compare the named file with git before anything else. If it ran and wrote no line, run it once by hand "
+                "(`python covenant_refine_check.py`) and read where it stops.",
+        "gains": "a guard that was left broken is repaired the same day, and the check can be believed again",
+        "cost": "a session's time; a false alarm costs the same look",
+        "why_not_automatic": "the check names a cause; putting a file back could throw away work in progress"},
     "unison_feed_stale": {
         "owner": "you, on TETSU (the feed runs on that machine)",
         "step": "The sync feed on TETSU is not answering or is old. Wake TETSU if it is asleep, then check the feed "
@@ -227,9 +245,9 @@ FIX = {
         "why_not_automatic": "a build that cannot install cannot install its own fix"},
     "judge_seat_missing": {
         "owner": SESSION,
-        "step": "The policy names a judge whose model file is not on disk, so the gate is running on one judge. "
-                "The nightly distill restores it; to restore it now tell a session 'restore the missing judge "
-                "seat'. Until then verdicts are single-judge.",
+        "step": "A judge's model file is gone or cannot be read. The nightly distill restores it; to restore it now "
+                "tell a session 'restore the missing judge seat'. Until then the second judge goes on with her last "
+                "model or a kept copy; without the first one's file every message is held.",
         "gains": "two judges again, so one cannot be wrong alone",
         "cost": "a restored model must be re-pinned (see model_drift)",
         "why_not_automatic": "a model file is never created or swapped in by the repair engine"},
@@ -240,6 +258,14 @@ FIX = {
         "gains": "the direct line reaches you again, and the phone node rejoins",
         "cost": "the app running in the background uses some battery",
         "why_not_automatic": "nothing on the PC can reach a phone that is silent"},
+    "messages_not_taken": {
+        "owner": "you, holding the phone",
+        "step": "The phone checks in, but the app takes none of the messages waiting for you. Open the Covenant app once; "
+                "if nothing arrives within half an hour, install the newest build from the covenant-phone release. Until "
+                "then the messages are on the PC, in logs/FOR_YOU.txt.",
+        "gains": "the messages reach you again, questions among them",
+        "cost": "a minute, and one install if the app itself is at fault",
+        "why_not_automatic": "what fails is inside the app on your device; the PC can only hand the messages over again"},
     "environment_down": {
         "owner": "you",
         "step": "An operating-system environment the fleet uses is not answering (usually WSL on the control "
@@ -248,6 +274,16 @@ FIX = {
         "gains": "the services that live there (headscale, the git host) come back",
         "cost": "RAM, which the model also needs",
         "why_not_automatic": "booting an OS is heavy and can starve the model; a person decides when"},
+    "link_credential_expiring": {
+        "owner": "you (the hosted network's account is yours)",
+        "step": "The reading names what ends. A KEY: on the Machines page of the hosted network (Tailscale), in that "
+                "machine's menu, choose 'Disable key expiry', or sign in again on the machine itself. The WEB "
+                "CERTIFICATE: the network client on this PC renews it by itself and that is failing; update the client, "
+                "or tell a session 'the web certificate is not renewed'.",
+        "gains": "the phone and the other machines keep their road to this PC",
+        "cost": "a few minutes; with its expiry off a lost machine stays trusted until you remove it, and an update "
+                "of the client drops the links for a moment",
+        "why_not_automatic": "a sign-in and a key are a person's; the machine only reads the date"},
     "spof_unremediated": {
         "owner": "you",
         "step": "A service still runs in only one place. `python covenant_failover.py --map` lists them. Each "

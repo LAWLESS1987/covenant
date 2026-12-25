@@ -26,12 +26,21 @@ Posts about us in topics we never wrote in (2026-12-23, the 194398 #3 miss: benn
 forum's record of posts that link to ours, the back-links on our own posts, and a search for our name. A feed that
 cannot be read is printed as NOT CHECKED, never as nothing found. Still not seen: a post that names us by first name
 only, with no link, from someone who never posted in a topic of ours; and search returns one post per topic, one page.
+
+Edited posts (2026-12-25, the 194407 #1 miss: its author added conditions to a call we had answered, under the same
+post number and in a topic we never wrote in, so every check above stayed quiet). Each run compares the posts of others with
+the copy the last run kept. A changed text, a post that is gone, and a new post in a topic we follow -- one the reply ledger
+names as "<topic> #<post>" without a post of ours in it -- go into private/hf_threads/changes.jsonl with the old and the new
+text, and are listed for a week, so that one unread run loses nothing, or until a ledger line names the topic, "#<post>" and,
+for an edit, the word "edit". Not seen: a change made and taken back between two runs, and anything before the first copy.
+Private messages are never looked at; every run says so.
 """
 from __future__ import annotations
 
 import argparse
 import html
 import json
+import os
 import re
 import time
 import urllib.parse
@@ -89,7 +98,8 @@ def fetch_topic(tid: int) -> dict:
         posts_count=d["posts_count"],
         posts=[dict(n=p["post_number"], user=p["username"], at=p["created_at"],
                     reply_to=p.get("reply_to_post_number"), text=_text(p["cooked"]),
-                    links_in=[l["url"] for l in p.get("link_counts") or [] if l.get("reflection")])
+                    links_in=[l["url"] for l in p.get("link_counts") or [] if l.get("reflection")],
+                    edited=p.get("updated_at"))
                for p in plist],
     )
 
@@ -109,6 +119,67 @@ def ledger_decided(path: Path = LEDGER):
         pat = re.compile(r"#%d\b" % n)
         return any(str(tid) in ln and pat.search(ln) for ln in lines)
     return decided
+
+
+def followed_topics(ours, path: Path = LEDGER) -> list[int]:
+    """Topics the reply ledger names as "<topic> #<post>" in which we have no post: read, maybe answered elsewhere."""
+    try:
+        text = path.read_text(encoding="utf-8")
+    except OSError:
+        return []
+    return sorted({int(m) for m in re.findall(r"(?<![\w#/.-])(\d{6}) #\d+\b", text)} - set(ours))
+
+
+def changes(old: dict | None, new: dict, follow: bool = False) -> list[dict]:
+    """What others changed in this topic since `old`, our last copy of it: text edited, post gone, and with `follow` a new post."""
+    if old is None:
+        return []
+    was, now = ({p["n"]: p for p in t["posts"] if p["user"].lower() not in (USER, "system")} for t in (old, new))
+    row = lambda kind, p, a, b: dict(topic=new["id"], n=p["n"], user=p["user"], kind=kind, at=p.get("edited") or p["at"], was=a, now=b)
+    out = [row("EDITED", now[n], was[n]["text"], now[n]["text"]) for n in was if n in now
+           and was[n]["text"].split() != now[n]["text"].split()]
+    out += [row("GONE", was[n], was[n]["text"], "") for n in was if n not in now]
+    out += [row("NEW IN A TOPIC WE FOLLOW", now[n], "", now[n]["text"]) for n in now
+            if follow and n > max((p["n"] for p in old["posts"]), default=0)]
+    return sorted(out, key=lambda r: r["n"])
+
+
+def look(t: dict, follow: bool = False):
+    """Compare a topic with our last copy, log what changed, then replace the copy. Returns what could not be compared, or None."""
+    f, old, bad = OUT / f"{t['id']}.json", None, None
+    try:
+        old = json.loads(f.read_text(encoding="utf-8"))
+        rows = changes(old, t, follow)
+    except FileNotFoundError:
+        rows = []                                                   # the first look: nothing to compare with
+    except (ValueError, KeyError, TypeError) as e:
+        rows, bad = [], f"edits in {t['id']}: our last copy cannot be read ({type(e).__name__}); it is kept as {f.name}.broken"
+        os.replace(f, f"{f}.broken")
+    if rows:
+        with open(OUT / "changes.jsonl", "a", encoding="utf-8") as fh:
+            fh.writelines(json.dumps(dict(r, seen=time.time(), title=t["title"]), ensure_ascii=False) + "\n" for r in rows)
+    tmp = OUT / f"{t['id']}.json.tmp"
+    tmp.write_text(json.dumps(t, ensure_ascii=False, indent=1), encoding="utf-8")
+    os.replace(tmp, f)                                              # after the log: a run that dies here reports it again
+    return bad
+
+
+def recent_changes(days: float = 7, path: Path = LEDGER) -> list[dict]:
+    """The logged changes of the last `days`, one row per post and kind, without those the reply ledger names."""
+    try:
+        rows = [json.loads(x) for x in (OUT / "changes.jsonl").read_text(encoding="utf-8").splitlines() if x.strip()]
+    except OSError:
+        return []
+    try:
+        led = path.read_text(encoding="utf-8").splitlines()
+    except OSError:
+        led = []
+
+    def known(r):
+        return any(str(r["topic"]) in ln and re.search(r"#%d\b" % r["n"], ln)
+                   and (r["kind"] != "EDITED" or "edit" in ln.lower()) for ln in led)
+    last = {(r["topic"], r["n"], r["kind"]): r for r in rows if r["seen"] > time.time() - days * 86400}
+    return [r for r in last.values() if not known(r)]
 
 
 def addressed_to_us_unanswered(t: dict, decided=None) -> list[dict]:
@@ -232,11 +303,11 @@ def main() -> int:
 
     total_record = sum(len(v) for v in by_user_record.values())
     total_read = 0
-    rows = []
+    rows, unread = [], []
     decided = ledger_decided(LEDGER)
     for tid in sorted(by_user_record):
         t = fetch_topic(tid)
-        (OUT / f"{tid}.json").write_text(json.dumps(t, ensure_ascii=False, indent=1), encoding="utf-8")
+        unread.append(look(t))
         ours = sorted(p["n"] for p in t["posts"] if p["user"].lower() == USER)
         total_read += len(ours)
         gap = sorted(by_user_record[tid] ^ set(ours))
@@ -272,6 +343,19 @@ def main() -> int:
     for r in sorted((r for r in out if r["user"].lower() != USER), key=lambda r: r["at"]):
         print(f"\n{r['topic']}  {r['title'][:70]}\n  {BASE}/t/{r['topic']}/{r['n']}\n"
               f"  NAMES US ELSEWHERE  #{r['n']} {r['user']} {r['at'][:16]}  ({'; '.join(r['why'])})")
+    for tid in followed_topics(by_user_record, LEDGER):
+        try:
+            unread.append(look(fetch_topic(tid), follow=True))
+        except Exception as e:
+            unread.append(f"topic {tid}, named in the reply ledger ({type(e).__name__}: {e})")
+        time.sleep(0.5)
+    for r in recent_changes(path=LEDGER):
+        print(f"\n{r['topic']}  {r['title'][:70]}\n  {BASE}/t/{r['topic']}/{r['n']}\n"
+              f"  {r['kind']}  #{r['n']} {r['user']} {(r['at'] or '')[:16]}  "
+              f"({len(r['was'].split())} words before, {len(r['now'].split())} now; both texts in {OUT / 'changes.jsonl'})")
+    for u in filter(None, unread):
+        print(f"\nNOT CHECKED: {u}")
+    print("\nNOT CHECKED: private messages. Only the signed-in browser shows them.")
     print(f"\nsnapshot: {OUT}")
     return 0
 

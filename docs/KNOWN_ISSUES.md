@@ -24439,6 +24439,7 @@ session shows none. The watchdog now holds `logs/watchdog.lock` for life, an OS 
 when its holder dies.
 - *A lock that fails wrongly must not mean no watchdog.* A newcomer leaves only when the lock is held and the holder's own note names a
   live process that wrote within 30 minutes. Otherwise it runs without the lock, says so, and tries again each round.
+  *(Changed 2026-12-25, A614: 75 minutes. A watchdog at work was silent for 2,256 s that night.)*
 - *Why 30 minutes.* From 12-07 to 12-24 a live watchdog was silent for up to 1,178 s in one pass. A kill is not seen that late:
   the lock is free at once.
 - *What it gives up.* Before, a newcomer stopped an older watchdog it could see and took over. Now it leaves if that one is at work.
@@ -25065,6 +25066,189 @@ where there is one, and two of the three page checks are skipped, and said to be
   itself is not caught.
 - The live stores were not opened. The first start of each node will say whether it had anything to repair.
 - Succession (RC-06, RC-07) and the gift lock (MY-19) wait for the operator.
+
+### A617. [from a repair to the running system] The sealing service ran code from before two merged repairs, a check called "could not run here" a failure, and the mirror's sign-ins stood in the list of running programs -- FIXED, 2026-12-25
+
+Found by the audit of the way from a tested repair to the running system, in the night to 2026-12-25, and corrected by a second, independent reader.
+
+**1. The sealing service kept the code it was started with.** Two repairs of its file were merged after 2026-12-11, and the running process never took them: the watchdog asks only whether the
+service answers. Now the service looks at the files it runs once a minute. When one has changed, looks the same at the next look and compiles, the service finishes the order in hand and leaves, and
+the watchdog starts the new code. A look that fails is only a look. A half-finished merge, a file with a date in the future and a file that somebody holds open do not end it. The process of 12-11
+does not know this rule, so it needs one last start by hand.
+
+**2. "Could not run here" was printed as a failure with the words that CI would be red.** Two suites cannot run on this machine while the nodes are up, or without one library. Of 57 kept outputs of
+the commit check 36 carried the warning, and in 30 of them those two were the only reason. They are named as not run now, which is no pass either. A suite that says the code it tests did not import
+stays a failure. The old wording, the old boot timings and the watchdog's old limits are kept, still runnable, on branch `a612-a617-as-written-2026-12-25`.
+
+**3. Two checks judged the machine instead of the code.** The boot timings of `test_a14_boot_probe.py` and one timing of `test_c4_bounded_resources.py` took one sample each. A stall of GitHub's
+shared Windows machine turned them red (3.94 s and 2.52 s against 1.0 s, and 1.165 s against 1.0 s). They take the best of three now, against the same limits. A fault costs its time in every attempt
+and still fails.
+
+**4. A child of the sandbox suite outlived it** and kept one processor core busy from 12-17 on. It ends by itself after 300 s now.
+
+**5. The check before a push gave up on large selections.** Three pushes with 289, 312 and 323 suites ended without a result at 1,500 s. The limit is 2,700 s now, the same as for a whole run.
+
+**6. A red Windows job names its suite in public,** as the Linux job does.
+
+**7. The mirror to Hugging Face.** Its scan for private values costs about a tenth (300.5 to 28.7 processor seconds over a whole clone) and gives the same answer: 4,992 comparisons on 2,106 real
+files, none differs. Its sign-ins for GitHub and Hugging Face stood on git's command line, where every list of running programs shows them, for as long as a clone or a push ran. git reads them from
+its environment now (HM1n).
+
+**8. The phone's builds.** What the phone carries is read from the newest app file held here. The list it was read from before stood on a branch of 11-11 and missed two modules. A rebuild of the same
+app on a newer core is no longer written down as "nothing newer to fetch", as it was five times from 12-19 to 12-24.
+
+**9. Posts that change after they were read.** `tools/hf_threads.py --new` compares the posts of others with the copy the last run kept. It lists an edited post, one that is gone, and a new one in a
+topic we follow, for a week or until the reply ledger names it. Before, nothing looked at a post twice, and conditions added to a call that we had already answered went unseen.
+
+**Checks.** `test_dl1_delivery.py` 33/33 (7 of 29 over main's files), `test_hm1_hf_mirror.py` 15/15, A14 15/15, `test_pb1_phone_build_signals.py`, `test_hf_threads_own_topic.py`. The second reader planted 41
+faults, and all were caught.
+
+**Not covered.** A sealing service that cannot start is told to nobody. Two passes of the mirror can still run at once. The step for the Windows job was run with bash over a real transcript, not yet on
+GitHub.
+
+### A616. [what runs when, what is kept, what grows] A night without the nightly run passed for a good one, a check was red for eleven days unread, and the guard forgot a loss after one night -- FIXED, 2026-12-25
+
+Four audits of the night to 2026-12-25 (schedule, what waits, records, growth), each corrected by a second, independent reader.
+
+**1. A night without the nightly run passed for a good one.** On 12-22 the daily took the run of 11-17 for that night's. It now goes by the date of the run itself. If the newest one is older than 26
+hours, that is a failure, told once, and the row stays red until a run is there. A run counts for the day only if it began at 02:00 or later.
+
+**2. The quarter-hour check was red from 12-13 to 12-24, 1,056 runs, and nobody read it.** The highway reads it now (`refine_check_red`). The same thing red in four runs in a row is told, and so is a
+check that was started five times and wrote no line. The check always writes its line: all its suites together get 540 s, and what is not reached is named and counts as red.
+
+**3. A job that is gone from the scheduler is named.** One that was switched off on purpose, or whose time is over, is not.
+
+**4. A judge's file that no run made has an alarm of its own** (`model_swapped`). The older alarm rings for every difference from the pinned file, so it stood all the time (529 lines since 12-10) and
+could not say which difference it was. Replayed over 91 states of both judges, the new one has been quiet since 10-03.
+
+**5. Records that get shorter.** The guard looked at 5 ledgers and forgot a loss after one night, as after the update of 12-22. It finds 88 by looking now, and names a loss every night until the rows
+are back or a person accepts it (`covenant_sentinels.py --accept`). The owner is told once, and again after a week. Line ends, a ledger that is turned over and the two that shrink by design do not ring.
+
+**6. Rows that several programs append.** On Windows, programs that append at the same moment overwrite each other: three of them lost 374 to 605 of 3,000 rows. `durable.append_line` is a true append
+and lost none. The earning ledger has one writer at a time and reads only its own end (780 ms a row before, 17 ms now). 53 forks of that chain from 12-11 to 12-18 stay as they are, so its status goes on
+saying "broken".
+
+**7. The disk row reads the speed.** Full within six hours at the fastest fall of the last hours is a failure, with the hours left. On the real rows of 12-18 it speaks 2 h 9 min before the first write
+that failed.
+
+**8. The nightly's hold rate keeps 200 rows in memory instead of all:** 369 MB before, 1 MB now, the same figure.
+
+**9. Dates.** `test_tl1_tetsu_live.py` would have turned red by itself on 2027-01-15; its clock moves now. With the clock a year ahead 420 of 427 suites are green, and none of the other seven fails because
+of a date. In the night the clocks go back, a "yes" could have counted for a question that was shown up to an hour later. The time is read with its offset now.
+
+**10. `tools/autonomy_week.py`** counts week by week how much the system did without a hand. It only reads.
+
+**Checks.** G6 31/31, CT1, `test_du1_durable.py` 15/15, EA1 54/54, F2, P20 85/85, `test_td1_tetsu_daily.py`, `test_hw1_takeover_detectors.py`, `test_rk1_refine_kept_tools.py`, `test_aw2_autonomy_week.py` 17/17, H1. The second
+readers planted 69 faults. 68 turn a suite red, and one changes nothing that can be seen.
+
+**Not covered.** A machine that runs the daily but never a nightly would say FAIL every day; there is none today. `verdicts.jsonl` and `verdicts_live.jsonl` still have writers that append in the old way.
+A row changed in place in the middle of a ledger is not seen.
+
+### A615. [the local models] The model keeper could end another program, a second judge without its file was not noticed, and two checks were red for reasons of their own -- FIXED, 2026-12-25
+
+Found by the audit of the local models in the night to 2026-12-25 and corrected by a second, independent reader.
+
+**1. The keeper of the small model sent its kill to a number, not to its server.** On 2026-12-23 two programs started the model three seconds apart. One got the port; the
+number of the other one stayed in the record. From 21:04 on every idle stop sent a forced end to that number, 14 times in a day, and once (12-24 11:52:10) the number already
+belonged to another program. It failed only because the right was missing. The same had happened in October, 173 times. Now the number and the start time decide, the number is
+held until the end is done, a number that is gone gets none, and a program that cannot be read is ended only if it is the one on the port. A wrong record is mended.
+
+**2. The small model stays loaded.** Two of the owner's rules disagree: "unload after use" (September), and never put it away, even idle (2026-11-04). The later one counts.
+`COVENANT_MODEL_KEEP=0` is the old rule. While nobody asks, the loaded model takes 3.5 MB of memory; the rest is paged out.
+
+**3. The second judge's file.** The first judge's clear passes when the second one holds. If the second one's file was gone or half written, everything was held in that seat, so
+there was one judge where the policy names two, and nothing said so. Measured on 3,503 labelled texts: harmful ones let through 14 of 1,597 with the file and 14 without it;
+harmless ones 811 of 1,906 with it, 830 without it. "Hold whenever it is missing" would have stopped all 830 and gained nothing, so that is not what was built. The seat goes on
+with the model it has in memory, or starts from the newest kept copy that is trained and was not retired; only with neither does a clear wait, and the reason says why. The
+alarm `judge_seat_missing` now also sees a file that is there and holds no judge. A promoted judge is written beside the old file and swapped in whole.
+
+**4. The nightly was "not green" because of its own timing.** It asks at about 04:04, in the middle of a sweep that started at 03:41, and gate G12 then found no finished sweep.
+G12 now reads the finished transcript which the running sweep names in its first line, if that sweep wrote something within the hour. A finished red sweep is read itself.
+
+**5. `test_a24_anomaly_eviction.py` used up 6,000 of this machine's network ports a run.** Windows hands them out in order, and OneDrive has held the last one since 12-23, so the
+request that met it failed. The suite now uses one port, and asks once more after that one error.
+
+**6. R1 was red on this machine alone**, over nine old versions of the core that were put aside in August and carry two sentences that were retracted on 12-23. They are now
+known by name, place and content. One changed character, another name or another folder, and they count as before.
+
+**Checks.** `test_model_pid_is_ours.py` 31/31 (10/31 without the repair), `test_ts1_two_seat_gate.py` 28/28 (16/28), G12 34/34, F2 51/51, R1.T8 to T12. The second reader
+planted 24 faults in the repaired files: all 24 were caught.
+
+**Not covered.** Whether the keeper may read the running server from the watchdog's session is likely and not proven; if it may not, nothing is ended and the log says so.
+The way back to an earlier first judge (`covenant_daily.py`) still copies straight over the file.
+
+### A614. [self-repair] A hung watchdog stayed for good, a restart cost up to 16 minutes, and every full sweep took down the spare pair -- FIXED, 2026-12-25
+
+**1. Alive and hung.** The guard never touched a watchdog whose process was alive, however long it was silent (check D4 of 2026-08-29: "never revive"). That was right while a second
+watchdog doubled every restart. Since A596 a newcomer works only when the lock's holder has been silent too long, and leaves if it wakes. So now: silent for more than 5,400 s
+awake, and the guard starts one newcomer, at most six a day, and tells the owner. The guard still ends nothing itself.
+**Changed decision: `WD_HUNG_S` goes from 1,800 s to 4,500 s.** A596 took 30 minutes because the longest silence measured until then was 1,178 s. On 12-25 a watchdog at work was
+silent for 2,256 s. The new value is twice that, and 15 minutes under the guard's limit. The price: a hung one keeps a newcomer that was started by hand off for up to 75 minutes.
+
+**2. The first minutes after a restart.** The guard read the last line that the old watchdog had written before the restart, found it fresh and said "ok" with no node up; an
+attempt from before the restart then held the next one for 15 minutes. On 12-07 and 12-09 that cost up to 16 minutes. A line and an attempt from before the machine started no
+longer count.
+
+**3. Sleep.** After a wake every file is as old as the sleep. The guard and the watchdog now count only silence during which they were awake to see it. In 560 simulated days the
+first form of this repair gave 235 false messages; this one gives none, and the guard's real end is told once each time (581 of 581).
+
+**4. Somebody watches the guard.** Its log has a line every two minutes; if there is none for 30 minutes, that is an alert.
+
+**5. The repairs hung on the phone's report.** The highway's pass stood inside the same try-block: one check-in file that could not be read, and no repair ran, with one line in
+the log. Now it runs on its own, and if it cannot run at all that is an alert.
+
+**6. The spare pair.** The failover drill (`test_fo1_failover.py`, `--prove`) ended the pair that was in service, in every full sweep on this machine. The highway put it back: 113
+repairs in 22 days, 74 of them within 90 minutes after a sweep began. The drill now runs on two ports of its own. **Old copies of the repository still hold the old drill: do not
+run it by hand from one.**
+
+**Checks.** `test_c3_guard.py` 54/54 (33 before), `test_wl1_watchdog_lock.py` 18/18, `test_watchdog_outage.py` 31/31, FO1 56/56 with the live drill. W12 is restated from 40 minutes
+to two hours, D4 up to the longest silence measured. 29 of 29 planted faults are caught; six of them went through the suites as they were first handed over.
+
+**Not covered.** After six newcomers in a day nobody is told any more; the log says that a person must look. A real sleep, hibernation and restart were driven with stand-ins only.
+
+### A613. [the links] Nothing read the dates on which the links between the machines end -- FIXED, 2026-12-25
+
+On the evening of 12-24 this machine's web certificate had five hours left, all of its 434 renewals had failed, and the keys of the hosted network end on dates that stood in no
+file here (the first of them in March). `link_credential_expiring` now reads both: the owner's own machines by kind and never by name, and the web door as a visitor sees it. It says a
+key 30 days before its end and a certificate at a sixth of its life. It repairs nothing, because a sign-in is a person's.
+
+A reading that failed is "unknown" and never "well"; a date that was read once goes on counting when later readings fail. The door is asked twice a day at most, and not at all
+while that visit cannot be written down. The certificate healed by itself in the morning of 12-25.
+
+**What the second reader corrected:** a client that gives no answer was read as "no web door here"; a certificate that is over is not shown by this client at all (it answers with an
+alert), which was read as "unknown", so nobody would have been told; the note was written in place and a full disk would have emptied it; a run of `test_h1_highway.py` by hand wrote
+the live note.
+
+**Check.** `test_lc1_link_dates.py`, 37/37, one real handshake on the loopback among them. Twelve planted faults in the reader: all caught.
+
+### A612. [telling the owner] What did not get better was never told, what was told was not always true, and the phone's line carried 719 messages a day -- FIXED, 2026-12-25
+
+Read from 17.5 days of the watchdog's own log (18,387 rounds, 2026-12-07 to 12-25), replayed through the old and the new code.
+
+**1. A condition whose repair does not help was never told.** The gate that decides what goes to the phone counted alert lines in a row. A condition whose repair is waiting has no alert
+line, so its count began again each time. Now a condition that stands for 170 rounds is told once: "STILL THERE after 170 rounds". So is a node that is restarted and stays down.
+
+**2. A failed reading was taken for the end.** 21 of 180 messages that something was over were readings that had failed. Now only a reading that shows the end ends it.
+
+**3. A restart of the watchdog told everything again or forgot it.** What was told is kept in a file. "Told" now means that a channel took the message; one that no channel took is said
+again in the next round. A ledger fork stays an alert until a check finds agreement.
+
+**4. The same words a hundred times.** On the line were 12,572 messages in 17.5 days, 719 a day, in batches of up to 161. Every sender's own last message now waits 20 hours before the same
+words go again; questions always go. After: 1,059, about 61 a day, one batch every 2.3 hours. Every watchdog message is an ordinary one; only questions and approvals ring.
+
+**5. The night's message named the wrong cause.** In 18 of 18 nights its first line was a download that had failed hours earlier. It now names the gate or the suite that was red.
+
+**6. "Seen" meant "kept".** The app marked a message when it kept it, and the record read that as "shown". They are two marks now. The two-hour pause between batches was skipped by about
+half of the check-ins because of fractions of a second. A message that the phone does not take for hours is a condition of its own (`messages_not_taken`).
+
+**7. Signs of the owner.** The clock behind the reconnect and the succession counted questions which the machine asked itself, and commits that name an AI or the updater. It counts only what came
+from the owner.
+
+**Checks.** AP1 28/28, PL1, PL2 17/17, NV1, RC1, CT1, `test_watchdog_outage.py`. 31 of 31 planted faults are caught, four of them by no suite before. The outage suite used to ask the nodes in service
+(26 requests a run); it asks none now.
+
+**Left.** Half of what still goes out is one condition, `gateway_impostor` (146 starts and 145 ends of 591). A condition that comes and goes before 170 rounds in a row is not told: `sweep_not_current`
+stood 17.3 hours at the longest. The phone app shows an ordinary message as ordinary only after its own update.
 
 ### A610. [tests / the temp folder] Test suites left their temp folders behind, 38,646 of them on one day here, and on a tower they filled the memory that holds /tmp -- FIXED, 2026-12-24
 

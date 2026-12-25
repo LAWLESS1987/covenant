@@ -5995,6 +5995,34 @@
     "docs/LOOKBACK_INDEX.md"
    ],
    "note_on_branch": "As written on branch a41-fixed-claim-as-written-2026-12-24 (origin/main 89e5021b)."
+  },
+  {
+   "id": "A612-A617-DRAFT-NUMBERS-2026-12-25",
+   "claim": "Numbers in the first drafts of the repairs A612 to A617, corrected by second readers before anything was committed: how long a red sweep stood untold, what the time limits of a round add up to, why the nightly was not green, how often the commit check cried wolf, how often the daily met the nightly, and how fast an expired certificate would be told.",
+   "verbatim": [
+    "40.9 hours at the longest",
+    "3,800 s, the sum of the limits",
+    "on all 19 nights the reason was one gate, G12",
+    "14 of 25 kept commit outputs carried the warning",
+    "14 times since 10-22 it began one while the nightly ran",
+    "the first message comes within minutes"
+   ],
+   "truth": "The 40.9 hours had been cut at the watchdog's restarts; in 18,367 rounds the condition was away 11 times. If every limit were reached in one round the sum is about 6,750 s. On 9 of the 19 nights gate G1 was blocked as well. 36 of 57 kept outputs carried the warning. 9 sweeps began while the nightly ran; 14 counts those still going when it began. An expired certificate is not shown by the client at all, which the draft read as unknown, so nobody would have been told.",
+   "refuted_by": "The independent second readers of the audits, night of 2026-12-24 to 12-25, each by a count of their own over the same logs.",
+   "patterns": [
+    "40\\.9\\s+hours\\s+at\\s+the\\s+longest",
+    "3,800\\s+s,\\s+the\\s+sum\\s+of\\s+the\\s+limits",
+    "on\\s+all\\s+19\\s+nights\\s+the\\s+reason\\s+was\\s+one\\s+gate",
+    "14\\s+of\\s+25\\s+kept\\s+commit\\s+outputs",
+    "14\\s+times\\s+since\\s+10-22\\s+it\\s+began\\s+one",
+    "the\\s+first\\s+message\\s+comes\\s+within\\s+minutes"
+   ],
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md"
+   ],
+   "note_on_branch": "The drafts were never committed. The code and the wordings which A612 to A617 replace are kept, still runnable, on branch a612-a617-as-written-2026-12-25."
   }
  ]
 }

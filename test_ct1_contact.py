@@ -168,6 +168,49 @@ def main():
     check("CT1e the nightly's NOT GREEN knock is a row from actor nightly with the first red lines in it",
           row and len(rows) == n_before + 1 and rows[-1]["actor"] == "nightly" and "NOT GREEN" in rows[-1]["text"]
           and "test_x.py FAIL" in rows[-1]["text"] and rows[-1]["why"].startswith("nightly"), rows[-1:] )
+    # laptop audit, 2026-12-24: 34 days of rows went missing and the night's message named two downloads
+    short = "ops/verdicts.jsonl: 6255 -> 5407 lines. An append-only ledger got shorter"
+    row = N.tell_him_records(["ops/SELF_EVAL.md: its head changed since this machine last looked", short], say=lambda *_a: None)
+    rows = CT._rows()
+    check("CT1e a ledger that got shorter is told by its name and its counts; a head that moved is not told",
+          row and rows[-1]["actor"] == "nightly" and "ops/verdicts.jsonl: 6255 -> 5407 lines" in rows[-1]["text"] and "SELF_EVAL" not in rows[-1]["text"]
+          and N.tell_him_records(["ops/SELF_EVAL.md: its head changed since this machine last looked"]) is None and len(CT._rows()) == len(rows), rows[-1:])
+    # The check of it, 2026-12-25: one name of 89 looks like a key to the line's screen, and it is that of the largest ledger.
+    row = N.tell_him_records([short, "ops/moltbook_candidates.jsonl: 191384 -> 5407 lines. An append-only ledger got shorter"], say=lambda *_a: None)
+    check("CT1e no ledger's name keeps the message from him", row and "moltbook candidates.jsonl: 191384 -> 5407" in row["text"], row)
+    row = N.tell_him_records(["private/x.jsonl: MISSING -- a ledger this project remembers with is gone"], say=lambda *_a: None)
+    check("CT1e ...and when a word in it is refused all the same, he hears how many", row and "1 ledger(s), by name in ops/NIGHTLY.md" in row["text"], row)
+    # The nightly's own block, run: nothing else calls tell_him_records.
+    import ast
+    import inspect
+    import shutil
+    import covenant_sentinels as S
+    real, td5, report = (S.HERE, S.STATE_DIR, S.LOGDIR, S.sentinels), tempfile.mkdtemp(prefix="ct1e3_"), []
+    block = next(n for n in ast.walk(ast.parse(inspect.getsource(N.main))) if isinstance(n, ast.Try)
+                 and any(isinstance(x, ast.Import) and x.names[0].name == "covenant_sentinels" for x in n.body))
+    night = compile(ast.Module(body=[block], type_ignores=[]), "the nightly's sentinel block", "exec")
+
+    def a_night(k, line=CT.say, name="a.jsonl"):
+        with io.open(os.path.join(td5, "ops", name), "w", encoding="utf-8") as fh:
+            fh.write('{"i": 1}\n' * k)
+        n, ns, CT.say = len(CT._rows()), dict(vars(N), rc=0, say=report.append), line
+        exec(night, ns)                                             # noqa: S102 -- the file's own lines
+        return ns["rc"], [r["text"][:80] for r in CT._rows()[n:]]
+    try:
+        S.HERE, S.STATE_DIR, S.LOGDIR = td5, os.path.join(td5, "state"), os.path.join(td5, "logs")
+        S.sentinels = lambda: [S.MemorySentinel(ledgers=["ops/a.jsonl"])]
+        os.makedirs(os.path.join(td5, "ops"))
+        nights = [a_night(300), a_night(250, line=lambda *_a, **_k: None)] + [a_night(k) for k in (250, 250, 240, 300)]
+        scoped, report[:] = "tetsu_conv_reflex.scope-%s.jsonl" % ("a1b2c3d4" * 8), []
+        S.sentinels = lambda: [S.MemorySentinel(ledgers=["ops/" + scoped])]
+        hashed = [a_night(k, name=scoped) for k in (9, 3)]
+    finally:
+        S.HERE, S.STATE_DIR, S.LOGDIR, S.sentinels = real
+        shutil.rmtree(td5, ignore_errors=True)
+    check("CT1e a ledger that got shorter is told the first night the line takes it; the next night the pass is red and he is not told again; when more is gone he is",
+          [rc for rc, _ in nights] == [0, 1, 1, 1, 1, 0] and [len(t) for _, t in nights] == [0, 0, 1, 0, 1, 0] and "300 -> 240" in nights[4][1][0], nights)
+    check("CT1e a file that is named after the hash of a caller's address is named by three digits of it, in the public report and on the line",
+          [rc for rc, _ in hashed] == [0, 1] and "scope-a1b.jsonl: 9 -> 3" in str(report) and "scope-a1b.jsonl: 9 -> 3" in hashed[1][1][0] and "a1b2" not in str((report, hashed)), (report, hashed))
     import covenant_free_will as FW
     import covenant_pause
     td4 = tempfile.mkdtemp(prefix="ct1e_")
@@ -211,10 +254,17 @@ def main():
     counts["n"] = 1
     FW.run_round(dry_run=False, say=lambda *_a: None, ask=ask_stub, learn=lambda: [], allies=lambda: list(ally), emit=emit_ok,
                  introduce=lambda **kw: {"sent": False}, grant_path=gp5, sends_path=sp5, now=300.0, count_comments=lambda p, a: counts["n"])
-    covenant_model.ask = real_model_ask
     rows = CT._rows()
     check("CT1e an ally writing back knocks: a row from actor free saying how many answered",
           len(rows) == n_before + 1 and rows[-1]["actor"] == "free" and "answered" in rows[-1]["why"] and rows[-1]["text"].startswith("1 of the allies"), rows[-1:])
+    other = [dict(ally[0], author="sigma", best_url="https://www.moltbook.com/post/abcdabcd-8888")]
+    for at, counts["n"] in ((400.0, 0), (500.0, 1)):
+        FW.run_round(dry_run=False, say=lambda *_a: None, ask=ask_stub, learn=lambda: [], allies=lambda: list(other), emit=emit_ok,
+                     introduce=lambda **kw: {"sent": False}, grant_path=gp5, sends_path=sp5, now=at, count_comments=lambda p, a: counts["n"])
+    covenant_model.ask = real_model_ask
+    rows = CT._rows()
+    check("CT1e a second ally who writes back the same day knocks too: the line does not take it for the first one said again",
+          len(rows) == n_before + 2 and [r["text"][:17] for r in rows[-2:]] == ["1 of the allies f"] * 2, rows[-2:])
     check("CT1e every round drafted with the suite's own writer: covenant_model.ask reached 0 times (A316: ask=None "
           "queued on the live model at f35d94c and CT1 timed out)", not model_asks, "%d draft(s) reached it" % len(model_asks))
 

@@ -18,6 +18,7 @@ import base64
 import json
 import os
 import re
+import subprocess
 import sys
 import tempfile
 import threading
@@ -378,6 +379,20 @@ def main():
             fh.write("\n".join(lines) + "\n")
         check("EA1.25 a ledger row edited after the fact breaks the hash chain and status says so",
               E.chain_ok(ledger)[0] and not E.chain_ok(tampered)[0] and E.status(tampered, gpath)["chain"].startswith("row 3"), (E.chain_ok(tampered), E.status(tampered, gpath)["chain"]))
+        two = os.path.join(td, "two.jsonl")                       # laptop audit, 2026-12-24: 53 rows on a predecessor that had one already
+        child = ("import sys, time; sys.path.insert(0, sys.argv[1]); import covenant_earn as E\nwhile time.time() < float(sys.argv[4]): pass\n"
+                 "for i in range(120): E._append({'kind': 'x', 'w': sys.argv[3], 'i': i}, sys.argv[2])\n")
+        ps = [subprocess.Popen([sys.executable, "-c", child, HERE, two, w, str(time.time() + 3)]) for w in "ab"]
+        codes = [q.wait(120) for q in ps]
+        check("EA1.25b two services that write at the same moment keep one chain, with every row", codes == [0, 0] and E.chain_ok(two)[0] and len(E._rows(two)) == 240,
+              (codes, E.chain_ok(two), len(E._rows(two))))
+        with open(two, "ab") as fh:
+            fh.write(b'{"kind": "half')                           # a crash in the middle of a row
+        E._append({"kind": "after"}, two)
+        check("EA1.25c a row that a crash cut in half does not take the next one with it", E._rows(two)[-1]["kind"] == "after" and E.chain_ok(two)[0])
+        with open(two, "ab") as fh:
+            fh.write(b"x" * 3000 + b"\n")
+        check("EA1.25d the predecessor is the newest row that can be read, also when it lies further back than one look", E._last_row(two, tail=500) == E._rows(two)[-1])
         # 26. the daily line
         said3 = []
         r = E.daily_report(say=lambda t, w: said3.append(t) or {"id": "row"}, ledger=ledger, grant_path=gpath)

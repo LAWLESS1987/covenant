@@ -811,6 +811,7 @@ SUITES = [
     # backlog is one summary, two check-ins take turns. Temporary files and made-up messages; the old 2,000 line is put back
     # in a copy and has to turn it red.
     ("test_pl1_phone_message_line.py",   180,  "JUDGE"),
+    ("test_pl2_kept_and_shown.py",       60,   "JUDGE"),
     # GW1 (2026-12-23, A587): the watch that says when a local model or a learning loop has stopped improving. Every threshold is
     # driven from both sides on records written into a temp folder; nothing is sent.
     ("test_gw1_growth.py",                60,  "JUDGE"),
@@ -850,6 +851,9 @@ SUITES = [
     # A265 (2026-10-05), registered in the change that created it: the keeper's stop is a stop only
     # when the server stops answering. The first suite to run the real stop(); every kill is a recorder.
     ("test_a265_model_stop.py",           120,  "JUDGE"),
+    # 2026-12-24, registered in the change that created it: the keeper ends only its own server; a number that another
+    # program has now gets no kill, and adopt() mends a record that names none. Every kill is a recorder.
+    ("test_model_pid_is_ours.py",         120,  "JUDGE"),
     # MS1 + SA1 (2026-12-19), registered in the change that created them: the model server's shared files live in the
     # main checkout from a linked worktree; tools/seat_ask.py asks the 3B as the door's seat without the door's pace.
     ("test_ms1_model_shared_root.py",     60,   "JUDGE"),
@@ -867,6 +871,9 @@ SUITES = [
     ("test_a282_model_asks.py",           120,  "JUDGE"),
     # A288 (2026-10-06): the Highway orb reads every detector on the road, not seven.
     ("test_a288_highway_orb.py",          120,  "JUDGE"),
+    # 2026-12-24, registered in the change that created it: the end dates of the links (the hosted network's keys, this
+    # machine's web certificate) are read and said in time. Stand-in clock, client and door; nothing real is asked.
+    ("test_lc1_link_dates.py",            60,   "JUDGE"),
     # A289 (2026-10-06): no module defines the same top-level name twice (A278 shadowed A200's _sweep_running).
     ("test_a289_no_shadowing.py",         120,  "JUDGE"),
     # A303 (2026-10-07): a semantic veto that could never fire is refused at construction and fails closed at
@@ -1219,6 +1226,8 @@ SUITES = [
     ("test_hc1_head_commitment.py", 60, "SECURITY"),
     ("test_hc2_stale_vs_tamper.py", 60, "SECURITY"),
     ("test_hw1_takeover_detectors.py", 60, "SECURITY"),
+    # AW2 (2026-12-24): does the running system need a hand less often? Counted the same way every time.
+    ("test_aw2_autonomy_week.py", 120, "GUARD"),
     # PP1 (2026-10-31, A392, his words "Build the pre-push guard"): tools/prepush_linux.py runs what CI runs, on
     # Linux, in a clean clone of the pushed commit, before the push. Both ways; 10/10 single mutations caught.
     ("test_pp1_prepush_linux.py", 120, "JUDGE"),
@@ -2219,6 +2228,9 @@ IN_PLACE = [
     ("test_b_honest_sweep.py", 180, "a failure is never read as a pass, by either runner"),
     ("test_judge_digest_pin.py", 60, "the workflow under .github is only present in the checkout"),
     ("test_a592_sealed_judge.py", 180, "runs the steps of the workflow under .github, which is only present in the checkout"),
+    # DL1 (2026-12-24), registered in the change that created it: the seal service leaves when its code changes, "could
+    # not run here" is not called a red CI, the sandbox suite's endless child ends, the boot timings are not one sample.
+    ("test_dl1_delivery.py", 240, "reads the Windows lane's step under .github, which is only present in the checkout"),
     ("test_subprocess_encoding_ratchet.py", 300, "inventory uses git ls-files in the tracked checkout"),
     # A573 (2026-12-22): it asks git what is ignored and tracked. From the scratch copy it printed 0/0 in every sweep,
     # so the export boundary was never measured by one.

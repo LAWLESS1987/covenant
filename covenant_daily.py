@@ -80,6 +80,10 @@ VENV_PYW = os.path.join(HERE, ".venv", "Scripts", "pythonw.exe")
 STALE_H = 30.0            # hours since the last cycle ENDED: a day plus the launch rules' own slack
                           # (nightly finish ~05:00 vs the 10:00 fallback, the trader window)
 FALLBACK_HOUR = 10        # start by 10:00 even if the nightly never finished
+NIGHTLY_LATE_H = 26.0     # hours since the newest pass BEGAN: last night's is at most 22 h old before midnight, the one
+                          # before it 31 h when the daily stops waiting at 10:00
+NIGHTLY_FROM_H = 2        # a pass that began earlier in the day is last night's, made up late: tonight's begins at 02:30 (03:30
+                          # by the wall clock in summer), and the sweep of a daily started now would run into it
 LOCK_STALE_S = 3 * 3600   # a cycle takes well under an hour; the launcher's timing reads this (A482: no lock is reclaimed by it)
 TRADER_WINDOW = ((7, 45), (9, 15))   # the armed trader runs at 09:00; a ~30-minute cycle must not straddle it
 PHONE_FRESH_MIN = 30      # the phone checks in every 10 min
@@ -541,6 +545,27 @@ def nightly_last(path=None):
             "probe_regressions": int(probe.group(1)) if probe else None}
 
 
+def nightly_began(nightly):
+    """When a pass began, from its own heading, or None when it names no time that can be read."""
+    try:
+        return _dt.datetime.strptime(str((nightly or {}).get("started")), "%Y-%m-%dT%H:%M:%S%z").timestamp()
+    except ValueError:
+        return None
+
+
+def nightly_late(nightly, now=None):
+    """The words for a report whose newest pass is not last night's, or None (2026-12-24).
+
+    A night on which no pass was written leaves no trace in the report, so the pass before it was read as today's,
+    however old. On 2026-12-22 an update had put 34 days of records aside; this cycle took the pass of 2026-11-17 for
+    that night's and nothing said so. A nightly that has stopped would have looked the same, every day."""
+    began = nightly_began(nightly)
+    h = None if began is None else ((now if now is not None else _now()) - began) / 3600.0
+    if h is None or h <= NIGHTLY_LATE_H:
+        return None
+    return "no nightly pass in ops/NIGHTLY.md since %s (%.0f h ago)" % (nightly["started"], h)
+
+
 # ------------------------------------------------------------ updates
 def node_interpreter():
     """The interpreter the nodes run on, read from their command lines. A348a: a node the venv's
@@ -711,7 +736,8 @@ def _stable(text):
 # The kinds of failure that are REGRESSIONS when they come back: the system's own tests and
 # verdicts. Nightly lines and highway conditions are carried as failures and as unresolved, but a
 # transient network error returning is not a regression of the system (review, 2026-09-28).
-REGRESSION_KINDS = ("sweep:", "pc:", "sync:", "judge:", "verify_deploy", "phone:")
+# A nightly that did not run at all is not one of its lines: nothing was learned, probed or checked that night.
+REGRESSION_KINDS = ("sweep:", "pc:", "sync:", "judge:", "verify_deploy", "phone:", "nightly:did_not_run")
 
 
 def classify_failures(today, rows, measured=None):
@@ -795,6 +821,12 @@ def maybe_roll_back_students(exam, verified, do=True):
                          "failed_copy_kept": os.path.relpath(kept, HERE) if kept else None})
         except Exception as e:                                   # noqa: BLE001
             done.append({"student": s, "rolled_back": False, "why": "%s: %s" % (type(e).__name__, e)})
+            continue
+        try:                                                     # its report names who put a judge there (model_swapped)
+            _append(os.path.join(OPS, "DISTILL.md"), "%s: the daily cycle put the last verified student back\n\nmodel %s -> %s\n\n"
+                    % (time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), cur, good))
+        except OSError as e:
+            done[-1]["report"] = "not written: %s" % type(e).__name__
     return done
 
 
@@ -1057,6 +1089,9 @@ def run_cycle(force=False, tell=None, skip_sweep=False):
         vd = verify_deploy()
         tests_run.append("verify_deploy --no-restart: %s" % vd.get("result"))
         nightly = nightly_last()
+        late = nightly_late(nightly)
+        if late:                                         # an old pass measured nothing today: neither green nor a probe
+            nightly = {"error": late, "started": nightly.get("started")}
 
         # updates considered
         venv = pip_state(VENV_PY, "venv") if os.path.exists(VENV_PY) else {"interpreter": "venv", "error": "no .venv"}
@@ -1108,6 +1143,8 @@ def run_cycle(force=False, tell=None, skip_sweep=False):
             fails["tetsu:cannot_answer"] = tetsu.get("why")
         if tetsu.get("verdict") in ("PASS", "FAIL"):
             measured.append("tetsu:")
+        if late:
+            fails["nightly:did_not_run"] = late
         klass, cleared, carried = classify_failures(fails, rows, measured=measured)
         fails = dict(fails, **carried)
 
@@ -1318,15 +1355,14 @@ def in_trader_window(now=None):
 
 
 def nightly_finished_today(now=None, path=None):
-    """True once today's nightly pass has written its block (it appends only at the end)."""
-    now = now if now is not None else _now()
-    try:
-        mt = os.path.getmtime(path or NIGHTLY)
-    except OSError:
-        return False
+    """True once today's nightly pass has written its block (it appends only at the end).
+
+    Read from the block's own start, not from the file's time (2026-12-24): an update, a merge or a hand that puts the
+    report back makes the file new, and a night without a pass then read as finished."""
+    began, now = nightly_began(nightly_last(path)), now if now is not None else _now()
     lt = time.localtime(now)
-    start = time.mktime((lt.tm_year, lt.tm_mon, lt.tm_mday, 3, 30, 0, 0, 0, -1))
-    return mt >= start and _today(mt) == _today(now)
+    first = time.mktime((lt.tm_year, lt.tm_mon, lt.tm_mday, NIGHTLY_FROM_H, 0, 0, 0, 0, -1))
+    return began is not None and began >= first and _today(began) == _today(now)
 
 
 def due(now=None, rows=None, running=None, nightly_done=None):
@@ -1396,7 +1432,7 @@ def watchdog_reading(now=None, rows=None):
         age_h = (now - end) / 3600.0
     except (KeyError, ValueError):
         age_h = None
-    line = status_line(last)
+    line = " | ".join([status_line(last)] + [str(v) for k, v in (last.get("failures") or {}).items() if k == "nightly:did_not_run"])
     if age_h is None or age_h > STALE_H:
         return ("FAIL", "the newest daily record is %s old -- the daily cycle did not run: %s"
                 % ("?" if age_h is None else "%.1fh" % age_h, line))
@@ -1408,7 +1444,7 @@ def watchdog_reading(now=None, rows=None):
     vd = str((s.get("covenant_tests") or {}).get("verify_deploy") or "")
     bad = s.get("pc_node") == "failed" or s.get("phone_node") == "failed" or s.get("synchronization") == "failed" \
         or (s.get("covenant_tests") or {}).get("result") == "FAIL" or (s.get("regression_tests") or {}).get("verdict") == "FAIL" \
-        or "RESULT: FAIL" in vd \
+        or "RESULT: FAIL" in vd or "nightly:did_not_run" in (last.get("failures") or {}) \
         or any(k.startswith(REGRESSION_KINDS) for k in (nf.get("new") or []) + (nf.get("reappeared") or []))
     # PASS only on the exact good values; anything else -- degraded, unverified, UNDETERMINED,
     # INCOMPLETE, a value this code never expected -- is WARN (review, 2026-09-28)

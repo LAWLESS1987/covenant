@@ -262,15 +262,33 @@ def _rows(path):
 _LEDGER_LOCK = threading.Lock()
 
 
+def _last_row(path, tail=1 << 20):
+    """The newest row that can be read, from the end of the file: rereading 34 MB for every new row took 1.1 s (2026-12-24)."""
+    try:
+        with open(path, "rb") as fh:
+            size = fh.seek(0, os.SEEK_END)
+            fh.seek(max(0, size - tail))
+            lines = fh.read().split(b"\n")
+    except OSError:
+        return {}
+    for line in reversed(lines if size <= tail else lines[1:]):
+        try:
+            return json.loads(line)
+        except ValueError:
+            continue
+    return (_rows(path) or [{}])[-1]
+
+
 def _append(row, path):
-    """One hash-chained row: id = sha256(previous id + the row); a reader can check the chain."""
-    with _LEDGER_LOCK:
-        rows = _rows(path)
-        prev = rows[-1].get("id", "") if rows else ""
+    """One hash-chained row: id = sha256(previous id + the row); a reader can check the chain. The predecessor is read and the row written under
+    one lock for ALL programs: a lock between the threads of one program let two services write on the same predecessor, 53 times from 12-11 to 12-18."""
+    from covenant_oslock import end_open_line, ledger_writer
+    with _LEDGER_LOCK, ledger_writer(path):
+        prev = _last_row(path).get("id", "")
         row = dict(row)
         row["prev"] = prev
         row["id"] = _sha(prev + json.dumps({k: v for k, v in row.items() if k != "id"}, sort_keys=True))[:16]
-        os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
+        end_open_line(path)
         with open(path, "a", encoding="utf-8") as fh:
             fh.write(json.dumps(row, ensure_ascii=False, sort_keys=True) + "\n")
     return row
@@ -1218,12 +1236,18 @@ class App:
         row.setdefault("t", _now_iso(self._t()))
         return _append(row, self.ledger)
 
-    def _tell(self, text, why):
+    def _tell(self, text, why, kind="message"):
+        """kind="approval" interrupts him: only where something stands still until he acts. A held job does not. A buyer can cause
+        one at will and pays nothing for it, so a stranger would decide how often his phone rings. The same words ring once a
+        day and wait with the rest after that: a service that cannot start says them at every try (December: about every 76 s)."""
         try:
             if self.say is not None:
                 return self.say(text, why)
             import covenant_contact
-            return covenant_contact.say(text, why, actor="earn")
+            if kind == "approval" and any(r.get("actor") == "earn" and r.get("kind") == kind and r.get("text") == " ".join(text.split())
+                                          and -1 <= time.time() - covenant_contact._at_of(r) < 86400 for r in covenant_contact._rows()):
+                kind = "message"
+            return covenant_contact.say(text, why, actor="earn", kind=kind)
         except Exception:                                        # noqa: BLE001
             return None
 
@@ -1264,7 +1288,7 @@ class App:
         self._tell("earn: the outcome of one payment is NOT KNOWN (%s, %s USDC, id %s): %s. It may have gone through. The buyer is not charged "
                    "again for it. Look at the chain, then: python covenant_earn.py --reconcile %s earned|failed \"what it showed, with the "
                    "transaction\"" % (row.get("offer"), _usd(row.get("amount") or 0), row.get("id"), row.get("why"), row.get("id")),
-                   "earn: a payment needs your look")
+                   "earn: a payment needs your look", "approval")
 
     def _outcome(self, row, g=None):
         """'earned' | 'used' (the chain says so) | 'failed' | 'open', for a payment with no known outcome. g = ask the chain too."""
@@ -2264,7 +2288,7 @@ def serve(port=DEFAULT_PORT, host="127.0.0.1", app=None, block=True):
             print("earn: %s CLOSED (%s) -- %s" % (k, st, dwhy), flush=True)
         app._tell("earn: offers closed by the gate -- %s. %s" % (", ".join("%s %s" % (k, v[0]) for k, v in sorted(shut.items())),
                                                                   next((v[1] for v in shut.values() if v[0] == "held"), "a refusal is not overridden here")),
-                  "earn: the offers need your word")
+                  "earn: the offers need your word", "approval" if any(v[0] == "held" for v in shut.values()) else "message")
     print("earn: grant %s" % ("stands (pay_to %s..., %s)" % (g["pay_to"][:10], g["network"]) if g else "absent: " + why + " -- paid routes answer 503 until it is written"), flush=True)
     srv = ThreadingHTTPServer((host, port), Handler)
     srv.daemon_threads = True
