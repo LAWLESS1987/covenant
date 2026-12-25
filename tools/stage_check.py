@@ -255,6 +255,13 @@ def in_place_names():
         return set()
 
 
+def _run_suite(t, where, timeout):
+    from covenant_scratch import suite_scratch
+    with suite_scratch(run_env(where == HERE)) as env:           # A610: its temp folders go with it
+        return subprocess.run([sys.executable, t], cwd=where, capture_output=True, encoding="utf-8",
+                              errors="replace", timeout=timeout, env=env)
+
+
 def check(tests, stage=None, clean=None, run=None, say=print, timeout=300):
     """{test: (ok, last_line)}. Never raises."""
     out = {}
@@ -272,9 +279,7 @@ def check(tests, stage=None, clean=None, run=None, say=print, timeout=300):
             where = HERE if t in in_place else work
             try:
                 # A338: the runner's own wiring for where the suite runs, and its output read as UTF-8.
-                p = (run or (lambda t, w: subprocess.run([sys.executable, t], cwd=w, capture_output=True,
-                                                         encoding="utf-8", errors="replace", timeout=timeout,
-                                                         env=run_env(w == HERE))))(t, where)
+                p = (run or (lambda t, w: _run_suite(t, w, timeout)))(t, where)
                 last = ((p.stdout or "").strip().splitlines() or [""])[-1][:160]
                 out[t] = (p.returncode == 0, last)
             except Exception as e:                               # noqa: BLE001
