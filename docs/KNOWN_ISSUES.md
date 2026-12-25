@@ -25037,3 +25037,25 @@ core's own port check is asked which ports a node takes, so the two cannot drift
 bridge ports.
 
 **Not covered.** A relay that opens after the question was asked. A machine where the nodes are reached by another address than 127.0.0.1.
+
+### A609. [redundancy / the failover proof] Each run stopped the live beacon pair, and failed where it was not allowed to -- FIXED, 2026-12-24
+
+`covenant_failover.prove()`, which FO1h in `test_fo1_failover.py` and `--prove` run, showed the failover on the live Windows and WSL beacons
+themselves. Two things followed.
+- *Started from a user's own session it failed, 50/51.* The live Windows beacon had been started by the watchdog, which runs as a background task in
+  session 0. Windows refuses to let the user's session end it (error 5, measured on the live beacon), so the primary never went down and
+  the steps after that were wrong. It failed the same on main and on the scan-repair branch, which is how it came to be looked at.
+- *Started by the scheduled sweep it is allowed to,* so each run ended the live pair and left it down until the highway next repaired it. The watchdog's log has
+  that repair six times between 19:58Z on 12-24 and 01:54Z on 12-25, once after at least 14 minutes with the pair degraded. Whether each of
+  the six came from a proof was not traced.
+
+**What changed.** The proof stands up a second pair on two spare ports (18771 and up, asked first), with an arm marker of its own in a temporary folder,
+and takes both away afterwards. The service table in the process is put back even when a step raises. The live pair is never started, stopped or
+counted.
+
+**Guard: FO1s, 5 checks, in the same suite.** `prove()` itself is run with every start and stop recorded: none may name a live port, and the
+table and marker must be as they were, also when a start fails. Five breakages in copies were each noticed. Live on the laptop from a user's
+session: 56/56, FO1h among them, and both live beacons had the same process number before and after.
+
+**Not covered.** `prove_githost()` still ends whatever listens on the git host's standby port. It only runs while the primary git host is up, when no
+standby should be there. It does not check that. The check that nothing answers on a port is made just before, not held.

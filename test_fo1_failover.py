@@ -374,6 +374,58 @@ def main():
         check("FO1r a laptop OS down AND %s asleep reads degraded (the host hides no real loss)" % host_env,
               d_deg["state"] == F.PRESENT, d_deg)
 
+    # ---- FO1s: the proof never touches the live pair (A609) ------------------
+    # prove() itself, with every start, stop and probe recorded and nothing really started.
+    live_ports, live_svc, live_marker = {F.BEACON_WIN_PORT, F.BEACON_WSL_PORT}, F.SERVICES["beacon"], F.ARM_MARKER
+    for boom in (False, True):
+        up, touched, markers, kept = set(), [], [], {}
+
+        def _fake(name, fn):
+            kept[name] = getattr(F, name)
+            setattr(F, name, fn)
+
+        def _start(inst, dry_run):
+            touched.append(inst["port"]); markers.append(F.ARM_MARKER)
+            if boom:
+                raise RuntimeError("made to fail")
+            up.add(inst["port"])
+            return True, "started"
+
+        def _stop(port):
+            touched.append(port); up.discard(port)
+
+        _fake("_wsl_alive", lambda *a, **k: True)
+        _fake("_answers", lambda port: port in live_ports)
+        _fake("_start_instance", _start)
+        _fake("_kill_windows_port", _stop)
+        _fake("_kill_wsl_beacon", _stop)
+        _fake("placement_ok", lambda inst, free_gb=None: (True, ""))
+        _fake("_http_probe", lambda url, timeout=3: any(":%d/" % q in url for q in up))
+        _sleep, F.time.sleep = F.time.sleep, lambda *_a: None
+        try:
+            rec = F.prove(verbose=False)
+        except RuntimeError as e:
+            rec = {"ok": False, "raised": str(e)}
+        finally:
+            F.time.sleep = _sleep
+            for name, fn in kept.items():
+                setattr(F, name, fn)
+        label = "when a start fails" if boom else "and every step still passes"
+        check("FO1s the proof starts and stops only ports of its own, %s" % label,
+              touched and not live_ports & set(touched) and rec["ok"] is (not boom), (touched, rec))
+        check("FO1s the live pair and its arm marker are as they were, %s" % label,
+              F.SERVICES["beacon"] is live_svc and F.ARM_MARKER == live_marker and live_marker not in markers
+              and markers and not os.path.exists(markers[0]), markers)
+    _was_answers, F._answers = F._answers, lambda port: port % 4 == 3      # one port of every other pair is taken
+    try:
+        got = F._spare_ports()
+        F._answers = lambda port: True
+        none_left = F._spare_ports()
+    finally:
+        F._answers = _was_answers
+    check("FO1s a port that answers is never taken, and with none free there is no proof",
+          got and not any(q % 4 == 3 for q in got) and none_left is None, (got, none_left))
+
     # ---- FO1h: live cross-OS proof (gated) ----------------------------------
     if os.name == "nt" and F._wsl_alive() is True:
         rec = F.prove(verbose=False)

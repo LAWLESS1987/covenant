@@ -58,10 +58,15 @@ LICENCE: public domain.
 from __future__ import annotations
 
 import argparse
+import contextlib
+import copy
 import json
 import os
+import shutil
+import socket
 import subprocess
 import sys
+import tempfile
 import time
 import urllib.request
 
@@ -84,6 +89,7 @@ SPOF_REMIND_MARKER = os.path.join(HERE, "ops", "REDUNDANCY_SPOF_REMIND")
 BEACON = os.path.join(HERE, "covenant_beacon.py")
 BEACON_WIN_PORT = 8771
 BEACON_WSL_PORT = 8772
+PROOF_PORT = 18771          # A609: --prove stands up a pair of its own from here up, never the live one
 BEACON_PHONE_PORT = 8773
 BEACON_TETSU_PORT = 8774           # the beacon port TETSU runs on its own host (reached over the mesh)
 BEACON_PC2_PORT = 8775            # the beacon port the new PC runs on its own host (reached over the mesh)
@@ -795,14 +801,62 @@ def _kill_wsl_beacon(port):
         pass
 
 
+def _answers(port):
+    try:
+        socket.create_connection(("127.0.0.1", port), timeout=2).close()
+        return True
+    except OSError:
+        return False
+
+
+def _spare_ports(start=PROOF_PORT):
+    """Two neighbouring ports that nothing answers on, never the live pair's."""
+    for p in range(start, start + 40, 2):
+        if not {p, p + 1} & {BEACON_WIN_PORT, BEACON_WSL_PORT} and not _answers(p) and not _answers(p + 1):
+            return p, p + 1
+    return None
+
+
+@contextlib.contextmanager
+def _practice_pair(ports):
+    """The beacon service as a second pair on `ports`, with an arm marker of its own, for this process only (A609)."""
+    global ARM_MARKER
+    live, marker = SERVICES["beacon"], ARM_MARKER
+    svc = copy.deepcopy(live)
+    svc["instances"] = [i for i in svc["instances"] if i["env"] in ("windows", "wsl-ubuntu")]
+    for inst in svc["instances"]:
+        inst["port"] = ports[0] if inst["env"] == "windows" else ports[1]
+        inst["probe"] = {"type": "http", "url": "http://127.0.0.1:%d/beacon" % inst["port"]}
+    folder = tempfile.mkdtemp(prefix="covenant_failover_proof_")
+    try:
+        SERVICES["beacon"], ARM_MARKER = svc, os.path.join(folder, "REDUNDANCY_ARMED")
+        with open(ARM_MARKER, "w", encoding="utf-8") as fh:
+            fh.write("armed for one proof\n")
+        yield svc
+    finally:
+        SERVICES["beacon"], ARM_MARKER = live, marker
+        shutil.rmtree(folder, ignore_errors=True)
+
+
 def prove(verbose=True):
-    """Stand up the real cross-OS beacon pair and show failover BOTH WAYS. Returns a dict
-    record. Needs Windows + a reachable WSL/Ubuntu; returns {'skipped': why} otherwise."""
-    svc = SERVICES["beacon"]
-    win = next(i for i in svc["instances"] if i["env"] == "windows")
-    wsl = next(i for i in svc["instances"] if i["env"] == "wsl-ubuntu")
+    """Stand up a real cross-OS beacon pair and show failover BOTH WAYS. Returns a dict
+    record. Needs Windows + a reachable WSL/Ubuntu; returns {'skipped': why} otherwise.
+
+    A609: the pair is a second one, on spare ports. It used to be the live pair, which each run
+    stopped and left down until the highway saw it. Where the live beacon belongs to a background
+    task, a user's own session may not stop it, and the proof failed there."""
     if _wsl_alive() is not True:
         return {"skipped": "WSL/Ubuntu not reachable -- the cross-OS proof needs both OSes"}
+    ports = _spare_ports()
+    if ports is None:
+        return {"skipped": "no two spare ports for a practice pair"}
+    with _practice_pair(ports) as svc:
+        return _prove_pair(svc, verbose)
+
+
+def _prove_pair(svc, verbose):
+    win = next(i for i in svc["instances"] if i["env"] == "windows")
+    wsl = next(i for i in svc["instances"] if i["env"] == "wsl-ubuntu")
     rec = {"steps": []}
 
     def step(name, ok, detail):
@@ -810,19 +864,7 @@ def prove(verbose=True):
         if verbose:
             print("  [%s] %s -- %s" % ("ok" if ok else "XX", name, detail))
 
-    # The beacon ships DARK (arm-gated); arm it for the duration of the proof so the detector
-    # treats the pair as expected-up, then disarm. If the operator had already armed it, leave
-    # the marker in place.
-    _pre_armed = armed()
-    if not _pre_armed:
-        try:
-            os.makedirs(os.path.dirname(ARM_MARKER), exist_ok=True)
-            with open(ARM_MARKER, "w", encoding="utf-8") as fh:
-                fh.write("armed by covenant_failover --prove at %s\n" % time.strftime("%Y-%m-%dT%H:%M:%S"))
-        except OSError:
-            pass
     try:
-        _kill_windows_port(win["port"]); _kill_wsl_beacon(wsl["port"]); time.sleep(1)
         _start_instance(win, dry_run=False); _start_instance(wsl, dry_run=False)
         for _ in range(8):
             time.sleep(2)
@@ -858,11 +900,6 @@ def prove(verbose=True):
              ep and ep["env"] == "windows" and _probe_instance(win) is True, json.dumps(ep))
     finally:
         _kill_windows_port(win["port"]); _kill_wsl_beacon(wsl["port"])
-        if not _pre_armed:
-            try:
-                os.remove(ARM_MARKER)
-            except OSError:
-                pass
     rec["ok"] = all(s["ok"] for s in rec["steps"])
     return rec
 
