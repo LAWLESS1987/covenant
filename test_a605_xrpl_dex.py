@@ -817,7 +817,8 @@ class FFiles(Case):
     def test_F4_two_at_once(self):
         go = ("import sys,time,os; sys.path.insert(0, sys.argv[1]); import covenant_oslock as L\n"
               "h = L.acquire(sys.argv[2]); print('held' if h else 'no', flush=True); sys.stdin.read()")
-        other = subprocess.Popen([sys.executable, "-c", go, HERE, self.path(X.LOCK_NAME)], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
+        other = subprocess.Popen([sys.executable, "-c", go, HERE, self.path(X.LOCK_NAME)], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                                 text=True, encoding="utf-8")
         try:
             self.assertEqual(other.stdout.readline().strip(), "held")
             self.refused("another run is in progress", self.live)
