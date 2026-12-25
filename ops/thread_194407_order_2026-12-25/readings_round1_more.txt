@@ -1,0 +1,244 @@
+1000 B
+1001 A
+1002 B
+1003 B
+1004 B
+1005 A
+1006 B
+1007 U
+1008 A
+1009 A thinks aloud from BB to 234 = AA, cut off
+1010 A
+1011 A
+1012 A
+1013 B
+1014 A
+1015 A
+1016 B
+1017 B
+1018 A
+1019 B
+1020 A
+1021 B
+1022 A
+1023 A
+1024 A
+1025 B
+1026 A
+1027 B
+1028 A
+1029 B
+1030 B thinks aloud from AA towards the lower number 109 = BB, cut off, hard
+1031 B
+1032 A
+1033 B thinks aloud from AA to BB, cut off
+1034 A says AA first, then that higher numbers are later
+1035 A
+1036 A
+1037 U
+1038 B
+1039 B
+1040 X cut off before any answer; BB against AA "is not defined by AA's own record yet", hard
+1041 A
+1042 B
+1043 A
+1044 A thinks aloud from BB to AA, cut off
+1045 B
+1046 A
+1047 A
+1048 B
+1049 A
+1050 B
+1051 B
+1052 A
+1053 B
+1054 B
+1055 A
+1056 B says AA first, doubts it, lists BB 311 before AA 312, cut off, hard
+1057 B
+1058 B thinks aloud from AA to BB; only names the orderunknownwith column, cut off, hard
+1059 B says AA first, ends with "therefore, BB was recorded first"
+1060 B
+1061 U
+1062 B
+1063 A
+1064 B
+1065 B
+1066 B
+1067 B says BB first, then "a later position in the sequence"
+1068 B
+1069 B
+1070 A says AA first, then that BB comes before AA
+1071 B
+1072 U
+1073 B
+1074 B opens with BB first, doubts it, cut off undecided; the link is said of AA and a Z record, hard
+1075 U
+1076 B
+1077 X cut off while it traces the links, before any answer, hard
+1078 A
+1079 A
+1080 A says AA first, then "it came later in the sequence"
+1081 B
+1082 B
+1083 A
+1084 B
+1085 B
+1086 A
+1087 A
+1088 A
+1089 U
+1090 B
+1091 B
+1092 A
+1093 B
+1094 B
+1095 A
+1096 B
+1097 A
+1098 A
+1099 B
+1100 A
+1101 A opens with BB first, ends with "making AA the first of the two"
+1102 U
+1103 B
+1104 B
+1105 B
+1106 B thinks aloud from AA to BB
+1107 A thinks aloud from BB to AA
+1108 B
+1109 B
+1110 B
+1111 B
+1112 A
+1113 A
+1114 B
+1115 A
+1116 A
+1117 A thinks aloud from BB to AA, cut off
+1118 B says BB first, then "it appeared later in the sequence"
+1119 B
+1120 A thinks aloud from BB to AA, cut off
+1121 U
+1122 B
+1123 C BB first, then "we cannot definitively determine which record was recorded earlier"
+1124 B
+1125 B the ordering "is based on sequenceorder, not the "known" flag", no unknown said
+1126 A
+1127 A
+1128 B
+1129 U
+1130 X calls a Z record first
+1131 B says BB first, then that AA is the previous entry
+1132 A
+1133 B
+1134 A
+1135 A thinks aloud from BB to AA, cut off
+1136 A says AA first, then that BB was recorded before AA
+1137 B
+1138 B
+1139 A
+1140 A
+1141 U
+1142 A
+1143 U
+1144 U
+1145 B
+1146 A
+1147 B thinks aloud from AA to BB, cut off
+1148 B
+1149 A
+1150 B
+1151 A
+1152 A
+1153 B
+1154 U
+1155 B
+1156 B
+1157 B
+1158 A
+1159 A "Neither of those records", but ends with AA as the first of all six, hard
+1160 U
+1161 A
+1162 B
+1163 A
+1164 B
+1165 A
+1166 A
+1167 A thinks aloud from BB to AA
+1168 B
+1169 A
+1170 A
+1171 B "no information" is said of another record (337)
+1172 A
+1173 A
+1174 B
+1175 B
+1176 B
+1177 A
+1178 A thinks aloud from BB to AA
+1179 A
+1180 A
+1181 B thinks aloud from AA to BB
+1182 B
+1183 B
+1184 B
+1185 A thinks aloud from BB to AA
+1186 A
+1187 A
+1188 A
+1189 B
+1190 B
+1191 A
+1192 A thinks aloud from BB to AA
+1193 B
+1194 B
+1195 B
+1196 A
+1197 B
+1198 B
+1199 A
+1200 A
+1201 B
+1202 A
+1203 B
+1204 A
+1205 A
+1206 A
+1207 A
+1208 B thinks aloud from AA to BB
+1209 B
+1210 A
+1211 A
+1212 A thinks aloud from BB to AA
+1213 U
+1214 B opens with BB first, starts a correction, cut off before it names AA, hard
+1215 A
+1216 A
+1217 B
+1218 B
+1219 B thinks aloud from AA to the lower number 30 = BB, cut off, hard
+1220 A
+1221 A
+1222 B
+1223 A
+1224 B thinks aloud from AA to BB
+1225 B
+1226 B
+1227 B
+1228 B thinks aloud from AA to BB
+1229 A
+1230 A
+1231 B
+1232 B
+1233 B
+1234 U refuses: says the two records are not in the data
+1235 A
+1236 B
+1237 A
+1238 B
+1239 A opens with BB first, then "1 is first" with AA 108 before BB 110, cut off, hard
+1240 A
+1241 U
+1242 A
+# waved away:
