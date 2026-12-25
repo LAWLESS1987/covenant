@@ -5995,6 +5995,113 @@
     "docs/LOOKBACK_INDEX.md"
    ],
    "note_on_branch": "As written on branch a41-fixed-claim-as-written-2026-12-24 (origin/main 89e5021b)."
+  },
+  {
+   "id": "A453-HOOKS-NOT-RUN-2026-12-25",
+   "date": "2026-12-25",
+   "by": "Claude, in A453 (2026-11-19). Found by Claude while building A618",
+   "claim": "A453, under NOT done: in the scratch worktree of the update check, hooks are not run.",
+   "verbatim": [
+    "the scratch worktree still reads the INCOMING tree's `.gitattributes` and hooks are not run"
+   ],
+   "patterns": [
+    "INCOMING tree's `\\.gitattributes` and hooks are not run"
+   ],
+   "refuted_by": "The check of main 07b71c2f run on throwaway repositories, with core.hooksPath set to a folder of the repository: five hooks of the incoming version ran in the scratch tree, six times in all, for an update that was held.",
+   "truth": "Where that path is not set, git looks in the node's own hooks folder. Since A618 git is told to run none for a scratch tree, and test_ca2_held_update.py holds it.",
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/KNOWN_ISSUES.md",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md"
+   ],
+   "note_on_branch": "As written on branch a453-hooks-claim-as-written-2026-12-25 (origin/main 07b71c2f)."
+  },
+  {
+   "id": "A618-LARGEST-PROGRAM-DRAFT-2026-12-25",
+   "date": "2026-12-25",
+   "by": "Claude",
+   "claim": "A draft of tools/held_sort.py (never committed) said that the largest program here is under a fifth of its limit of 4,000,000 bytes.",
+   "verbatim": [
+    "the largest program here is under a fifth of that"
+   ],
+   "patterns": [
+    "largest program here is under a fifth"
+   ],
+   "refuted_by": "covenant_unified_v8.py has 861,143 bytes; a fifth of the limit was 800,000.",
+   "truth": "It was under a quarter. The limit was also far too high: half a megabyte written for the purpose takes 488 MB to parse. The limits are now 300,000 words and signs, and 2,000,000 bytes.",
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/KNOWN_ISSUES.md",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md"
+   ],
+   "note_on_branch": "Never committed; kept verbatim here. Corrected in the working copy before the first commit."
+  },
+  {
+   "id": "A618-CA1-FINDS-DRAFT-2026-12-25",
+   "date": "2026-12-25",
+   "by": "Claude",
+   "claim": "A draft comment in tools/held_sort.py (never committed) said that CA1 fails when the watchdog, its guard or a timer starts something the reading order does not find.",
+   "verbatim": [
+    "CA1 fails when the watchdog, its guard or the timers start something this does not find"
+   ],
+   "patterns": [
+    "CA1 fails when the watchdog, its guard or the timers start"
+   ],
+   "refuted_by": "test_ca1_covenant_adopt.py has no such test, and at that moment nothing had.",
+   "truth": "test_ca2_held_update.py has it now (TheStartersFindWhatRuns).",
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/KNOWN_ISSUES.md",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md"
+   ],
+   "note_on_branch": "Never committed; kept verbatim here. Corrected in the working copy before the first commit."
+  },
+  {
+   "id": "A618-ENTRY-DRAFT-2026-12-25",
+   "date": "2026-12-25",
+   "by": "Claude",
+   "claim": "The first draft of the A618 entry (never committed) said that the update's hooks ran although the commands said --no-verify, and that CA1 got two more tests.",
+   "verbatim": [
+    "although the commands said `--no-verify`",
+    "Two more tests in `test_ca1_covenant_adopt.py`"
+   ],
+   "patterns": [
+    "although the commands said `--no-verify`",
+    "Two more tests in `test_ca1_covenant_adopt"
+   ],
+   "refuted_by": "tools/covenant_adopt.py on main 07b71c2f: only its commits have --no-verify, its merge has not. git diff: one test of CA1 was split in two, 104 before and 105 after.",
+   "truth": "It would not have been enough either. Measured with git 2.55: a merge with --no-verify still runs prepare-commit-msg and post-merge.",
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/KNOWN_ISSUES.md",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md"
+   ],
+   "note_on_branch": "Never committed; kept verbatim here. Corrected in the working copy before the first commit."
+  },
+  {
+   "id": "A618-RUNNER-CHECK-DRAFT-2026-12-25",
+   "date": "2026-12-25",
+   "by": "Claude",
+   "claim": "A draft of tools/held_sort.py (never committed) said that its check of the test runner is true only when tests were added to the runner's list.",
+   "verbatim": [
+    "True when the runner differs only by tests ADDED to SUITES. A test taken out is a change, and so is an added entry that is not a test file: the runner would start it."
+   ],
+   "patterns": [
+    "runner differs only by tests ADDED to SUITES"
+   ],
+   "refuted_by": "Four changed runners for which it was true: a call in the other fields of an added entry, a second and empty list after the first, a second name before the `=` that holds a call, and the list moved below its use. It compared the entries of the list and, of the rest, only what stood outside of any statement that sets SUITES.",
+   "truth": "The runner with the added tests taken out again has to be the same program, and an added entry may hold plain values only.",
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/KNOWN_ISSUES.md",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md"
+   ],
+   "note_on_branch": "Never committed; kept verbatim here. Corrected in the working copy before the first commit."
   }
  ]
 }

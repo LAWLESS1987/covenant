@@ -174,6 +174,10 @@ class _Trio(unittest.TestCase):
 
     def setUp(self):
         self.tmp = tempfile.mkdtemp(prefix="ca1-")
+        self.build()
+        self.aim()
+
+    def build(self):
         self.origin = os.path.join(self.tmp, "origin.git")
         _g(self.tmp, "init", "-q", "--bare", "-b", "main", self.origin)
         self.sender = os.path.join(self.tmp, "sender")
@@ -185,6 +189,9 @@ class _Trio(unittest.TestCase):
         self.node = os.path.join(self.tmp, "node")
         _g(self.tmp, "clone", "-q", self.origin, self.node)
         self.assertEqual(_g(self.node, "rev-parse", "HEAD"), self.base)
+
+    def aim(self):
+        """Point the gate at the node of this trio, with its long check stubbed."""
         self._keep = {k: getattr(A, k) for k in ("REPO", "STATE_DIR", "LEDGER", "KILL_SWITCH", "_check_gates",
                                                  "TRACKED", "AUTO", "UPDATER")}
         A.REPO, A.STATE_DIR = self.node, os.path.join(self.tmp, "state")
@@ -238,9 +245,17 @@ class TheSenderCannotBlindTheGate(_Trio):
         _g(self.node, "fetch", "-q", "--tags", "origin")
         self.assertEqual(_g(self.node, "rev-parse", self.base[:12]), tip, "the fixture is real: the short id IS the tag")
         self.assertEqual(_g(self.node, "diff", self.base[:12], tip), "", "...and the diff from it is empty")
-        del self.checked[:]
         r, _ = self.run_gate()
         self.assertEqual((r["decision"], r["scan"]["state"]), ("NO-GO", "hits"))
+        self.assertEqual(self.checked, [], "a held update's tests are not run, so there is no reference to look at (A618)")
+
+    def test_a_tag_named_after_the_short_head_is_not_the_reference(self):
+        # The second half of the test above until A618: a change that is held runs no test, so this one is harmless.
+        tip = self.push({"plain.py": "x = 1\n"}, tag=self.base[:12])
+        _g(self.node, "fetch", "-q", "--tags", "origin")
+        self.assertEqual(_g(self.node, "rev-parse", self.base[:12]), tip, "the fixture is real: the short id IS the tag")
+        r, _ = self.run_gate()
+        self.assertEqual(r["decision"], "GO", r)
         self.assertEqual(self.checked[1], _g(self.node, "rev-parse", self.base + "^{tree}"),
                          "the reference worktree is the node's commit, not the tag's")
 

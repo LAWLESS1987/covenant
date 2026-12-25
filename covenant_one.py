@@ -111,6 +111,9 @@ SUITES = [
     # + scan-clean + no new failing gate; HIGH/scan-hit/conflict/new-failure each
     # hold. Reuses node D's safe_integrate design + covenant_one's differential gate.
     ("test_ca1_covenant_adopt.py",        300, "SECURITY"),
+    # A618 (2026-12-25): nothing of a HELD update runs here -- no program, no hook, no download; it comes with a reading
+    # order, and what is installed is compared by content. Throwaway repositories; no network, no node.
+    ("test_ca2_held_update.py",           300, "SECURITY"),
     # A522 (2026-12-04): tools/ledger_merge.py finishes record-adding merges and leaves real disagreements.
     ("test_lm1_ledger_merge.py",          120, "SECURITY"),
     # A525 (2026-12-05): verify_bundle refuses a manifest that pins one file twice, in either spelling.

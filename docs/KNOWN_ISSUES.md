@@ -18627,6 +18627,11 @@ on Windows; the PC this was found on has environment-shaped failures in its loca
 - The candidate is built from this node's commit and the incoming commit by id, but the scratch worktree still reads the INCOMING tree's `.gitattributes` and hooks are not run; other git settings that arrive inside a tree (a `.gitmodules`, say) were not examined.
 - #87's `_at_commit` and `_exists_at` receive the full id once main is merged into that branch; tightening their own check to a whole id is that branch's.
 
+*Dated note, 2026-12-25 (A618):* the first two are closed for an update that is held: none of its programs runs, and what an update
+installs is compared by content. One that nothing holds still runs its programs, to be tested. The updater of nodes A, B and C merges the
+tested commit by its id since 2026-12-24. That "hooks are not run" was wrong where a node's hooks path is a folder of the repository
+(A453-HOOKS-NOT-RUN-2026-12-25).
+
 **Status:** in source on its branch with its tests; not merged, not deployed.
 
 ### A455. [the highway counted a Hugging Face snapshot as lagging for 33 readings while every file matched: it compared commit ids, and a snapshot copy's id is made on the other side and can never equal the target] (2026-11-19). IN SOURCE on its branch; not deployed.
@@ -25108,3 +25113,81 @@ core's own port check is asked which ports a node takes, so the two cannot drift
 bridge ports.
 
 **Not covered.** A relay that opens after the question was asked. A machine where the nodes are reached by another address than 127.0.0.1.
+
+### A618. [security / the update check] An update that has to wait for a person ran its own programs on the node first; now nothing of it runs before somebody has read it, it comes with a reading order, and what is installed is compared with what was tested -- BUILT on branch claude/update-check-2026-12-25, 2026-12-25; not live
+
+**His words, 2026-12-25:** "Build them", to five offers as he read them:
+1. "An update that has to wait for a person is stopped before any of its own programs run." The price was named: the note about
+   such an update no longer says whether its tests pass.
+2. "A node restart no longer takes a failed list of running programs to mean that nothing is running."
+3. "The clean-up after an update check leaves other chats' working copies alone."
+4. "A held update comes with a list of what to read first."
+5. "After an update, what was installed is compared with what was tested."
+
+**Found**, on main 07b71c2f. The first four were each shown on throwaway repositories.
+- Every update that merged had its generated files rebuilt and its whole check run by its OWN programs, with the node's rights, and
+  only then came the decision. One held by a name and one held by the scan each ran all four. A453 had named this and left it to him.
+- Where a node's `core.hooksPath` is a folder of the repository, git ran the update's hooks in the scratch tree: five of them, six
+  runs. A453 said that hooks are not run. That was wrong (A453-HOOKS-NOT-RUN-2026-12-25). `--no-verify` would not have been enough:
+  a merge with it still runs two. The laptop has no such path set.
+- Where git-lfs is set up, as on the laptop, two files of the update could name an address, and git called it while merging.
+- The clean-up was `git worktree prune`. It drops the entry of every working copy whose folder is away at that moment, anybody's.
+  A commit made there that is on no branch is then git's to throw away.
+- `rolling_restart.py` took a list of running programs that failed for an empty one, said "nothing is running" and went on.
+  Its log has that sentence twice for node C. On 2026-10-02 it was true. On 2026-12-24 it was not: the node had just answered, and
+  only the check of its port, which came next, ended the run.
+- What was installed was compared by its commits only. Of the three runs that ended "LANDED UNTESTED", two (2026-12-22, 12-24) had
+  every file as it was tested. The third (12-13) was right: main had moved between the test and the install, and five files differ.
+
+**A recurrence: A566.** The nodes are started at boot in another logon session, and from the signed-in one their command lines are
+hidden. Measured on the laptop: 43 Python programs, 23 hidden, none of nodes A, B and C visible. A566 repaired the programs it had met,
+and its record warns the reader; nothing finds the next program with the same blindness. This entry repairs one more and leaves the
+others named below.
+
+**What changed.**
+- `tools/covenant_adopt.py`: merge and scan, then stop if anything holds the update. Only an update that nothing holds goes on: its
+  generated files are rebuilt, the scan reads the result once more, and its tests run. Tests that were not run never make a GO. A
+  rebuild that touches any other file is no candidate. For all of it git is told to run no hook and to download nothing
+  (`tools/ledger_merge.py` too, whose `git add` has a hook of its own).
+- The clean-up takes away its own scratch tree and entries of its own whose folder is gone, and no other.
+- The tree that was tested is recorded. After an install the commit the node is on is compared with it, file by file, and the files
+  that differ are named.
+- `tools/held_sort.py`, new. The idea, the groups and the first version are the Hugging Face chat's. It starts from the files that
+  start this system's programs and follows what they load, and puts a held update in order: code that runs here, settings, what takes
+  effect here though no rule held it, other code, tests, and files of which only the name matched. The check puts files that both
+  sides changed and what the scan found above that, and says how many more programs, tests and settings changed that no rule holds;
+  the whole list, by hand, names them. It is advice: it decides nothing, and every held file stays held. It parses files of an
+  update that nobody has read, so it runs as a process of its own, runs nothing of the update, and has limits: half a megabyte
+  written for the purpose took 488 MB to parse, so a file over 300,000 words and signs is not parsed and counts as changed.
+- `rolling_restart.py`: a list that could not be read is tried three times and then said to be unread, and the node is left alone. When
+  the port answers and no program in the list is that node, it says so, with the number of programs hidden from it, and stops there.
+
+**On the real repository**, with the long check replaced by a stand-in:
+- 59 merges at once (6d87035c to f3513382, 537 files, 53 held by name): held; 19 git commands and the reading order ran, and none of its
+  programs. 25 seconds. 6 of the 53 are code that runs here. 24 changed files take effect here though no rule held them, and 232 more
+  programs, tests and settings changed that no rule holds.
+- One update that nothing holds (99a8c636 to d648d94f): GO. Windows and Linux rebuilt it to the same tree, and the laptop's own updater
+  builds the same files. So does this change, arriving at the live line.
+
+**Guards.** `test_ca2_held_update.py`, new: programs that leave a mark outside every tree when they run, with controls that show the marks do
+appear. One more test in `test_ca1_covenant_adopt.py`, ten in `test_rr1_restart_lock.py`. Each safeguard was then taken out in turn:
+70 of 70 were noticed on Windows, 68 of 68 on Linux (one needs git-lfs, one exists on Windows only). The first rounds missed four: two
+got a test, and two were checks the code did not need, which are gone.
+
+**Read once more before the commit**, as somebody who wants to hide a change would. The reading order took a changed test runner for "only a
+test was added" by the names in its list: code inside an entry, or a second list after the first, would have gone unmentioned, and so
+would a first line that hands the file to another program. A compiled file held by its name would have stood under "read last", a
+folder that Python takes before a program of the same name was not followed, and a changed test that no rule holds was counted
+nowhere. Each has a test now (A618-RUNNER-CHECK-DRAFT-2026-12-25).
+
+**Not covered.**
+- An update that nothing holds still runs its programs on the node; it has to, to be tested. What holds one is names and five patterns.
+- The comparison reads the commit the node is on. A file changed on the disk and not committed is not part of it.
+- The restart tool still cannot restart a node that was started at boot from a signed-in session. It says so now.
+- These still look for a process by its command line and were not changed: `covenant_daily.py`, `covenant_highway.py`,
+  `covenant_watchdog.py`, `tools/quiet_window.py`, `AB_RESTART_NODES.bat`, `covenant_prod.bat`.
+- The reading order does not know a job made by hand on one machine, or a module loaded by a call instead of an `import`.
+- No run of the laptop's real updater has met this check yet. It lies outside this repository; its own test of the handover was
+  brought in step and passes with the check from before and with this one.
+
+Tests: `test_ca2_held_update.py`, `test_ca1_covenant_adopt.py`, `test_rr1_restart_lock.py`, `test_lm1_ledger_merge.py`.
