@@ -21,6 +21,7 @@
 
 Offline. Every file is in a temp folder; the receiver runs as a program on this machine, without SSH.
 """
+import contextlib
 import hashlib
 import io
 import json
@@ -51,8 +52,8 @@ def put(path, data, mode="wb"):
 
 
 def stored():
-    """What the receiver's folder holds, without the file it locks."""
-    return [x for x in os.listdir(STORE) if x != ".lock"]
+    """What the receiver's folder holds, without the file it locks and its list."""
+    return [x for x in os.listdir(STORE) if x not in (".lock", "SHA256SUMS")]
 
 
 T = tempfile.mkdtemp(prefix="hb1_", dir="/tmp" if os.name != "nt" else None)      # short: gpg's socket path has a limit
@@ -410,6 +411,16 @@ subprocess.run([sys.executable, "-c", "import os, sqlite3, sys\nc = sqlite3.conn
 check("HB1i (a program that died in mid-write left its journal)", os.path.getsize(H + "/a/died.db-journal") > 0)
 rc, n = night()
 check("HB1i a half write is undone in the copy, and the original is left as it was", copied("a/died.db") == (400, 400, []) and os.path.exists(H + "/a/died.db-journal"), copied("a/died.db"))
+shutil.copyfile(H + "/a/died.db", H + "/a/trap.db")               # SQLite deletes the file that a journal names at its end, after undoing
+put(os.path.join(T, "kept.txt"), b"no business of the database")
+other, page = os.fsencode(os.path.join(T, "kept.txt")), 0x40000000 // 4096 + 1
+with open(H + "/a/died.db-journal", "rb") as fh0:
+    put(H + "/a/trap.db-journal", fh0.read() + page.to_bytes(4, "big") + other + len(other).to_bytes(4, "big") + sum(other).to_bytes(4, "big") + bytes.fromhex("d9d505f920a163d7"))
+rc, n = night()
+check("HB1i a journal that names another file is not obeyed: that file stays, and the database is named as not taken",
+      os.path.exists(os.path.join(T, "kept.txt")) and any(x[0] == "a/trap.db" for x in n["unread_names"]), (rc, n["unread_names"], os.listdir(T)))
+os.remove(H + "/a/trap.db")
+os.remove(H + "/a/trap.db-journal")
 put(os.path.join(B2, "runs.jsonl"), b'{"t": "2026-12-24T03:0', "ab")
 put(os.path.join(B2, "state.json"), b"\0" * 500)
 put(H + "/a/one.txt", b"one more")
@@ -1085,6 +1096,92 @@ os.makedirs(os.path.join(HB.BASE, "runs.jsonl"))
 check("HB1q notes that cannot be read are not taken for a good run", after(280)[0] == 1 and "cannot be read" in lines[-1], lines[-1])
 covenant_contact.time, HB.BASE = time, B
 
+# HB1t (tower H, 2026-12-26): the receiver on a USB stick, when its disk says no, and what it writes down beside the parts; a lost answer and a clock put back.
+def receiver(what_fails, data):
+    """The receiver on a disk where one call fails: what it says, and what its folder holds then."""
+    code = "import os, runpy, sys\n%s\nsys.argv = sys.argv[1:]\nrunpy.run_path(sys.argv[0], run_name='__main__')" % what_fails
+    p = subprocess.run([sys.executable, "-c", code, RECV, STORE], input=data, capture_output=True)
+    return p.returncode, p.stdout.decode(), p.stderr[-200:]
+
+
+def newest(folder):
+    return max(x for x in os.listdir(folder) if x.endswith(".gpg") and "LOCKED" not in x)
+
+
+code, said, err = receiver("def no(*a, **k): raise PermissionError(1, 'Operation not permitted')\nos.link = no", head("stick") + body)
+name = (said.split() + ["", ""])[1]
+check("HB1t a stick as it is sold (FAT, exFAT: no second name for a file) takes a part", code == 0 and name in stored() and open(os.path.join(STORE, name), "rb").read() == body, (code, said, err))
+was = sorted(stored())
+code, said, err = receiver("def no(*a, **k): raise OSError(28, 'No space left on device')\nos.fsync = no", head("full") + body)
+check("HB1t when the disk there says no, the receiver says NO and why, and leaves nothing", code != 0 and said.startswith("NO ") and "No space left" in said and sorted(stored()) == was, (code, said, err))
+
+h, b, r, night = bench("t1")
+put(h + "/a/first.txt", b"written first")
+rc = night()[0]
+with open(os.path.join(r, "SHA256SUMS"), "ab") as fh:
+    fh.write(b"0" * 30)                                           # a power cut there, in the middle of a line
+put(h + "/a/last.txt", b"written last")
+rc, x = (rc, night()[0]), newest(r)
+rc2, told = back([r])[:2]
+check("HB1t a line of the list that a power cut left open does not spoil the next one", rc == (0, 0) and rc2 == 0, (rc, rc2, told))
+os.replace(os.path.join(r, x), os.path.join(T, "lost.gpg"))
+rc2, told = back([r])[:2]
+check("HB1t the newest part was lost where it lay: its number cannot tell it, the list beside it does", rc2 == 1 and any(x in y and "not here any more" in y for y in told), (rc2, told))
+os.replace(os.path.join(T, "lost.gpg"), os.path.join(r, x))
+other = x.replace(x.split("_")[1], "2099" + x.split("_")[1][4:])
+shutil.copyfile(os.path.join(r, x), os.path.join(r, other))
+rc2, told = back([r])[:2]
+check("HB1t a part that nobody stored there is named", rc2 == 1 and any(other in y and "another folder" in y for y in told), (rc2, told))
+os.remove(os.path.join(r, other))
+rest = open(os.path.join(r, "SHA256SUMS"), "rb").read()
+put(os.path.join(r, "SHA256SUMS"), bytes(len(rest)))
+rc2, told, got, aside = back([r])
+check("HB1t a list of which only zeros are left is named, and the files come back", rc2 == 1 and got == under(h) and any("SHA256SUMS" in y and "damaged" in y for y in told), (rc2, told))
+
+h, b, r, night = bench("t2")
+put(h + "/a/log.txt", b"as it was at first")
+rc = night()[0]
+lost_answer = [sys.executable, "-c", "import subprocess, sys; subprocess.run([sys.executable] + sys.argv[1:], stdout=subprocess.DEVNULL); sys.exit(255)", RECV, r]
+put(h + "/a/log.txt", b"what it said when the line dropped")
+rc = rc, night(send=lost_answer)[0]                               # it is stored, and nobody here knows
+put(h + "/a/log.txt", b"what it says now")
+back_then = time.gmtime(time.time() - 7200)
+HB.time = type("PutBack", (), {"__getattr__": lambda _s, k: getattr(time, k), "gmtime": lambda _s, *a: time.gmtime(*a) if a else back_then})()
+rc += (night()[0],)
+HB.time = time
+rc2, told, got, aside = back([r])
+check("HB1t an answer was lost and then the clock here was put back: the newest version wins all the same", rc == (0, 1, 0) and len(os.listdir(r)) > 4 and rc2 == 0 and got == under(h), (rc, rc2, told, got))
+
+h, b, r, night = bench("t3")
+put(h + "/a/twin.txt", b"the same words in two files " * 40)
+put(h + "/a/z/twin.txt", b"the same words in two files " * 40)
+rc, names = night(same_from=1e18)[0], []
+with HB.Opener(conf, WORD, b) as key:
+    p = key.start(os.path.join(r, newest(r)))
+    with tarfile.open(fileobj=p.stdout, mode="r|gz") as tar:
+        names = [ti.name for ti in tar]
+    p.stdout.close()
+    p.wait()
+check("HB1t in a copy that GnuPG and tar alone have to open, no file is only a mention", rc == 0 and {"a/twin.txt", "a/z/twin.txt"} <= set(names), (rc, names))
+
+h, b, r, night = bench("t5")
+put(h + "/a/twin.txt", b"the same words in two files " * 40)
+put(h + "/a/z/twin.txt", b"the same words in two files " * 40)
+dumps = json.dumps
+HB.json.dumps = lambda x, **k: dumps(dict(x, same=[y[:4] for y in x["same"]]) if isinstance(x, dict) and "same" in x and "gone" in x else x, **k)
+rc = night()[0]
+HB.json.dumps = dumps
+rc2, told, got, aside = back([r])
+check("HB1t a part whose list of twins has no times, as the version of pull request 284 (8484f2fc) wrote it, opens", rc == rc2 == 0 and got == under(h), (rc, rc2, told))
+
+b = os.path.join(T, "t4")
+put(os.path.join(b, "config.json"), json.dumps(dict(conf, recipient="")).encode())
+said = [HB.standing(b)]
+put(os.path.join(b, "config.json"), json.dumps(conf).encode())
+said += [HB.standing(b), HB.standing(b, time.time() + 49 * 3600)]
+check("HB1t a key was named, its locked half never came and no run was ever made: after two days status says so", [x[0] for x in said] == [0, 0, 1] and "not in use" in said[0][1]
+      and "never" in said[2][1], said)
+
 # HB1s (tower H, 2026-12-25): a pipe, a line that stands still, clocks that go back, and who may read what comes back.
 TWICE = b"the same words in two files " * 40
 
@@ -1134,6 +1231,14 @@ else:
     signal.alarm(0)
     signal.signal(signal.SIGALRM, was)
     check("HB1s a pipe in a listed folder does not hold up the run, and is counted", rc == 0 and n["files"] == 1 and n["left_out"].get("pipe or socket") == 1, (rc, n))
+    os.mkfifo(h + "/a/x")
+    put(h + "/a/x-wal", b"an ordinary file, beside a pipe that has the name of its database")
+    was = signal.signal(signal.SIGALRM, stand_still)
+    signal.alarm(60)
+    rc, n = night()
+    signal.alarm(0)
+    signal.signal(signal.SIGALRM, was)
+    check("HB1s nor does one that has the name of a database, and the file beside it is taken", rc == 0 and n["files"] == 1 and n["left_out"].get("pipe or socket") == 2, (rc, n))
 
 put(os.path.join(T, "mute.py"), b"import time\ntime.sleep(40)\n")
 put(os.path.join(T, "big.bin"), os.urandom(3000000))              # more than a pipe holds, so that the writing itself stands still
@@ -1215,6 +1320,146 @@ put(h + "/a/three.txt", b"three")
 rc += (night()[0],)
 rc2, told, got, aside = back([r])
 check("HB1s a list that can be read and is spoiled ends its own part, not the restore", rc == (0, 0, 0) and rc2 == 1 and got.get("a/three.txt") == b"three" and got.get("a/one.txt") == b"one", (rc, rc2, told))
+
+# HB1u (tower H, 2026-12-26): the key without its lock never stays behind in silence, an answer without end does not fill the disk here, and no name writes on the screen.
+put(os.path.join(T, "endless.py"), b"import sys, time\nwhile True:\n    sys.stdout.write('x' * (1 << 20))\n    sys.stdout.flush()\n    time.sleep(0.02)\n")
+said = HB.send({"send": [sys.executable, os.path.join(T, "endless.py")]}, os.path.join(T, "big.bin"), "x", "0" * 64, 3000000, timeout=20)
+check("HB1u an answer without end is cut off, and it says so", said == (False, "it answered without end"), said)
+
+whole, asked, ends = HB.restore, HB.getpass.getpass, {x: signal.getsignal(getattr(signal, x)) for x in ("SIGINT", "SIGHUP", "SIGTERM", "SIGBREAK") if hasattr(signal, x)}      # main() sets these
+HB.restore, HB.getpass.getpass = (lambda parts, out, word, say=print, **k: say("\x1b[2J0 problem(s)\nnext")), (lambda *_a: WORD)
+with contextlib.redirect_stdout(io.StringIO()) as words:
+    HB.main(["restore", "x", "--out", "y"])
+HB.restore, HB.getpass.getpass = whole, asked
+for x, was in ends.items():
+    signal.signal(getattr(signal, x), was)
+check("HB1u a name in a copy cannot clear the screen and write on it", words.getvalue() == "?[2J0 problem(s)\nnext\n", words.getvalue())
+
+really, tries = shutil.rmtree, []
+
+
+def held(p, *a, **k):
+    """What Windows does while a virus scanner reads a new file: the first deletions do nothing."""
+    tries.append(p)
+    if len(tries) > 3:
+        really(p, *a, **k)
+
+
+def opened():
+    """What is said when the locked key is opened, and the folder in which that was done."""
+    with contextlib.redirect_stdout(io.StringIO()) as words, HB.Opener(conf, WORD, B) as key:
+        pass
+    return words.getvalue(), key.base
+
+
+def unlocked(*tops):
+    """The private keys that lie there without a lock."""
+    return [os.path.join(d, x) for top in tops for d, _s, fs in os.walk(top) for x in fs if x.endswith(".key") and os.path.basename(d) == "private-keys-v1.d"]
+
+
+HB.shutil.rmtree = held
+words, where = opened()
+HB.shutil.rmtree = really
+check("HB1u the unlocked key goes, also when its folder cannot be deleted at once", len(tries) > 3 and not os.path.exists(where), (where, words))
+left = tempfile.mkdtemp(prefix="hb_", dir=os.path.dirname(where))
+inner = os.path.join(left, "gnupg", "private-keys-v1.d")
+put(os.path.join(inner, "0123.key"), b"(protocol without a lock)")
+words = opened()[0]
+check("HB1u an unlocked key that a killed restore left behind is named at the next one", left in words and os.path.isdir(inner), words)
+other = tempfile.mkdtemp(prefix="hb_", dir=os.path.dirname(where))                # somebody else's folder of that name, a month old
+put(os.path.join(other, "their.key"), b"not ours")
+os.utime(other, (time.time() - 2600000,) * 2)
+os.utime(inner, (time.time() - 90000,) * 2)
+words = opened()[0]
+check("HB1u and after a day it is taken away, and nothing else of that name", not os.path.exists(left) and os.path.exists(os.path.join(other, "their.key")) and other not in words, words)
+really(other)
+
+
+def broken_off(*_a, **_k):
+    raise KeyboardInterrupt()
+
+
+words, popen, where = [], HB.gpg, []
+
+
+def imports(c, *a, base=None, **k):
+    """gpg, until the key was imported. Then Ctrl-C."""
+    p = popen(c, *a, base=base, **k)
+    if a[0] == "--import":
+        where.append(base)
+        p.communicate(b"")
+        put(os.path.join(base, "gnupg", "private-keys-v1.d", "0123.key"), b"(protocol without a lock)")
+        broken_off()
+    return p
+
+
+HB.gpg = imports
+try:
+    opened()
+except KeyboardInterrupt:
+    words.append("ended")
+HB.gpg = popen
+check("HB1u broken off in the moment in which the key is unlocked: it does not stay", words == ["ended"] and len(where) == 1 and not os.path.exists(where[0]), (words, where))
+key, stop = HB.Opener(conf, WORD, B), HB.stop_agent
+HB.stop_agent = lambda *a: (signal.raise_signal(signal.SIGINT), stop(*a))
+try:
+    with key:
+        pass
+except KeyboardInterrupt:
+    pass
+HB.stop_agent = stop
+check("HB1u Ctrl-C in the moment in which the key is cleared away: it goes all the same", not os.path.exists(key.base), key.base)
+b, feed, words = os.path.join(T, "u2"), HB._feed, []
+put(os.path.join(b, "config.json"), json.dumps(conf).encode())
+HB._feed = lambda *_a: words.extend(unlocked(b)) or broken_off()
+try:
+    HB.make_key(lambda _p: WORD, log.append, base=b)
+except KeyboardInterrupt:
+    words.append("ended")
+HB._feed = feed
+check("HB1u broken off while a new key is made: it does not stay without its lock", len(words) > 1 and words[-1] == "ended" and not unlocked(b), (words, unlocked(b)))
+for how, till in (("for longer than the first try", 25), ("for good", 10 ** 9)):      # another program holds the new key: what is said last must be true
+    b, log2, tries = os.path.join(T, "u3-%d" % till), [], []
+    put(os.path.join(b, "config.json"), json.dumps(conf).encode())
+    HB.shutil.rmtree = lambda p, *a, **k: None if os.path.basename(p) == "private-keys-v1.d" and (tries.append(p) or len(tries) <= till) else really(p, *a, **k)
+    HB.time = type("NoWait", (), {"__getattr__": lambda _s, k: getattr(time, k), "sleep": lambda _s, x: time.sleep(x / 20)})()
+    with contextlib.redirect_stdout(io.StringIO()):
+        rc = HB.make_key(lambda _p: WORD, log2.append, base=b)
+    HB.shutil.rmtree, HB.time = really, time
+    good = rc == 0 and log2[-1].startswith("Done") and not unlocked(b) if till == 25 else rc == 1 and "WITHOUT ITS LOCK" in log2[-1] and not any("Done" in x for x in log2) and unlocked(b)
+    check("HB1u a new key that another program holds %s: \"Done\" is said only when it is gone" % how, bool(good) and len(tries) > 20, (rc, log2, len(tries)))
+if os.name == "nt":
+    print("  --   HB1u a restore whose window is closed: not on Windows, which ends the program at once. The next restore names what stayed")
+else:
+    CHILD = """import sys, time
+sys.path.insert(0, sys.argv[1])
+import home_backup as HB
+HB.getpass.getpass = lambda *_a: sys.stdin.buffer.read().decode("utf-8")
+stop = HB.stop_agent
+def wait(key, _part):
+    print(key.base, flush=True)
+    time.sleep(60)
+def slowly(c, base):
+    print("clearing away", flush=True)
+    time.sleep(1)
+    stop(c, base)
+HB.Opener.start, HB.stop_agent = wait, slowly
+HB.main(["restore", sys.argv[2], "--out", sys.argv[3]])
+"""
+    for how in (signal.SIGHUP, signal.SIGTERM, signal.SIGINT):    # each twice: a shell passes on what the closing window tells it, and then the window tells it itself
+        p = subprocess.Popen([sys.executable, "-c", CHILD, os.path.join(HERE, "tools"), r, os.path.join(T, "ended-%d" % how)], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+        p.stdin.write(WORD.encode("utf-8"))
+        p.stdin.close()
+        where = next((x for x in iter(p.stdout.readline, b"") if not x.startswith((b"home_backup", b"clearing"))), b"").decode().strip()      # not what is said of an older one
+        there = bool(where) and os.path.isdir(where)
+        p.send_signal(how)
+        for line in iter(p.stdout.readline, b""):
+            if line.startswith(b"clearing"):
+                time.sleep(0.2)
+                p.send_signal(how)
+        p.wait(timeout=60)
+        check("HB1u a restore that %s ends leaves no unlocked key, said twice too" % signal.Signals(how).name, there and not os.path.exists(where), (where, p.returncode))
+        p.stdout.close()
 
 HB.stop_agent(conf, B)
 shutil.rmtree(HB._long(T), ignore_errors=True)                    # by its long name: Windows does not find "x." and "nul" by the short one, and they stayed
