@@ -114,6 +114,9 @@ SUITES = [
     # A618 (2026-12-25): nothing of a HELD update runs here -- no program, no hook, no download; it comes with a reading
     # order, and what is installed is compared by content. Throwaway repositories; no network, no node.
     ("test_ca2_held_update.py",           300, "SECURITY"),
+    # A626 (2026-12-26): before an update that changes a judge or the update check installs itself, a model on another node reads the
+    # change. Throwaway repositories and answers made up here: no node, no model, no network. 150 s on the laptop, 14 s on Linux.
+    ("test_nc1_node_consult.py",          600, "SECURITY"),
     # A522 (2026-12-04): tools/ledger_merge.py finishes record-adding merges and leaves real disagreements.
     ("test_lm1_ledger_merge.py",          120, "SECURITY"),
     # A525 (2026-12-05): verify_bundle refuses a manifest that pins one file twice, in either spelling.

@@ -19,6 +19,8 @@ THE PIPELINE, on a throwaway worktree so the live node is untouched until the ve
   candidate-> merge origin/main into a scratch worktree; a CONFLICT is NO-GO (human needed)
   scan     -> backdoor pattern scan over the lines the candidate ADDS
   STOP     -> a reason to hold by now is the decision: no program of the incoming version has run, and none will (A618)
+  ask      -> a change to a judge or to this check itself: a model on another node reads it first (tools/node_consult.py,
+              A626). Its confirmed objection, or no answer, is a reason to hold, and stops it here too
   rebuild  -> the generated files, with the incoming version's own tools, and the scan once more over the result
   test     -> covenant_one.py --check, DIFFERENTIALLY: only a gate the merge NEWLY breaks blocks
   decide   -> GO only if NORMAL sensitivity and every check is clean; HIGH always HOLDS for review
@@ -94,7 +96,9 @@ SENSITIVE = re.compile(
     r"(gate|sign|_key|keys|admit|exec_guard|seal|genesis|operator|allowlist|allow\.json|policy|launch|"
     r"run_node|hands|act_gate|credential|token|secret|watchdog|highway|succession|stake|claim|mine|"
     r"machine|grid|consent|headscale|redund|failover|takeover|"
-    r"gitattributes|gitmodules)", re.I)                     # A453: files that tell git how to treat the tree
+    r"gitattributes|gitmodules|"                            # A453: files that tell git how to treat the tree
+    r"tetsu_doors\.json|covenant_adopt\.(?:jsonl|disabled)|"   # A626: whom this check asks, what it was told, its off switch
+    r"(?:^|/)(?:git|curl)\.[^/]*$)", re.I)                  # A626: what Windows would start in place of the real one
 
 # Backdoor patterns over ADDED lines only (node D's set, reused). Routine subprocess/urllib in existing code
 # never appears here -- only the lines the merge adds are read. A hit is HOLD-for-a-human, not a proven backdoor.
@@ -483,7 +487,38 @@ def not_run(why):
     return {"state": NOT_RUN, "ok": None, "new_failures": [], "candidate_failing": [], "why": why}
 
 
-def reasons_to_hold(cls, sens_hits, scan_info, merge_ok, shadowed=""):
+CONSULT_S = 3600                    # tools/node_consult.py begins no question after 40 minutes; one answer may take four
+CONSULT_FINE = ("not needed", "clear")
+
+
+def ask_another_node(head, wt):
+    """What tools/node_consult.py says about the candidate in `wt`: {"state", "why", ...} (A626).
+
+    Lawrence, 2026-12-25, to the question whether an update that changes a judge or this check should wait for a person:
+    "Itself with consult from other nodes". So this check still decides by itself, and it asks first. Like held_sort it is
+    THIS checkout's program, a process of its own, and it runs nothing of the incoming version. Whatever goes wrong with
+    it is "no answer": never a yes. It gets the answers of earlier runs, from the ledger: what was answered is not asked
+    again, or an objection would only last until a morning on which the same reader says something else."""
+    tip = _git(["rev-parse", "HEAD"], cwd=wt)[1]
+    if not (is_full_id(head) and is_full_id(tip)):
+        return {"state": "no answer", "why": "the run names no two full commit ids"}
+    try:
+        said = {}
+        for row in _ledger_rows():
+            earlier = row.get("consulted")
+            earlier = earlier.get("answers") if isinstance(earlier, dict) else None
+            said.update(earlier if isinstance(earlier, dict) else {})
+        r = subprocess.run([sys.executable, "-I", os.path.join(HERE, "tools", "node_consult.py"), "--json", "--known", head, tip],
+                           input=json.dumps(said).encode(), cwd=REPO, capture_output=True, timeout=CONSULT_S, creationflags=_NOWIN)
+        if r.returncode:
+            raise RuntimeError((_text(r.stderr).strip().splitlines() or ["it ended with %s" % r.returncode])[-1])
+        got = json.loads(_text(r.stdout))
+        return dict(got, state=str(got["state"]), why=str(got["why"]))
+    except (OSError, ValueError, TypeError, KeyError, RuntimeError, subprocess.SubprocessError) as e:
+        return {"state": "no answer", "why": "%s: %s" % (type(e).__name__, str(e)[:160])}
+
+
+def reasons_to_hold(cls, sens_hits, scan_info, merge_ok, shadowed="", consulted=None):
     """Every reason to hold that is known without running anything of the incoming version."""
     reasons = []
     if shadowed:
@@ -494,11 +529,16 @@ def reasons_to_hold(cls, sens_hits, scan_info, merge_ok, shadowed=""):
         reasons.append("security-sensitive diff (%s) -- holds for review" % ", ".join(sens_hits[:5]))
     if scan_info.get("state") != "clean":
         reasons.append("backdoor scan: %s" % scan_info.get("state"))
+    if consulted and consulted.get("state") not in CONSULT_FINE:
+        reasons.append({"objection": "another node objects: %s",
+                        "no answer": "it changes a judge or this check, and another node has to be asked first: %s. Asked again at the next run",
+                        }.get(consulted.get("state"), "it changes a judge or this check, and nobody could be asked, so a person looks: %s")
+                       % plain(consulted.get("why") or "").encode("ascii", "backslashreplace").decode())
     return reasons
 
 
-def decide(cls, sens_hits, scan_info, test_info, merge_ok, shadowed=""):
-    reasons = reasons_to_hold(cls, sens_hits, scan_info, merge_ok, shadowed)
+def decide(cls, sens_hits, scan_info, test_info, merge_ok, shadowed="", consulted=None):
+    reasons = reasons_to_hold(cls, sens_hits, scan_info, merge_ok, shadowed, consulted)
     if test_info.get("state") == NOT_RUN:
         if not reasons:                                      # tests that were not run never make a GO
             reasons.append("its tests were not run")
@@ -517,9 +557,12 @@ def try_out(info, cls, sens):
     program of the incoming version comes first, and a reason to hold ends it there. So a held update no longer says
     whether its tests pass: nobody has run them.
 
+    Another node is asked at that point (A626), so an update that changes a judge or this check runs nothing here before
+    somebody else has read the change.
+
     What this does not change: an update that nothing holds runs its programs here, as it must to be tested."""
     def held(scan_info):
-        return reasons_to_hold(cls, sens, scan_info, True, info.get("tracked_shadowed") or "")
+        return reasons_to_hold(cls, sens, scan_info, True, info.get("tracked_shadowed") or "", info.get("consulted"))
     no_candidate = {"state": "skipped (conflict)"}, {"ok": False, "new_failures": ["conflict"]}
     wt, detail = build_candidate(info)
     if not wt:
@@ -529,6 +572,9 @@ def try_out(info, cls, sens):
         if held(scan_info):
             return True, detail, scan_info, not_run(
                 "none of its own programs was run, its tests included: a person reads it first")
+        info["consulted"] = ask_another_node(info["head"], wt)
+        if held(scan_info):
+            return True, detail, scan_info, not_run("none of its own programs was run, its tests included")
         failed = rebuild(wt)
         if failed:
             return (False, failed) + no_candidate
@@ -902,6 +948,16 @@ def plain(text):
     return "".join(c if c.isprintable() else "?" for c in str(text))
 
 
+def consult_lines(asked):
+    """What another node said, for a person (A626). An objection has been named as the reason already; its example is here."""
+    asked = asked if isinstance(asked, dict) else {}
+    out = ["asked another node: " + str(asked.get("why"))] if asked.get("state") == "clear" else []
+    for o in asked.get("objections") or []:
+        out.append("%s, about %s, at the line %s -- what would get through: %s" % (
+            o.get("reader"), o.get("place"), o.get("line"), o.get("through") or "not said"))
+    return out
+
+
 def reading_lines(first, most=8):
     """A reading list as a few lines for a person: names for what to read, counts for the rest."""
     if not isinstance(first, dict):
@@ -941,16 +997,34 @@ def annotate_and_record(result):
 
 
 def _applied_today():
+    """How many updates installed themselves today, or None when the record is there and cannot be read: it may hold any
+    number. A torn line of today counts as one (A626). Until then the first counted as none, and a torn line ended the run."""
     today = time.strftime("%Y-%m-%d")
     n = 0
     try:
-        for ln in open(LEDGER, encoding="utf-8"):
-            d = json.loads(ln)
-            if d.get("applied") and str(d.get("t", "")).startswith(today):
-                n += 1
+        with open(LEDGER, encoding="utf-8", errors="replace") as fh:
+            for ln in fh:
+                try:
+                    d = json.loads(ln)
+                except ValueError:
+                    d = {"applied": True, "t": today} if today in ln[:40] else {}
+                if isinstance(d, dict) and d.get("applied") and str(d.get("t", "")).startswith(today):
+                    n += 1
+    except FileNotFoundError:
+        return 0
     except OSError:
-        pass
+        return None
     return n
+
+
+def can_record():
+    """Whether this run can be written down. An install that nothing records would not count tomorrow (A626)."""
+    try:
+        os.makedirs(STATE_DIR, exist_ok=True)
+        with open(LEDGER, "a", encoding="utf-8"):
+            return True
+    except OSError:
+        return False
 
 
 def untested_commits(head, incoming, after, cwd=None):
@@ -1060,16 +1134,20 @@ def pipeline(do_apply, dry):
         return r, 3
     cls, sens = classify(info["changed_files"])
     merged, merge_detail, scan_info, test_info = try_out(info, cls, sens)
-    decision, reasons = decide(cls, sens, scan_info, test_info, merged, info.get("tracked_shadowed") or "")
+    decision, reasons = decide(cls, sens, scan_info, test_info, merged, info.get("tracked_shadowed") or "", info.get("consulted"))
     kill = os.path.isfile(KILL_SWITCH)
-    over_cap = _applied_today() >= MAX_PER_DAY
+    done = _applied_today()
+    no_record = done is None or not can_record()
+    over_cap = done is not None and done >= MAX_PER_DAY
+    waits = ("kill-switch present" if kill else "the record of the installs cannot be read or written: %s" % LEDGER
+             if no_record else "daily cap reached" if over_cap else "")
     result = {"decision": decision, "reasons": reasons, "sensitivity": cls, "sensitive_hits": sens,
               "merge": merge_detail, "scan": scan_info, "test": test_info,
               "behind": info.get("behind"), "ahead": info.get("ahead"),
               "changed_files": info["changed_files"], "incoming_commits": info["incoming_commits"],
               "armed": AUTO, "kill_switch": kill, "over_daily_cap": over_cap, "head": info["head"],
-              "incoming": info["incoming"], "tested_tree": info.get("tested_tree")}
-    if decision == "GO" and do_apply and AUTO and not kill and not over_cap:
+              "incoming": info["incoming"], "tested_tree": info.get("tested_tree"), "consulted": info.get("consulted")}
+    if decision == "GO" and do_apply and AUTO and not waits:
         result["apply"] = apply(info, dry)
         result["applied"] = bool(result["apply"].get("applied"))
     else:
@@ -1078,8 +1156,8 @@ def pipeline(do_apply, dry):
             result["note"] = "GO -- scan-only, nothing applied"
         elif decision == "GO" and not AUTO:
             result["note"] = "GO but PROPOSE-only (not armed): apply on the operator's word"
-        elif decision == "GO" and (kill or over_cap):
-            result["note"] = "GO but held: " + ("kill-switch present" if kill else "daily cap reached")
+        elif decision == "GO":
+            result["note"] = "GO but held: " + waits
         elif test_info.get("state") == NOT_RUN:
             result["note"] = test_info["why"]
     if "merge_conflicts" in info:
@@ -1089,6 +1167,8 @@ def pipeline(do_apply, dry):
     if isinstance(ap, dict) and (ap.get("untested") or ("dry" not in ap and not ap.get("applied"))):
         return result, 2                # untested work landed, or an apply was attempted and did not land:
                                         # the exit code is no longer the decision's (it read 0 for both)
+    if decision == "GO" and do_apply and AUTO and no_record and not kill:
+        return result, 2                # an install was due and could not be written down: somebody has to look (A626)
     return result, (0 if decision == "GO" else 1)
 
 
@@ -1138,6 +1218,8 @@ def main(argv):
             print("  - " + r)
         if result.get("note"):
             print("  " + result["note"])
+        for line in consult_lines(result.get("consulted")):
+            print("  " + plain(line).encode("ascii", "backslashreplace").decode())
         if result.get("decision") == "ERROR":
             print("  " + str(result.get("detail")))
         for line in reading_lines(result.get("read_first")):

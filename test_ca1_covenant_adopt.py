@@ -16,10 +16,13 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "tools"))
 import covenant_adopt as A  # noqa: E402
+THE_REAL_CONSULT = A.ask_another_node                 # A626: driven by test_nc1_node_consult.py, never against a real node
+os.environ["COVENANT_TETSU_DOORS"] = os.path.join(tempfile.gettempdir(), "ca1-no-such-door.json")
 
 
 class Classify(unittest.TestCase):
@@ -193,7 +196,8 @@ class _Trio(unittest.TestCase):
     def aim(self):
         """Point the gate at the node of this trio, with its long check stubbed."""
         self._keep = {k: getattr(A, k) for k in ("REPO", "STATE_DIR", "LEDGER", "KILL_SWITCH", "_check_gates",
-                                                 "TRACKED", "AUTO", "UPDATER")}
+                                                 "TRACKED", "AUTO", "UPDATER", "ask_another_node")}
+        A.ask_another_node = lambda head, wt: {"state": "not needed", "why": ""}
         A.REPO, A.STATE_DIR = self.node, os.path.join(self.tmp, "state")
         A.LEDGER, A.KILL_SWITCH = os.path.join(A.STATE_DIR, "ledger.jsonl"), os.path.join(A.STATE_DIR, "disabled")
         self.checked = []                                  # the commit each (stubbed) gate check ran on
@@ -559,6 +563,41 @@ class WhatLandsIsWhatWasTested(_Trio):
         self.push({"plain2.py": "y = 2\n"})
         r, code = self.run_gate(do_apply=True)
         self.assertEqual((r["decision"], r["applied"], code), ("GO", False, 2), r)
+
+    def test_the_daily_limit_holds_and_so_does_a_record_that_cannot_be_read(self):
+        """A626: a record that could not be opened counted as no install today, and its failed write said nothing, so there
+        was no limit at all. A line that was cut off ended the whole run."""
+        self.push({"plain.py": "x = 1\n"})
+        self._updater(UPDATER_BY_ID)
+        today, other = time.strftime("%Y-%m-%dT05:00:00"), "2026-01-02T05:00:00"
+        row = lambda t, applied=True: json.dumps({"t": t, "applied": applied}) + "\n"
+
+        def tried(ledger, refused=None):
+            os.makedirs(A.STATE_DIR, exist_ok=True)
+            with open(A.LEDGER, "w", encoding="utf-8") as fh:
+                fh.write(ledger)
+
+            def opened(path, mode="r", **more):                   # the record can only be read, or only be written
+                if (path, mode) == (A.LEDGER, refused):
+                    raise PermissionError(13, "refused", path)
+                return open(path, mode, **more)
+            A.open = opened
+            try:
+                r, code = self.run_gate(do_apply=True)
+            finally:
+                del A.open
+            self.assertEqual((r["decision"], r["applied"], _g(self.node, "rev-parse", "HEAD")), ("GO", False, self.base), r)
+            return code, r["note"]
+        cap = A.MAX_PER_DAY
+        self.assertEqual(tried(row(today) * cap), (0, "GO but held: daily cap reached"))
+        self.assertEqual(tried(row(today) * (cap - 1) + row(today)[:30]), (0, "GO but held: daily cap reached"))
+        for refused in ("r", "a"):
+            code, note = tried(row(today), refused)
+            self.assertEqual((code, "cannot be read or written" in note), (2, True), (refused, note))
+        with open(A.LEDGER, "w", encoding="utf-8") as fh:
+            fh.write(row(today) * (cap - 1) + row(other)[:30] + "\n" + "[]\n" + row(today, False) + row(other) * cap)
+        r, code = self.run_gate(do_apply=True)
+        self.assertEqual((r["decision"], r["applied"], code), ("GO", True, 0), r)
 
     def test_an_updater_that_merges_the_tested_id_lands_only_that(self):
         x = self.push({"plain.py": "x = 1\n"})
