@@ -121,6 +121,10 @@ def main():
         r_none = H.detect_build_stale_on_pc()
         check("PB1b an 80-hour-old download with a look 1 hour ago is ABSENT; with no recent look it is PRESENT",
               r_look["state"] == H.ABSENT and r_none["state"] == H.PRESENT, (r_look, r_none))
+        AU.latest = lambda: dict(rec, checked=stamp(4))
+        r_four = H.detect_build_stale_on_pc()
+        check("PB1b a look 4 hours ago is too old: a build of the app alone is found by this look only (A630)",
+              r_four["state"] == H.PRESENT, r_four)
 
         # ---- PB1c/d: behind the core means behind in what the APK ships
         if not shutil.which("git"):

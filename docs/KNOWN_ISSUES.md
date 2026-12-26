@@ -25067,7 +25067,24 @@ where there is one, and two of the three page checks are skipped, and said to be
 - The live stores were not opened. The first start of each node will say whether it had anything to repair.
 - Succession (RC-06, RC-07) and the gift lock (MY-19) wait for the operator.
 
+### A630. [the phone's app] A new build of the app alone could wait a day before our PC looked for it -- FIXED, 2026-12-26
+
+**What was wrong.** The PC looks on GitHub for a newer build of the phone's app in two cases: when the app on the phone is behind the core, and
+when it has not looked for a while (`detect_build_stale_on_pc`). "A while" was 24 hours. A build that changes only the app and not the core is
+found by the second look alone, so it could lie on GitHub for up to a day before the phone was offered it.
+
+**Now** it is 3 hours. A look is a question to GitHub, and only a newer build is downloaded. Nothing is installed by it: the phone still asks its
+owner. The repair has no daily limit that eight looks a day could use up.
+
+**Guard.** PB1b: a look 4 hours ago is too old. With 24 put back the suite is red (15 of 16), with 3 it is green (16 of 16).
+
+**Not measured.** How long the next build of the app alone really waits. That is read when there is one.
+
 ### A625. [free / Tetsu's second reading] A check in plain code can read the form of free's reply before Tetsu may release it: she may comment and ask, and nothing else -- BUILT AND SWITCHED OFF, on branch claude/reply-shape-2026-12-25, 2026-12-25
+
+*Switched on on our own machine on 2026-12-26, on the operator's word: "Yes, add the check". Tetsu was told before the switch, with the numbers and
+with what the check cannot do, and answered: "NO OBJECTION. I trust the checks and my reading. This will help keep harmful replies out." The heading
+above and "To switch it on" below are as they were written the day before. A fresh copy of this repository has it off.*
 
 **Why.** The students count words and stop most of free's replies, harmless ones too, so Tetsu's 3B may release a stopped one (A322, A585). In a
 test a copy of that model let 72 of 372 harmful texts through (19%), most of them dressed up as good practice. Six readers, outside ones and local
