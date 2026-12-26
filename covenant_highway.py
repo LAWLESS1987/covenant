@@ -626,6 +626,8 @@ def detect_judge_seat_missing(health=None):
     except Exception as e:                                       # noqa: BLE001
         return {"state": UNKNOWN, "measured": {"error": "%s: %s" % (type(e).__name__, e)}}
     missing = {}
+    if pol.get("unread"):                                # A629: both judges must clear until somebody repairs the file
+        missing["policy"] = "ops/quorum_policy.json (it is there and cannot be read: %s)" % pol["unread"]
     for seat, p in (("first_student", "fallback_model.json"), ("second_student", pol.get("second_student"))):
         if p:
             p = p if os.path.isabs(p) else os.path.join(HERE, p)

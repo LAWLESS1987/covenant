@@ -263,13 +263,14 @@ def check(root: str = HERE):
     return rows
 
 
-def report(say=print, root: str = HERE, quiet: bool = False) -> int:
-    """Print the state. Returns the number of REQUIRED items that are missing."""
+def report(say=print, root: str = HERE, quiet: bool = False):
+    """Print the state. Returns the number of REQUIRED items that are missing, or None when nothing could be checked.
+    None and not 0 (A629): 0 was read by both callers as every package being there."""
     rows = check(root)
     if not rows:
         say("  requirements.txt not found or declared nothing -- NOT a pass, "
             "it means this check could not run.")
-        return 0
+        return None
 
     missing = [r for r in rows if not r[4] and not r[2]]
     stale = [r for r in rows if r[4] and not r[5]]
@@ -325,6 +326,9 @@ def main(argv=None) -> int:
     print("  " + "-" * 62)
     n = report(print, HERE, quiet=quiet)
     print()
+    if n is None:
+        print("  NOT CHECKED. Nothing is known about the declared dependencies.")
+        return 2
     if n:
         print("  %d declared dependency/ies MISSING. Install before trusting a"
               % n)

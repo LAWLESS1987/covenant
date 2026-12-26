@@ -840,6 +840,8 @@ SUITES = [
     # A602 (2026-12-24): the edges of Tetsu's money path and of earn -- old prices, lost answers, one charge for one job, the overfitting
     # test on the same days. Every venue, payment service and key is made up; a connection off the machine fails the suite.
     ("test_a602_money_edges.py",          240,  "SECURITY"),
+    # A629 (2026-12-26): seven checks that took "cannot tell" for "fine", each driven both ways. Files in a throwaway folder only.
+    ("test_nk1_not_known_is_not_fine.py", 180,  "SECURITY"),
     # A601 (2026-12-24): the trader and its guards refuse when they cannot tell. Stand-in venues; the network is shut.
     ("test_a601_trader_guards.py",        120,  "SECURITY"),
     # A604 (2026-12-24): faults in the node's core -- one save for a block and its balances, a repair at start, mining that
@@ -2172,7 +2174,7 @@ def phase_coverage(say):
         # one outcome this project always allows -- unmeasured and quiet is not.
         say("      COULD NOT CHECK -- %s: %s" % (type(e).__name__, e))
         say("      Treat dependencies as UNVERIFIED for this run.")
-        missing_deps = 0
+        missing_deps = None                      # not 0 (A629): the verdict read 0 as "none is missing" and could pass
     return absent, orphans, missing_deps, sorted(ignored_by)
 
 
@@ -2450,6 +2452,10 @@ def _suite_json(row):
             "passed": passed, "failed": failed, "returncode": getattr(row, "returncode", None)}
 
 
+# The rows of the sweep that is running, so that ctrl-c does not lose what had been measured by then (A629).
+SWEPT = []
+
+
 def phase_sweep(say, only=None, repeat=1, verbose=False):
     """Keep tally evidence even when the process failed (SWEEP-EXIT-2026-12-15)."""
     rule(say, "4. SWEEP -- every suite, in a scratch copy, live")
@@ -2465,7 +2471,8 @@ def phase_sweep(say, only=None, repeat=1, verbose=False):
         plan += [(s, 300, "AD HOC") for s in only if s not in known]
     plan = [x for x in plan for _ in range(max(1, repeat))]
 
-    results, section, t_start = [], None, time.time()
+    del SWEPT[:]
+    results, section, t_start = SWEPT, None, time.time()
     say("")
     for suite, tmo, sec in plan:
         if sec != section:
@@ -2572,7 +2579,7 @@ def phase_sweep(say, only=None, repeat=1, verbose=False):
                 say("        | " + l[:200])
     say("")
     say("  suite logs: %s" % os.path.join(work, "logs"))
-    return results
+    return list(results)
 
 
 def phase_live(say, title="5. LIVE STATE -- what is actually up right now (read-only)"):
@@ -2715,6 +2722,7 @@ def main():
     missing_deps = 0
     ignored = []
     interrupted = False
+    del SWEPT[:]
     try:
         phase_identity(say)
         absent, orphans, missing_deps, ignored = phase_coverage(say)
@@ -2741,6 +2749,7 @@ def main():
                                 "do not assume the restart worked")
     except KeyboardInterrupt:
         interrupted = True
+        results = results or list(SWEPT)
         say("")
         say("INTERRUPTED by ctrl-c. Partial run -- do not read it as a result.")
     finally:
@@ -2802,10 +2811,12 @@ def main():
                 + "   <- an ignore rule keeps these OUT of the delivery;"
                   " CI will call them ABSENT")
                if ignored else ""))
-        say("  declared deps missing %d%s"
-            % (missing_deps,
+        say("  declared deps missing %s%s"
+            % ("NOT CHECKED" if missing_deps is None else missing_deps,
                "   <- suites needing them are UNMEASURED, not failing"
                if missing_deps else ""))
+        if interrupted:
+            say("  interrupted         yes, by ctrl-c: whatever had not run by then was not measured")
         bad_inplace = [n for n, st in inplace if st != "ok"]  # noqa: F841
         say("  folder integrity    %s" % (", ".join("%s=%s" % (n, st)
                                                     for n, st in inplace) or "NOT MEASURED"))
@@ -2873,7 +2884,7 @@ def main():
                 say("  also not measured: %s." % ", ".join(not_run))
             code = 1
         elif (unmeasured or absent or orphans or args.quick or missing_deps
-              or ignored
+              or ignored or interrupted or missing_deps is None          # A629: both could end in PASS
               or (gates in (2, None) and not args.ci)
               or [n for n, st in inplace
                   if st == "ABSENT" or (st.startswith("N/A") and not args.ci)]):
@@ -2921,7 +2932,7 @@ def main():
                 "totals": {"checks_passed": checks, "checks_failed": fails, "suites_not_clean": len(bad),
                            "suites_unmeasured": len(unmeasured)},
                 "measured_nothing": [r[0] for r in nothing],
-                "gates": gates, "exit_code": code,
+                "gates": gates, "interrupted": interrupted, "exit_code": code,
             }
             _text = _json.dumps(_raw, indent=1)                    # serialised first: a failure leaves no empty file
             with open(_stem + ".results.json", "w", encoding="utf-8") as _fh:
