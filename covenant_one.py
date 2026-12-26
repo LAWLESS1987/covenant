@@ -1197,6 +1197,9 @@ SUITES = [
     # RF1 (2026-12-24, A597): Cipher reads what free's own model wrote, off without its grant key. Off, emit() is as it was; on,
     # it can stop free's own words before Tetsu is asked, and everybody else's messages go out as they did. Judge and doors stubbed.
     ("test_rf1_cipher_reads.py", 240, "JUDGE"),
+    # RS1 (2026-12-25, A625): plain code reads the form of free's reply before Tetsu is asked, off without its grant key. Every rule
+    # both ways; on, a held text is put to nobody and counted nowhere as his; other messages are not read. emit() for real, judge stubbed.
+    ("test_rs1_reply_shape.py", 240, "JUDGE"),
     # TR1 (2026-10-20, operator full-go + Tetsu consent): Tetsu's advisory reflex layer stays ADVISORY --
     # cues only (no decision/action field), never an auto-ALLOW over the safety gate, kill switch both ways,
     # abstains below confidence. Footing cue is a real per-task signal; router is a weak (near-majority) cue.
