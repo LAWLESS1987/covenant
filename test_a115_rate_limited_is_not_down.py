@@ -36,6 +36,7 @@ import json
 import os
 import socket
 import sys
+import tempfile
 import threading
 import time
 import traceback
@@ -486,6 +487,28 @@ def main():
               lim_state == LC.UNKNOWN, lim_state)
     except ImportError as _e:                                     # noqa: BLE001
         check("A115.13 launch_check importable", False, str(_e))
+
+    # ---- the hourly block in that same hour (A629, 2026-12-26) ----------------
+    # The branch that says UNKNOWN had never been driven to the end: its word was not in the table the overall verdict is taken from,
+    # the lookup raised, and the hour in which no node could be read was the hour with no block.
+    def hour(drift=(), alerts=()):
+        try:
+            # every other row is a PASS here: with one of them on WARN the overall word would be right by accident
+            return W.self_evaluation({"A": None, "B": None}, {"A": {"addrs": [1]}, "B": {"addrs": [1]}}, {"digest": "d" * 20}, list(drift), list(alerts),
+                                     "2026-12-26T00:00:00Z", rate_limited=("A", "B"))
+        except Exception as e:                                        # noqa: BLE001
+            return "raised %s: %s" % (type(e).__name__, e), None
+
+    block, overall = hour()
+    rows = {ln.split()[0]: ln.split()[1] for ln in block.splitlines()[1:] if ln.strip()}
+    check("A115.14a every node answers 429 in the hour of the evaluation: there is a block, its row says UNKNOWN, and nothing else in it is off",
+          rows.pop("nodes", None) == "UNKNOWN" and len(rows) == 4 and set(rows.values()) == {"PASS"}, " ".join(block.split())[:90])
+    check("A115.14b not one reading of a node is no PASS overall, and no FAIL either", overall == "WARN" and "overall WARN" in block, str(overall))
+    check("A115.14c what failed beside it still decides", hour(drift=["running code differs from the file"])[1] == "FAIL")
+    said = []
+    with tempfile.TemporaryDirectory(prefix="a115_") as d:
+        W._self_eval_tell(block, overall, 1, tell=lambda *a, **k: said.append(a) or {"ok": 1}, path=os.path.join(d, "told.json"), live=True)
+    check("A115.14d and nobody is called for it: the line is for a FAIL", said == [], str(said))
 
     passed = sum(1 for _, o, _ in RESULTS if o)
     failed = sum(1 for _, o, _ in RESULTS if not o)

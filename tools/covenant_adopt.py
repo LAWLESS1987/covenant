@@ -60,6 +60,7 @@ Exit: 0 GO/applied, 1 NO-GO/held, 2 error, 3 nothing to do (already current).
 """
 from __future__ import annotations
 import argparse
+import datetime
 import json
 import os
 import re
@@ -1228,6 +1229,58 @@ def digest(n=25):
             "doubts": [d for r in recent for d in doubts(r)][-12:],
             "errors": [{"t": r.get("t"), "why": str(r.get("detail"))[:120]} for r in recent if r.get("decision") == "ERROR"][-8:],
             "last": recent[-1].get("decision") if recent else None, "armed": AUTO}
+
+
+CHECK_LATE_H = 36.0                                   # it runs once a day: a day and a half without a line is a day without a check
+DOUBT_LOUD_H, DOUBT_NAMED_H = 24.0, 7 * 24.0
+LAST_SAID = {"NONE": "nothing new", "NO-GO": "held, it waits for a person", "ERROR": "it could not decide"}
+
+
+def watchdog_reading(now=None):
+    """(verdict, detail) for the `updates` row of the watchdog's hourly block; None where no update was ever checked (A626).
+
+    A doubt of another node stops nothing, so it has to stand where somebody looks, and nobody looked at the digest. It makes the row a
+    WARN for a day and is named for a week: its reader doubts harmless changes too, and a row that is always loud is not read. The block
+    is a tracked file of a public repository, so it gets the file of a doubt and never the words against it; those are in the digest. Tetsu
+    reads the block, and whoever sends a change picks its names: a file that this checkout does not have is "a new file" in it."""
+    rows = _ledger_rows()
+    if not rows:
+        return None
+    now = time.time() if now is None else float(now)
+
+    def hours(r):
+        try:
+            return (now - datetime.datetime.strptime(str(r.get("t")), "%Y-%m-%dT%H:%M:%S%z").timestamp()) / 3600.0
+        except (ValueError, OverflowError):
+            return None
+
+    def file_of(d):
+        name = str(d.get("place")).split(",")[0].strip()
+        return name if re.fullmatch(r"[A-Za-z0-9_./-]{1,80}", name) and os.path.isfile(os.path.join(REPO, name)) else "a new file"
+
+    last, age = rows[-1], hours(rows[-1])
+    said = "GO, installed" if last.get("applied") else LAST_SAID.get(last.get("decision"), "%s, not installed" % last.get("decision"))
+    parts = ["last check %s: %s" % ("at no readable time" if age is None else "%.0fh ago" % age, said)]
+    loud = age is None or not -1.0 <= age <= CHECK_LATE_H or last.get("decision") not in ("GO", "NONE")
+    if age is not None and age > CHECK_LATE_H:
+        parts.append("no check in over %.0fh" % CHECK_LATE_H)
+    places, unheard = [], 0
+    for r in rows:
+        h, asked = hours(r), r.get("consulted")
+        if h is None or h > DOUBT_NAMED_H or not isinstance(asked, dict):
+            continue
+        found = [file_of(d) for d in doubts_of(asked)]
+        nobody = asked.get("state") in ("no answer", "nobody to ask")
+        places, unheard = places + found, unheard + nobody
+        loud = loud or bool((found or nobody) and h <= DOUBT_LOUD_H)
+    if places:
+        named = list(dict.fromkeys(places))
+        parts.append("another node doubted in 7 days: %s%s" % (", ".join(named[:3]), " and %d more" % (len(named) - 3) if len(named) > 3 else ""))
+    if unheard:
+        parts.append("%d time(s) nobody answered about a change" % unheard)
+    if places or unheard:
+        parts.append("read: python tools/covenant_adopt.py digest")
+    return "WARN" if loud else "PASS", "; ".join(parts)
 
 
 def main(argv):

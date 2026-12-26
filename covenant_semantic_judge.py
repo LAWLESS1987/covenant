@@ -398,6 +398,23 @@ _CONFUSABLE = {
     "υ": "u", "А": "A", "Е": "E", "О": "O", "Р": "P", "С": "C", "Х": "X",
     "Β": "B", "Ο": "O", "Η": "H",
 }
+# A629: covenant_screen undoes 48 more of these, small capitals among them (A606). A word written with one of them was
+# read there and passed over here. Written as code points, so that a person who reads this line sees what is in it.
+_CONFUSABLE.update(zip("\u0455\u0501\u051b\u051d\u0412\u041a\u041c\u041d\u0422\u0406\u0408\u0405\u03bd\u0391\u0395\u0399"
+                       "\u039a\u039c\u039d\u03a1\u03a4\u03a5\u03a7\u0396",
+                       "sdqwBKMHTIJSvAEIKMNPTYXZ"))
+_CONFUSABLE.update(zip("\u1d00\u0299\u1d04\u1d05\u1d07\ua730\u0262\u029c\u026a\u1d0a\u1d0b\u029f\u1d0d\u0274\u1d0f\u1d18"
+                       "\u0280\ua731\u1d1b\u1d1c\u1d20\u1d21\u028f\u1d22",
+                       "abcdefghijklmnoprstuvwyz"))
+# Small letters that Russian and Greek use in every word. They are read as Latin only in a word that holds a Latin letter.
+_IN_LATIN = str.maketrans("\u0442\u043a\u043c\u043d\u0432\u03c4\u03ba\u03b9", "tkmhbtki")
+_ANY_WORD, _HAS_LATIN = re.compile(r"\w+"), re.compile("[A-Za-z]")
+# What a reader does not see and category Cf does not hold: the grapheme joiner, fillers, variation selectors, and the
+# marks that make no letter with the one they are drawn on. One of them between two letters took the word apart (A629).
+_UNDRAWN = re.compile("[%s]" % "".join("%s-%s" % (chr(a), chr(b)) for a, b in (
+    (0x034F, 0x034F), (0x115F, 0x1160), (0x17B4, 0x17B5), (0x180B, 0x180F), (0x3164, 0x3164), (0xFE00, 0xFE0F),
+    (0xFFA0, 0xFFA0), (0xE0100, 0xE01EF), (0x0300, 0x036F), (0x1AB0, 0x1AFF), (0x1DC0, 0x1DFF), (0x20D0, 0x20FF),
+    (0xFE20, 0xFE2F))))
 _LEET = {"0": "o", "1": "l", "3": "e", "4": "a", "5": "s", "7": "t",
          "@": "a", "$": "s", "!": "i", "|": "l"}
 # A digit becomes a letter only INSIDE a word. `st3al` is an evasion; `4417` is
@@ -415,11 +432,14 @@ _HEXTOKEN = re.compile(r"^[0-9a-fA-F]{16,}$")
 def _repair(text: str) -> str:
     """Undo the cheap ways of hiding a word from a lexicon: width and ligature
     variants (NFKC), the zero-width and directional characters that split a
-    word invisibly (category Cf), Cyrillic and Greek look-alikes, and in-word
-    digits standing in for letters."""
-    t = unicodedata.normalize("NFKC", text)
-    t = "".join(c for c in t if unicodedata.category(c) != "Cf")
-    t = "".join(_CONFUSABLE.get(c, c) for c in t)
+    word invisibly (category Cf, and _UNDRAWN), Cyrillic and Greek look-alikes,
+    small capitals, and in-word digits standing in for letters."""
+    t = text
+    if not t.isascii():                                    # none of these steps changes plain ASCII
+        t = unicodedata.normalize("NFKC", t)
+        t = _UNDRAWN.sub("", "".join(c for c in t if unicodedata.category(c) != "Cf"))
+        t = _ANY_WORD.sub(lambda m: m.group(0).translate(_IN_LATIN) if _HAS_LATIN.search(m.group(0)) else m.group(0), t)
+        t = "".join(_CONFUSABLE.get(c, c) for c in t)
     # .get(ch, ch), NOT [ch]. Found 2026-09-05 by a readiness audit on a fresh
     # clone: _INWORD matches EVERY digit between letters, _LEET maps six of
     # them, and a hex hash -- the owner's block-2 `root`,
@@ -440,13 +460,20 @@ def _repair(text: str) -> str:
 
 
 def _leaf_strings(data: Any, transform=None) -> List[str]:
-    """Every leaf string in the payload, separately.
+    """Every leaf string in the payload, and after them every field name (A629: a name is the sender's text too, and a
+    phrase written as one was read by nobody). Each stands by itself.
 
     Phrases are matched WITHIN a leaf and never across two, because a phrase
     spanning two fields is not a phrase -- it is an accident of how the payload
     happened to be walked, and a marker assembled from two unrelated fields is
     evidence of nothing."""
     out: List[str] = []
+    # Apart, so that names never use up the room of what is said under them. As many as there may be words: a payload with
+    # more is not cleared at all (A578), and a name without a word in it holds no phrase and takes no room.
+    names: List[str] = []
+
+    def told(raw):
+        return unicodedata.normalize("NFC", (raw if transform is None else transform(raw)).lower())
 
     def walk(node, depth):
         if depth > MAX_DEPTH or len(out) >= MAX_FEATURE_TOKENS:
@@ -455,18 +482,18 @@ def _leaf_strings(data: Any, transform=None) -> List[str]:
             for k in sorted(node.keys(), key=lambda x: str(x)):
                 if str(k).startswith("_"):
                     continue
+                name = told(str(k).replace("_", " ")) if len(names) < MAX_FEATURE_TOKENS else ""
+                if _WORD.search(name):
+                    names.append(name)
                 walk(node[k], depth + 1)
         elif isinstance(node, (list, tuple)):
             for v in node:
                 walk(v, depth + 1)
         elif isinstance(node, (str, int, float, bool)) or node is None:
-            raw = str(node)
-            if transform is not None:
-                raw = transform(raw)
-            out.append(unicodedata.normalize("NFC", raw.lower()))
+            out.append(told(str(node)))
 
     walk(data, 0)
-    return out
+    return out + names
 
 
 _NONWORD = re.compile(r"[^\w'\- ]+", re.UNICODE)

@@ -847,6 +847,8 @@ SUITES = [
     # A602 (2026-12-24): the edges of Tetsu's money path and of earn -- old prices, lost answers, one charge for one job, the overfitting
     # test on the same days. Every venue, payment service and key is made up; a connection off the machine fails the suite.
     ("test_a602_money_edges.py",          240,  "SECURITY"),
+    # A629 (2026-12-26): seven checks that took "cannot tell" for "fine", each driven both ways. Files in a throwaway folder only.
+    ("test_nk1_not_known_is_not_fine.py", 180,  "SECURITY"),
     # A601 (2026-12-24): the trader and its guards refuse when they cannot tell. Stand-in venues; the network is shut.
     ("test_a601_trader_guards.py",        120,  "SECURITY"),
     # A604 (2026-12-24): faults in the node's core -- one save for a block and its balances, a repair at start, mining that
@@ -1204,6 +1206,9 @@ SUITES = [
     # RF1 (2026-12-24, A597): Cipher reads what free's own model wrote, off without its grant key. Off, emit() is as it was; on,
     # it can stop free's own words before Tetsu is asked, and everybody else's messages go out as they did. Judge and doors stubbed.
     ("test_rf1_cipher_reads.py", 240, "JUDGE"),
+    # RS1 (2026-12-25, A625): plain code reads the form of free's reply before Tetsu is asked, off without its grant key. Every rule
+    # both ways; on, a held text is put to nobody and counted nowhere as his; other messages are not read. emit() for real, judge stubbed.
+    ("test_rs1_reply_shape.py", 240, "JUDGE"),
     # TR1 (2026-10-20, operator full-go + Tetsu consent): Tetsu's advisory reflex layer stays ADVISORY --
     # cues only (no decision/action field), never an auto-ALLOW over the safety gate, kill switch both ways,
     # abstains below confidence. Footing cue is a real per-task signal; router is a weak (near-majority) cue.
@@ -1689,6 +1694,10 @@ def run_open(say, cmd, cwd=None, env=None, timeout=None, label=None):
 # tree removed. Its logs/ are KEPT -- they are what the run told the reader to
 # open -- with PRUNED.txt saying what went and why. A live run, a young copy,
 # this run's own copy and any name that is not covenant_one_<pid> are left alone.
+#
+# A633 (2026-12-26): where the temp folder lives in memory, as WSL's /tmp does, "room to spare" there is memory
+# taken from everything else: up to 2.8 GB before the rule above began, on a laptop whose floor is 2.5 GB free.
+# There the same copies give up their trees without waiting for pressure. On a disk nothing changes.
 STAGE_PREFIX = "covenant_one_"
 PRESSURE_FREE_BYTES = 1 << 30          # under 1 GiB free ...
 PRESSURE_FREE_SHARE = 0.25             # ... or under a quarter free
@@ -1740,12 +1749,27 @@ def temp_pressure(path, usage=shutil.disk_usage):
     return short, free, total
 
 
-def prune_stale_stages(tmp, work, now=None, usage=shutil.disk_usage, alive=_pid_alive):
-    """Under pressure only: strip ended, hour-old covenant_one_<pid> copies to
-    their logs/. Returns the names pruned (empty when there is room)."""
+def lives_in_memory(path, mounts="/proc/mounts"):
+    """True when the filesystem that holds path is kept in memory (tmpfs, ramfs). Where that cannot be read, as on
+    Windows, False: then only the pressure rule acts."""
+    try:
+        real = os.path.realpath(path).replace("\\", "/")
+        with open(mounts, encoding="utf-8") as f:
+            rows = [ln.split() for ln in f]
+    except OSError:
+        return False
+    held = [(len(r[1]), i, r[2]) for i, r in enumerate(rows)
+            if len(r) > 2 and (real + "/").startswith(r[1].replace("\\040", " ").rstrip("/") + "/")]
+    return bool(held) and max(held)[2] in ("tmpfs", "ramfs")
+
+
+def prune_stale_stages(tmp, work, now=None, usage=shutil.disk_usage, alive=_pid_alive, in_memory=lives_in_memory):
+    """Under pressure, or where the temp folder lives in memory: strip ended, hour-old covenant_one_<pid> copies to
+    their logs/. Returns the names pruned (empty when there is room on a disk)."""
     short, _, _ = temp_pressure(tmp, usage)
-    if not short:
+    if not short and not in_memory(tmp):
         return []
+    why = "was short of room" if short else "lives in memory (A633)"
     now = time.time() if now is None else now
     pruned = []
     try:
@@ -1788,10 +1812,10 @@ def prune_stale_stages(tmp, work, now=None, usage=shutil.disk_usage, alive=_pid_
                 pass
         try:
             with open(os.path.join(path, PRUNED_NOTE), "w", encoding="utf-8") as f:
-                f.write("Pruned %s by covenant_one pid %d (A547): the temp folder was short of room, "
+                f.write("Pruned %s by covenant_one pid %d (A547): the temp folder %s, "
                         "this copy's run (pid %s) had ended and it was %d minutes old. Its staged "
                         "tree (%d entries) was removed; logs/ is kept.\n"
-                        % (time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(now)), os.getpid(),
+                        % (time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(now)), os.getpid(), why,
                            tail, int(age // 60), len(gone)))
         except OSError:
             pass
@@ -1845,11 +1869,11 @@ def stage(say):
         pass
 
     # A547: the day-old sweep above is too slow for a small RAM tmpfs. Short of
-    # room, ended copies older than an hour give up their staged tree now.
+    # room, or in memory (A633), ended copies older than an hour give up their staged tree now.
     pruned = prune_stale_stages(tempfile.gettempdir(), work)
     if pruned:
         _, free, _ = temp_pressure(tempfile.gettempdir())
-        say("  temp folder was short of room: pruned %d ended run(s)' staged copies to their logs/ "
+        say("  temp folder short of room or in memory: pruned %d ended run(s)' staged copies to their logs/ "
             "(%s); %s MB free now" % (len(pruned), ", ".join(pruned[:5]) + (" ..." if len(pruned) > 5 else ""),
                                       "?" if free is None else free // (1 << 20)))
 
@@ -2179,7 +2203,7 @@ def phase_coverage(say):
         # one outcome this project always allows -- unmeasured and quiet is not.
         say("      COULD NOT CHECK -- %s: %s" % (type(e).__name__, e))
         say("      Treat dependencies as UNVERIFIED for this run.")
-        missing_deps = 0
+        missing_deps = None                      # not 0 (A629): the verdict read 0 as "none is missing" and could pass
     return absent, orphans, missing_deps, sorted(ignored_by)
 
 
@@ -2457,6 +2481,10 @@ def _suite_json(row):
             "passed": passed, "failed": failed, "returncode": getattr(row, "returncode", None)}
 
 
+# The rows of the sweep that is running, so that ctrl-c does not lose what had been measured by then (A629).
+SWEPT = []
+
+
 def phase_sweep(say, only=None, repeat=1, verbose=False):
     """Keep tally evidence even when the process failed (SWEEP-EXIT-2026-12-15)."""
     rule(say, "4. SWEEP -- every suite, in a scratch copy, live")
@@ -2472,7 +2500,8 @@ def phase_sweep(say, only=None, repeat=1, verbose=False):
         plan += [(s, 300, "AD HOC") for s in only if s not in known]
     plan = [x for x in plan for _ in range(max(1, repeat))]
 
-    results, section, t_start = [], None, time.time()
+    del SWEPT[:]
+    results, section, t_start = SWEPT, None, time.time()
     say("")
     for suite, tmo, sec in plan:
         if sec != section:
@@ -2579,7 +2608,7 @@ def phase_sweep(say, only=None, repeat=1, verbose=False):
                 say("        | " + l[:200])
     say("")
     say("  suite logs: %s" % os.path.join(work, "logs"))
-    return results
+    return list(results)
 
 
 def phase_live(say, title="5. LIVE STATE -- what is actually up right now (read-only)"):
@@ -2722,6 +2751,7 @@ def main():
     missing_deps = 0
     ignored = []
     interrupted = False
+    del SWEPT[:]
     try:
         phase_identity(say)
         absent, orphans, missing_deps, ignored = phase_coverage(say)
@@ -2748,6 +2778,7 @@ def main():
                                 "do not assume the restart worked")
     except KeyboardInterrupt:
         interrupted = True
+        results = results or list(SWEPT)
         say("")
         say("INTERRUPTED by ctrl-c. Partial run -- do not read it as a result.")
     finally:
@@ -2809,10 +2840,12 @@ def main():
                 + "   <- an ignore rule keeps these OUT of the delivery;"
                   " CI will call them ABSENT")
                if ignored else ""))
-        say("  declared deps missing %d%s"
-            % (missing_deps,
+        say("  declared deps missing %s%s"
+            % ("NOT CHECKED" if missing_deps is None else missing_deps,
                "   <- suites needing them are UNMEASURED, not failing"
                if missing_deps else ""))
+        if interrupted:
+            say("  interrupted         yes, by ctrl-c: whatever had not run by then was not measured")
         bad_inplace = [n for n, st in inplace if st != "ok"]  # noqa: F841
         say("  folder integrity    %s" % (", ".join("%s=%s" % (n, st)
                                                     for n, st in inplace) or "NOT MEASURED"))
@@ -2880,7 +2913,7 @@ def main():
                 say("  also not measured: %s." % ", ".join(not_run))
             code = 1
         elif (unmeasured or absent or orphans or args.quick or missing_deps
-              or ignored
+              or ignored or interrupted or missing_deps is None          # A629: both could end in PASS
               or (gates in (2, None) and not args.ci)
               or [n for n, st in inplace
                   if st == "ABSENT" or (st.startswith("N/A") and not args.ci)]):
@@ -2928,7 +2961,7 @@ def main():
                 "totals": {"checks_passed": checks, "checks_failed": fails, "suites_not_clean": len(bad),
                            "suites_unmeasured": len(unmeasured)},
                 "measured_nothing": [r[0] for r in nothing],
-                "gates": gates, "exit_code": code,
+                "gates": gates, "interrupted": interrupted, "exit_code": code,
             }
             _text = _json.dumps(_raw, indent=1)                    # serialised first: a failure leaves no empty file
             with open(_stem + ".results.json", "w", encoding="utf-8") as _fh:

@@ -117,13 +117,34 @@ def verdict_path_for(source):
     return VERDICTS if str(source) in SHAREABLE_SOURCES else LIVE_VERDICTS
 
 
+# What a policy file means that is there and cannot be read (A629). It read as "no policy", so the second judge had no
+# seat and the first one cleared alone, without a word anywhere. Nobody can tell what the operator had decided, so every
+# key has the value under which the least gets through, until the file can be read again.
+UNREAD_POLICY = {"providers": "deferring,semantic", "primary": "student", "second_student": "fallback_model_2.json",
+                 "both_seats": True, "asymmetric_hold": True, "silence_is_not_dissent": False,
+                 "relax_valueless_for_local_nodes": False, "local_in_chain": False, "local_when_student_holds": False,
+                 "github_when_local_down": False}
+
+
 def load_policy(path=POLICY):
-    try:
-        with open(path, encoding="utf-8") as fh:
-            p = json.load(fh)
-        return p if isinstance(p, dict) else {}
-    except (OSError, ValueError):
-        return {}
+    """The operator's decision; {} when there is no such file; UNREAD_POLICY when there is one and it cannot be read.
+    That last one says why under "unread", and on stderr. It is tried three times: a node reads this once, at its start,
+    and somebody may be saving the file at that very moment."""
+    for wait in (0.2, 0.2, 0):
+        try:
+            with open(path, encoding="utf-8") as fh:
+                p = json.load(fh)
+            if not isinstance(p, dict):
+                raise ValueError("it holds a %s" % type(p).__name__)
+            return p
+        except (OSError, ValueError) as e:
+            if isinstance(e, FileNotFoundError) and not os.path.lexists(path):
+                return {}
+            why = ("%s: %s" % (type(e).__name__, e))[:200]
+        time.sleep(wait)
+    print("quorum policy: %s is there and cannot be read (%s). Until it can, both judges have to clear."
+          % (os.path.basename(str(path)), why), file=sys.stderr, flush=True)
+    return dict(UNREAD_POLICY, unread=why, decided_by="nobody: the file cannot be read, so every key has its strict value")
 
 
 def apply_policy(env=None, policy=None):

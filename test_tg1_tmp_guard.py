@@ -1,7 +1,7 @@
 """TG1 -- covenant_one's staged copies cannot fill a small temp folder (A547, 2026-12-13; Lawrence: "Yes, add
 the guard"). WSL's /tmp, a 3.8 GB RAM tmpfs, filled with covenant_one_<pid> copies on 2026-12-05 and 2026-12-13.
 
-  TG1.1  with room to spare, nothing is pruned, even an ended, old copy
+  TG1.1  with room to spare on a disk, nothing is pruned, even an ended, old copy
   TG1.2  short of room, an ended copy older than an hour loses its staged tree and keeps logs/ and a note
   TG1.3  a copy whose run is still alive is kept
   TG1.4  a copy younger than an hour is kept, even when its run has ended
@@ -11,6 +11,8 @@ the guard"). WSL's /tmp, a 3.8 GB RAM tmpfs, filled with covenant_one_<pid> copi
   TG1.8  pressure: under 1 GiB free, or under a quarter free, is short; plenty of both is not
   TG1.9  _pid_alive: this process is alive; a finished child is not
   TG1.10 stage() runs the guard on its temp folder with its own copy as work (run, not read: A74)
+  TG1.11 a temp folder that lives in memory is cleared without waiting for pressure, by the same limits (A633)
+  TG1.12 which folder lives in memory is read from the system's list of mounts, the deepest one that holds it
 """
 import collections
 import os
@@ -69,10 +71,10 @@ with tempfile.TemporaryDirectory() as tmp:
     os.makedirs(work)
     old = make_copy(tmp, "covenant_one_4242", 3 * 3600)
 
-    got = C.prune_stale_stages(tmp, work, now=NOW, usage=ROOMY, alive=dead)
-    check("TG1.1 room to spare: nothing pruned", got == [] and intact(old), got)
+    got = C.prune_stale_stages(tmp, work, now=NOW, usage=ROOMY, alive=dead, in_memory=lambda p: False)
+    check("TG1.1 room to spare on a disk: nothing pruned", got == [] and intact(old), got)
 
-    got = C.prune_stale_stages(tmp, work, now=NOW, usage=SHORT, alive=dead)
+    got = C.prune_stale_stages(tmp, work, now=NOW, usage=SHORT, alive=dead, in_memory=lambda p: False)
     note = open(os.path.join(old, C.PRUNED_NOTE), encoding="utf-8").read() if os.path.exists(
         os.path.join(old, C.PRUNED_NOTE)) else ""
     check("TG1.2 short of room: ended, old copy stripped to logs/ + note",
@@ -142,6 +144,37 @@ class _Called(Exception):
 
 
 seen = []
+
+
+with tempfile.TemporaryDirectory() as tmp:
+    old, live, young = (make_copy(tmp, "covenant_one_%d" % n, age) for n, age in ((11, 7200), (12, 7200), (13, 600)))
+    own = make_copy(tmp, "covenant_one_14", 7200)
+    asked = []
+    kept = C.prune_stale_stages(tmp, own, now=NOW, usage=ROOMY, alive=lambda p: p == 12, in_memory=lambda p: asked.append(p))
+    check("TG1.11 room to spare on a disk: nothing goes, and the folder itself was asked about", kept == [] and intact(old) and asked == [tmp], (kept, asked))
+    got = C.prune_stale_stages(tmp, own, now=NOW, usage=ROOMY, alive=lambda p: p == 12, in_memory=lambda p: True)
+    check("TG1.11 the same room, but in memory: the ended, hour-old copy keeps its logs/ only; a live one, a young one and this run's own stay",
+          got == ["covenant_one_11"] and stripped(old) and intact(live) and intact(young) and intact(own), got)
+    with open(os.path.join(old, C.PRUNED_NOTE), encoding="utf-8") as f:
+        note = f.read()
+    check("TG1.11 and the note says why", "lives in memory" in note and "short of room" not in note, note)
+
+with tempfile.TemporaryDirectory() as tmp:
+    real = os.path.realpath(tmp).replace("\\", "/")
+    table = os.path.join(tmp, "mounts")
+
+    def kind(*rows):
+        with open(table, "w", encoding="utf-8") as f:
+            f.write("".join("dev %s %s rw 0 0\n" % r for r in rows))
+        return C.lives_in_memory(tmp, mounts=table)
+    up = os.path.dirname(real)
+    check("TG1.12 a tmpfs that holds the folder is memory; a disk is not; a neighbour's tmpfs says nothing",
+          kind(("/", "ext4"), (real, "tmpfs")) and kind(("/", "ext4"), (up, "ramfs")) and not kind(("/", "ext4"), (real, "ext4"))
+          and not kind(("/", "ext4"), (real + "x", "tmpfs")) and not kind(("/", "ext4"), (real[:-1], "tmpfs")))
+    check("TG1.12 the deepest mount decides, and of two at one place the later",
+          not kind((up, "tmpfs"), (real, "ext4")) and kind((up, "ext4"), (real, "tmpfs")) and not kind((real, "tmpfs"), (real, "ext4")))
+    check("TG1.12 a list that cannot be read, or is empty, is no reason to clear anything",
+          not C.lives_in_memory(tmp, mounts=os.path.join(tmp, "none")) and not kind())
 
 
 def _recorder(tmp, work, *a, **k):

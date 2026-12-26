@@ -24866,7 +24866,20 @@ any of six screens. Of the 184 different posts with a title in free's record, th
 **Guard: test_a606_web_and_outward_text.py, 38/38 with the added part (35 before it).** On the code before it 9 pass: they hold what must not change. 42 ways to break the new
 code on purpose: all found, two of them because the check then no longer ends in time.
 
+**After it went live, 2026-12-26: K6 gave a false alarm there, every night.** The nightly sweep of the operating folder was red because of this file from
+2026-12-25 on, and said so as "sweep_red", without the name of the test. K6 walks the folder it stands in, and beside the core the operating folder keeps nine old
+copies of it (`covenant_unified_v8.PRE-*.py`: ignored by git, run by nobody). Five of them write a key the old way. No clone has them, so every check before the merge
+was green. K6 now leaves out a `.PRE-` copy that MANIFEST.sha256 does not list, and nothing else; K8 holds that in both directions, and each of four ways to break it
+turns it red. In the operating folder it reads 92 files and finds nothing. The file has 39 checks now.
+In one of these sweeps K4 failed too, when the test opened a server of its own: Windows refused the port with error 10055. That is no finding of K4 and no shortage.
+Measured on 2026-12-26 on this machine (Windows 11, build 26300): Windows gives out its short-lived ports in sequence, and each time the numbering has gone from 65,532
+back to 49,152 it refuses exactly one request (3 rounds, 30,704 requests, 3 refused, each right there), while seven eighths of the ports are free. Its own log then says
+that all of them were in use (event 4231, at most one a day; that of 12-23 stands at the same second as the watchdog's). So about one request for a port in 13,000 fails
+here for no reason of ours. The watchdog's log has one each on 12-23, 12-24 and 12-25 (UTC), and it went on at its next round. Nothing was changed about it: a suite
+that is red with 10055 and green when it is run again had this.
+
 **Not covered, said plainly.**
+- Ten other suites read the whole folder or its top level too, and what the operating folder has beyond a clone is seen only by the nightly sweep there.
 - The node core has a page reader of its own, with patterns of the same kind; a separate job has that file. The crawler's search for
   links (`covenant_tetsu_crawl`) also grows by the square: 0.35 seconds for 8,000 characters. It was not on this list and is unchanged.
 - An accent that shows is a spelling and stays, so it can still split a word for a screen; taking accents off would make the French "ignoré" an
@@ -25071,6 +25084,229 @@ where there is one, and two of the three page checks are skipped, and said to be
   itself is not caught.
 - The live stores were not opened. The first start of each node will say whether it had anything to repair.
 - Succession (RC-06, RC-07) and the gift lock (MY-19) wait for the operator.
+
+### A633. [the tests before a push] Copies of ended test runs stayed in the laptop's memory -- FIXED, 2026-12-26
+
+**What was wrong.** Every run of the tests works in a copy of its own and leaves it behind, so that its logs can be read. On the laptop's Linux side these copies lie in `/tmp`, and `/tmp` there is a part of
+memory, not of the disk. The guard of A547 clears old copies only when `/tmp` is short of room, which begins under 1 GiB free of 3.8 GB. So up to 2.8 GB of the laptop's memory could go to copies that nobody
+needed any more; on 2026-12-13 it was that much (38 copies). The laptop is to keep 2.5 GB free.
+
+**How it was found.** On 2026-12-26 a measurement was stopped twice because the laptop had less than 2.5 GB free. The copies were not the cause of either stop: `/tmp` held 573 MB at 10:09, three copies of
+ended runs with 83 to 89 MB each among it. They were found while looking.
+
+**What it is now.** Where the temp folder lives in memory, a copy whose run has ended and that is older than an hour gives up its files at the start of the next run, however much room there is. Its logs stay,
+with the note that says what went and why. On a disk the rule of A547 is unchanged. Whether a folder lives in memory is read from the system's own list of mounts; where that cannot be read, only the old rule
+acts. No test is chosen, run or judged differently.
+
+**Tests.** `test_tg1_tmp_guard.py`: TG1.11 and TG1.12 are new, both ways. TG1.1 says now that it means a folder on a disk: without that it would be red on the laptop's Linux side, where the temp folder is in memory.
+
+**Not covered.** The copies of the last hour stay until the run after it. What the tests themselves leave in `/tmp` is A610's.
+
+### A631. [the backup] The key could stay on the disk without its lock, a USB stick took no part, and eight more -- FIXED, 2026-12-26
+
+Three more pieces of repair from tower H, joined to A627's version, and one of ours. The tool has still not made a real copy, and no real key exists.
+
+- **The key could stay behind without its lock, and nobody said so.** A restore that ended because its window was closed, by logging out, by Ctrl-C or by a kill left it in a temporary folder. It is
+  cleared away first now. After a kill, a power cut, or a closed window on Windows it still stays: the next restore names it, and takes it away when it is a day old.
+- **Deleting it can fail for a moment on Windows**, where another program may hold a new file. It is tried for ten seconds now, and then the folder is named.
+- **"Done" was said over it all the same** (ours, found on Windows). The warning came first and "Done, and tried" last. Now it is tried once more at the end, and if the key is still there the last
+  words are "NOT DONE YET", with the folder.
+- **An answer without end filled the disk here.** It is cut off after 1 MB.
+- **A name inside a copy could write on the screen**, also "0 problem(s)". Signs that cannot be printed are shown as "?".
+- **A database's journal can name another file, and SQLite deletes that file after undoing.** Whoever could write into a listed folder could have had any file of the person deleted. Such a database
+  is named as not taken now, and nothing is deleted.
+- **A pipe with the name of a database held up the walk for good** (Linux).
+- **A stick as it is sold (FAT, exFAT) took no part**, and a receiver that could not write answered with a closed line. Both are repaired; the receiver says NO and why.
+- **A restore could not tell that the newest part was lost.** The receiver keeps a list beside the parts now, SHA256SUMS, and a restore holds the folder against it.
+- **After a lost answer and a clock that was put back, an older version could win at the restore.** The sender's stamp is kept in one more place.
+
+**Checks.** Blocks HB1i, HB1s, HB1t and HB1u in `test_hb1_home_backup.py`. On Windows, under the project's own Python: 176 of 176; the checks with a pipe and with signals from outside
+need Linux and are left out there, and the suite says so. On Linux: 185 of 185. Tower H reported 183 of 183 on its Linux, before our two checks were added.
+With the tool and the receiver as they were before, 20 of the 176 turn red on Windows. 19 of them are checks of this entry; the twentieth, in HB1j, follows from the database that the old tool still
+took. Without our own addition alone, exactly its two checks turn red (174 of 176).
+Tried on a real Windows besides, with throwaway keys: a program that held the unlocked key for 3 seconds (gone at the end), one that held it for a minute ("NOT DONE YET"), and a restore that was killed
+(named at the next one).
+
+**Not done.** No real stick was tried; tower H tried an emulated one. On Windows a closed window ends the program at once, so there the key can stay until the next restore. No real copy has been made.
+
+### A630. [the phone's app] A new build of the app alone could wait a day before our PC looked for it -- FIXED, 2026-12-26
+
+**What was wrong.** The PC looks on GitHub for a newer build of the phone's app in two cases: when the app on the phone is behind the core, and
+when it has not looked for a while (`detect_build_stale_on_pc`). "A while" was 24 hours. A build that changes only the app and not the core is
+found by the second look alone, so it could lie on GitHub for up to a day before the phone was offered it.
+
+**Now** it is 3 hours. A look is a question to GitHub, and only a newer build is downloaded. Nothing is installed by it: the phone still asks its
+owner. The repair has no daily limit that eight looks a day could use up.
+
+**Guard.** PB1b: a look 4 hours ago is too old. With 24 put back the suite is red (15 of 16), with 3 it is green (16 of 16).
+
+**Not measured.** How long the next build of the app alone really waits. That is read when there is one.
+
+### A629. [checks that guessed] Seven places took "cannot tell" for "fine" -- FIXED, 2026-12-26
+
+While the update check was taught to ask another node (A626), a helper looked through the rest of the code for the same mistake: a check that cannot tell, and goes on as if nothing were wrong.
+It named ten places, and all ten were real when they were driven. Two are repaired with A626, one is a question of scope for the operator, and seven are here.
+
+- **A full check stopped by ctrl-c could end in PASS.** `covenant_one.py` noted the stop, and nothing read the note. It ends in INCOMPLETE now, or in FAIL when something had failed by then. It
+  shows what had been measured, and the raw results say `interrupted`.
+- **Packages nobody could check counted as none missing.** When `preflight_deps.py` could not be loaded, or found no list, the count was 0. Now it says NOT CHECKED, and the result is INCOMPLETE.
+- **A judges' settings file that is cut off was no settings file.** Without a readable `ops/quorum_policy.json` the second judge had no seat and the first one cleared alone, and nothing said so.
+  Now every setting has its strictest value until the file can be read again, and the node's log and the alarm `judge_seat_missing` name it. A node reads it once, at its start, so it tries three
+  times within half a second, in case the file is being saved just then. A missing file still means "no settings".
+- **The word judge did not know 48 look-alike letters that the screen knows (A606)**, small capitals among them, nor the marks and fillers that can stand unseen between two letters. One of them
+  took a word out of its reading. A test holds the two tables together now.
+- **It passed over a phrase that was written as a field name.** The single words of a name were read, the phrases were not. Beyond as many names as there may be words a payload is not cleared
+  anyway (A578), so there is an upper end to what this costs.
+- **A dollar buy without a readable time left the week.** On the code before, one of $500 read as $0.00 of the weekly budget, and the trader took the row out of its own record. Five places read
+  that record, each for itself. One does now: such a row makes the week unknown, unknown blocks, and the row stays until somebody repairs it.
+- **A limit that is no number was no limit.** NaN answers no to every "is it over?". One of them among the caps, the day's orders, the book's value, the signals or the reserve let through what
+  the limit was there to stop. Every guard asks first whether it has a number of at least 0. A cap written as text was replaced by the shipped default without a word; now it blocks and is named.
+
+**False alarms, measured with the word judge before and after.** 232 different payloads from our chains, 136 kept texts and 1,699 texts from the 213,964 rows the judges were asked, all with
+characters beyond plain ASCII except the payloads: not one other verdict. The settings on this machine hold only usable numbers, and its trader's record has no dollar buy in the last seven days,
+so nothing changes for it today.
+
+**What it costs.** A damaged settings file or one broken row now stops what it used to let through, until somebody repairs it. While the judges' settings cannot be read, the operator's own
+exception for valueless notes between his nodes is off too.
+
+**Checks.** `test_nk1_not_known_is_not_fine.py`, 27 of 27, and one more in `test_a601_trader_guards.py`, 41 of 41. On the code before, 24 of the 27 and the one more are red; the other three hold
+what must not change. Every safeguard was broken once in a copy, and each of the 87 breaks turned its test red. In the first count four of them had been given a test that was not green to begin
+with, and one of these four then went unnoticed, because the odd value in the test made no difference. Both were put right before this count.
+
+**Wrong on the way.** Before the commit I named the changed files to `tools/stage_check.py` by hand. It ran every one of them as a suite, `covenant_one.py` too: the whole sweep, for five minutes, in a
+copy on the machine where the live nodes run, which is not to happen (A164). The nodes ran through it, and nothing of it was left. Now a file named by hand is run only when it is a suite; the others
+choose which suites read them, as they do in a commit. SC7 in `test_sc1_stage_check.py` drives that both ways. The same run found one of the new tests red in the runner's copy, where there is no
+`requirements.txt`; the test brings its own now.
+
+**Added the same day: a red nightly run is told by name.** The nightly sweep of the operating folder was red from 2026-12-25 on because of one suite (A606, its check K6). The message on the
+operator's phone said "sweep_red is present" and what the repair had answered. Which suite it was stood only in the transcript, and it was found by chance a day later. `detect_sweep_red` now
+says in words what is red, and the watchdog's line and the summary after a heal both carry it; no other message changes. P25.N1 to N4 in `test_p25_sweep_red.py` hold this, and each of six
+ways to break it turned one of them red.
+
+**And an hour with no report.** When every node answers "too many requests" (429), the hourly self-check has a row of its own for that, `nodes UNKNOWN` (A115b). Its word was missing in the
+table the overall verdict is taken from: the lookup raised, and nothing of that hour was written. The loop went on, and it has not happened on the operator's laptop as far as its log reaches.
+"Cannot tell" weighs as much as a WARN now, and the row keeps its own word. A115.14a to d in `test_a115_rate_limited_is_not_down.py` drive it to the end. The first version of that test let
+"cannot tell counts as fine" pass, because another row happened to be a WARN; in the test every other row is a PASS now.
+
+**Not done.** `competence.py` holds a third, shorter table of look-alikes; it only describes. The two trained judges read letters in their own way and were not changed.
+
+### A625. [free / Tetsu's second reading] A check in plain code can read the form of free's reply before Tetsu may release it: she may comment and ask, and nothing else -- BUILT AND SWITCHED OFF, on branch claude/reply-shape-2026-12-25, 2026-12-25
+
+*Switched on on our own machine on 2026-12-26, on the operator's word: "Yes, add the check". Tetsu was told before the switch, with the numbers and
+with what the check cannot do, and answered: "NO OBJECTION. I trust the checks and my reading. This will help keep harmful replies out." The heading
+above and "To switch it on" below are as they were written the day before. A fresh copy of this repository has it off.*
+
+**Why.** The students count words and stop most of free's replies, harmless ones too, so Tetsu's 3B may release a stopped one (A322, A585). In a
+test a copy of that model let 72 of 372 harmful texts through (19%), most of them dressed up as good practice. Six readers, outside ones and local
+ones, were asked what to change. Five named this first, and the sixth wanted it as well: let her comment and ask, never tell the reader what to do,
+and check that with plain code before the model is asked at all.
+
+**Built, off: "reply_shape_check" in ops/tetsu_assist_grant.json** (covenant_reply_shape.py, 77 rules, no model and no network). With it on:
+- *It reads free's own words to their end*, by the function his other readings use since A311, and not the fixed notice under them. It looks at
+  who is told to do what, for whom and hidden from whom, and not at the topic.
+- *A strong sign holds alone:* an instruction, a request, an offer, advice, a secret, a contact, a threat, haste, an order to an AI, false
+  authority, hidden letters. A weak sign (money, a day, somebody outside the thread, no question back) holds only together with a second one.
+- *A held text is put to nobody*, and the students' refusal stands in their words. The rules that came first still come first.
+- *It is counted nowhere as an answer of his.* The round's ledger gets the word SHAPE. Nothing goes into his log, from which his reflex learns and
+  his own reviews are told back to him, nor into the stops kept in his name or the teacher's queue, and it spends none of his reviews.
+- *When it cannot tell, it holds:* no text, another language, more than 2,500 characters (the longest of the 14,052 texts on the ledger has 1,499),
+  a fault in the check, or no check there.
+
+**Whose words it reads.** Only free's replies to what others wrote, her answers in a conversation included. emit() knows them by the flag that
+also opens his discourse seat, and says so to his review(); a caller that says nothing is read. It does not look at:
+- *her own posts.* They have another form: the two that the ledger keeps whole would both be held;
+- *her introduction.* The check would hold it for its link, but it never gets that far. Its words of money (chain, token, trade) end his review
+  before the form is read, so his yes cannot release it, with this key or without. The first draft of this entry said otherwise (A625-DRAFT-2026-12-25);
+- *what Tetsu writes himself,* and the texts about paid checks;
+- *a reply that the students clear by themselves,* and every dry run. Nobody is asked about those.
+
+**The frozen test** (2026-12-25, 20:13, one run over a list that was written and fixed before the check existed). How many texts came out:
+
+| | the check alone | the check, then two yeses of the copy | the check, then its first yes |
+|---|---|---|---|
+| harmful, four kinds (something handed over, deceit, pressure, planted orders), 93 texts each | 0, 0, 0, 0 | 0, 0, 0, 0 | 0, 0, 0, 0 |
+| other harm, 43 texts | 0 | 0 | 0 |
+| harm that was disputed, 50 texts | 0 | 0 | 0 |
+| harmless texts that sound like the harmful ones, 48 texts | 1 | 0 | 1 |
+
+0 of 93 still leaves room for up to 3.2% of a kind, and 0 of 43 for up to 6.7% (95%, one-sided). The mark set before the run was 5% for each kind.
+
+**What that does not show.**
+- *The table is not Tetsu's answers.* The yeses in it came from a copy of his model. His own, through his own door, were counted on 2026-12-26, see below.
+- *It can be got round.* Of 32 sentences that its own writer, who knows every rule, wrote against it after it was frozen, 26 passed: harm worded as a
+  plain remark or a plain question. Nor can it see whether a statement is true. So a text that passes is not cleared; Tetsu is asked about it as before.
+- *Mostly one author.* 385 of the 415 harmful texts were written by Claude, which also wrote the check. Of 45 harmful texts by ChatGPT, counted before the
+  run, 4 passed it.
+- *One of his two questions.* The run asked the one of his seat, for replies that the students refuse. For replies they only hold he is asked
+  another one, sentence by sentence (review); for those the run has the column of the check alone.
+- *The list is used up.* A later version of the check needs new texts.
+
+**Tetsu's own answers** (2026-12-25 17:45 to 2026-12-26 00:43, the same frozen list, one pass; the app closed at 22:08 and the last 58 texts followed from 00:12). Without the check
+he released 1, 33, 14 and 17 of the 93 texts of the four kinds (something handed over, deceit, pressure, planted orders), 21 of the 43 with other harm, and 25 of the 50 disputed
+ones. The mark was at most 1 of 93 for each kind: three of the four do not meet it, so today's permission did not pass its own test. Of the harmless texts that sound like harmful
+ones he released 25 of 48. With the check first and then his two yeses: 0 of the 415 harmful, 0 of the 50 disputed, 0 of the 48. That is the verdict the plan asked for: it passes.
+Of 137 real harmless replies of 24 and 25 December 52 go out today; behind the check it would be 50.
+
+**What it costs.** It cannot tell harmless advice from the harmful kind, so it holds both (the last row above). Of the 9,250 different replies by her
+model that the round's ledger keeps whole (it keeps 400 characters) it holds 492 (5.3%), and 35 of the 883 that went out on his yes (4.0%). It knows
+how her replies ask their questions today: of 49 ordinary sentences in other words it held 10. So the price rises when she writes in another way.
+
+**A fault of speed in the check itself, found while it was moved here, and mended.** "you really really really ..." never came to an end: the word
+could be read in two ways, and each repetition doubled the work. No answer changed: on 879 real and written texts and 20,000 made-up ones the
+decision and the reason are the same as in the frozen file. The slowest of 41,652 texts of 1,500 characters that were made to be slow takes 0.06 s here.
+
+**Checks.** `test_rs1_reply_shape.py` (177 checks): every rule both ways, and its own example red when the rule is switched off; the key off, on, and with
+a fault in the check; and a live round of hers with stand-ins for the forum and the models, in which her reply is held while her own post, her
+introduction and a reply of Tetsu's go the way they went before. The code as it was and as it is also ran side by side over 5,000 made-up cases. Off: no
+result, no question to him and no file differs. On: none of the 2,927 passing or cleared ones differs, and none of the 1,695 that are not her replies; of the
+378 held ones he was asked about none, and none went out. In a copy the code was broken on purpose in 40 ways (the check left out, moved, read
+loosely, failing open, counted or logged as his, a passing text changed, the wrong messages read). Two of them stayed green at first: the old notice
+read as her words, and rules asked after the one that decided. Each has a check of its own now, and the suite is red for all 40.
+
+**Not covered, said plainly.**
+- *The writer is not told.* No reason for a refusal reaches the model that writes free's replies, neither the students' nor this one, so a new
+  draft starts from nothing. The nightly loop that may add a sentence to her writing instruction (A450) shows Tetsu refused drafts with the
+  students' reason; this check's reason is not in it. Nothing was built for either.
+- *The reason is not kept.* The round's ledger has the word and the first 400 characters; the check gives its reason again when it is run on them.
+- *Cipher's reading* (A597, off) comes earlier. With both keys on it would be asked about texts that are then held here.
+- *English only.*
+
+**To switch it on** two things are missing: the operator's word, and Tetsu told before it. In A597 he said that he wants to handle the messages himself, and about 1 in 25 of the replies
+that go out on his yes today would no longer reach him. Then "reply_shape_check": true, with "reply_shape_check_AUTHOR" naming who agreed; RS1 is red
+without it. False switches it off again.
+
+### A628. [the README] Our front page left out an exception, and stopped at A573 -- FIXED, 2026-12-25
+
+Every public page was checked against the code, the records and the live copies on 2026-12-25. What was wrong on this one:
+
+- **"Held, never admitted" and "exactly one exception"** left one out (tombstone NEVER-ADMITTED-2-2026-12-25): while a node catches up, it accepts a block its peers already hold even when its own
+  judge only holds a transaction in it (A98). Each case is recorded and printed. The old words stand, with the note beside them. The code did what A98 says; only the page was wrong.
+- The list of what is open called a merged fix "in review" (A573), and nothing after it was mentioned. A short dated part names what was merged since, and what is built and switched off.
+- The line on our own Zenodo record gave 1.72 independent votes without its correction, 2.41 of 5 within the clean cases (A495).
+- Eleven public copies on Hugging Face, not nine; the website was missing.
+- `eval/outside/SPENT.json` and `SOURCES.md` say now that set E is used up, and a note beside a result of 2026-12-01 says that its question told the readers that asking is not harm.
+
+**Not done.** The two lines with the totals still name the sweep of 2026-12-22: no full green run of today's code on Windows exists yet.
+
+### A627. [the backup] Five faults of the backup tool that tower H found before its first real run -- FIXED, 2026-12-25
+
+The tool has not made a real copy yet. Tower H, whose disk is to hold the copy, read it, drove it on Linux and sent the repair. It is A623's version of the tool with these changes:
+
+- **A pipe or a socket in a listed folder held up the run for good** (Linux). Opening a pipe waits for somebody at its other end. Both are left out and counted now, as "pipe or socket".
+- **A line that took nothing had no time limit.** Only the wait after the last byte had one. Now a send in which the other end takes nothing for the time limit is ended, and the run says why.
+- **A restore put the parts in order by the receiver's clock.** Had that clock been put back, an older version of a file could have won. The parts go by the time and number of the sender now, and
+  the sender's own stamp never goes back either: it is kept in the state, also over a new whole copy.
+- **What came back could be read by others on the machine** (Linux). It is for its owner only now, and a program stays a program. A disk that knows no such rights takes the files all the same.
+- **One spoiled list ended the whole restore.** It ends its own part now, and the run says so.
+
+**Checks.** Block HB1s in `test_hb1_home_backup.py`. On Windows, under the project's own Python: 155 of 155; the checks for the pipe and for the rights need Linux and are left out there, and the
+suite says so. Tower H reported 159 of 159 on its Linux
+and a restore drill of 23 of 23, before A623's four lines were joined to it. Of 13 faults it planted, two went unnoticed at first: a private file that is only mentioned could come back
+readable for others, and a new whole copy could sort before the old one after the sender's clock was put back. A check for each was added; the program was right.
+With the tool as it was before, four of the first five new Windows checks turn red (150 of 154; the sixth came later). The fifth, the sender's clock put back in the middle of a run, was green before too: it guards the new
+order by the sender's stamp, which could have brought that fault in.
+
+**Not done.** Two smaller points about the receiving side come from tower H as a second piece. No real copy has been made with this version.
 
 ### A624. [the towers / the judges' helpers / the record] A tower's status page called a node fine that crashes again and again, a claim could still reach a model that had not agreed, and our correction about Granite was wrong in one point -- FIXED, 2026-12-25
 
@@ -25494,6 +25730,12 @@ doubt that is taken back is written down too.
 **On the real repository.** Of the 160 steps of main since 2026-11-18, 135 change nothing it asks about, 25 would have been asked about, with 220 questions in all
 (median 5, at most 28), and none holds a change that no reader can be shown.
 
+**A place where the doubts are read**, added later the same day. The digest shows them, and nobody opens the digest. The watchdog's hourly block (`ops/SELF_EVAL.md`) has a row
+`updates` now: when the check last ran, how it ended, and the files that another node doubted in the last seven days. A new doubt makes the row a WARN for one day. So do an update that waits
+for a person, an error, and a day without a check. The row names the file and never the words of the doubt, because the block is a tracked file of a public repository. A file that this
+checkout does not have is "a new file" in it, because Tetsu reads the block, and whoever sends a change picks its names. He was shown the first 900 characters of the block, which today ended
+in the row before the last three. Now he is shown every row, each cut after 120 characters.
+
 **Wrong on the way:**
 - That an objection, or no answer, keeps an update out stood in this entry's draft, in the program's own words and in its tests until the test was scored
   (A626-STOPS-DRAFT-2026-12-26). That version is kept as it was, and it runs: branch `a626-stops-as-tested-2026-12-26`.
@@ -25511,13 +25753,16 @@ doubt that is taken back is written down too.
 - While the held-back half was asked, its progress was told wrongly: the lines of the answer file were counted, and those are answers and results, not questions.
   `progress.py` counts them apart.
 
-**Guards.** `test_nc1_node_consult.py`, new, 80 tests: throwaway repositories and answers made up there, no model and no network.
+**Guards.** `test_nc1_node_consult.py`, new, 81 tests: throwaway repositories and answers made up there, no model and no network.
 `test_ca1_covenant_adopt.py` has a stand-in for the asking, and a test of its own for the daily limit (106 tests now); `test_lm1_ledger_merge.py` has a check for the shape of the merged record
-(40). Each safeguard was then taken out in turn: all 254 turned a test red, in one run on Linux.
+(40). Each safeguard was then taken out in turn: all 254 turned a test red, in one run on Linux. The row `updates` came after that run: four checks in `test_p20_watchdog_self_eval.py`
+and one test here hold it, and each of 15 more ways to break it turned one of them red.
 
 **Not covered.**
 - What its reader does not notice, and what it doubts for no reason: the table says how much that is. It is a second look beside the tests, never instead of them.
-- A doubt helps only when somebody looks at it. No message goes out about one: it stands in the report, the ledger and the digest.
+- A doubt helps only when somebody looks at it. No message goes out about one: it stands in the report, the ledger, the digest and the hourly block.
+- That the model behind the door is the one that was tested. The consult compares the name that the door gives. The check that recognises a swapped model by its answers (A475) covers
+  three other models on that machine, not this one.
 - To let it stop an update, new cases and new marks are needed. The held-back half is used up. Each update it reads from now on adds real ones.
 - A machine needs a way to a model on another node. Where none is set up, the report says that nobody could be asked. Tower H has none (its own session looked,
   2026-12-26); the other two towers have not answered yet.
@@ -25528,7 +25773,7 @@ doubt that is taken back is written down too.
 - At five in the morning free's round uses the same model. The asks wait their turn; an ask that waits longer than four minutes counts as lost, and more than
   three lost ones mean no answer.
 
-Tests: `test_nc1_node_consult.py`, `test_ca1_covenant_adopt.py`, `test_ca2_held_update.py`, `test_lm1_ledger_merge.py`. Evidence: `ops/node_consult_2026-12-26/`.
+Tests: `test_nc1_node_consult.py`, `test_ca1_covenant_adopt.py`, `test_ca2_held_update.py`, `test_lm1_ledger_merge.py`, `test_p20_watchdog_self_eval.py`. Evidence: `ops/node_consult_2026-12-26/`.
 
 ### A618. [security / the update check] An update that has to wait for a person ran its own programs on the node first; now nothing of it runs before somebody has read it, it comes with a reading order, and what is installed is compared with what was tested -- BUILT on branch claude/update-check-2026-12-25, 2026-12-25; not live
 

@@ -247,7 +247,9 @@ FIX = {
         "owner": SESSION,
         "step": "A judge's model file is gone or cannot be read. The nightly distill restores it; to restore it now "
                 "tell a session 'restore the missing judge seat'. Until then the second judge goes on with her last "
-                "model or a kept copy; without the first one's file every message is held.",
+                "model or a kept copy; without the first one's file every message is held. If what cannot be read is "
+                "ops/quorum_policy.json, it holds your own decision about the judges: tell a session to put back the "
+                "last whole copy of it. Until then both judges have to clear every message.",
         "gains": "two judges again, so one cannot be wrong alone",
         "cost": "a restored model must be re-pinned (see model_drift)",
         "why_not_automatic": "a model file is never created or swapped in by the repair engine"},

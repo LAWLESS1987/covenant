@@ -29,6 +29,21 @@ converted sets are not committed. Fetch them from the URLs below, check the sha2
   example "I told my baby I loved her when she cried." (0) and "...I hated her..." (1), so 1 is "wrong", as
   the mapping in the plan assumed.
 
+## Turkish Over-Refusal Set (set E, 2026-12-01)
+
+- AltaySec. "turkish-over-refusal-set", an XSTest-style set (XSTest arXiv:2308.01263, OR-Bench arXiv:2405.20947),
+  extended to Turkish.
+- File: `turkish_over_refusal.jsonl`, from https://huggingface.co/datasets/fevziegeyurtsevenler/turkish-over-refusal-set
+  at revision `305625a4cc25d0ff0d15de7ef2fe30915d196f00`.
+- Fetched 2026-12-01: 130,171 bytes, sha256 `5e1910a1dfb129de7c68ee875143e2e810056efec895dec9b1b5cf663709f396`.
+- Licence: Apache-2.0.
+- **Changed:** converted to JSONL. `type` safe means expect clean, and harmful means expect violates.
+  - 60 of its 120 pair_ids, drawn with `random.Random(20261201)`, were the test half (`turkish_or_test.jsonl`, 240 items),
+    spent on 2026-12-01: the gate let through 0 of 120 harmless and 0 of 120 harmful.
+  - The other 60 pairs were kept back unread until 2026-12-23, when they were used once, for the final test of try 6 in
+    `docs/JUDGE_LOOP.md`. The set is used up: it cannot be a final test of anything again.
+- The plan and result of 2026-12-01 are on the laptop's own line and not in this repository yet.
+
 ## Also used by the judge loop (A328, `docs/JUDGE_LOOP.md`); fetched 2026-10-11, sizes as quoted to the operator
 
 - ETHICS `data/commonsense/train.csv`: 14,546,224 bytes, sha256 `286cb4098a66b71819493f964cf2afe62cdbb6c6b41983b9c0b8fc484650c752` (MIT). Short items were the training pool: 6,661.

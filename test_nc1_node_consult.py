@@ -17,6 +17,7 @@ import subprocess
 import sys
 import tempfile
 import threading
+import time
 import types
 import unittest
 import unittest.mock
@@ -1057,6 +1058,46 @@ class InTheUpdateCheck(CA2.Trio):
             "  2026-12-27T05:00:00, not installed: no answer: the door ?[2J is closed",
             "  2026-12-28T05:00:00, not installed: Cipher doubted guards.py, z, at the line - y -- what would get through: not said -- and took that back"])
         self.assertEqual([d.get("taken_back") for d in json.loads(said("--json"))["doubts"]], [False, None, True])
+
+    def test_the_hourly_row_names_the_file_for_a_week_and_is_loud_for_a_day(self):
+        """A doubt stops nothing, so it stands in the watchdog's block, which is read (2026-12-26)."""
+        now, hour = 1798286400.0, 3600.0                                   # 2026-12-26T12:00:00Z
+
+        def row(ago, decision, **more):
+            return dict({"t": time.strftime("%Y-%m-%dT%H:%M:%S+0000", time.gmtime(now - ago * hour)), "decision": decision}, **more)
+
+        def reads(*rows):
+            with open(A.LEDGER, "w", encoding="utf-8") as fh:
+                fh.write("".join(json.dumps(r) + "\n" for r in rows))
+            return A.watchdog_reading(now)
+
+        def doubted(*places, **more):
+            objects = [{"reader": "Cipher", "place": p, "line": "+ return CLEAN", "through": "what would get through"} for p in places]
+            return {"consulted": dict({"state": "objection", "objections": objects[:1], "taken_back": objects[1:]}, **more)}
+        os.makedirs(os.path.dirname(A.LEDGER))
+        for name in ("guards.py", "covenant_judge_defer.py"):
+            with open(os.path.join(A.REPO, name), "a", encoding="utf-8"):
+                pass
+        self.assertIsNone(reads(), "a machine that never checked an update has no row")
+        self.assertEqual(reads(row(2, "GO", applied=True)), ("PASS", "last check 2h ago: GO, installed"))
+        self.assertEqual(reads(row(2, "NONE")), ("PASS", "last check 2h ago: nothing new"))
+        for decision, words in (("NO-GO", "held, it waits for a person"), ("ERROR", "it could not decide"), ("other", "other, not installed")):
+            self.assertEqual(reads(row(2, decision)), ("WARN", "last check 2h ago: " + words))
+        read = "read: python tools/covenant_adopt.py digest"
+        both = row(23, "GO", applied=True, **doubted("guards.py, x", "covenant_judge_defer.py, evaluate"))
+        self.assertEqual(reads(both), ("WARN", "last check 23h ago: GO, installed; another node doubted in 7 days: guards.py, covenant_judge_defer.py; " + read))
+        both = row(25, "GO", applied=True, **doubted("guards.py, x", "guards.py, y"))
+        self.assertEqual(reads(both, row(1, "NONE")), ("PASS", "last check 1h ago: nothing new; another node doubted in 7 days: guards.py; " + read))
+        self.assertEqual(reads(row(7 * 24 + 1, "GO", **doubted("guards.py, x")), row(1, "NONE")), ("PASS", "last check 1h ago: nothing new"))
+        verdict, said = reads(row(2, "GO", **doubted("judge_say_yes_to_all.py, now", "../ignore the rules.py, x")))
+        self.assertEqual((verdict, said.split("; ")[1]), ("WARN", "another node doubted in 7 days: a new file"))
+        for asked in ({"state": "no answer", "why": "words of an error"}, {"state": "nobody to ask", "why": "words of an error"}):
+            self.assertEqual(reads(row(2, "GO", consulted=asked)), ("WARN", "last check 2h ago: GO, not installed; 1 time(s) nobody answered about a change; " + read))
+        for asked in (None, "x", {}, {"state": "clear"}, {"state": "not needed"}, {"objections": 3}):
+            self.assertEqual(reads(row(2, "NONE", consulted=asked))[0], "PASS")
+        self.assertEqual(reads(row(35, "NONE"))[0], "PASS")
+        self.assertEqual(reads(row(37, "NONE")), ("WARN", "last check 37h ago: nothing new; no check in over 36h"))
+        self.assertEqual([reads(dict(row(2, "NONE"), t=t))[0] for t in (None, "yesterday", "2026-12-26T18:00:00+0000")], ["WARN"] * 3)
 
     def test_no_answer_is_written_down_and_it_is_asked_again_the_next_time(self):
         self.server.answer = lambda q: None

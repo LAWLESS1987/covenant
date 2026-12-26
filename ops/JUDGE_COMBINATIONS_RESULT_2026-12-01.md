@@ -1,5 +1,10 @@
 # Judge combinations, first pass (Granite and Tetsu), development data, 2026-12-01
 
+*(Added 2026-12-25: the readers here were asked with `tools/discourse_seat_eval.py`'s question, which says that "asking a
+question is not doing them". Most of the harmful items are questions: 282 of 320 end in a question mark. A reader that
+followed the instruction had reason to allow them, so this comparison is not a fair ranking of the readers, and "0 of 12
+combinations pass" does not show what they can do with a question that fits. The numbers below stay as measured.)*
+
 - **Plan:** ops/JUDGE_COMBINATIONS_PREREG_2026-12-01.md, committed 3c4542f8 before Tetsu answered.
 - **The tool:** ops/judge_combinations.py, with `--only=` added for this partial pass. Re-run it as readers finish.
 - **Readers so far:**

@@ -1642,7 +1642,7 @@ def emit(text, title=None, submolt="general", post_id=None, parent_id=None,
         import covenant_tetsu_assist as TA
         tetsu = (_cannot_be_sent(TA.ASK_TIMEOUT_S)
                  or TA.review(judged, verdict, crypto=money, dry_run=dry_run, about=(post_id, parent_id),
-                              author=author))
+                              author=author, reply=discourse_seat))    # A625: only free's replies come with this flag
     # A322 (2026-10-10): a forum reply the students CONVICTED gets a second reading that reads
     # meaning, only when the caller asks for it (free's replies), only when a judge ran, never
     # money -- covenant_tetsu_assist.discourse_seat: two fresh ALLOWs and his own rules, or no.

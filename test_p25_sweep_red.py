@@ -356,6 +356,43 @@ def main():
               ok_a is False and "not the answer" in why_a
               and ok_b is False and "broken tree" in why_b, (why_a, why_b))
 
+        # ---- N (A629): a red sweep is told with the names of what is red ----
+        def told(cond, outcome="refused", why="quarantined: measured not fixing it 2 times", name="sweep_red"):
+            real = H.sense, H.apply_remedy, os.environ.get("COVENANT_HIGHWAY_LAST_SENSE")
+            H.sense, H.apply_remedy = (lambda **kw: {name: cond}), (lambda *a, **kw: {"outcome": outcome, "why": why})
+            os.environ["COVENANT_HIGHWAY_LAST_SENSE"] = os.path.join(tmp, "last_sense.json")
+            try:
+                return H.run_once(ledger=os.path.join(tmp, "n.jsonl"))[0]
+            finally:
+                H.sense, H.apply_remedy = real[:2]
+                if real[2] is None:
+                    os.environ.pop("COVENANT_HIGHWAY_LAST_SENSE")
+                else:
+                    os.environ["COVENANT_HIGHWAY_LAST_SENSE"] = real[2]
+
+        import covenant_watchdog as WD
+        said = {}
+        for n, suites in (("one", ["test_a.py"]), ("three", ["test_a.py", "test_b.py", "test_c.py"]), ("five", ["test_%d.py" % i for i in range(5)]), ("none", [])):
+            write_sweep(tmp, "ONE_SWEEP.txt", "FAIL", unclean=suites)
+            said[n] = H.detect_sweep_red()
+        with open(write_sweep(tmp, "ONE_SWEEP.txt", "FAIL"), "r+", encoding="utf-8") as fh:
+            body = fh.read().replace("  gates  ", "  folder integrity    a.py=ok, verify_bundle.py=FAIL rc=1\n  gates  ")
+            fh.seek(0), fh.write(body)
+        said["in place"] = H.detect_sweep_red()
+        got = {n: r["measured"].get("why") for n, r in said.items()}
+        check("P25.N1 the measurement says in words what is red: all names up to three, then how many more; and where to read when none is named",
+              got == {"one": "red: test_a.py", "three": "red: test_a.py, test_b.py, test_c.py", "five": "red: test_0.py, test_1.py, test_2.py and 2 more",
+                      "none": "red, and no suite is named: read ONE_SWEEP.txt", "in place": "red: verify_bundle.py"}, got)
+        lines = told(said["one"])
+        check("P25.N2 the alert carries it after the remedy's own reason, once for each remedy, and it is still the same condition to his phone",
+              len(lines) >= 1 and all(ln.endswith("quarantined: measured not fixing it 2 times; red: test_a.py") for ln in lines)
+              and {WD.alert_identity(ln) for ln in lines} == {"highway: sweep_red"}, lines)
+        other = next(n for r in H.REMEDIES.values() for n in r["for"] if n != "sweep_red")
+        lines = told({"state": H.PRESENT, "measured": {"why": "something else"}}, name=other)
+        check("P25.N3 no other condition's alert changes", lines and not any("something else" in ln for ln in lines), lines)
+        write_sweep(tmp, "ONE_SWEEP.txt", "PASS")
+        check("P25.N4 a green sweep says nothing of the kind", "why" not in H.detect_sweep_red()["measured"])
+
         # ---- registration: wired in, not merely written --------------------
         check("P25.W1 the detector is registered, so sense() actually runs it",
               H.DETECTORS.get("sweep_red") is H.detect_sweep_red)

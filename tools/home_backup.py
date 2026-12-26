@@ -38,7 +38,8 @@ LIMITS
     its file would be back, and a git branch would stand at an old commit.
   * Names that look like keys or passwords are left out (SECRET). A secret inside an ordinary file is not noticed; it goes encrypted.
   * While the key is made, and while copies are opened, the private half is unlocked in a folder of its own for those moments. When a restore is broken off by
-    a kill or a power cut, that folder stays (hb_ and some letters, where temporary files go): delete it then.
+    a kill or a power cut, or on Windows by closing its window, that folder stays (hb_ and some letters, where temporary files go): delete it then. The next
+    restore names it, and takes it away when it is a day old.
   * While a file is read, Windows lets no other program put a new one in its place. That is a moment for most files, and seconds for the largest.
   * An answered SHA-256 shows that the bytes arrived. That a part can be opened is shown by "restore", which needs the private key.
 
@@ -53,6 +54,7 @@ import argparse
 import calendar
 import fnmatch
 import getpass
+import glob
 import gzip
 import hashlib
 import io
@@ -60,12 +62,14 @@ import json
 import os
 import re
 import shutil
+import signal
 import sqlite3
 import stat
 import subprocess
 import sys
 import tarfile
 import tempfile
+import threading
 import time
 
 HOME = os.path.expanduser("~")
@@ -86,6 +90,7 @@ LARGEST = 5.9                                                     # GB of one fi
 LOCKED_FOR = 30                                                   # seconds to wait for a database that a program holds locked
 STALE_H = 48                                                      # hours without a good run before `status` says so with its exit code
 NAMED = 20                                                        # names of each kind in a run's note
+ENDS = [getattr(signal, x) for x in ("SIGINT", "SIGHUP", "SIGTERM", "SIGBREAK") if hasattr(signal, x)]      # Ctrl-C, a closed window, logging out
 KEY_AGAIN = 7 * 86400                                             # seconds, after which the locked key goes once more
 
 
@@ -121,7 +126,7 @@ def load_state(base=None):
     for x in ("names.json.before", "names.json"):
         try:
             with open(os.path.join(base, "stage", x), encoding="utf-8") as fh:
-                copy, number, went = json.load(fh)
+                copy, number, went, *stamp = json.load(fh)        # the stamp: since 2026-12-26
         except (FileNotFoundError, ValueError):
             continue
         if not lost:
@@ -129,6 +134,7 @@ def load_state(base=None):
                 continue
             st["parts"] = max(st["parts"], number - 1)            # the numbers go on where they were: a restore would miss parts that are there
         maybe |= set(went)
+        st["stamp"] = max([st.get("stamp", "")] + stamp)          # what goes next has to come after it, also when the clock was put back since
         for name, start in went.items():
             if not start or st["files"].get(name, [None])[0] != start:
                 st["files"].pop(name, None)
@@ -176,6 +182,8 @@ def _filled(p):
 def _is_database(p):
     """None when a file is there and cannot be read just now."""
     try:
+        if not stat.S_ISREG(os.stat(p).st_mode):                  # opening a pipe waits, without end, for somebody who writes to it
+            return False
         with open(p, "rb") as fh:
             return fh.read(16) == SQLITE
     except OSError:
@@ -216,6 +224,8 @@ def walk(c, seen=None):
                             stack.append(e.path)
                         else:
                             left["folder"] = left.get("folder", 0) + 1
+                    elif not stat.S_ISREG(st.st_mode):            # opening a pipe waits, without end, for somebody who writes to it
+                        left["pipe or socket"] = left.get("pipe or socket", 0) + 1
                     elif is_secret(e.name) or any(fnmatch.fnmatch(e.name.lower(), x) for x in skip_f):
                         why = "secret by its name" if is_secret(e.name) else "kind of file"
                         left[why] = left.get(why, 0) + 1
@@ -247,6 +257,12 @@ def not_listed(c):
     return sorted(e.name for e in os.scandir(HOME) if e.is_dir(follow_symlinks=False) and getattr(e.stat(follow_symlinks=False), "st_reparse_tag", 0) not in links
                   and e.name.lower() not in known and not any(fnmatch.fnmatch(e.name.lower(), x) for x in no)
                   and not os.path.isfile(os.path.join(e.path, ".git")))
+
+
+def _in_order(path):
+    """Parts go by the time and number the SENDER gave them. The receiver's clock is in the name too, and may have been wrong for a while."""
+    m = re.search(r"_(\d{8}T\d{6}-\d{5})_", os.path.basename(path))
+    return m[1] if m else "", os.path.basename(path)
 
 
 def _went(name, new):
@@ -323,6 +339,11 @@ def _content(full, size, mt, tmp):
                             os.remove(own + x)
                         if os.path.exists(full + x):
                             shutil.copyfile(full + x, own + x)
+                    if _filled(own + "-journal"):                 # its end may name a file, and SQLite DELETES that file after undoing: not on the word of a file that lies in a folder
+                        with open(own + "-journal", "rb") as j:
+                            j.seek(max(0, os.path.getsize(own + "-journal") - 8))
+                            if j.read() == b"\xd9\xd5\x05\xf9 \xa1c\xd7":
+                                raise OSError("its journal names another file")
                 _sqlite_copy(full if mode == "ro" else own, copy, mode)
                 fh.close()
                 return open(copy, "rb"), os.path.getsize(copy), (size, mt)
@@ -397,6 +418,22 @@ def stop_agent(c, base):
         time.sleep(0.5)
 
 
+def take_away(c, base, p):
+    """gpg's helper ends, and the folder `p` goes, and with it the key that lies without its lock in `base`/gnupg. It goes for certain, or it is said: Windows does not
+    delete a file that another program has open for a moment, as a virus scanner does with every new one. Nothing ends this in the middle."""
+    was = [(x, signal.signal(x, signal.SIG_IGN)) for x in ENDS] if threading.current_thread() is threading.main_thread() else []
+    stop_agent(c, base)
+    for _ in range(20):
+        shutil.rmtree(p, ignore_errors=True)
+        if not glob.glob(os.path.join(glob.escape(base), "gnupg", "private-keys-v1.d", "*.key")):
+            break
+        time.sleep(0.5)
+    else:
+        print("home_backup: the key lies WITHOUT ITS LOCK in %s and could not be deleted. Delete that folder now." % p)
+    for x, how in was:
+        signal.signal(x, how)
+
+
 def make_key(ask, say=print, base=None):
     """The pair, made on the owner's own word. What stays on this PC: the public half, and the private half locked with the passphrase, as one file
     that may be kept anywhere, beside the copies too. Nobody can open a copy without the passphrase, and nobody can bring it back."""
@@ -432,8 +469,7 @@ def make_key(ask, say=print, base=None):
             raise RuntimeError("the key could not be locked: " + err.strip()[-200:])
         with open(locked + ".tmp", "wb") as fh:
             fh.write(asc)
-        shutil.rmtree(os.path.join(home, "private-keys-v1.d"), ignore_errors=True)     # made a moment ago, and kept in the locked file
-        stop_agent(c, base)
+        take_away(c, base, os.path.join(home, "private-keys-v1.d"))                    # made a moment ago, and kept in the locked file
         for _ in range(3):                                        # through the file itself, each time in a new folder, before it counts
             p = gpg(c, "--trust-model", "always", "--recipient", OWNER, "--encrypt", base=base, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
             sealed = p.communicate(b"it opens")[0]
@@ -441,9 +477,8 @@ def make_key(ask, say=print, base=None):
                 if op.read(sealed) != b"it opens":
                     raise RuntimeError("the new key does not open what it locked")
         os.replace(locked + ".tmp", locked)
-    except Exception:
-        stop_agent(c, base)
-        shutil.rmtree(os.path.join(home, "private-keys-v1.d"), ignore_errors=True)
+    except BaseException:                                         # Ctrl-C and a closed window too: until here the key lies without its lock
+        take_away(c, base, os.path.join(home, "private-keys-v1.d"))
         os.replace(home, home + "-failed-" + time.strftime("%Y%m%dT%H%M%S"))           # moved aside, so the next try starts clean
         raise
     c = config(base, whole=False)
@@ -451,6 +486,13 @@ def make_key(ask, say=print, base=None):
     with open(os.path.join(base, "config.json.tmp"), "w", encoding="utf-8") as fh:
         json.dump(c, fh, indent=1)
     os.replace(os.path.join(base, "config.json.tmp"), os.path.join(base, "config.json"))
+    left = os.path.join(home, "private-keys-v1.d")
+    if glob.glob(os.path.join(glob.escape(left), "*.key")):       # it was held the first time. What is said last is what is read: no "Done" over a key without its lock
+        take_away(c, base, left)
+        if glob.glob(os.path.join(glob.escape(left), "*.key")):
+            say("NOT DONE YET. The key is made and opens what it locks, but it also lies WITHOUT ITS LOCK in %s, and another program keeps it from being deleted. "
+                "Restart this PC and delete that folder, before anything is copied." % left)
+            return 1
     say("Done, and tried: the key opens what it locks. Keep the passphrase somewhere that is not this PC. Without it no copy can be opened, by anybody. "
         "Write beside it where the copies are, and the name of this program: home_backup.py restore.")
     return 0
@@ -462,7 +504,22 @@ class Opener:
         self.c, self.word, self.locked = c, passphrase, [locked] if isinstance(locked, str) else locked or [os.path.join(base or BASE, LOCKED)]
 
     def __enter__(self):
-        self.base = tempfile.mkdtemp(prefix="hb_", dir="/tmp" if os.name != "nt" else None)
+        top = "/tmp" if os.name != "nt" else tempfile.gettempdir()
+        for keys in {os.path.dirname(x) for x in glob.glob(os.path.join(glob.escape(top), "hb_*", "gnupg", "private-keys-v1.d", "*.key"))}:
+            old = os.path.dirname(os.path.dirname(keys))          # of an opening that was killed: the key lies there without its lock
+            if time.time() - _time_of(keys) / 1e9 > 86400:
+                take_away(self.c, old, old)
+            else:
+                print("home_backup: the key lies without its lock in %s, from an opening that was cut off or is still going on. If nothing else is being opened now, "
+                      "delete that folder." % old)
+        self.base = tempfile.mkdtemp(prefix="hb_", dir=top)
+        try:
+            return self._open()
+        except BaseException:                                     # ended in these moments: nobody calls __exit__ then
+            self.__exit__()
+            raise
+
+    def _open(self):
         os.makedirs(os.path.join(self.base, "gnupg"), mode=0o700)
         self.opened, tried = 0, set()
         for x in self.locked:
@@ -476,8 +533,7 @@ class Opener:
         return self
 
     def __exit__(self, *_a):
-        stop_agent(self.c, self.base)
-        shutil.rmtree(self.base, ignore_errors=True)
+        take_away(self.c, self.base, self.base)
 
     def read(self, data):
         p = gpg(self.c, "--decrypt", base=self.base, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
@@ -537,7 +593,7 @@ def pack(c, files, out, base=None, deadline=None, known=None, before=None, gone=
                     continue
                 f = (root, rel, full) + was
                 with fh:
-                    if size2 >= SAME_FROM:
+                    if size2 >= c.get("same_from", SAME_FROM):    # out of reach in a copy that GnuPG and tar alone must open: there no file is only a mention
                         twin = d and (here.get(d) or (known(d) if known else None))
                         if twin:
                             same.append([root + "/" + rel, size2, d, twin, was[1]])
@@ -557,6 +613,7 @@ def pack(c, files, out, base=None, deadline=None, known=None, before=None, gone=
                             fh.seek(0)
                             src = _Hashed(fh, size2)
                     ti.size, ti.mtime = size2 - start, was[1] / 1e9
+                    ti.mode = 0o700 if os.fstat(fh.fileno()).st_mode & 0o100 else 0o600
                     tar.addfile(ti, src)
                     raw += size2 - start
                 listed.append([root + "/" + rel, size2, src.h.hexdigest()] + (["short by %d" % src.short] if src.short else []))
@@ -582,14 +639,32 @@ def pack(c, files, out, base=None, deadline=None, known=None, before=None, gone=
 
 
 def send(c, path, label, digest, size, timeout=3600):
-    """True when the receiver answers with the digest of what it stored. The first line says what comes; the rest is the part."""
+    """True when the receiver answers with the digest of what it stored. The first line says what comes; the rest is the part. `timeout` is how long the other
+    end may take nothing, or keep its answer back."""
     cmd = [x.replace("{home}", HOME) for x in c["send"]]
     with tempfile.TemporaryFile() as ans:
         p, gone = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=ans, stderr=subprocess.STDOUT, creationflags=NO_WINDOW), ""
+        moved = [time.monotonic(), ""]                            # not time(): a clock that is put right must not look like a line that stands still
+
+        def watch():                                              # a write to a line that takes nothing waits without end, and no time limit reaches it
+            while p.poll() is None:
+                if time.monotonic() - moved[0] > timeout:
+                    moved[1] = "it took nothing for %d seconds" % timeout
+                    p.kill()
+                try:
+                    if os.fstat(ans.fileno()).st_size > 1 << 20:  # an answer is one line. One without end would fill the disk here
+                        moved[1] = "it answered without end"
+                        p.kill()
+                except ValueError:                                # it is over, and its answer was read
+                    return
+                time.sleep(0.5)
+        threading.Thread(target=watch, daemon=True).start()
         try:
             p.stdin.write(("%s %s %d %s\n" % (MAGIC, label, size, digest)).encode("ascii"))
             with open(path, "rb") as fh:
-                shutil.copyfileobj(fh, p.stdin, 1 << 20)
+                for b in iter(lambda: fh.read(1 << 20), b""):
+                    p.stdin.write(b)
+                    moved[0] = time.monotonic()
             p.stdin.close()
             p.wait(timeout=timeout)
         except (OSError, subprocess.TimeoutExpired) as e:
@@ -604,7 +679,7 @@ def send(c, path, label, digest, size, timeout=3600):
     m = re.search(r"^OK (\S+) (\d+) ([0-9a-f]{64})\s*$", text, re.M)
     ok = not gone and p.returncode == 0 and bool(m) and int(m[2]) == size and m[3] == digest
     no = re.search(r"^NO ([ -~]{1,120})", text, re.M)
-    return ok, m[1] if ok else ("it said: " + no[1].strip()) if no else gone or "no matching answer (exit %s)" % p.returncode
+    return ok, m[1] if ok else ("it said: " + no[1].strip()) if no else moved[1] or gone or "no matching answer (exit %s)" % p.returncode
 
 
 def note(row, base=None):
@@ -644,7 +719,12 @@ def standing(base=None, now=None, names=True):
     base = base or BASE
     runs, locked = [r for r in notes(base) if r.get("kind") == "run"], os.path.join(base, LOCKED)
     if not runs and not os.path.exists(locked):
-        return 0, "home backup: not in use on this machine"
+        try:                                                      # a key was named, and its locked half never came here: that is no copy either, and is said
+            locked = os.path.join(base, "config.json" if config(base, whole=False).get("recipient") else LOCKED)
+        except (OSError, ValueError, SystemExit):
+            pass
+        if not os.path.exists(locked):
+            return 0, "home backup: not in use on this machine"
     good, last = [r for r in runs if r.get("ok")], runs[-1] if runs else {}
     first = (good[-1:] or runs[:1]) if good or not os.path.exists(locked) else []
     began = calendar.timegm(time.strptime(first[0]["t"], "%Y-%m-%dT%H:%M:%SZ")) if first else os.path.getmtime(locked)
@@ -685,7 +765,9 @@ def _run(minutes, say, base, fresh):
         for x in ("state.json", "state.json.before"):
             if os.path.exists(os.path.join(base, x)):
                 os.replace(os.path.join(base, x), os.path.join(base, "state-until-%s%s" % (time.strftime("%Y%m%dT%H%M%S"), x[5:])))
+        was, form = st.get("stamp"), "%Y%m%dT%H%M%S"             # its parts have to come after all that lie there
         st = new_state(set(st["files"]) | set(st["maybe"]))
+        st["stamp"] = time.strftime(form, time.gmtime(calendar.timegm(time.strptime(was, form)) + 1)) if was else ""
     if st["maybe"]:
         save(st, base, "state.json")
     deadline, began, seen = time.time() + 60 * float(minutes) if minutes else None, time.time_ns(), {}
@@ -719,8 +801,9 @@ def _run(minutes, say, base, fresh):
         digest, size, taken, n, unread, raw, twins = pack(c, todo, part, base, deadline, known, st["files"].get, gone, seen["missed"], began)
         unread_all += unread
         if taken or gone or unread:                               # also when it has nothing but names: a restore could not say them otherwise
-            label = time.strftime("%Y%m%dT%H%M%S", time.gmtime()) + "-%05d" % (st["parts"] + 1)
-            save([st["copy"], st["parts"] + 1, dict([(f[0] + "/" + f[1], start) for f, _d, start in taken] + [(x, 0) for x in gone])],
+            st["stamp"] = max(st.get("stamp", ""), time.strftime("%Y%m%dT%H%M%S", time.gmtime()))      # it orders the parts: never back, when the clock is
+            label = st["stamp"] + "-%05d" % (st["parts"] + 1)
+            save([st["copy"], st["parts"] + 1, dict([(f[0] + "/" + f[1], start) for f, _d, start in taken] + [(x, 0) for x in gone]), st["stamp"]],
                  stage, "names.json")                             # before it goes: see load_state
             ok, what = send(c, part, label, digest, size)
             if not ok:
@@ -765,6 +848,26 @@ def _run(minutes, say, base, fresh):
     return 0 if not why else 1
 
 
+def _missing(folder):
+    """{name: why} of what the receiver's own list, SHA256SUMS, tells of its folder: it names every part before the part gets its name there. Looked at from
+    the newest whole copy on, as older parts may have been cleared away. Of a part that came twice, because its answer was lost, the later one counts."""
+    def parts(names):
+        return sorted((x for x in names if x.endswith(".gpg") and "LOCKED-KEY" not in x), key=_in_order)
+    try:
+        with open(os.path.join(folder, "SHA256SUMS"), encoding="ascii", errors="replace") as fh:
+            named = re.findall(r"(?m)^[0-9a-f]{64}  ([\w.-]+)$", fh.read(1 << 24))
+    except OSError:
+        return {}                                                 # from before there was a list, or only the parts were brought here
+    if not named:
+        return {"SHA256SUMS": "is there and names no part: it is damaged"}
+    named, have = parts(named), parts(os.listdir(folder))
+    now = named[max((i for i, x in enumerate(named) if "-00001_" in x), default=0):]
+    last = {_in_order(x)[0][-5:]: x for x in now}
+    out = {x: "was stored here once and is not here any more, and neither is what was only in it" for x in last.values() if x not in have}
+    out.update((x, "lies here and is not in SHA256SUMS: it belongs to another folder") for x in have if named and x not in named and _in_order(x) > _in_order(named[0]))
+    return out
+
+
 def restore(parts, out, passphrase, say=print, base=None, locked=None):
     """Open parts into an empty folder and check every file against the part's own list. Later parts win, as they are newer. A file that cannot be written is
     named, and the rest goes on."""
@@ -777,18 +880,19 @@ def restore(parts, out, passphrase, say=print, base=None, locked=None):
     for x in list(parts) + ([locked] if locked else []):
         if not os.path.exists(x):
             raise SystemExit("home_backup: %s is not there; nothing was written" % x)
+    lost = {n: why for x in parts if os.path.isdir(x) for n, why in _missing(x).items()}
     parts = [y for x in parts for y in ([os.path.join(x, n) for n in os.listdir(x) if n.endswith(".gpg")] if os.path.isdir(x) else [x])]
     here = os.path.join(base or BASE, LOCKED)                     # of the PC that made it; if that is gone, its key came with the copies
     keys = [locked] if locked else [x for x in parts if "LOCKED-KEY" in os.path.basename(x)] + ([here] if os.path.exists(here) else [])
-    parts = sorted((x for x in parts if "LOCKED-KEY" not in os.path.basename(x)), key=os.path.basename)
+    parts = sorted((x for x in parts if "LOCKED-KEY" not in os.path.basename(x) and os.path.basename(x) != "SHA256SUMS"), key=_in_order)
     if not keys or not parts:
         raise SystemExit("home_backup: %s; nothing was written" % ("no part is among these files" if keys else
                          "the locked key is not among these files (its name has LOCKED-KEY in it) and not on this machine. Name it with --key FILE"))
     if not (c.get("gpg") or shutil.which("gpg") or os.path.exists(r"C:\Program Files\Git\usr\bin\gpg.exe")):
         raise SystemExit("home_backup: no GnuPG was found here. Git for Windows brings one, in its folder usr/bin; on Linux it is the package gnupg. If you have it, "
                          "put its folder on the PATH")
-    os.makedirs(out, exist_ok=True)
-    top, whole, bad, never, aside = _long(out), set(), {}, {}, 0
+    os.makedirs(out, mode=0o777 if os.name == "nt" else 0o700, exist_ok=True)
+    top, whole, bad, never, aside = _long(out), set(), lost, {}, 0
 
     def path(name, under=()):
         """The place for a file of that name. Only plain files are written and the folder was empty, so no link can lead out of it."""
@@ -796,6 +900,13 @@ def restore(parts, out, passphrase, say=print, base=None, locked=None):
         if not bits or ".." in bits or os.name == "nt" and any(x in '\\:*?"<>|' or x < " " for x in "".join(bits)):
             raise OSError("not a place inside the folder, or not a name for this system")
         return os.path.join(top, *under, *bits)
+
+    def own(p, mode):
+        """To be read by its owner only, and a program if it was one. A disk that knows no modes takes the file all the same."""
+        try:
+            os.chmod(p, 0o700 if mode & 0o100 else 0o600)
+        except OSError:
+            pass
 
     def set_aside(p, name):
         """Into GONE. What was once a file and once a folder cannot lie there twice under one name: then into a second one."""
@@ -869,11 +980,12 @@ def restore(parts, out, passphrase, say=print, base=None, locked=None):
                                     w.write(b)
                                 w.truncate()                      # a part that got no answer may have brought a longer one
                             os.utime(dst, (ti.mtime, ti.mtime))
+                            own(dst, ti.mode)
                             seen[ti.name] = [start + ti.size, h.hexdigest()]
                         except (OSError, ValueError, OverflowError) as e:
                             bad[ti.name] = "%s: %s" % (type(e).__name__, str(e)[:100])
                         doing = None
-            except (tarfile.TarError, OSError, EOFError, ValueError) as e:
+            except (tarfile.TarError, OSError, EOFError, ValueError, LookupError, TypeError, AttributeError) as e:
                 bad[file] = "%s: %s" % (type(e).__name__, str(e)[:100])
                 if doing:
                     whole.discard(doing)
@@ -893,7 +1005,7 @@ def restore(parts, out, passphrase, say=print, base=None, locked=None):
                 else:
                     whole.discard(name)
                     bad.setdefault(name, "it was cut while it was copied, " + cut[0] if cut else "differs from the list")
-            for name, size, digest, twin, mtime in same:
+            for name, size, digest, twin, *mtime in same:         # the version of pull request 284 wrote no time
                 bad.pop(name, None)
                 try:
                     src, dst = path(twin), place(name)
@@ -901,7 +1013,9 @@ def restore(parts, out, passphrase, say=print, base=None, locked=None):
                         if os.path.getsize(src) != size or digest_of(fh, size) != digest:
                             raise OSError("its twin holds something else")
                     shutil.copyfile(src, dst)
-                    os.utime(dst, ns=(mtime, mtime))
+                    if mtime:
+                        os.utime(dst, ns=(mtime[0], mtime[0]))
+                    own(dst, os.stat(src).st_mode)
                     whole.add(name)
                     never.pop(name, None)
                 except (OSError, ValueError, OverflowError) as e:
@@ -947,6 +1061,11 @@ def restore(parts, out, passphrase, say=print, base=None, locked=None):
     return 0 if whole and not bad else 1
 
 
+def shown(text):
+    """Without the signs that a terminal obeys: a name in a list that somebody changed could clear the screen and write "0 problem(s)" on it."""
+    return "".join(x if x.isprintable() or x == "\n" else "?" for x in text)
+
+
 def main(argv=None):
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(errors="backslashreplace")         # a name that this console cannot show must not end what it reports on
@@ -958,10 +1077,18 @@ def main(argv=None):
     ap.add_argument("--out", help="restore: a new or empty folder that the files are written into")
     ap.add_argument("--key", help="the locked key file, when it is not in its usual place")
     a = ap.parse_args(argv)
+
+    def ended(*_a):
+        for x in ENDS:                                            # once is enough: a window that is closed says it twice, the shell in it and then the terminal
+            signal.signal(x, signal.SIG_IGN)
+        raise SystemExit("home_backup: broken off")
+    if a.what in ("restore", "key"):                              # the key without its lock goes first (see Opener)
+        for x in ENDS:
+            signal.signal(x, ended)
     if a.what == "restore":
         if not a.parts or not a.out:
             ap.error("restore needs the parts and --out DIR")
-        return restore(a.parts, a.out, getpass.getpass("The passphrase of the copies: "), locked=a.key)
+        return restore(a.parts, a.out, getpass.getpass("The passphrase of the copies: "), say=lambda text: print(shown(text)), locked=a.key)
     if a.what == "key":
         return make_key(getpass.getpass)
     if a.what == "status":
