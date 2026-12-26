@@ -633,9 +633,9 @@ def notes(base=None):
 
 
 def kept_there(base, copy=0):
-    """Bytes of the parts the receiver has answered for since this whole copy began (its "copy": nanoseconds), or of all. What its owner moves is not known here."""
-    since = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(copy / 1e9))
-    return sum(r.get("bytes", 0) for r in notes(base) if r.get("kind") == "part" and str(r.get("t")) >= since)
+    """Bytes of the parts the receiver has answered for in this whole copy (its "copy", which every note of a part names), or in all. By the clock
+    a part of an older copy, noted in the second the new one began, was counted too. What the receiver's owner moves is not known here."""
+    return sum(r.get("bytes", 0) for r in notes(base) if r.get("kind") == "part" and (not copy or r.get("copy") == copy))
 
 
 def standing(base=None, now=None, names=True):
@@ -742,7 +742,7 @@ def _run(minutes, say, base, fresh):
             st["parts"] += 1
             save(st, base, "state.json")
             whole = sum(1 for _f, d, _start in taken if d)
-            note({"kind": "part", "label": label, "stored_as": what, "sha256": digest, "bytes": size, "raw": raw, "files": whole, "same": twins}, base)
+            note({"kind": "part", "copy": st["copy"], "label": label, "stored_as": what, "sha256": digest, "bytes": size, "raw": raw, "files": whole, "same": twins}, base)
             done, sent = done + whole, sent + size
             say("  part %d received: %d files (%d of them listed, their bytes were there), %.0f MB packed from %.0f MB" % (st["parts"], whole, twins, size / 1e6, raw / 1e6))
         todo = todo[n:]

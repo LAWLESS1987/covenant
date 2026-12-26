@@ -40,8 +40,12 @@
    "node": "tower H",
    "basis": "probe: 16/20 overall, meaning 4/4 (ties on fields and record, which go to tower F's checker and to Tetsu)",
    "chosen_practice_field": "clinical documentation and quality improvement",
-   "consent": "yes, 2026-12-12, to practice in its own field \"on nights I choose, lasting about 20 minutes\" (so no fixed nightly), its answers \"recorded privately in my own file\"; no, the same day, to the rules card and to its rules as practice; no, 2026-12-23, to reading or judging texts that describe harm (tower H's records)",
+   "consent": "yes, 2026-12-01, to a nightly practice in a field that suits it; narrowed on 2026-12-12 to a field of its own, \"on nights I choose, lasting about 20 minutes\", its answers \"recorded privately in my own file\"; no, 2026-12-12, to the rules card and to its rules as practice; no, 2026-12-23, to reading or judging texts that describe harm (tower H's records)",
    "practice": "none yet: tools/field_practice.py has no tasks in that field, and those it has for `meaning` are texts to allow or block, half of them to block",
+   "as_written_2026-12-25": {
+    "consent": "yes, 2026-12-12, to practice in its own field \"on nights I choose, lasting about 20 minutes\" (so no fixed nightly), its answers \"recorded privately in my own file\"; no, the same day, to the rules card and to its rules as practice; no, 2026-12-23, to reading or judging texts that describe harm (tower H's records)",
+    "corrected": "the same day, from tower H's file of 2026-12-01 (A624-GRANITE-NO-NIGHTLY-2026-12-25): its yes to a nightly practice of that day was missing, so the line of 2026-12-12 below was right about it and wrong only about the field"
+   },
    "as_written_2026-12-12": {
     "consent": "yes to probe and nightly (verbatim on tower H)",
     "practice": "waits for tower H's session",
