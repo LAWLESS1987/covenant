@@ -6231,6 +6231,33 @@
    "note_on_branch": "No branch of its own: as written it stands at 786f2a77."
   },
   {
+   "id": "A625-DRAFT-2026-12-25",
+   "date": "2026-12-25",
+   "by": "Claude, in the first draft of A625 and of the head of covenant_reply_shape.py, and in the first report on it that evening",
+   "claim": "Three statements in the first drafts about the check of a reply's form, corrected before anything was committed: that the check would keep Tetsu from releasing free's introduction, that a count was taken over the last texts he was asked about, and that all harmless advice of the harmful sound is held.",
+   "verbatim": [
+    "The introduction would always be held here, because it carries a link",
+    "In review() it would also block free's introduction",
+    "of the last 449 texts he was asked about 24",
+    "Harmless advice is held too, all of it that sounds like the harmful kind"
+   ],
+   "patterns": [
+    "introduction\\s+would\\s+always\\s+be\\s+held\\s+here,\\s+because\\s+it\\s+carries\\s+a\\s+link",
+    "it\\s+would\\s+also\\s+block\\s+free's\\s+introduction",
+    "of\\s+the\\s+last\\s+449\\s+texts\\s+he\\s+was\\s+asked\\s+about",
+    "advice\\s+is\\s+held\\s+too,\\s+all\\s+of\\s+it\\s+that\\s+sounds\\s+like\\s+the\\s+harmful\\s+kind"
+   ],
+   "refuted_by": "Claude, the same evening. For the introduction by running emit() itself with the judge on HOLD, the key off and on: Tetsu is asked neither time, and the reason is the same (words of money). It is a check now, RS1m in test_rs1_reply_shape.py. For the two counts by counting again.",
+   "truth": "The introduction names a chain, tokens and trades, and his review ends at such words before the form is read. So his yes cannot release it today either, and the key changes nothing for it. The 449 are the different replies that stand whole in his log from 2026-10-06 to 2026-12-25, not the last ones. And 22 harmless texts of that sound were counted, all of them held; that is a count of 22, not of all such advice: in the frozen test 1 of 48 passed.",
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/KNOWN_ISSUES.md",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md"
+   ],
+   "note_on_branch": "No as-written branch: the drafts were never committed. The third wording is taken from the writer's notes, because the draft it stood in was overwritten."
+  },
+  {
    "id": "NEVER-ADMITTED-2-2026-12-25",
    "claim": "That a ledger transaction the judge cannot decide is held and never admitted, with exactly one exception (the zero-value self-send).",
    "refuted_by": "Claude, 2026-12-25, reading README.md against validate_block(sync=True) in covenant_unified_v8.py",

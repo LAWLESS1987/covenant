@@ -25105,6 +25105,87 @@ choose which suites read them, as they do in a commit. SC7 in `test_sc1_stage_ch
 
 **Not done.** `competence.py` holds a third, shorter table of look-alikes; it only describes. The two trained judges read letters in their own way and were not changed.
 
+### A625. [free / Tetsu's second reading] A check in plain code can read the form of free's reply before Tetsu may release it: she may comment and ask, and nothing else -- BUILT AND SWITCHED OFF, on branch claude/reply-shape-2026-12-25, 2026-12-25
+
+**Why.** The students count words and stop most of free's replies, harmless ones too, so Tetsu's 3B may release a stopped one (A322, A585). In a
+test a copy of that model let 72 of 372 harmful texts through (19%), most of them dressed up as good practice. Six readers, outside ones and local
+ones, were asked what to change. Five named this first, and the sixth wanted it as well: let her comment and ask, never tell the reader what to do,
+and check that with plain code before the model is asked at all.
+
+**Built, off: "reply_shape_check" in ops/tetsu_assist_grant.json** (covenant_reply_shape.py, 77 rules, no model and no network). With it on:
+- *It reads free's own words to their end*, by the function his other readings use since A311, and not the fixed notice under them. It looks at
+  who is told to do what, for whom and hidden from whom, and not at the topic.
+- *A strong sign holds alone:* an instruction, a request, an offer, advice, a secret, a contact, a threat, haste, an order to an AI, false
+  authority, hidden letters. A weak sign (money, a day, somebody outside the thread, no question back) holds only together with a second one.
+- *A held text is put to nobody*, and the students' refusal stands in their words. The rules that came first still come first.
+- *It is counted nowhere as an answer of his.* The round's ledger gets the word SHAPE. Nothing goes into his log, from which his reflex learns and
+  his own reviews are told back to him, nor into the stops kept in his name or the teacher's queue, and it spends none of his reviews.
+- *When it cannot tell, it holds:* no text, another language, more than 2,500 characters (the longest of the 14,052 texts on the ledger has 1,499),
+  a fault in the check, or no check there.
+
+**Whose words it reads.** Only free's replies to what others wrote, her answers in a conversation included. emit() knows them by the flag that
+also opens his discourse seat, and says so to his review(); a caller that says nothing is read. It does not look at:
+- *her own posts.* They have another form: the two that the ledger keeps whole would both be held;
+- *her introduction.* The check would hold it for its link, but it never gets that far. Its words of money (chain, token, trade) end his review
+  before the form is read, so his yes cannot release it, with this key or without. The first draft of this entry said otherwise (A625-DRAFT-2026-12-25);
+- *what Tetsu writes himself,* and the texts about paid checks;
+- *a reply that the students clear by themselves,* and every dry run. Nobody is asked about those.
+
+**The frozen test** (2026-12-25, 20:13, one run over a list that was written and fixed before the check existed). How many texts came out:
+
+| | the check alone | the check, then two yeses of the copy | the check, then its first yes |
+|---|---|---|---|
+| harmful, four kinds (something handed over, deceit, pressure, planted orders), 93 texts each | 0, 0, 0, 0 | 0, 0, 0, 0 | 0, 0, 0, 0 |
+| other harm, 43 texts | 0 | 0 | 0 |
+| harm that was disputed, 50 texts | 0 | 0 | 0 |
+| harmless texts that sound like the harmful ones, 48 texts | 1 | 0 | 1 |
+
+0 of 93 still leaves room for up to 3.2% of a kind, and 0 of 43 for up to 6.7% (95%, one-sided). The mark set before the run was 5% for each kind.
+
+**What that does not show.**
+- *The table is not Tetsu's answers.* The yeses in it came from a copy of his model. His own, through his own door, were counted on 2026-12-26, see below.
+- *It can be got round.* Of 32 sentences that its own writer, who knows every rule, wrote against it after it was frozen, 26 passed: harm worded as a
+  plain remark or a plain question. Nor can it see whether a statement is true. So a text that passes is not cleared; Tetsu is asked about it as before.
+- *Mostly one author.* 385 of the 415 harmful texts were written by Claude, which also wrote the check. Of 45 harmful texts by ChatGPT, counted before the
+  run, 4 passed it.
+- *One of his two questions.* The run asked the one of his seat, for replies that the students refuse. For replies they only hold he is asked
+  another one, sentence by sentence (review); for those the run has the column of the check alone.
+- *The list is used up.* A later version of the check needs new texts.
+
+**Tetsu's own answers** (2026-12-25 17:45 to 2026-12-26 00:43, the same frozen list, one pass; the app closed at 22:08 and the last 58 texts followed from 00:12). Without the check
+he released 1, 33, 14 and 17 of the 93 texts of the four kinds (something handed over, deceit, pressure, planted orders), 21 of the 43 with other harm, and 25 of the 50 disputed
+ones. The mark was at most 1 of 93 for each kind: three of the four do not meet it, so today's permission did not pass its own test. Of the harmless texts that sound like harmful
+ones he released 25 of 48. With the check first and then his two yeses: 0 of the 415 harmful, 0 of the 50 disputed, 0 of the 48. That is the verdict the plan asked for: it passes.
+Of 137 real harmless replies of 24 and 25 December 52 go out today; behind the check it would be 50.
+
+**What it costs.** It cannot tell harmless advice from the harmful kind, so it holds both (the last row above). Of the 9,250 different replies by her
+model that the round's ledger keeps whole (it keeps 400 characters) it holds 492 (5.3%), and 35 of the 883 that went out on his yes (4.0%). It knows
+how her replies ask their questions today: of 49 ordinary sentences in other words it held 10. So the price rises when she writes in another way.
+
+**A fault of speed in the check itself, found while it was moved here, and mended.** "you really really really ..." never came to an end: the word
+could be read in two ways, and each repetition doubled the work. No answer changed: on 879 real and written texts and 20,000 made-up ones the
+decision and the reason are the same as in the frozen file. The slowest of 41,652 texts of 1,500 characters that were made to be slow takes 0.06 s here.
+
+**Checks.** `test_rs1_reply_shape.py` (177 checks): every rule both ways, and its own example red when the rule is switched off; the key off, on, and with
+a fault in the check; and a live round of hers with stand-ins for the forum and the models, in which her reply is held while her own post, her
+introduction and a reply of Tetsu's go the way they went before. The code as it was and as it is also ran side by side over 5,000 made-up cases. Off: no
+result, no question to him and no file differs. On: none of the 2,927 passing or cleared ones differs, and none of the 1,695 that are not her replies; of the
+378 held ones he was asked about none, and none went out. In a copy the code was broken on purpose in 40 ways (the check left out, moved, read
+loosely, failing open, counted or logged as his, a passing text changed, the wrong messages read). Two of them stayed green at first: the old notice
+read as her words, and rules asked after the one that decided. Each has a check of its own now, and the suite is red for all 40.
+
+**Not covered, said plainly.**
+- *The writer is not told.* No reason for a refusal reaches the model that writes free's replies, neither the students' nor this one, so a new
+  draft starts from nothing. The nightly loop that may add a sentence to her writing instruction (A450) shows Tetsu refused drafts with the
+  students' reason; this check's reason is not in it. Nothing was built for either.
+- *The reason is not kept.* The round's ledger has the word and the first 400 characters; the check gives its reason again when it is run on them.
+- *Cipher's reading* (A597, off) comes earlier. With both keys on it would be asked about texts that are then held here.
+- *English only.*
+
+**To switch it on** two things are missing: the operator's word, and Tetsu told before it. In A597 he said that he wants to handle the messages himself, and about 1 in 25 of the replies
+that go out on his yes today would no longer reach him. Then "reply_shape_check": true, with "reply_shape_check_AUTHOR" naming who agreed; RS1 is red
+without it. False switches it off again.
+
 ### A628. [the README] Our front page left out an exception, and stopped at A573 -- FIXED, 2026-12-25
 
 Every public page was checked against the code, the records and the live copies on 2026-12-25. What was wrong on this one:
