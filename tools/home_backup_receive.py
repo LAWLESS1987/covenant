@@ -11,6 +11,7 @@ It reads one line, "covenant-backup 1 <label> <bytes> <sha256>", and then exactl
 time here, the label and the start of the digest, and answers "OK <name> <bytes> <sha256 of the stored file, read again>". That reading may still
 come from memory; a test restore is what proves the disk. It never lists, reads out, overwrites or
 deletes, and it ignores whatever command the sender asked for. A part that did not arrive whole is dropped before it gets a name.
+The folder may also lie on a USB stick, FAT and exFAT included; then this program is run on the spot, without SSH.
 Refused: a part over MAX_BYTES, a part that would bring the folder over MAX_FOLDER or leave less than KEEP_FREE on the disk (looked at first, and
 again while it is written), a second part while one is coming in, and a sender that says nothing for IDLE seconds.
 """
@@ -79,6 +80,8 @@ def main(folder, inp, out):
         return receive(folder, inp, answer)
     except Idle:
         return answer("NO nothing came for %d seconds" % IDLE, 3)
+    except OSError as e:                                          # read-only, full, pulled out: the sender is told, not left with a closed line
+        return answer("NO it could not be stored here: %s" % (e.strerror or type(e).__name__), 3)
 
 
 def receive(folder, inp, answer):
@@ -126,10 +129,22 @@ def store(folder, inp, answer, label, size, want):
                 h.update(b)
         if h.hexdigest() != want:
             return answer("NO the digest differs", 3)
+        with open(os.path.join(folder, "SHA256SUMS"), "a+b") as fh:       # what comes, as `sha256sum -c` reads it. Written before the part gets its name:
+            if fh.seek(0, os.SEEK_END) and (fh.seek(-1, os.SEEK_END), fh.read(1))[1] != b"\n":       # the parts alone cannot say that the last one was lost
+                fh.write(b"\n")                                   # a line that a power cut left open must not spoil this one too
+            fh.write(("%s  %s\n" % (want, name)).encode("ascii"))
+            fh.flush()
+            os.fsync(fh.fileno())
         try:
             os.link(part, final)                                  # unlike a rename, this can not replace a file
         except FileExistsError:
             return answer("NO that name exists", 3)
+        except OSError:                                           # FAT and exFAT, as sticks are sold, have no second names for a file
+            if os.path.lexists(final):                            # nobody comes between this look and the rename: only_one() keeps the others out
+                return answer("NO that name exists", 3)
+            os.rename(part, final)
+            with open(final, "r+b") as fh:                        # FAT keeps the size beside the name. The new name says 0 bytes until the file is written
+                os.fsync(fh.fileno())                             # out once more: a stick pulled out after the answer held empty files (tried, 2026-12-25)
         if os.name != "nt":
             d = os.open(folder, os.O_RDONLY)
             try:

@@ -24861,7 +24861,20 @@ any of six screens. Of the 184 different posts with a title in free's record, th
 **Guard: test_a606_web_and_outward_text.py, 38/38 with the added part (35 before it).** On the code before it 9 pass: they hold what must not change. 42 ways to break the new
 code on purpose: all found, two of them because the check then no longer ends in time.
 
+**After it went live, 2026-12-26: K6 gave a false alarm there, every night.** The nightly sweep of the operating folder was red because of this file from
+2026-12-25 on, and said so as "sweep_red", without the name of the test. K6 walks the folder it stands in, and beside the core the operating folder keeps nine old
+copies of it (`covenant_unified_v8.PRE-*.py`: ignored by git, run by nobody). Five of them write a key the old way. No clone has them, so every check before the merge
+was green. K6 now leaves out a `.PRE-` copy that MANIFEST.sha256 does not list, and nothing else; K8 holds that in both directions, and each of four ways to break it
+turns it red. In the operating folder it reads 92 files and finds nothing. The file has 39 checks now.
+In one of these sweeps K4 failed too, when the test opened a server of its own: Windows refused the port with error 10055. That is no finding of K4 and no shortage.
+Measured on 2026-12-26 on this machine (Windows 11, build 26300): Windows gives out its short-lived ports in sequence, and each time the numbering has gone from 65,532
+back to 49,152 it refuses exactly one request (3 rounds, 30,704 requests, 3 refused, each right there), while seven eighths of the ports are free. Its own log then says
+that all of them were in use (event 4231, at most one a day; that of 12-23 stands at the same second as the watchdog's). So about one request for a port in 13,000 fails
+here for no reason of ours. The watchdog's log has one each on 12-23, 12-24 and 12-25 (UTC), and it went on at its next round. Nothing was changed about it: a suite
+that is red with 10055 and green when it is run again had this.
+
 **Not covered, said plainly.**
+- Ten other suites read the whole folder or its top level too, and what the operating folder has beyond a clone is seen only by the nightly sweep there.
 - The node core has a page reader of its own, with patterns of the same kind; a separate job has that file. The crawler's search for
   links (`covenant_tetsu_crawl`) also grows by the square: 0.35 seconds for 8,000 characters. It was not on this list and is unchanged.
 - An accent that shows is a spelling and stays, so it can still split a word for a screen; taking accents off would make the French "ignoré" an
@@ -25066,6 +25079,33 @@ where there is one, and two of the three page checks are skipped, and said to be
   itself is not caught.
 - The live stores were not opened. The first start of each node will say whether it had anything to repair.
 - Succession (RC-06, RC-07) and the gift lock (MY-19) wait for the operator.
+
+### A631. [the backup] The key could stay on the disk without its lock, a USB stick took no part, and eight more -- FIXED, 2026-12-26
+
+Three more pieces of repair from tower H, joined to A627's version, and one of ours. The tool has still not made a real copy, and no real key exists.
+
+- **The key could stay behind without its lock, and nobody said so.** A restore that ended because its window was closed, by logging out, by Ctrl-C or by a kill left it in a temporary folder. It is
+  cleared away first now. After a kill, a power cut, or a closed window on Windows it still stays: the next restore names it, and takes it away when it is a day old.
+- **Deleting it can fail for a moment on Windows**, where another program may hold a new file. It is tried for ten seconds now, and then the folder is named.
+- **"Done" was said over it all the same** (ours, found on Windows). The warning came first and "Done, and tried" last. Now it is tried once more at the end, and if the key is still there the last
+  words are "NOT DONE YET", with the folder.
+- **An answer without end filled the disk here.** It is cut off after 1 MB.
+- **A name inside a copy could write on the screen**, also "0 problem(s)". Signs that cannot be printed are shown as "?".
+- **A database's journal can name another file, and SQLite deletes that file after undoing.** Whoever could write into a listed folder could have had any file of the person deleted. Such a database
+  is named as not taken now, and nothing is deleted.
+- **A pipe with the name of a database held up the walk for good** (Linux).
+- **A stick as it is sold (FAT, exFAT) took no part**, and a receiver that could not write answered with a closed line. Both are repaired; the receiver says NO and why.
+- **A restore could not tell that the newest part was lost.** The receiver keeps a list beside the parts now, SHA256SUMS, and a restore holds the folder against it.
+- **After a lost answer and a clock that was put back, an older version could win at the restore.** The sender's stamp is kept in one more place.
+
+**Checks.** Blocks HB1i, HB1s, HB1t and HB1u in `test_hb1_home_backup.py`. On Windows, under the project's own Python: 176 of 176; the checks with a pipe and with signals from outside
+need Linux and are left out there, and the suite says so. On Linux: 185 of 185. Tower H reported 183 of 183 on its Linux, before our two checks were added.
+With the tool and the receiver as they were before, 20 of the 176 turn red on Windows. 19 of them are checks of this entry; the twentieth, in HB1j, follows from the database that the old tool still
+took. Without our own addition alone, exactly its two checks turn red (174 of 176).
+Tried on a real Windows besides, with throwaway keys: a program that held the unlocked key for 3 seconds (gone at the end), one that held it for a minute ("NOT DONE YET"), and a restore that was killed
+(named at the next one).
+
+**Not done.** No real stick was tried; tower H tried an emulated one. On Windows a closed window ends the program at once, so there the key can stay until the next restore. No real copy has been made.
 
 ### A630. [the phone's app] A new build of the app alone could wait a day before our PC looked for it -- FIXED, 2026-12-26
 
