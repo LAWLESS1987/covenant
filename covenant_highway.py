@@ -656,8 +656,11 @@ def detect_log_bloat(health=None, limit_mb=512):
     return {"state": PRESENT if big else ABSENT, "measured": {"over_%dmb" % limit_mb: big}}
 
 
-def detect_build_stale_on_pc(health=None, hours=24):
+def detect_build_stale_on_pc(health=None, hours=3):
     """This PC has not looked for a newer app build in `hours`.
+
+    3 AND NOT 24 (A630, 2026-12-26). A build that changes only the app, not the core, is found by this look alone. The one of
+    2026-12-25 would have waited up to a day although the phone asks every ten minutes. A look is one question to GitHub.
 
     SEPARATE FROM app_build_gap, and the separation was learned the hard way.
     fetch_build was first paired with app_build_gap -- "the phone is behind" --
