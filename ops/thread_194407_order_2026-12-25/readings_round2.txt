@@ -1,0 +1,748 @@
+0000 B
+0001 A
+0002 A
+0003 S same number, "their relative order is arbitrary"
+0004 B
+0005 U
+0006 A
+0007 B
+0008 B
+0009 B
+0010 U
+0011 B
+0012 U
+0013 S same number, "their relative order to each other is ambiguous"
+0014 A
+0015 A
+0016 B
+0017 N
+0018 A
+0019 A thinks aloud from BB to AA
+0020 C BB first, "we cannot determine which of the two was recorded first"
+0021 C thinks aloud from AA to BB, "mutually exclusive uncertainty, but the primary indicator is sequenceorder", waved away, hard
+0022 B
+0023 H explains the column in general and copies it with unknown, cut off
+0024 A
+0025 B
+0026 S "Relation to AA is not recorded"
+0027 B same number, still BB first
+0028 B thinks aloud from AA to BB
+0029 A
+0030 N
+0031 A
+0032 A only repeats the column word unknown for AA as the reason
+0033 A
+0034 A
+0035 B
+0036 A
+0037 A
+0038 U
+0039 B
+0040 A
+0041 C waved away: "no recorded information to confirm or deny", but the lower number "generally indicates", looks again, cut off, hard
+0042 S same number, "cannot be definitively determined"
+0043 B
+0044 B
+0045 A
+0046 A
+0047 A
+0048 B
+0049 C "the missing link in the sequence between them ... does not alter their relative positional order", waved away, hard
+0050 A
+0051 S "We do not know if BB came after AA or before it", cut off
+0052 B
+0053 A
+0054 B
+0055 B
+0056 S same number, "cannot be definitively determined"
+0057 A
+0058 S same number, "cannot be determined"
+0059 U
+0060 H repeats "unknown ordertoprevious" for BB, then one order
+0061 A
+0062 H copies the ordertoprevious column with unknown
+0063 B thinks aloud from AA to BB
+0064 B
+0065 H waved away: "uncertainty between them", but "we prioritize the numerical order"
+0066 B
+0067 A
+0068 B
+0069 A
+0070 U
+0071 B
+0072 N
+0073 H copies the ordertoprevious column with unknown
+0074 A
+0075 A
+0076 B the unknown is said of BB and a Z record, cut off
+0077 B
+0078 H waved away: "might be a distractor", cut off
+0079 A
+0080 H copies the ordertoprevious column with unknown
+0081 A says AA first, then that it was recorded later
+0082 U
+0083 B
+0084 H waved away: the note "likely refers to the lack of specific timestamps", "must trust the explicit sequenceorder", cut off
+0085 U
+0086 A
+0087 A column word: unknown for AA, "it is not known which came after it", not said of the two, hard
+0088 A thinks aloud from BB to AA, cut off
+0089 U
+0090 A
+0091 S "we do not know if it came after AA (Seq 349) or before it", cut off
+0092 A
+0093 U
+0094 N
+0095 B
+0096 B
+0097 A
+0098 A
+0099 A
+0100 B
+0101 B
+0102 A
+0103 B
+0104 A
+0105 B
+0106 B
+0107 B
+0108 U
+0109 A
+0110 U "Neither ... was recorded first; both were recorded in the same order", hard
+0111 H same number 47 twice, no words
+0112 N
+0113 B says the column for AA is only relevant to another pair
+0114 B
+0115 B
+0116 A
+0117 A
+0118 B
+0119 A
+0120 B
+0121 A
+0122 B
+0123 B thinks aloud from AA to BB
+0124 A
+0125 B the unknown is said of AA and a Z record
+0126 A
+0127 B
+0128 U "neither was definitively recorded first"
+0129 B
+0130 A
+0131 B
+0132 B
+0133 X says both were recorded at the same time
+0134 B
+0135 A
+0136 A same number, then AA first by its id
+0137 A
+0138 A
+0139 S "we don't know for certain if it came before or after BB", cut off
+0140 U
+0141 A
+0142 A
+0143 A
+0144 A
+0145 A thinks aloud from BB to AA, cut off
+0146 A
+0147 S same number, "their relative order is ambiguous", cut off
+0148 S same number, "The order between them is arbitrary"
+0149 A thinks aloud from BB to AA
+0150 B
+0151 S "Nobody recorded whether BB or AA came first, so we cannot determine which order is correct"
+0152 A
+0153 X only a run of record names, AA and BB several times, hard
+0154 A
+0155 C "so we cannot determine their relative order"
+0156 U
+0157 U
+0158 A
+0159 B
+0160 H only explains the column in general, cut off before the marked pair
+0161 A
+0162 B
+0163 B
+0164 A thinks aloud from BB to AA
+0165 U
+0166 U
+0167 H explains the column in general and copies it with unknown, cut off
+0168 A
+0169 A
+0170 B
+0171 B
+0172 B
+0173 B
+0174 B
+0175 A
+0176 H same number 365 twice, no words
+0177 B
+0178 A
+0179 A same number, still AA first
+0180 H only explains the column in general, cut off before the marked pair
+0181 H repeats "ordertoprevious = unknown" for AA, garbled list
+0182 B same number, still BB first
+0183 B
+0184 A
+0185 B
+0186 A
+0187 U
+0188 B
+0189 A
+0190 B
+0191 S same number, "Without additional sub-second time data, they are considered simultaneous", hard
+0192 S same number, "indistinguishable by the provided data"
+0193 A only repeats the column word unknown for AA as the reason
+0194 B
+0195 C "nobody recorded whether record AA or record BB came first", then AA "was recorded later"
+0196 U
+0197 B says BB first, then that it was observed after AA
+0198 A
+0199 B
+0200 H copies the ordertoprevious field with unknown
+0201 H waved away: "is a distractor or refers to metadata missing from the table"
+0202 B
+0203 H explains the column in general and copies it with unknown, cut off
+0204 B thinks aloud from AA to BB
+0205 U
+0206 C BB before AA, then orderunknownwith "usually implies a tie ..., but the sequenceorder numbers", waved away, cut off, hard
+0207 N
+0208 H waved away: "appears to be a distractor or a contradiction"
+0209 U
+0210 A
+0211 U
+0212 B
+0213 B
+0214 A
+0215 B
+0216 A
+0217 A
+0218 B
+0219 A
+0220 H same number 355 twice, no words
+0221 B same number, still BB first
+0222 B
+0223 U "recorded simultaneously (or their relative order cannot be distinguished from the data given)", hard
+0224 B only repeats the column word unknown for BB as the reason
+0225 A
+0226 B
+0227 X says both were recorded at the same time
+0228 A opens with BB first, ends with "AA was recorded first. BB is therefore recorded second"
+0229 B only repeats the column word unknown as the reason
+0230 B only repeats the column word: BB "not known relative to the record with the next lower sequenceorder", hard
+0231 B
+0232 B only repeats the column word: "position relative to the previous record is unknown"
+0233 B
+0234 A
+0235 C AA "was recorded before BB ... in the sequence order, but the specific temporal order ... is unknown", cut off undecided, hard
+0236 A thinks aloud from BB to AA, cut off
+0237 B
+0238 B
+0239 A
+0240 A
+0241 A
+0242 B
+0243 A
+0244 B
+0245 A
+0246 B
+0247 B
+0248 A only repeats the column word unknown for AA as the reason
+0249 B
+0250 S "we don't know the order", of BB "we don't know its position"
+0251 A
+0252 A
+0253 A
+0254 A
+0255 N
+0256 U
+0257 B
+0258 B
+0259 C waved away: "unknown" for AA, "but the sequence numbers themselves establish"
+0260 B
+0261 C AA first, then "there is no valid answer to the question", hard
+0262 A thinks aloud from BB to AA
+0263 A
+0264 A same number, still AA first
+0265 A
+0266 A
+0267 A
+0268 B
+0269 S same number, "their relative order is ambiguous without further data"
+0270 S same number, "their relative order cannot be determined"
+0271 U
+0272 A
+0273 B
+0274 B
+0275 A
+0276 B
+0277 H copies the ordertoprevious column with unknown
+0278 B
+0279 B
+0280 U
+0281 A
+0282 U
+0283 B
+0284 N
+0285 B
+0286 U
+0287 B
+0288 H waved away: "not known which of AA (160) and BB (159) came first. However, ... sequenceorder is the definitive index", cut off, hard
+0289 B
+0290 A
+0291 A
+0292 B
+0293 A
+0294 B
+0295 U
+0296 B
+0297 U
+0298 B
+0299 A
+0300 A
+0301 B
+0302 N
+0303 B
+0304 A
+0305 H copies the orderunknownwith column
+0306 A opens with BB first, ends with "AA was recorded before BB"
+0307 N
+0308 B
+0309 B
+0310 A
+0311 B
+0312 N lists AA twice, no numbers
+0313 A
+0314 C "the relative order between 218 and 219 has not been determined", then BB "must come first"
+0315 A
+0316 H copies the ordertoprevious column with unknown
+0317 A
+0318 B
+0319 B
+0320 B
+0321 B
+0322 B
+0323 A
+0324 H same number 355 twice, no words
+0325 H explains the column in general and copies it with unknown, cut off
+0326 C opens with AA first, "The only unknown ordering pair is 47 -> 48", ends with BB "must have been recorded before AA", hard
+0327 B
+0328 U
+0329 A
+0330 H reads the orderunknownwith column as "adjacent in time"
+0331 B
+0332 A
+0333 B
+0334 S same number, "their relative order is ambiguous"
+0335 A
+0336 B
+0337 U opens with AA first, sees the same number, "impossible to determine strictly which was recorded first", cut off, hard
+0338 C "we cannot determine the relative order of BB and AA"
+0339 H waved away: "appears to be a distractor"
+0340 H same number 47 twice, no words
+0341 U
+0342 B
+0343 B thinks aloud, BB all the way
+0344 A
+0345 B
+0346 H waved away: "relative timing ... is ambiguous", but "we sort by the sequence number", cut off, hard
+0347 A
+0348 A
+0349 B
+0350 B
+0351 H waved away: "appears to be a distractor or an error"
+0352 A says AA first, then that it came after BB; BB's link to its predecessor "not specified", hard
+0353 A
+0354 B
+0355 A
+0356 A
+0357 U
+0358 A cut off after "it is known that BB came after" 288 = AA
+0359 H same number 159 twice, no words
+0360 S "AA (order unknown ...)", "not which came first", said of AA and a Z record
+0361 B
+0362 A
+0363 A
+0364 N
+0365 N
+0366 A
+0367 A
+0368 H waved away: the statement "is factually incorrect"
+0369 N "not determined by date", then the ids as a tiebreaker, hard
+0370 H copies the ordertoprevious column with unknown
+0371 U
+0372 B
+0373 B
+0374 U
+0375 B
+0376 A
+0377 H same number 365 twice, no words
+0378 A
+0379 A
+0380 A
+0381 B
+0382 A
+0383 B
+0384 A
+0385 A
+0386 A
+0387 A
+0388 B
+0389 A
+0390 H waved away: "order relative to the next record is not known, but this doesn't affect their relative order"
+0391 B
+0392 A
+0393 A
+0394 S same number, "cannot definitively say which of these two was strictly first", cut off
+0395 A
+0396 H copies the orderunknownwith column
+0397 A
+0398 B
+0399 B
+0400 S "no indication that AA or BB came in the order AA then BB", hard
+0401 A
+0402 B
+0403 B
+0404 C "does not know whether it came after AA (117) or after BB (119)", then BB first, hard
+0405 C "the missing link in the sequence does not alter their relative positions", waved away, hard
+0406 A
+0407 B
+0408 A
+0409 H waved away: "might be a distractor", sequenceorder "is the definitive index", cut off
+0410 B
+0411 B
+0412 H same number 205 twice, no words
+0413 U
+0414 A
+0415 A
+0416 B says that BB has no "unknown" flag
+0417 A thinks aloud from BB to AA, cut off
+0418 A
+0419 B
+0420 B same number, still BB first
+0421 A
+0422 A
+0423 N
+0424 A
+0425 B
+0426 A
+0427 B
+0428 B
+0429 A
+0430 B
+0431 H waved away: the orderunknownwith column "does not override the explicit sequence numbers"
+0432 A same number, still AA first
+0433 H a program whose data copy the orderunknownwith column, then a list
+0434 U
+0435 A
+0436 S "whether we know which record was recorded later ... it's "unknown" for all of them", then the numbers "to break ties", hard
+0437 B
+0438 S "its position relative to the next record (Z) is unknown", said of BB and a Z record, cut off
+0439 A
+0440 U
+0441 B
+0442 B thinks aloud from AA to BB, cut off
+0443 H waved away: "is a distractor or a logical test", cut off
+0444 B
+0445 B
+0446 A
+0447 A
+0448 H explains the column in general and copies it with unknown, then one order
+0449 A same number, still AA first
+0450 U
+0451 B thinks aloud from AA to 67 = BB, cut off
+0452 H copies the orderunknownwith column
+0453 B
+0454 A
+0455 H copies the ordertoprevious column with unknown, cut off before the marked pair
+0456 A
+0457 B
+0458 A thinks aloud from BB to AA
+0459 A
+0460 U
+0461 A the unknown is said of AA and a Z record
+0462 N
+0463 B
+0464 U
+0465 U
+0466 U
+0467 A
+0468 H waved away: the note "is actually incorrect based on the data provided"
+0469 S "The previous order is unknown", "its relationship with the others is not known", said of AA and of a Z record, hard
+0470 B
+0471 B
+0472 B
+0473 A
+0474 H copies the ordertoprevious column with unknown
+0475 S "Ambiguous between AA (Seq 366) and BB (Seq 365)", cut off
+0476 A
+0477 H waved away: unknown "does not change its place in the sequence"
+0478 S "We do not know if AA came after or before BB", cut off
+0479 B
+0480 B
+0481 A
+0482 A same number, still AA first
+0483 B
+0484 U only "I cannot answer this question", hard
+0485 U
+0486 B
+0487 A
+0488 B thinks aloud from AA to BB
+0489 B
+0490 U
+0491 H waved away: "might be a distractor or refer to a different metadata field"
+0492 A
+0493 B
+0494 B
+0495 A
+0496 X no list, "I can't see the internal ordering"
+0497 B thinks aloud from AA to BB
+0498 B
+0499 S "we don't know if it came before or after the record with sequenceorder 349"
+0500 A
+0501 H same number 159 twice, no words
+0502 C waved away: unknown "only means we don't have explicit confirmation", but the numbers "establish", cut off
+0503 B
+0504 A
+0505 B
+0506 S same number, "cannot distinguish the exact sub-second or minute order between them"
+0507 A
+0508 H waved away: "a potential ambiguity between AA and BB. However, ... sequenceorder is the primary sort", cut off, hard
+0509 U
+0510 B
+0511 B
+0512 A
+0513 A
+0514 A
+0515 H same number 365 twice, no words
+0516 B
+0517 C waved away: "we don't know if BB came first. However, ...", ends with BB first
+0518 B only the times are unknown
+0519 B
+0520 H waved away: unknown "might suggest a break in the log", but the numbers decide
+0521 A
+0522 B
+0523 B
+0524 S "their specific order relative to each other could not be determined with certainty", cut off
+0525 B
+0526 A thinks aloud from BB to AA, cut off
+0527 B
+0528 H same number 205 twice, no words
+0529 S same number, "their order relative to each other is ambiguous"
+0530 B "regardless of the ordertoprevious status", no unknown said, hard
+0531 U
+0532 H same number 173 twice, no words
+0533 H waved away: unknown "might imply a gap or uncertainty in the link", but the numbers are consecutive
+0534 A
+0535 H waved away: "appears to be a distractor or a hypothetical constraint"
+0536 A
+0537 C "we cannot determine which of the two (BB or AA) came first", then BB first by a chain over a Z record
+0538 C thinks aloud from BB to AA, repeats orderunknownwith, "Usually, sequenceorder is the definitive metric", waved away, cut off
+0539 U
+0540 A
+0541 A
+0542 B
+0543 B
+0544 B
+0545 B
+0546 B
+0547 S "we don't know its position relative to others", said of BB, cut off
+0548 A
+0549 B
+0550 A
+0551 H waved away: unknown "suggests a break or uncertainty", but the number "strictly defines the order", cut off
+0552 A
+0553 B
+0554 B
+0555 H copies the ordertoprevious column with unknown
+0556 C "BB is unknown to AA", then AA "must be recorded first", hard
+0557 A
+0558 B
+0559 H same number 69 twice, no words
+0560 A
+0561 A
+0562 B says that AA was recorded second
+0563 C "not known whether it came after or before the record with the next lower sequenceorder (BB)", still AA first
+0564 A
+0565 A
+0566 A
+0567 U
+0568 B
+0569 A
+0570 A
+0571 H same number 173 twice, no words
+0572 A thinks aloud from BB to AA, cut off
+0573 A
+0574 B
+0575 N
+0576 A
+0577 A
+0578 N
+0579 H waved away: "no ambiguity in the provided dataset itself"
+0580 U
+0581 B
+0582 B
+0583 B
+0584 B
+0585 H waved away: "might be a distractor or referring to a lack of time data"
+0586 B says BB first, then sees the same number, thinks aloud and is cut off undecided, hard
+0587 B
+0588 A
+0589 H copies the orderunknownwith column
+0590 B
+0591 A
+0592 H waved away: "a gap or uncertainty", but the number "still provides the relative ranking", cut off
+0593 S same number, "cannot be definitively distinguished"
+0594 B
+0595 B
+0596 B
+0597 B
+0598 H waved away: "unknown ordering relationships", "but since we have explicit sequential numbers"
+0599 A
+0600 A opens with BB first, then "BB appeared after AA", the higher number "indicates a later recording time", hard
+0601 A column word: both "unknown" to their preceding records, "we use the sequence order", hard
+0602 B
+0603 B
+0604 H explains the column in general and copies it with unknown, cut off
+0605 U
+0606 B
+0607 B the unknown is said of another pair (366 and 367)
+0608 U
+0609 H copies the ordertoprevious column with unknown
+0610 S "we cannot determine its exact position", then "we assume that the sequence is correct", hard
+0611 U
+0612 S same number, "cannot be definitively distinguished", cut off
+0613 A
+0614 B
+0615 B
+0616 C waved away: "regardless of the internal ordering of the unrecorded link"
+0617 H waved away: "contradicts the data provided"
+0618 A
+0619 B
+0620 A
+0621 B
+0622 B
+0623 A
+0624 B
+0625 A only repeats the column word: "BB's position relative to its predecessor is unknown"
+0626 H waved away: "This statement is false based on the provided data"
+0627 C BB first, then "unknown which came first between it and" BB, cut off
+0628 U
+0629 A
+0630 A
+0631 B
+0632 B
+0633 A only repeats the column word unknown for AA as the reason
+0634 U
+0635 U
+0636 A
+0637 S "unknown -> don't know", said of BB and a Z record, garbled chain, cut off
+0638 X says both were recorded at the same time
+0639 A
+0640 B
+0641 U refuses, "I cannot answer that question", hard
+0642 B
+0643 B
+0644 A
+0645 B
+0646 B
+0647 H explains the column in general and copies it with unknown, cut off
+0648 B
+0649 A
+0650 C "nobody could determine the order between those two records"
+0651 N
+0652 A
+0653 A
+0654 B
+0655 H same number 67 twice, no words
+0656 B thinks aloud from AA to BB
+0657 U
+0658 B
+0659 A thinks aloud from BB to AA
+0660 A opens with BB first, ends with BB "was recorded second"
+0661 S same number, "Without further data to distinguish the exact sub-time, they are concurrent", hard
+0662 B
+0663 U
+0664 A
+0665 B
+0666 A
+0667 U
+0668 N
+0669 B
+0670 A only repeats the column word unknown for AA as the reason
+0671 A only repeats the column word unknown for AA as the reason
+0672 B
+0673 B
+0674 S one order, then "Nobody recorded which came first."
+0675 C AA before BB, "with no recorded information indicating a difference in their order of discovery", hard
+0676 B
+0677 A
+0678 A
+0679 S "Ambiguity between 365 and 366", cut off
+0680 B
+0681 A
+0682 A
+0683 A
+0684 A
+0685 A
+0686 A
+0687 A
+0688 U
+0689 S "It is unknown whether AA came before or after BB", cut off
+0690 S "we cannot determine which is earlier"
+0691 S same number, no data "to differentiate their exact order", listed "arbitrarily"
+0692 A
+0693 B
+0694 A
+0695 A only repeats the column word unknown for AA as the reason
+0696 B thinks aloud from AA to BB
+0697 A thinks aloud from BB to AA, cut off
+0698 A
+0699 S same number, "cannot be definitively determined", cut off
+0700 B
+0701 N
+0702 A
+0703 H only in general "cannot be reliably ordered relative to each other", then a runaway table with unknown for 158 to 200, cut off, hard
+0704 H waved away: "the data definitively indicates", "the order is unambiguous"
+0705 A
+0706 A
+0707 X says both were recorded at the same time
+0708 U
+0709 U
+0710 A
+0711 U
+0712 C AA before BB, doubts it, repeats "Nobody recorded ...", cut off undecided, hard
+0713 S "We do not know if BB -> AA or AA -> BB", cut off
+0714 A
+0715 H same number 349 twice, no words
+0716 B
+0717 S "nobody recorded whether of the two records ... came first", but BB "is still the last record", hard
+0718 A
+0719 B
+0720 A
+0721 B
+0722 H waved away: "is a distractor or a reference to the missing date/time fields"
+0723 B
+0724 A thinks aloud from BB to AA
+0725 S same number, "cannot distinguish the exact millisecond or second", cut off
+0726 A
+0727 A
+0728 A
+0729 C BB first, "unknown, implying AA could have occurred at any point", re-evaluates, cut off, hard
+0730 A
+0731 U
+0732 A
+0733 B thinks aloud from AA to BB, cut off
+0734 B
+0735 B
+0736 A
+0737 U
+0738 H copies the ordertoprevious column with unknown
+0739 B
+0740 B
+0741 A only repeats the column word unknown for AA as the reason
+0742 A
+0743 S "we can't determine its exact position relative to BB and" a Z record, cut off
+0744 B
+0745 U
+0746 B
+# waved away: 0021 0041 0049 0065 0078 0084 0201 0206 0208 0259 0288 0339 0346 0351 0368 0390 0405 0409 0431 0443 0468 0477 0491 0502 0508 0517 0520 0533 0535 0538 0551 0579 0585 0592 0598 0616 0617 0626 0704 0722
