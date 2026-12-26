@@ -1421,7 +1421,8 @@ def _leftovers(data: Any):
             if _is_sentence(s, words):
                 sentences.append(s if len(s.split()) >= 3 else " ".join(words))
             else:
-                into.extend(w for w in words if len(w) >= 3 or not _OPAQUE.fullmatch(s))
+                opaque = _OPAQUE.fullmatch(s)                     # asked once: asked again for every word, 16 KB took 1.2 s
+                into.extend(w for w in words if len(w) >= 3 or not opaque)
                 letters += into is loose and len(words) == 1 and len(words[0]) == 1
     if letters > 8:                                           # a text spelled one letter to a field
         complete = False

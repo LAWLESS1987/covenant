@@ -60,12 +60,20 @@ runner's 200 suites: 9 walk for .py (about 70 s with A255, R1 alone 42 s, and R1
 commits through docs/KNOWN_ISSUES.md), 2 walk for .jsonl. The same blind spots as rule A, said plainly:
 a suite that hands its walk or its filter to a module, and a filter built at run time.
 
+HANDED ON, AND NOT COUNTED (A622, 2026-12-25). A save passed here and the push was refused an hour later, for two
+reasons that this never looked at. test_subprocess_encoding_ratchet.py reads every tracked .py, but the list is made in
+tools/subprocess_encoding_audit.py (`git ls-files -- *.py`): a suite that imports a module of tools/ which asks git for
+all files of one kind now runs for that kind. Following every walk through a module would add seven suites to each save
+that touches .py, one of them minutes long; this adds one, of seconds. And a new suite ended well with a last line that
+covenant_one's TALLY does not know, which the sweep calls NO RESULT and CI red: that is said here now, by the same TALLY.
+
     python tools/stage_check.py                 # the staged (index) test files and documents
     python tools/stage_check.py test_x.py       # named files
     python tools/stage_check.py docs/X.md       # the suites that read a named document
 """
 import ast
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -77,6 +85,14 @@ sys.path.insert(0, HERE)
 #: holds the running system's records (C4 skips it too), private/ is never published, and .claude/
 #: is the assistant's. The scope is his call (rule 5), named in the A266 request.
 DOC_SKIP = {"ops", "private", ".claude"}
+
+#: A suite that cannot run on this machine says so and exits 2 (test_c2_watchdog_live.py while the nodes hold its
+#: ports, test_a592_sealed_judge.py on a Python without HPKE). This printed that as "FAIL ... CI will be red". Of 57 kept
+#: commit outputs of 2026-12-23 and 12-24, 36 carried the warning; in 30 of them those two were the only suites named,
+#: and in 6 another suite stood beside them, in the same words. Not run is not a pass, so it is said, in its own words, and
+#: the warning is kept for a suite that ran and failed, and for one that says that the code it tests did not import or did
+#: not start (test_cx1_app_csrf.py, in the same words and with the same exit code): that is no fault of this machine.
+COULD_NOT_RUN = re.compile(r"\b(NOT RUN|NO RESULT)\b(?!.*\b(did not import|could not start)\b)")
 
 
 def staged_tests(run=None):
@@ -102,6 +118,15 @@ def runner_suites():
     except Exception:                                            # noqa: BLE001
         return []
     return [n for n in dict.fromkeys(names) if n.startswith("test_") and os.path.isfile(os.path.join(HERE, n))]
+
+
+def off_names():
+    """Suites covenant_one names as switched off (DELIBERATELY_OFF): no sweep runs them, here or in CI."""
+    try:
+        import covenant_one as C1
+        return set(C1.DELIBERATELY_OFF)
+    except Exception:                                            # noqa: BLE001
+        return set()
 
 
 def _prose(tree):
@@ -144,6 +169,23 @@ def _filters_ext(tree, prose, ext):
     return False
 
 
+def _asks_git_for(tree):
+    """The kinds of file a module lists with git: {".py"} for ["git", "ls-files", "-z", "--", "*.py"]."""
+    said = [[_const(e) or "" for e in n.elts] for n in ast.walk(tree) if isinstance(n, (ast.List, ast.Tuple))]
+    return {s[1:].lower() for row in said if "ls-files" in row for s in row if s.startswith("*.")}
+
+
+def _imports(tree):
+    """The last name of everything imported: x for `import x`, `import tools.x`, `from tools import x`, `from tools.x import f`."""
+    out = set()
+    for n in ast.walk(tree):
+        if isinstance(n, ast.Import):
+            out |= {a.name.rsplit(".", 1)[-1] for a in n.names}
+        elif isinstance(n, ast.ImportFrom):
+            out |= {a.name for a in n.names} if n.module == "tools" else {(n.module or "").rsplit(".", 1)[-1]}
+    return out
+
+
 def _filters_md(tree, prose):
     return _filters_ext(tree, prose, ".md")
 
@@ -158,18 +200,27 @@ def staged_paths(run=None):
 
 def walker_readers(exts, population=None, read=None):
     """{suite: why} -- the registered suites whose CODE walks the tree and filters on one of these extensions
-    (A323: rule A for any extension). Unreadable or unparseable suites are skipped: they fail their own run."""
+    (A323: rule A for any extension), or that import a module of tools/ which lists all tracked files of one (A622).
+    Unreadable or unparseable suites are skipped: they fail their own run."""
     read = read or (lambda t: open(os.path.join(HERE, t), encoding="utf-8").read())
-    out = {}
+    out, listed = {}, {}
+
+    def lists(module):
+        if module not in listed:
+            try:
+                listed[module] = _asks_git_for(ast.parse(read("tools/%s.py" % module)))
+            except (OSError, SyntaxError, ValueError, KeyError):      # not a module of tools/
+                listed[module] = set()
+        return listed[module]
+
     for t in (runner_suites() if population is None else population):
         try:
             tree = ast.parse(read(t))
         except (OSError, SyntaxError, ValueError, UnicodeDecodeError):
             continue
-        if not _walks_tree(tree):
-            continue
         prose = _prose(tree)
-        hit = [e for e in exts if _filters_ext(tree, prose, e)]
+        hit = [e for e in exts if _filters_ext(tree, prose, e)] if _walks_tree(tree) else []
+        hit = hit or [e for e in exts if any(e in lists(m) for m in sorted(_imports(tree)))]
         if hit:
             out[t] = "walks the tree for " + ", ".join(hit)
     return out
@@ -229,12 +280,24 @@ def suite_env(base=None):
     .git-less staged copy, `git ls-files` answered about the repository being committed, and a
     suite's scratch `git init` re-initialized that repository's linked-worktree gitdir -- the
     shared config read core.bare = true and the main working tree stopped working. The runner
-    (covenant_one) never has those variables; now neither does a suite run from here."""
+    (covenant_one) never has those variables; now neither does a suite run from here.
+
+    2026-12-25: `git commit` also hands the hook the author of the commit being made. That name beats the one a suite
+    gives its own scratch commits, so RC1 was red at every commit that ran it and green everywhere else."""
     try:
         import verify_bundle as VB
-        return VB.repo_env(base)
+        return {k: v for k, v in VB.repo_env(base).items() if not k.startswith(("GIT_AUTHOR_", "GIT_COMMITTER_"))}
     except Exception:                                            # noqa: BLE001 -- stricter fallback
         return {k: v for k, v in (os.environ if base is None else base).items() if not k.startswith("GIT_")}
+
+
+def why_red(p, last, most=3):
+    """What a red suite says about it, for the hook's report: its first lines with FAIL, or the last line of a crash.
+    "FO1: 55/56 passed" alone sent a reader looking for hours (2026-12-25)."""
+    hits = [" ".join(x.split())[:300] for x in (p.stdout or "").splitlines() if "FAIL" in x and x.strip() != last.strip()]
+    if not hits:
+        return [" ".join(x.split())[:300] for x in (getattr(p, "stderr", "") or "").strip().splitlines()[-1:]]
+    return hits[:most] + (["and %d more" % (len(hits) - most)] if len(hits) > most else [])
 
 
 def run_env(in_place, base=None):
@@ -264,7 +327,7 @@ def _run_suite(t, where, timeout):
 
 def check(tests, stage=None, clean=None, run=None, say=print, timeout=300):
     """{test: (ok, last_line)}. Never raises."""
-    out = {}
+    out, idle = {}, []
     if not tests:
         return out
     work = None
@@ -276,19 +339,36 @@ def check(tests, stage=None, clean=None, run=None, say=print, timeout=300):
         for t in tests:
             # A255: an IN_PLACE suite measures THE FOLDER (git, the manifest, the hook), so the
             # runner runs it there; staging it produced a false "CI will be red".
-            where = HERE if t in in_place else work
+            where, why = HERE if t in in_place else work, []
             try:
                 # A338: the runner's own wiring for where the suite runs, and its output read as UTF-8.
                 p = (run or (lambda t, w: _run_suite(t, w, timeout)))(t, where)
                 last = ((p.stdout or "").strip().splitlines() or [""])[-1][:160]
                 out[t] = (p.returncode == 0, last)
+                if p.returncode == 2 and COULD_NOT_RUN.search(last):
+                    idle.append(t)
+                elif p.returncode:
+                    why = why_red(p, last)
+                elif where != HERE and t not in C1.INFORMATIONAL and not C1.TALLY.search(p.stdout or ""):
+                    out[t] = (False, last)
+                    why = ["it ended well, but the runner finds no line it can count (like \"5/5 passed\"): NO RESULT there, "
+                           "and that is red"]
             except Exception as e:                               # noqa: BLE001
                 out[t] = (False, "did not run: %s" % type(e).__name__)
             ok, last = out[t]
-            say("stage-check: %s %s%s -- %s" % ("ok  " if ok else "FAIL", t,
+            say("stage-check: %s %s%s -- %s" % ("ok  " if ok else "not run" if t in idle else "FAIL", t,
                                                " (in place, as the runner runs it)" if where == HERE else "",
                                                last))
-        if any(not ok for ok, _ in out.values()):
+            for line in why:
+                say("stage-check:      " + line)
+        if idle:
+            say("stage-check: %d suite(s) could not run on this machine: %s. Nothing was measured for them here, which is "
+                "not a pass." % (len(idle), ", ".join(idle)))
+            off = [t for t in idle if t in off_names()]
+            if off:
+                say("stage-check: and no runner runs %s, CI included: run it by hand, the way covenant_one.py "
+                    "DELIBERATELY_OFF says." % ", ".join(off))
+        if any(not ok for t, (ok, _) in out.items() if t not in idle):
             say("stage-check: a suite FAILS where the runner runs it (no .git, no databases). CI will be red "
                 "on this push unless it is fixed. The commit is NOT blocked.")
     except Exception as e:                                       # noqa: BLE001

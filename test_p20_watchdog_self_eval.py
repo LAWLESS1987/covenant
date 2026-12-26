@@ -43,6 +43,7 @@ import os
 import subprocess
 import sys
 import tempfile
+import time
 import urllib.request
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -633,6 +634,43 @@ def main():
           % (wd.REPO_WARN_MB, wd.REPO_FAIL_MB),
           w[0] == "WARN" and "repository is past" in w[1] and f[0] == "FAIL" and "repository" not in n[1]
           or (d_now[0] != "PASS"), (w, f, n))
+
+    # E12q (2026-12-24): the disk row reads the SPEED of the fall too, from this file's own hourly rows. Driven with the
+    # real rows of 2026-12-18 (68 GB free, then 26 an hour and a half later, 0 three hours after that), and with the
+    # cases that must stay quiet: a slow fall, no row to compare with, two rows minutes apart, a rise.
+    import collections as _co
+    _tup, _saved = _co.namedtuple("usage", "total used free"), (wd.shutil.disk_usage, wd.SELF_EVAL_PATH, wd.repo_packed_mb)
+    _dir = tempfile.mkdtemp(prefix="p20_disk_")
+
+    def _row(free_now, older, name="SELF_EVAL.md"):
+        """The disk row with free_now GB free, after older = [(hours ago, GB free, or None for a block with no disk row)]."""
+        wd.SELF_EVAL_PATH = os.path.join(_dir, "SELF_EVAL.md")
+        for f in os.listdir(_dir):
+            os.remove(os.path.join(_dir, f))
+        with open(os.path.join(_dir, name), "w", encoding="utf-8") as fh:
+            for h, g in older:
+                fh.write("## %s  overall WARN  (round 1)\nnodes     PASS  3/3 up\n"
+                         % time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(time.time() - h * 3600)))
+                if g is not None:
+                    fh.write("disk      PASS  %dG free of 476G (80%% used); logs/ 1M\n" % g)
+                fh.write("\n")
+        wd.shutil.disk_usage = lambda _p: _tup(476 << 30, (476 - free_now) << 30, free_now << 30)
+        return wd._disk_reading()
+    try:
+        wd.repo_packed_mb = lambda root=None: None
+        fast, turned = _row(26, [(1.57, 68)]), _row(26, [(1.57, 68)], name="SELF_EVAL.md.prev")
+        slow, alone, near, up = _row(67, [(1.57, 68)]), _row(26, []), _row(60, [(0.1, 68)]), _row(68, [(1.57, 26)])
+        gap = _row(60, [(3.0, 61), (1.0, None)])                     # a block without a disk row lends its time to no other
+    finally:
+        wd.shutil.disk_usage, wd.SELF_EVAL_PATH, wd.repo_packed_mb = _saved
+        for f in os.listdir(_dir):
+            os.remove(os.path.join(_dir, f))
+        os.rmdir(_dir)
+    check("E12q 26 GB free, 42 fewer than 94 minutes ago, is a FAIL that says how long is left (2026-12-18 02:47, two "
+          "hours before the first failed write), also when the ledger was just turned over",
+          all(r[0] == "FAIL" and "full in about 1.0h" in r[1] for r in (fast, turned)), str((fast, turned)))
+    check("E12q2 ...and a slow fall, no row to compare with, a row minutes old, a rise and a gap stay as they were",
+          [r[0] for r in (slow, alone, near, up, gap)] == ["PASS"] * 5, str((slow, alone, near, up, gap)))
 
     # E12p -- NO NETWORK, pinned by RUNNING it, not by grepping the source.
     # A source grep would fail on the word "fetch" in FETCH_HEAD, which is a

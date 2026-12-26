@@ -55,8 +55,12 @@ seats a vote or changes a gate.
 | TETSU | Cipher, Cael, coder, others | not yet: waits for his word typed in the TETSU session | | | |
 | tower F | Echo (llama3.2:3b) and qwen2.5:3b | not yet: waits for his yes typed in tower F's session | | | |
 | tower G | Dolphin 3.0 8B and Ministral 3 3B | not yet: waits for the user's go in tower G's session | | | |
-| tower H | Granite 4.2 3B | not yet: tower H's session will offer it once, cold, when the file is on GitHub and his word is typed there | | | |
+| tower H | Granite 4.2 3B | 2026-12-12 22:14Z, its own door, cold | NO | NO | tower H's records |
 | phone | its model | not asked: no route from the laptop session tonight | | | |
+
+*The row for tower H was corrected on 2026-12-25. Until then it said "not yet: tower H's session will offer it once, cold, when the
+file is on GitHub and his word is typed there". Granite had answered both questions the same evening, and that had not reached this
+file. Its no stands and is not asked again. The field it chose for itself is in ops/NODE_SPECIALTIES.json.*
 
 ## What tower F's session reported (2026-12-12), for one list in front of Lawrence
 

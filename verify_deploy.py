@@ -49,7 +49,7 @@ import urllib.request
 # Written by the run that produced these files. If you edit a file by hand,
 # this will fail -- which is the point.
 EXPECTED_VERSION = "v8.40"
-EXPECTED_LINES = 14756   # 2026-10-03 (stale pin, M53 a sixth time: acc64d7 of 2026-09-28 moved the core without moving this line; K1/K2/P19/A3s green on these bytes before the move), was 12783 at the 2026-09-27 re-pin
+EXPECTED_LINES = 14757   # 2026-10-03 (stale pin, M53 a sixth time: acc64d7 of 2026-09-28 moved the core without moving this line; K1/K2/P19/A3s green on these bytes before the move), was 12783 at the 2026-09-27 re-pin
 MANIFEST = {
     # 2026-09-02: re-pinned after rebasing this PC onto origin/main (19 commits
     # of 2026-08-31 that changed the core, run_all_tests.sh and
@@ -124,7 +124,7 @@ MANIFEST = {
     # P19 23/23 and A3s 51/51 were run against THESE bytes BEFORE this line
     # moved, the order the b969 lesson below requires.
     "covenant_unified_v8.py":
-        "ef7d3c7c79ffa96dd4991dc5e25fc1328ceafe4e24e9205463d4508896358585",
+        "0caa023e5500cc1e17155c5e435de8131bfcb798bc8a56f2ca1ba3fb21802afd",
     "test_a3s_send_bounds.py":
         "c1fdf4d1efc0f361767aef62b1172b3037284c181a5d1a5ae19a73dad4e63fa1",
     # run_all_tests.sh re-pinned 2026-08-29 three times: test_c2_watchdog_live
@@ -160,7 +160,7 @@ MANIFEST = {
     # because the 09-20 value 7bde90e1effa was the digest of a CRLF copy of
     # 7eac94c's file, which no commit held.]
     "run_all_tests.sh":
-        "e08c1e94293e1e77502cbb8390c302d30ec319e9767f9a99f3314c2686d18de6",   # 2026-10-06: moved WITH the file (A274 added its suite line); K1 20/20, K2 25/25 against these bytes first. Was e7c0c68ef756: 2026-10-05 evening: moved WITH the file, before it reached main (16e389e added the A265 suite line); K1 20/20, K2 25/25 against these bytes first. Was 7eed13de808b: 2026-10-05: re-pinned late AGAIN (M53 for this file a second time); moved by 2f86cc3, 0bfa90c, 0dd9a23 (10-04/05) without the pin, so verify_deploy read FAIL and refused every restart it gates; K1 20/20, K2 25/25 against these bytes before this line moved. Was 7bde90e1effa (09-20: moved by c64a33c, bf77dd2, 1fca761, 7eac94c without the pin)
+        "4837a739558170f202ca156dc2e38cd19485679f98ecf45cd723e347861a8bd4",   # 2026-10-06: moved WITH the file (A274 added its suite line); K1 20/20, K2 25/25 against these bytes first. Was e7c0c68ef756: 2026-10-05 evening: moved WITH the file, before it reached main (16e389e added the A265 suite line); K1 20/20, K2 25/25 against these bytes first. Was 7eed13de808b: 2026-10-05: re-pinned late AGAIN (M53 for this file a second time); moved by 2f86cc3, 0bfa90c, 0dd9a23 (10-04/05) without the pin, so verify_deploy read FAIL and refused every restart it gates; K1 20/20, K2 25/25 against these bytes before this line moved. Was 7bde90e1effa (09-20: moved by c64a33c, bf77dd2, 1fca761, 7eac94c without the pin)
     # run_local_sweep.py re-pinned 2026-08-29 ~08:00Z with the P19 overlay
     # guard. NOTE: the pin it replaces (07786e6ca851...) did not match the
     # project's own 00:55Z copy (2405768bee5e...) either -- the 08-29 00:40

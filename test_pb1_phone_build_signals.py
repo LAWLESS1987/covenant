@@ -14,6 +14,8 @@ phone_build_behind_core for commits the phone never runs, and the remedy that co
         asks exactly "has a file the APK ships changed since the core this build carries": a docs-only
         commit after it is ABSENT, a commit to a shipped file is PRESENT.
   PB1d  without the shipped-file list it falls back to the old any-commit comparison and says so.
+  PB1l  the shipped files are read from the newest APK held here; the clone's list only when there is none (2026-12-24).
+  PB1m  a rebuild of the same app commit is not written down as "nothing newer"; a look that found nothing still is.
 
 Nothing here touches the network, the real ops/app record or the real highway ledger.
 
@@ -27,6 +29,7 @@ import subprocess
 import sys
 import tempfile
 import time
+import zipfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -157,9 +160,30 @@ def main():
                 H._phone_shipped_paths = real_default
                 check("PB1d with no shipped-file list it falls back to the any-commit comparison, and says so",
                       r_fb["state"] == H.PRESENT and "any commit" in str(r_fb["measured"].get("basis")), r_fb)
+                os.environ["COVENANT_PHONE_REPO"] = phone
+                apk = os.path.join(tmp, "held.apk")
+                with zipfile.ZipFile(apk, "w") as z:
+                    for n in ("assets/core/", "assets/core/core.py", "assets/core/new_module.py", "classes.dex"):
+                        z.writestr(n, "")
+                AU.latest = lambda: {"path": apk}
+                held = H._phone_shipped_paths()
+                AU.latest = lambda: None
+                check("PB1l what the held APK carries decides, a module the clone's list misses included; no APK: the list",
+                      held == ["core.py", "new_module.py"] and H._phone_shipped_paths() == ["core.py"], held)
             finally:
                 H.HERE = real_here
                 os.environ.pop("COVENANT_PHONE_REPO", None)
+
+        real_fetch, runs = AU.fetch, [1, 2, 2]
+        AU.latest = lambda: {"sha7": "aaaaaaa", "run_id": runs[0]}
+        AU.fetch = lambda say=print: (say("fetched build aaaaaaa"), runs.pop(0))
+        try:
+            rebuilt, nothing = H.remedy_fetch_build({}, dry_run=False), H.remedy_fetch_build({}, dry_run=False)
+        finally:
+            AU.fetch = real_fetch
+        check("PB1m a rebuild of the same app commit is named as one; neither it nor an empty look counts as acted",
+              rebuilt[0] is False and "newer core" in rebuilt[1] and nothing[0] is False and "nothing newer" in nothing[1],
+              (rebuilt, nothing))
     finally:
         AU.LATEST, AU.DIR, AU.latest, AU._get_json, AU.is_new_build = real
 

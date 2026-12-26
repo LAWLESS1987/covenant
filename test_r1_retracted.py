@@ -62,6 +62,7 @@ Pure: no network, no node, no database.
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import re
@@ -116,11 +117,41 @@ def retired_copy_allowed(relpath, allow):
     return allowed("/".join(segs[2:]), allow)
 
 
-def file_violations(rp, text, rx, rid, window, allow, src):
+# The core's own old versions, put aside in the root of the folder that ran them (August 2026). In no clone
+# (.gitignore: *.PRE-*), so only the machine that has them reads them here. By name AND content: the sha256 of the text
+# as this scan reads it, whatever its line ends.
+CORE = "covenant_unified_v8.py"
+OLD_CORES = {
+    "covenant_unified_v8.PRE-v8.29.py": "54955648db600666cd47788cd34f391a2bc59a8b1aef283043ff22375821b7e7",
+    "covenant_unified_v8.PRE-v8.30.py": "d7cadb3d981b064e29def994b6b2011a175c75b0d932a358e6aa58cea58f680f",
+    "covenant_unified_v8.PRE-v8.31.py": "0b04473b7cbd840ab6b0abeffbbdfce0ecd27c981e07f13f0684f17e378b1002",
+    "covenant_unified_v8.PRE-v8.32.py": "4b7e0a0f6b748b0ddd35e75f9fb8c86d328abcfb748cb33157f8bef0d1355d2a",
+    "covenant_unified_v8.PRE-v8.33.py": "731041558ca08f4bd97aa180f16fa3c9539b09e1a9c9686d942f40eb4e34cdf1",
+    "covenant_unified_v8.PRE-v8.34.py": "fd13e4c45e6e3c3046fff848d6f1a335b732cb7665c2e4a5efd5b6cf3705f8e1",
+    "covenant_unified_v8.PRE-v8.35.py": "773cb7d7adef680f942997bfc032429db06b47e5832e47c44675a4cb4e8e7132",
+    "covenant_unified_v8.PRE-v8.37.py": "1207bd2e7dc5b36aff09fc793c175e80b972d8f5f4c7307d378f4363d0a696f1",
+    "covenant_unified_v8.PRE-v8.40.py": "89ef8efe914e8bddd3b73819e81fc025ff8841a37b7f979028aee7bab1bac780",
+}
+
+
+def old_core_allowed(relpath, text, allow, known=None):
+    """2026-12-25: an OLD VERSION OF THE CORE, at its place and with every character it was put aside with, is the core
+    as it was, not a restatement, where the retraction allows the core itself.
+
+    GOLDEN-ORDER-COVERAGE-2026-12-23 allows covenant_unified_v8.py, which still carries the two sentences. The nine old
+    cores carry them too, 18 lines, and R1 has been red on the laptop alone since 12-24 05:07 for text nobody wrote. An
+    allow-list line for the name would also have allowed whatever is written into such a file later. This does not: one
+    changed character, another name, another folder, or a retraction that does not allow the core, and it counts as
+    before (T8 to T12). Like the A460 rule it is used at the violation step only, never for L1/L2."""
+    want = (OLD_CORES if known is None else known).get(relpath)
+    return bool(want) and allowed(CORE, allow) and hashlib.sha256(text.encode("utf-8")).hexdigest() == want
+
+
+def file_violations(rp, text, rx, rid, window, allow, src, known=None):
     """The .C guard for one file: each match of `rx` in `text` not citing `rid` within `window` lines, unless the
-    file is allowed at its own path or is a retired copy of an allowed one (A460). Lifted out of main() so the
-    A460 checks below drive the same code the guard runs, not a copy of it."""
-    if allowed(rp, allow) or retired_copy_allowed(rp, allow):
+    file is allowed at its own path, is a retired copy of an allowed one (A460) or an unchanged old core. Lifted out of
+    main() so the checks below drive the same code the guard runs, not a copy of it."""
+    if allowed(rp, allow) or retired_copy_allowed(rp, allow) or old_core_allowed(rp, text, allow, known):
         return []
     out = []
     lines = text.splitlines()
@@ -380,6 +411,24 @@ def main():
           t_hits("README.md", "intro\nthe moon is cheese\nsee T-PROBE\n") == 0)
     check("R1.T7 only the top-level .trash/ is read this way: tools/.trash/x/docs/KNOWN_ISSUES.md still counts",
           t_hits("tools/.trash/x/docs/KNOWN_ISSUES.md") == 1, t_hits("tools/.trash/x/docs/KNOWN_ISSUES.md"))
+
+    # T8 to T12 -- the old cores, driven both ways with a small stand-in: this runs in every clone, the nine are in none.
+    c_name = "covenant_unified_v8.PRE-v8.29.py"
+    c_known = {c_name: hashlib.sha256(t_text.encode("utf-8")).hexdigest()}
+
+    def c_hits(path, text=t_text, allow=(CORE,)):
+        return len(file_violations(path, text, t_rx, t_id, 2, list(allow), "t", c_known))
+    check("R1.T8 an old core at its place, unchanged, is not a violation where the retraction allows the core",
+          c_hits(c_name) == 0, c_hits(c_name))
+    check("R1.T9 ...one more word in it and it counts", c_hits(c_name, t_text + "and more\n") == 1,
+          c_hits(c_name, t_text + "and more\n"))
+    check("R1.T10 ...the same text under another name or in another folder counts",
+          c_hits("covenant_unified_v8.PRE-v9.0.py") == 1 and c_hits("docs/" + c_name) == 1 and c_hits("README.md") == 1)
+    check("R1.T11 ...and so does the old core itself, for a retraction that does not allow the core",
+          c_hits(c_name, allow=("docs/KNOWN_ISSUES.md",)) == 1, c_hits(c_name, allow=("docs/KNOWN_ISSUES.md",)))
+    check("R1.T12 the table names old versions of the core and nothing else",
+          all(re.fullmatch(r"covenant_unified_v8\.PRE-v8\.\d+\.py", n) and re.fullmatch(r"[0-9a-f]{64}", h)
+              for n, h in OLD_CORES.items()), sorted(OLD_CORES))
 
     no_record = [r["id"] for r in retractions if not r.get("records")]
     print("\n      %d of %d retractions name a record file other than the ledger (L2); %d keep their wording in the"

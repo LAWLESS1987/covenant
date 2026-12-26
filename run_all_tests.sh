@@ -633,6 +633,9 @@ run test_a274_win_job_sandbox.py 300
 # A265 (2026-10-05): the model keeper's stop counts only when the server stops answering; a refused
 # kill keeps the state and logs STOP FAILED. Every kill is a recorder; nothing real is stopped.
 run test_a265_model_stop.py 120
+# 2026-12-24: the model keeper ends only its own server. A recorded number that another program has now gets no
+# kill, and adopt() mends a record that names no server. Every kill is a recorder; its own children only.
+run test_model_pid_is_ours.py 120
 echo "=== THIS RUNNER'S OWN CLEANUP (K1) ==="
 # Added 2026-08-27 with the key-preservation fix at the top of this file.
 # It is registered HERE, in the same change that introduced it, because an
@@ -738,6 +741,8 @@ run test_g12_inflight.py 60
 run test_purge_tool.py 60
 run test_gate_proxy.py 90
 run test_sentinel_gate.py 60
+# TWR1 (2026-12-25): a tower's status file, the page that hands it out, and the reader. Loopback only.
+run test_twr1_tower_status.py 180
 echo "=== XRP SIGNER + MAINNET GUARDS (offline) ==="
 # probe_final_pass.py is an ADVERSARIAL PROBE, not a pass/fail suite: it prints
 # FINDINGS: n. Any n > 0 means a closed hole has reopened.

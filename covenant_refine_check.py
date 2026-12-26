@@ -48,7 +48,7 @@ import subprocess
 import sys
 import time
 
-from covenant_scratch import suite_scratch
+from covenant_scratch import drop_dead, suite_scratch
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 try:
@@ -119,6 +119,8 @@ SUITES = [
     ("test_security_audit.py", []),
 ]
 STALE_LOCK_S = 900          # a lock older than one interval is a dead run
+END_S = 540                 # for all suites together. The task ends a run after ten minutes, and a run that is ended writes
+                            # no line and leaves its suite running: seen 2026-12-24 23:43. So a late suite gets what is left.
 
 # KEPT TEST TOOLS (A595, 2026-12-24). These two plant faults to prove a guard, so they hold the marker word for good.
 # From 2026-12-13 the first one kept this check red every fifteen minutes, and a check that is always red hides the
@@ -194,9 +196,15 @@ def main():
         return 0
     open(LOCK, "w").close()
     try:
+        end = time.monotonic() + END_S  # before the clean-up: what that takes is taken from the suites, not from the line
+        drop_dead()                    # A610: what a killed pass, sweep or commit check left, a day later
         stamp = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
         red, lines = [], []
         for suite, args in SUITES:
+            left = min(300, end - time.monotonic())
+            if left < 1:
+                red.append("%s not reached" % suite)              # not a pass
+                continue
             path = os.path.join(HERE, suite)
             if not os.path.exists(path):
                 red.append("%s MISSING" % suite)
@@ -204,7 +212,7 @@ def main():
             ambassador_test = suite == "covenant_ambassador.py" and args == ["--selftest"]
             try:
                 with suite_scratch() as env:                     # A610: its temp folders go with it
-                    r = subprocess.run([PY, path] + args, cwd=HERE, timeout=300, env=env,
+                    r = subprocess.run([PY, path] + args, cwd=HERE, timeout=left, env=env,
                                        capture_output=True, text=not ambassador_test,
                                        creationflags=_NO_WINDOW)
                 rc = r.returncode

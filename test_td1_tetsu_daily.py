@@ -20,6 +20,7 @@ anything else; and Tetsu's system message carries the directive, read at call ti
          TD1s  the phone's build is its commit AND its versionName   TD1t  the model running, not the one that fits
          TD1u  the commit count, uncut   TD1v  the false-hold denominator   TD1w  the nodes' interpreter
          TD1x  the words name the staleness the code uses
+  TD1y  a night on which no pass was written (2026-12-24)
 LICENCE: Apache-2.0.
 """
 import json
@@ -650,6 +651,56 @@ def main():
         check("TD1w the venv's pip, unreadable, is said with its errors: no newer-release list and no rollback point (both dropped before)",
               any("newer python releases on the venv interpreter: not read -- td1 outdated timed out" in w for w in con2)
               and any("no package snapshot (rollback point) of the venv interpreter: td1 freeze refused" in w for w in con2), con2)
+
+        print("TD1y -- a night on which no pass was written (2026-12-24)")
+        rep = os.path.join(tmp, "TD1Y_NIGHTLY.md")
+
+        def wrote(t):
+            with open(rep, "w", encoding="utf-8") as fh:
+                fh.write("## %s  nightly pass\ngates: 12 PASS   0 BLOCKED   0 UNKNOWN\n0 regression(s)\ngreen: yes\n"
+                         "took 76 minutes\n" % time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(t)))
+        night, last = at(2, 30), D.nightly_last
+        wrote(night)
+        os.utime(rep, (at(1, 0), at(1, 0)))               # the file's own time says nothing either way
+        check("TD1y last night's pass is today's: finished, not late, up to the last minute of the day",
+              D.nightly_finished_today(at(4, 30), rep) is True and D.nightly_late(last(rep), at(4, 30)) is None
+              and D.nightly_late(last(rep), at(23, 59)) is None)
+        wrote(night - 86400)
+        os.utime(rep, (at(5, 7), at(5, 7)))                # an update put the report back this morning (12-24, 05:07)
+        check("TD1y the night before's pass is not today's, though the file was written this morning",
+              D.nightly_finished_today(at(9, 30), rep) is False and "31 h ago" in str(D.nightly_late(last(rep), at(9, 40))),
+              (D.nightly_finished_today(at(9, 30), rep), D.nightly_late(last(rep), at(9, 40))))
+        wrote(at(0, 20))                                   # off at 02:30 the night before, switched on after midnight: made up
+        check("TD1y last night's pass made up after midnight is not tonight's: no daily starts into the nightly of 02:30",
+              [D.nightly_finished_today(at(h, m), rep) for h, m in ((1, 50), (4, 0))] == [False, False]
+              and D.nightly_late(last(rep), at(10, 30)) is None)
+        wrote(night + 86400)                               # the clock was put back since
+        check("TD1y a pass dated tomorrow is not today's", D.nightly_finished_today(at(9, 30), rep) is False)
+        wrote(time.time() - 35 * 86400)                    # 12-22: the newest pass in the report was 35 days old
+        stubs5 = dict(stubs, nightly_last=lambda: last(rep))
+        real5, days = {k: getattr(D, k) for k in stubs5}, []
+        for k, f in stubs5.items():
+            setattr(D, k, f)
+        try:
+            for fresh in (False, False, True):
+                if fresh:
+                    wrote(time.time() - 3600)
+                n0 = len(told)
+                r5, _m5 = D.run_cycle(force=True, tell=lambda t, w: told.append((w, t)))
+                days.append((r5, [t for w, t in told[n0:] if "nightly:did_not_run" in t], D.watchdog_reading(rows=[r5])[0]))
+        finally:
+            for k, f in real5.items():
+                setattr(D, k, f)
+        (r5, said5, v5), (r6, said6, v6), (r7, _s7, v7) = days
+        check("TD1y in the cycle: a report whose newest pass is 35 days old is a failure with its date, never that pass's green",
+              "840 h ago" in str((r5.get("failures") or {}).get("nightly:did_not_run")) and r5["nightly"]["green"] is None
+              and r5["status"]["regression_tests"]["verdict"] != "PASS", (r5.get("failures"), r5.get("nightly")))
+        check("TD1y it is told once, and the watchdog's daily row stays FAIL for as long as it lasts",
+              len(said5) == 1 and said6 == [] and (v5, v6) == ("FAIL", "FAIL"), (said5, said6, v5, v6))
+        check("TD1y the watchdog's row names the missing pass on every day it is FAIL for it",
+              ["no nightly pass in ops/NIGHTLY.md since" in D.watchdog_reading(rows=[r])[1] for r in (r5, r6, r7)] == [True, True, False])
+        check("TD1y the next pass clears it", "nightly:did_not_run" not in (r7.get("failures") or {}) and r7["nightly"]["green"] == "yes"
+              and v7 != "FAIL", (r7.get("failures"), r7.get("nightly"), v7))
     finally:
         for k, v in real.items():
             setattr(D, k, v)

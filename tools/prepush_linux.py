@@ -80,7 +80,9 @@ ZERO = "0" * 40
 _SHA = re.compile(r"^(?:[0-9a-f]{40}|[0-9a-f]{64})$")
 INSIDE = "COVENANT_PREPUSH_INSIDE"          # set inside the Linux run: a suite's scratch push never recurses
 RESULT_TAG = "PREPUSH-RESULT "
-TIMEOUT = {"selected": 1500, "full": 2700}  # seconds for the runner; the whole sweep is ~10 min on Linux here
+# Seconds for the runner. The whole sweep takes 17 min here in the median, and a selection can hold 358 of its 425 suites, so it
+# may take as long: at 1500 s three pushes of 2026-12-24 ended UNMEASURED on a busy machine; they needed about 1530, 1670 and 2290.
+TIMEOUT = {"selected": 2700, "full": 2700}
 REUSE_S = 6 * 3600
 BAD = ("FAIL", "TIMEOUT", "NO RESULT")
 

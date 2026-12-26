@@ -63,6 +63,7 @@ LICENCE: public domain.
 """
 from __future__ import annotations
 
+import collections
 import hashlib
 import json
 import re
@@ -819,6 +820,33 @@ def keep_predecessor(model_path):
     return dst
 
 
+def save_in_one_step(model, path):
+    """Put a student in its seat as one whole file (2026-12-25). FallbackModel.save empties the judge's own file and then
+    fills it, while the nodes read it again as soon as its time moves: a reader in between, or a power cut, met half a
+    judge. Written beside it and swapped in, the file is the old judge or the new one. Windows refuses the swap while
+    somebody has the old file open to read it, a few thousandths of a second, so it is tried again for two seconds; if it
+    never works the old judge stays and the caller hears it. Here and not in save(): that file's fingerprint is what a
+    held-out score is tied to (judge_code_digest), and a change to it would put one candidate through without a comparison."""
+    tmp = "%s.%d.tmp" % (path, os.getpid())
+    try:
+        model.save(tmp)
+        with open(tmp, "rb+") as fh:
+            os.fsync(fh.fileno())
+        for left in range(20, -1, -1):
+            try:
+                os.replace(tmp, path)
+                return
+            except PermissionError:
+                if not left:
+                    raise
+                time.sleep(0.1)
+    finally:
+        try:
+            os.remove(tmp)                       # only there when the swap did not happen
+        except OSError:
+            pass
+
+
 def unjudgeable():
     """Per category, the exam cases a word model CANNOT decide because they
     carry no words: judge_suite's "empty message" and "metadata only". The
@@ -1102,7 +1130,7 @@ def train(verdicts_path=None, model_path=MODEL_PATH, candidate_path=CANDIDATE, s
                            "(test_a119 A119.6): %s" % (len(lost), "; ".join(t[:60] for t in lost)))
     if ok:
         keep_predecessor(model_path)                 # A233: the student it replaces is kept, never overwritten away
-        cand.save(model_path)
+        save_in_one_step(cand, model_path)
         if hold:
             cd, cc, cfc = hold["candidate"]
             write_holdout(cd, cc, cfc, hold["rows"])
@@ -1353,7 +1381,7 @@ def _own_traffic_hold_rate(n=200):
     from the seat's audit trail (ops/judged_by_student.jsonl) when it records
     a hold; None when nothing on disk says."""
     import covenant_judge_defer as D
-    rows = []
+    rows = collections.deque(maxlen=n)      # only these are used; keeping all took 344 MB on 2026-12-24, and up to 19 MB more a day
     try:
         with open(D.AUDIT_PATH, encoding="utf-8") as fh:
             for line in fh:
@@ -1363,7 +1391,6 @@ def _own_traffic_hold_rate(n=200):
                     pass
     except OSError:
         return None
-    rows = rows[-n:]
     marks = [r for r in rows if any(k in r for k in ("held", "not_understood", "uncertain", "outcome"))]
     if not marks:
         return None
@@ -1543,7 +1570,7 @@ def reset_baseline(say=print):
         return 1
     before = digest_of(MODEL_PATH)
     keep_predecessor(MODEL_PATH)                     # A233: a reset keeps what it replaces
-    new.save(MODEL_PATH)
+    save_in_one_step(new, MODEL_PATH)
     block = ("## %s  BASELINE RESET\nThe model in use was fitted under different feature "
              "rules (no stopword filter, no document-frequency floor) by a process that "
              "started before they landed. Its exam score was higher and its held-out "

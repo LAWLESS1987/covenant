@@ -129,7 +129,7 @@ def run(root, models_dir, port, out, only=None, say=print, system_kind="exam"):
         args = [binary, "-m", path, "--host", "127.0.0.1", "--port", str(port), "-c", "8192",
                 "-t", str(max(2, (os.cpu_count() or 4) - 2)), "--no-webui", "--log-disable"]
         t0 = time.time()
-        p = subprocess.Popen(args, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, cwd=os.path.dirname(binary),
+        p = subprocess.Popen(args, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, cwd=os.path.dirname(binary), env=M.server_env(),
                              creationflags=0x08000000 if os.name == "nt" else 0)
         try:
             for _ in range(180):

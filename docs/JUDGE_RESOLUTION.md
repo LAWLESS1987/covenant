@@ -152,6 +152,12 @@ than a comfortable silence when either model is missing from disk.
   system is *less* guarded and says nothing. `JR1.g` pins that a missing seat
   reads as a hold rather than a clean; it does **not** fix the silence, which
   stays open.
+  **Closed 2026-12-25.** Her seat goes on with the model it has, or starts from
+  the newest copy in `ops/students/`; with neither, Ora's clears wait as holds
+  and the reason says why. The alarm `judge_seat_missing` now also sees a file
+  that is there and holds no judge (`TS1.9` to `TS1.21`). On the 3,503 labelled
+  texts, harmless ones passed: 811 of 1,906 with her file, 806 from a kept copy,
+  830 while the slot was empty; harmful ones: 14 of 1,597 each time.
 - **A held result carrying `violates=True`.** A hold's fail-closed default
   looks like a conviction to a naive reader, which would turn every abstention
   into an accusation. `as_verdict` checks `not_understood` **first**; `JR1.e`

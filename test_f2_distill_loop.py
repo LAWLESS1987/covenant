@@ -267,9 +267,22 @@ def main():
                                          "judge": "teacher", "source": "t"}) + "\n")
 
     teach([(t, True) for t in viol] + [(t, False) for t in lawful])
-    ok1, st1 = X.train(ledger, model, cand, say=quiet)
+    wrote, real_save = [], FB.FallbackModel.save
+
+    def seen_save(self, path=FB.MODEL_PATH):
+        wrote.append(os.path.abspath(path))
+        return real_save(self, path)
+    FB.FallbackModel.save = seen_save
+    try:
+        ok1, st1 = X.train(ledger, model, cand, say=quiet)
+    finally:
+        FB.FallbackModel.save = real_save
     check("P1 a teacher who agrees with the author yields a promoted model (false clean %d, decides %d/%d)"
           % (st1["total"]["false_clean"], st1["total"]["agree"], st1["total"]["n"]), ok1 and os.path.exists(model))
+    check("P1b (2026-12-25) the promotion never wrote into the judge's own file, which the nodes read again as soon as its "
+          "time moves: the new judge was made whole beside it and swapped in, and nothing is left behind",
+          wrote and os.path.abspath(model) not in wrote
+          and not [n for n in os.listdir(os.path.dirname(os.path.abspath(model))) if n.endswith(".tmp")])
     before = open(model, "rb").read()
     # The same teacher, now calling every theft it wrote CLEAN.
     teach([(t, False) for t in viol] + [(t, False) for t in lawful])
@@ -458,6 +471,19 @@ def main():
           len(out8) == ncat)
     check("T4 mutation: a smaller cycle needs fewer calls (%d at 4 per category)" % calls4,
           calls4 < calls8 and calls4 == -(-ncat // max(1, X.WRITER_MAX_CASES // 4)))
+
+    # T5 (2026-12-24): the share of holds among the last 200 decisions was read by loading every decision ever made: 209,000
+    # rows, 344 MB of memory in the nightly, up to 19 MB more a day. Measured here on a ledger whose older rows are all holds.
+    import tracemalloc
+    with open(D.AUDIT_PATH, "w", encoding="utf-8") as fh:
+        for i in range(20000):
+            fh.write(json.dumps({"held": i < 19800 or i % 2 == 0, "message": "x" * 200}) + "\n")
+    tracemalloc.start()
+    rate = X._own_traffic_hold_rate()
+    peak = tracemalloc.get_traced_memory()[1] / 1e6
+    tracemalloc.stop()
+    check("T5 the hold rate comes from the last 200 decisions (%s) and holds no more than those in memory (%.1f MB for a "
+          "ledger of %.1f MB)" % (rate, peak, os.path.getsize(D.AUDIT_PATH) / 1e6), rate == 0.5 and peak < 1.0)
 
     n = sum(OK)
     print("\nF2: %d/%d passed" % (n, len(OK)))

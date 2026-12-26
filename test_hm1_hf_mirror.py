@@ -12,6 +12,10 @@ with local bare repositories standing in for Hugging Face (no network):
   HM1g  snapshot_to_hf refuses a file carrying his identifier before any upload
   HM1h  no `--force` remains in the tool's push path
   HM1i  A566: the staging folder is removed even when it holds read-only files (git's objects); Windows-only red
+  HM1k  the snapshot scan gives the answer of "every value searched in every file", in every shape tried here
+  HM1l  ...without doing that: a file that holds none of a value's letters is not searched for it
+  HM1m  ...and for every file of every folder: the one that holds a value is found and named, wherever it lies
+  HM1n  the sign-in for GitHub and Hugging Face reaches git and stands on no command line (2026-12-25)
 """
 import os
 import subprocess
@@ -218,6 +222,99 @@ def main():
           got["all mirrored"][0] == 0 and "NOT mirrored" not in got["all mirrored"][1]
           and all(got[k][0] == 1 and "NOT mirrored, reason above: b\n" in got[k][1] for k in got if k != "all mirrored"),
           {k: v[0] for k, v in got.items()})
+
+    # HM1k, HM1l (2026-12-24). Every value was searched in every file, twice: 26 CPU minutes a pass, 14 passes a day, and two
+    # passes at once. The scan now asks first whether the value's letters are there at all, with the push guard's own question
+    # (_could_match). Made-up values only; the reference is the loop as it stood.
+    O = ops[0]
+    made_up = [("private-person", "Kit \u00c5ngstrand"), ("device-name", "Zz-Probe-Kiosk"), ("wallet-address", "0x" + "aB12" * 10),
+               ("lan-ip", "233.252.91.212"), ("tailnet-ip", "fd7a:11::c3")]
+    box = os.path.join(base, "box")
+    os.makedirs(box)
+
+    def says(data, scan=(O, made_up), folder=box, name="one.bin"):
+        with open(os.path.join(folder, name), "wb") as fh:
+            fh.write(data)
+        was = sys.modules.get("huggingface_hub")
+        sys.modules["huggingface_hub"] = stub
+        try:
+            return HM.snapshot_to_hf("covenant", folder, "nobody/covenant", "no-token", opsec=scan)
+        finally:
+            sys.modules.pop("huggingface_hub", None)
+            if was is not None:
+                sys.modules["huggingface_hub"] = was
+
+    def reference(data):
+        return any(O._pattern(c, v).search(data.decode(enc, "ignore")) for c, v in made_up for enc in ("utf-8", "utf-16-le"))
+
+    shapes = [b"", b"nothing of anybody's\n"]
+    for _c, v in made_up:
+        for t in (v, v.upper(), v.lower(), v.casefold(), v.replace("0x", ""), "x%sy" % v, "1%s2" % v, "peer_%s_5001" % v, v[:-1],
+                  v.replace("K", "\u212a"), v.replace("i", "\u0131"), v.replace("s", "\u017f"), v.replace("\u00c5", "\u212b")):
+            shapes += [t.encode("utf-8"), t.encode("utf-16-le"), b"\xff\x9c\x00" + t.encode("utf-8") + b"\xfe\x01",
+                       b"\x9c\xff" + t.encode("utf-16-le")]
+    wrong = [d[:60] for d in shapes if says(d)[0] is reference(d)]           # ok must be the opposite of "a value is there"
+    held = sum(reference(d) for d in shapes)
+    check("HM1k the snapshot scan answers as the full search does, in %d shapes" % len(shapes),
+          not wrong and 60 < held < len(shapes) - 40, (len(wrong), wrong[:2], held, len(shapes)))
+
+    class Counting:
+        """The real scan, counting the searches its patterns make."""
+        n = 0
+        _literal, _could_match = staticmethod(O._literal), staticmethod(O._could_match)
+
+        @classmethod
+        def _pattern(cls, c, v):
+            real = O._pattern(c, v)
+
+            def search(text):
+                cls.n += 1
+                return real.search(text)
+            return types.SimpleNamespace(flags=real.flags, search=search)
+
+    clean = says(b"nothing of anybody's\n" * 50, (Counting, made_up)), Counting.n
+    Counting.n = 0
+    found = says(b"seen on zz-probe-kiosk today\n", (Counting, made_up)), Counting.n
+    check("HM1l a clean file is not searched value by value, and one that holds a value is",
+          clean[0][0] is True and clean[1] == 0 and found[0][0] is False and "device-name" in found[0][1] and found[1] >= 1,
+          (clean, found))
+
+    many = os.path.join(base, "many")
+    places = [os.path.join(*x) for x in (("a.txt",), ("b.txt",), ("below", "a.txt"), ("below", "b.txt"))]
+    os.makedirs(os.path.join(many, "below"))
+    first = [says(b"nothing of anybody's\n", folder=many, name=x)[0] for x in places]
+    named = []
+    for x in places:
+        named.append(says(b"seen on zz-probe-kiosk today\n", folder=many, name=x))
+        says(b"nothing of anybody's\n", folder=many, name=x)
+    check("HM1m one value in one of four files, in two folders: it is found and named, whichever it is",
+          all(first) and [r[0] for r in named] == [False] * 4 and all(" %s carries" % x in r[1] for x, r in zip(places, named)),
+          (first, named))
+
+    lines, real = [], subprocess.run
+
+    def seen(args, **k):
+        lines.append(" ".join(args))
+        return real(args, **k)
+    head = "http.extraHeader=" + HM._auth_header("someone", "made-up-token")
+    kept = {k: os.environ.pop(k) for k in list(os.environ) if k.startswith("GIT_CONFIG_")}
+    subprocess.run = seen
+    try:
+        os.environ.update(GIT_CONFIG_COUNT="1", GIT_CONFIG_KEY_0="hm1.kept", GIT_CONFIG_VALUE_0="yes")
+        ask = ["config", "--get-regexp", "^(http.extraheader|hm1.kept|core.eol)$"]
+        by_git = HM._git(ask, cfg=["-c", head, "-c", "core.eol=lf"])[1]
+        by_run = HM._run(["git", "-c", head, "-c", "core.eol=lf"] + ask)[1]
+        clone = HM._sign_in_apart(HM.snapshot_clone_args(head, "https://example.invalid/x.git", "work"))[0]
+    finally:
+        subprocess.run = real
+        for k in ("GIT_CONFIG_COUNT", "GIT_CONFIG_KEY_0", "GIT_CONFIG_VALUE_0"):
+            os.environ.pop(k, None)
+        os.environ.update(kept)
+    want = ["core.eol lf", "hm1.kept yes", "http.extraheader " + head.split("=", 1)[1]]
+    check("HM1n the sign-in reaches git, with every other setting, and is on no command line",
+          [sorted(x.splitlines()) for x in (by_git, by_run)] == [want, want] and len(lines) == 2
+          and not any("Basic" in x or "extraheader=" in x.lower() for x in lines + clone) and "core.autocrlf=false" in clone,
+          (by_git, by_run, lines, clone))
 
     passed, total = sum(_results), len(_results)
     print(f"\nHM1: {passed}/{total} checks passed")

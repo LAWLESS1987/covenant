@@ -786,6 +786,16 @@ def g12():
     for path in sorted(cands, key=os.path.getmtime, reverse=True):
         try:
             text = open(path, encoding="utf-8", errors="replace").read()
+            # 2026-12-24: a sweep another program is still writing (the watchdog starts one every few hours, for an hour;
+            # the nightly asked in the middle of one at 04:04). It has no tally yet, and its header names the transcript it
+            # kept. That one is asked instead, by the same rules: a sweep in progress hides neither a green nor a red.
+            # In progress means written to within the hour (the longest suite may take 900 s). One that has been silent
+            # for longer died on the way, and the sweep before it does not answer for that: it reads "no sweep tally", as before.
+            m_kept = re.search(r"^#\s*the previous one is kept, not overwritten:\s*(\S.*?)\s*$", text, re.M)
+            if m_kept and not re.search(r"suites run\s+\d", text) and time.time() - os.path.getmtime(path) < 3600:
+                kept = os.path.join(HERE, "logs", "transcripts", re.split(r"[\\/]", m_kept.group(1))[-1])
+                if os.path.isfile(kept):
+                    path, text = kept, open(kept, encoding="utf-8", errors="replace").read()
         except OSError:
             continue
         rel = os.path.relpath(path, HERE)

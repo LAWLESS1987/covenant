@@ -23,10 +23,12 @@ WHAT IT WILL NOT DO, and the guards that make each refusal stick:
   * spawn a second watchdog  -- logs/watchdog.pid names the process; if that
     PID is alive and is a python running covenant_watchdog.py, the gap is
     something else (a wedged disk, a stopped clock) and is REPORTED, not
-    "fixed" by doubling the restarts-per-death.
+    "fixed" by doubling the restarts-per-death. Past GAP_HUNG_S it is hung:
+    a newcomer is started, and the watchdog's own lock decides which one works.
   * crash-loop               -- one attempt per COOLDOWN_S, recorded in
     logs/guard_state.json BEFORE the attempt, so even a guard that dies
-    mid-spawn cannot retry hot.
+    mid-spawn cannot retry hot. An attempt from before this machine last
+    started no longer counts (2026-12-24): the restart ended it, not a crash.
   * revive garbage           -- the watchdog source must py_compile first.
     Reviving a watchdog that dies at import turns one death into a loop.
   * touch a node, a database, a key, or the chain -- ever. The watchdog it
@@ -67,6 +69,21 @@ GUARD_LOG_MAX_BYTES = 5 * 1024 * 1024      # A596: it had none (10.0 MB on 2026-
 # clear of a slow round and halves the blind window.
 GAP_DEAD_S = int(os.environ.get("COVENANT_GUARD_GAP_DEAD_S", "180"))
 COOLDOWN_S = int(os.environ.get("COVENANT_GUARD_COOLDOWN_S", "900"))
+# ALIVE AND HUNG (2026-12-24). A silence with a live PID was reported and left alone however long it lasted: driven
+# with 30 days, still "report-only". The report goes to guard.log, which nothing reads for it (1,023 such lines from
+# 12-03 to 12-24, every one a slow round), and the alarms on his phone are sent by the watchdog itself. The same hole
+# holds a DEAD watchdog whose PID another python was given. None has hung yet, but one can: subprocess.run's time limit
+# does not hold on Windows while a grandchild keeps the output open (measured: a limit of 2 s came back after 15.4 s).
+# Since A596 a second watchdog decides for itself: it works only when the lock's holder has written nothing for
+# WD_HUNG_S (4,500 s), and leaves again if the holder wakes. So the doubling this guard feared is settled there, and
+# all that was missing is somebody to start it.
+# WHY 90 MINUTES. A newcomer must not cut a long round short. The longest silence of a watchdog at work since 2026-08-29 is
+# 2,256 s (12-25: a repair inside the round ran into its own limit of 1,800 s). The repair with the longest limits, a
+# Defender update and scan (900 + 1,800 s), has not run once; on top of that round it makes 4,956 s. No sum covers every
+# limit at once: past this a newcomer starts, at most HUNG_A_DAY times, and he is told.
+GAP_HUNG_S = int(os.environ.get("COVENANT_GUARD_GAP_HUNG_S", "5400"))
+HUNG_A_DAY = 6             # newcomers over a hung one in 24 h; a hang that keeps coming back needs a person
+GUARD_HOLE_S = 900         # no pass of this guard for so long: this machine slept. Its longest gap awake since 08-30: 892 s
 # Production API ports, read ONLY to report. See node_report().
 NODE_PORTS = (5000, 5020, 5060)
 
@@ -138,25 +155,49 @@ def last_stamp(text):
     return None
 
 
+def boot_epoch(now=None):
+    """When this machine last started, in epoch seconds, or None when that cannot be read (the caller then judges as
+    if there had been no restart). Time asleep counts as time up, so a wake is not a start."""
+    now = time.time() if now is None else now
+    try:
+        if os.name == "nt":
+            import ctypes
+            ticks = ctypes.windll.kernel32.GetTickCount64
+            ticks.restype = ctypes.c_ulonglong       # the default result type overflows after 24.8 days up
+            return now - ticks() / 1000.0
+        with open("/proc/uptime", encoding="ascii") as fh:
+            return now - float(fh.read().split()[0])
+    except (OSError, ValueError, IndexError, AttributeError, ImportError):
+        return None
+
+
 def decide(gap_s, gap_dead_s, pid_alive, last_attempt_age_s, cooldown_s,
-           source_compiles):
+           source_compiles, before_boot=False, hung_today=0, silent_s=None):
     """(action, why) -- the whole decision, pure so it is testable.
 
     action is one of: "healthy", "hold", "report-only", "revive".
+    before_boot: the last line is older than this machine's last start, so
+    whatever wrote it is gone and its age, however small, is no sign of life.
+    silent_s: how much of the gap this machine was awake for, when that is less.
     """
     if gap_s is None:
         return ("report-only", "watchdog log absent or carries no parseable "
                                "timestamp -- nothing to measure a gap against")
-    if gap_s <= gap_dead_s:
+    if gap_s <= gap_dead_s and not before_boot:
         return ("healthy", f"last line {int(gap_s)}s old, under the "
                            f"{gap_dead_s}s death threshold")
-    if pid_alive:
-        return ("report-only", f"gap {int(gap_s)}s but the recorded watchdog "
+    silent_s = gap_s if silent_s is None else min(gap_s, silent_s)
+    if pid_alive and silent_s <= GAP_HUNG_S:
+        asleep = f" ({int(gap_s - silent_s)}s of it before this machine woke)" if silent_s < gap_s else ""
+        return ("report-only", f"gap {int(gap_s)}s{asleep} but the recorded watchdog "
                                f"PID is alive -- a wedged process is not a "
                                f"dead one; doubling it doubles every restart "
                                f"it might still make")
+    if pid_alive and hung_today >= HUNG_A_DAY:
+        return ("report-only", f"gap {int(gap_s)}s, hung again after {hung_today} newcomers in 24 h -- "
+                               f"no more are started today; a person must look")
     if last_attempt_age_s is not None and last_attempt_age_s < cooldown_s:
-        return ("hold", f"gap {int(gap_s)}s and no live PID, but the last "
+        return ("hold", f"gap {int(gap_s)}s and {'a hung' if pid_alive else 'no live'} PID, but the last "
                         f"revival attempt was {int(last_attempt_age_s)}s ago "
                         f"(< {cooldown_s}s) -- a guard without a cooldown is "
                         f"a crash-loop amplifier")
@@ -164,7 +205,11 @@ def decide(gap_s, gap_dead_s, pid_alive, last_attempt_age_s, cooldown_s,
         return ("report-only", "covenant_watchdog.py does not compile -- "
                                "reviving it turns one death into a loop; a "
                                "human or a session must fix the source")
-    return ("revive", f"gap {int(gap_s)}s, no live watchdog PID, cooldown "
+    if pid_alive:
+        return ("revive", f"gap {int(gap_s)}s with the recorded PID alive: hung, not slow. The newcomer works only if "
+                          f"the watchdog's own lock says the same, and leaves if the old one wakes (A596)")
+    since = ", written before this machine last started" if before_boot else ""
+    return ("revive", f"gap {int(gap_s)}s{since}, no live watchdog PID, cooldown "
                       f"clear, source compiles")
 
 
@@ -324,6 +369,16 @@ def revive(cmd=None):
     return p.pid
 
 
+def tell_him(text):
+    """One message on the direct line. Only for a hung watchdog: it is the one that sends every other alarm."""
+    try:
+        import covenant_contact
+        return covenant_contact.say(text, "guard: the watchdog was hung", actor="guard")
+    except Exception as e:                                      # noqa: BLE001 -- a message never costs the revival
+        glog(f"could not tell him ({type(e).__name__})")
+        return None
+
+
 def main(argv=None):
     argv = sys.argv[1:] if argv is None else argv
     status_only = "--status" in argv
@@ -340,7 +395,26 @@ def main(argv=None):
     except OSError:
         pass
     stamp = last_stamp(text)
-    gap = (time.time() - stamp) if stamp is not None else None
+    now = time.time()
+    gap = (now - stamp) if stamp is not None else None
+
+    # WHAT WAS WRITTEN BEFORE THIS MACHINE LAST STARTED SAYS NOTHING ABOUT NOW (laptop audit, 2026-12-24). After each
+    # of the last three restarts (12-07, 12-09, 12-11) the first pass ran 22 to 38 s after the start and logged
+    # "ok ... NO node up": the dead watchdog's last line was under 180 s old, so the nodes waited minutes more. On
+    # 12-09 Windows restarted twice, and the cooldown of an attempt made before the second start (guard_state.json is
+    # on disk) held the guard until 19:18:08Z, 15 minutes after it. The cooldown itself is as strict as it was: an
+    # attempt made since the start still holds every later pass. A live PID still wins, because a clock set forward
+    # makes a running watchdog's last line look older than the start.
+    boot = boot_epoch(now)
+    before_boot = stamp is not None and boot is not None and stamp < boot
+
+    # TIME ASLEEP IS NOT SILENCE (2026-12-24). After a night asleep the last line is hours old and the process is well. This
+    # guard passes every two minutes, so a hole in its own log is time in which nothing here ran, and a live watchdog's
+    # silence is counted from the first pass after it. This laptop slept longer than 90 minutes twice in the last 60 days.
+    try:
+        woke = now - os.path.getmtime(GUARD_LOG) > GUARD_HOLE_S       # asked before this pass writes a line of its own
+    except OSError:
+        woke = False
 
     # A566: everything from reading the PID and the cooldown to the spawn runs under the guard lock, so the
     # Interactive and the S4U guard (two logon sessions) can never both revive. A pass that finds it held does
@@ -359,25 +433,40 @@ def main(argv=None):
             pass
 
         state = read_state()
+        if woke:
+            state["awake_since"] = now
+            try:
+                write_state(state)
+            except OSError as e:               # the revival below needs the same file, so nothing is started on a guess
+                glog(f"the time this machine woke was not kept ({type(e).__name__})")
+        awake = state.get("awake_since")
+        silent = now - awake if gap is not None and isinstance(awake, (int, float)) and 0 <= now - awake < gap else gap
         last_attempt = state.get("last_attempt_epoch")
+        if last_attempt and boot is not None and last_attempt < boot:
+            last_attempt = None                # that watchdog went down with the machine, not by crashing
         attempt_age = (time.time() - last_attempt) if last_attempt else None
 
         compiles = True
-        if gap is not None and gap > GAP_DEAD_S and not alive:
+        if gap is not None and (silent > GAP_HUNG_S if alive else gap > GAP_DEAD_S or before_boot):
             try:
                 py_compile.compile(WD_SRC, doraise=True)
             except Exception as e:                              # noqa: BLE001
                 compiles = False
                 glog(f"WATCHDOG SOURCE BROKEN: {type(e).__name__}: {e}")
 
+        hung_at = [t for t in state.get("hung_at", []) if time.time() - t < 86400]
         action, why = decide(gap, GAP_DEAD_S, alive, attempt_age, COOLDOWN_S,
-                             compiles)
+                             compiles, before_boot, hung_today=len(hung_at), silent_s=silent)
 
         # What the nodes are doing, on every pass, whatever the verdict about
         # the watchdog. A guard that reports the supervisor as healthy while the
         # three things it supervises are dead is technically correct and
         # practically useless.
         up, down = node_report()
+        if time.time() - now > GUARD_HOLE_S:
+            # THE SLEEP CUT THIS PASS IN TWO: what it read is from before it, and a line written now would hide the hole
+            # from the next pass, which would take the night for silence. So it says nothing and leaves both to that one.
+            return 0
         if down:
             glog(f"NODES DOWN {down} (up {up or 'none'}) -- not this guard's to "
                  f"restart; the watchdog owns that, with its 3-strike judgement")
@@ -394,6 +483,7 @@ def main(argv=None):
         # revive
         state["last_attempt_epoch"] = time.time()
         state["attempts"] = int(state.get("attempts", 0)) + 1
+        state["hung_at"] = hung_at + ([time.time()] if alive else [])
         try:
             write_state(state)                 # BEFORE the spawn: cooldown is a prerequisite
         except OSError as e:
@@ -403,6 +493,10 @@ def main(argv=None):
         glog(f"REVIVED the watchdog (pid {new_pid}): {why} -- attempt "
              f"#{state['attempts']}. The revived process heals the nodes itself; "
              f"this guard touched nothing else.")
+        if alive:
+            tell_him(f"The watchdog on the laptop was running but had written nothing for {int(silent // 60)} minutes. A second "
+                     f"one was started to take over ({len(hung_at) + 1} of at most {HUNG_A_DAY} in a day). If this repeats, "
+                     f"something it waits for is stuck.")
         return 0
     finally:
         release_guard_lock()
