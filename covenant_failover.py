@@ -795,14 +795,37 @@ def _kill_wsl_beacon(port):
         pass
 
 
+def _drill_service():
+    """The beacon service for a drill: the two instances this PC starts and stops, on free ports of their own.
+
+    Until 2026-12-24 prove() ran on the pair IN SERVICE: it ended whatever served 8771 and 8772, first and last. FO1
+    runs prove() in every full sweep on this PC, so the pair went down each time and start_redundant_instance put it
+    back: 112 repairs from 2026-12-03 to 12-24, two thirds of them within 90 minutes after a sweep began, where a sixth
+    of the time lies. A drill on its own pair proves as much."""
+    import copy
+    import socket
+    svc = copy.deepcopy(SERVICES["beacon"])
+    svc["instances"] = [i for i in svc["instances"] if i.get("launch") in ("windows", "wsl-ubuntu")]
+    held = [socket.socket(socket.AF_INET, socket.SOCK_STREAM) for _ in svc["instances"]]
+    try:
+        for s, i in zip(held, svc["instances"]):             # held together, so the two can never be one port
+            s.bind(("127.0.0.1", 0))
+            i["port"] = s.getsockname()[1]
+            i["probe"] = {"type": "http", "url": "http://127.0.0.1:%d/beacon" % i["port"]}
+    finally:
+        for s in held:
+            s.close()
+    return svc
+
+
 def prove(verbose=True):
-    """Stand up the real cross-OS beacon pair and show failover BOTH WAYS. Returns a dict
+    """Stand up a real cross-OS beacon pair OF ITS OWN and show failover BOTH WAYS. Returns a dict
     record. Needs Windows + a reachable WSL/Ubuntu; returns {'skipped': why} otherwise."""
-    svc = SERVICES["beacon"]
-    win = next(i for i in svc["instances"] if i["env"] == "windows")
-    wsl = next(i for i in svc["instances"] if i["env"] == "wsl-ubuntu")
     if _wsl_alive() is not True:
         return {"skipped": "WSL/Ubuntu not reachable -- the cross-OS proof needs both OSes"}
+    in_service, svc = SERVICES["beacon"], _drill_service()
+    win = next(i for i in svc["instances"] if i["env"] == "windows")
+    wsl = next(i for i in svc["instances"] if i["env"] == "wsl-ubuntu")
     rec = {"steps": []}
 
     def step(name, ok, detail):
@@ -822,7 +845,7 @@ def prove(verbose=True):
         except OSError:
             pass
     try:
-        _kill_windows_port(win["port"]); _kill_wsl_beacon(wsl["port"]); time.sleep(1)
+        SERVICES["beacon"] = svc                             # the resolver, the detector and the remedy read it here
         _start_instance(win, dry_run=False); _start_instance(wsl, dry_run=False)
         for _ in range(8):
             time.sleep(2)
@@ -857,6 +880,7 @@ def prove(verbose=True):
         step("WSL standby down -> resolver serves Windows, still available",
              ep and ep["env"] == "windows" and _probe_instance(win) is True, json.dumps(ep))
     finally:
+        SERVICES["beacon"] = in_service
         _kill_windows_port(win["port"]); _kill_wsl_beacon(wsl["port"])
         if not _pre_armed:
             try:

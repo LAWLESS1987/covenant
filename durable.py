@@ -55,6 +55,7 @@ LICENCE: Apache-2.0.
 """
 from __future__ import annotations
 
+import errno
 import json
 import os
 import sys
@@ -122,25 +123,45 @@ def write_json(path, obj, indent=1, fsync=True, sort_keys=False):
     return write_text(path, text, fsync=fsync)
 
 
+def _append_only(path):
+    """A handle whose every write lands at the end of the file AS IT IS THEN. On Windows open(path, "a") looks up the end first and writes there
+    second, so two programs can take the same end and one writes over the other's row (measured 2026-12-24: three writers, 805 of 6,000 rows gone,
+    half of them without a trace; 0 of 6,000 this way). A handle with append access alone leaves that to the file system. POSIX has O_APPEND."""
+    if os.name != "nt":
+        return os.open(path, os.O_WRONLY | os.O_CREAT | os.O_APPEND, 0o644)
+    import _winapi
+    import msvcrt
+    FILE_APPEND_DATA, SYNCHRONIZE, SHARE_READ_WRITE, OPEN_ALWAYS, NORMAL = 0x4, 0x100000, 0x3, 4, 0x80
+    return msvcrt.open_osfhandle(_winapi.CreateFile(os.fspath(path), FILE_APPEND_DATA | SYNCHRONIZE, SHARE_READ_WRITE, 0, OPEN_ALWAYS, NORMAL, 0), os.O_WRONLY | os.O_BINARY)
+
+
 def append_line(path, line, fsync=True):
     """Append one line and flush it to the platter.
 
-    An append cannot corrupt what is already there -- the worst a power cut
+    An append cannot corrupt what is already there, whichever other programs
+    append at the same moment (_append_only): the worst a power cut
     can do is leave the last line short, which every reader in this project
     already tolerates because they all skip a line that will not parse. The
     fsync is so the row is THERE at all: an audit ledger that loses the last
     ten minutes on a power cut is not much of an audit ledger, and these
     ledgers are written every ten minutes, not every millisecond, so the cost
-    is nothing."""
-    d = os.path.dirname(os.path.abspath(path)) or "."
-    os.makedirs(d, exist_ok=True)
+    is nothing. One write, never two, and an OSError when less than the row went in: a full disk on Linux takes what fits and says so
+    only in the count (2026-12-25: such a row counted as written and was not there)."""
     if not line.endswith("\n"):
         line += "\n"
-    with open(path, "a", encoding="utf-8") as fh:
-        fh.write(line)
-        fh.flush()
+    try:
+        fd = _append_only(path)
+    except FileNotFoundError:                                              # the folder: made only when it is missing (A120.2: 0.219 ms a time)
+        os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
+        fd = _append_only(path)
+    try:
+        data = line.encode("utf-8")
+        if os.write(fd, data) != len(data):
+            raise OSError(errno.ENOSPC, "only a part of the row went in", os.fspath(path))
         if fsync:
-            os.fsync(fh.fileno())
+            os.fsync(fd)
+    finally:
+        os.close(fd)
     return path
 
 

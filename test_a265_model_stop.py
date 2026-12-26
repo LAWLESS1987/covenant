@@ -20,6 +20,8 @@ WHAT IT PINS.
 
 Every kill is a recorder (subprocess.run and os.kill are replaced) and the pid is one that does not
 exist: nothing real is stopped, here or on a CI runner. State and log paths are temporary.
+(2026-12-25: a number that is nobody's gets no kill any more, so these checks say that it is the keeper's own server;
+test_model_pid_is_ours.py drives the numbers that are not.)
 """
 import json
 import os
@@ -47,7 +49,7 @@ def check(label, ok, detail=""):
 
 def main():
     tmp = tempfile.mkdtemp(prefix="a265_")
-    real = (M.STATE, M.LOG, M.alive, M.subprocess.run, os.kill, M.STOP_VERIFY_S, M._read_state, M.free_gb)
+    real = (M.STATE, M.LOG, M.alive, M.subprocess.run, os.kill, M.STOP_VERIFY_S, M._read_state, M.free_gb, M._not_ours)
     kills = []
 
     def write_state(d):
@@ -65,6 +67,7 @@ def main():
         M.LOG = os.path.join(tmp, "model_server.log")
         M.STOP_VERIFY_S = 1
         os.kill = lambda pid, sig: kills.append(("kill", pid))
+        M._not_ours = lambda pid, born=None: ""
         state = {"pid": FAKE_PID, "model": "qwen2.5-3b-instruct-q4_k_m.gguf", "started": 0}
 
         # S1: refused -- the server goes on answering
@@ -147,7 +150,7 @@ def main():
         check("R2 readiness: a server the keeper started -> PASS naming its model, as before",
               r2.get("verdict") == "PASS" and "qwen2.5-3b" in r2.get("why", ""), r2)
     finally:
-        M.STATE, M.LOG, M.alive, M.subprocess.run, os.kill, M.STOP_VERIFY_S, M._read_state, M.free_gb = real
+        M.STATE, M.LOG, M.alive, M.subprocess.run, os.kill, M.STOP_VERIFY_S, M._read_state, M.free_gb, M._not_ours = real
 
     ok = sum(results)
     print("\nA265: %d/%d passed" % (ok, len(results)))

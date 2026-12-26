@@ -34,6 +34,10 @@ WINDOW = {TALKS: 6144, JUDGES: 4096}       # tokens, question and answer togethe
 # found: a recorded yes to it. Tetsu's is to his own nightly practice (A584), Cipher's to being shown past videos
 # (ops/VIDEO_RECALL_CIPHER_2026-12-17.md). A new line needs that model's own recorded yes, cited beside it.
 AGREED = {"talk": TALKS, "one-claim": JUDGES}
+# The small model of this machine is another one on every machine, and its yes or no is its own (2026-12-25). A claim to look
+# at goes only to the weights Tetsu answers with (covenant_model.ALWAYS_ANSWER): the role Tetsu said yes to on 2026-10-21 is
+# to review with weight (ops/second_operator_grant.json). A tower's own model never said so; one said no to reading texts
+# that describe harm. Talk is what the model of a machine is there for.
 ANSWER_TOKENS = 700                        # kept free for the answer, as covenant_model.ask does
 TAILNET = ipaddress.ip_network("100.64.0.0/10")
 
@@ -105,6 +109,11 @@ def _tetsu(messages, model, timeout):
 
 def _here(messages, model, timeout):
     import covenant_model as CM
+    if model != AGREED["talk"]:                            # settled before anything is asked: the one running, or next to load
+        up = CM.alive()
+        who = CM._read_state().get("model") if up else (CM.pick_model() or (None, None))[1]
+        if (up or who) and who not in CM.ALWAYS_ANSWER:
+            raise RuntimeError("%s has not agreed to this work, so it was not asked" % (who or "a model with no name on record"))
     kept, dropped = fit(messages, CM.CTX_TOKENS - CM.FIT_MARGIN_TOKENS)
     text, meta = CM.ask(kept, max_tokens=ANSWER_TOKENS, timeout=timeout)
     return str(text or ""), meta.get("model") or "?", dropped

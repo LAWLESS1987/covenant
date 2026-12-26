@@ -30,13 +30,18 @@ What is checked is that THIS process issues the flush and renames atomically.
 """
 from __future__ import annotations
 
+import errno
 import glob
 import json
 import os
+import pathlib
 import shutil
 import sqlite3
+import subprocess
 import sys
 import tempfile
+import time
+import types
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -145,7 +150,62 @@ def helper_checks():
         check("DU1.f a ledger TRIM goes through the rename too -- the "
               "operation that could lose the whole file, not one row",
               spy.calls == 1 and open(lp, encoding="utf-8").read() == '{"n":2}\n')
+
+        # DU1.g (laptop audit, 2026-12-24): with open(path, "a") three programs on Windows lost 805 of 6,000 rows.
+        rp = os.path.join(d, "missing folder", "race.jsonl")
+        child = ("import sys, time; sys.path.insert(0, sys.argv[1]); import durable\n"
+                 "while time.time() < float(sys.argv[4]): pass\n"
+                 "for i in range(1000): durable.append_line(sys.argv[2], sys.argv[3] * (300 + 37 * int(sys.argv[3])), fsync=False)\n")
+        ps = [subprocess.Popen([sys.executable, "-c", child, HERE, rp, str(w), str(time.time() + 2)]) for w in (1, 2, 3)]
+        codes = [q.wait(90) for q in ps]
+        with open(rp, encoding="utf-8") as fh:
+            rows = fh.read().split("\n")
+        whole = sum(r == r[0] * (300 + 37 * int(r[0])) for r in rows if r)
+        check("DU1.g three programs that append at the same moment lose no row "
+              "and spoil none", codes == [0, 0, 0] and whole == 3000 and len(rows) == 3001,
+              "%s: %d whole of 3000, %d lines" % (codes, whole, len(rows) - 1))
+        # DU1.h (the check of it, 2026-12-25): on a full disk Linux takes what fits and says so only in the count.
+        real_write, cut = os.write, None
+        os.write = lambda fd, b: real_write(fd, b[:20])
+        try:
+            durable.append_line(rp, "z" * 200, fsync=False)
+        except OSError as e:
+            cut = e.errno
+        finally:
+            os.write = real_write
+        check("DU1.h a row of which only a part went in is an error, never a row that counts as written", cut == errno.ENOSPC, str(cut))
+        there = pathlib.Path(d) / "by_path.jsonl"
+        durable.append_line(there, "{}", fsync=False)
+        check("DU1.i ...and the path may be a path object, as it could before", there.read_text(encoding="utf-8") == "{}\n")
+        flushed, real_fsync = [], os.fsync
+        os.fsync = lambda fd: (flushed.append(fd), real_fsync(fd))[1]
+        try:
+            durable.append_line(there, "{}")
+            durable.append_line(there, "{}", fsync=False)
+        finally:
+            os.fsync = real_fsync
+        check("DU1.j a row is flushed to the platter, unless the caller says that it need not be", len(flushed) == 1, str(flushed))
     finally:
+        shutil.rmtree(d, ignore_errors=True)
+
+
+def verdict_checks():
+    """Every program that asks the gate writes its verdict to the same two files, so that append is a call site as well."""
+    import covenant_judge_defer as JD
+
+    d, real, calls = tempfile.mkdtemp(prefix="du2v_"), durable.append_line, []
+    vp, said = os.path.join(d, "new", "v.jsonl"), types.SimpleNamespace(violates=False, reasoning="r")
+    try:
+        durable.append_line = lambda *a, **k: (calls.append(a[0]), real(*a, **k))[1]
+        first = JD.record_verdict({"message": "a gift of 5"}, said, "stub", "test", vp)
+        durable.append_line = real
+        check("DU2.d a verdict is written with the append that several programs may do at once", first and calls == [vp], str(calls)[:80])
+        sys.modules["durable"] = None                                      # as on the phone, whose build carries no durable.py
+        second = JD.record_verdict({"message": "a gift of 6"}, said, "stub", "test", vp)
+        with open(vp, encoding="utf-8") as fh:
+            check("DU2.e and where durable.py is not carried it is written all the same", second and len(fh.readlines()) == 2)
+    finally:
+        durable.append_line, sys.modules["durable"] = real, durable
         shutil.rmtree(d, ignore_errors=True)
 
 
@@ -240,7 +300,7 @@ def chain_checks():
 
 def main():
     print("DU1 -- writes that survive the power going out\n")
-    for name, fn in (("helper", helper_checks), ("call sites", call_site_checks),
+    for name, fn in (("helper", helper_checks), ("call sites", call_site_checks), ("verdicts", verdict_checks),
                      ("chain", chain_checks)):
         try:
             fn()

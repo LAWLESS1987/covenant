@@ -190,7 +190,7 @@ def main():
     gone.wait()
     for label, text in (("W10 held by something that names a dead process", note(gone.pid)),
                         ("W11 held by something that left no note", ""),
-                        ("W12 held by a watchdog that has written nothing for 40 minutes", note("PLACE", time.time() - 2400).replace('"PLACE"', "ME"))):
+                        ("W12 held by a watchdog that has written nothing for 2 hours", note("PLACE", time.time() - 7200).replace('"PLACE"', "ME"))):
         d = tree(label.split()[0])
         h = Proc(HOLDER, d, text)
         p = Proc(DRIVER, d, 1)
@@ -204,6 +204,15 @@ def main():
             check("W14 ...and from then on a second one leaves", q.left() == 0 and works(d, p), q.text())
         p.kill()
         h.kill()
+
+    # ---- slow is not hung. W12 said 40 minutes until 2026-12-25, when a watchdog at work was silent for 2,256 s
+    d = tree("slow")
+    h = Proc(HOLDER, d, note("PLACE", time.time() - 2400).replace('"PLACE"', "ME"))
+    p = Proc(DRIVER, d, 1)
+    check("W18 held by a watchdog that wrote 40 minutes ago, in a long round: the newcomer leaves",
+          h.pid is not None and p.left() == 0 and "already at work" in p.text(), p.text())
+    p.kill()
+    h.kill()
 
     # ---- running without the lock beside a working holder: the one without it leaves
     d = tree("stepdown")

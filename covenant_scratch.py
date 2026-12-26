@@ -8,18 +8,23 @@ there the check that runs every fifteen minutes adds about 3,570 a day, and they
 The repair is where suites are STARTED, not in the hundreds of places that make a folder: whoever starts a suite gives it
 an empty temp folder of its own and removes that one folder when the suite is over. Used by covenant_one.py (the sweep
 and the in-place suites), covenant_refine_check.py and tools/stage_check.py. A suite started by hand still uses the
-common folder. Guard: test_ts1_suite_scratch.py.
+common folder. A starter that is killed leaves its folder; the quarter-hour check removes such folders a day later.
+Guard: test_a610_suite_scratch.py.
 """
 from __future__ import annotations
 
 import contextlib
 import os
+import re
 import shutil
 import stat
 import sys
 import tempfile
+import time
 
 PREFIX = "cvt_"          # short: a suite's own paths come after it, and Windows still counts characters
+DEAD_S = 86400           # no suite runs for a day: the longest limit anywhere is an hour
+_OURS = re.compile(re.escape(PREFIX) + r"[a-z0-9_]{8}\Z")       # exactly what mkdtemp makes of the prefix
 
 
 def remove(folder):
@@ -47,6 +52,27 @@ def remove(folder):
             shutil.rmtree(top, **{handler: unlock})
         except OSError:
             pass
+
+
+def drop_dead(root=None, now=None):
+    """Remove the folders whose starter was killed before it could: ours by name, real folders, untouched for a day.
+    Returns how many. The idea came from the session on tower H (2026-12-24)."""
+    now = time.time() if now is None else now
+    try:
+        with os.scandir(root or tempfile.gettempdir()) as entries:
+            found = [e.path for e in entries if _OURS.match(e.name)]
+    except OSError:
+        return 0
+    gone = 0
+    for path in found:
+        try:
+            st = os.lstat(path)
+        except OSError:
+            continue
+        if stat.S_ISDIR(st.st_mode) and now - st.st_mtime > DEAD_S:      # lstat: a link is never a folder here
+            remove(path)
+            gone += not os.path.lexists(path)
+    return gone
 
 
 @contextlib.contextmanager

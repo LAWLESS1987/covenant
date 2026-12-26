@@ -258,6 +258,9 @@ for the operator; this only keeps our own services breathing. Driven both ways i
 `test_h1_highway.py` (H1hs, H1gh). As of 2026-10-30 the engine carried **34 detectors and 17
 remedies**, counted by discovery (`sorted(covenant_highway.DETECTORS)` / `.REMEDIES`).
 
+A third one reads the calendar and repairs nothing (2026-12-24): `link_credential_expiring`, the end dates of the
+hosted network's keys and of this machine's web certificate (`test_lc1_link_dates.py`).
+
 ## Cross-OS redundancy, one host for now (2026-11-02, A407)
 
 Keeping our own services breathing is one thing; a standby ready on a *different OS* is

@@ -122,9 +122,11 @@ HERE = os.path.dirname(os.path.abspath(__file__)) or "."
 # holds and its 15-minute stamp (A475): a test run that wrote it stopped the LIVE gateway check from
 # measuring for 15 minutes. The other is the threefold witness's cache. Point the gateway's at a temp
 # file (H1 already does this for the threefold cache where it drives it), and check at the end that
-# neither live file changed.
+# neither live file changed. A third since 2026-12-24, the end dates of the links: a visit this suite's
+# fence refuses, written down there, puts the live watchdog's next visit off by 12 hours.
 _GA.STATE = tempfile.mktemp(suffix="_gateway_attest_state.json")
-_LIVE_OPS_FILES = [os.path.join(HERE, "ops", "gateway_attest_state.json"), H.THREEFOLD_CACHE]
+_LIVE_OPS_FILES = [os.path.join(HERE, "ops", "gateway_attest_state.json"), H.THREEFOLD_CACHE, H.LINK_DATES]
+H.LINK_DATES = tempfile.mktemp(suffix="_link_dates.json")
 
 
 def _f_stat(p):
@@ -1150,6 +1152,15 @@ def main():
     check("H1hs broken the other way: no launcher here -> the remedy refuses, even as a dry run",
           r[0] is False, str(r))
 
+    # ---- H1lc: the end dates of the links (2026-12-24); test_lc1_link_dates.py drives the rest ----
+    _lcd = os.path.join(tempfile.mkdtemp(prefix="h1lc_"), "dates.json")
+    _lct = 1_900_000_000.0
+    _lc = lambda left, n: H.detect_link_credential_expiring(                                         # noqa: E731
+        keys=lambda: [["a key", _lct + left * 86400, H.LINK_KEY_LEFT_S]], door=lambda: [], now=_lct, cache=_lcd + n)["state"]
+    check("H1lc link_credential_expiring: 29 days left PRESENT, 31 ABSENT; no remedy, a key is a person's",
+          _lc(29, "a") == H.PRESENT and _lc(31, "b") == H.ABSENT
+          and not [n for n, r in H.REMEDIES.items() if "link_credential_expiring" in (r.get("for") or [])])
+
     # ---- H1gh: git_host_down + restart_git_host (2026-10-30) --------------------
     # Resilience for our own smart-HTTP git host, the sibling of headscale_down. AUTO-
     # repairable (restarting our own daemon is safe/reversible). Driven both ways with a
@@ -1624,7 +1635,7 @@ def main():
     # behaviour is pinned in test_hw1_takeover_detectors.py; what is driven HERE is
     # the one property this file is about -- the class boundary: no remedy, of any
     # class, may point at either, or a tamper could be graded as auto-fixable.
-    for _g in ("head_commitment_broken", "consent_chain_broken", "model_drift"):
+    for _g in ("head_commitment_broken", "consent_chain_broken", "model_drift", "model_swapped"):
         check("H1tk %s is a registered detector" % _g, _g in H.DETECTORS)
         check("H1tk %s has NO remedy pointed at it -- a tamper must never auto-heal" % _g,
               [n for n, r in H.REMEDIES.items()
@@ -2091,6 +2102,32 @@ def main():
           H.DETECTORS.get("phone_silent") is H.detect_phone_silent
           and not [n for n, r in H.REMEDIES.items() if "phone_silent" in (r.get("for") or [])])
 
+    # ---- H1mt: the phone checks in and takes no message (2026-12-24). Stand-in rows, marks and check-ins.
+    _beats = [_tp - 600 * i for i in range(200)]                   # one every ten minutes, for 33 hours
+    _msg = lambda ago, i="m1", **k: dict({"id": i, "at": _tp - ago, "kind": "message"}, **k)          # noqa: E731
+    _taken = lambda marks, rows, beats=None: H.detect_messages_not_taken(                               # noqa: E731
+        marks=marks, rows=rows, beats=_beats if beats is None else beats, now=_tp)["state"]
+    mt = {
+        "dead line": _taken({"m0": _tp - 9 * 3600}, [_msg(8 * 3600)]),
+        "never confirmed anything": _taken({}, [_msg(8 * 3600)]),
+        "in the two hour hold": _taken({"m0": _tp - 7000}, [_msg(6900)]),
+        "nothing waits": _taken({"m0": _tp - 20 * 3600}, [_msg(21 * 3600, "m0")]),
+        "folded into a summary": _taken({"s": _tp - 20 * 3600}, [_msg(30 * 3600), _msg(21 * 3600, "s", kind="summary", covers=["m1"])]),
+        "new after a quiet night": _taken({"m0": _tp - 12 * 3600}, [_msg(1800)]),
+        "back after two days away": _taken({"m0": _tp - 48 * 3600}, [_msg(40 * 3600)], [_tp - 1200, _tp - 600, _tp]),
+        "no check-in here": _taken({}, [_msg(8 * 3600)], []),
+    }
+    check("H1mt messages_not_taken: PRESENT only when a message waited through 24 check-ins and none was confirmed; a hold, a "
+          "quiet night, a phone just back and a folded message are ABSENT; no check-in here is UNKNOWN",
+          [mt.pop("dead line"), mt.pop("never confirmed anything")] == [H.PRESENT] * 2 and mt.pop("no check-in here") == H.UNKNOWN
+          and set(mt.values()) == {H.ABSENT}, mt)
+    check("H1mt the check-in times are read from the end of the file, past a torn last line",
+          H._phone_beats(_f)[-1] == 3999.0 and H._phone_beats(_f + ".none") == [], H._phone_beats(_f)[-2:])
+    check("H1mt registered on the road, with no remedy and with a card that says what he can do",
+          H.DETECTORS.get("messages_not_taken") is H.detect_messages_not_taken
+          and not [n for n, r in H.REMEDIES.items() if "messages_not_taken" in (r.get("for") or [])]
+          and "messages_not_taken" in __import__("covenant_fixplan").FIX)
+
     # ---- H1tf: the covenant witnesses threefold (A294, 2026-10-07). A stand-in reader; nothing is fetched.
     import hashlib as _hlt
     _G = "0" * 64
@@ -2319,6 +2356,35 @@ def main():
         _future_read = H.detect_schedule_stalled(now=_end - 1)
     check("H1sk a future cached observation cannot clear an active window",
           _future_read["state"] == H.PRESENT, _future_read)
+
+    # 2026-12-24: a task that is GONE. Only the reading before can tell, and a reading that failed tells nothing.
+    def _readings(*lists):
+        with _sk_patch.object(H, "_schedule_cache", {"at": 0.0, "tasks": None}), \
+                _sk_patch.object(H, "_read_schedule", side_effect=list(lists)):
+            got = [H.detect_schedule_stalled(now=_t + i * (H.SCHEDULE_EVERY_S + 1)) for i in range(len(lists))]
+        return [(g["state"], g["measured"].get("stalled")) for g in got]
+    _both = [dict(_ok, next_run=_t + 9999), dict(_ok, name="CovenantDistill", next_run=_t + 9999)]
+    _went = _readings(_both, _both[:1], None, _both[:1], _both)
+    check("H1sk a task that an earlier reading listed is named when it is gone, until it is back; a failed reading says neither",
+          [s for s, _ in _went] == [H.ABSENT, H.PRESENT, H.UNKNOWN, H.PRESENT, H.ABSENT]
+          and _went[1][1] == ["CovenantDistill is gone from the scheduler (last there 0.2 h ago)"], _went)
+    _none = _readings(_both, [])[1]
+    check("H1sk all of them gone at once is not a machine without a schedule", _none[0] == H.PRESENT and len(_none[1]) == 2, _none)
+    check("H1sk a list that never held it, and a row without a name, accuse nobody",
+          _readings(_both[:1], _both[:1])[1][0] == H.ABSENT
+          and "gone" not in str(_readings(_both, [_both[0], dict(_both[1], name=None)])[1]))
+
+    _over = dict(_ok, name="CovenantCapture", next_run=None, triggers=[dict(kind="MSFT_TaskTimeTrigger")])
+    _boot = dict(_over, name="CovenantGuard-Boot", triggers=[dict(kind="MSFT_TaskBootTrigger")])
+    _off = [_both[0], dict(_both[1], state="Disabled")]
+    _taken = [_readings(*x, _both[:1])[-1][0] for x in ([[_both[0], _over]], [_both, _off], [[_both[0], _boot]])]
+    check("H1sk a job whose window was over, or that was switched off, may be taken away; one that starts with the machine may not",
+          _taken == [H.ABSENT, H.ABSENT, H.PRESENT], _taken)
+
+    # refine_check_red (2026-12-24): the lines it reads are driven in test_rk1_refine_kept_tools.py.
+    check("H1rk refine_check_red: no log on this machine is UNKNOWN, never clear; no remedy",
+          H.detect_refine_check_red(path=os.path.join("no_such_folder", "refine_check.log"))["state"] == H.UNKNOWN
+          and [n for n, r in H.REMEDIES.items() if "refine_check_red" in (r.get("for") or [])] == [])
 
     # Exercise the real Windows decoder on every platform without invoking PowerShell.
     def _schedule_replay(rows, code=0):

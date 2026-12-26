@@ -11,6 +11,7 @@ same 18 MB runtime the judge workflow uses on the GitHub runner) and the GGUF
 weights under models/ (never tracked: .gitignore). It starts the server the
 first time something asks, on 127.0.0.1 only, and STOPS it after IDLE_S with
 nothing asked -- his standing rule since Ollama: unload the model after use.
+(Since 2026-12-25 the 3B is not put away for being idle: KEEP_LOADED.)
 This PC has 15.3 GB and was using 12.5 GB of it when this was written, mostly
 the browser and the desktop app, so the model is a guest: it picks the
 largest weights that fit the memory free at the moment it starts, and says
@@ -120,6 +121,14 @@ CANDIDATES = [
 # fallback would have moved both onto it in silence -- the 3B would have needed 4.6 GB free instead of
 # 2.6, and an idle 3B would have been stopped under pressure. Named here so neither moves.
 ALWAYS_ANSWER = frozenset({"qwen2.5-3b-instruct-q4_k_m.gguf", "Qwen3.5-2B-Qwensploit-UNCENSORED-Q4_K_M.gguf"})
+
+# THE 3B IS NOT PUT AWAY FOR BEING IDLE (2026-12-25). Two rules met here: "unload after use" (2026-09-19), and his words of
+# 2026-11-04, "Most our decisions come from the 3B. So you got to make sure we can clear that." Unloading it was the way it
+# got lost: 18 asks on 12-15, 12-16 and 12-18 failed because the memory it had left was taken. From 12-23 19:52 a wrong
+# record kept it loaded by accident, and in 28 hours no ask failed for that. Mending the record alone would have brought
+# the unloading back, 8 to 17 times a day. Every other model is still put away; COVENANT_MODEL_KEEP=0 is the old rule.
+KEEP_LOADED = (frozenset() if os.environ.get("COVENANT_MODEL_KEEP") == "0"
+               else frozenset({"qwen2.5-3b-instruct-q4_k_m.gguf"}))
 
 # KEEP THE PC FUNCTIONAL (2026-09-25, his words: "have to constantly optimize to keep the pc
 # functional also", and his choice between two of his own goals: "2" -- load the big model
@@ -310,6 +319,112 @@ def _process_cmdline(pid):
         return None, None
 
 
+class _Held:
+    """One program, held. While this lasts Windows gives its number to no other program, even when it ends. Reads only.
+    `h` is None when the number is nobody's or may not be opened (`error` says which), and on every other system."""
+
+    def __init__(self, pid):
+        self.h, self.k, self.error = None, None, 0
+        if os.name != "nt":
+            return
+        try:
+            import ctypes
+            from ctypes import wintypes as w
+            k = ctypes.WinDLL("kernel32", use_last_error=True)
+            k.OpenProcess.restype, k.OpenProcess.argtypes = w.HANDLE, [w.DWORD, w.BOOL, w.DWORD]
+            k.GetExitCodeProcess.argtypes = [w.HANDLE, ctypes.POINTER(w.DWORD)]
+            k.QueryFullProcessImageNameW.argtypes = [w.HANDLE, w.DWORD, w.LPWSTR, ctypes.POINTER(w.DWORD)]
+            k.GetProcessTimes.argtypes = [w.HANDLE] + [ctypes.POINTER(w.FILETIME)] * 4
+            k.CloseHandle.argtypes = [w.HANDLE]
+            self.k, self.h = k, k.OpenProcess(0x1000, False, int(pid)) or None       # PROCESS_QUERY_LIMITED_INFORMATION
+            self.error = 0 if self.h else ctypes.get_last_error()
+        except Exception:                                         # noqa: BLE001 -- not told is not a no
+            self.error = -1
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *_exc):
+        if self.h:
+            self.k.CloseHandle(self.h)
+            self.h = None
+
+
+def _image_of(pid):
+    """What runs under this number now: ("is", path), ("gone", None), or ("unreadable", None) when it cannot be told
+    (a program with more rights than this one, or one Windows will not name). Reads only."""
+    try:
+        if os.name != "nt":
+            if not os.path.isdir("/proc/self"):
+                return "unreadable", None
+            try:
+                return "is", os.readlink("/proc/%d/exe" % int(pid))
+            except FileNotFoundError:
+                return "gone", None
+        import ctypes
+        from ctypes import wintypes as w
+        with _Held(pid) as p:
+            if not p.h:
+                return ("gone" if p.error == 87 else "unreadable"), None                 # 87: no process has this number
+            code, size = w.DWORD(), w.DWORD(32768)
+            if p.k.GetExitCodeProcess(p.h, ctypes.byref(code)) and code.value != 259:    # ended; somebody still holds it
+                return "gone", None
+            buf = ctypes.create_unicode_buffer(size.value)
+            return ("is", buf.value) if p.k.QueryFullProcessImageNameW(p.h, 0, buf, ctypes.byref(size)) else ("unreadable", None)
+    except Exception:                                             # noqa: BLE001 -- not told is not a no
+        return "unreadable", None
+
+
+def _born(pid):
+    """When the program under this number started, as the system wrote it down then; None when it cannot be told. Text to
+    compare, not a time to reckon with: setting the clock later does not change it. A number is given out again, a number
+    with its start is not (2026-12-25: a freed number came back after 314 program starts on this PC, in 2.4 seconds)."""
+    try:
+        if os.name != "nt":
+            with open("/proc/%d/stat" % int(pid), "rb") as fh:    # field 22; the name before it may hold spaces and ")"
+                ticks = fh.read().rsplit(b")", 1)[1].split()[19].decode("ascii")
+            with open("/proc/sys/kernel/random/boot_id", encoding="ascii") as fh:
+                return "%s %s" % (fh.read().strip(), ticks)       # the ticks count from the start of the machine
+        import ctypes
+        from ctypes import wintypes as w
+        with _Held(pid) as p:
+            t = [w.FILETIME() for _ in range(4)]
+            if not p.h or not p.k.GetProcessTimes(p.h, *[ctypes.byref(x) for x in t]):
+                return None
+            return str(t[0].dwHighDateTime << 32 | t[0].dwLowDateTime)
+    except Exception:                                             # noqa: BLE001 -- not told: the file and the port decide
+        return None
+
+
+GONE = "no process has that number"
+
+
+def _not_ours(pid, born=None):
+    """Why this number is not this keeper's server any more: GONE, or what has it now. "" when it is ours.
+
+    A NUMBER IS NOT A SERVER (2026-12-24). On 12-23 at 19:52:12 and 19:52:15 two programs started the model 3 seconds
+    apart. The first got the port (pid 27536); the second did not, but its number, 13488, was written to STATE last. From
+    then on every idle stop sent taskkill /T /F to 13488 and the model was never put away: 14 times in a day, and at
+    12-24T11:52:10 that number belonged to another program, which lived only because Windows refused. The same on 10-17
+    (pid 5136, 173 failed stops). Windows gives numbers out again, so the record is checked first.
+
+    `born` is the start the record holds (since 2026-12-25). It decides alone: the file does not tell this keeper's server
+    from another one of the same runtime (tools/tetsu_bakeoff.py starts one). Without it, or when it cannot be read, the
+    program must run this keeper's file, or be one that cannot be read (A265's orphan), AND be the one on the port."""
+    kind, exe = _image_of(pid)
+    if kind == "gone":
+        return GONE
+    now = _born(pid) if born else None
+    if now:
+        return "" if now == born else "that number is now another program (%s)" % os.path.basename(exe or "?")
+    if kind == "is" and os.path.normcase(os.path.realpath(exe)) != os.path.normcase(os.path.realpath(BIN)):
+        return "that number is now %s" % os.path.basename(exe)
+    if str(_listener_pid()) == str(pid):
+        return ""
+    return ("that number is a program that cannot be read, and it is not on the port" if kind == "unreadable" else
+            "that number runs this runtime, but it is not on the port, and the record does not say when its server started")
+
+
 def adopt(listener=None, cmdline=None):
     """A341b (2026-10-13, his words: "use your discernment and inference to get all nodes green"). Measured that
     morning: llama-server pid 9220 (the 3B, started 06:15:41 by this keeper, under his own account) answered on
@@ -322,8 +437,13 @@ def adopt(listener=None, cmdline=None):
     When the server answers and no state is held, take it back -- ONLY if the process on the port is this
     keeper's own binary (BIN) running one of CANDIDATES. It writes the state the keeper would have written; it
     starts nothing and stops nothing. A server that is not ours (another binary, other weights) stays unmanaged:
-    A265's elevated orphan is not adopted, its kill is still his. Returns (adopted, why)."""
-    if _read_state().get("pid"):
+    A265's elevated orphan is not adopted, its kill is still his. Returns (adopted, why).
+
+    (2026-12-24) A record whose number is gone, or is another program's now, counts as no record: see _not_ours."""
+    held = _read_state()
+    rec = held.get("pid")
+    stale = _not_ours(rec, held.get("born")) if rec else ""
+    if rec and not stale:
         return False, "already recorded"
     if not alive():
         return False, "nothing answers on the port"
@@ -337,9 +457,10 @@ def adopt(listener=None, cmdline=None):
     if not name:
         return False, "pid %s runs weights this keeper does not know" % pid
     need = next(need for n, need in CANDIDATES if n == name)
-    _write_state({"pid": pid, "model": name, "started": time.time(), "needs_gb": need, "adopted": True})
+    _write_state({"pid": pid, "model": name, "started": time.time(), "needs_gb": need, "adopted": True, "born": _born(pid)})
     with open(LOG, "a", encoding="utf-8") as lf:
-        lf.write("%s adopt pid %s (%s): it answered with no state (A341b)\n" % (time.strftime("%Y-%m-%dT%H:%M:%S"), pid, name))
+        lf.write("%s adopt pid %s (%s): it answered with %s (A341b)\n" % (time.strftime("%Y-%m-%dT%H:%M:%S"), pid, name,
+                 "a record of pid %s, and %s" % (rec, stale) if stale else "no state"))
     return True, "adopted pid %s (%s)" % (pid, name)
 
 
@@ -440,6 +561,16 @@ def step_up(say=print):
     return ok, ("stepped up to %s" % _read_state().get("model", "?")) if ok else "could not start after the step: " + why
 
 
+def server_env():
+    """What a model server is started with. LLAMA_ARG_CORS_ORIGINS=localhost: only a page of this computer may read its
+    answers (2026-12-25). Programs send no Origin and are untouched. It goes in
+    by the environment, because a server too old to know the name ignores it there, where an option it does not know
+    would keep it from starting. An operator's own value stays."""
+    env = dict(os.environ)
+    env.setdefault("LLAMA_ARG_CORS_ORIGINS", "localhost")
+    return env
+
+
 def start(say=print):
     """Start llama-server if it is not answering. Returns (ok, why)."""
     if alive():
@@ -483,8 +614,9 @@ def start(say=print):
     with open(RUNTIME_LOG, "a", encoding="utf-8") as rf:
         rf.write("%s start %s\n" % (time.strftime("%Y-%m-%dT%H:%M:%S"), name))
         rf.flush()
-        p = subprocess.Popen(args, stdout=rf, stderr=subprocess.STDOUT, creationflags=creation, cwd=os.path.dirname(BIN))
-    _write_state({"pid": p.pid, "model": name, "started": time.time(), "needs_gb": need, "threads": threads})
+        p = subprocess.Popen(args, stdout=rf, stderr=subprocess.STDOUT, creationflags=creation, cwd=os.path.dirname(BIN),
+                             env=server_env())
+    _write_state({"pid": p.pid, "model": name, "started": time.time(), "needs_gb": need, "threads": threads, "born": _born(p.pid)})
     for _ in range(120):                                          # a 4 GB file from a cold disk can take a minute
         if alive():
             _mark_used()
@@ -555,14 +687,18 @@ def stop(say=print):
     if not pid:
         return False, "not started by this keeper"
     detail = ""
-    try:
-        if os.name == "nt":
-            r = subprocess.run(["taskkill", "/PID", str(pid), "/T", "/F"], capture_output=True, text=True)
-            detail = "taskkill exit %s: %s" % (r.returncode, " ".join(((r.stderr or "") + " " + (r.stdout or "")).split())[:240])
-        else:
-            os.kill(int(pid), 15)
-    except Exception as e:                                        # noqa: BLE001
-        return False, "could not stop pid %s: %s" % (pid, e)
+    with _Held(pid):                           # from the check until the kill is done the number is nobody else's
+        foreign = _not_ours(pid, st.get("born"))
+        try:
+            if foreign:                        # nobody's, or another program's: no kill is sent
+                detail = "no kill was sent: %s" % foreign
+            elif os.name == "nt":
+                r = subprocess.run(["taskkill", "/PID", str(pid), "/T", "/F"], capture_output=True, text=True)
+                detail = "taskkill exit %s: %s" % (r.returncode, " ".join(((r.stderr or "") + " " + (r.stdout or "")).split())[:240])
+            else:
+                os.kill(int(pid), 15)
+        except Exception as e:                                    # noqa: BLE001
+            return False, "could not stop pid %s: %s" % (pid, e)
     for _ in range(int(STOP_VERIFY_S * 2)):
         if not alive():
             break
@@ -585,6 +721,8 @@ def stop(say=print):
             pass
     elif now_st.get("pid"):
         left = "; state left: it names pid %s, a newer server (A348b)" % now_st.get("pid")
+    if foreign:
+        left += "; " + detail
     with open(LOG, "a", encoding="utf-8") as lf:
         # The first part is unchanged (same words, same order); who stopped it follows " -- ".
         lf.write("%s stop pid %s (%s)%s%s\n" % (time.strftime("%Y-%m-%dT%H:%M:%S"), pid, st.get("model"), _stop_origin(), left))
@@ -673,7 +811,7 @@ def _pressure_check(now=None):
 
 
 def _watch_idle():
-    """One daemon thread: after IDLE_S with no ask, the server is stopped -- the rule since Ollama.
+    """One daemon thread: after IDLE_S with no ask, the server is stopped -- the rule since Ollama (not the 3B: KEEP_LOADED).
     Each round it also puts a big model away under memory pressure (_pressure_check)."""
     if _idle_thread[0] and _idle_thread[0].is_alive():
         return
@@ -702,7 +840,10 @@ def _idle_tick(now=None):
     if _fallback_step_check(now=now):
         return False
     if now - _last_use() > IDLE_S:
-        stop(say=lambda *_a: None)
+        st = _read_state()
+        if str(st.get("model") or "") in KEEP_LOADED and str(_listener_pid() or st.get("pid")) == str(st.get("pid")):
+            return True                        # it stays (KEEP_LOADED); the next ask starts a watcher again
+        stop(say=lambda *_a: None)             # any other model, or a second 3B that is not the one on the port
         return True
     return False
 

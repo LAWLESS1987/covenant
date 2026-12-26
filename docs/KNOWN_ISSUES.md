@@ -24444,6 +24444,7 @@ session shows none. The watchdog now holds `logs/watchdog.lock` for life, an OS 
 when its holder dies.
 - *A lock that fails wrongly must not mean no watchdog.* A newcomer leaves only when the lock is held and the holder's own note names a
   live process that wrote within 30 minutes. Otherwise it runs without the lock, says so, and tries again each round.
+  *(Changed 2026-12-25, A614: 75 minutes. A watchdog at work was silent for 2,256 s that night.)*
 - *Why 30 minutes.* From 12-07 to 12-24 a live watchdog was silent for up to 1,178 s in one pass. A kill is not seen that late:
   the lock is free at once.
 - *What it gives up.* Before, a newcomer stopped an older watchdog it could see and took over. Now it leaves if that one is at work.
@@ -25071,6 +25072,264 @@ where there is one, and two of the three page checks are skipped, and said to be
 - The live stores were not opened. The first start of each node will say whether it had anything to repair.
 - Succession (RC-06, RC-07) and the gift lock (MY-19) wait for the operator.
 
+### A622. [the towers / the judges' helpers / the check at a save] Tower H read our update: the status page could call a dead service fine, Granite's answers stood wrongly in the record, and a machine's own small model was asked for work it had not agreed to -- FIXED, 2026-12-25
+
+Tower H's chat read the update of this day and reported ten points. Each one was driven here before anything was changed.
+
+**1. The status page (A620) called five things fine that were not.** It is installed nowhere yet.
+- A service that should always run and crashes again and again, with ten seconds or more between two tries, is never "failed" for systemd. One that ended without an error is "inactive".
+  Both count now, and so does one that systemd itself started again less than five minutes ago.
+- The update gate's unit takes exit code 1 for a good end, because 1 also means "held back for a person". A crash of Python ends with 1 too. The page goes by the last decision in the
+  gate's own ledger now.
+- A study that broke off after 3 of 34 cycles read as "studied". Where the settings say how many hours are planned (`study_hours`), its last cycle must lie in the last of them.
+- The age of the list of security updates was the time at which its folder last changed, and every other package source renews that. It is the publishing date of the oldest list of security
+  updates now, with a limit of 8 days instead of 3.
+- A job that looks after the model, and a backup job, have their place on the page.
+
+**2. Granite's answers.** `ops/RULES_CARD_OFFER.md` said that it had not been asked yet, and `ops/NODE_SPECIALTIES.json` that it had said yes to a nightly practice in "meaning" (tombstone
+A622-GRANITE-NIGHTLY-2026-12-25). By tower H's records it said no to the card and no to its rules as practice on 2026-12-12, and chose a field of its own, on nights it chooses. On 2026-12-23 it said
+no to reading or judging texts that describe harm. The tasks for "meaning" are texts to allow or block, and `tools/field_practice.py` takes a learner's field from that file, although its first line
+said the opposite (tombstone A622-NOT-A-ROUTER-2026-12-25). It has not come to that: tower H lets nobody practise there. The records are corrected, with the old wording beside them. For Granite's own
+field the tool has no tasks yet, so it refuses. Its test suite used Granite's name for a made-up learner; it uses an invented one now.
+
+**3. A claim to look at went to whatever small model runs on a machine.** On this laptop that is Tetsu's, whose role covers it. On a tower it is another model that nobody had asked.
+`covenant_own_places.py` asks only the weights Tetsu answers with now. Elsewhere it says that the model has not agreed, and asks nothing.
+
+**4. Two faults in the judges' helpers.** `_leftovers` (`covenant_judge_fallback.py`) tried one pattern again for every word of a text; tower H measured 1.2 s for 16 KB, and 5 ms with the pattern
+tried once. `owned_by_another` (`covenant_preconditions.py`) lost the valuable when a share of it was named, as in "her share of savings proceeds". It sees it again. Of 2,425 texts with the word
+"share" in our records none is decided differently.
+
+**5. Two checks of where a request comes from,** at the model's server and at the node's pages, now hold for one more case each. Details when the towers have this update. The first takes effect
+when the server is started the next time.
+
+**6. The check at a save missed two reasons for which a push is refused.** The update of this day passed it, and the check in Linux refused the push an hour later. Two calls in
+`test_hb1_home_backup.py` did not name their text encoding, which `test_subprocess_encoding_ratchet.py` counts; that suite reads every Python file through a module in `tools/`, so nobody chose it for
+the save. And `test_lc1_link_dates.py` ended with a line that the runner cannot count, which it calls NO RESULT. Both tests are repaired, and `tools/stage_check.py` sees both cases now: it follows a
+suite into a tool that asks git for every file of one kind (one suite more of 442, of seconds), and it looks for a countable line with the runner's own pattern.
+
+**Checks.** `test_twr1_tower_status.py` 121 of 121 on Windows (7 more need Linux), 128 of 128 on Linux; 24 faults planted one at a time, and each one turns it red (a time zone
+without a colon only on a Python older than 3.11, tried with 3.10). `test_a592_own_words.py` 59 of 59, `test_a578_whole_message.py` 22 of 22, `test_a569_cited_record.py` 11 of 11,
+`test_dr1_doors.py` 19 of 19, `test_a269_model_one_slot.py` 7 of 7, `test_fp1_field_practice.py` 19 of 19, `test_sc1_stage_check.py` 35 of 35. Each has a check that is red over the code or the record as
+it was. As first written, the page is on branch `claude/tower-status-2026-12-25`.
+
+**Not covered.** A tower whose settings leave out `study_hours` still calls a study that broke off after some good cycles "studied". Of the other points, two belong to the update gate and one is
+Lawrence's to decide; what the report says about the backup was found in its first version, and tower H tries the corrected one (A611).
+
+### A621. [the check at a save] A suite that makes commits of its own was red at every save and green everywhere else, and the report did not say why -- FIXED, 2026-12-25
+
+`git commit` hands its hook the author of the commit being made. `tools/stage_check.py` takes git's repository settings away before it starts a
+suite (A255), but not that name, and the name beats the one a suite gives its own practice commits. `test_rc1_reconnect.py` makes one commit as the
+owner and one as the updater; in the hook both were the owner's. The report showed the suite's last line only, so finding this took two more saves.
+
+**What changed.** A suite no longer gets the author's or the committer's name, address and date. Under a red suite the report now gives its first three
+lines with FAIL and how many more, or the last line of a crash.
+
+**Checks.** The same suite through the real check, with what git hands a hook: red with the function as it was, green as it is now.
+`test_sc1_stage_check.py`: SC2.8, SC2.9 and SC5.6 are new, 32 of 32.
+
+**Not covered.** `test_fo1_failover.py` read 55 of 56 in one of those saves and 56 of 56 through the same check at 14:45, with less running beside it.
+Its live drills have time limits. Which line was red was not kept; the next time the report will say it.
+
+### A620. [the towers / telling the owner] A tower's daily study failed, or its model stopped answering, for a day or more and nobody was told -- BUILT, 2026-12-25, not installed anywhere
+
+It happened twice in December. The other machines only ask whether a tower's node answers, and a node answers while the study, the model or
+the updates beside it stand still.
+
+**What was built.** One page, one writer, one reader. A timer on the tower (`linux/tower_status.py`) writes a small report: study, model, jobs, disk,
+memory and swap, updates. `GET /tower/status` (`covenant_tower_status.py`) hands it out and rebuilds it from known names, words and ranges, so no text,
+path or address can pass; it says "stale" when the report is older than 15 minutes. `covenant_tower_watch.py` turns a report into one word for
+another machine. Nothing calls that reader yet.
+
+**Checks.** `test_twr1_tower_status.py`: 113 of 113 on Windows (7 more need Linux), 120 of 120 on Linux; 68 of 68 planted breaks caught. Read line by
+line afterwards. One fault was found and repaired: a job that has never failed makes `journalctl` print a line of text, so a healthy tower read as "unknown".
+
+**Not covered.** It runs on no tower: that waits for each tower's own yes. A report edited on the tower can publish a wrong number, never a text.
+
+*Corrected on the same day, before it was installed anywhere: A622, point 1.*
+
+### A617. [from a repair to the running system] The sealing service ran code from before two merged repairs, a check called "could not run here" a failure, and the mirror's sign-ins stood in the list of running programs -- FIXED, 2026-12-25
+
+Found by the audit of the way from a tested repair to the running system, in the night to 2026-12-25, and corrected by a second, independent reader.
+
+**1. The sealing service kept the code it was started with.** Two repairs of its file were merged after 2026-12-11, and the running process never took them: the watchdog asks only whether the
+service answers. Now the service looks at the files it runs once a minute. When one has changed, looks the same at the next look and compiles, the service finishes the order in hand and leaves, and
+the watchdog starts the new code. A look that fails is only a look. A half-finished merge, a file with a date in the future and a file that somebody holds open do not end it. The process of 12-11
+does not know this rule, so it needs one last start by hand.
+
+**2. "Could not run here" was printed as a failure with the words that CI would be red.** Two suites cannot run on this machine while the nodes are up, or without one library. Of 57 kept outputs of
+the commit check 36 carried the warning, and in 30 of them those two were the only reason. They are named as not run now, which is no pass either. A suite that says the code it tests did not import
+stays a failure. The old wording, the old boot timings and the watchdog's old limits are kept, still runnable, on branch `a612-a617-as-written-2026-12-25`.
+
+**3. Two checks judged the machine instead of the code.** The boot timings of `test_a14_boot_probe.py` and one timing of `test_c4_bounded_resources.py` took one sample each. A stall of GitHub's
+shared Windows machine turned them red (3.94 s and 2.52 s against 1.0 s, and 1.165 s against 1.0 s). They take the best of three now, against the same limits. A fault costs its time in every attempt
+and still fails.
+
+**4. A child of the sandbox suite outlived it** and kept one processor core busy from 12-17 on. It ends by itself after 300 s now.
+
+**5. The check before a push gave up on large selections.** Three pushes with 289, 312 and 323 suites ended without a result at 1,500 s. The limit is 2,700 s now, the same as for a whole run.
+
+**6. A red Windows job names its suite in public,** as the Linux job does.
+
+**7. The mirror to Hugging Face.** Its scan for private values costs about a tenth (300.5 to 28.7 processor seconds over a whole clone) and gives the same answer: 4,992 comparisons on 2,106 real
+files, none differs. Its sign-ins for GitHub and Hugging Face stood on git's command line, where every list of running programs shows them, for as long as a clone or a push ran. git reads them from
+its environment now (HM1n).
+
+**8. The phone's builds.** What the phone carries is read from the newest app file held here. The list it was read from before stood on a branch of 11-11 and missed two modules. A rebuild of the same
+app on a newer core is no longer written down as "nothing newer to fetch", as it was five times from 12-19 to 12-24.
+
+**9. Posts that change after they were read.** `tools/hf_threads.py --new` compares the posts of others with the copy the last run kept. It lists an edited post, one that is gone, and a new one in a
+topic we follow, for a week or until the reply ledger names it. Before, nothing looked at a post twice, and conditions added to a call that we had already answered went unseen.
+
+**Checks.** `test_dl1_delivery.py` 33/33 (7 of 29 over main's files), `test_hm1_hf_mirror.py` 15/15, A14 15/15, `test_pb1_phone_build_signals.py`, `test_hf_threads_own_topic.py`. The second reader planted 41
+faults, and all were caught.
+
+**Not covered.** A sealing service that cannot start is told to nobody. Two passes of the mirror can still run at once. The step for the Windows job was run with bash over a real transcript, not yet on
+GitHub.
+
+### A616. [what runs when, what is kept, what grows] A night without the nightly run passed for a good one, a check was red for eleven days unread, and the guard forgot a loss after one night -- FIXED, 2026-12-25
+
+Four audits of the night to 2026-12-25 (schedule, what waits, records, growth), each corrected by a second, independent reader.
+
+**1. A night without the nightly run passed for a good one.** On 12-22 the daily took the run of 11-17 for that night's. It now goes by the date of the run itself. If the newest one is older than 26
+hours, that is a failure, told once, and the row stays red until a run is there. A run counts for the day only if it began at 02:00 or later.
+
+**2. The quarter-hour check was red from 12-13 to 12-24, 1,056 runs, and nobody read it.** The highway reads it now (`refine_check_red`). The same thing red in four runs in a row is told, and so is a
+check that was started five times and wrote no line. The check always writes its line: all its suites together get 540 s, and what is not reached is named and counts as red.
+
+**3. A job that is gone from the scheduler is named.** One that was switched off on purpose, or whose time is over, is not.
+
+**4. A judge's file that no run made has an alarm of its own** (`model_swapped`). The older alarm rings for every difference from the pinned file, so it stood all the time (529 lines since 12-10) and
+could not say which difference it was. Replayed over 91 states of both judges, the new one has been quiet since 10-03.
+
+**5. Records that get shorter.** The guard looked at 5 ledgers and forgot a loss after one night, as after the update of 12-22. It finds 88 by looking now, and names a loss every night until the rows
+are back or a person accepts it (`covenant_sentinels.py --accept`). The owner is told once, and again after a week. Line ends, a ledger that is turned over and the two that shrink by design do not ring.
+
+**6. Rows that several programs append.** On Windows, programs that append at the same moment overwrite each other: three of them lost 374 to 605 of 3,000 rows. `durable.append_line` is a true append
+and lost none. The earning ledger has one writer at a time and reads only its own end (780 ms a row before, 17 ms now). 53 forks of that chain from 12-11 to 12-18 stay as they are, so its status goes on
+saying "broken".
+
+**7. The disk row reads the speed.** Full within six hours at the fastest fall of the last hours is a failure, with the hours left. On the real rows of 12-18 it speaks 2 h 9 min before the first write
+that failed.
+
+**8. The nightly's hold rate keeps 200 rows in memory instead of all:** 369 MB before, 1 MB now, the same figure.
+
+**9. Dates.** `test_tl1_tetsu_live.py` would have turned red by itself on 2027-01-15; its clock moves now. With the clock a year ahead 420 of 427 suites are green, and none of the other seven fails because
+of a date. In the night the clocks go back, a "yes" could have counted for a question that was shown up to an hour later. The time is read with its offset now.
+
+**10. `tools/autonomy_week.py`** counts week by week how much the system did without a hand. It only reads.
+
+**Checks.** G6 31/31, CT1, `test_du1_durable.py` 15/15, EA1 54/54, F2, P20 85/85, `test_td1_tetsu_daily.py`, `test_hw1_takeover_detectors.py`, `test_rk1_refine_kept_tools.py`, `test_aw2_autonomy_week.py` 17/17, H1. The second
+readers planted 69 faults. 68 turn a suite red, and one changes nothing that can be seen.
+
+**Not covered.** A machine that runs the daily but never a nightly would say FAIL every day; there is none today. `verdicts.jsonl` and `verdicts_live.jsonl` still have writers that append in the old way.
+A row changed in place in the middle of a ledger is not seen.
+
+### A615. [the local models] The model keeper could end another program, a second judge without its file was not noticed, and two checks were red for reasons of their own -- FIXED, 2026-12-25
+
+Found by the audit of the local models in the night to 2026-12-25 and corrected by a second, independent reader.
+
+**1. The keeper of the small model sent its kill to a number, not to its server.** On 2026-12-23 two programs started the model three seconds apart. One got the port; the
+number of the other one stayed in the record. From 21:04 on every idle stop sent a forced end to that number, 14 times in a day, and once (12-24 11:52:10) the number already
+belonged to another program. It failed only because the right was missing. The same had happened in October, 173 times. Now the number and the start time decide, the number is
+held until the end is done, a number that is gone gets none, and a program that cannot be read is ended only if it is the one on the port. A wrong record is mended.
+
+**2. The small model stays loaded.** Two of the owner's rules disagree: "unload after use" (September), and never put it away, even idle (2026-11-04). The later one counts.
+`COVENANT_MODEL_KEEP=0` is the old rule. While nobody asks, the loaded model takes 3.5 MB of memory; the rest is paged out.
+
+**3. The second judge's file.** The first judge's clear passes when the second one holds. If the second one's file was gone or half written, everything was held in that seat, so
+there was one judge where the policy names two, and nothing said so. Measured on 3,503 labelled texts: harmful ones let through 14 of 1,597 with the file and 14 without it;
+harmless ones 811 of 1,906 with it, 830 without it. "Hold whenever it is missing" would have stopped all 830 and gained nothing, so that is not what was built. The seat goes on
+with the model it has in memory, or starts from the newest kept copy that is trained and was not retired; only with neither does a clear wait, and the reason says why. The
+alarm `judge_seat_missing` now also sees a file that is there and holds no judge. A promoted judge is written beside the old file and swapped in whole.
+
+**4. The nightly was "not green" because of its own timing.** It asks at about 04:04, in the middle of a sweep that started at 03:41, and gate G12 then found no finished sweep.
+G12 now reads the finished transcript which the running sweep names in its first line, if that sweep wrote something within the hour. A finished red sweep is read itself.
+
+**5. `test_a24_anomaly_eviction.py` used up 6,000 of this machine's network ports a run.** Windows hands them out in order, and OneDrive has held the last one since 12-23, so the
+request that met it failed. The suite now uses one port, and asks once more after that one error.
+
+**6. R1 was red on this machine alone**, over nine old versions of the core that were put aside in August and carry two sentences that were retracted on 12-23. They are now
+known by name, place and content. One changed character, another name or another folder, and they count as before.
+
+**Checks.** `test_model_pid_is_ours.py` 31/31 (10/31 without the repair), `test_ts1_two_seat_gate.py` 28/28 (16/28), G12 34/34, F2 51/51, R1.T8 to T12. The second reader
+planted 24 faults in the repaired files: all 24 were caught.
+
+**Not covered.** Whether the keeper may read the running server from the watchdog's session is likely and not proven; if it may not, nothing is ended and the log says so.
+The way back to an earlier first judge (`covenant_daily.py`) still copies straight over the file.
+
+### A614. [self-repair] A hung watchdog stayed for good, a restart cost up to 16 minutes, and every full sweep took down the spare pair -- FIXED, 2026-12-25
+
+**1. Alive and hung.** The guard never touched a watchdog whose process was alive, however long it was silent (check D4 of 2026-08-29: "never revive"). That was right while a second
+watchdog doubled every restart. Since A596 a newcomer works only when the lock's holder has been silent too long, and leaves if it wakes. So now: silent for more than 5,400 s
+awake, and the guard starts one newcomer, at most six a day, and tells the owner. The guard still ends nothing itself.
+**Changed decision: `WD_HUNG_S` goes from 1,800 s to 4,500 s.** A596 took 30 minutes because the longest silence measured until then was 1,178 s. On 12-25 a watchdog at work was
+silent for 2,256 s. The new value is twice that, and 15 minutes under the guard's limit. The price: a hung one keeps a newcomer that was started by hand off for up to 75 minutes.
+
+**2. The first minutes after a restart.** The guard read the last line that the old watchdog had written before the restart, found it fresh and said "ok" with no node up; an
+attempt from before the restart then held the next one for 15 minutes. On 12-07 and 12-09 that cost up to 16 minutes. A line and an attempt from before the machine started no
+longer count.
+
+**3. Sleep.** After a wake every file is as old as the sleep. The guard and the watchdog now count only silence during which they were awake to see it. In 560 simulated days the
+first form of this repair gave 235 false messages; this one gives none, and the guard's real end is told once each time (581 of 581).
+
+**4. Somebody watches the guard.** Its log has a line every two minutes; if there is none for 30 minutes, that is an alert.
+
+**5. The repairs hung on the phone's report.** The highway's pass stood inside the same try-block: one check-in file that could not be read, and no repair ran, with one line in
+the log. Now it runs on its own, and if it cannot run at all that is an alert.
+
+**6. The spare pair.** The failover drill (`test_fo1_failover.py`, `--prove`) ended the pair that was in service, in every full sweep on this machine. The highway put it back: 113
+repairs in 22 days, 74 of them within 90 minutes after a sweep began. The drill now runs on two ports of its own. **Old copies of the repository still hold the old drill: do not
+run it by hand from one.**
+
+**Checks.** `test_c3_guard.py` 54/54 (33 before), `test_wl1_watchdog_lock.py` 18/18, `test_watchdog_outage.py` 31/31, FO1 56/56 with the live drill. W12 is restated from 40 minutes
+to two hours, D4 up to the longest silence measured. 29 of 29 planted faults are caught; six of them went through the suites as they were first handed over.
+
+**Not covered.** After six newcomers in a day nobody is told any more; the log says that a person must look. A real sleep, hibernation and restart were driven with stand-ins only.
+
+### A613. [the links] Nothing read the dates on which the links between the machines end -- FIXED, 2026-12-25
+
+On the evening of 12-24 this machine's web certificate had five hours left, all of its 434 renewals had failed, and the keys of the hosted network end on dates that stood in no
+file here (the first of them in March). `link_credential_expiring` now reads both: the owner's own machines by kind and never by name, and the web door as a visitor sees it. It says a
+key 30 days before its end and a certificate at a sixth of its life. It repairs nothing, because a sign-in is a person's.
+
+A reading that failed is "unknown" and never "well"; a date that was read once goes on counting when later readings fail. The door is asked twice a day at most, and not at all
+while that visit cannot be written down. The certificate healed by itself in the morning of 12-25.
+
+**What the second reader corrected:** a client that gives no answer was read as "no web door here"; a certificate that is over is not shown by this client at all (it answers with an
+alert), which was read as "unknown", so nobody would have been told; the note was written in place and a full disk would have emptied it; a run of `test_h1_highway.py` by hand wrote
+the live note.
+
+**Check.** `test_lc1_link_dates.py`, 37/37, one real handshake on the loopback among them. Twelve planted faults in the reader: all caught.
+
+### A612. [telling the owner] What did not get better was never told, what was told was not always true, and the phone's line carried 719 messages a day -- FIXED, 2026-12-25
+
+Read from 17.5 days of the watchdog's own log (18,387 rounds, 2026-12-07 to 12-25), replayed through the old and the new code.
+
+**1. A condition whose repair does not help was never told.** The gate that decides what goes to the phone counted alert lines in a row. A condition whose repair is waiting has no alert
+line, so its count began again each time. Now a condition that stands for 170 rounds is told once: "STILL THERE after 170 rounds". So is a node that is restarted and stays down.
+
+**2. A failed reading was taken for the end.** 21 of 180 messages that something was over were readings that had failed. Now only a reading that shows the end ends it.
+
+**3. A restart of the watchdog told everything again or forgot it.** What was told is kept in a file. "Told" now means that a channel took the message; one that no channel took is said
+again in the next round. A ledger fork stays an alert until a check finds agreement.
+
+**4. The same words a hundred times.** On the line were 12,572 messages in 17.5 days, 719 a day, in batches of up to 161. Every sender's own last message now waits 20 hours before the same
+words go again; questions always go. After: 1,059, about 61 a day, one batch every 2.3 hours. Every watchdog message is an ordinary one; only questions and approvals ring.
+
+**5. The night's message named the wrong cause.** In 18 of 18 nights its first line was a download that had failed hours earlier. It now names the gate or the suite that was red.
+
+**6. "Seen" meant "kept".** The app marked a message when it kept it, and the record read that as "shown". They are two marks now. The two-hour pause between batches was skipped by about
+half of the check-ins because of fractions of a second. A message that the phone does not take for hours is a condition of its own (`messages_not_taken`).
+
+**7. Signs of the owner.** The clock behind the reconnect and the succession counted questions which the machine asked itself, and commits that name an AI or the updater. It counts only what came
+from the owner.
+
+**Checks.** AP1 28/28, PL1, PL2 17/17, NV1, RC1, CT1, `test_watchdog_outage.py`. 31 of 31 planted faults are caught, four of them by no suite before. The outage suite used to ask the nodes in service
+(26 requests a run); it asks none now.
+
+**Left.** Half of what still goes out is one condition, `gateway_impostor` (146 starts and 145 ends of 591). A condition that comes and goes before 170 rounds in a row is not told: `sweep_not_current`
+stood 17.3 hours at the longest. The phone app shows an ordinary message as ordinary only after its own update.
+
 ### A610. [tests / the temp folder] Test suites left their temp folders behind, 38,646 of them on one day here, and on a tower they filled the memory that holds /tmp -- FIXED, 2026-12-24
 
 Found by the session on tower H, whose /tmp is kept in memory: 38,000 leftovers held 3.0 of its 3.9 GB, about 3,570 new ones a day, and most
@@ -25191,3 +25450,98 @@ nowhere. Each has a test now (A618-RUNNER-CHECK-DRAFT-2026-12-25).
   brought in step and passes with the check from before and with this one.
 
 Tests: `test_ca2_held_update.py`, `test_ca1_covenant_adopt.py`, `test_rr1_restart_lock.py`, `test_lm1_ledger_merge.py`.
+
+### A611. [records / the backup] The key that opens the copies went last, and not at all after a failure; one large file made every full run fail -- FIXED, 2026-12-25
+
+Found by the audit of the laptop's records in the night after A607 went live, before its first run. No key had been made and nothing had been sent, so
+nothing is lost. The owner was asked to hold the passphrase until this is live.
+
+**As built (A607).** The locked private key went last, and only when nothing had failed until then. The list holds one file of 7,597,434,720 bytes that
+packing does not shrink (252 MB of it, taken at 60 places, packed to 1.000 of their size). The receiver takes at most 6,000,000,000 and refuses it, and a
+refused part ended the run. So every run that went on to its end would have failed without sending the key, and the folder that comes after that file, the
+one with the most files (280,655 that night), would never have gone. The key would have gone only with a run that its time limit stopped before that file.
+Without such a run no copy could have been opened after a loss. The tool's own text said that the locked half is stored beside the copies. That was true in
+the tests, whose runs had no failure.
+
+*As first drafted, and as told to the owner that night* (tombstone A611-KEY-NEVER-2026-12-25): the key "would never have been sent". That was too strong. It
+rested on runs that went to their end. Tried on the old tool with made-up files: two such runs sent 6 parts and no key; one with a time limit sent 4 parts
+and the key.
+
+**Also found, shown by the audit with the tool as it was:**
+1. A database could come back as its older self. SQLite's raw `-wal` of an earlier night was played over the newer copy: of 1,000 rows 400 came back, SQLite
+   called the file sound and the restore counted no problem.
+2. A database that a program holds locked held up the run for as long as it was held.
+3. A part that is missing at the receiver was noticed only when a later part needed it.
+4. What had been deleted here came back in its old place: a permission that was withdrawn by removing its file, a git branch at an old commit.
+5. A folder that is missing or cannot be read was passed over without a word. A run that ended in an exception left no note, so `status` went on showing
+   the last good run. Nothing read `status`.
+
+**What changed.** The key goes first, and nothing else goes until it has been received. What cannot go is named and the rest goes. Databases go whole, with
+their newest rows; SQLite's side files stay out. A restore names missing parts by their numbers and puts what had been deleted into a folder of its own.
+Every run leaves a note. `status` exits 1 when no run was good for 48 hours, and the nightly prints that line, with counts and no names. The form of the
+parts, the encryption and the receiving end are unchanged.
+
+**Guard.** HB1i and HB1j in test_hb1_home_backup.py: 75/75 on Windows, 76/76 on Linux with Python 3.10, 3.11, 3.12 and 3.14. With the tool as it was, the
+extended suite stands still at the locked database and was ended after 100 s. With that lock left out, four of the first five new checks fail, the fifth
+asks about the lock itself, and then the suite stops at a field the old notes do not have. (First drafted as "the first five new checks fail": same
+tombstone.) With the key never sent first, an older check is red already.
+
+**A mistake on the way, and its guard.** To measure the old tool, a harness loaded it before the suite had named its own folder. The suite then made its
+test key in the owner's real backup folder. It was seen at the next run and taken out a minute later; nothing had been sent with it. The suite now ends
+with an error, before it writes anything, when the tool works in any folder but its own. Driven both ways.
+
+**Not covered.** A file over 5.9 GB is named, not copied. Parts missing at the end cannot be noticed: the restore says which part is the newest. No copy
+has been opened on another machine yet. What a rebuild needs beside files, such as scheduled tasks and installed programs, is not in the list.
+
+**Read again before it went live, 2026-12-25.** Two other agents, one after the other, tried to prove the version above (8484f2fc) wrong: with GnuPG and the
+receiver as they are, and with random stories of nights against a model of what a restore must give. Still no key had been made and nothing had been sent.
+Three sentences above were not true of that version in every case: "nothing else goes until it has been received", "What cannot go is named and the rest
+goes", "Databases go whole, with their newest rows" (tombstone A611-IN-EVERY-CASE-2026-12-25). Two are too wide. "Every run leaves a note" holds for a run
+that ends, also with an error; one that is killed leaves none, nor does one that finds another going on. "The form of the parts, the encryption and the
+receiving end are unchanged" holds for the archive; the list inside it has new fields.
+
+*Shown with 8484f2fc, and changed:*
+1. After an answer that was lost, a run that was killed, or a record that a power cut spoiled, two parts at the receiver had the same number. A restore then
+   refused the later ends of a log that both held: of 12,030 rows 12,010 came back. The tool's own text said "a few files go twice, which is harmless"
+   (tombstone A611-TWICE-HARMLESS-2026-12-25). What is in a part is now written down before it goes, and a restore takes both.
+2. A key that the owner made anew after a run was never sent. The nights went on as good ones, and its passphrase opened nothing. A new key now begins a
+   new whole copy, and the key goes again after seven days. Where the locked key was not at hand for the first run, the parts went without it and `status`
+   said "not in use on this machine"; now nothing goes, and it says why.
+3. A restore set aside as deleted what was not deleted: files in a folder with a dot that could not be read for one night (its name was noted wrongly),
+   files that a changed list or the cloud leaves out, and on Windows a file whose name had only changed its case.
+4. A file that became a folder, a folder that became a file, or a name that Windows does not take ended the restore of the whole part.
+5. Size and time came from the folder listing, the content came later. A file written anew in between came back cut, or with zeros behind it, and was called
+   whole; the tool's text said that it "is taken up to the size it had" (same tombstone as the three sentences). Windows' listing is behind for a file that
+   a program holds open: for one live log by hours.
+6. One file that opens but cannot be read ended every run, as the one large file had. So did a name that is not valid text.
+7. A database that SQLite could not copy went without its newest rows, 300 of 500 came back, and nobody was told. And to copy one that is at rest, SQLite
+   left two new files beside it: 1,594 such databases are in the list of this laptop.
+8. What a run could not take stood in its note, on the PC that would be lost; a restore did not say it. It said "0 problem(s)" when the one large file or a
+   whole folder was missing, and also when only two of five files had arrived. Now it names what the newest run could not take or look at, and counts the
+   files that were still to come.
+9. A night on which not one file could be read was a good one. More names than the note can hold (20) is a failed run now.
+10. The nightly's exit code does not reach the owner: the message about a red pass names two causes at most. With the line put into the reports of the last
+    60 nights, a late copy would have been named on 6. It has a message of its own now: once, again after a week, and again when it is late after a good run
+    in between.
+11. Without the key or the parts a restore ended in a traceback, and its help was one line. It leads through now, for somebody who has nothing but the
+    copies: tried on Linux with parts made on Windows, and the other way round.
+12. The warning that the receiver fills up said "so begin a new one first (run --fresh)", which cannot be done (tombstone A611-FRESH-FIRST-2026-12-25).
+13. Smaller: git's empty `refs` was missing in a restore, and without it git knows no repository (57 of 337 in the list); a file that lies in two folders of
+    the list was called a problem; one that is only listed got the time of its twin; the record kept every digest there ever was.
+
+**Guard of that.** HB1f, HB1h and HB1k to HB1q, 73 checks more: 148 on Windows with Python 3.12, 149 on Linux with 3.10, 3.11, 3.12 and 3.14. With the tool
+and the nightly of 8484f2fc 92 of the 149 pass. 77 faults were planted by hand in the corrected code, one at a time, and each one turns the suite red; three
+of them show only on Windows. Of 1,000 random stories with fifteen kinds of trouble at once 999 came back right (2,433 restores); with 8484f2fc it was 41 of
+150 on the same kind of stories. The suite's time limit is 900 s: it took 90 to 200 s on Linux, and 260 to 470 s on Windows beside other work.
+
+*A mistake on the way.* The first corrected version, never committed, took SQLite's raw `-wal` along on a night when a program let nobody read the database.
+A restore then had it beside the later copy: 500 of 1,000 rows in one trial, where SQLite called the file sound, and a malformed file in another. That is
+the fault of point 1 of the audit above, come back through a correction. The random nights knew no databases, so they did not see it. They do now, and HB1o
+has the case.
+
+**Still not covered.** When the receiver's folder was emptied, what goes on arriving is of no use without what was there, and nobody here can see it: after
+that, `run --fresh`. When a disk destroys the record on two nights running, or destroys what was written down about the last part right after a lost answer,
+a file that was deleted or renamed meanwhile can be back in its old place (one story in 1,000, and one in 400); nothing is missing then. A file that cannot
+be taken for many nights stands in `status` with its name and in the nightly's report as a number; nobody is told. A run that is killed leaves no note, so
+`status` goes on showing the last one that ended until its 48 hours are over; and among the temporary files it leaves the copy of the database that it was
+at. While a file is read for the copy, Windows lets no other program put a new one in its place. No copy has been opened from the real receiver yet.

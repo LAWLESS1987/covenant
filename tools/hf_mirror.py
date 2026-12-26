@@ -25,7 +25,8 @@ NEEDS, to push:
 USE
   COVENANT_GH_READ=1 python tools/hf_mirror.py --dry-run     # list repos + visibility, touch nothing
   HF_TOKEN=... COVENANT_GH_READ=1 python tools/hf_mirror.py   # clone each, create matching HF repo, push
-Tokens are never printed and are passed to git via an Authorization header, not a logged URL.
+Tokens are never printed. git gets them as an Authorization header in its environment: not in a URL, which is logged, and
+not on its command line, which any list of running programs shows (_sign_in_apart).
 
 FIXED 2026-10-31 (his words: "fix hf_mirror.py"). As first written this did `push --force` of every repo's FULL
 history from a temporary clone with NO pre-push hook. That bypassed his opsec guard entirely: it would have
@@ -102,8 +103,28 @@ def _auth_header(user, token):
     return "Authorization: Basic " + base64.b64encode(("%s:%s" % (user, token)).encode()).decode()
 
 
+def _sign_in_apart(args):
+    """(args, env) for git: `-c http.extraHeader=...`, the sign-in, goes into git's own environment settings.
+
+    2026-12-25. On the command line it could be read for as long as the clone or the push ran, over an hour a pass, by
+    whatever lists the programs of this machine or writes such lists down; the header is the token in another spelling."""
+    env, rest, args = dict(os.environ), [], list(args)
+    n = int(env.get("GIT_CONFIG_COUNT") or 0)
+    while args:
+        a = args.pop(0)
+        if a == "-c" and args and args[0].lower().startswith("http.extraheader="):
+            env["GIT_CONFIG_KEY_%d" % n], env["GIT_CONFIG_VALUE_%d" % n] = args.pop(0).split("=", 1)
+            n += 1
+        else:
+            rest.append(a)
+    if n:
+        env["GIT_CONFIG_COUNT"] = str(n)
+    return rest, env
+
+
 def _run(args, redact=None):
-    p = subprocess.run(args, capture_output=True, text=True)
+    args, env = _sign_in_apart(args)
+    p = subprocess.run(args, capture_output=True, text=True, env=env)
     err = (p.stderr or p.stdout or "")
     if redact:
         err = err.replace(redact, "***")
@@ -187,7 +208,8 @@ def holds_mode(name, feed, feed_err=""):
 
 
 def _git(args, cfg=()):
-    p = subprocess.run(["git"] + list(cfg) + list(args), capture_output=True, text=True)
+    args, env = _sign_in_apart(["git"] + list(cfg) + list(args))
+    p = subprocess.run(args, capture_output=True, text=True, env=env)
     return p.returncode == 0, (p.stdout or ""), (p.stderr or "")
 
 
@@ -259,13 +281,17 @@ def snapshot_to_hf(name, rev_dir, hf_id, token, say=print, opsec=None):
         O, toks = opsec or _opsec()
     except Exception as e:                                       # noqa: BLE001
         return False, "opsec: %s" % e
+    pats = [(c, O._pattern(c, v), O._literal(c, v)) for c, v in toks]
     for dp, _d, fs in os.walk(rev_dir):
         for f in fs:
             data = open(os.path.join(dp, f), "rb").read()
-            for c, v in toks:
-                pat = O._pattern(c, v)
-                if any(pat.search(data.decode(enc, "ignore")) for enc in ("utf-8", "utf-16-le")):
-                    return False, "opsec REFUSED: %s carries a %s" % (os.path.relpath(os.path.join(dp, f), rev_dir), c)
+            for enc in ("utf-8", "utf-16-le"):
+                # The regex runs only where the value's own letters are, the push guard's question (O._could_match; False
+                # only when it cannot match). Each regex over each file took 26 CPU minutes a pass, and passes overlapped.
+                text, folded = data.decode(enc, "ignore"), [None]
+                for c, pat, lit in pats:
+                    if O._could_match(text, lit, pat, folded) and pat.search(text):
+                        return False, "opsec REFUSED: %s carries a %s" % (os.path.relpath(os.path.join(dp, f), rev_dir), c)
     from huggingface_hub import HfApi, upload_folder
     api = HfApi(token=token)
     if ".gitattributes" in set(api.list_repo_files(hf_id, repo_type="model")) and \

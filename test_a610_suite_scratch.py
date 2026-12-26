@@ -15,6 +15,7 @@ import stat
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 from unittest.mock import patch
 
@@ -129,6 +130,46 @@ class SuiteScratch(unittest.TestCase):
         got = S.check([name], stage=lambda say: self.here, clean=lambda w: None, say=lambda line: None)
         self.assertEqual(got[name], (True, "LEAVER: 1/1 passed"))
         self.gone()
+
+    def test_what_a_killed_starter_left_goes_a_day_later(self):
+        """Only what mkdtemp names, only a real folder, only after a day; and the quarter-hour check asks for it."""
+        now = time.time()
+
+        def put(name, age, kind="folder"):
+            p = os.path.join(self.common, name)
+            if kind == "file":
+                open(p, "w").close()
+            else:
+                os.makedirs(os.path.join(p, "deep"))
+                with open(os.path.join(p, "deep", "object"), "w") as fh:
+                    fh.write("x")
+                os.chmod(os.path.join(p, "deep", "object"), stat.S_IREAD)
+            os.utime(p, (now - age,) * 2)
+            return p
+
+        dead = put(SC.PREFIX + "abcd12_9", SC.DEAD_S + 60)
+        stay = [put(SC.PREFIX + "young000", SC.DEAD_S - 600), put("left_abcd1234", SC.DEAD_S * 9),
+                put(SC.PREFIX + "his notes", SC.DEAD_S * 9), put(SC.PREFIX + "abcd12345", SC.DEAD_S * 9),
+                put(SC.PREFIX + "file0000", SC.DEAD_S * 9, "file")]
+        door = os.path.join(self.common, SC.PREFIX + "door0000")
+        if os.name == "nt":
+            import _winapi
+            _winapi.CreateJunction(self.out, door)
+        else:
+            os.symlink(self.out, door)
+        old = now + SC.DEAD_S * 3                    # seen from then the link and the young one are old too
+        with patch.object(RC, "SUITES", []), patch.object(RC, "HERE", self.here), \
+                patch.object(RC, "LOG", os.path.join(self.here, "logs", "refine_check.log")), \
+                patch.object(RC, "LOCK", os.path.join(self.here, "logs", "refine_check.lock")), \
+                contextlib.redirect_stdout(io.StringIO()):
+            RC.main()
+        self.assertFalse(os.path.exists(dead))
+        self.assertEqual([p for p in stay if not os.path.exists(p)], [])
+        self.assertEqual(SC.drop_dead(now=old), 1)                             # the young one; never the link
+        self.assertTrue(os.path.lexists(door))
+        self.assertEqual((self.kept.read_text(encoding="utf-8"), self.outside()), ("mine", self.modes))
+        self.assertEqual(SC.drop_dead(os.path.join(self.common, "no such folder")), 0)
+        (os.rmdir if os.name == "nt" else os.unlink)(door)
 
     def test_an_environment_that_is_handed_in_is_kept_and_not_changed(self):
         mine = {"A610_WORD": "kept", "TEMP": "elsewhere"}

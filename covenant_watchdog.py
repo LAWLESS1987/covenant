@@ -329,6 +329,17 @@ def push_alert(text, now=None, url=None, opener=None):
 # says {"direct_line": true}; the POST URL above as before when it is set.
 # --------------------------------------------------------------------------
 PUSH_HOLD_ROUNDS = 3
+# 2026-12-24: A CONDITION WHOSE REPAIR DID NOT HELP WAS THE ONE KIND HE WAS NEVER TOLD ABOUT. Its alert line comes in the
+# round of a try; in the rounds between the highway says "still present ... nothing done this pass" (INFO), so three alert
+# rounds in a row never came. In 14 days sweep_red had 584 alert rounds and 29,121 "still present" lines, was not away for
+# two rounds in a row (18,367 rounds from 12-07 to 12-25), and no message left. A node that stays down has the same shape
+# (one alert in every third round), and so did the ledger FORK (measured one round in fifteen). Such rounds count as present
+# now, and after this many in a row, about four hours, he is told once. A repair that works inside that time is never heard
+# of, as before.
+PUSH_STANDING_ROUNDS = 170
+# What he was told, kept across restarts. In memory only, every restart (28 in 14 days) told him the standing conditions
+# again and forgot to say that one was over: 162 of 354 "started" messages repeated one he already had.
+PUSH_GATE_STATE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "logs", "push_gate.json")
 PUSH_CONFIG = os.path.join(os.path.dirname(os.path.abspath(__file__)), "ops", "alert_push.json")
 _PUSH_EXCLUDE = re.compile(r"peer\(s\) unreachable -- heartbeats backed off")
 
@@ -336,7 +347,8 @@ _PUSH_EXCLUDE = re.compile(r"peer\(s\) unreachable -- heartbeats backed off")
 def alert_identity(text):
     """The condition a rendered alert line is about, so its wording can change without it being 'new'."""
     t = re.sub(r"\s+\[unchanged, \d+ rounds\]$", "", str(text)).lower()
-    m = re.match(r"highway: ([a-z_]+) is present", t)
+    t = re.sub(r"(?<![0-9a-z])(?=[a-f]*\d)[0-9a-f]{7,40}(?![0-9a-z])", "#", t)      # a source or build hash is not a new condition
+    m = re.match(r"highway: ([a-z_]+) (?:is|still) present", t)
     if m:
         return "highway: " + m.group(1)
     m = re.match(r"(node [a-z0-9]+): (.*)", t)
@@ -348,37 +360,108 @@ def alert_identity(text):
 class PushGate:
     """Turns each round's alert list into the few messages worth his phone: starts and clears, held down."""
 
-    def __init__(self, hold=PUSH_HOLD_ROUNDS):
+    def __init__(self, hold=PUSH_HOLD_ROUNDS, standing_hold=PUSH_STANDING_ROUNDS):
         self.hold = max(1, int(hold))
-        self._present = {}      # identity -> (consecutive rounds present, latest text)
-        self._absent = {}       # identity -> consecutive rounds absent (only for identities already told)
+        self.standing_hold = max(self.hold, int(standing_hold))
+        self._present = {}      # identity -> (rounds present, of them alert rounds in a row, latest alert text)
+        self._absent = {}       # identity -> consecutive rounds absent; under `hold` of them end nothing, told or not
         self._told = set()      # identities he has been told started
+        self._owed = set()      # identities whose start no channel took
+        self._said = {}         # the last round's messages -> identity, for take_back()
+        self.forks = {}         # identity -> the last balance check's FORK line for it (one_pass). The check runs one round in
+                                # BALANCE_EVERY, so its alert was gone again in the next round: never three in a row for the
+                                # phone, and never in the round that writes the self-evaluation. Kept with the rest: in memory
+                                # only, a restart told him that a fork which stands was over.
 
-    def observe(self, alerts):
-        """One round's alert texts in; the list of messages to send out."""
-        now = {}
+    def observe(self, alerts, standing=(), unmeasured=lambda ident: False):
+        """One round's alert texts in; the list of messages to send out. `standing`: lines naming a condition that is
+        there this round without an alert of its own, because its repair waits or did not help. `unmeasured`: true for a
+        condition nobody could read this round; it is neither there nor gone, so its counts wait."""
+        now, standing_only = {}, set()
         for a in alerts:
             if _PUSH_EXCLUDE.search(str(a)):
                 continue
             now.setdefault(alert_identity(a), str(a))
-        out = []
+        for a in standing:
+            ident = alert_identity(a)
+            if ident not in now:
+                standing_only.add(ident)
+                now[ident] = self._present.get(ident, (0, 0, str(a)))[2]
+        out = self._said = {}
         for ident, text in now.items():
-            n = self._present.get(ident, (0, ""))[0] + 1
-            self._present[ident] = (n, text)
+            n, run, _ = self._present.get(ident, (0, 0, ""))
+            n, run = n + 1, (0 if ident in standing_only else run + 1)
+            self._present[ident] = (n, run, text)
             self._absent.pop(ident, None)
-            if n >= self.hold and ident not in self._told:
+            if ident in self._told:
+                continue
+            if run >= self.hold or ident in self._owed:
                 self._told.add(ident)
-                out.append("ALERT started: " + text)
-        for ident in [i for i in self._present if i not in now]:
-            self._present.pop(ident)
-        for ident in [i for i in self._told if i not in now]:
-            k = self._absent.get(ident, 0) + 1
-            self._absent[ident] = k
-            if k >= self.hold:
+                self._owed.discard(ident)
+                out["ALERT started: " + text] = ident
+            elif n >= self.standing_hold:
+                self._told.add(ident)
+                out["STILL THERE after %d rounds, and no repair here has ended it: %s" % (n, text)] = ident
+        for ident in sorted(i for i in set(self._present) | self._told if i not in now and not unmeasured(i)):
+            k = self._absent[ident] = self._absent.get(ident, 0) + 1
+            if k < self.hold:                                      # a repair that holds for a round or two has ended nothing
+                if ident in self._present:
+                    self._present[ident] = (self._present[ident][0], 0, self._present[ident][2])
+                continue
+            self._present.pop(ident, None)
+            self._absent.pop(ident, None)
+            self._owed.discard(ident)
+            if ident in self._told:
                 self._told.discard(ident)
-                self._absent.pop(ident, None)
-                out.append("CLEARED: " + ident)
-        return out
+                out["CLEARED: " + ident] = ident
+        return list(out)
+
+    def take_back(self, message):
+        """No channel took this message of the last round, so he does not know it: the next round says it again, if it is
+        still so. Without this a full disk, or a push that is switched off, made the gate believe he had been told, and
+        since that is kept across restarts nothing would ever have told him."""
+        ident = self._said.get(message)
+        if message.startswith("CLEARED: "):
+            self._told.add(ident)
+            self._absent[ident] = self.hold - 1
+        else:
+            self._told.discard(ident)
+            if message.startswith("ALERT started: "):
+                self._owed.add(ident)
+
+    def save(self, path=None):
+        """Leave the counts and what he was told for the next process. A write that fails costs a repeat, never a round."""
+        path = path or PUSH_GATE_STATE
+        try:
+            os.makedirs(os.path.dirname(path), exist_ok=True)
+            with open(path + ".tmp", "w", encoding="utf-8") as fh:
+                json.dump({"present": self._present, "absent": self._absent, "told": sorted(self._told), "forks": self.forks}, fh)
+            os.replace(path + ".tmp", path)
+            return True
+        except OSError:
+            return False
+
+    def load(self, path=None):
+        """Take up where the last process stopped. A missing or damaged file starts empty, as before 2026-12-24."""
+        try:
+            with open(path or PUSH_GATE_STATE, encoding="utf-8") as fh:
+                d = json.load(fh)
+            present = {str(k): (int(v[0]), int(v[1]), str(v[2])) for k, v in d["present"].items()}
+            absent, told = {str(k): int(v) for k, v in d["absent"].items()}, {str(x) for x in d["told"]}
+            forks = {str(k): str(v) for k, v in (d.get("forks") or {}).items()}
+        except (OSError, ValueError, TypeError, KeyError, IndexError, AttributeError):
+            return False
+        self._present, self._absent, self._told, self.forks = present, absent, told, forks
+        return True
+
+
+def _unmeasured_in(infos):
+    """ident -> True when this round's info lines say the highway could not read that condition. In 14 days 21 of 180
+    "CLEARED: highway: ..." messages were a reading that had failed, not a condition that had ended."""
+    blind = {"highway: " + m.group(1) for m in (re.match(r"highway: ([a-z_]+) could not be measured", str(x)) for x in infos) if m}
+    phones = any(str(x).startswith("phone check-ins unreadable") for x in infos)
+    whole = any(str(x).startswith(("highway: PAUSED", "highway pass unavailable")) for x in infos)
+    return lambda ident: ident in blind or (whole and ident.startswith("highway: ")) or (phones and ident.startswith("phone "))
 
 
 def push_config(path=None):
@@ -1240,6 +1323,38 @@ def repo_packed_mb(root=None):
     return total / (1024.0 ** 2)
 
 
+DISK_LOOK_H = (0.7, 3.5)   # compare with the rows this many hours back; a closer one is noise, the rows are whole GB
+DISK_FULL_IN_H = 6.0       # full within this many hours, at the fastest of those speeds, is a FAIL
+
+
+def _disk_full_in(free_g, now=None):
+    """(hours until the disk is full, GB an hour) at the fastest fall of the last hours, read from this file's own
+    hourly rows; None when nothing fell or there is no row to compare with.
+
+    WHY (2026-12-24). On 2026-12-18 free space went from 68 GB to none in 4.6 hours. The rows read 68, 26, 25 and 0:
+    PASS, PASS, PASS, FAIL. No row fell between 20 GB and 5 GB, so the WARN never came, and the first write had failed
+    52 minutes before the FAIL. With the speed read too, the 26 GB row is a FAIL, 2 h 9 min before that write. Tried
+    on the 1,186 rows kept since 2026-10-20, it would have spoken five times."""
+    now = time.time() if now is None else float(now)
+    best = None
+    for path in (SELF_EVAL_PATH + ".prev", SELF_EVAL_PATH):       # both, so a ledger just turned over is not blind
+        at = None
+        for line in (_read_text(path, tail_bytes=16_000) or "").splitlines():
+            if line.startswith("## "):
+                try:
+                    at = datetime.strptime(line[3:23], "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc).timestamp()
+                except ValueError:
+                    at = None
+                continue
+            m = re.match(r"disk\s+\S+\s+(\d+)G free", line)
+            if not m or at is None:
+                continue
+            hours, fell = (now - at) / 3600.0, int(m.group(1)) - free_g
+            if DISK_LOOK_H[0] <= hours <= DISK_LOOK_H[1] and fell > 0:
+                best = max(best or 0.0, fell / hours)
+    return None if best is None else (free_g / best, best)
+
+
 def _disk_reading():
     try:
         du = shutil.disk_usage(HERE)
@@ -1260,6 +1375,9 @@ def _disk_reading():
               + ("" if repo is None else f"; repository {repo:.1f}M stored"))
     if free_g < 5:
         return "FAIL", detail + " -- under 5G free"
+    full = _disk_full_in(free_g)
+    if full and full[0] < DISK_FULL_IN_H:
+        return "FAIL", detail + f" -- falling {full[1]:.0f}G an hour: full in about {full[0]:.1f}h at this speed"
     if repo is not None and repo >= REPO_FAIL_MB:
         return "FAIL", detail + f" -- the repository is past {REPO_FAIL_MB:.0f}M; GitHub's limit is near"
     if free_g < 20:
@@ -1918,6 +2036,42 @@ def refine_background(round_=None, start=None):
     return out
 
 
+GUARD_LOG = os.path.join(HERE, "logs", "guard.log")
+GUARD_SILENT_S = 1800          # the guard writes a line on every pass, every two minutes; its longest gap awake since 08-30: 892 s
+# when this process last looked, since when without a hole of 900 s, and the guard's last line when its silence was reported
+_guard_look = {"last": None, "since": 0.0, "gone": None}
+
+
+def guard_silent(now=None):
+    """The alert when nobody guards this watchdog any more, else None (2026-12-24). The guard heals a dead watchdog and
+    nothing watched the guard: with both its scheduled tasks gone, or disabled, detect_schedule_stalled says ABSENT.
+    Its log is the measurement. No log means that no guard ever ran in this tree (a worktree, a clone): None.
+
+    TIME ASLEEP IS NOT SILENCE. After 28 of 39 sleeps the guard's first line came six minutes after the wake, about four
+    rounds of this watchdog: enough to put a false message on his phone after every sleep of over half an hour. So the
+    silence counts only while this process was awake to see it, and a single look (--once) cannot tell: that is what
+    guard_freshness.py is for. Once reported it stands until the guard writes again: neither a sleep nor a restart of this
+    process calls it over.
+    The text says since when, not for how long: a number that moves is a new line in the log each round."""
+    now = time.time() if now is None else now
+    first = _guard_look["last"] is None
+    if first or not 0 <= now - _guard_look["last"] <= 900:
+        _guard_look["since"] = now
+    _guard_look["last"] = now
+    try:
+        wrote = os.path.getmtime(GUARD_LOG)
+    except OSError:
+        return None
+    if first and now - wrote > GUARD_SILENT_S and any(t.startswith("nobody guards the watchdog") for t in _push_gate._told):
+        _guard_look["gone"] = wrote
+    if wrote != _guard_look["gone"] and now - max(wrote, _guard_look["since"]) <= GUARD_SILENT_S:
+        return None
+    _guard_look["gone"] = wrote
+    return ("NOBODY GUARDS THE WATCHDOG: logs/guard.log has had no line since %s; look at the scheduled tasks CovenantGuard "
+            "and CovenantGuard-Boot. Until they run, a watchdog that dies stays dead"
+            % time.strftime("%Y-%m-%d %H:%M", time.localtime(wrote)))
+
+
 def one_pass(strict=False):
     """strict=True is the single-shot / monitoring mode.
 
@@ -1930,6 +2084,7 @@ def one_pass(strict=False):
     miss, and nothing is restarted: a monitoring probe should report, not
     change what it is measuring."""
     alerts = []
+    standing = []       # what is there this round without an alert line of its own (PUSH_STANDING_ROUNDS)
     states = {}
 
     # PROBE THE WHOLE MESH BEFORE ACTING ON ANY OF IT. The 3-strike rule is
@@ -2000,6 +2155,7 @@ def one_pass(strict=False):
                 alerts.append(f"node {n['id']} :{n['port']} unreachable ({err})")
                 continue
             _fail_counts[n["id"]] += 1
+            standing.append(f"node {n['id']} down")
             threshold = 1 if all_down else FAIL_BEFORE_RESTART
             log("WARN", f"node {n['id']} :{n['port']} unreachable "
                         f"({_fail_counts[n['id']]}/{threshold}"
@@ -2100,46 +2256,49 @@ def one_pass(strict=False):
         # sha it was handed.
         b_alerts, b_infos = _dp.build_report()
         c_alerts, c_infos = list(c_alerts) + b_alerts, list(c_infos) + b_infos
-        # THE HIGHWAY'S PASS (2026-09-16). Sense, and repair what is reversible:
-        # a held copy out of sync, a build not fetched, a log eating the disk.
-        # Its own restart is EXCLUDED here for the obvious reason -- a remedy
-        # that kills its caller mid-round is not a repair -- so P14's alert
-        # above stays the way a stale watchdog gets reported. Anything the
-        # engine may not run comes back as an alert carrying the covenant's own
-        # reading and the cost beside the gain, not as a silent skip.
-        try:
-            import covenant_highway as _hw
-            # DRY outside the production tree (A244) -- see highway_may_act().
-            _act = highway_may_act()
-            h_alerts, h_infos = _hw.run_once(dry_run=not _act, exclude=("restart_watchdog",),
-                                             machine=_hw.machine_profile())
-            if not _act:
-                c_infos.append("highway ran DRY: this tree (%s) cannot relaunch its own "
-                               "nodes, so it is not the production tree (A244)" % HERE)
-            c_alerts, c_infos = c_alerts + h_alerts, c_infos + h_infos
-        except Exception as e:                                   # noqa: BLE001
-            c_infos.append("highway pass unavailable: %s: %s" % (type(e).__name__, str(e)[:120]))
-        # TETSU REFINES HIMSELF CONSTANTLY (2026-09-21, A198, his words: "refine both
-        # constantly"): once an hour at most, only after new conversation, through
-        # covenant_persona.refine with every bound it already has. Most rounds are a
-        # no-op costing one file read; a pass that ran is one info line, and since
-        # A351 so is the first round of a run of deferred ones (refine_round).
-        try:
-            c_infos.extend(refine_background())
-        except Exception as e:                                   # noqa: BLE001
-            c_infos.append("refine loop unavailable: %s: %s" % (type(e).__name__, str(e)[:120]))
-        # EVERY STANDING PAUSE, SAID ON EVERY ROUND (2026-09-16). A pause is a
-        # decision and never an alert -- but a pause nobody is reminded of is
-        # how a system runs half-off for a week and the operator finds out
-        # from a consequence. The line carries its age for that reason.
-        try:
-            import covenant_pause as _pz
-            p_alerts, p_infos = _pz.report()
-            c_alerts, c_infos = c_alerts + p_alerts, c_infos + p_infos
-        except Exception as e:                                   # noqa: BLE001
-            c_infos.append("pause states unreadable: %s" % type(e).__name__)
     except Exception as e:                                       # noqa: BLE001
         c_alerts, c_infos = [], ["phone check-ins unreadable: %s" % type(e).__name__]
+    # OUTSIDE THE PHONE'S BLOCK (2026-12-24). All of this sat in the try above: one check-in file that could not be read,
+    # and no repair, no refining and no pause was looked at, with one INFO line that named the phone.
+    # THE HIGHWAY'S PASS (2026-09-16). Sense, and repair what is reversible:
+    # a held copy out of sync, a build not fetched, a log eating the disk.
+    # Its own restart is EXCLUDED here for the obvious reason -- a remedy
+    # that kills its caller mid-round is not a repair -- so P14's alert
+    # above stays the way a stale watchdog gets reported. Anything the
+    # engine may not run comes back as an alert carrying the covenant's own
+    # reading and the cost beside the gain, not as a silent skip.
+    try:
+        import covenant_highway as _hw
+        # DRY outside the production tree (A244) -- see highway_may_act().
+        _act = highway_may_act()
+        h_alerts, h_infos = _hw.run_once(dry_run=not _act, exclude=("restart_watchdog",),
+                                         machine=_hw.machine_profile())
+        if not _act:
+            c_infos.append("highway ran DRY: this tree (%s) cannot relaunch its own "
+                           "nodes, so it is not the production tree (A244)" % HERE)
+        c_alerts, c_infos = c_alerts + h_alerts, c_infos + h_infos
+    except Exception as e:                                   # noqa: BLE001
+        c_infos.append("highway pass unavailable: %s: %s" % (type(e).__name__, str(e)[:120]))
+        c_alerts.append("NO SELF-REPAIR THIS ROUND: the highway's pass failed (%s: %s)" % (type(e).__name__, str(e)[:120]))
+    # TETSU REFINES HIMSELF CONSTANTLY (2026-09-21, A198, his words: "refine both
+    # constantly"): once an hour at most, only after new conversation, through
+    # covenant_persona.refine with every bound it already has. Most rounds are a
+    # no-op costing one file read; a pass that ran is one info line, and since
+    # A351 so is the first round of a run of deferred ones (refine_round).
+    try:
+        c_infos.extend(refine_background())
+    except Exception as e:                                   # noqa: BLE001
+        c_infos.append("refine loop unavailable: %s: %s" % (type(e).__name__, str(e)[:120]))
+    # EVERY STANDING PAUSE, SAID ON EVERY ROUND (2026-09-16). A pause is a
+    # decision and never an alert -- but a pause nobody is reminded of is
+    # how a system runs half-off for a week and the operator finds out
+    # from a consequence. The line carries its age for that reason.
+    try:
+        import covenant_pause as _pz
+        p_alerts, p_infos = _pz.report()
+        c_alerts, c_infos = c_alerts + p_alerts, c_infos + p_infos
+    except Exception as e:                                   # noqa: BLE001
+        c_infos.append("pause states unreadable: %s" % type(e).__name__)
     # THE PC'S SAY TO THE PHONE BRAIN (2026-09-13, phase 3): one status line.
     try:
         import covenant_actuator_guide as _ag
@@ -2147,9 +2306,11 @@ def one_pass(strict=False):
     except Exception as e:                                       # noqa: BLE001
         c_infos.append("phone brain guide unreadable: %s" % type(e).__name__)
     alerts.extend(c_alerts)
+    standing.extend(m for m in c_infos if re.match(r"highway: [a-z_]+ (?:is|still) present;", m))
     for msg in c_infos:
         log("INFO", msg)
 
+    alerts.extend(filter(None, [guard_silent()]))
     drift_alerts, drift_infos = source_drift_report(states, disk_source_sha12())
     s_alerts, s_infos = self_drift_report(
         SELF_SOURCE_SHA12, disk_source_sha12(SELF_SRC))   # P14
@@ -2176,6 +2337,8 @@ def one_pass(strict=False):
             os.path.exists(os.path.join(HERE, "nodeA_prod.db.key")):
         _identities = [("founder", "nodeA_prod.db.key")] + [
             (f"node{n['id']}", n["key"]) for n in NODES if n["id"] != "A"]
+        for who in set(_push_gate.forks) - {w for w, _key in _identities}:      # no longer checked: nothing could end it
+            _push_gate.forks.pop(who)
         for who, keyfile in _identities:
             if not os.path.exists(os.path.join(HERE, keyfile)):
                 continue
@@ -2198,13 +2361,16 @@ def one_pass(strict=False):
             if hi - lo > 1e-9:
                 detail = ", ".join(f"node{k}_prod.db says {v}"
                                    for k, v in sorted(got.items()))
-                alerts.append(
+                _push_gate.forks[who] = (
                     f"FORK: {who} balance disagrees across databases -- "
                     f"{detail}. Tip equality is not state equality; do not "
                     f"transact.")
             else:
+                _push_gate.forks.pop(who, None)
                 log("INFO", f"{who} balance agrees across "
                             f"{len(got)} dbs ({'/'.join(sorted(got))}): {lo}")
+
+    alerts.extend(_push_gate.forks.values())   # a fork stands until a later check of that identity finds agreement
 
     # P12: full amplitude the first time and on any change, a roll-up every
     # ROLL_UP_EVERY rounds, and a CLEARED line when a condition goes away.
@@ -2217,23 +2383,39 @@ def one_pass(strict=False):
         rendered = _adapt_alert.observe(key, a)
         if rendered:
             log("ALERT", rendered)
-    # A367: what reaches his phone is a held-down state change, not a log line.
-    _msgs = _push_gate.observe(alerts)
+    # A367: what reaches his phone is a held-down state change, not a log line. ONLY THE DAEMON FEEDS IT (2026-12-24):
+    # test_watchdog_outage.py calls one_pass() twelve times, and the nightly runs it in this tree, so 16 nights since
+    # 11-02 a test put an alert on his real line. _self_eval_tell has had the same fence since 2026-09-27.
+    _msgs = []
+    if _self_eval.get("persist", False):
+        _msgs = _push_gate.observe(alerts, standing, _unmeasured_in(c_infos))
     _cfg = push_config()
-    if not _cfg.get("direct_line") and not PUSH_URL:
-        if not _push_state["announced"]:
-            _push_state["announced"] = True
-            log("INFO", "alert push is off (ops/alert_push.json direct_line, or "
-                        "COVENANT_ALERT_PUSH_URL, sends condition starts and clears to a phone)")
-    elif _msgs:
-        for channel, action, detail in deliver(_msgs, _cfg):
+    _on = bool(_cfg.get("direct_line") or PUSH_URL)
+    for _m in _msgs:
+        _done = deliver([_m], _cfg) if _on else []
+        # "refused" is an answer too: the line's own screen, which would refuse the same words every round.
+        _heard = any(action in ("sent", "refused") for _, action, _ in _done)
+        if not _heard:
+            _push_gate.take_back(_m)
+        for channel, action, detail in _done:
             if action == "sent":
+                _adapt_info._state.pop("push " + channel, None)
                 continue
             if action == "rate-limited" and _push_state["clipped"]:
                 continue
             if action == "rate-limited":
                 _push_state["clipped"] = True
-            log("INFO", f"alert push via {channel}: {action} ({detail}) -- logged only")
+            _line = _adapt_info.observe("push " + channel, f"alert push via {channel}: {action} ({detail}) -- "
+                                        + ("logged only" if _heard else "said again next round"))
+            if _line:
+                log("INFO", _line)
+    if _self_eval.get("persist", False):
+        _push_gate.save()       # after the messages: a stop in between costs a repeat, never a message
+    if not _on:
+        if not _push_state["announced"]:
+            _push_state["announced"] = True
+            log("INFO", "alert push is off (ops/alert_push.json direct_line, or "
+                        "COVENANT_ALERT_PUSH_URL, sends condition starts and clears to a phone)")
     for cleared in _adapt_alert.sweep(live):
         log("INFO", cleared)
     if not alerts:
@@ -2641,11 +2823,13 @@ def _evict_twins():
 # runs without the lock, says so, and is where every watchdog stood before this: under the twin check. It tries for
 # the lock again each round, and leaves if a working holder has it by then.
 #
-# WD_HUNG_S: measured over 2026-12-07..24, a live watchdog wrote nothing to its log for up to 1,178 s in one pass, so
-# half an hour is the shortest silence that is read as hung. A kill is seen within WD_LOCK_WAIT_S, not half an hour:
-# the OS drops a dead holder's lock, and the wait only covers the moment that takes.
+# WD_HUNG_S was 1,800 s, resting on a longest silence of 1,178 s (2026-12-07..24). On 12-25 a watchdog at work wrote nothing
+# for 2,256 s: a repair inside its round ran into its own limit of 1,800 s. For the last minutes of that a newcomer would
+# have read it as hung and worked beside it. So it is twice that silence now, and 15 minutes under GAP_HUNG_S of the
+# guard, whose newcomer has to find it true. A kill is seen within WD_LOCK_WAIT_S, not after this: the OS drops a dead
+# holder's lock, and the wait only covers the moment that takes.
 WD_LOCK_WAIT_S = float(os.environ.get("COVENANT_WATCHDOG_LOCK_WAIT", "20"))
-WD_HUNG_S = 1800
+WD_HUNG_S = 4500
 _single = {"state": "", "fh": None}      # "" (not a daemon) / "held" / "unlocked"
 
 
@@ -2853,6 +3037,7 @@ def main():
         _hw_daemon.DAEMON_READS = True
     except Exception:                                    # never fatal
         pass
+    _push_gate.load()
     _resumed = _self_eval_resume()
     if _resumed:
         _next = ((_resumed // SELF_EVAL_EVERY) + 1) * SELF_EVAL_EVERY \

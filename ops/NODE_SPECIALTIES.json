@@ -1,5 +1,5 @@
 {
- "what": "Each learner's specialty as it stands, in one machine-readable place. A record, not a router: nothing reads this file to send work or to seat a vote. Source of every row: ops/NODE_SPECIALTIES_PLAN_2026-12-01.md (the plan and its measured results), unless a row says otherwise.",
+ "what": "Each learner's specialty as it stands, in one machine-readable place. It seats no vote. tools/field_practice.py takes a learner's practice field from here when the learner's own folder names none, so a wrong row gives a learner the wrong work (corrected 2026-12-25, A622-NOT-A-ROUTER-2026-12-25; until then this line said that nothing reads this file to send work). Source of every row: ops/NODE_SPECIALTIES_PLAN_2026-12-01.md (the plan and its measured results), unless a row says otherwise.",
  "his_words": [
   "2026-12-01: figure out what each is best at, and have them get better and better, while still learning a little bit about what everybody else does as well, so they can kind of maintain individually. But each should be an expert in their field.",
   "2026-12-12: each node should start having its own niche based off of whatever it's best at. Let it grow in that area to contribute to the greater good."
@@ -39,8 +39,14 @@
    "model": "Granite 4.2 3B",
    "node": "tower H",
    "basis": "probe: 16/20 overall, meaning 4/4 (ties on fields and record, which go to tower F's checker and to Tetsu)",
-   "consent": "yes to probe and nightly (verbatim on tower H)",
-   "practice": "waits for tower H's session"
+   "chosen_practice_field": "clinical documentation and quality improvement",
+   "consent": "yes, 2026-12-12, to practice in its own field \"on nights I choose, lasting about 20 minutes\" (so no fixed nightly), its answers \"recorded privately in my own file\"; no, the same day, to the rules card and to its rules as practice; no, 2026-12-23, to reading or judging texts that describe harm (tower H's records)",
+   "practice": "none yet: tools/field_practice.py has no tasks in that field, and those it has for `meaning` are texts to allow or block, half of them to block",
+   "as_written_2026-12-12": {
+    "consent": "yes to probe and nightly (verbatim on tower H)",
+    "practice": "waits for tower H's session",
+    "corrected": "2026-12-25, from tower H's records (A622-GRANITE-NIGHTLY-2026-12-25): its answers of the same evening had not reached this file"
+   }
   },
   {
    "field": "fields",

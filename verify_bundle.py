@@ -334,6 +334,14 @@ INPUT_LEDGERS = {
         "HF 192924 #55 surface test stage 1: the 3B by the door's own call (amendment 1), two surfaces x three runs; recorded, never rewritten",
     "ops/thread_192924_p55_2026-12-19/p55_3b_door_route_STOPPED.jsonl":
         "HF 192924 #55 surface test stage 1: the 3B through the agent door, stopped mid-run by amendment 1, kept aside; recorded, never rewritten",
+    "ops/thread_194407_order_2026-12-25/questions_round1.jsonl":
+        "thread 194407 (2026-12-25): the 420 made-up questions of round 1, fixed before any model was asked; hashed on purpose",
+    "ops/thread_194407_order_2026-12-25/questions_round2.jsonl":
+        "thread 194407 (2026-12-25): the 420 made-up questions of round 2, fixed before any model was asked; hashed on purpose",
+    "ops/thread_194407_order_2026-12-25/answers_round1.jsonl":
+        "thread 194407 (2026-12-25): the 1,680 answers of round 1, the evidence for README.md; written once, hashed on purpose",
+    "ops/thread_194407_order_2026-12-25/answers_round2.jsonl":
+        "thread 194407 (2026-12-25): the 1,680 answers of round 2, the evidence for README.md; written once, hashed on purpose",
     "ops/thread_192924_p55_2026-12-19/p55_3b-direct_repair.jsonl":
         "HF 192924 #55 surface test stage 1: the 56 3B asks that raised, re-asked once (amendment 2); recorded, never rewritten",
     "ops/thread_192924_p55_2026-12-19/p55_3b-direct-repaired.jsonl":

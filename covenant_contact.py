@@ -10,8 +10,9 @@ with the PC every ten minutes, signed. The PC's answer to that check-in now
 carries the messages this file holds for him (`pending()`). How many, and
 which, is under WHAT ONE ANSWER CARRIES. The phone raises each one once as a notification on its own
 channel, writes it into the chat as "covenant  [why] text", speaks it if the
-app is open, and sends the ids it has shown back on its next check-in
-(`contact_seen`), which marks them delivered here. He answers in the box, and
+app is open, and sends the ids it has KEPT back on its next check-in
+(`contact_seen`), which takes them off the line here; an app that knows what its
+open chat has put on the screen says that apart (`contact_shown`). He answers in the box, and
 the answer reaches the PC as an ordinary ask; `answered()` looks for an ask
 from the tailnet after the message and records it, once.
 
@@ -32,8 +33,8 @@ speaks the last message it is handed and opens on the last three.
   - When more waits than one answer holds, what has waited over a day (a question: two weeks) is folded into ONE
     summary message with counts. The summary is a row on the line that names every message it covers. A covered
     message is never marked seen (that would claim it was shown), and its own row stays whole.
-  - A mark (the phone showed this) lasts as long as its message is in the outbox. It says the APP handled it, not that
-    he read it.
+  - A mark lasts as long as its message is in the outbox. There are two: `seen`, the app KEPT it, and `shown`, it was
+    on the screen of his open chat. Neither says he read it.
 
 WHAT IT MUST NOT CARRY, by the same rules as every other outward text: no
 key, no code, no password, nothing from private/ (a text that names one is
@@ -45,6 +46,7 @@ door to him, and the record of who knocked.
   python covenant_contact.py --list [N]     # the last N rows, with delivery and answers
 """
 import contextlib
+import datetime
 import hashlib
 import json
 import os
@@ -74,6 +76,8 @@ OLD_S = 24 * 3600                # a message that waited this long may be folded
 OLD_QUESTION_S = 14 * 24 * 3600  # a question is asked on its own for two weeks first
 KEEP_STRAY_MARKS = 2000          # marks for ids the outbox does not hold; a mark whose message is there is never dropped
 NEEDS_HIM = ("question", "approval")
+SAME_WORDS_S = 20 * 3600         # a sender's own last message, word for word, is not put on the line again inside this;
+#                                  under a day, or a daily message would be lost whenever it came a minute early
 # A176 (2026-09-21): "pass word", "passw0rd" and a PKCS8 "BEGIN PRIVATE KEY" block all
 # passed the probe; named now. The text is normalised first (covenant_screen).
 # A366 (2026-10-17): `moltbook_strikes` is the name of a highway condition, not a key, and this screen refused every
@@ -229,8 +233,33 @@ def _write_state(d, path=None):
     os.replace(tmp, path)
 
 
+def _last_said(actor, outbox, tail=65536):
+    """This sender's newest row, from the end of the file; None when there is none there."""
+    try:
+        with open(outbox, "rb") as fh:
+            fh.seek(max(0, fh.seek(0, os.SEEK_END) - tail))
+            lines = fh.read().split(b"\n")
+    except OSError:
+        return None
+    for line in reversed(lines):
+        try:
+            r = json.loads(line.decode("utf-8"))
+        except (ValueError, RecursionError):
+            continue
+        if isinstance(r, dict) and r.get("actor") == actor:
+            return r
+    return None
+
+
 def say(text, why, actor="system", outbox=None, kind="message", refused_log=None):
-    """Put one message on the line. Returns the row, or None with the reason printed if refused."""
+    """Put one message on the line. Returns the row, or None with the reason printed if refused.
+
+    THE SAME WORDS ONCE A DAY (2026-12-24). A service that could not start said so at every try: 11,432 rows with one text
+    from 12-07 to 12-18, three quarters of everything ever written for him, and nothing here would have stopped the next
+    one. When the last thing this sender put on the line is this very message and is under SAME_WORDS_S old, that row is
+    returned and none is added. Anything else from the same sender in between (an end, a new number) makes it news again;
+    a sender whose messages are separate events says a number that moves (covenant_free_will, the answers so far).
+    A question or an approval is always put."""
     text = re.sub(r"\s+", " ", str(text or "")).strip()[:MAX_CHARS]
     why = re.sub(r"\s+", " ", str(why or "")).strip()[:120]
     actor = str(actor or "system")[:60]
@@ -248,6 +277,10 @@ def say(text, why, actor="system", outbox=None, kind="message", refused_log=None
         return None
     outbox = outbox or OUTBOX
     now = time.time()
+    last = _last_said(actor, outbox) if kind == "message" else None
+    if (last and last.get("id") and last.get("kind") == "message" and last.get("text") == text and last.get("why") == why
+            and -1 <= now - _at_of(last) < SAME_WORDS_S):         # -1: `at` is rounded, so it can be a moment ahead
+        return last
     row = {"id": hashlib.sha256(("%s|%s|%.3f" % (actor, text, now)).encode("utf-8")).hexdigest()[:12],
            "t": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(now)), "at": round(now, 1),
            "actor": actor, "why": why, "text": text, "kind": kind}
@@ -343,7 +376,9 @@ def _at_of(row):
 
 
 def _handed(row):
-    return {"id": row["id"], "t": row.get("t"), "text": row.get("text"), "why": row.get("why"), "actor": row.get("actor")}
+    """What the phone is given. `kind` since 2026-12-24: without it the app calls every message "Covenant needs you"."""
+    return {"id": row["id"], "t": row.get("t"), "text": row.get("text"), "why": row.get("why"), "actor": row.get("actor"),
+            "kind": row.get("kind") or "message"}
 
 
 def _choose(wait, limit=MAX_PENDING, max_bytes=ANSWER_BYTES):
@@ -370,7 +405,7 @@ def pending(outbox=None, state_path=None, limit=MAX_PENDING, max_bytes=ANSWER_BY
 
 
 def _mark(st, ids, rows, now):
-    """Marks into `st` what the phone says it showed. Returns how many were new."""
+    """Marks into `st` what the phone says it kept. Returns how many were new."""
     seen, new = dict(st.get("seen") or {}), 0
     for i in ids or []:
         i = str(i)[:32]
@@ -387,8 +422,16 @@ def _mark(st, ids, rows, now):
     return new
 
 
+def _mark_shown(st, ids, rows, now):
+    """The other mark, by the same rules and kept apart: what was on the screen of his open chat."""
+    apart = {"seen": st.get("shown")}
+    new = _mark(apart, ids, rows, now)
+    st["shown"] = apart["seen"]
+    return new
+
+
 def mark_seen(ids, state_path=None, now=None, outbox=None):
-    """The phone said it showed these. Returns how many were new."""
+    """The phone said it kept these. Returns how many were new."""
     state_path = state_path or STATE
     with _locked(state_path):
         st = _state_to_change(state_path)
@@ -402,7 +445,9 @@ def _on_hold(rows, st, now):
     """True while the last ordinary batch the phone confirmed is under HOLD_S old."""
     seen = st.get("seen") or {}
     last = max((float(seen[r["id"]]) for r in rows if r.get("id") in seen and r.get("kind") not in NEEDS_HIM), default=None)
-    return last is not None and 0 <= now - last < HOLD_S
+    # -1, not 0: a mark is rounded to a tenth of a second, so the one this very check-in set can lie 0.05 s ahead. With 0
+    # about half of the check-ins that confirmed a batch let the next one out at once (12-24, 07:25:16 and 07:26:27).
+    return last is not None and -1 <= now - last < HOLD_S
 
 
 def _summarise(rows, st, now, outbox=None):
@@ -440,14 +485,16 @@ def _summarise(rows, st, now, outbox=None):
 
 
 def checkin_fields(body, state_path=None, outbox=None, now=None):
-    """For record_checkin: consume the phone's `contact_seen`, return the fields to add to the answer. Two check-ins at
-    once take turns: the second sees the first one's marks and its summary."""
-    ids = body.get("contact_seen") if isinstance(body, dict) else None
+    """For record_checkin: consume the phone's `contact_seen` and `contact_shown`, return the fields to add to the answer.
+    Two check-ins at once take turns: the second sees the first one's marks and its summary."""
+    ids, shown = (body.get("contact_seen"), body.get("contact_shown")) if isinstance(body, dict) else (None, None)
     now = time.time() if now is None else now
     state_path = state_path or STATE
     with _locked(state_path):
         rows, st = _read_rows(outbox), _state_to_change(state_path)
-        if isinstance(ids, list) and _mark(st, ids[:200], rows, now):
+        new = _mark(st, ids[:200], rows, now) if isinstance(ids, list) else 0
+        new += _mark_shown(st, shown[:200], rows, now) if isinstance(shown, list) else 0
+        if new:
             try:
                 _write_state(st, state_path)
             except OSError as e:                                  # the phone names these ids again next time
@@ -462,6 +509,17 @@ def checkin_fields(body, state_path=None, outbox=None, now=None):
             rows += [row] if row else []
         msgs = [_handed(r) for r in _choose([r for r in waiting(rows, st) if not hold or r.get("kind") in NEEDS_HIM])]
     return {"messages": msgs} if msgs else {}
+
+
+def where_it_is(i, st, cov):
+    """In words, how far message `i` has come: what the record says and no more."""
+    seen, shown = st.get("seen") or {}, st.get("shown") or {}
+    if i in shown:
+        return "on the phone yes, shown yes"
+    if i in seen:                                                 # kept before the app told the two apart: not known
+        told = bool(shown) and seen[i] >= min(shown.values())
+        return "on the phone yes, shown %s" % ("not yet" if told else "not known")
+    return "on the phone no, covered by summary %s" % cov[i] if i in cov else "on the phone no"
 
 
 def answered(outbox=None, state_path=None, ask_log=None, now=None):
@@ -504,7 +562,14 @@ def _answered(outbox, state_path, ask_log):
 
 
 def _at(row):
+    """When a line of the chat log was written. Its own offset counts (2026-12-25): read as this machine's wall clock, a line
+    from the first 01:00-02:00 of the night summer time ends was dated an hour late, so a yes said before a question was
+    shown could answer it."""
     t = str(row.get("t", ""))
+    try:
+        return datetime.datetime.strptime(t, "%Y-%m-%dT%H:%M:%S%z").timestamp()
+    except ValueError:
+        pass
     try:
         return time.mktime(time.strptime(t[:19], "%Y-%m-%dT%H:%M:%S"))
     except ValueError:
@@ -535,9 +600,8 @@ if __name__ == "__main__":
         cov = covered(rows)
         for r in rows[-a.list:]:
             i = r.get("id")
-            print("%s %s [%s] %s -- %s | delivered %s | answered %s" % (
-                r.get("t"), i, r.get("actor"), r.get("why"), str(r.get("text"))[:80],
-                "yes" if i in (st.get("seen") or {}) else "no, covered by summary %s" % cov[i] if i in cov else "no",
+            print("%s %s [%s] %s -- %s | %s | answered %s" % (
+                r.get("t"), i, r.get("actor"), r.get("why"), str(r.get("text"))[:80], where_it_is(i, st, cov),
                 "yes" if i in (st.get("answered") or {}) else "no"))
     else:
         ap.print_help()

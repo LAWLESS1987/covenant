@@ -11,13 +11,23 @@ WHAT IT PINS, by running verify_green with launch_check and the suites stubbed (
   NV1.2  an UNKNOWN gate is named too
   NV1.3  an all-PASS run names no gate and stays green
   NV1.4  a blocked gate still makes the pass NOT green (naming it does not excuse it)
+  NV1.5  (2026-12-24) what he is told names the gate, not a download that failed hours earlier: the report of a real red
+         night, shortened, with an outbox of its own
+  NV1.6  red suites and a failed self-audit are causes, a failed download only when nothing else is red, and "10 BLOCKED"
+         is not "0 BLOCKED"
+  NV1.7  a pass whose gates and suites are green but whose self-audit failed says that
 """
+import json
 import os
 import sys
+import tempfile
 import types
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+_BOX = os.path.join(tempfile.mkdtemp(prefix="nv1_"), "outbox.jsonl")
+os.environ["COVENANT_CONTACT_OUTBOX"] = _BOX                       # never his real line
+import covenant_contact as C  # noqa: E402
 import covenant_nightly as N  # noqa: E402
 import covenant_quiet as Q  # noqa: E402
 
@@ -61,6 +71,28 @@ def main():
     ok3, said3 = run_with(clean)
     check("NV1.3 an all-PASS run names no gate and stays green",
           ok3 is True and not any(s.strip().startswith("gate ") for s in said3), (ok3, said3))
+    check("NV1.0 the line used below is this suite's own", os.path.abspath(C.OUTBOX) == os.path.abspath(_BOX), C.OUTBOX)
+    if os.path.abspath(C.OUTBOX) != os.path.abspath(_BOX):
+        return 1
+    night = ["## 2026-12-24T09:05:04Z  nightly pass", "  study: search FAILED: HTTPError", "  study: fetch FAILED: timed out",
+             "selfaudit PASS    C1 every suite is registered somewhere -- 440 suites", "gates: 12 PASS   0 BLOCKED   1 UNKNOWN",
+             "  gate G12 UNKNOWN: When did the suites last run, and on which platform? | no green sweep in 7 days",
+             "  test_f1_fallback_silence.py      F1: 12/12 passed"]
+    N.tell_him_not_green(night, say=lambda *_a: None)
+    told = [json.loads(x) for x in open(_BOX, encoding="utf-8")][-1]["text"] if os.path.exists(_BOX) else ""
+    check("NV1.5 he is told the gate that turned the pass red, first, and the count line does not repeat it",
+          "was NOT GREEN. gate G12 UNKNOWN: When did the suites last run" in told and "gates:" not in told, told)
+    many = N.red_causes(["  study: fetch FAILED: timed out", "selfaudit FAIL    C1 every suite is registered somewhere -- 4 are not",
+                         "gates: 2 PASS   10 BLOCKED   0 UNKNOWN", "  test_f7_caps.py                  F7: 7/8 passed",
+                         "  test_f5_reserve.py               NO TALLY (rc=1)", "  test_f6_stuffing.py              F6: 9/9 passed"])
+    check("NV1.6 gates, then red suites, then the self-audit; a failed download only when nothing else is red; a green suite never",
+          [x.split()[0] for x in many] == ["gates:", "test_f7_caps.py", "test_f5_reserve.py", "selfaudit"]
+          and N.red_causes(["  study: fetch FAILED: timed out", "ok"]) == ["study: fetch FAILED: timed out"], many)
+    N.tell_him_not_green(["selfaudit FAIL    C1 every suite is registered somewhere -- 4 are not", "gates: 13 PASS   0 BLOCKED   0 UNKNOWN"],
+                         say=lambda *_a: None, green=True)
+    told = [json.loads(x) for x in open(_BOX, encoding="utf-8")][-1] if os.path.exists(_BOX) else {}
+    check("NV1.7 a failed self-audit under green gates is told as that, not as NOT GREEN",
+          "NOT GREEN" not in told.get("text", "") and "selfaudit FAIL" in told.get("text", "") and told.get("why") == "nightly: a check failed", told)
     print("\nNV1: %d/%d passed" % (len(PASSED), len(PASSED) + len(FAILED)))
     return 0 if not FAILED else 1
 

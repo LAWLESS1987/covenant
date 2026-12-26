@@ -528,4 +528,10 @@ def register(api):
         importlib.import_module("covenant_pc3d").register(api, caller, refused, cov)
     except Exception as _e3:                                      # noqa: BLE001
         print("pc3d: the 3D page could not be registered: %s: %s" % (type(_e3).__name__, str(_e3)[:120]), flush=True)
+    # A TOWER'S REPORT ABOUT ITSELF (2026-12-25): GET /tower/status hands out the one small file linux/tower_status.py
+    # writes, behind the same caller gate. A missing or broken module costs the node this page and nothing else.
+    try:
+        importlib.import_module("covenant_tower_status").register(api, caller, refused)
+    except Exception as _et:                                      # noqa: BLE001
+        print("tower status: the page could not be registered: %s: %s" % (type(_et).__name__, str(_et)[:120]), flush=True)
     return True

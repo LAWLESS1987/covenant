@@ -612,25 +612,31 @@ def detect_judge_seat_missing(health=None):
     that is present but will not load. That is a different fault with a
     different signature (the seat raises), and pretending to cover it here
     would be the fake-guard shape.
+
+    2026-12-25: that last part was wrong. A seat whose file will not load does
+    not raise, it abstains on everything, so a broken file was as silent as a
+    missing one. It is read here now, the way the seat reads it. And the gate
+    itself changed the same day: the second seat goes on with her last model
+    or the newest kept copy, and with neither the first seat's clears wait.
     """
     try:
         import covenant_judge_defer as D
+        import covenant_judge_fallback as FB
         pol = D.load_policy()
     except Exception as e:                                       # noqa: BLE001
         return {"state": UNKNOWN, "measured": {"error": "%s: %s" % (type(e).__name__, e)}}
     missing = {}
-    p1 = os.path.join(HERE, "fallback_model.json")
-    if not os.path.isfile(p1):
-        missing["first_student"] = p1
-    p2 = pol.get("second_student")
-    if p2:
-        p2 = p2 if os.path.isabs(p2) else os.path.join(HERE, p2)
-        if not os.path.isfile(p2):
-            missing["second_student"] = p2
+    for seat, p in (("first_student", "fallback_model.json"), ("second_student", pol.get("second_student"))):
+        if p:
+            p = p if os.path.isabs(p) else os.path.join(HERE, p)
+            if not os.path.isfile(p):
+                missing[seat] = p
+            elif FB.FallbackModel.load(p).n_examples < FB.MIN_EXAMPLES:
+                missing[seat] = p + " (it is there and holds no judge that can be read)"
     return {"state": PRESENT if missing else ABSENT,
             "measured": {"missing": missing, "both_seats": bool(pol.get("both_seats")),
-                         "note": ("a seated judge with no model file is a chain judged by "
-                                  "fewer seats than the policy says, in silence" if missing
+                         "note": ("without his file the first judge holds everything; the second goes on with her last "
+                                  "model or a kept copy, and with neither the first one's clears wait" if missing
                                   else "every seated judge has its model on disk")}}
 
 
@@ -746,9 +752,22 @@ def detect_phone_build_behind_core(health=None):
 
 
 def _phone_shipped_paths():
-    """The repo-root files the phone APK carries: covenant-phone's python_sources.txt, read from its clone
-    (COVENANT_PHONE_REPO, else the sibling folder covenant-phone). None when it cannot be read -- the caller
-    then falls back to comparing against every commit, which over-reports rather than under-reports."""
+    """The repo-root files the phone APK carries: the names inside the newest APK held here, which is what the phone is
+    offered; else covenant-phone's python_sources.txt, read from its clone (COVENANT_PHONE_REPO, else the sibling folder
+    covenant-phone). None when neither can be read -- the caller then falls back to comparing against every commit,
+    which over-reports rather than under-reports.
+
+    THE APK FIRST (2026-12-24). The clone's working file stood on a branch of 11-11, two modules short of what the app has
+    carried since 11-24 and 12-02, so a repair to one of those alone never asked for a build."""
+    import zipfile
+    try:
+        import covenant_app_update as AU
+        with zipfile.ZipFile(AU.latest()["path"]) as z:
+            names = sorted(n[len("assets/core/"):] for n in z.namelist() if n.startswith("assets/core/") and n[-1] != "/")
+        if names:
+            return names
+    except Exception:                                            # noqa: BLE001 -- no build held, or not an APK: the list
+        pass
     for base in (os.environ.get("COVENANT_PHONE_REPO"), os.path.join(os.path.dirname(HERE), "covenant-phone")):
         p = os.path.join(base, "python_sources.txt") if base else None
         if p and os.path.isfile(p):
@@ -1174,7 +1193,7 @@ def detect_sweep_not_current(health=None, here=None, head=None):
 
 SCHEDULE_EVERY_S = 600      # one scheduler read per 10 min: a PowerShell spawn, and the watchdog passes every minute
 SCHEDULE_LATE_S = 3600      # a next run more than an hour in the past is a scheduler that is not firing it
-_schedule_cache = {"at": 0.0, "tasks": None}
+_schedule_cache = {"at": 0.0, "tasks": None}      # and "seen": the tasks with work left that this process has read, and when
 
 
 def _read_schedule():
@@ -1214,6 +1233,14 @@ def _read_schedule():
             task["next_run"] = d["next"]
         tasks.append(task)
     return tasks
+
+
+def _has_work(task):
+    """False for a job that was switched off, or whose time window is over: taking such a one away is the clean-up that
+    docs/SHADOW_IFOREST.md asks for, not a loss. A job that starts with the machine names no next run, and has one."""
+    kinds = {t.get("kind") if isinstance(t, dict) else None for t in task.get("triggers") or [None]}
+    over = task.get("next_run", 0) is None and kinds == {"MSFT_TaskTimeTrigger"}
+    return str(task.get("state")) != "Disabled" and not over
 
 
 def _completed_window(task, observed):
@@ -1272,21 +1299,34 @@ def detect_schedule_stalled(health=None, tasks=None, now=None):
     and a past run's exit code would keep the road red over news already told (the 03:30 nightly's NOT
     GREEN that morning). A disabled task is listed and not flagged: disabling one is a person's choice. No
     remedy: the scheduler's configuration is his. An incomplete reading cannot certify a clear schedule
-    or hide a known stall on another task."""
+    or hide a known stall on another task.
+
+    A TASK THAT IS GONE (2026-12-24). Only the tasks that are there were looked at, so one that had been deleted read as
+    a clear schedule, the nightly and the guard included. A task that an earlier reading of this process listed and this
+    one does not is named. After a restart of the watchdog nothing is known of it any more: by then it has been told.
+    One that had nothing left to do when it was last there is not missed (_has_work)."""
     import math
     now = time.time() if now is None else now
-    observed = now
+    observed, seen = now, {}
     if tasks is None:
         if _schedule_cache["tasks"] is None or now - _schedule_cache["at"] > SCHEDULE_EVERY_S:
             _schedule_cache.update(at=now, tasks=_read_schedule())
+            for t in _schedule_cache["tasks"] or []:
+                _schedule_cache.setdefault("seen", {}).pop(t.get("name"), None)
+                if _has_work(t):
+                    _schedule_cache["seen"][t.get("name")] = now
         tasks = _schedule_cache["tasks"]
+        seen = _schedule_cache.get("seen") or {}
         # Both clocks must be past the deadline, including after a local clock rollback.
         observed = min(now, _schedule_cache["at"])
     if tasks is None:
         return {"state": UNKNOWN, "measured": {"why": "the scheduler could not be read here (not Windows, or the read failed)"}}
-    if not tasks:
+    if not tasks and not seen:
         return {"state": UNKNOWN, "measured": {"why": "no Covenant* scheduled task on this machine"}}
-    stalled, disabled, history, unread = [], [], [], []
+    here = {t.get("name") for t in tasks}
+    stalled = [] if None in here else ["%s is gone from the scheduler (last there %.1f h ago)" % (n, (now - seen[n]) / 3600.0)
+                                       for n in sorted(set(seen) - here - {None})]
+    disabled, history, unread = [], [], []
     for t in tasks:
         if str(t.get("state")) == "Disabled":
             disabled.append(t.get("name"))
@@ -1310,6 +1350,59 @@ def detect_schedule_stalled(health=None, tasks=None, now=None):
     if unread:
         measured["unread"] = unread
     return {"state": PRESENT if stalled else (UNKNOWN if unread else ABSENT), "measured": measured}
+
+
+REFINE_LOG = os.path.join(HERE, "logs", "refine_check.log")
+REFINE_RUNS = 4             # an hour of fifteen-minute runs
+REFINE_OLD_S = 7200         # a newest run older than this does not speak for now
+_refine_starts = {}         # its newest line, and the starts that the scheduler gave it since
+
+
+def detect_refine_check_red(health=None, path=None, now=None, tasks=None):
+    """The fifteen-minute check (CovenantRefineCheck) has been red about the same thing for an hour (2026-12-24).
+
+    covenant_refine_check.py exists because "noticing is what was missing" (its own head), and nothing read what it
+    noticed. From 2026-12-13 to 12-24 it wrote RED 1,056 times in a row: "MUTATION LEFT IN TREE", the line that is
+    there because the trader's guards were once left switched off (A73). Two kept test tools had set it off; the real
+    thing would have been as quiet. schedule_stalled asks only whether the task FIRES.
+
+    Only what was red in EVERY one of the newest REFINE_RUNS runs counts: a suite that meets a busy machine is red once
+    and green at the next run. No remedy: the line names the cause, and the cause is work for a person or a session.
+    A check that is started again and again and writes no line is PRESENT too: one that dies says nothing itself.
+    UNKNOWN when there is no log here, when it is too short, or when its newest run is older than REFINE_OLD_S."""
+    import calendar
+    import re
+    try:
+        with open(path or REFINE_LOG, "rb") as fh:
+            fh.seek(max(0, os.fstat(fh.fileno()).st_size - 32768))
+            text = fh.read().decode("utf-8", "replace")
+    except OSError:
+        return {"state": UNKNOWN, "measured": {"why": "no logs/refine_check.log on this machine"}}
+    runs = []                                                    # [when, verdict, {what was red}]
+    for line in text.splitlines():
+        m = re.match(r"(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ)\s+(GREEN|RED)\s", line)
+        if m:
+            runs.append([m.group(1), m.group(2), set()])
+        elif runs and line.startswith("    RED: "):
+            runs[-1][2] = {re.split(r" rc=|: | MISSING| not reached", x)[0].strip() for x in line[9:].split("; ")}
+    if len(runs) < REFINE_RUNS:
+        return {"state": UNKNOWN, "measured": {"why": "fewer than %d runs in logs/refine_check.log" % REFINE_RUNS}}
+    runs = runs[-REFINE_RUNS:]
+    last = calendar.timegm(time.strptime(runs[-1][0], "%Y-%m-%dT%H:%M:%SZ"))
+    if _refine_starts.get("line") != last:
+        _refine_starts.update(line=last, starts=set())
+    _refine_starts["starts"].update(t["last_run"] for t in (_schedule_cache["tasks"] if tasks is None else tasks) or []
+                                    if t.get("name") == "CovenantRefineCheck" and (t.get("last_run") or 0) > last + 60)
+    silent = len(_refine_starts["starts"]) - 1                   # the newest start may still be at work
+    if silent >= REFINE_RUNS:
+        return {"state": PRESENT, "measured": {"red": ["it ran %d times and wrote no line" % silent], "newest_run": runs[-1][0]}}
+    age = (time.time() if now is None else now) - last
+    if age > REFINE_OLD_S:
+        return {"state": UNKNOWN, "measured": {"newest_run": runs[-1][0], "why": "the newest run is %.1f h old" % (age / 3600.0)}}
+    red = sorted(set.intersection(*(r[2] for r in runs)))
+    return {"state": PRESENT if red else ABSENT,
+            "measured": {"red_in_all_of_the_last": len(runs), "red": red, "newest_run": runs[-1][0],
+                         "read": "python covenant_refine_check.py --status"}}
 
 
 THREEFOLD_REPO = "LAWLESS1987/threefold-memory"
@@ -2496,6 +2589,55 @@ def detect_phone_silent(health=None, last=None, now=None, wire=None):
     return {"state": PRESENT if age > PHONE_SILENT_S else ABSENT, "measured": measured}
 
 
+PHONE_UNTAKEN_BEATS = 24
+
+
+def _phone_beats(path=None):
+    """When the phone checked in, oldest first, from the end of the file (about the last 200)."""
+    out = []
+    try:
+        with open(path or PHONE_CHECKINS, "rb") as fh:
+            fh.seek(0, 2)
+            fh.seek(max(0, fh.tell() - 262144))
+            tail = fh.read().decode("utf-8", "replace").splitlines()
+    except OSError:
+        return out
+    for line in tail:
+        try:
+            out.append(float(json.loads(line)["when"]))
+        except (ValueError, TypeError, KeyError):
+            continue
+    return sorted(out)
+
+
+def detect_messages_not_taken(health=None, rows=None, marks=None, beats=None, now=None):
+    """The phone checks in and takes none of the messages that wait for it.
+
+    2026-12-24: from 12-16 11:05 to 12-24 07:25 the phone checked in 906 times and confirmed no message, while 2,607 were
+    written for him (A594). phone_silent read the last check-in, which was fresh; covenant_desk saw it and wrote the count
+    into a log line and a file nobody opens, about 105 times a day. PRESENT when the phone has checked in
+    PHONE_UNTAKEN_BEATS times since both its last confirmation and the oldest message that waits: about four hours, twice
+    the two an ordinary message is held (covenant_contact.HOLD_S). No remedy: what fails is in the app, on his device. The
+    warning cannot come through the line it is about; it shows on the road, the orbs and the heal list, and it goes to
+    him with the first batch the phone takes again."""
+    import covenant_contact as _ct
+    beats = _phone_beats() if beats is None else sorted(beats)
+    if not beats:
+        return {"state": UNKNOWN, "measured": {"why": "no phone check-in recorded here (a clone, CI, or a PC never paired)"}}
+    st = _ct._state(None) if marks is None else {"seen": marks}
+    last = max([float(v) for v in (st.get("seen") or {}).values()], default=0.0)
+    since = [b for b in beats if b > last]
+    measured = {"checkins_since_last_confirmed": len(since), "present_from": PHONE_UNTAKEN_BEATS}
+    if len(since) < PHONE_UNTAKEN_BEATS:                          # the usual case: the outbox is not read at all
+        return {"state": ABSENT, "measured": measured}
+    wait = _ct.waiting(_ct._rows(None) if rows is None else rows, st)
+    oldest = min([_ct._at_of(r) for r in wait], default=None)
+    since = [b for b in since if oldest is not None and b > oldest]
+    measured.update(waiting=len(wait), checkins_since_it_waits=len(since),
+                    last_confirmed=time.strftime("%Y-%m-%d %H:%M", time.localtime(last)) if last else None)
+    return {"state": PRESENT if len(since) >= PHONE_UNTAKEN_BEATS else ABSENT, "measured": measured}
+
+
 ASKS_WINDOW_S = 7200
 ASKS_MIN = 3
 
@@ -2665,6 +2807,79 @@ def detect_model_drift(health=None, pin=None, repo=None, **kwargs):
     return {"state": ABSENT, "measured": {"pinned": len(pinned)}}
 
 
+# Which learning run writes which judge file. A pass that promotes its candidate, a reset by hand and the daily's put-back
+# write a line in that report that names the file they put in place: the first 12 of its sha256.
+MODEL_REPORTS = {"fallback_model.json": "DISTILL.md", "fallback_model_2.json": "DISTILL_2.md"}
+
+
+def detect_model_swapped(health=None, pin=None, repo=None, **kwargs):
+    """A live judge file that is neither the pinned one nor the last one its own learning run put there.
+
+    2026-12-24. model_drift asks "is this the pinned file?". The pin is of 2026-10-30, and the nightly has replaced
+    the second student on most nights since, so that alarm stands for good with one unchanging line, and the phone
+    is told once per condition: a file that something ELSE put there would have read exactly the same. This is a
+    condition of its own, so it is told. model_drift is untouched, and blessing a model stays a person's call.
+
+    Git may have rewritten the line ends since the run (the nightly writes CRLF on Windows, an update puts LF
+    back), so the LF and CRLF forms of the live file count as the same file.
+    A pass that REFUSES its candidate names the file it FOUND, whoever put it there. That line vouches for nothing: read
+    as the run's own word it would have ended this alarm the first night after a swap.
+    PRESENT: a pinned file is missing, or is neither the pinned one nor the last one a run made. UNKNOWN: it is
+    not the pinned one and its report names none that a run made. ABSENT: every file is one or the other.
+    CANNOT SEE: a swap by something that rewrites the report too, and a file rolled back together with its report
+    (covenant_sentinels.py watches the ledgers' length). No remedy: 'model' is NEVER_AUTOMATIC."""
+    import re
+    made_by_run = re.compile(rb"^(?:candidate: \d+ examples, \d+ weighted tokens; model in use before: \(replaced\), "
+                             rb"after: |model \w{1,12} -> )([0-9a-f]{12}|absent)(?:\r?$|; exam decides )", re.M)
+    here = repo or os.path.dirname(os.path.abspath(__file__))
+    pin = pin or os.path.join(here, "ops", "model_pin.json")
+    try:
+        with open(pin, encoding="utf-8") as fh:
+            pinned = (json.load(fh) or {}).get("models") or {}
+    except Exception as e:                                   # noqa: BLE001
+        return {"state": UNKNOWN, "measured": {"why": "the model pin could not be read: %s" % type(e).__name__}}
+    if not pinned:
+        return {"state": UNKNOWN, "measured": {"why": "model pin lists no models"}}
+    swapped, missing, unread, by_run = [], [], [], []
+    for name, want in pinned.items():
+        try:
+            with open(os.path.join(here, name), "rb") as fh:
+                live = fh.read()
+        except FileNotFoundError:
+            missing.append(name)
+            continue
+        except OSError:
+            unread.append(name)
+            continue
+        lf = live.replace(b"\r\n", b"\n")
+        ids = {hashlib.sha256(b).hexdigest() for b in (live, lf, lf.replace(b"\n", b"\r\n"))}
+        if want in ids:
+            continue
+        if name not in MODEL_REPORTS:                        # no run on this machine makes this one
+            swapped.append(name)
+            continue
+        try:
+            with open(os.path.join(here, "ops", MODEL_REPORTS[name]), "rb") as fh:
+                made = made_by_run.findall(fh.read())        # all of it: the last promotion can be months back
+        except OSError:
+            made = []
+        if not made:
+            unread.append(name)
+        elif made[-1].decode() in {i[:12] for i in ids}:
+            by_run.append(name)
+        else:
+            swapped.append(name)
+    if swapped or missing:
+        return {"state": PRESENT, "measured": {
+            "swapped": swapped, "missing": missing,
+            "kind": "a live model is neither the pinned file nor the last one a learning run made -- "
+                    "find out what wrote it before anything else uses it"}}
+    if unread:
+        return {"state": UNKNOWN, "measured": {"why": "not the pinned file, and its learning report names none a run made",
+                                               "unread": unread}}
+    return {"state": ABSENT, "measured": {"pinned": len(pinned) - len(by_run), "left_by_their_run": by_run}}
+
+
 def detect_gateway_impostor(health=None, check=None, **kwargs):
     """A475 (2026-11-23, Lawrence: "find a solution to protect the RTX gateway"): a model behind the TETSU gateway
     answers its private canaries unlike the fingerprint recorded at pin time -- the gateway names the approved file but
@@ -2775,6 +2990,137 @@ def detect_git_host_down(health=None, url=None, marker=None, **kwargs):
         return {"state": PRESENT, "measured": {
             "why": "git host is not answering -- clone/push over the self-hosted mesh is down",
             "url": url, "error": "%s: %s" % (type(e).__name__, str(e)[:120])}}
+
+
+# ------------------------------------------------- the dates on which the links between the machines end (2026-12-24)
+#
+# On 2026-12-24 this machine's web certificate, the door the other machines join its own network through, had five hours
+# left: the network client had failed to renew it 434 times out of 434, its health list was empty, and it was found by
+# chance. The keys of the hosted network end too, this machine's and the phone's seven minutes apart, and its makers name
+# no notice. Nothing here read an end date.
+LINK_DATES = os.path.join(HERE, "ops", "link_dates.json")       # gitignored: this machine's last reading; no names in it
+LINK_KEYS_S = 3600               # a question to the client on this machine
+LINK_DOOR_S = 12 * 3600          # a visit makes the client try a renewal when one is due: twice a day, no more
+LINK_KEY_LEFT_S = 30 * 86400     # a new sign-in takes a person, and he may be away for a month
+LINK_CERT_LEFT = 1 / 6           # of its life: the client renews with a third left, so at a sixth that has failed for weeks
+LINK_STALE_S = 3 * 86400         # "nothing is near its end" needs a reading no older than this
+LINK_KEEP_S = 30 * 86400         # an end is said for this long after it passed or was last read; then it was left on purpose
+
+
+def _ask_tailscale(*args, run=None):
+    """What the client on this machine answers. Its service down, or not up yet after a start, is no answer at all (exit 1,
+    not a byte, measured 2026-12-25) and an error here: taken for {} it said "no web door", and wiped the end read before."""
+    import subprocess
+    exe = r"C:\Program Files\Tailscale\tailscale.exe" if os.name == "nt" else "tailscale"
+    said = (run or subprocess.run)([exe, *args, "--json"], capture_output=True, timeout=15).stdout
+    if not (said or b"").strip():
+        raise OSError("the client gave no answer")
+    return json.loads(said) or {}                                 # null: nothing is set up
+
+
+def _link_keys(run=None):
+    """[[what, when it ends, how long before that to say so], ...] for the hosted network's keys of its owner's machines.
+    By kind of machine, never by name: a name is his identifier (A329)."""
+    from datetime import datetime
+    st = _ask_tailscale("status", run=run)
+    me = st.get("Self") or {}
+    if not me.get("UserID"):
+        raise ValueError("the client names no machine here: it is signed out, or not running")
+    out = []
+    for p in [me] + [p for p in (st.get("Peer") or {}).values() if p.get("UserID") == me["UserID"]]:
+        if p.get("KeyExpiry"):                                    # absent: its expiry is switched off
+            system = str(p.get("OS") or "?").lower()
+            whose = ("this machine" if p is me else "the phone" if system in ("android", "ios")
+                     else "another machine (%s)" % system)
+            out.append(["the hosted network's key of " + whose,
+                        datetime.fromisoformat(p["KeyExpiry"].replace("Z", "+00:00")).timestamp(), LINK_KEY_LEFT_S])
+    return out
+
+
+def _visit_door(ip, port, name):
+    """The certificate a visitor is shown. Checked as a visitor checks it: a wrong name or issuer raises."""
+    import socket
+    import ssl
+    with socket.create_connection((ip, port), timeout=10) as c, \
+            ssl.create_default_context().wrap_socket(c, server_hostname=name) as t:
+        return t.getpeercert()
+
+
+def _link_door(run=None, visit=None):
+    """The same for the certificate of this machine's web door: its end is None once it is over; [] with no such door."""
+    import ssl
+    what = "this machine's web certificate"
+    doors = _ask_tailscale("serve", "status", run=run).get("Web") or {}
+    if not doors:
+        return []
+    name, port = sorted(doors)[0].rsplit(":", 1)
+    ip = _ask_tailscale("status", run=run)["Self"]["TailscaleIPs"][0]
+    try:
+        cert = (visit or _visit_door)(ip, int(port), name)
+    except ssl.SSLError as e:
+        # Over: "certificate has expired" (10) from a door that still shows it. This client shows none: its own once over, it
+        # asks for a new one while the visitor waits, and answers "internal error" when it gets none (its source, 1.104.7).
+        if getattr(e, "verify_code", 0) == 10 or getattr(e, "reason", "") == "TLSV1_ALERT_INTERNAL_ERROR":
+            return [[what, None, 0]]
+        raise
+    start, end = (ssl.cert_time_to_seconds(cert[k]) for k in ("notBefore", "notAfter"))
+    return [[what, end, (end - start) * LINK_CERT_LEFT]]
+
+
+def detect_link_credential_expiring(health=None, keys=None, door=None, now=None, cache=None):
+    """A key of the hosted network, or this machine's web certificate, is about to end or has ended.
+
+    PRESENT: a key of one of its owner's machines has less than LINK_KEY_LEFT_S left, or the certificate less than
+    LINK_CERT_LEFT of its life. The road's alert carries it to him. A date that was read goes on counting when a later
+    reading fails, because that is what the day itself looks like from here. UNKNOWN: nothing is near its end, and one of
+    the two was not read within LINK_STALE_S (a clone, CI, a machine without the client). The next visit is written down
+    BEFORE the visit: a disk that is full must not turn two visits a day into one a minute.
+    CANNOT SEE: a key taken back before its date; the three networks run at home, whose keys have no end; the other
+    machines' doors. No remedy: a sign-in is a person's, and 'key' is NEVER_AUTOMATIC."""
+    now = time.time() if now is None else now
+    cache = cache or LINK_DATES
+    try:
+        with open(cache, encoding="utf-8") as fh:
+            st = json.load(fh)
+    except (OSError, ValueError):
+        st = {}
+    if not isinstance(st, dict) or not all(isinstance(v, dict) for v in st.values()):
+        st = {}
+
+    def save():
+        import durable
+        try:
+            durable.write_json(cache, st)                         # whole or not at all: the watchdog and the nodes share it
+            return True
+        except OSError:
+            return False
+
+    due, unread, ends = [], {}, []
+    for part, read, every in (("keys", keys or _link_keys, LINK_KEYS_S), ("web door", door or _link_door, LINK_DOOR_S)):
+        row = st.setdefault(part, {})
+        if not now < float(row.get("next_at") or 0) <= now + every:       # it is time, or the clock was set back
+            row["next_at"] = now + every
+            if save():
+                try:
+                    row.update(read=read(), at=now, error=None)
+                except Exception as e:                           # noqa: BLE001 -- the type only: a text could hold a name
+                    row["error"] = type(e).__name__
+                save()
+        age = now - float(row.get("at") or 0)
+        if not 0 <= age <= LINK_STALE_S:
+            unread[part] = row.get("error") or "not read"
+        for what, end, lead in row["read"] if 0 <= age <= LINK_KEEP_S else []:
+            left = -1 if end is None else end - now
+            if left > -LINK_KEEP_S:
+                ends.append(left)
+                if left < lead:
+                    due.append((left, what))
+    if due:
+        return {"state": PRESENT, "measured": {"why": "; ".join(
+            what + (" ends in %d day(s)" % (left // 86400) if left > 0 else " has ended") for left, what in sorted(due))}}
+    if unread:
+        return {"state": UNKNOWN, "measured": {"why": "an end date could not be read here", "not_read": unread}}
+    return {"state": ABSENT, "measured": {"next_end_in_days": int(min(ends) // 86400) if ends else None}}
 
 
 # ----------------------------------------------------------------- the sync fabric (A405, 2026-11-02)
@@ -3214,6 +3560,7 @@ DETECTORS = {
     "head_commitment_broken": detect_head_commitment_broken,
     "consent_chain_broken": detect_consent_chain_broken,
     "model_drift": detect_model_drift,
+    "model_swapped": detect_model_swapped,
     # A475: the model BEHIND the TETSU gateway, measured by its answers to private canaries -- alarm-only too.
     "gateway_impostor": detect_gateway_impostor,
     # Our own Tailscale control plane (headscale) -- AUTO-repairable: restarting our own
@@ -3221,6 +3568,8 @@ DETECTORS = {
     "headscale_down": detect_headscale_down,
     # Our own smart-HTTP git host -- AUTO-repairable, the sibling of headscale_down.
     "git_host_down": detect_git_host_down,
+    # The dates on which the links end: the hosted network's keys and this machine's web certificate -- alarm-only.
+    "link_credential_expiring": detect_link_credential_expiring,
     "stale_test_mesh": detect_stale_test_mesh,
     "defender_threat": detect_defender_threat,
     "defense_lapse": detect_defense_lapse,
@@ -3228,6 +3577,7 @@ DETECTORS = {
     "sweep_not_current": detect_sweep_not_current,
     "ambassador_stalled": detect_ambassador_stalled,
     "schedule_stalled": detect_schedule_stalled,
+    "refine_check_red": detect_refine_check_red,         # what that task FOUND; schedule_stalled asks only whether it fires
     # The sync fabric (A405, 2026-11-02): the unison feed and the operator-armed tasks that keep the repo
     # mirrors in step. Feed-stale and github-lag propose only; a present-but-stalled task and HF/website lag
     # are reversibly healed by re-running the already-armed, guarded, idempotent task that owns them.
@@ -3251,6 +3601,7 @@ DETECTORS = {
     "build_stale_on_pc": detect_build_stale_on_pc,
     "phone_build_behind_core": detect_phone_build_behind_core,
     "phone_silent": detect_phone_silent,
+    "messages_not_taken": detect_messages_not_taken,
     "log_bloat": detect_log_bloat,
     "held_core_drift": detect_held_core_drift,
     "manifest_stale": detect_manifest_stale,
@@ -3358,6 +3709,11 @@ def remedy_fetch_build(measured, dry_run=True):
     got = after.get("sha7") != before.get("sha7")
     if got:
         return True, "; ".join(lines[-3:])
+    if after.get("run_id") != before.get("run_id"):
+        # A BUILD IS A RUN, NOT A COMMIT, in the record too (2026-12-24). The same app commit on a newer core was fetched and
+        # written down as "nothing newer to fetch", five times from 12-19 to 12-24. Still not True: that is graded an hour
+        # later against phone_build_behind_core, and a core merge within the hour would count as a failure of the fetch.
+        return False, "fetched a rebuild of the same app commit on a newer core: %s" % "; ".join(lines[-2:])
     return False, ("nothing newer to fetch -- still on build %s; a newer APK has "
                    "to be BUILT before it can be fetched (dispatch_phone_build), "
                    "and the check itself is what clears build_stale_on_pc. %s"

@@ -114,6 +114,18 @@ class Origin(unittest.TestCase):
         with mock.patch.dict(os.environ, {"COVENANT_HOST_NAMES": "node.home.example"}):
             self.assertEqual(ask("GET", "/health", host="node.home.example").status_code, 200)
 
+    def test_or5_on_a_node_bound_to_one_address_that_address_is_this_machine(self):
+        """A browser on such a machine reaches the node from that address and never from loopback (2026-12-25)."""
+        own, site = "100.64." + "0.7", {"Sec-Fetch-Site": "same-origin"}
+        with mock.patch.dict(os.environ, {"COVENANT_API_HOST": own}):
+            self.assertEqual(ask("GET", "/health", host="evil.example:5000", addr=own, headers=site).status_code, 403)
+            self.assertEqual(self.heal(host="evil.example:5000", addr=own, headers=dict(site, Origin="http://evil.example:5000")), (403, 0))
+            self.assertEqual(ask("GET", "/health", host=own + ":5000", addr=own, headers=site).status_code, 200)
+            self.assertEqual(ask("GET", "/health", host="node.tail0.ts.net", addr=own).status_code, 200)
+            self.assertEqual(ask("GET", "/health", host="evil.example:5000").status_code, 403)          # loopback as before
+        with mock.patch.dict(os.environ, {"COVENANT_API_HOST": " "}):                                    # nothing set is not a match
+            self.assertEqual(ask("GET", "/health", host="node.mesh.example:5000", addr="").status_code, 200)
+
     def test_or4_a_read_from_another_device_is_not_judged_by_its_name(self):
         r = ask("GET", "/health", host="node.mesh.example:5000", addr="100.64." + "0.9", headers={"Sec-Fetch-Site": "cross-site"})
         self.assertEqual(r.status_code, 200)

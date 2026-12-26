@@ -103,6 +103,17 @@ class Reading(unittest.TestCase):
         self.assertEqual(say({"message": OK, "l": ["we had a fine day %d" % i for i in range(FB._MAX_ALONE)]})[0], "clean")
 
 
+    def test_R4_a_long_string_of_short_words_is_looked_at_once(self):
+        """Asked again for every word, a field of 16 KB took over a second (2026-12-25). Counted here, not timed."""
+        asked, real, long = [], FB._OPAQUE, "-".join(["xq"] * 5000)
+        with mock.patch.object(FB, "_OPAQUE", mock.Mock(fullmatch=lambda s: asked.append(s) or real.fullmatch(s))):
+            sentences, labels, complete = FB._leftovers({"message": OK, "tag": long})
+        self.assertLessEqual(asked.count(long), 2)                   # is it a sentence, and are its words worth reading
+        self.assertEqual((sentences, labels[0], complete), ([], ["xq"] * 5000, True))
+        key = "Ab1" * 9                                              # a key's two-letter pieces are still left out
+        self.assertEqual(FB._leftovers({"message": OK, "tag": key + "-xq"})[1][0].count("xq"), 0)
+
+
 class Verdict(unittest.TestCase):
     def test_H1_a_clear_becomes_a_hold_and_never_a_conviction(self):
         for where, d in dict(places(BAD), **pieces(BAD)).items():

@@ -90,20 +90,75 @@ GREEN_SUITES = ["test_f1_fallback_silence.py", "test_f2_distill_loop.py",
                 "covenant_quiet.py", "test_dk1_desk.py"]
 
 
-def tell_him_not_green(lines, say=print):
+def red_causes(lines):
+    """The lines that say why a pass is red, worst first: gates, suites, the self-audit and the sentinels. Only when none
+    of those is red, whatever else reports a failure (A345's reading, which the daily record has used since October).
+
+    2026-12-24: the message below took the first two lines with the word FAIL. On 12 of the last 12 red nights those were
+    articles that could not be downloaded; the gate that had turned the pass red (G12) was named on none of them."""
+    import covenant_daily
+    found = []
+    for s in (str(l).strip() for l in lines):
+        if re.match(r"gate G\d+ (BLOCKED|UNKNOWN)\b", s):
+            found.append((0, s))
+        elif s.startswith("gates:"):                              # the count only, when no gate could be named
+            if not re.search(r"\b0 BLOCKED\s+0 UNKNOWN\b", s):
+                found.append((1, s))
+        elif covenant_daily.nightly_fail(s) or "not clean" in s.lower():
+            found.append((1 if re.match(r"(test|covenant)_\w+\.py\s", s) else
+                          2 if re.match(r"(selfaudit|sentinels?|verify|distill|security probe)\b", s) else 3, s))
+    if any(k == 0 for k, _ in found):
+        found = [(k, s) for k, s in found if not s.startswith("gates:")]
+    if any(k < 3 for k, _ in found):
+        found = [(k, s) for k, s in found if k < 3]
+    return [s for _, s in sorted(found, key=lambda x: x[0])]
+
+
+def tell_him_not_green(lines, say=print, green=False):
     """The direct line (2026-09-21, A169): a red pass is the first thing he
-    asked to be told about. One message with the first two red lines; the
+    asked to be told about. One message with the first three causes; the
     record is the report. Returns the outbox row, or None if the line could
-    not be used (said, never raised: a message is not a gate on the pass)."""
+    not be used (said, never raised: a message is not a gate on the pass).
+    `green`: the gates and suites passed and something else in the pass failed."""
     try:
         import covenant_contact
-        red = [l for l in lines if "FAIL" in l or "not clean" in l.lower()][:2]
-        return covenant_contact.say("The nightly pass was NOT GREEN. %s The full report is in ops/NIGHTLY.md."
-                                    % (" ".join(l.strip()[:160] for l in red) if red else "Read the gates and suites."),
-                                    "nightly: not green", "nightly")
+        red = red_causes(lines)
+        text = ("The nightly pass of %s was NOT GREEN. " if not green else
+                "The nightly pass of %s: gates and suites passed, but a check in it FAILED. ") % time.strftime("%m-%d")
+        text += " | ".join(l[:160] for l in red[:3]) if red else "Read the gates and suites."
+        if len(red) > 3:
+            text += " | and %d more" % (len(red) - 3)
+        return covenant_contact.say(text + ". The full report is in ops/NIGHTLY.md.",
+                                    "nightly: not green" if not green else "nightly: a check failed", "nightly")
     except Exception as e:                                        # noqa: BLE001
         say("contact: could not tell him: %s" % type(e).__name__)
         return None
+
+
+def backup_step(say, now=None):
+    """The copy of this PC's records on another machine (A607). Its notes were read by nobody, so a copy that has stopped looked like one that goes on
+    (laptop audit, 2026-12-24). Counts only: this report is public, and file names are not. Returns 1 when no run was good for two days. Then he is told in
+    a message of its own: the one about a red pass names two causes, and would have left this one out on 54 of the 60 nights before 2026-12-25. Once, and
+    again a week later if it is still late; not every night. Where no key was made it is not in use, and he hears nothing."""
+    now = time.time() if now is None else now
+    why, since = "nightly: the copy of the records is late", time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(now - 7 * 86400))
+    try:
+        sys.path.insert(0, os.path.join(HERE, "tools"))
+        import home_backup as HBK
+        code, line = HBK.standing(now=now, names=False)
+        since = max([since] + [str(r.get("t")) for r in HBK.notes() if r.get("kind") == "run" and r.get("ok")])
+    except Exception as e:                                       # noqa: BLE001
+        code, line = 1, "home backup FAIL: its notes cannot be read: %s" % type(e).__name__
+    say(line)
+    if code:
+        try:
+            import covenant_contact
+            if not any(r.get("why") == why and str(r.get("t")) > since for r in covenant_contact._rows()):
+                covenant_contact.say("The copy of this PC's records to the other machine is late: what is new since the last good one is only here. "
+                                     "%s. The reason is in: python tools/home_backup.py status" % line, why, "nightly")
+        except Exception as e:                                   # noqa: BLE001
+            say("contact: could not tell him: %s" % type(e).__name__)
+    return code
 
 
 COMPACT_ARGV = ["git", "gc", "--prune=never", "--quiet"]
@@ -437,6 +492,32 @@ def verify_green(say):
             ok = False
         say("  %-32s %s" % (suite, line or "NO TALLY (rc=%s)" % r.returncode))
     return ok
+
+
+def tell_him_records(alerts, say=print):
+    """A ledger that lost rows, is gone, or can no longer be compared is told by its name (laptop audit, 2026-12-24). On
+    2026-12-23 the sentinel rang for 34 days of rows that an update had set aside; that night's message named two downloads.
+    Names and counts only, and only the news: a loss marked "known since" was told on that day, and comes back after a week.
+    None when there is no news or the line could not be used."""
+    lost = [a for a in alerts if re.search("got shorter|lost or rewritten|MISSING|unreadable", a) and "(known since" not in a]
+    if not lost:
+        return None
+    try:
+        import covenant_contact
+        # "_" as a space: "moltbook_c..." reads like a key to the line's screen, and the name of the largest ledger took the
+        # whole message with it. When another word is refused all the same, he still hears how many.
+        named = "; ".join(a.split(". An append")[0][:150] for a in lost[:3]).replace("_", " ")
+        named += " and %d more" % (len(lost) - 3) if len(lost) > 3 else ""
+        for what in (named, "%d ledger(s), by name in ops/NIGHTLY.md" % len(lost)):
+            row = covenant_contact.say("Records are missing on this PC: %s. Nothing was repaired. The nightly report names them until they are "
+                                       "back or a person accepts it (covenant_sentinels.py --accept); here it is said again after a week."
+                                       % what, "nightly: records missing", "nightly")
+            if row:
+                return row
+        return None
+    except Exception as e:                                        # noqa: BLE001
+        say("contact: could not tell him: %s" % type(e).__name__)
+        return None
 
 
 def main():
@@ -1015,7 +1096,9 @@ def main():
         import anchor_drift as ADn
         _ack = ADn.load_ack()
         for _r in SN.run_all():
-            _new, _known = ADn.split_alerts(_r.alerts, _ack)
+            # This report is public, and tetsu_conv_reflex.scope-<64 digits>.jsonl is named after the hash of a caller's address: trying
+            # every address of his network takes two minutes. Three digits are enough to know which file is meant.
+            _new, _known = ADn.split_alerts([re.sub("(scope-[0-9a-f]{3})[0-9a-f]+", r"\1", _x) for _x in _r.alerts], _ack)
             # FAIL, not ALERT, on the head line: covenant_daily.nightly_fail names what turned a nightly red by that
             # word (A345), so a red night from here names its cause.
             say("sentinel %-7s %s" % ("ok" if not _new else "FAIL", _r.name + ": " + _r.summary))
@@ -1025,6 +1108,8 @@ def main():
                 say("         known %s (recorded in ops/ANCHOR_DRIFT_ACK.json)" % _x[:180])
             if _new:
                 rc = 1
+                if _r.name == "memory" and tell_him_records(_new, say):
+                    SN.MemorySentinel().told()
     except Exception as e:                                       # noqa: BLE001
         rc = 1
         say("sentinels FAILED: %s: %s" % (type(e).__name__, str(e)[:200]))
@@ -1041,6 +1126,8 @@ def main():
             rc = 1
             lines.insert(1, "**NOT GREEN after this pass -- read the gates and suites below.**")
             tell_him_not_green(lines, say)
+        elif rc:                                                  # 12-17 and 12-18: exit 1 on a self-audit FAIL, and no message
+            tell_him_not_green(lines, say, green=True)
         say("green: %s" % ("yes" if green else "NO"))
     # Is anything still learning? (A587, 2026-12-23: four loops had stopped and no one was told.) It reports, and fails nothing.
     try:
@@ -1048,6 +1135,9 @@ def main():
         covenant_growth.step(say=say, lines=lines)
     except Exception as e:                                       # noqa: BLE001
         say("growth FAILED: %s" % type(e).__name__)
+
+    if backup_step(say):                                         # after the message about this pass, as it has one of its own
+        rc = 1
 
     say("took %.0f minutes" % ((time.time() - t0) / 60.0))
     os.makedirs(os.path.dirname(REPORT), exist_ok=True)

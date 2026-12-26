@@ -12,6 +12,8 @@ files with made-up messages:
   PL1e  a crash between writing and marking; a torn line; a damaged or unreadable delivery record
   PL1f  two check-ins at once, in threads and in two processes
   PL1g  ordinary messages go about every two hours, a question at once
+  PL1i  a sender's own last message is not put on the line again within a day; a question always is; the phone is told
+        the kind (2026-12-24)
   PL1h  the desk: what a summary stands in for is not stuck, and more than 2,000 stuck messages are not new each time
 
 The phone here (class Phone) does what NodeService.java does at covenant-phone fc0b887: it keeps the ids it showed,
@@ -26,6 +28,7 @@ import subprocess
 import sys
 import tempfile
 import threading
+import time
 
 TMP = tempfile.mkdtemp(prefix="pl1_")
 os.environ["COVENANT_CONTACT_OUTBOX"] = os.path.join(TMP, "default_outbox.jsonl")
@@ -378,8 +381,40 @@ def pl1h():
     check("PL1h once a summary covers them, only the summary is waiting", c["stuck"] == 1 and c["new"] == 1, c)
 
 
+def pl1i():
+    print("PL1i -- the same words once a day")
+    ob, st = place()
+    refused = "earn: the gate REFUSED every offer; the server did not start."
+    ids = {CT.say(refused, "earn: the offers were refused", "earn", outbox=ob)["id"] for _ in range(500)}
+    check("PL1i one sender saying one thing 500 times is one row, and every call gets that row", len(CT._rows(ob)) == 1 and len(ids) == 1,
+          (len(CT._rows(ob)), len(ids)))
+    write(ob, [dict(r, at=round(time.time() + 0.6, 1)) for r in CT._rows(ob)])
+    CT.say(refused, "earn: the offers were refused", "earn", outbox=ob)
+    check("PL1i a time that was rounded up is still the same moment", len(CT._rows(ob)) == 1, len(CT._rows(ob)))
+    CT.say("another sender", "test", "watchdog", outbox=ob)
+    CT.say(refused, "earn: the offers were refused", "earn", outbox=ob)
+    check("PL1i another sender in between does not make it news", len(CT._rows(ob)) == 2, len(CT._rows(ob)))
+    for text in ("ALERT started: highway: x", "CLEARED: highway: x", "ALERT started: highway: x"):
+        CT.say(text, "watchdog alert (A367)", "watchdog", outbox=ob)
+    check("PL1i a thing that ended and came back is told again", [r["text"][:5] for r in CT._rows(ob)][-3:] == ["ALERT", "CLEAR", "ALERT"],
+          [r["text"] for r in CT._rows(ob)][-3:])
+    rows = CT._rows(ob)
+    write(ob, [dict(r, at=r["at"] - 25 * HOUR) for r in rows])
+    CT.say(refused, "earn: the offers were refused", "earn", outbox=ob)
+    check("PL1i the next day it is said again", len(CT._rows(ob)) == len(rows) + 1, (len(rows), len(CT._rows(ob))))
+    write(ob, [dict(r, at=r["at"] - 23.5 * HOUR) for r in CT._rows(ob)])
+    CT.say(refused, "earn: the offers were refused", "earn", outbox=ob)
+    check("PL1i a daily message that comes half an hour early is said too", len(CT._rows(ob)) == len(rows) + 2, (len(rows), len(CT._rows(ob))))
+    n = len(CT._rows(ob))
+    for _ in range(3):
+        CT.say("May this be merged?", "a decision", "tetsu", outbox=ob, kind="approval")
+    check("PL1i what needs him is put every time", len(CT._rows(ob)) == n + 3, len(CT._rows(ob)) - n)
+    kinds = {m["text"][:3]: m.get("kind") for m in CT.pending(ob, st)}
+    check("PL1i the phone is told which of them needs him", kinds["May"] == "approval" and kinds["ALE"] == "message", kinds)
+
+
 def main():
-    for part in (pl1a, pl1b, pl1c, pl1d, pl1e, pl1f, pl1g, pl1h):
+    for part in (pl1a, pl1b, pl1c, pl1d, pl1e, pl1f, pl1g, pl1h, pl1i):
         part()
     total = PASSED[0] + len(FAILURES)
     print("\nPL1: %d/%d passed" % (PASSED[0], total))

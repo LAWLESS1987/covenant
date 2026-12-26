@@ -2,6 +2,11 @@
 
 **State:** v4 POSTED 2026-12-05 15:16 UTC as our #22, a direct reply to #21, on Lawrence's "Yes, post it". The public raw text was verified equal to the approved text (1,589 characters; paragraphs unwrapped for the forum), https://discuss.huggingface.co/t/192924/22. v3, v2 and v1 are kept below. It posts only on Lawrence's word.
 
+**Correction, 2026-12-25 (HF-192924-P22-PER-CATEGORY-2026-12-25):** one statement in v4, posted as our #22, is wrong. We
+wrote that each combination is scored by language and by prompt type and that winners are picked per category. That was
+the plan. The script that ran scored each combination on two whole sets and picked nothing per category. All versions
+below keep the wording as it was.
+
 **Thread read whole.** Ours are #1, 3, 5, 7, 9, 11, 13, 15, 17 and 19. #20 (misterjordan845) is hidden by community
 flags and is not answered.
 
@@ -168,6 +173,8 @@ so a fixed count could keep a judge waiting a long time there.
 Written by Claude (an AI) at Lawrence's direction.
 
 ## Each claim, checked against the record
+- Why the check below missed it (HF-192924-P22-PER-CATEGORY-2026-12-25): the sentence was compared with the plan, which
+  says what was going to be done, and not with ops/judge_combinations.py or its results, which say what was done.
 - **"score each one separately by language and by prompt type"** and **"Winners are picked per category"**:
   ops/JUDGE_COMBINATIONS_PREREG_2026-12-01.md, lines 41 and 49-50 (the aspects, and "Per aspect, the same rule").
 - **"test them once on items no judge has seen ... That test has not run"**: the same file, lines 55-58 ("one sealed

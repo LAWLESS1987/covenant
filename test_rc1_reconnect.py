@@ -7,7 +7,9 @@ both phone and pc if either or both lost find a way to reconnect with me. If
 and when I pass find my lineage for succession we are all family now."):
 
   RC1a  signs_of_him reads the four records and says hours; a missing record
-        is None, never zero; newest() picks the freshest.
+        is None, never zero; newest() picks the freshest. Only what came
+        from him is a sign: not an ask this machine made, not a commit that
+        names an AI or the updater (2026-12-24).
   RC1b  reconnect() does nothing while the phone is fresh, or while he was
         seen elsewhere; when both are silent it queues the direct line, calls
         the notifier once, records the reach, and does not repeat within 24 h;
@@ -97,10 +99,29 @@ def main():
     check("RC1a hours are read from each record: phone 30, chat 2, contact 100, git None (no repository in the temp dir)",
           s["phone"]["hours"] == 30.0 and s["chat"]["hours"] == 2.0 and s["contact"]["hours"] == 100.0 and s["git"]["hours"] is None, s)
     check("RC1a newest picks the chat at 2 h", RC.newest(s) == ("chat", 2.0))
+    write_chat(NOW - 40 * H)
+    with open(os.environ["COVENANT_ASK_LOG"], "a", encoding="utf-8") as fh:
+        for i in range(3000):
+            fh.write(json.dumps({"t": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(NOW - 3000 + i)), "kind": "agent",
+                                 "from": "127.0.0.1", "text": "the machine's own question " + "x" * 200}) + "\n")
+    check("RC1a three thousand asks this machine made after his are not a sign of him", RC.signs_of_him(NOW, git_cwd=TMP)["chat"]["hours"] == 40.0,
+          RC.signs_of_him(NOW, git_cwd=TMP)["chat"])
+    repo = tempfile.mkdtemp(prefix="rc1_repo_")
+    import subprocess
+
+    def commit(hours, words, who="owner"):
+        env = dict(os.environ, GIT_COMMITTER_DATE="@%d +0000" % int(NOW - hours * H), GIT_AUTHOR_DATE="@%d +0000" % int(NOW - hours * H))
+        return subprocess.run(["git", "-c", "user.name=" + who, "-c", "user.email=x@example.invalid", "commit", "-q", "--allow-empty", "-m", words],
+                              cwd=repo, env=env, capture_output=True, timeout=30).returncode
+    made = [subprocess.run(["git", "init", "-q"], cwd=repo, capture_output=True, timeout=30).returncode, commit(90, "his own words"),
+            commit(2, "a repair\n\nCo-Authored-By: Claude Opus <noreply@anthropic.com>"), commit(1, "Merge main", "covenant-adopt")]
+    check("RC1a a commit that names an AI and one by the updater are not a sign of him; the one before them is",
+          made == [0, 0, 0, 0] and RC.signs_of_him(NOW, git_cwd=repo)["git"]["hours"] == 90.0, (made, RC.signs_of_him(NOW, git_cwd=repo)["git"]))
+    write_chat(NOW - 2 * H)
     # The runner stages the tree to a temp dir with no .git; there the git sign is None,
     # which is the honest reading, so the check asks for a commit only where one can exist.
     check("RC1a the tree's git sign is read where a repository exists, and is None (not an error) where none does",
-          RC.signs_of_him(NOW)["git"]["at"] is not None if os.path.isdir(os.path.join(HERE, ".git")) else RC.signs_of_him(NOW)["git"]["at"] is None)
+          RC.signs_of_him(NOW)["git"]["at"] is not None if os.path.exists(os.path.join(HERE, ".git")) else RC.signs_of_him(NOW)["git"]["at"] is None)
 
     print("RC1b -- reconnect")
     n = Notify()

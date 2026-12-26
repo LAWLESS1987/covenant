@@ -69,6 +69,7 @@ class Tetsu(BaseHTTPRequestHandler):
 
 
 HERE_SAYS, HERE_ASKED, DARK = [""], [], object()
+HERE_IS = ["qwen2.5-3b-instruct-q4_k_m.gguf"]    # whose weights run on this machine, by the keeper's record; None = no record
 
 
 def local_model(messages, max_tokens=700, temperature=0.3, timeout=180, logprobs=False):
@@ -214,7 +215,7 @@ def main():
     os.environ["COVENANT_GITHUB_REPO"] = "someone/covenant"
     GH._req, GH.token, GH.artifact = github, token, artifact
     GH.find_run, GH.wait_run = (lambda tok, tag, wait=90: {"id": 1}), (lambda tok, rid, t: {"conclusion": "success", "html_url": "u"})
-    CM.ask = local_model
+    CM.ask, CM.alive, CM._read_state = local_model, lambda: True, lambda: {"model": HERE_IS[0]}
 
     print("A -- the one door: what is not declared public is private, with a key and without")
     bad = []
@@ -443,6 +444,31 @@ def main():
         except OWN.NoOwnPlace as e:
             why = str(e)
         check("F4 ...and when the last one is empty too, it is said, with no address and none of the words in the message", "empty answer" in why and "127.0.0.1" not in why and HIS not in why, why)
+
+    # 2026-12-25: whatever model ran on a machine was asked to look at a claim, also one that had said no to it
+    his, seen = HERE_IS[0], []
+    for HERE_IS[0] in ("granite-4.0-micro-Q4_K_M.gguf", None, his):
+        with world(tetsu=None, here="here"):
+            for work in ("one-claim", "talk"):
+                try:
+                    seen.append(OWN.ask([{"role": "user", "content": HIS}], work=work)["content"])
+                except OWN.NoOwnPlace as e:
+                    seen.append("not asked" if "has not agreed to this work, so it was not asked" in str(e) else str(e))
+            seen.append(len(HERE_ASKED))
+    check("F5 a claim to look at goes to this machine's model only when that model said yes; talk goes to any",
+          seen == ["not asked", "here", 1] * 2 + ["here", "here", 2], seen)
+    alive, pick, CM.alive = CM.alive, CM.pick_model, lambda: False
+    try:
+        CM.pick_model, got = (lambda: ("p", "granite-4.0-micro-Q4_K_M.gguf", 2.0)), []
+        for CM.pick_model in (CM.pick_model, lambda: ("p", his, 2.6), lambda: None):
+            with world(tetsu=None, here="here"):
+                try:
+                    got.append(OWN.ask([{"role": "user", "content": HIS}], work="one-claim")["content"])
+                except OWN.NoOwnPlace as e:
+                    got.append("not asked" if "has not agreed" in str(e) else str(e))
+    finally:
+        CM.alive, CM.pick_model = alive, pick
+    check("F6 ...nor one that would be loaded for it; with nothing to load the keeper says so itself", got == ["not asked", "here", "here"], got)
 
     print("G -- the callers whose text is public still get their answers")
     logs = []

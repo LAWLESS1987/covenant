@@ -508,6 +508,27 @@ def s8():
 
 
 # ---------------------------------------------------------------------------
+def _pair(door):
+    """A real connection through one listener: (the side that sends and closes first, the side the handler reads).
+
+    2026-12-24. This was socket.socketpair(), which on Windows opens a listener and a connection of its own each time and
+    leaves a port waiting for two minutes: 6,000 of the machine's ports for one run, and the watchdog ran it every hour. Here
+    what waits is on the listener's one port. And Windows hands ports out in order: the request that comes to the end of the
+    pool while its last port is taken fails (WinError 10055, "lacked sufficient buffer space"), and the next one starts at the
+    beginning again. OneDrive has held that port since 12-23 13:41, with thousands free, and s9 raised in the next five full
+    sweeps. So that one error is asked again, once; every other error, and a second one, is raised as before."""
+    import socket as _sock
+    for last_try in (False, True):
+        b = _sock.socket()
+        try:
+            b.connect(door.getsockname())
+            return door.accept()[0], b
+        except OSError as e:
+            b.close()
+            if last_try or getattr(e, "winerror", None) != 10055:
+                raise
+
+
 def s9():
     """S9 -- end to end on a REAL node through the REAL peer handler, read back
     through the REAL /anomalies route. S1-S7 drive the class directly; this is
@@ -519,9 +540,36 @@ def s9():
     node = m.node
     node.anomaly_monitor.record(REAL_A, "REAL EVENT: node B unreachable")
 
-    sent = 0
+    sent, waiting = 0, set()
+    door = _sock.create_server(("127.0.0.1", 0))
+
+    class _Refusing:                                              # the same door, after so many requests that fail
+        def __init__(self, *codes):
+            self.codes = list(codes)
+
+        def accept(self):
+            return door.accept()
+
+        def getsockname(self):
+            if self.codes:
+                e = OSError("no port")
+                e.winerror = self.codes.pop(0)
+                raise e
+            return door.getsockname()
+
+    def answered(*codes):
+        try:
+            for side in _pair(_Refusing(*codes)):
+                side.close()
+            return True
+        except OSError:
+            return False
+
+    check("S9i a request that fails at the end of the port pool is asked again, once; any other error is not",
+          answered(10055) and not answered(10055, 10055) and not answered(10061), "")
     for _ in range(6000):
-        a, b = _sock.socketpair()
+        a, b = _pair(door)
+        waiting.add(a.getsockname()[1])
         try:
             b.settimeout(2.0)
             # _handle_peer lives on the MASTER, not on P2PNode -- both read as
@@ -537,6 +585,8 @@ def s9():
         finally:
             try: a.close()
             except Exception: pass
+    door.close()
+    check("S9h the flood leaves one port waiting, not one for each frame", len(waiting) == 1, f"{len(waiting)} ports")
     with m.api.app.test_client() as c:
         rep = c.get("/anomalies").get_json()
         health = c.get("/health").get_json()
