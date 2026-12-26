@@ -140,6 +140,35 @@ run env "${base[@]}" >/dev/null; sleep 1
 [ "$(cat "$T/nodeE_prod.db.key")" = "$key1" ] && ok "restart keeps the same key" || bad "key changed on restart"
 ARG=stop run env "${base[@]}" >/dev/null
 
+# 13. (tower H, 2026-12-26) whoever answers /health decides what comes back: no redirect is followed, and no answer holds the question up
+cat > "$T/answers.py" <<'EOF'
+import http.server, sys, threading, time
+mode, asked = sys.argv[1:3]
+class Other(http.server.BaseHTTPRequestHandler):
+    def log_message(self, *a): pass
+    def do_GET(self):
+        open(asked, "w").write(self.path); self.send_response(200); self.end_headers(); self.wfile.write(b'{"chain_height": 9, "peers": 9}')
+class Node(Other):
+    def do_GET(self):
+        if mode == "redirect":
+            self.send_response(302); self.send_header("Location", "http://127.0.0.1:5391/elsewhere"); self.end_headers(); return
+        self.send_response(200); self.end_headers()
+        if mode == "good": self.wfile.write(b'{"chain_height": 7, "peers": 3}'); return
+        try:
+            while True: self.wfile.write(b" " if mode == "drip" else b" " * 65536); self.wfile.flush(); time.sleep(0.5 if mode == "drip" else 0)
+        except OSError: pass
+threading.Thread(target=http.server.HTTPServer(("127.0.0.1", 5391), Other).serve_forever, daemon=True).start()
+http.server.ThreadingHTTPServer(("127.0.0.1", 5390), Node).serve_forever()
+EOF
+for mode in good redirect drip flood; do
+    python3 "$T/answers.py" $mode "$T/was_asked" 2>/dev/null & srv=$!
+    for _ in $(seq 60); do (exec 3<>/dev/tcp/127.0.0.1/5390) 2>/dev/null && break; sleep 0.25; done; a=$SECONDS
+    out="$(ARG=status run timeout 30 env "${base[@]}")"; took=$((SECONDS-a)); kill $srv 2>/dev/null; wait $srv 2>/dev/null
+    if [ $mode = good ]; then grep -q "height 7 peers 3" <<<"$out" && ok "status reads an ordinary answer" || bad "status, ordinary answer: $out"
+    else grep -q "DOWN" <<<"$out" && [ $took -lt 15 ] && [ ! -e "$T/was_asked" ] && ok "status: $mode is no answer, and nothing else was asked ($took s)" || bad "status, $mode: $out ($took s, asked: $(cat "$T/was_asked" 2>/dev/null))"; fi
+    rm -f "$T/was_asked"
+done
+
 [ -n "$other_pid" ] && kill "$other_pid" 2>/dev/null
 echo "RESULT: $pass passed, $fail failed  (copy at $T)"
 [ "$fail" -eq 0 ]

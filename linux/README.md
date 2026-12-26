@@ -142,6 +142,16 @@ bash linux/mutate_tower_service_sh.sh "$PWD"     # A510: every line CAUGHT
 `test_a500_tower_launcher.py` runs the wrapper's refusals on every platform,
 and the shell suite where bash and `/proc` exist.
 
+### When a tower's node runs in a sandbox (tower H, 2026-12-26)
+
+Tower H starts its node in a sandbox of its own: the code is read-only, the database has its own folder, and the rest of the
+home folder is out of reach. The files for it are not in this repository yet. What it means for the code:
+
+- The node may write only in `ops/` and `logs/`. Anywhere else it gets "Read-only file system", and goes on.
+- A record there is kept over restarts, unless its name says that it is code or a setting (`*grant*.json`, `*policy*.json`,
+  `*signers*.json`, `*peers*.json`, `local_*`). Those are set aside at each start.
+- The gate's tests do not run in that sandbox, so a new record written in another folder would pass them and fail there.
+
 ## First run on a fresh Debian 13 machine
 
 *(The laptop's production nodes A, B and C. Not a tower: see A500 above.)*

@@ -25080,6 +25080,25 @@ where there is one, and two of the three page checks are skipped, and said to be
 - The live stores were not opened. The first start of each node will say whether it had anything to repair.
 - Succession (RC-06, RC-07) and the gift lock (MY-19) wait for the operator.
 
+### A632. [the stop switches / the towers] A link under a switch's name reached into another file, and an answer that drips held up the one-minute check -- FIXED, 2026-12-26
+
+Found by tower H's session, whose node runs in a sandbox of its own now. Two attackers were set on copies of it and looked at what a node that somebody has taken over can do to the programs outside
+that read what it leaves or says. A node may write in `ops/pause`, because its own isolation can set a stop there.
+
+- **A link under a switch's name sent a person's stop into the file behind it** (tried with a stand-in for `~/.bashrc`), and `--list` showed the beginning of that file. A pipe held `--list`, and
+  every actor that asks `paused()`, for good. A switch is a plain file now: it is opened without following a link and without waiting, and a stop that a person sets takes the place of a link or a
+  pipe under its name.
+- **Whatever else lies there still counts as a stop.** A link that leads nowhere did not; it does now, and it is lifted like any other (found here while the repair was read).
+- **The status check of a tower followed a redirect**, so a node could send its question to other programs of the machine. An answer that drips held the check up until its unit was cut off, and that
+  was not counted as a miss. No redirect is followed now, at most 64 KB are read, and the whole answer has ten seconds.
+
+**Checks.** G7.15, G7.15b and G7.15c in `test_g7_pause.py`, and part 13 of `linux/test_covenant_tower_sh.sh`. On Linux: G7 30 of 30 and the launcher's shell suite 42 of 42.
+With the code as it was before, the three G7 checks and three of the four new shell checks turn red; the fourth, an ordinary answer, must stay green and does.
+Windows has neither pipes in the file system nor these two flags: 27 of 27 there, and the suite says that the three do not apply.
+
+**Not done.** On Windows a link under a switch's name is still followed when it is read; making one there needs a right that ordinary programs do not have by default. The trader's own switch
+(TRADER_HALT) is not read through this and is unchanged. The files of the sandbox itself are not in this repository.
+
 ### A631. [the backup] The key could stay on the disk without its lock, a USB stick took no part, and eight more -- FIXED, 2026-12-26
 
 Three more pieces of repair from tower H, joined to A627's version, and one of ours. The tool has still not made a real copy, and no real key exists.
