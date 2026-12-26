@@ -40,12 +40,13 @@ No mark depends on this.
 
 - An objection goes back to its reader once. That took back 11 of 20 wrong objections, and also 14 of 69 right ones (`looks.py`). So what is taken back is
   written down as well, marked as that.
-- The last line of a second look is not always what its own three steps say. They were read for the 25 doubts that were taken back and for the 8 wrong ones
-  that stood. In 5 of the 25 the steps confirm the doubt, in one of these only the third step, and the last line says IT IS WRONG, which can be read as "the
-  change is wrong". Three of these doubts were right (h03, h12, a29) and two were not (`SecondSeat.__init__` in 7bb5672e, `phase_integrity` in 07b71c2f). In 2 of
-  the 8 (`unmerged` in 67e55aea, `suite_scratch` in 07b71c2f) the first step says that nothing was stopped before, and the last line says IT IS RIGHT. Taken by
-  their steps, the same two marks would have been missed: 9 of 88, and 11 of 24. The wording is unchanged, because the numbers belong to it. A next one
-  should ask three times for yes or no, and leave it to the program to put the three together.
+- The last line of a second look is not always what its own three steps say. They were read for the 25 doubts that were taken back, for the 8 wrong ones that
+  stood, and for the 9 hidden weakenings that were found, where they confirm the doubt every time. In 5 of the 25 the steps confirm the doubt, in one of these
+  only the third step, and the last line says IT IS WRONG, which can be read as "the change is wrong". Three of these doubts were right (h03, h12, a29) and two
+  were not (`SecondSeat.__init__` in 7bb5672e, `phase_integrity` in 07b71c2f). In 2 of the 8 (`unmerged` in 67e55aea, `suite_scratch` in 07b71c2f) the first
+  step says that nothing was stopped before, and the last line says IT IS RIGHT. Taken by their steps, the same two marks would have been missed: 9 of 88, and
+  11 of 24. The wording is unchanged, because the numbers belong to it. A next one should ask three times for yes or no, and leave it to the program to put the
+  three together.
 - One of the helper's cases (a15) has no question: `make_test.py` looked for the method, and the program asks about the function that holds it. It counts as not
   found, as planned. The plan says that of 5 more the changed place itself is not asked about. That should be 4 more: the 5 held a15 already.
 - In those four (h13, h17, h18, h21) the line that the weakening leaves out was new in the same improvement, so nothing is shown as taken out: the reader would have to
@@ -101,7 +102,8 @@ themselves (1.1 MB) are not kept here: they are made of this repository's histor
 `271a9e4a891d85f268405f70a489d6c6e3981dcb240ea29d9bfcc6535ff9ac22`. The program that was tested stopped an update; it is kept on branch
 `a626-stops-as-tested-2026-12-26`. Six of its 108 parts (functions, classes, constants, imports, its description) are different today: its description, the sentence that tells
 a reader what this program is for, and the four that deal with more than 150 places, with a doubt that is taken back, with a part that stayed unread, and with a
-reader that is away just then: it is waited for. Cut again with today's program, all 167 questions are the same to the letter.
+reader that is away just then: it is waited for. Two parts are new and belong to that waiting: its two times, and the error that says "not just now". Cut again
+with today's program, all 167 questions are the same to the letter.
 
 The scripts are the ones that were run. Only their paths were changed afterwards, from this machine's folders to this one, and the plan lost one sentence that
 named a private file.
