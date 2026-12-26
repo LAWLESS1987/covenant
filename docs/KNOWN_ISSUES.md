@@ -25067,6 +25067,44 @@ where there is one, and two of the three page checks are skipped, and said to be
 - The live stores were not opened. The first start of each node will say whether it had anything to repair.
 - Succession (RC-06, RC-07) and the gift lock (MY-19) wait for the operator.
 
+### A629. [checks that guessed] Seven places took "cannot tell" for "fine" -- FIXED, 2026-12-26
+
+While the update check was taught to ask another node (A626), a helper looked through the rest of the code for the same mistake: a check that cannot tell, and goes on as if nothing were wrong.
+It named ten places, and all ten were real when they were driven. Two are repaired with A626, one is a question of scope for the operator, and seven are here.
+
+- **A full check stopped by ctrl-c could end in PASS.** `covenant_one.py` noted the stop, and nothing read the note. It ends in INCOMPLETE now, or in FAIL when something had failed by then. It
+  shows what had been measured, and the raw results say `interrupted`.
+- **Packages nobody could check counted as none missing.** When `preflight_deps.py` could not be loaded, or found no list, the count was 0. Now it says NOT CHECKED, and the result is INCOMPLETE.
+- **A judges' settings file that is cut off was no settings file.** Without a readable `ops/quorum_policy.json` the second judge had no seat and the first one cleared alone, and nothing said so.
+  Now every setting has its strictest value until the file can be read again, and the node's log and the alarm `judge_seat_missing` name it. A node reads it once, at its start, so it tries three
+  times within half a second, in case the file is being saved just then. A missing file still means "no settings".
+- **The word judge did not know 48 look-alike letters that the screen knows (A606)**, small capitals among them, nor the marks and fillers that can stand unseen between two letters. One of them
+  took a word out of its reading. A test holds the two tables together now.
+- **It passed over a phrase that was written as a field name.** The single words of a name were read, the phrases were not. Beyond as many names as there may be words a payload is not cleared
+  anyway (A578), so there is an upper end to what this costs.
+- **A dollar buy without a readable time left the week.** On the code before, one of $500 read as $0.00 of the weekly budget, and the trader took the row out of its own record. Five places read
+  that record, each for itself. One does now: such a row makes the week unknown, unknown blocks, and the row stays until somebody repairs it.
+- **A limit that is no number was no limit.** NaN answers no to every "is it over?". One of them among the caps, the day's orders, the book's value, the signals or the reserve let through what
+  the limit was there to stop. Every guard asks first whether it has a number of at least 0. A cap written as text was replaced by the shipped default without a word; now it blocks and is named.
+
+**False alarms, measured with the word judge before and after.** 232 different payloads from our chains, 136 kept texts and 1,699 texts from the 213,964 rows the judges were asked, all with
+characters beyond plain ASCII except the payloads: not one other verdict. The settings on this machine hold only usable numbers, and its trader's record has no dollar buy in the last seven days,
+so nothing changes for it today.
+
+**What it costs.** A damaged settings file or one broken row now stops what it used to let through, until somebody repairs it. While the judges' settings cannot be read, the operator's own
+exception for valueless notes between his nodes is off too.
+
+**Checks.** `test_nk1_not_known_is_not_fine.py`, 27 of 27, and one more in `test_a601_trader_guards.py`, 41 of 41. On the code before, 24 of the 27 and the one more are red; the other three hold
+what must not change. Every safeguard was broken once in a copy, and each of the 87 breaks turned its test red. In the first count four of them had been given a test that was not green to begin
+with, and one of these four then went unnoticed, because the odd value in the test made no difference. Both were put right before this count.
+
+**Wrong on the way.** Before the commit I named the changed files to `tools/stage_check.py` by hand. It ran every one of them as a suite, `covenant_one.py` too: the whole sweep, for five minutes, in a
+copy on the machine where the live nodes run, which is not to happen (A164). The nodes ran through it, and nothing of it was left. Now a file named by hand is run only when it is a suite; the others
+choose which suites read them, as they do in a commit. SC7 in `test_sc1_stage_check.py` drives that both ways. The same run found one of the new tests red in the runner's copy, where there is no
+`requirements.txt`; the test brings its own now.
+
+**Not done.** `competence.py` holds a third, shorter table of look-alikes; it only describes. The two trained judges read letters in their own way and were not changed.
+
 ### A625. [free / Tetsu's second reading] A check in plain code can read the form of free's reply before Tetsu may release it: she may comment and ask, and nothing else -- BUILT AND SWITCHED OFF, on branch claude/reply-shape-2026-12-25, 2026-12-25
 
 **Why.** The students count words and stop most of free's replies, harmless ones too, so Tetsu's 3B may release a stopped one (A322, A585). In a

@@ -447,5 +447,33 @@ finally:
     else:
         os.environ["COVENANT_NOTIFY_CONFIG"] = saved6
 
+print("\nSC7 -- files named by hand: only suites are run (A629)")
+ran7, said7 = [], []
+
+
+def run7(t, w):
+    ran7.append(t)
+    return runner({t: (0, "X: 1/1 passed\n")})(t, w)
+
+
+def hand(args, **kw):
+    ran7.clear()
+    said7.clear()
+    S.by_hand(args, say=said7.append, stage=lambda say: "/tmp/w", clean=lambda w: None, run=run7, **kw)
+    return list(ran7)
+
+
+got7 = hand(["covenant_one.py", "guards.py", "test_a.py", "own_name.py", "docs/X.md", "tools/test_d.py"], registered={"own_name.py"},
+            readers=lambda docs: {"test_r.py": "reads %s" % docs}, walkers=lambda exts: {"test_w.py": "walks %s" % exts})
+check("SC7.1 a suite runs, by its name or by its row in the runner, and so does what reads the other files; a program does not",
+      got7 == ["test_a.py", "own_name.py", "test_r.py", "test_w.py"], got7)
+check("SC7.2 ...and what is not run is named", any("covenant_one.py, guards.py, tools/test_d.py" in s and "not run" in s for s in said7), said7)
+got7 = hand(["covenant_one.py", "covenant_highway.py", "covenant_trader.py", "run_node.py", "verify_bundle.py"], walkers=lambda exts: {})
+check("SC7.3 with the runner's real rows: verify_bundle.py has one; the sweep, the trader, the highway and a node do not", got7 == ["verify_bundle.py"], got7)
+p7 = subprocess.run([sys.executable, os.path.join(HERE, "tools", "stage_check.py"), "no_suite.sc7"], capture_output=True, encoding="utf-8",
+                    errors="replace", timeout=120)
+check("SC7.4 started as a program it goes the same way", p7.returncode == 0 and "not run" in p7.stdout and "no_suite.sc7" in p7.stdout
+      and "FAIL" not in p7.stdout, p7.stdout + p7.stderr)
+
 print("\nSC2: %d/%d passed" % (sum(ok), len(ok)))
 sys.exit(0 if all(ok) else 1)

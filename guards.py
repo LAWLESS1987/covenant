@@ -79,6 +79,32 @@ class State:
         return sum(self.positions.values()) + self.cash
 
 
+def _finite(v):
+    """v as a float, or None when it is no number: text that is none, a missing value, true or false, NaN, Infinity."""
+    if isinstance(v, bool):
+        return None
+    try:
+        v = float(v)
+    except (TypeError, ValueError, OverflowError):
+        return None
+    return v if math.isfinite(v) else None
+
+
+def _number(v):
+    """v as a number a limit can be compared with, or None when it is not one, or is below zero (A629).
+
+    json reads NaN and Infinity as numbers, and NaN answers no to every "is it over the limit?". So one NaN among the
+    caps, the amounts or the prices let everything through that the limit was there to stop. Every guard below asks
+    here first, and what cannot be told blocks, as it says at the top of this file."""
+    v = _finite(v)
+    return v if v is not None and v >= 0 else None
+
+
+def _plain(v):
+    """_number() of a value that has to be written as a number: text is none, even when it could be read as one."""
+    return _number(v) if isinstance(v, (int, float)) else None
+
+
 class Guard:
     name = "guard"
     # WHICH ORDERS THIS GUARD CONSTRAINS: "buy", "sell", or "both".
@@ -110,6 +136,8 @@ class MaxDrawdown(Guard):
     def __init__(self, pct: float = 0.25):
         self.pct = pct
     def check(self, st, sym=None):
+        if _number(st.equity_peak) is None or _number(st.equity_now) is None:
+            return Verdict(False, self.name, "the account's value or its peak cannot be read -- cannot evaluate, blocking")
         if st.equity_peak <= 0:
             return Verdict(False, self.name, "no peak recorded -- cannot evaluate, blocking")
         dd = (st.equity_peak - st.equity_now) / st.equity_peak
@@ -126,6 +154,8 @@ class DailyLossLimit(Guard):
     def __init__(self, pct: float = 0.08):
         self.pct = pct
     def check(self, st, sym=None):
+        if _number(st.equity_start_of_day) is None or _number(st.equity_now) is None:
+            return Verdict(False, self.name, "the account's value today cannot be read -- cannot evaluate, blocking")
         if st.equity_start_of_day <= 0:
             return Verdict(False, self.name, "no start-of-day equity -- blocking")
         chg = (st.equity_now - st.equity_start_of_day) / st.equity_start_of_day
@@ -151,7 +181,9 @@ class CooldownPeriod(Guard):
         t = st.last_sold.get(sym)
         if t is None:
             return Verdict(True, self.name, f"{sym} not sold recently")
-        age = st.now - t
+        if _number(t) is None:
+            return Verdict(False, self.name, f"the time {sym} was last sold cannot be read -- cannot evaluate, blocking")
+        age = st.now - float(t)
         if age < self.secs:
             return Verdict(False, self.name,
                            f"{sym} sold {age/86400:.1f}d ago, cooldown {self.days:.0f}d")
@@ -165,8 +197,12 @@ class LossStreak(Guard):
     def __init__(self, n: int = 4, window_days: float = 30):
         self.n, self.window = n, window_days * 86400
     def check(self, st, sym=None):
-        recent = [t for t in st.closed_trades if st.now - t.get("closed_at", 0) <= self.window]
-        losses = [t for t in recent if t.get("pnl", 0) < 0]
+        def counts(t):
+            """A loss inside the window. A trade whose time or result cannot be read counts as one (A629): it used to
+            count as closed in 1970, or as no loss."""
+            at, pnl = (_number(t.get("closed_at")), _finite(t.get("pnl"))) if isinstance(t, dict) else (None, None)
+            return at is None or (st.now - at <= self.window and (pnl is None or pnl < 0))
+        losses = [t for t in st.closed_trades if counts(t)]
         if len(losses) >= self.n:
             return Verdict(False, self.name,
                            f"{len(losses)} losing trades in {self.window/86400:.0f}d "
@@ -183,8 +219,10 @@ class ConcentrationCap(Guard):
         if sym is None:
             return Verdict(True, self.name, "not asset-specific")
         tot = st.total
-        if tot <= 0:
+        if not _number(tot):                            # nothing, below nothing, or no number (A629)
             return Verdict(False, self.name, "no portfolio value -- blocking")
+        if _number(st.positions.get(sym, 0.0)) is None:
+            return Verdict(False, self.name, f"the value held in {sym} is no number -- cannot evaluate, blocking")
         w = st.positions.get(sym, 0.0) / tot
         if w >= self.pct:
             return Verdict(False, self.name,
@@ -199,7 +237,7 @@ class CashFloor(Guard):
         self.pct = pct
     def check(self, st, sym=None):
         tot = st.total
-        if tot <= 0:
+        if not _number(tot):                            # nothing, below nothing, or no number (A629)
             return Verdict(False, self.name, "no portfolio value -- blocking")
         c = st.cash / tot
         if c < self.pct:
@@ -266,6 +304,9 @@ def sellable_units(held, base, sym, pct=0.50, hold_only=None):
         # Zero here is KNOWN and is not None -- None means "no claim either
         # way" and would let a caller fall through to its own default.
         return 0.0 if full else None
+    held, base = _number(held), _number(base)
+    if held is None or base is None:
+        return 0.0          # both are there and one is no number: where the floor lies cannot be told, so none is sold
     return max(0.0, held - base * reserved_pct(sym, pct, hold_only))
 
 
@@ -315,6 +356,10 @@ class ReserveFloor(Guard):
                                "there is no floor to be above -- refusing" % sym)
             return Verdict(True, self.name,
                            f"{sym}: no baseline recorded, so this guard makes no claim")
+        if _number(base) is None or _number(held) is None:
+            return Verdict(False, self.name, f"{sym}: the baseline or what is held is no number -- no sell may cross "
+                                             f"a floor that cannot be told")
+        base, held = _number(base), _number(held)
         pct = reserved_pct(sym, self.pct, self.hold_only)
         floor = base * pct
         label = "hold-only: 100%% of the %.8g baseline" % base if full else                 "%.0f%% of the %.8g baseline" % (pct * 100, base)
@@ -387,18 +432,37 @@ def caps(path: Optional[str] = None) -> dict:
     trader_config.json is deliberately NOT shipped -- it carries `armed`, and
     it is per-operator runtime state -- so this must work without it, and a
     missing file means "use the defaults", never a crash. A present file with a
-    missing key means the same for that key."""
+    missing key means the same for that key.
+
+    A key that IS there and holds no usable number has its default here too, so
+    that a report can print something; cap_fault() below is what blocks on it."""
     out = dict(CAP_DEFAULTS)
     try:
         with open(path or CONFIG_PATH, encoding="utf-8") as fh:
             cfg = json.load(fh)
         if isinstance(cfg, dict):
             for k in out:
-                if isinstance(cfg.get(k), (int, float)):
+                if _plain(cfg.get(k)) is not None:
                     out[k] = cfg[k]
     except (OSError, ValueError):
         pass
     return out
+
+
+def cap_fault(path=None, **given):
+    """The first of these caps that is there and is no plain number of at least 0, as a sentence; "" when all are fine.
+
+    A629. A cap of NaN let every order through, and one written as text was replaced by the shipped default without a
+    word. `given` maps the key to the value handed in; None means it was not handed in, and the file is looked at. A
+    key the file does not have, or has as null, is no fault: it has its default."""
+    cfg = None
+    for key, v in given.items():
+        if v is None:
+            cfg = load_config(path) if cfg is None else cfg
+            v = cfg.get(key)
+        if v is not None and _plain(v) is None:
+            return "%s is %r, and only a plain number of at least 0 is a limit -- cannot evaluate, blocking" % (key, v)
+    return ""
 
 
 def fiat_buys_week_from(trader_state: Optional[dict], now: Optional[float] = None):
@@ -408,17 +472,29 @@ def fiat_buys_week_from(trader_state: Optional[dict], now: Optional[float] = Non
     with no record yet is a KNOWN empty week."""
     if trader_state is None or not isinstance(trader_state, dict):
         return None
-    t = now if now is not None else time.time()
-    got = trader_state.get("fiat_buys", [])
-    if not isinstance(got, list):
+    got = week_rows(trader_state.get("fiat_buys", []), now)
+    return None if got is None else [{"at": float(r["at"]), "usd": float(r["usd"])} for r in got]
+
+
+WEEK_S = 7 * 86400
+
+
+def week_rows(rows, now=None):
+    """The rows of these dollar buys that lie in the trailing seven days, or None when that cannot be told.
+
+    ONE READER SINCE A629; there were five, and each took a row without a time for a buy made in 1970 and dropped it.
+    Measured: $500 spent, its time missing, read as $0.00 of the weekly budget. A row without a readable time or
+    amount makes the week unknown, and unknown blocks until somebody repairs that row in the trader's state file."""
+    now = time.time() if now is None else now
+    if not isinstance(rows, list):
         return None
     out = []
-    for r in got:
-        try:
-            if t - float(r.get("at", 0)) <= 7 * 86400:
-                out.append({"at": float(r.get("at", 0)), "usd": float(r["usd"])})
-        except (TypeError, ValueError, KeyError, AttributeError):
+    for r in rows:
+        at, usd = (_number(r.get("at")), _number(r.get("usd"))) if isinstance(r, dict) else (None, None)
+        if at is None or usd is None:
             return None
+        if now - at <= WEEK_S:
+            out.append(r)
     return out
 
 
@@ -511,7 +587,7 @@ def bought_total_now(path: Optional[str] = None) -> Optional[float]:
     try:
         with open(p, encoding="utf-8") as fh:
             v = json.load(fh).get("bought_total_usd")
-        return float(v) if isinstance(v, (int, float)) and v >= 0 else None
+        return _plain(v)
     except (OSError, ValueError, TypeError):
         return None
 
@@ -533,9 +609,8 @@ def _proceeds(orders, every_sale=False):
         if not isinstance(o, dict):
             return None
         side = str(o.get("side", "")).lower()
-        try:
-            usd = float(o.get("usd"))
-        except (TypeError, ValueError):
+        usd = _number(o.get("usd"))
+        if usd is None:
             return None
         if side == "sell":
             sold += usd if every_sale or _raised(o) else 0.0
@@ -556,12 +631,10 @@ def _spent(orders):
     Found by F7's C9, which had asserted the opposite."""
     tot = 0.0
     for o in orders:
-        if not isinstance(o, dict) or "usd" not in o:
+        usd = _number(o.get("usd")) if isinstance(o, dict) else None
+        if usd is None:
             return None
-        try:
-            tot += float(o["usd"])
-        except (TypeError, ValueError):
-            return None
+        tot += usd
     return tot
 
 
@@ -601,6 +674,10 @@ class PerDayCap(Guard):
                      else self._max_notional)
 
     def check(self, st, sym=None):
+        fault = cap_fault(self._config_path, max_orders_per_day=self._max_orders,
+                          max_daily_notional_usd=self._max_notional)
+        if fault:
+            return Verdict(False, self.name, fault)
         if st.orders_today is None:
             return Verdict(False, self.name,
                            "the day's orders are unknown (no trader state could be "
@@ -666,6 +743,11 @@ class PerTradeCap(Guard):
         return float(c["max_daily_notional_usd"] if self._max_notional is None
                      else self._max_notional)
 
+    def fault(self):
+        """What is wrong with one of the four caps this guard compares with, or ""."""
+        return cap_fault(self._config_path, max_order_usd=self._max_usd, min_order_usd=self._min_usd,
+                         max_orders_per_day=self._max_orders, max_daily_notional_usd=self._max_notional)
+
     def largest_allowed(self, st) -> Optional[float]:
         """The biggest order that may be placed right now, or None if unknown.
 
@@ -673,7 +755,7 @@ class PerTradeCap(Guard):
         today's notional. Returning the minimum is what makes many small orders
         unable to do what one large one may not -- the same ratchet ReserveFloor
         exists to stop, in the other direction."""
-        if st.orders_today is None:
+        if st.orders_today is None or self.fault():
             return None
         if len(st.orders_today) >= self.max_orders:
             return 0.0
@@ -685,10 +767,11 @@ class PerTradeCap(Guard):
     def check(self, st, sym=None):
         room = self.largest_allowed(st)
         if room is None:
-            why = ("the day's orders are unknown (no trader state could be read)"
-                   if st.orders_today is None else
-                   "one of today's orders records no readable amount")
-            return Verdict(False, self.name, why + " -- cannot evaluate, blocking")
+            why = self.fault() or (("the day's orders are unknown (no trader state could be read)"
+                                    if st.orders_today is None else
+                                    "one of today's orders records no readable amount")
+                                   + " -- cannot evaluate, blocking")
+            return Verdict(False, self.name, why)
         if room < self.min_usd:
             return Verdict(False, self.name,
                            f"${room:,.2f} of headroom left, under the "
@@ -708,7 +791,7 @@ def starting_total(path: Optional[str] = None) -> Optional[float]:
     try:
         with open(path or RESERVE_PATH, encoding="utf-8") as fh:
             v = json.load(fh).get("starting_total_usd")
-        return float(v) if isinstance(v, (int, float)) and v > 0 else None
+        return _plain(v) or None
     except (OSError, ValueError, TypeError):
         return None
 
@@ -759,7 +842,7 @@ def set_starting_total(total: float, path: Optional[str] = None) -> Optional[flo
                     raise ValueError("RESERVE.json is not an object")
         except (OSError, ValueError):
             return None
-    if not (isinstance(total, (int, float)) and total > 0):
+    if not _plain(total):                                # an endless book was a budget without end (A629)
         return None
     try:
         os.makedirs(os.path.dirname(p), exist_ok=True)
@@ -831,26 +914,27 @@ class BuyBudget(Guard):
         """Budget left to spend on buys, or None if it cannot be told. A sizing
         rule clamps to this -- check() refuses a purchase once the budget is
         gone, and this stops one from going past the end of it."""
-        start = (st.starting_total_usd if st.starting_total_usd is not None
-                 else starting_total(self._reserve_path))
-        if start is None or st.bought_total_usd is None:
+        start = _number(st.starting_total_usd if st.starting_total_usd is not None
+                        else starting_total(self._reserve_path))
+        spent = _number(st.bought_total_usd)
+        if start is None or spent is None:
             return None
-        return max(0.0, start * self.pct - float(st.bought_total_usd))
+        return max(0.0, start * self.pct - spent)
 
     def check(self, st, sym=None):
-        start = (st.starting_total_usd if st.starting_total_usd is not None
-                 else starting_total(self._reserve_path))
+        start = _number(st.starting_total_usd if st.starting_total_usd is not None
+                        else starting_total(self._reserve_path))
         if start is None:
             return Verdict(False, self.name,
                            "no starting book value recorded in private/RESERVE.json, "
                            "so the buy budget cannot be evaluated -- blocking. It is "
                            "written on the first run that can read the portfolio.")
-        if st.bought_total_usd is None:
+        spent = _number(st.bought_total_usd)
+        if spent is None:
             return Verdict(False, self.name,
                            "the cumulative amount already spent on buys is unknown "
                            "(no trader state could be read) -- cannot evaluate, blocking")
         budget = start * self.pct
-        spent = float(st.bought_total_usd)
         if spent >= budget:
             return Verdict(False, self.name,
                            f"${spent:,.2f} spent on buys against a ${budget:,.2f} budget "
@@ -949,7 +1033,7 @@ class WeeklyBudget(Guard):
     not constrain; the other guards still apply to any buy."""
     name = "weekly_budget"
     side = "buy"
-    WINDOW_S = 7 * 86400
+    WINDOW_S = WEEK_S
 
     def __init__(self, budget: Optional[float] = None, config_path: Optional[str] = None):
         self._budget, self._config_path = budget, config_path
@@ -960,22 +1044,17 @@ class WeeklyBudget(Guard):
         return float(c["weekly_fiat_budget_usd"] if self._budget is None else self._budget)
 
     def spent(self, st) -> Optional[float]:
-        if st.fiat_buys_week is None:
-            return None
-        total = 0.0
-        for r in st.fiat_buys_week:
-            try:
-                if st.now - float(r.get("at", 0)) <= self.WINDOW_S:
-                    total += float(r["usd"])
-            except (TypeError, ValueError, KeyError):
-                return None
-        return total
+        rows = week_rows(st.fiat_buys_week, st.now)
+        return None if rows is None else sum(float(r["usd"]) for r in rows)
 
     def headroom(self, st) -> Optional[float]:
-        s = self.spent(st)
+        s = None if cap_fault(self._config_path, weekly_fiat_budget_usd=self._budget) else self.spent(st)
         return None if s is None else max(0.0, self.budget - s)
 
     def check(self, st, sym=None):
+        fault = cap_fault(self._config_path, weekly_fiat_budget_usd=self._budget)
+        if fault:                       # it was meant to be a budget, and read as none it would not constrain
+            return Verdict(False, self.name, fault)
         b = self.budget
         if b <= 0:
             # No budget means the R6 contribution path is off (it checks the
@@ -987,7 +1066,8 @@ class WeeklyBudget(Guard):
         s = self.spent(st)
         if s is None:
             return Verdict(False, self.name,
-                           "the week's fiat buys are unknown (no readable record) -- blocking")
+                           "the week's fiat buys are unknown (no readable record, or a buy in it "
+                           "without a readable time or amount) -- blocking")
         if s >= b:
             return Verdict(False, self.name,
                            f"${s:,.2f} of the ${b:,.2f} weekly budget already used")
@@ -1167,7 +1247,14 @@ def preconditions(order, cfg=None, st=None, sealed_ok=None, guard_blocks=None,
 
     def _n(key):
         v = cfg.get(key)
-        return v if isinstance(v, (int, float)) else c[key]
+        return c[key] if _plain(v) is None else v
+
+    # A629: a cap that is there and is no number stops everything, a sale too, until somebody writes one. The guards
+    # below are handed the default in its place, so that the rest can still be judged and said.
+    fault = cap_fault(config_path, **{k: cfg.get(k) for k in ("max_order_usd", "min_order_usd", "max_orders_per_day",
+                                                              "max_daily_notional_usd")})
+    if fault:
+        bad.append("trader_config.json: " + fault)
 
     gs = State(equity_now=0.0, equity_peak=0.0, equity_start_of_day=0.0,
                closed_trades=[], last_sold={}, positions={}, cash=0.0,
@@ -1198,9 +1285,11 @@ def preconditions(order, cfg=None, st=None, sealed_ok=None, guard_blocks=None,
     if cfg.get("seal_required") and sealed_ok is False:
         bad.append("decision not sealed to the chain")
 
-    min_sig = cfg.get("min_sealed_signals", 0)
-    if st.get("sealed_signals", 0) < min_sig:
-        bad.append(f"Rule 5: {st.get('sealed_signals', 0)} sealed signals on "
+    min_sig, have = cfg.get("min_sealed_signals", 0), st.get("sealed_signals", 0)
+    if _plain(min_sig) is None or _plain(have) is None:                   # NaN is not below anything (A629)
+        bad.append(f"Rule 5: {have!r} sealed signals on record, need {min_sig!r} -- one of them is no number")
+    elif have < min_sig:
+        bad.append(f"Rule 5: {have} sealed signals on "
                    f"record, need {min_sig}")
     elif cfg.get("rule5_require_significance", True):
         r5 = st.get("rule5") or {}
