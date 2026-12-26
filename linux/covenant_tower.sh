@@ -100,7 +100,8 @@ PATTERN() { printf 'run_node_bound.py --port %s --node-id %s' "$PORT" "$ID"; }
 
 do_status() {
     local b; b="$(bind_addr)"
-    if [ -n "$b" ] && "$PY" -c "import json,sys,urllib.request;d=json.load(urllib.request.urlopen('http://%s:%s/health'%(sys.argv[1],sys.argv[2]),timeout=6));print('  node',sys.argv[3],'on',sys.argv[1]+':'+sys.argv[2]+':','height',d.get('chain_height'),'peers',d.get('peers'),'judge',d.get('judge'),'insecure',d.get('judge_insecure'))" "$b" "$PORT" "$ID" 2>/dev/null; then :
+    # Whoever answers decides what comes back: no redirect is followed, at most 64 KB are read (it is about 4), and the whole answer has 10 s.
+    if [ -n "$b" ] && timeout 10 "$PY" -c "import json,sys,urllib.request as u;N=type('N',(u.HTTPRedirectHandler,),{'redirect_request':lambda *a:None});d=json.loads(u.build_opener(N).open('http://%s:%s/health'%(sys.argv[1],sys.argv[2]),timeout=6).read(65536));print('  node',sys.argv[3],'on',sys.argv[1]+':'+sys.argv[2]+':','height',d.get('chain_height'),'peers',d.get('peers'),'judge',d.get('judge'),'insecure',d.get('judge_insecure'))" "$b" "$PORT" "$ID" 2>/dev/null; then :
     else echo "  node $ID on ${b:-?}:$PORT: DOWN"; fi
     return 0
 }

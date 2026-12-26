@@ -29,6 +29,8 @@ THE CONTRACT, and every line of it is driven both ways here:
         in the report and in --list while they stand.
   G7.12 (A348j) every actor name a module passes to covenant_pause's paused()
         or pause(), found by walking the tree, is listed in ACTORS.
+  G7.15 (tower H, 2026-12-26) a switch is a plain file: no stop is written or read
+        through a link, and a pipe under its name holds nobody up.
   G7.13 (A349 S2) standing() reads a switch as it is on disk: None when absent,
         and a present file stands whatever its bytes -- so free's isolation
         never writes over a pause someone set by hand.
@@ -41,8 +43,10 @@ import contextlib
 import io
 import os
 import re
+import signal
 import sys
 import tempfile
+import time
 
 import covenant_pause as P
 
@@ -294,6 +298,51 @@ def main():
         os.rmdir(hand)
         check("G7.14 (C06) paused() is True for every present switch, whatever its bytes, with a reason; False once it is gone",
               all(v[0] is True and v[1] for v in seen.values()) and P.paused("ambassador") == (False, ""), seen)
+
+        # ---- G7.15 (tower H, 2026-12-26): on a tower the node writes in this folder from inside its sandbox. What a node that somebody
+        # took over leaves here must not reach further: a stop is not written through a link into another file, and a pipe holds nobody up.
+        if hasattr(os, "mkfifo"):
+            mine, switch = os.path.join(tmp, "a persons file"), os.path.join(P.PAUSE_DIR, "nightly")
+            with open(mine, "w", encoding="utf-8") as fh:
+                fh.write("mine")
+            os.symlink(mine, switch)
+            linked = P.paused("nightly")
+            P.pause("nightly", "stop, please")
+            on, why = P.paused("nightly")
+            with open(mine, encoding="utf-8") as fh:
+                kept = fh.read()
+            check("G7.15 a stop under a name that is a link stands, and the file behind the link is left as it was",
+                  linked[0] is True and "mine" not in linked[1] and on and "stop, please" in why and kept == "mine", (linked, on, why[:60], kept[:40]))
+            P.resume("nightly")
+            os.mkfifo(switch)
+
+            def within(ask):
+                """Its answer, or that it was held up: every question has five seconds of its own."""
+                def ring(*_a):
+                    raise RuntimeError("held up")
+                was = signal.signal(signal.SIGALRM, ring)
+                signal.alarm(5)
+                try:
+                    return ask()
+                except RuntimeError as e:
+                    return False, str(e)
+                finally:
+                    signal.alarm(0)
+                    signal.signal(signal.SIGALRM, was)
+            began = time.time()
+            piped = within(lambda: P.paused("nightly"))
+            put = within(lambda: P.pause("nightly", "stop again"))
+            again = within(lambda: P.paused("nightly"))
+            check("G7.15b a pipe under that name counts as a stop, holds nobody up, and a stop can be set in its place",
+                  time.time() - began < 5 and piped[0] is True and put[0] is True and "stop again" in again[1], (round(time.time() - began, 1), piped, put, again[1][:60]))
+            P.resume("nightly")
+            os.symlink(os.path.join(tmp, "nothing is here"), switch)
+            nowhere, stands = P.paused("nightly"), P.standing("nightly")
+            gone = P.resume("nightly")
+            check("G7.15c a link that leads nowhere counts as a stop too, and is lifted like any other",
+                  nowhere[0] is True and stands is not None and gone[0] is True and P.paused("nightly") == (False, ""), (nowhere, stands, gone))
+        else:
+            print("  [ -- ] G7.15 links and pipes under a switch's name: does not apply here (no pipes in the file system)")
     finally:
         P.PAUSE_DIR, P.TRADER_HALT = real_dir, real_halt
 
