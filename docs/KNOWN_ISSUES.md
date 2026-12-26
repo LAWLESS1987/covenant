@@ -24861,7 +24861,20 @@ any of six screens. Of the 184 different posts with a title in free's record, th
 **Guard: test_a606_web_and_outward_text.py, 38/38 with the added part (35 before it).** On the code before it 9 pass: they hold what must not change. 42 ways to break the new
 code on purpose: all found, two of them because the check then no longer ends in time.
 
+**After it went live, 2026-12-26: K6 gave a false alarm there, every night.** The nightly sweep of the operating folder was red because of this file from
+2026-12-25 on, and said so as "sweep_red", without the name of the test. K6 walks the folder it stands in, and beside the core the operating folder keeps nine old
+copies of it (`covenant_unified_v8.PRE-*.py`: ignored by git, run by nobody). Five of them write a key the old way. No clone has them, so every check before the merge
+was green. K6 now leaves out a `.PRE-` copy that MANIFEST.sha256 does not list, and nothing else; K8 holds that in both directions, and each of four ways to break it
+turns it red. In the operating folder it reads 92 files and finds nothing. The file has 39 checks now.
+In one of these sweeps K4 failed too, when the test opened a server of its own: Windows refused the port with error 10055. That is no finding of K4 and no shortage.
+Measured on 2026-12-26 on this machine (Windows 11, build 26300): Windows gives out its short-lived ports in sequence, and each time the numbering has gone from 65,532
+back to 49,152 it refuses exactly one request (3 rounds, 30,704 requests, 3 refused, each right there), while seven eighths of the ports are free. Its own log then says
+that all of them were in use (event 4231, at most one a day; that of 12-23 stands at the same second as the watchdog's). So about one request for a port in 13,000 fails
+here for no reason of ours. The watchdog's log has one each on 12-23, 12-24 and 12-25 (UTC), and it went on at its next round. Nothing was changed about it: a suite
+that is red with 10055 and green when it is run again had this.
+
 **Not covered, said plainly.**
+- Ten other suites read the whole folder or its top level too, and what the operating folder has beyond a clone is seen only by the nightly sweep there.
 - The node core has a page reader of its own, with patterns of the same kind; a separate job has that file. The crawler's search for
   links (`covenant_tetsu_crawl`) also grows by the square: 0.35 seconds for 8,000 characters. It was not on this list and is unchanged.
 - An accent that shows is a spelling and stays, so it can still split a word for a screen; taking accents off would make the French "ignoré" an

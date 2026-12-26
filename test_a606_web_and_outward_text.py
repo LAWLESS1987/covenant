@@ -524,21 +524,23 @@ class Keys(unittest.TestCase):
         self.assertEqual([[a for _, _, a in s.got] for s in (self.home, self.other)], [["Bearer " + self.KEY], [None]])
 
     def test_K6_no_file_gives_urllib_a_key_it_would_copy(self):
-        found, read = {}, 0
-        for folder, names, files in os.walk(HERE):
-            names[:] = [n for n in names if n not in ("eval", "ops", "node_modules", "__pycache__") and not n.startswith((".", "pending-"))]
-            for f in files:
-                if not f.endswith(".py") or f.startswith("test_"):
-                    continue
-                with open(os.path.join(folder, f), encoding="utf-8", errors="replace") as fh:
-                    src = fh.read()
-                if "urllib" in src:
-                    read += 1
-                    for fn, header in copied_keys(src):
-                        found.setdefault((f, fn), set()).add(header)
+        found, read = keys_in(HERE)
         self.assertGreater(read, 40)
         self.assertEqual({k: sorted(v) for k, v in found.items() if k not in SAFE_ANYWAY}, {})
         self.assertEqual(sorted(k for k in SAFE_ANYWAY if k not in found), [], "listed, and no longer there")
+
+    def test_K8_a_safety_copy_is_left_out_and_nothing_else_is(self):
+        top = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, top, ignore_errors=True)
+        bad = 'import urllib.request\ndef f():\n R(u, headers={"Authorization": t})'
+        for name in ("a.py", "a.PRE-v1.py", "b.PRE-v1.py", "test_c.py"):
+            with open(os.path.join(top, name), "w", encoding="utf-8") as fh:
+                fh.write(bad)
+        with open(os.path.join(top, "MANIFEST.sha256"), "w", encoding="utf-8") as fh:
+            fh.write("%s  b.PRE-v1.py\n" % ("0" * 64))
+        self.assertEqual(sorted(f for f, _ in keys_in(top)[0]), ["a.py", "b.PRE-v1.py"])
+        os.remove(os.path.join(top, "MANIFEST.sha256"))                                # no list: nothing is left out
+        self.assertEqual(sorted(f for f, _ in keys_in(top)[0]), ["a.PRE-v1.py", "a.py", "b.PRE-v1.py"])
 
     def test_K7_the_look_for_them_sees_each_way_of_writing_one(self):
         for src in ('def f():\n R(u, headers={"Authorization": t})', 'def f():\n R(u, headers={"Accept": "a", "X-Api-Key": t})',
@@ -558,6 +560,30 @@ SAFE_ANYWAY = {
     ("venues.py", "_private"): "sent by _http(), which moves every key out of the copied headers",
     ("covenant_unified_v8.py", "_call"): "sent with requests and allow_redirects=False",
 }
+
+
+def keys_in(top):
+    """({(file, function): headers}, files read) for every program under top. Left out: tests, and a safety copy (*.PRE-*, in .gitignore) that
+    MANIFEST.sha256 does not list. Nobody runs one and no clone has one, but the live folder holds nine old copies of the core."""
+    found, read, published = {}, 0, None
+    if os.path.isfile(os.path.join(top, "MANIFEST.sha256")):
+        with open(os.path.join(top, "MANIFEST.sha256"), encoding="utf-8") as fh:
+            published = {ln.split(None, 1)[1].strip().lstrip("*") for ln in fh if len(ln.split(None, 1)) == 2}
+    for folder, names, files in os.walk(top):
+        names[:] = [n for n in names if n not in ("eval", "ops", "node_modules", "__pycache__") and not n.startswith((".", "pending-"))]
+        for f in files:
+            path = os.path.join(folder, f)
+            if not f.endswith(".py") or f.startswith("test_"):
+                continue
+            if ".PRE-" in f and published is not None and os.path.relpath(path, top).replace(os.sep, "/") not in published:
+                continue
+            with open(path, encoding="utf-8", errors="replace") as fh:
+                src = fh.read()
+            if "urllib" in src:
+                read += 1
+                for fn, header in copied_keys(src):
+                    found.setdefault((f, fn), set()).add(header)
+    return found, read
 
 
 def copied_keys(src):
