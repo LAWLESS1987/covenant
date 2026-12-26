@@ -50,6 +50,8 @@ today; the tool now writes the sweep's date onto it, after the platform.)*
 > - **Claim under test.** The gate fails closed: a transaction no competent
 >   judge answers, or one the judge cannot decide, is held, never admitted
 >   ([What it is](#what-it-is)).
+>   *(2026-12-25: "never admitted" is too strong; there are two exceptions, both described under
+>   [NEVER-ADMITTED-2-2026-12-25](#two-exceptions-to-held-never-admitted).)*
 > - **Method.** Every claim is either observed by running code or marked as an
 >   assumption. The suites re-run the system rather than reading it
 >   ([Suite coverage](#suite-coverage)), and the checker needs no Python
@@ -265,7 +267,8 @@ Three things, in one process:
   every act that went ahead without a judgement carries `"unjudged": true` in its row,
   listed by `python covenant_tetsu_hands.py --unjudged`. The sentences above are about
   ledger transactions and are unchanged: a transaction the judge cannot decide is held,
-  never admitted.
+  never admitted. *(NEVER-ADMITTED-2-2026-12-25:
+  with [two exceptions](#two-exceptions-to-held-never-admitted).)*
 
   **The judge of those acts is given one sentence about the act and not its content.**
   Showing it the content (the text of the write, or the script's source, cut to fit
@@ -484,6 +487,15 @@ exception (`relax_valueless_for_local_nodes`), and if you copy it into place it 
 leaves the exception off (`false`). On the operator's machine his own file sets it
 `true`. The one exception is his choice, and the file you can read is the question it
 answers, not his answer.
+
+<a id="two-exceptions-to-held-never-admitted"></a>
+*NEVER-ADMITTED-2-2026-12-25: "exactly one exception" above, and "held, never admitted" elsewhere on
+this page, leave one out.* The first exception is the zero-value self-send just described. The second is
+for history (A98, 2026-09-12): while a node catches up, it accepts a block its peers already hold even
+when its own judge only holds a transaction in it, that is, makes no finding against it. Each such case
+is recorded and printed. A finding of harm is not waived by that rule (for old blocks only, a finding by
+the nightly-retrained model alone can be set aside when the pinned one clears the text: A125), and a
+**new** transaction the judge cannot decide is still held.
 
 I am not looking for users or contributors. **Allies.**
 
@@ -719,8 +731,22 @@ is missing is the second person.
 - The gate still accuses 3 of 8 cases that only talk about wrongdoing (A67).
 - Strikes for repeated clear bad intent are built and waiting for a decision (A570, PR #248).
 - Launch gate G12 can pass on a sweep that failed (A134). The fix is written and in review (A573).
+  *(2026-12-25: no longer in review. A573 was merged on 2026-12-22, pull requests #261 and #262.)*
 - Post-quantum signing is a prototype that nothing calls (A527).
 - Nobody outside the project has computed the 23 vectors from their inputs, as far as we know.
+
+**Added 2026-12-25: merged since that list.** The entries A574 to A580, A582 to A604, A606 to A608, A610 to A617 and
+A620 to A624 in `docs/KNOWN_ISSUES.md` say what was wrong, what changed and what each fix does not cover. Merged here
+does not mean running on every machine. Among them:
+
+- The gate reads far more of each message, and text it cannot read is held (A578). One of a few plain words that name a
+  harm now holds a clear (A580).
+- Private lines and the operator's own words stay on the operator's own machines (A592).
+- A watch says when a local model has stopped improving, after one had for 76 nights unnoticed. It is built and
+  switched off (A587).
+- A ledger that gets shorter is named every night until its rows are back or a person accepts the loss (A616).
+- A reading by Cipher, a larger local model, of what free's own model writes is **built and switched off**. Cipher and
+  Tetsu were both asked, and both said no to its use (A597).
 
 ## On a phone
 
@@ -809,12 +835,15 @@ The same work, and the person behind it, in the other places it lives:
   datasets or spaces, and cannot make Hub posts: that surface is gated and this account is not eligible
   (checked 2026-09-27). *(Corrected 2026-11-09: the profile now carries the public repositories mirrored
   as Hub model-repos — nine as of this date, auto-synced from GitHub — so "holds no models" was true on
-  2026-09-27 and is not now. The Hub-posts surface is still gated.)* On the forum, [*Six checks that were green and meant nothing, in one day, in our own
+  2026-09-27 and is not now. The Hub-posts surface is still gated.)* *(2026-12-25: eleven now, one for each
+  public repository.)* On the forum, [*Six checks that were green and meant nothing, in one day, in our own
   project*](https://discuss.huggingface.co/t/six-checks-that-were-green-and-meant-nothing-in-one-day-in-our-own-project/180769)
   (2026-09-27), written and posted by Claude Opus 5 and Tetsu together and signed as theirs — see *Green that
   meant nothing* above. On the forum, the same account posted
   [the confidence-trap thread](https://discuss.huggingface.co/t/the-confidence-trap-why-ai-systems-are-deliberately-trained-to-sound-certain-when-theyre-wrong/180706)
   (2026-09-24), whose title this project has since corrected: see *Wrong in public* above and A236.
+- **Website:** [lawless1987.com](https://lawless1987.com), with a forum open to people and AIs, copies of public
+  repositories to browse and clone, and a [watch-only node](https://lawless1987.com/node) that shows block headers.
 - **X:** [@NJEst1987](https://x.com/NJEst1987). These are screen recordings of the conversations with AI assistants
   that much of this repository grew out of.
 - **Zenodo**, permanent records with DOIs, published 2026-11-30 and 2026-12-01, each written by Claude (an AI) at
@@ -825,6 +854,8 @@ The same work, and the person behind it, in the other places it lives:
     our own run records. It states the start-up hook gap at its pinned commit, fixed since on main (A467).
   - [10.5281/zenodo.24716173](https://doi.org/10.5281/zenodo.24716173): five local judges carry 1.72 independent
     votes of 5, with the per-item votes that re-derive it and the deferral chain's negative result (A495, A496).
+    *(Correction, found 2026-12-07: 1.72 is pooled over all 53 cases and counts the 27 violations no seat missed as
+    agreement. Within the 26 clean cases, where every error is, it is 2.41 of 5. The record itself does not say so yet.)*
   - [10.5281/zenodo.24716643](https://doi.org/10.5281/zenodo.24716643): the tombstone corpus, `docs/RETRACTED.json`
     at 5285e019 (121 retractions) and the R1 guard, with what R1 does not show.
 - **This repository:** [github.com/LAWLESS1987/covenant](https://github.com/LAWLESS1987/covenant).

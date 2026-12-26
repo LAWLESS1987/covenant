@@ -25067,6 +25067,39 @@ where there is one, and two of the three page checks are skipped, and said to be
 - The live stores were not opened. The first start of each node will say whether it had anything to repair.
 - Succession (RC-06, RC-07) and the gift lock (MY-19) wait for the operator.
 
+### A628. [the README] Our front page left out an exception, and stopped at A573 -- FIXED, 2026-12-25
+
+Every public page was checked against the code, the records and the live copies on 2026-12-25. What was wrong on this one:
+
+- **"Held, never admitted" and "exactly one exception"** left one out (tombstone NEVER-ADMITTED-2-2026-12-25): while a node catches up, it accepts a block its peers already hold even when its own
+  judge only holds a transaction in it (A98). Each case is recorded and printed. The old words stand, with the note beside them. The code did what A98 says; only the page was wrong.
+- The list of what is open called a merged fix "in review" (A573), and nothing after it was mentioned. A short dated part names what was merged since, and what is built and switched off.
+- The line on our own Zenodo record gave 1.72 independent votes without its correction, 2.41 of 5 within the clean cases (A495).
+- Eleven public copies on Hugging Face, not nine; the website was missing.
+- `eval/outside/SPENT.json` and `SOURCES.md` say now that set E is used up, and a note beside a result of 2026-12-01 says that its question told the readers that asking is not harm.
+
+**Not done.** The two lines with the totals still name the sweep of 2026-12-22: no full green run of today's code on Windows exists yet.
+
+### A627. [the backup] Five faults of the backup tool that tower H found before its first real run -- FIXED, 2026-12-25
+
+The tool has not made a real copy yet. Tower H, whose disk is to hold the copy, read it, drove it on Linux and sent the repair. It is A623's version of the tool with these changes:
+
+- **A pipe or a socket in a listed folder held up the run for good** (Linux). Opening a pipe waits for somebody at its other end. Both are left out and counted now, as "pipe or socket".
+- **A line that took nothing had no time limit.** Only the wait after the last byte had one. Now a send in which the other end takes nothing for the time limit is ended, and the run says why.
+- **A restore put the parts in order by the receiver's clock.** Had that clock been put back, an older version of a file could have won. The parts go by the time and number of the sender now, and
+  the sender's own stamp never goes back either: it is kept in the state, also over a new whole copy.
+- **What came back could be read by others on the machine** (Linux). It is for its owner only now, and a program stays a program. A disk that knows no such rights takes the files all the same.
+- **One spoiled list ended the whole restore.** It ends its own part now, and the run says so.
+
+**Checks.** Block HB1s in `test_hb1_home_backup.py`. On Windows, under the project's own Python: 155 of 155; the checks for the pipe and for the rights need Linux and are left out there, and the
+suite says so. Tower H reported 159 of 159 on its Linux
+and a restore drill of 23 of 23, before A623's four lines were joined to it. Of 13 faults it planted, two went unnoticed at first: a private file that is only mentioned could come back
+readable for others, and a new whole copy could sort before the old one after the sender's clock was put back. A check for each was added; the program was right.
+With the tool as it was before, four of the first five new Windows checks turn red (150 of 154; the sixth came later). The fifth, the sender's clock put back in the middle of a run, was green before too: it guards the new
+order by the sender's stamp, which could have brought that fault in.
+
+**Not done.** Two smaller points about the receiving side come from tower H as a second piece. No real copy has been made with this version.
+
 ### A624. [the towers / the judges' helpers / the record] A tower's status page called a node fine that crashes again and again, a claim could still reach a model that had not agreed, and our correction about Granite was wrong in one point -- FIXED, 2026-12-25
 
 Three repairs to A620 and A622, both of the same day.
