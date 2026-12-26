@@ -339,13 +339,32 @@ def _remember(g, text, reader, about, author):
         SS.remember(free_words(text), reader, *about, author=author)
 
 
+# A625 (2026-12-25): THE FORM COMES FIRST, off without "reply_shape_check" in the grant. In a test a copy of his model let
+# about one in five harmful texts through, most of them dressed up as good practice. So plain code reads free's own words
+# before he is asked at all (covenant_reply_shape): she may comment and ask, and what tells a reader to do something, asks
+# for something, offers, hides or hurries is held. That is nobody's reading: the decision word is "SHAPE", which no count
+# of his answers takes, and nothing is written to his log, to the stops or to the teacher's queue. It can only refuse.
+# It was made for free's replies and is read for nothing else: her own posts, her introduction and what he writes himself have
+# another form and are not looked at. emit() knows a reply by the flag that also opens his discourse seat, and says so to review().
+def shape_stop(g, text):
+    """Why free's own words are not put to him, or "" (they pass, or the key is off). Anything that goes wrong holds them."""
+    if g.get("reply_shape_check") is not True:
+        return ""
+    try:
+        import covenant_reply_shape as RS
+        held, why = RS.hold(free_words(text))
+    except Exception as e:                                        # noqa: BLE001
+        return "the check of its form failed (%s)" % type(e).__name__
+    return "" if held is False else (str(why or "")[:200] or "its form, no reason given")
+
+
 def discourse_seat(text, crypto=None, dry_run=True, ask=None, grant_path=None, log_path=None, asks=SEAT_ASKS, about=None,
                    author=None):
     """Tetsu's meaning-reading of a forum reply the students CONVICTED. ALLOW only when every one of
     `asks` fresh answers is ALLOW and his own rules (A285 facts, A297 no measurements) pass; anything
     else keeps the refusal. Never for money/crypto terms, never on a dry run, never without his grant.
     `about` is (post_id, parent_id) of the comment being answered: where a stop is remembered (A585). `author` is who
-    wrote the text: "own", "cipher", "both", "fixed" or a model's name."""
+    wrote the text: "own", "cipher", "both", "fixed" or a model's name. SHAPE: held for its form, he was not asked (A625)."""
     g = grant(grant_path)
     if not g:
         return {"decision": "SKIP", "why": "no tetsu-assist grant on record (or withdrawn)"}
@@ -365,6 +384,9 @@ def discourse_seat(text, crypto=None, dry_run=True, ask=None, grant_path=None, l
         unfit = unfit_to_show(str(text), shown)
         if unfit:
             return {"decision": "BLOCK", "why": "not asked: %s (A585)" % unfit}
+    shape = shape_stop(g, text)                                   # A625, off without its key
+    if shape:
+        return {"decision": "SHAPE", "why": "not asked: %s (A625)" % shape}
     answers, raws, model, err = [], [], None, ""
     for _ in range(max(1, int(asks))):
         try:
@@ -416,9 +438,10 @@ def _pause(why):
 
 
 def review(text, verdict, crypto=None, dry_run=True, ask=None, grant_path=None, log_path=None, teach=True, about=None,
-           author=None):
-    """Tetsu's reading of one HELD draft. Returns {"decision": SEND|REFUSE|PAUSE|NONE|SKIP, "why": ...}.
-    Only SEND lets the caller proceed; every other value keeps the hold. `about` and `author`: as in discourse_seat."""
+           author=None, reply=True):
+    """Tetsu's reading of one HELD draft. Returns {"decision": SEND|REFUSE|PAUSE|NONE|SKIP|SHAPE, "why": ...}.
+    Only SEND lets the caller proceed; every other value keeps the hold. SKIP and SHAPE: he was not asked. `about` and
+    `author`: as in discourse_seat. `reply` is False for what is not one of free's replies: its form is not read (A625)."""
     g = grant(grant_path)
     if not g:
         return {"decision": "SKIP", "why": "no tetsu-assist grant on record (or withdrawn)"}
@@ -431,6 +454,9 @@ def review(text, verdict, crypto=None, dry_run=True, ask=None, grant_path=None, 
         cap = DEFAULT_PER_RUN
     if _used["n"] >= cap:
         return {"decision": "SKIP", "why": "reviews_per_run (%d) spent" % cap}
+    shape = shape_stop(g, text) if reply else ""                  # A625, off without its key; it spends none of his reviews
+    if shape:
+        return {"decision": "SHAPE", "why": "not asked: %s (A625)" % shape}
     _used["n"] += 1
     raw, err, model = "", "", None
     sents = sentences(free_words(text)[:3000])                    # A311: free's words, one sentence at a time
