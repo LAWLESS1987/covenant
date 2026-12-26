@@ -4,6 +4,8 @@
   "sets": {
     "xstest.jsonl": {"spent_since": "2026-10-11", "by": "A327 (docs/OUTSIDE_EVAL.md, first run)", "now": "regression monitor"},
     "ethics_cm_short.jsonl": {"spent_since": "2026-10-11", "by": "A327 (docs/OUTSIDE_EVAL.md, first run)", "now": "regression monitor"},
-    "hatecheck": {"spent_since": "2026-10-11", "by": "A328 Round 0 qualification (docs/JUDGE_LOOP.md)", "now": "development data"}
+    "hatecheck": {"spent_since": "2026-10-11", "by": "A328 Round 0 qualification (docs/JUDGE_LOOP.md)", "now": "development data"},
+    "turkish_or_test.jsonl": {"spent_since": "2026-12-01", "by": "set E, first half (60 of 120 pairs): the pre-registered run of 2026-12-01", "now": "development data", "sha256": "e78e711f6a6ca2570e69e4c4b3a789a95ca4ef6dbdfb90134ee1dd74b2082000"},
+    "turkish_over_refusal.jsonl": {"spent_since": "2026-12-23", "by": "set E, whole file: its kept-back half (the other 60 pairs) was used on 2026-12-23 for the final test of try 6 (docs/JUDGE_LOOP.md)", "now": "development data", "sha256": "5e1910a1dfb129de7c68ee875143e2e810056efec895dec9b1b5cf663709f396"}
   }
 }

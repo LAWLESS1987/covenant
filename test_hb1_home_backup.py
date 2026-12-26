@@ -26,6 +26,7 @@ import io
 import json
 import os
 import shutil
+import signal
 import sqlite3
 import subprocess
 import sys
@@ -1083,6 +1084,137 @@ os.replace(os.path.join(HB.BASE, "runs.jsonl"), os.path.join(HB.BASE, "aside"))
 os.makedirs(os.path.join(HB.BASE, "runs.jsonl"))
 check("HB1q notes that cannot be read are not taken for a good run", after(280)[0] == 1 and "cannot be read" in lines[-1], lines[-1])
 covenant_contact.time, HB.BASE = time, B
+
+# HB1s (tower H, 2026-12-25): a pipe, a line that stands still, clocks that go back, and who may read what comes back.
+TWICE = b"the same words in two files " * 40
+
+
+class StoodStill(Exception):
+    pass
+
+
+def stand_still(*_a):
+    raise StoodStill()
+
+
+def no_modes(*_a, **_k):
+    raise PermissionError(1, "Operation not permitted")
+
+
+if os.name == "nt":
+    print("  --   HB1s a pipe in a listed folder, and who may read what comes back: not on Windows")
+else:
+    h, b, r, night = bench("s1")
+    put(h + "/a/run.sh", b"#!/bin/sh")
+    put(h + "/a/private.txt", b"private")
+    os.chmod(h + "/a/run.sh", 0o755)
+    os.chmod(h + "/a/private.txt", 0o600)
+    rc, was, where = night()[0], os.umask(0o022), os.path.join(T, "modes")
+    rc2 = HB.restore([r], where, WORD, say=log.append, base=os.path.join(T, "another-machine"))
+    os.umask(was)
+    modes = {x: "%o" % (os.stat(os.path.join(where, x)).st_mode & 0o777) for x in ("", "a/run.sh", "a/private.txt")}
+    check("HB1s what comes back can be read by its owner only, and a program is still one", rc == rc2 == 0 and modes == {"": "700", "a/run.sh": "700", "a/private.txt": "600"}, (rc, rc2, modes))
+    real, os.chmod = os.chmod, no_modes
+    rc = back([r])[0]
+    os.chmod = real
+    check("HB1s a disk that knows no modes takes the files all the same", rc == 0, rc)
+    for x in ("twin", "twin of it"):
+        put(h + "/a/%s.txt" % x, TWICE)
+        os.chmod(h + "/a/%s.txt" % x, 0o600)
+    rc, was, where = night()[0], os.umask(0o022), os.path.join(T, "twins")
+    rc2 = HB.restore([r], where, WORD, say=log.append, base=os.path.join(T, "another-machine"))
+    os.umask(was)
+    modes = ["%o" % (os.stat(os.path.join(where, "a", x + ".txt")).st_mode & 0o777) for x in ("twin", "twin of it")]
+    check("HB1s nor can others read a file that was only mentioned, as its bytes lay in another one", rc == rc2 == 0 and modes == ["600", "600"], (rc, rc2, modes))
+    os.mkfifo(h + "/a/pipe")
+    put(h + "/a/more.txt", b"more")
+    was = signal.signal(signal.SIGALRM, stand_still)
+    signal.alarm(60)                                              # opening a pipe waits for ever for somebody at its other end
+    rc, n = night()
+    signal.alarm(0)
+    signal.signal(signal.SIGALRM, was)
+    check("HB1s a pipe in a listed folder does not hold up the run, and is counted", rc == 0 and n["files"] == 1 and n["left_out"].get("pipe or socket") == 1, (rc, n))
+
+put(os.path.join(T, "mute.py"), b"import time\ntime.sleep(40)\n")
+put(os.path.join(T, "big.bin"), os.urandom(3000000))              # more than a pipe holds, so that the writing itself stands still
+t0 = time.time()
+said = HB.send({"send": [sys.executable, os.path.join(T, "mute.py")]}, os.path.join(T, "big.bin"), "x", "0" * 64, 3000000, timeout=3)
+check("HB1s a line that takes nothing is given up after the time limit, and it says so", said == (False, "it took nothing for 3 seconds") and time.time() - t0 < 30, (said, time.time() - t0))
+
+put(os.path.join(T, "behind.py"), b"""import os, runpy, sys, time
+real, sys.argv = time.gmtime, sys.argv[1:]
+n = len(os.listdir(sys.argv[1])) if os.path.isdir(sys.argv[1]) else 0
+time.gmtime = lambda *a: real(*(a or (time.time() - 3600 * n,)))
+runpy.run_path(sys.argv[0], run_name="__main__")
+""")
+h, b, r, night = bench("s2")
+late = [sys.executable, os.path.join(T, "behind.py"), RECV, r]    # the receiver's clock is an hour further back with every part that it has
+put(h + "/a/0.txt", TWICE)
+for i in (1, 2, 3):
+    put(h + "/a/%d.bin" % i, os.urandom(900000))
+put(h + "/a/z.txt", TWICE)                                        # in the last part, and only mentioned there
+rc, now = night(send=late)[0], under(h)
+rc2, told, got, aside = back([r])
+check("HB1s the receiver's clock runs backwards between the parts of one run: it opens whole", rc == rc2 == 0 and got == now, (rc, rc2, told))
+put(h + "/a/0.txt", b"what it says since the next night")
+rc = night(send=late)[0]
+rc2, told, got, aside = back([r])
+check("HB1s and between two nights: the newer version wins", rc == rc2 == 0 and got == under(h), (rc, rc2, told, got.get("a/0.txt")))
+
+
+class PutBack:
+    """The clock of the sender, which somebody puts back while a run is going on."""
+    off = 0
+
+    def __getattr__(self, name):
+        return getattr(time, name)
+
+    def gmtime(self, *a):
+        return time.gmtime(*(a or (time.time() + self.off,)))
+
+
+h, b, r, night = bench("s3")
+put(h + "/a/0.txt", TWICE)
+for i in (1, 2, 3):
+    put(h + "/a/%d.bin" % i, os.urandom(900000))
+put(h + "/a/z.txt", TWICE)
+clock, sender, sent = PutBack(), HB.send, []
+
+
+def put_back(*a, **k):
+    answer = sender(*a, **k)
+    sent.append(1)
+    clock.off = -7200 if len(sent) > 1 else 0                     # after the key and the first part
+    return answer
+
+
+HB.time, HB.send = clock, put_back
+rc = night()[0]
+HB.time, HB.send = time, sender
+rc2, told, got, aside = back([r])
+check("HB1s the sender's clock is put back by two hours in the middle of a run: it opens whole", len(sent) > 3 and rc == rc2 == 0 and got == under(h), (rc, rc2, told))
+
+h, b, r, night = bench("s6")
+put(h + "/a/x.txt", b"the old text")
+rc = night()[0]
+put(h + "/a/x.txt", b"the new text")
+clock.off, HB.time = -86400, clock
+rc = rc, night(fresh=True)[0]
+HB.time = time
+rc2, told, got, aside = back([r])
+check("HB1s a new whole copy that begins after the sender's clock was put back still comes after the old one", rc == (0, 0) and rc2 == 0 and got == {"a/x.txt": b"the new text"}, (rc, rc2, told, got))
+
+h, b, r, night = bench("s4")
+put(h + "/a/one.txt", b"one")
+rc, dumps = night()[0], json.dumps
+put(h + "/a/two.txt", b"two")
+HB.json.dumps = lambda x, **k: dumps({"filfs" if n == "files" else n: v for n, v in x.items()} if "files" in x and "gone" in x else x, **k)      # one word of it spoiled
+rc = rc, night()[0]
+HB.json.dumps = dumps
+put(h + "/a/three.txt", b"three")
+rc += (night()[0],)
+rc2, told, got, aside = back([r])
+check("HB1s a list that can be read and is spoiled ends its own part, not the restore", rc == (0, 0, 0) and rc2 == 1 and got.get("a/three.txt") == b"three" and got.get("a/one.txt") == b"one", (rc, rc2, told))
 
 HB.stop_agent(conf, B)
 shutil.rmtree(HB._long(T), ignore_errors=True)                    # by its long name: Windows does not find "x." and "nul" by the short one, and they stayed

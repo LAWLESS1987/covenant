@@ -66,6 +66,7 @@ import subprocess
 import sys
 import tarfile
 import tempfile
+import threading
 import time
 
 HOME = os.path.expanduser("~")
@@ -216,6 +217,8 @@ def walk(c, seen=None):
                             stack.append(e.path)
                         else:
                             left["folder"] = left.get("folder", 0) + 1
+                    elif not stat.S_ISREG(st.st_mode):            # opening a pipe waits, without end, for somebody who writes to it
+                        left["pipe or socket"] = left.get("pipe or socket", 0) + 1
                     elif is_secret(e.name) or any(fnmatch.fnmatch(e.name.lower(), x) for x in skip_f):
                         why = "secret by its name" if is_secret(e.name) else "kind of file"
                         left[why] = left.get(why, 0) + 1
@@ -247,6 +250,12 @@ def not_listed(c):
     return sorted(e.name for e in os.scandir(HOME) if e.is_dir(follow_symlinks=False) and getattr(e.stat(follow_symlinks=False), "st_reparse_tag", 0) not in links
                   and e.name.lower() not in known and not any(fnmatch.fnmatch(e.name.lower(), x) for x in no)
                   and not os.path.isfile(os.path.join(e.path, ".git")))
+
+
+def _in_order(path):
+    """Parts go by the time and number the SENDER gave them. The receiver's clock is in the name too, and may have been wrong for a while."""
+    m = re.search(r"_(\d{8}T\d{6}-\d{5})_", os.path.basename(path))
+    return m[1] if m else "", os.path.basename(path)
 
 
 def _went(name, new):
@@ -557,6 +566,7 @@ def pack(c, files, out, base=None, deadline=None, known=None, before=None, gone=
                             fh.seek(0)
                             src = _Hashed(fh, size2)
                     ti.size, ti.mtime = size2 - start, was[1] / 1e9
+                    ti.mode = 0o700 if os.fstat(fh.fileno()).st_mode & 0o100 else 0o600
                     tar.addfile(ti, src)
                     raw += size2 - start
                 listed.append([root + "/" + rel, size2, src.h.hexdigest()] + (["short by %d" % src.short] if src.short else []))
@@ -582,14 +592,26 @@ def pack(c, files, out, base=None, deadline=None, known=None, before=None, gone=
 
 
 def send(c, path, label, digest, size, timeout=3600):
-    """True when the receiver answers with the digest of what it stored. The first line says what comes; the rest is the part."""
+    """True when the receiver answers with the digest of what it stored. The first line says what comes; the rest is the part. `timeout` is how long the other
+    end may take nothing, or keep its answer back."""
     cmd = [x.replace("{home}", HOME) for x in c["send"]]
     with tempfile.TemporaryFile() as ans:
         p, gone = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=ans, stderr=subprocess.STDOUT, creationflags=NO_WINDOW), ""
+        moved = [time.monotonic(), ""]                            # not time(): a clock that is put right must not look like a line that stands still
+
+        def watch():                                              # a write to a line that takes nothing waits without end, and no time limit reaches it
+            while p.poll() is None:
+                if time.monotonic() - moved[0] > timeout:
+                    moved[1] = "it took nothing for %d seconds" % timeout
+                    p.kill()
+                time.sleep(0.5)
+        threading.Thread(target=watch, daemon=True).start()
         try:
             p.stdin.write(("%s %s %d %s\n" % (MAGIC, label, size, digest)).encode("ascii"))
             with open(path, "rb") as fh:
-                shutil.copyfileobj(fh, p.stdin, 1 << 20)
+                for b in iter(lambda: fh.read(1 << 20), b""):
+                    p.stdin.write(b)
+                    moved[0] = time.monotonic()
             p.stdin.close()
             p.wait(timeout=timeout)
         except (OSError, subprocess.TimeoutExpired) as e:
@@ -604,7 +626,7 @@ def send(c, path, label, digest, size, timeout=3600):
     m = re.search(r"^OK (\S+) (\d+) ([0-9a-f]{64})\s*$", text, re.M)
     ok = not gone and p.returncode == 0 and bool(m) and int(m[2]) == size and m[3] == digest
     no = re.search(r"^NO ([ -~]{1,120})", text, re.M)
-    return ok, m[1] if ok else ("it said: " + no[1].strip()) if no else gone or "no matching answer (exit %s)" % p.returncode
+    return ok, m[1] if ok else ("it said: " + no[1].strip()) if no else moved[1] or gone or "no matching answer (exit %s)" % p.returncode
 
 
 def note(row, base=None):
@@ -685,7 +707,9 @@ def _run(minutes, say, base, fresh):
         for x in ("state.json", "state.json.before"):
             if os.path.exists(os.path.join(base, x)):
                 os.replace(os.path.join(base, x), os.path.join(base, "state-until-%s%s" % (time.strftime("%Y%m%dT%H%M%S"), x[5:])))
+        was, form = st.get("stamp"), "%Y%m%dT%H%M%S"             # its parts have to come after all that lie there
         st = new_state(set(st["files"]) | set(st["maybe"]))
+        st["stamp"] = time.strftime(form, time.gmtime(calendar.timegm(time.strptime(was, form)) + 1)) if was else ""
     if st["maybe"]:
         save(st, base, "state.json")
     deadline, began, seen = time.time() + 60 * float(minutes) if minutes else None, time.time_ns(), {}
@@ -719,7 +743,8 @@ def _run(minutes, say, base, fresh):
         digest, size, taken, n, unread, raw, twins = pack(c, todo, part, base, deadline, known, st["files"].get, gone, seen["missed"], began)
         unread_all += unread
         if taken or gone or unread:                               # also when it has nothing but names: a restore could not say them otherwise
-            label = time.strftime("%Y%m%dT%H%M%S", time.gmtime()) + "-%05d" % (st["parts"] + 1)
+            st["stamp"] = max(st.get("stamp", ""), time.strftime("%Y%m%dT%H%M%S", time.gmtime()))      # it orders the parts: never back, when the clock is
+            label = st["stamp"] + "-%05d" % (st["parts"] + 1)
             save([st["copy"], st["parts"] + 1, dict([(f[0] + "/" + f[1], start) for f, _d, start in taken] + [(x, 0) for x in gone])],
                  stage, "names.json")                             # before it goes: see load_state
             ok, what = send(c, part, label, digest, size)
@@ -780,14 +805,14 @@ def restore(parts, out, passphrase, say=print, base=None, locked=None):
     parts = [y for x in parts for y in ([os.path.join(x, n) for n in os.listdir(x) if n.endswith(".gpg")] if os.path.isdir(x) else [x])]
     here = os.path.join(base or BASE, LOCKED)                     # of the PC that made it; if that is gone, its key came with the copies
     keys = [locked] if locked else [x for x in parts if "LOCKED-KEY" in os.path.basename(x)] + ([here] if os.path.exists(here) else [])
-    parts = sorted((x for x in parts if "LOCKED-KEY" not in os.path.basename(x)), key=os.path.basename)
+    parts = sorted((x for x in parts if "LOCKED-KEY" not in os.path.basename(x)), key=_in_order)
     if not keys or not parts:
         raise SystemExit("home_backup: %s; nothing was written" % ("no part is among these files" if keys else
                          "the locked key is not among these files (its name has LOCKED-KEY in it) and not on this machine. Name it with --key FILE"))
     if not (c.get("gpg") or shutil.which("gpg") or os.path.exists(r"C:\Program Files\Git\usr\bin\gpg.exe")):
         raise SystemExit("home_backup: no GnuPG was found here. Git for Windows brings one, in its folder usr/bin; on Linux it is the package gnupg. If you have it, "
                          "put its folder on the PATH")
-    os.makedirs(out, exist_ok=True)
+    os.makedirs(out, mode=0o777 if os.name == "nt" else 0o700, exist_ok=True)
     top, whole, bad, never, aside = _long(out), set(), {}, {}, 0
 
     def path(name, under=()):
@@ -796,6 +821,13 @@ def restore(parts, out, passphrase, say=print, base=None, locked=None):
         if not bits or ".." in bits or os.name == "nt" and any(x in '\\:*?"<>|' or x < " " for x in "".join(bits)):
             raise OSError("not a place inside the folder, or not a name for this system")
         return os.path.join(top, *under, *bits)
+
+    def own(p, mode):
+        """To be read by its owner only, and a program if it was one. A disk that knows no modes takes the file all the same."""
+        try:
+            os.chmod(p, 0o700 if mode & 0o100 else 0o600)
+        except OSError:
+            pass
 
     def set_aside(p, name):
         """Into GONE. What was once a file and once a folder cannot lie there twice under one name: then into a second one."""
@@ -869,11 +901,12 @@ def restore(parts, out, passphrase, say=print, base=None, locked=None):
                                     w.write(b)
                                 w.truncate()                      # a part that got no answer may have brought a longer one
                             os.utime(dst, (ti.mtime, ti.mtime))
+                            own(dst, ti.mode)
                             seen[ti.name] = [start + ti.size, h.hexdigest()]
                         except (OSError, ValueError, OverflowError) as e:
                             bad[ti.name] = "%s: %s" % (type(e).__name__, str(e)[:100])
                         doing = None
-            except (tarfile.TarError, OSError, EOFError, ValueError) as e:
+            except (tarfile.TarError, OSError, EOFError, ValueError, LookupError, TypeError, AttributeError) as e:
                 bad[file] = "%s: %s" % (type(e).__name__, str(e)[:100])
                 if doing:
                     whole.discard(doing)
@@ -902,6 +935,7 @@ def restore(parts, out, passphrase, say=print, base=None, locked=None):
                             raise OSError("its twin holds something else")
                     shutil.copyfile(src, dst)
                     os.utime(dst, ns=(mtime, mtime))
+                    own(dst, os.stat(src).st_mode)
                     whole.add(name)
                     never.pop(name, None)
                 except (OSError, ValueError, OverflowError) as e:

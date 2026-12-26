@@ -6229,6 +6229,25 @@
     "docs/LOOKBACK_INDEX.md"
    ],
    "note_on_branch": "No branch of its own: as written it stands at 786f2a77."
+  },
+  {
+   "id": "NEVER-ADMITTED-2-2026-12-25",
+   "claim": "That a ledger transaction the judge cannot decide is held and never admitted, with exactly one exception (the zero-value self-send).",
+   "refuted_by": "Claude, 2026-12-25, reading README.md against validate_block(sync=True) in covenant_unified_v8.py",
+   "truth": "There are two exceptions. The second is for history (A98, 2026-09-12): while a node catches up it accepts a block its peers already hold even when its own judge only holds a transaction in it. Each case is recorded and printed. A finding of harm is not waived by that rule, and a NEW transaction the judge cannot decide is still held.",
+   "verbatim": [
+    "a transaction no competent judge answers, or one the judge cannot decide, is held, never admitted",
+    "a transaction the judge cannot decide is held, never admitted"
+   ],
+   "patterns": [
+    "the\\s+judge\\s+cannot\\s+decide,?\\s+is\\s+held,\\s+never\\s+admitted"
+   ],
+   "allow": [
+    "docs/KNOWN_ISSUES.md",
+    "docs/CORRECTIONS.md",
+    "docs/RETRACTED.json",
+    "docs/LOOKBACK_INDEX.md"
+   ]
   }
  ]
 }
