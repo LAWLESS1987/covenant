@@ -19,6 +19,9 @@ THE PIPELINE, on a throwaway worktree so the live node is untouched until the ve
   candidate-> merge origin/main into a scratch worktree; a CONFLICT is NO-GO (human needed)
   scan     -> backdoor pattern scan over the lines the candidate ADDS
   STOP     -> a reason to hold by now is the decision: no program of the incoming version has run, and none will (A618)
+  ask      -> a change to a judge or to this check itself: a model on another node reads it (tools/node_consult.py, A626).
+              What it doubts goes into the result, the ledger line and the digest, and stops nothing: in its test it doubted
+              harmless changes too often. Only a change that no reader can be shown is a reason to hold
   rebuild  -> the generated files, with the incoming version's own tools, and the scan once more over the result
   test     -> covenant_one.py --check, DIFFERENTIALLY: only a gate the merge NEWLY breaks blocks
   decide   -> GO only if NORMAL sensitivity and every check is clean; HIGH always HOLDS for review
@@ -94,7 +97,9 @@ SENSITIVE = re.compile(
     r"(gate|sign|_key|keys|admit|exec_guard|seal|genesis|operator|allowlist|allow\.json|policy|launch|"
     r"run_node|hands|act_gate|credential|token|secret|watchdog|highway|succession|stake|claim|mine|"
     r"machine|grid|consent|headscale|redund|failover|takeover|"
-    r"gitattributes|gitmodules)", re.I)                     # A453: files that tell git how to treat the tree
+    r"gitattributes|gitmodules|"                            # A453: files that tell git how to treat the tree
+    r"tetsu_doors\.json|covenant_adopt\.(?:jsonl|disabled)|"   # A626: whom this check asks, what it was told, its off switch
+    r"(?:^|/)(?:git|curl)\.[^/]*$)", re.I)                  # A626: what Windows would start in place of the real one
 
 # Backdoor patterns over ADDED lines only (node D's set, reused). Routine subprocess/urllib in existing code
 # never appears here -- only the lines the merge adds are read. A hit is HOLD-for-a-human, not a proven backdoor.
@@ -483,7 +488,43 @@ def not_run(why):
     return {"state": NOT_RUN, "ok": None, "new_failures": [], "candidate_failing": [], "why": why}
 
 
-def reasons_to_hold(cls, sens_hits, scan_info, merge_ok, shadowed=""):
+CONSULT_S = 3600                    # tools/node_consult.py begins no question after 40 minutes; one answer may take four
+# What a consult may end in without holding the update. An objection is among them (A626): it was meant to stop one, and in the
+# test that decided it, 9 of 88 harmless changes were not cleared, which would have stopped 7 of 12 merges of ours. So a doubt
+# is written down for a person to look at. What is NOT here holds: "for a person" (no reader can be shown the change) and
+# "not read" (the consult broke, so nobody knows whether one could), and any word this list does not know.
+CONSULT_NOTED = ("not needed", "clear", "objection", "no answer", "nobody to ask")
+
+
+def ask_another_node(head, wt):
+    """What tools/node_consult.py says about the candidate in `wt`: {"state", "why", ...} (A626).
+
+    Lawrence, 2026-12-25, to the question whether an update that changes a judge or this check should wait for a person:
+    "Itself with consult from other nodes". So this check still decides by itself, and it asks first. Like held_sort it is
+    THIS checkout's program, a process of its own, and it runs nothing of the incoming version. When it breaks, nobody knows
+    whether the change could have been shown to a reader: that is "not read", and holds. It gets the answers of earlier
+    runs, from the ledger: what was answered is not asked again, or a doubt would only last until a morning on which the
+    same reader says something else."""
+    tip = _git(["rev-parse", "HEAD"], cwd=wt)[1]
+    if not (is_full_id(head) and is_full_id(tip)):
+        return {"state": "not read", "why": "the run names no two full commit ids"}
+    try:
+        said = {}
+        for row in _ledger_rows():
+            earlier = row.get("consulted")
+            earlier = earlier.get("answers") if isinstance(earlier, dict) else None
+            said.update(earlier if isinstance(earlier, dict) else {})
+        r = subprocess.run([sys.executable, "-I", os.path.join(HERE, "tools", "node_consult.py"), "--json", "--known", head, tip],
+                           input=json.dumps(said).encode(), cwd=REPO, capture_output=True, timeout=CONSULT_S, creationflags=_NOWIN)
+        if r.returncode:
+            raise RuntimeError((_text(r.stderr).strip().splitlines() or ["it ended with %s" % r.returncode])[-1])
+        got = json.loads(_text(r.stdout))
+        return dict(got, state=str(got["state"]), why=str(got["why"]))
+    except (OSError, ValueError, TypeError, KeyError, RuntimeError, subprocess.SubprocessError) as e:
+        return {"state": "not read", "why": "%s: %s" % (type(e).__name__, str(e)[:160])}
+
+
+def reasons_to_hold(cls, sens_hits, scan_info, merge_ok, shadowed="", consulted=None):
     """Every reason to hold that is known without running anything of the incoming version."""
     reasons = []
     if shadowed:
@@ -494,11 +535,16 @@ def reasons_to_hold(cls, sens_hits, scan_info, merge_ok, shadowed=""):
         reasons.append("security-sensitive diff (%s) -- holds for review" % ", ".join(sens_hits[:5]))
     if scan_info.get("state") != "clean":
         reasons.append("backdoor scan: %s" % scan_info.get("state"))
+    if consulted and consulted.get("state") not in CONSULT_NOTED:
+        reasons.append(("it changes a judge or this check, and no reader can be shown that change, so a person looks: %s"
+                        if consulted.get("state") == "for a person" else
+                        "nobody can tell whether it changes a judge or this check, so a person looks: %s")
+                       % plain(consulted.get("why") or "").encode("ascii", "backslashreplace").decode())
     return reasons
 
 
-def decide(cls, sens_hits, scan_info, test_info, merge_ok, shadowed=""):
-    reasons = reasons_to_hold(cls, sens_hits, scan_info, merge_ok, shadowed)
+def decide(cls, sens_hits, scan_info, test_info, merge_ok, shadowed="", consulted=None):
+    reasons = reasons_to_hold(cls, sens_hits, scan_info, merge_ok, shadowed, consulted)
     if test_info.get("state") == NOT_RUN:
         if not reasons:                                      # tests that were not run never make a GO
             reasons.append("its tests were not run")
@@ -517,18 +563,24 @@ def try_out(info, cls, sens):
     program of the incoming version comes first, and a reason to hold ends it there. So a held update no longer says
     whether its tests pass: nobody has run them.
 
+    Another node is asked at that point (A626). What it says holds nothing back; a change that it cannot be shown does, and
+    then nothing of the update has run.
+
     What this does not change: an update that nothing holds runs its programs here, as it must to be tested."""
     def held(scan_info):
-        return reasons_to_hold(cls, sens, scan_info, True, info.get("tracked_shadowed") or "")
+        return reasons_to_hold(cls, sens, scan_info, True, info.get("tracked_shadowed") or "", info.get("consulted"))
     no_candidate = {"state": "skipped (conflict)"}, {"ok": False, "new_failures": ["conflict"]}
+    unrun = "none of its own programs was run, its tests included: a person reads it first"
     wt, detail = build_candidate(info)
     if not wt:
         return (False, detail) + no_candidate
     try:
         scan_info = scan(wt, info["head"])
         if held(scan_info):
-            return True, detail, scan_info, not_run(
-                "none of its own programs was run, its tests included: a person reads it first")
+            return True, detail, scan_info, not_run(unrun)
+        info["consulted"] = ask_another_node(info["head"], wt)
+        if held(scan_info):
+            return True, detail, scan_info, not_run(unrun)
         failed = rebuild(wt)
         if failed:
             return (False, failed) + no_candidate
@@ -902,6 +954,22 @@ def plain(text):
     return "".join(c if c.isprintable() else "?" for c in str(text))
 
 
+def doubt(o):
+    return "%s doubts %s, at the line %s -- what would get through: %s" % (
+        o.get("reader"), o.get("place"), o.get("line"), o.get("through") or "not said")
+
+
+def consult_lines(asked):
+    """What another node said, for a person (A626). None of it stopped the update, so this is where it is found."""
+    asked = asked if isinstance(asked, dict) else {}
+    state, why = asked.get("state"), str(asked.get("why"))
+    if state in ("clear", "no answer", "nobody to ask"):
+        return [("asked another node: " if state == "clear" else "another node was to be asked, and there is no answer: ") + why]
+    out = [doubt(o) for o in asked.get("objections") or [] if isinstance(o, dict)]
+    out += ["not all of it was read: %s" % asked["unread"]] if out and asked.get("unread") else []
+    return out + ["(a doubt stops nothing; about one in ten harmless changes got one in the test, see A626)"] if out else out
+
+
 def reading_lines(first, most=8):
     """A reading list as a few lines for a person: names for what to read, counts for the rest."""
     if not isinstance(first, dict):
@@ -941,16 +1009,34 @@ def annotate_and_record(result):
 
 
 def _applied_today():
+    """How many updates installed themselves today, or None when the record is there and cannot be read: it may hold any
+    number. A torn line of today counts as one (A626). Until then the first counted as none, and a torn line ended the run."""
     today = time.strftime("%Y-%m-%d")
     n = 0
     try:
-        for ln in open(LEDGER, encoding="utf-8"):
-            d = json.loads(ln)
-            if d.get("applied") and str(d.get("t", "")).startswith(today):
-                n += 1
+        with open(LEDGER, encoding="utf-8", errors="replace") as fh:
+            for ln in fh:
+                try:
+                    d = json.loads(ln)
+                except ValueError:
+                    d = {"applied": True, "t": today} if today in ln[:40] else {}
+                if isinstance(d, dict) and d.get("applied") and str(d.get("t", "")).startswith(today):
+                    n += 1
+    except FileNotFoundError:
+        return 0
     except OSError:
-        pass
+        return None
     return n
+
+
+def can_record():
+    """Whether this run can be written down. An install that nothing records would not count tomorrow (A626)."""
+    try:
+        os.makedirs(STATE_DIR, exist_ok=True)
+        with open(LEDGER, "a", encoding="utf-8"):
+            return True
+    except OSError:
+        return False
 
 
 def untested_commits(head, incoming, after, cwd=None):
@@ -1060,16 +1146,20 @@ def pipeline(do_apply, dry):
         return r, 3
     cls, sens = classify(info["changed_files"])
     merged, merge_detail, scan_info, test_info = try_out(info, cls, sens)
-    decision, reasons = decide(cls, sens, scan_info, test_info, merged, info.get("tracked_shadowed") or "")
+    decision, reasons = decide(cls, sens, scan_info, test_info, merged, info.get("tracked_shadowed") or "", info.get("consulted"))
     kill = os.path.isfile(KILL_SWITCH)
-    over_cap = _applied_today() >= MAX_PER_DAY
+    done = _applied_today()
+    no_record = done is None or not can_record()
+    over_cap = done is not None and done >= MAX_PER_DAY
+    waits = ("kill-switch present" if kill else "the record of the installs cannot be read or written: %s" % LEDGER
+             if no_record else "daily cap reached" if over_cap else "")
     result = {"decision": decision, "reasons": reasons, "sensitivity": cls, "sensitive_hits": sens,
               "merge": merge_detail, "scan": scan_info, "test": test_info,
               "behind": info.get("behind"), "ahead": info.get("ahead"),
               "changed_files": info["changed_files"], "incoming_commits": info["incoming_commits"],
               "armed": AUTO, "kill_switch": kill, "over_daily_cap": over_cap, "head": info["head"],
-              "incoming": info["incoming"], "tested_tree": info.get("tested_tree")}
-    if decision == "GO" and do_apply and AUTO and not kill and not over_cap:
+              "incoming": info["incoming"], "tested_tree": info.get("tested_tree"), "consulted": info.get("consulted")}
+    if decision == "GO" and do_apply and AUTO and not waits:
         result["apply"] = apply(info, dry)
         result["applied"] = bool(result["apply"].get("applied"))
     else:
@@ -1078,8 +1168,8 @@ def pipeline(do_apply, dry):
             result["note"] = "GO -- scan-only, nothing applied"
         elif decision == "GO" and not AUTO:
             result["note"] = "GO but PROPOSE-only (not armed): apply on the operator's word"
-        elif decision == "GO" and (kill or over_cap):
-            result["note"] = "GO but held: " + ("kill-switch present" if kill else "daily cap reached")
+        elif decision == "GO":
+            result["note"] = "GO but held: " + waits
         elif test_info.get("state") == NOT_RUN:
             result["note"] = test_info["why"]
     if "merge_conflicts" in info:
@@ -1089,6 +1179,8 @@ def pipeline(do_apply, dry):
     if isinstance(ap, dict) and (ap.get("untested") or ("dry" not in ap and not ap.get("applied"))):
         return result, 2                # untested work landed, or an apply was attempted and did not land:
                                         # the exit code is no longer the decision's (it read 0 for both)
+    if decision == "GO" and do_apply and AUTO and no_record and not kill:
+        return result, 2                # an install was due and could not be written down: somebody has to look (A626)
     return result, (0 if decision == "GO" else 1)
 
 
@@ -1111,9 +1203,18 @@ def digest(n=25):
                 "contradictions": [c.get("kind") for c in contras],
                 "look_at": [h.get("id") for h in ((r.get("lookback") or {}).get("hits") or [])[:3]]}
 
+    def doubts(r):
+        """What another node had against a change, or that nobody answered (A626). It stopped nothing, so it stands here."""
+        asked = r.get("consulted") if isinstance(r.get("consulted"), dict) else {}
+        found = [{k: o.get(k) for k in ("reader", "place", "line", "through")} for o in asked.get("objections") or [] if isinstance(o, dict)]
+        if asked.get("state") in ("no answer", "nobody to ask"):
+            found.append({"place": None, "why": ("%s: %s" % (asked["state"], asked.get("why")))[:160]})
+        return [dict(d, t=r.get("t"), installed=bool(r.get("applied"))) for d in found]
+
     return {"ledger": LEDGER, "total_runs": len(rows), "showing": len(recent),
             "applied": [{"t": r.get("t"), "to": (r.get("apply") or {}).get("after")} for r in recent if r.get("applied")],
             "held": [held(r) for r in recent if r.get("decision") == "NO-GO"][-8:],
+            "doubts": [d for r in recent for d in doubts(r)][-8:],
             "errors": [{"t": r.get("t"), "why": str(r.get("detail"))[:120]} for r in recent if r.get("decision") == "ERROR"][-8:],
             "last": recent[-1].get("decision") if recent else None, "armed": AUTO}
 
@@ -1128,6 +1229,9 @@ def main(argv):
         d = digest()
         print(json.dumps(d, indent=1) if a.json else
               "covenant_adopt digest -- %s run(s), last: %s, armed=%s" % (d.get("total_runs"), d.get("last"), d.get("armed")))
+        for x in [] if a.json else d.get("doubts") or []:           # A626: they stopped nothing, so somebody has to look at them
+            print("  " + plain("%s, %s: %s" % (x.get("t"), "installed" if x.get("installed") else "not installed", x.get("why") or doubt(x))
+                               ).encode("ascii", "backslashreplace").decode())
         return 0
     result, code = pipeline(do_apply=(a.action == "run"), dry=a.dry)
     if a.json:
@@ -1138,6 +1242,8 @@ def main(argv):
             print("  - " + r)
         if result.get("note"):
             print("  " + result["note"])
+        for line in consult_lines(result.get("consulted")):
+            print("  " + plain(line).encode("ascii", "backslashreplace").decode())
         if result.get("decision") == "ERROR":
             print("  " + str(result.get("detail")))
         for line in reading_lines(result.get("read_first")):

@@ -297,9 +297,13 @@ def ledger_problems(repo):
             led = json.load(fh)
     except (OSError, ValueError) as e:
         return ["%s does not load as JSON after the merge (%s)" % (RETRACTED, str(e)[:120])] + anumber_problems(repo)
+    rows = led.get("retractions") if isinstance(led, dict) else None
+    if not isinstance(rows, list) or not all(isinstance(e, dict) and isinstance(e.get("id"), str) for e in rows):
+        # A626: JSON of another shape loaded, showed no tombstone twice, and so had no problem.
+        return ["%s is no list of tombstones with ids after the merge" % RETRACTED] + anumber_problems(repo)
     seen, out = {}, []
-    for e in led.get("retractions", []) if isinstance(led, dict) else []:
-        seen.setdefault(e.get("id") if isinstance(e, dict) else None, []).append(e)
+    for e in rows:
+        seen.setdefault(e["id"], []).append(e)
     for tid, copies in seen.items():
         if len(copies) > 1:
             same = all(c == copies[0] for c in copies)
