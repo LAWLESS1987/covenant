@@ -6184,7 +6184,8 @@
     "docs/CORRECTIONS.md",
     "docs/LOOKBACK_INDEX.md"
    ],
-   "note_on_branch": "No branch of its own: as written it stands at 5fa2df92."
+   "note_on_branch": "No branch of its own: as written it stands at 5fa2df92.",
+   "note_2026-12-25_on_truth": "The words 'and to no fixed nightly' in the truth above are wrong and are left as written. On 2026-12-01 it had said yes to a nightly practice in a field that suits it, and on 2026-12-12 it narrowed that to nights it chooses. Wrong in the claim was only the field. See A624-GRANITE-NO-NIGHTLY-2026-12-25."
   },
   {
    "id": "A622-NOT-A-ROUTER-2026-12-25",
@@ -6206,6 +6207,28 @@
     "docs/LOOKBACK_INDEX.md"
    ],
    "note_on_branch": "No branch of its own: as written it stands at 5fa2df92."
+  },
+  {
+   "id": "A624-GRANITE-NO-NIGHTLY-2026-12-25",
+   "date": "2026-12-25",
+   "by": "Claude, in the truth of A622-GRANITE-NIGHTLY-2026-12-25 (docs/RETRACTED.json) and in ops/NODE_SPECIALTIES.json, both on the same day",
+   "claim": "That Granite 3B, tower H's model, had not agreed to a nightly practice, so that the older line saying that it had was wrong as a whole.",
+   "verbatim": [
+    "It said yes to practice in its own field, on nights it chooses, and to no fixed nightly.",
+    "\"on nights I choose, lasting about 20 minutes\" (so no fixed nightly)"
+   ],
+   "patterns": [
+    "(?:and\\s+to|\\(so)\\s+no\\s+fixed\\s+nightly"
+   ],
+   "refuted_by": "Granite's answer of 2026-12-01 at 23:51:37 UTC, in tower H's file ops/skills_probe_2026-12-01/consent.granite3b.json, as tower H quotes it (the file is on that machine and was not opened here): \"Yes, if a field suits me, I will commit to nightly practice in that field\". ops/NODE_SPECIALTIES_PLAN_2026-12-01.md says the same of its answer: \"yes to both\", the probe and a nightly.",
+   "truth": "On 2026-12-01 Granite said yes to a nightly practice in a field that suits it. On 2026-12-12 it named a field of its own and narrowed the yes to nights it chooses. Wrong in the older line was only the field \"meaning\", and that the later answer was missing.",
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/KNOWN_ISSUES.md",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md"
+   ],
+   "note_on_branch": "No branch of its own: as written it stands at 786f2a77."
   }
  ]
 }

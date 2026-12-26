@@ -23,6 +23,7 @@ AHEAD_S = 5                         # rounding and a small clock step; more than
 LATER_S = 600                       # the file's own time is taken first, and measuring can take minutes after it
 FIRST, LAST = 1577836800, 4102444800                                      # a time is between 2020 and 2100
 LONGEST_S = 8 * 86400               # the most a tower may allow between two good runs of a job: a week and a day
+STARTS_MOST = 200                   # the node's starts of the last day are counted up to here: it says "200 or more"
 
 NOT_HERE = "not_on_this_node"       # said on purpose by the tower's settings; it is neither unknown nor good
 JOBS = ("study", "adopt", "refine", "health", "heal", "watch", "backup")  # timers: they run, end, and run again
@@ -64,6 +65,7 @@ def clean(doc):
     return {"v": 1, "node": word(doc.get("node"), tuple("ABCDEFGHIJKLMNOPQRSTUVWXYZ")), "written_at": at,
             "boot_at": when(doc, "boot_at"), "units_failed": failed and sorted(set(failed)),
             "units_failed_other": num(doc, "units_failed_other", 999),
+            "node_starts": NOT_HERE if doc.get("node_starts") == NOT_HERE else num(doc, "node_starts", STARTS_MOST),
             "study": {"result": word(study.get("result"), STUDY), "at": when(study, "at"),
                       "cycles_ok": num(study, "cycles_ok", 999)},
             "model_http": word(doc.get("model_http"), MODEL), "jobs": {c: job(jobs.get(c)) for c in JOBS},

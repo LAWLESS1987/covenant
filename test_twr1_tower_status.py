@@ -7,7 +7,8 @@
   P  the page, mounted by the real covenant_council.register: who may ask, what it reads, what it can never publish
   J  the word: every field damaged in eleven ways is never "fine"; each limit from both sides; the order of the rules
   R  the reader against real web servers on free ports of this computer
-  D  made-up days shaped like 8 and 19 to 20 December: never fine from the failure until the next good cycle
+  D  made-up days shaped like 8 and 19 to 20 December: never fine from the failure until the next good cycle; and one of a
+     node that dies every 20 minutes and is started again each time
 
 Only 127.0.0.1 is asked: no node, no model, no other machine. Nothing is written outside a temp folder. What needs Linux
 says NOT RUN elsewhere.
@@ -146,6 +147,9 @@ def closed_port():
 
 
 MODEL = Door({"/health": reply(200, {"status": "ok"}), "/api/version": reply(200, {"version": "0"})})
+# What a row of a real journal (systemd 259) has besides, by length: a limit that lets run() cut the last row must show here.
+ROW = {"__SEQNUM": "391488", "__MONOTONIC_TIMESTAMP": "1210780444146", "_BOOT_ID": "c" * 32, "__SEQNUM_ID": "4" * 32,
+       "__CURSOR": "s=%s;i=5f940;b=%s;m=119e82365f2;t=66378f3d30ba1;x=ca8a943ca5e491d4" % ("4" * 32, "c" * 32)}
 
 
 class Tower:
@@ -168,11 +172,15 @@ class Tower:
         if args[0] == "apt":
             return self.apt
         if args[0] == "journalctl":
-            want = [a.split("=", 1)[1] for a in args if a.startswith(("USER_UNIT=", "JOB_RESULT="))]
-            ends = [t for t, c, how in self.runs if t <= self.now and ["unit-%s.service" % c, how] == want]
-            ends += [self.now - self.now % s for c, s in self.every.items() if ["unit-%s.service" % c, "done"] == want]
-            return json.dumps({"JOB_RESULT": want[1], "__REALTIME_TIMESTAMP": "%d123456" % max(ends)}) + "\n" if ends else (
-                "" if "-q" in args else "-- No entries --\n")               # as systemd 249 to 257 do, in json too
+            want = {}                     # as journalctl reads it: the same field twice is either of them, two fields are both
+            for field, value in (a.split("=", 1) for a in args if a[0].isupper() and "=" in a):
+                want.setdefault(field, []).append(value)
+            ends = [r for r in self.runs if r[0] <= self.now] + [(self.now - self.now % s, c, "done") for c, s in self.every.items()]
+            rows = [{"USER_UNIT": "unit-%s.service" % c, "JOB_TYPE": "start", "JOB_RESULT": result, "__REALTIME_TIMESTAMP": "%d123456" % t}
+                    for t, c, how in sorted(ends) for result in (None, how)]          # "Starting ...", and what came of it
+            rows = [r for r in rows if all(r.get(field) in values for field, values in want.items())][-int(args[args.index("-n") + 1]):]
+            return "".join(json.dumps(dict(ROW, **{k: r[k] for k in ("JOB_RESULT", "__REALTIME_TIMESTAMP") if r[k]})) + "\n"
+                           for r in rows)[:262144] or ("" if "-q" in args else "-- No entries --\n")     # as systemd 249 to 257 do, in json too
         if "list-units" in args:
             return json.dumps([{"unit": u, "active": "failed"} for u in self.failed])
         out = []
@@ -247,7 +255,7 @@ def writer():
     doc = tower.measure()
     check("W1 a good day: every field comes back unchanged through the page's own check", S.clean(doc) == doc, doc)
     check("W1 ...in under 4,096 bytes, with words from the fixed lists only, which are the same in both files", len(json.dumps(doc)) < 1500 and
-          set(words_in(doc)) <= KNOWN and (W.UNITS, W.NOT_HERE, tuple(W.MAX_AGE_S)) == (S.UNITS, S.NOT_HERE, S.JOBS))
+          set(words_in(doc)) <= KNOWN and (W.UNITS, W.NOT_HERE, tuple(W.MAX_AGE_S), W.STARTS_MOST) == (S.UNITS, S.NOT_HERE, S.JOBS, S.STARTS_MOST))
     check("W1 ...and the reader calls it fine", judged(doc) == ("fine", [], []), judged(doc))
     tower.apt = ("Listing...\nlibx/stable-security 2 amd64 [upgradable from: 1]\nliby/stable 2 amd64 [upgradable from: 1]\n"
                  "libz/stable-updates,stable-security 2 all [upgradable from: 1]\n")
@@ -318,10 +326,11 @@ def writer():
     doc = bare.measure()
     word, why, notes = judged(doc)
     check("W3 without study, model and jobs the report says 'not on this node', never 'unknown', and no journal is asked",
-          doc["study"] == {"result": S.NOT_HERE, "at": None, "cycles_ok": None} and doc["model_http"] == S.NOT_HERE and
+          doc["study"] == {"result": S.NOT_HERE, "at": None, "cycles_ok": None} and doc["model_http"] == S.NOT_HERE == doc["node_starts"] and
           set(doc["jobs"].values()) == {S.NOT_HERE} and "journalctl" not in asked and S.clean(doc) == doc, doc)
     check("W3 ...and the reader says so instead of keeping quiet", word == "fine" and
-          notes == ["not on this node: study, adopt, refine, health, heal, watch, backup, model"], (word, why, notes))
+          notes == ["how often the node was started is not counted: its settings name no unit for it",
+                    "not on this node: study, adopt, refine, health, heal, watch, backup, model"], (word, why, notes))
 
     # what the study's own record says
     now = tower.now
@@ -431,6 +440,39 @@ def writer():
         "a week": ("fine", []), "nine days, another source fresh": old, "two, one of them old": old, "no such list": ("unknown", ["not readable: sec_lists_at"]),
         "none at all": ("unknown", ["not readable: sec_lists_at"])}, got)
 
+    # how often the node was started
+    ago = lambda *seconds, how="done", unit="node": [(now - s, unit, how) for s in seconds]                                # noqa: E731
+    over, five = "the node was started %s in the last day, 5 are allowed", (5 * HOUR, 4 * HOUR, 3 * HOUR, 2 * HOUR, HOUR)
+    cases = (
+        ("dies every 20 minutes and is back 4 minutes later", ago(*range(0, DAY, 1440)), 60, ("failed", [over % "60 times"], [])),
+        ("six starts, the first a second less than a day ago", ago(DAY - 1, *five), 6, ("failed", [over % "6 times"], [])),
+        ("the same, the first a whole day ago", ago(DAY, *five), 5, ("fine", [], ["the node was started 5 times in the last day"])),
+        ("three starts and three that failed", ago(*five[:3]) + ago(*five[2:], how="failed"), 6, ("failed", [over % "6 times"], [])),
+        ("one, after an update", ago(4 * HOUR), 1, ("fine", [], [])),
+        ("sixty, all of them yesterday", ago(*range(DAY, 2 * DAY, 1440)), 0, ("fine", [], [])),
+        ("another unit's 720", ago(*range(0, DAY, 120), unit="health"), 0, ("fine", [], [])),
+        ("more than are counted", ago(*range(0, DAY, 60)), 200, ("failed", [over % "200 times or more"], [])))
+    got = {}
+    for name, rows, _n, _said in cases:
+        t = good_tower(now)
+        t.standing, t.runs = {"node": ("active", "exited", 0, 60)}, t.runs + rows         # what systemd says of it meanwhile
+        doc = t.measure()
+        got[name] = (doc["node_starts"], judged(doc)) if S.clean(doc) == doc and doc["units_failed"] == [] else doc
+    check("W13 a node that is started again and again, which its unit does not show: counted over one day, and trouble from six on: %d cases" % len(got),
+          got == {name: (n, what) for name, _rows, n, what in cases}, {k: v for k, v in got.items() if v != {c[0]: c[2:] for c in cases}[k]})
+    t = good_tower(now)
+    t.runs += ago(*five)
+    whole = lambda args: "USER_UNIT=unit-node.service" in args                                                            # noqa: E731
+    got = [judged(t.measure(run=lambda args, timeout=None: text(t.run(args)) if whole(args) else t.run(args)))[:2] for text in (
+        lambda said: None, lambda said: "nonsense\n", lambda said: said[:-30], lambda said: said + "{}\n", lambda said: said)]
+    check("W13 the journal silent, or one row of it damaged: unknown, not a smaller number", got == [
+        ("unknown", ["not readable: node_starts"])] * 4 + [("fine", [])], got)
+    t.settings["units"]["node"], asked = None, []
+    doc = t.measure(run=lambda args, timeout=None: (asked.append(args), t.run(args))[1])
+    check("W13 no unit for the node in the settings: said to be not counted, and the journal is not asked", doc["node_starts"] == S.NOT_HERE and
+          judged(doc) == ("fine", [], ["how often the node was started is not counted: its settings name no unit for it"]) and
+          len(asked) > 9 and not any("unit-node" in a or "None" in a for args in asked for a in args), (judged(doc), asked))
+
     # the tools
     got = {}
     for text in (None, "", "x", "[]", "{}", "null", "[1]", '[{"unit": 3}]', "\0", "Listing...\nnonsense\n", "Id=\n\n=\n", "9" * 5000):
@@ -448,7 +490,7 @@ def writer():
     check("W5 one of them alone: unknown, and it says what is missing", got == dict(
         [((tool, text), ("unknown", ["not readable: " + gap])) for text in (None, "nonsense") for tool, gap in (
             ("list-units", "units_failed, units_failed_other"), ("apt", "sec_updates"), ("show", "units_failed"), ("journalctl", ", ".join(
-                sorted("%s %s" % (c, k) for c in S.JOBS for k in ("ok_at", "fail_at") if (c, k) != ("adopt", "ok_at")))))] +
+                sorted(["node_starts"] + ["%s %s" % (c, k) for c in S.JOBS for k in ("ok_at", "fail_at") if (c, k) != ("adopt", "ok_at")]))))] +
         [("the disk", ("unknown", ["not readable: disk_pct, tmp_pct"])), ("memory and start", ("unknown", ["not readable: boot_at, swap_pct"]))]), got)
 
     # the model's server
@@ -571,7 +613,7 @@ def writer_on_linux():
         doc = W.measure(tower.settings)
         took = time.monotonic() - t0
         with put(W.os, environ=dict(os.environ, TMPDIR=folder)):
-            made = (W.run(["where"]) or "").strip()
+            made = (W.run(["where"], timeout=30) or "").strip()       # what is asked is the folder, not the speed: a busy tower needs longer than TOOL_S
     check(names[4] + " (%.1f s)" % took, took < 10 and S.clean(doc) == doc and judged(doc)[0] == "unknown", (took, doc))
     check(names[5], made and os.path.dirname(made) == folder and os.path.exists(made), made)
 
@@ -827,6 +869,10 @@ def word(get, save):
         ("a job's unit has failed", [], [(("units_failed",), ["adopt"])], "failed", "the unit 'adopt' has failed"),
         ("a service is not running", [], [(("units_failed",), ["model"])], "failed", "the unit 'model' does not run, or stops again and again"),
         ("a unit its settings do not name has failed", [], [(("units_failed_other",), 1)], "failed", "1 unit(s) that its settings do not name have failed"),
+        ("the node started 5 / 6 times in a day", [(("node_starts",), 5)], [(("node_starts",), 6)], "failed",
+         "the node was started 6 times in the last day, 5 are allowed"),
+        ("the node's starts not counted here / not readable", [(("node_starts",), S.NOT_HERE)], [(("node_starts",), S.STARTS_MOST + 1)], "unknown",
+         "not readable: node_starts"),
         ("a job's failure after / before its last good run", [(job("adopt", "fail_at"), now - 4 * HOUR)],
          [(job("adopt", "fail_at"), now - 2 * HOUR)], "failed", "adopt: its last run failed"),
         ("a daily job 26 h ago / a second more", [(job("adopt", "ok_at"), now - 93600)], [(job("adopt", "ok_at"), now - 93601)], "failed",
@@ -872,10 +918,10 @@ def word(get, save):
           and [g[1][0][11:] for g in got] == ["its node answers, but not this page", "the answer is not a report", "the page answered 302",
                                               "it refused me", "its node has no such page", "it is too busy", "the page answered 500",
                                               "it has none to show"], got)
-    got = one((("sec_updates",), 3), (job("adopt", "exit"), 1), (job("refine", "exit"), 4), (job("heal", "fail_at"), now - 2 * DAY),
+    got = one((("sec_updates",), 3), (("node_starts",), 2), (job("adopt", "exit"), 1), (job("refine", "exit"), 4), (job("heal", "fail_at"), now - 2 * DAY),
               (job("health", "fail_at"), now - 8 * DAY), (study("result"), "skipped"))
-    check("J4 fine with notes: updates, an update held back, an exit code, a failure of the last 7 days, a skipped study", got == ("fine", [], [
-        "3 security update(s) wait", "an update is held back for a person to look at", "refine: last exit code 4",
+    check("J4 fine with notes: updates, two starts of the node, an update held back, an exit code, a failure of the last 7 days, a skipped study", got == ("fine", [], [
+        "3 security update(s) wait", "the node was started 2 times in the last day", "an update is held back for a person to look at", "refine: last exit code 4",
         "heal: failed 2 days ago and has worked since", "study: skipped"]), got)
 
 
@@ -1080,6 +1126,14 @@ def days():
         check("D1 %s: never fine from then until the next good cycle, fine before and after (%d moments)" % (name, len(got)), all(got), got.count(False))
         check("D1 ...and 'failed' at every moment of that time when no study is running (%d)" % len(failed_said), len(failed_said) > 20 and all(failed_said),
               failed_said.count(False))
+
+    got = []
+    for hour in range(-1, 49):                                            # it dies from midnight to midnight and is repaired then
+        t = good_tower(t0 + hour * HOUR)
+        t.runs += [(t0 + 1440 * i, "node", "done") for i in range(60)]
+        got += [hour] * (judged(t.measure(model_http=lambda model: "ok"))[0] == "failed")
+    check("D2 a node that dies every 20 minutes and is back 4 minutes later: 'failed' at every full hour from its sixth start on, and after "
+          "the repair until fewer than six are younger than a day", got == list(range(2, 46)), got)
 
 
 def main():

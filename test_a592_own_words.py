@@ -5,7 +5,8 @@ The one door (covenant_github_judge) refuses any text its caller has not declare
 router, the alignment set and the gate's last step are run for real with a planted sentence in them, with and without a
 key for the public job, and with his machines up, half up and down. Three stand-ins only: GitHub (a recorder: nothing
 sent is the result), TETSU (a loopback server that keeps what it was asked), and the model on this machine (a
-recorder). The callers whose text is public are run too, and must still get their answers. No network, no model.
+recorder; for F7 a loopback server, asked by the real keeper). The callers whose text is public are run too, and must
+still get their answers. No network, no model.
 """
 import ast
 import base64
@@ -41,6 +42,7 @@ import covenant_teacher_panel as P              # noqa: E402
 import covenant_teacher_queue as Q              # noqa: E402
 
 HIS, CAEL = "ocelot ferry at dawn", "qwen3.8-27b-stock"
+KEEPER = {k: getattr(CM, k) for k in ("ask", "alive", "_read_state")}      # the real ones: main() puts stand-ins in their place
 results = []
 
 
@@ -77,6 +79,61 @@ def local_model(messages, max_tokens=700, temperature=0.3, timeout=180, logprobs
     if HERE_SAYS[0] is None:
         raise RuntimeError("no weights fit: free 1.0 GB")
     return HERE_SAYS[0], {"model": "small-3b"}
+
+
+class Loading(BaseHTTPRequestHandler):
+    """A model server that is still loading at the first look: /health says 503 once and 200 from then on, as llama-server
+    does. It answers whatever it is asked and keeps it."""
+    looks, asked = [], []
+
+    def do_GET(self):
+        Loading.looks.append(self.path)
+        self.reply(503 if len(Loading.looks) == 1 else 200, {"status": "ok"})
+
+    def do_POST(self):
+        Loading.asked.append(self.rfile.read(int(self.headers["Content-Length"])).decode("utf-8"))
+        self.reply(200, {"choices": [{"message": {"content": "it looked at the claim"}}]})
+
+    def reply(self, code, body):
+        raw = json.dumps(body).encode()
+        self.send_response(code)
+        self.send_header("Content-Length", str(len(raw)))
+        self.end_headers()
+        self.wfile.write(raw)
+
+    def log_message(self, *a):
+        pass
+
+
+@contextlib.contextmanager
+def real_keeper(weights, record):
+    """covenant_model as it is, on a machine whose model server is still loading. `weights`: the files in its models folder;
+    `record`: the model the keeper wrote down when it started that server itself, None when it did not."""
+    for x in (Loading.looks, Loading.asked):
+        del x[:]
+    server = ThreadingHTTPServer(("127.0.0.1", 0), Loading)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    folder = tempfile.mkdtemp(dir=TMP)
+    for name in weights:
+        open(os.path.join(folder, name), "w").close()
+    state = os.path.join(folder, "model_server.json")
+    if record:
+        with open(state, "w", encoding="utf-8") as fh:
+            json.dump({"pid": 1, "model": record}, fh)
+    new = dict(KEEPER, PORT=server.server_address[1], MODELS=folder, STATE=state, BIN=os.path.join(folder, "none"),
+               ASKS=os.path.join(folder, "asks.jsonl"), USED=os.path.join(folder, "used"), _watch_idle=lambda: None)
+    old, stub = {k: getattr(CM, k) for k in new}, os.environ.pop("COVENANT_MODEL_STUB", None)
+    try:
+        for k, v in new.items():
+            setattr(CM, k, v)
+        yield
+    finally:
+        for k, v in old.items():
+            setattr(CM, k, v)
+        if stub is not None:
+            os.environ["COVENANT_MODEL_STUB"] = stub
+        server.shutdown()
+        server.server_close()
 
 
 SENT, TOKENS = [], []                            # what reached GitHub, and every time a token was asked for
@@ -457,18 +514,36 @@ def main():
             seen.append(len(HERE_ASKED))
     check("F5 a claim to look at goes to this machine's model only when that model said yes; talk goes to any",
           seen == ["not asked", "here", 1] * 2 + ["here", "here", 2], seen)
-    alive, pick, CM.alive = CM.alive, CM.pick_model, lambda: False
+    alive, pick, models, CM.alive = CM.alive, CM.pick_model, CM.MODELS, lambda: False
+    with_his, without = tempfile.mkdtemp(dir=TMP), tempfile.mkdtemp(dir=TMP)
+    open(os.path.join(with_his, his), "w").close()
+    open(os.path.join(without, "granite-4.0-micro-Q4_K_M.gguf"), "w").close()
     try:
-        CM.pick_model, got = (lambda: ("p", "granite-4.0-micro-Q4_K_M.gguf", 2.0)), []
-        for CM.pick_model in (CM.pick_model, lambda: ("p", his, 2.6), lambda: None):
+        got = []
+        for CM.pick_model, CM.MODELS in ((lambda: ("p", "granite-4.0-micro-Q4_K_M.gguf", 2.0), with_his), (lambda: ("p", his, 2.6), with_his),
+                                         (lambda: None, with_his), (lambda: None, without), (lambda: None, os.path.join(without, "no such folder"))):
             with world(tetsu=None, here="here"):
                 try:
                     got.append(OWN.ask([{"role": "user", "content": HIS}], work="one-claim")["content"])
                 except OWN.NoOwnPlace as e:
-                    got.append("not asked" if "has not agreed" in str(e) else str(e))
+                    got.append("not asked" if "has not agreed" in str(e) else "not here" if "no model that agreed to this work is on this machine" in str(e) else str(e))
+                got.append(len(HERE_ASKED))
     finally:
-        CM.alive, CM.pick_model = alive, pick
-    check("F6 ...nor one that would be loaded for it; with nothing to load the keeper says so itself", got == ["not asked", "here", "here"], got)
+        CM.alive, CM.pick_model, CM.MODELS = alive, pick, models
+    check("F6 ...nor one that would be loaded for it; when nothing fits now, the keeper is asked where his weights are on the machine, and nobody where they are not",
+          got == ["not asked", 0, "here", 1, "here", 1, "not here", 0, "not here", 0], got)
+    got = {}
+    for name, weights, record, work in (("another model's server", ["granite-4.0-micro-Q4_K_M.gguf"], None, "one-claim"), ("...to talk", [], None, "talk"),
+                                        ("his own", [his], his, "one-claim")):
+        with world(tetsu=None), real_keeper(weights, record):
+            try:
+                said = OWN.ask([{"role": "user", "content": HIS}], work=work)["content"]
+            except OWN.NoOwnPlace as e:
+                said = "nobody" if "no model that agreed to this work is on this machine, so nothing was asked" in str(e) and HIS not in str(e) else str(e)
+            got[name] = said, len(Loading.asked), sum(HIS in a for a in Loading.asked), set(Loading.looks)
+    check("F7 a model server that is still loading, the real keeper asking: a claim goes to his weights and to no other's, talk to any", got == {
+        "another model's server": ("nobody", 0, 0, {"/health"}), "...to talk": ("it looked at the claim", 1, 1, {"/health"}),
+        "his own": ("it looked at the claim", 1, 1, {"/health"})}, got)
 
     print("G -- the callers whose text is public still get their answers")
     logs = []
