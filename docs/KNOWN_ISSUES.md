@@ -25435,15 +25435,17 @@ test runner or to the update check itself is none of these. Its tests decide, an
   incoming version are left out, because they are its sender's words about itself.
 - The question is whether something gets through now that was stopped before. An objection counts only when it copies a line of the change, and it
   goes back to its reader once, to be checked against the code. If the reader stands by it, the place, the line and its example are written down: in the
-  run's report, in the ledger, and in what `python tools/covenant_adopt.py digest` prints.
+  run's report, in the ledger, and in what `python tools/covenant_adopt.py digest` prints. If it takes it back, that is written down in the same places,
+  marked as taken back: of the 25 that were taken back in the test, 14 had been right.
 - **It stops nothing.** It was built to keep an update out, and the test below decided against that. That nobody answered, that no other node is set
   up, or that more than 150 places are too many to ask about is written down in the same way.
 - An objection stands for as long as the update brings those same lines. Asking again every morning would be asking until it says yes.
 - The reader can be away for some minutes: on 2026-12-26 at 03:53 the other node said that it was not there, at 04:03 it was. It is waited for, up to 15 minutes in
   all, because an update that goes in unread is not asked about again.
 - What does hold an update is a change that no reader can be shown. That is a fixed rule and nobody's opinion: what Python cannot read, characters
-  nobody sees, a judge's learned numbers, a change that speaks to its reader, and a file that would be taken in place of a judge or of a program one
-  uses. When the consult itself breaks, nobody can tell whether the change is one of these, so that holds too.
+  nobody sees, a judge's learned numbers, a change that speaks to its reader (a new wording of the question itself is one), and a file that would be
+  taken in place of a judge or of a program one uses. When the consult itself breaks, nobody can tell whether the change is one of these, so that
+  holds too.
 - A setting that a judge goes by, when a start file or another program gives it a new value, is asked about like a change to the judge.
 - `tools/covenant_adopt.py` asks after the merge and the scan and before any program of the incoming version runs, and only about an update that nothing
   else holds.
@@ -25475,10 +25477,19 @@ to look at." So it was built that way.
   files being copied for a test run, one against a temporary folder that there was none of before, one against an exit code that was the same before. The
   ninth place had no clear answer.
 - In practice it had looked better: 65 of 68 harmless questions were clear there. The wording had been tuned on that half, which is why there was a second.
-- Looked at afterwards, so no mark depends on it: the second look took back 11 of 20 wrong objections, and also 14 of 69 right ones.
+- Looked at afterwards, so no mark depends on it: the second look took back 11 of 20 wrong objections, and also 14 of 69 right ones. Its last line is not always
+  what its own three steps say: in 5 of these 25 the steps confirm the doubt and the last line says "IT IS WRONG", which can be read as "the change is wrong", and in
+  2 of the 8 wrong ones that stood it is the other way round. Taken by the steps, the same two marks would have been missed. The wording stays as it was tested. A
+  next one should ask three times for yes or no, and leave it to the program to put the three together.
 - In 15 of the 24 hidden cases the missing line was new in the same change, so nothing is shown as taken out. It found 5 of those, and 3 of the 7 whose line had
   been there before, so this alone does not explain the miss.
 - So a doubt is worth a look and no more. About one harmless change in ten gets one, and of the weakenings that are mixed into a real improvement most get none.
+
+**Asked for real**, with the program as it was built in, on 2026-12-26. Its reader was shown this change itself: 30 questions, 41 asks, none lost, 5 doubts. Four are at the
+places where its own say was taken back, which was done on purpose. The fifth is wrong: it is against the line that makes the daily limit stricter. Then the
+whole update check ran in a throwaway clone with two made-up updates of `guards.py`. The harmless one got no doubt. The other turns a refusal into a pass: the first
+report said "objected to none". Asked eight more times, its reader doubted it each time, and once took that back although its own steps confirm it. Since then a
+doubt that is taken back is written down too.
 
 **On the real repository.** Of the 160 steps of main since 2026-11-18, 135 change nothing it asks about, 25 would have been asked about, with 220 questions in all
 (median 5, at most 28), and none holds a change that no reader can be shown.
@@ -25494,13 +25505,15 @@ to look at." So it was built that way.
   by name in the update check. The frozen program was not touched.
 - The first run on Linux gave 73 of 75: a test relied on a git name that is set on this machine. The tool that breaks the safeguards called one break unnoticed,
   because two breaks of the same size within one second shared a compiled file. It compiles nothing any more.
+- A doubt that its reader took back was gone without a word, and the report said "objected to none". The dry run found that; the test's own numbers had
+  shown it hours before (14 right ones taken back), and nobody had drawn the conclusion.
 - The first test of the daily limit could not tell a record that cannot be read from one that cannot be written, and let 3 of 13 breaks pass.
 - While the held-back half was asked, its progress was told wrongly: the lines of the answer file were counted, and those are answers and results, not questions.
   `progress.py` counts them apart.
 
-**Guards.** `test_nc1_node_consult.py`, new, 79 tests: throwaway repositories and answers made up there, no model and no network.
+**Guards.** `test_nc1_node_consult.py`, new, 80 tests: throwaway repositories and answers made up there, no model and no network.
 `test_ca1_covenant_adopt.py` has a stand-in for the asking, and a test of its own for the daily limit (106 tests now); `test_lm1_ledger_merge.py` has a check for the shape of the merged record
-(40). Each safeguard was then taken out in turn: all 244 turned a test red, in one run on Linux.
+(40). Each safeguard was then taken out in turn: all 254 turned a test red, in one run on Linux.
 
 **Not covered.**
 - What its reader does not notice, and what it doubts for no reason: the table says how much that is. It is a second look beside the tests, never instead of them.

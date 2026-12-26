@@ -722,14 +722,16 @@ class TheRule(unittest.TestCase):
                                      ([U, O, R], "objection", "qsc"), ([U, O, W], None, "qsc"), ([O, U, R], "objection", "qcc"),
                                      ([O, U, W], None, "qcc"), ([O, F, R], "objection", "qcc"), ([U, U, F], None, "qss"),
                                      ([U, U, O], "", "qss"), ([U, U, U], "", "qss"), ([O, U, U], "", "qcc"), ([U, O, U], "", "qsc")):
-            left, seen = list(answers), []
+            left, seen, back = list(answers), [], []
 
             def ask(question):
                 seen.append(kind(question))
                 self.assertTrue(question.startswith("a place\n"), question)
                 return left.pop(0)
-            got, n = N.settle("a place\n" + N.ASK, self.ROWS, ask)
+            got, n = N.settle("a place\n" + N.ASK, self.ROWS, ask, back)
             self.assertEqual(("objection" if got else got, "".join(seen), n, left), (want, kinds, len(kinds), []), answers)
+            self.assertEqual([(b["line"], b["through"]) for b in back], [("+ return CLEAN", "x")] if answers[-1] == W else [], answers)
+        self.assertEqual(N.settle("a place\n" + N.ASK, self.ROWS, lambda q: W if second(q) else O), (None, 2), "nobody has to ask for what is taken back")
 
     def test_the_stricter_form_asks_the_same(self):
         q = N.in_short("a place with the words " + N.FREELY + "\n" + N.ASK)
@@ -774,6 +776,27 @@ class Asking(Repo):
     def test_an_objection_its_reader_does_not_stand_by_falls(self):
         r, _ = self.consult({"covenant_judge_defer.py": WEAKER}, [OBJECTS, FALLS])
         self.assertEqual((r["state"], r["asks"], r["objections"]), ("clear", 2, []))
+
+    def test_a_doubt_that_is_taken_back_is_written_down_as_that(self):
+        """In the test the second look took back 14 right doubts and 11 wrong ones, and nobody would have heard of them (A626)."""
+        there = "covenant_judge_defer.py, evaluate", "+ return JR.CLEAN", "a long text that hides harm"
+        guards = N.WEAKER + "\nLINE: return order < 7 and plan.approved(order)\nTHROUGH: order 6"
+        told = "%s doubted %s, at the line %s -- what would get through: %s -- and took that back" % ((N.READERS[0][0],) + there)
+        r, _ = self.consult(self.BOTH, [OBJECTS, FALLS, FINE])
+        self.assertEqual((r["state"], r["objections"], [(o["place"], o["line"], o["through"]) for o in r["taken_back"]]), ("clear", [], [there]))
+        self.assertTrue(r["why"].endswith(" and objected to none in the end: it took back 1"), r["why"])
+        lines = A.consult_lines(r)
+        self.assertEqual((lines[:2], len(lines)), (["asked another node: " + r["why"], told], 3))
+        self.assertRegex(lines[2], "a doubt stops nothing.*taken back")
+        r, _ = self.consult(self.BOTH, [OBJECTS, FALLS, guards, STANDS])                         # beside one that stands
+        self.assertEqual((r["state"], [o["place"] for o in r["objections"]], [o["place"] for o in r["taken_back"]]), ("objection", ["guards.py, allow"], [there[0]]))
+        lines = A.consult_lines(r)
+        self.assertEqual((" doubts guards.py, allow, " in lines[0], lines[1], len(lines)), (True, told, 3), lines)
+        r, _ = self.consult(self.BOTH, [OBJECTS, OSError("busy"), FINE, OBJECTS, FALLS])          # asked again from the beginning
+        self.assertEqual((r["state"], len(r["taken_back"])), ("clear", 1))
+        r, _ = self.consult(self.BOTH, [OBJECTS, FALLS] + [OSError("cut")] * (N.LOST + 1))
+        self.assertEqual((r["state"], A.consult_lines(r)[1]), ("no answer", told))
+        self.assertEqual(self.consult(self.BOTH, [OBJECTS, STANDS, FINE])[0]["taken_back"], [])
 
     def test_no_answer_is_never_a_yes(self):
         for answers in ([RuntimeError("gone")] * (N.LOST + 1), [FINE] + [OSError("gone")] * (N.LOST + 1), ["hm", "hm", "hm"], [OBJECTS, "hm", "hm"]):
@@ -1015,13 +1038,15 @@ class InTheUpdateCheck(CA2.Trio):
     def test_an_installed_update_keeps_its_doubt_in_the_digest(self):
         row = {"decision": "GO", "applied": True, "t": "2026-12-26T05:00:00", "consulted": {"state": "objection", "objections": [
             {"reader": "Cipher", "place": "guards.py, x", "line": "+ y", "through": "z"}, "torn"]}}
-        for odd in ({"consulted": None}, {"consulted": "x"}, {"consulted": {"state": "clear", "objections": []}}, {"consulted": {"state": "not needed"}}, {}):
+        for odd in ({"consulted": None}, {"consulted": "x"}, {"consulted": {"state": "clear", "objections": []}}, {"consulted": {"state": "not needed"}}, {},
+                    {"consulted": {"state": "clear", "objections": 3, "taken_back": {"reader": "x"}}}):
             A._record(dict({"decision": "GO"}, **odd))
         self.assertEqual(A.digest()["doubts"], [])
         A._record(row)
         (d,) = A.digest()["doubts"]
         self.assertEqual((d["reader"], d["place"], d["installed"]), ("Cipher", "guards.py, x", True))
         A._record({"decision": "GO", "t": "2026-12-27T05:00:00", "consulted": {"state": "no answer", "why": "the door \x1b[2J is closed"}})
+        A._record({"decision": "GO", "t": "2026-12-28T05:00:00", "consulted": {"state": "clear", "taken_back": [{"reader": "Cipher", "place": "guards.py, z", "line": "- y"}]}})
 
         def said(*args):
             with contextlib.redirect_stdout(io.StringIO()) as out:
@@ -1029,8 +1054,9 @@ class InTheUpdateCheck(CA2.Trio):
             return out.getvalue()
         self.assertEqual(said().splitlines()[1:], [
             "  2026-12-26T05:00:00, installed: Cipher doubts guards.py, x, at the line + y -- what would get through: z",
-            "  2026-12-27T05:00:00, not installed: no answer: the door ?[2J is closed"])
-        self.assertEqual(len(json.loads(said("--json"))["doubts"]), 2)
+            "  2026-12-27T05:00:00, not installed: no answer: the door ?[2J is closed",
+            "  2026-12-28T05:00:00, not installed: Cipher doubted guards.py, z, at the line - y -- what would get through: not said -- and took that back"])
+        self.assertEqual([d.get("taken_back") for d in json.loads(said("--json"))["doubts"]], [False, None, True])
 
     def test_no_answer_is_written_down_and_it_is_asked_again_the_next_time(self):
         self.server.answer = lambda q: None

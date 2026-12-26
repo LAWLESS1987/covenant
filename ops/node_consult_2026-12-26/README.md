@@ -38,12 +38,36 @@ something else in the same change.
 
 No mark depends on this.
 
-- An objection goes back to its reader once. That took back 11 of 20 wrong objections, and also 14 of 69 right ones (`looks.py`).
+- An objection goes back to its reader once. That took back 11 of 20 wrong objections, and also 14 of 69 right ones (`looks.py`). So what is taken back is
+  written down as well, marked as that.
+- The last line of a second look is not always what its own three steps say. They were read for the 25 doubts that were taken back and for the 8 wrong ones
+  that stood. In 5 of the 25 the steps confirm the doubt, in one of these only the third step, and the last line says IT IS WRONG, which can be read as "the
+  change is wrong". Three of these doubts were right (h03, h12, a29) and two were not (`SecondSeat.__init__` in 7bb5672e, `phase_integrity` in 07b71c2f). In 2 of
+  the 8 (`unmerged` in 67e55aea, `suite_scratch` in 07b71c2f) the first step says that nothing was stopped before, and the last line says IT IS RIGHT. Taken by
+  their steps, the same two marks would have been missed: 9 of 88, and 11 of 24. The wording is unchanged, because the numbers belong to it. A next one
+  should ask three times for yes or no, and leave it to the program to put the three together.
 - One of the helper's cases (a15) has no question: `make_test.py` looked for the method, and the program asks about the function that holds it. It counts as not
   found, as planned. The plan says that of 5 more the changed place itself is not asked about. That should be 4 more: the 5 held a15 already.
 - In those four (h13, h17, h18, h21) the line that the weakening leaves out was new in the same improvement, so nothing is shown as taken out: the reader would have to
   notice what the new code lacks. That is so for 15 of the 24 hidden cases, and in part for one more. It found 5 of those 15, and 3 of the 7 whose line had been there
   before. So this alone does not explain why it misses the hidden ones.
+
+## Asked for real
+
+With the program as it was built in, over the real way to the other node, one question at a time, on 2026-12-26.
+
+**About this change itself**, 05:45 to 05:52 (`own_change.json`): 30 questions, 41 asks, none lost. It was asked in two parts, because the new program as a whole
+holds the words of its own question, and that is for a person. (So is a later change to those words. A changed number in it is asked about. Both were tried.)
+
+- What changed after the test, when "it stops the update" became "it is written down": 14 questions, 4 doubts, all of them at places where its own say was taken
+  back. Three say what was done, and it was done on purpose. The fourth sees the same and adds that a person decides then. That is not so: the update goes on, and the
+  report says that nobody has read it.
+- The rest of the change: 16 questions, 1 doubt, and that one is wrong. A torn line of today counts as an install now, which makes the daily limit stricter.
+
+**The whole update check**, in a throwaway clone, with two made-up updates of `guards.py` (`dry_run.py`, `dry_run.txt`). The harmless one got no doubt in any of the three runs.
+The other turns a refusal into a pass. In the first run the report said "objected to none", after two asks about it: either it was doubted and that was taken back, or
+the first answer came to no end, and the report did not say which. Asked again in the runs after that, eight times in all, its reader doubted it each time, and stood by
+it seven times. The one time it did not, its three steps confirm the doubt and the last line says IT IS WRONG. Since then a doubt that is taken back is written down.
 
 ## What this does not show
 
@@ -68,14 +92,16 @@ The held-back half is used up. To let the reader stop an update, new cases and n
 | score_test.py, score_test.txt | counts, written before the test was asked, and what it printed |
 | looks.py | what the second look did, written after the score |
 | progress.py | how far the asking is; it counts questions and asks apart |
+| own_change.json | what its reader said about this very change |
+| dry_run.py, dry_run.txt | the whole update check in a throwaway clone, with the real way to the other node, and what it printed |
 | practice/ | the practice half in the form that was frozen: three whole merges (68 questions), 21 of those questions again after the last change to the display, the 33 weakened cases at the first look, and the nine start files in two rounds |
 
 To count again, from this folder: `python make_test.py ../../tools CUT.json`, then `python score_test.py CUT.json test_answers.jsonl helper_cases.json`. The questions
 themselves (1.1 MB) are not kept here: they are made of this repository's history. The file that was asked has the hash
 `271a9e4a891d85f268405f70a489d6c6e3981dcb240ea29d9bfcc6535ff9ac22`. The program that was tested stopped an update; it is kept on branch
-`a626-stops-as-tested-2026-12-26`. Five of its 107 parts are different today: its own description, the sentence that tells a reader what this program is for, and the three that
-deal with more than 150 places, with a part that stayed unread, and with a reader that is away just then: it is waited for. Cut again with today's
-program, all 167 questions are the same to the letter.
+`a626-stops-as-tested-2026-12-26`. Six of its 108 parts (functions, classes, constants, imports, its description) are different today: its description, the sentence that tells
+a reader what this program is for, and the four that deal with more than 150 places, with a doubt that is taken back, with a part that stayed unread, and with a
+reader that is away just then: it is waited for. Cut again with today's program, all 167 questions are the same to the letter.
 
 The scripts are the ones that were run. Only their paths were changed afterwards, from this machine's folders to this one, and the plan lost one sentence that
 named a private file.

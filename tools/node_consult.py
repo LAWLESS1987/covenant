@@ -35,8 +35,9 @@ not asked about; it is held.
 
 THE RULE. An answer that sees nothing settles a question. An objection counts only when it copies a line that really is in
 the change, and it goes back to its reader once, to be checked against the code. When the reader stands by it, the line and
-its example stand in the report. An answer that comes to no end is asked for again in a stricter form. No answer is no yes:
-the report says that nobody has read it, and why.
+its example stand in the report. When it takes it back they stand there too, marked as that: of the 25 doubts that were taken
+back in the test, 14 had been right. An answer that comes to no end is asked for again in a stricter form. No answer is no
+yes: the report says that nobody has read it, and why.
 
 AN ANSWER STANDS. The same reader does not always say the same twice, so asking again every morning would be asking until it
 says yes. An objection stands for as long as the update brings those same lines, whatever else changes around them. A place
@@ -897,20 +898,24 @@ def ask_node(model, question):
     return given[0]["answer"]
 
 
-def settle(question, rows, ask):
+def settle(question, rows, ask, back=None):
     """(None, or {the objection}, or "", how many asks) for one question.
 
     An answer that sees nothing settles it. An objection goes back to its reader, as something to check against the code: it
-    counts when the reader stands by it, and falls when not. After an answer that is neither, the question is asked again in
-    the stricter form. "" is: no clear answer in ASKS asks."""
+    counts when the reader stands by it, and falls when not; one that falls is added to `back`, a list. After an answer that is
+    neither, the question is asked again in the stricter form. "" is: no clear answer in ASKS asks."""
     found = objection(ask(question), rows)
     for n in range(1, ASKS):
         if found is None:
             return None, n
         if found:
             stands = _end(ask(second_look(question, found)), RIGHT, WRONG)[0]
+            if stands == RIGHT:
+                return found, n + 1
             if stands:
-                return found if stands == RIGHT else None, n + 1
+                if back is not None:
+                    back.append(found)
+                return None, n + 1
         else:
             found = objection(ask(in_short(question)), rows)
     return None if found is None else "", ASKS
@@ -924,8 +929,8 @@ def consult(base, head, ask=ask_node, ready=there, clock=time.monotonic, known=N
 
     state: "not needed" (nothing it is about has changed), "clear", "objection", "no answer", "nobody to ask", or "for a
     person": what no reader can be shown. Only that last one holds an update; the others are notes (tools/covenant_adopt.py)."""
-    out = {"state": "not needed", "why": "", "programs": [], "idle": [], "questions": 0, "asks": 0, "objections": [], "answers": {},
-           "readers": [n for n, _m in READERS]}
+    out = {"state": "not needed", "why": "", "programs": [], "idle": [], "questions": 0, "asks": 0, "objections": [], "taken_back": [],
+           "answers": {}, "readers": [n for n, _m in READERS]}
 
     def end(state, why):
         out.update(state=state, why=why)
@@ -976,8 +981,9 @@ def consult(base, head, ask=ask_node, ready=there, clock=time.monotonic, known=N
             if clock() - began > IN_ALL_S:
                 raise RuntimeError("it took too long: %d of %d questions left" % (len(todo), len(asked) * len(READERS)))
             p, q, name, model = todo.pop(0)
+            back = []
             try:
-                got, n = settle(q, p["rows"], lambda question: ask(model, question))
+                got, n = settle(q, p["rows"], lambda question: ask(model, question), back)
             except Exception:                                            # noqa: BLE001 -- asked again, after all the others
                 lost += 1
                 if lost > LOST:
@@ -986,6 +992,7 @@ def consult(base, head, ask=ask_node, ready=there, clock=time.monotonic, known=N
                 reader_there()
                 continue
             out["asks"] += n
+            out["taken_back"] += [dict(f, reader=name, place=where(p)) for f in back]
             if got == "":
                 unclear.append(where(p))
             else:
@@ -1003,8 +1010,9 @@ def consult(base, head, ask=ask_node, ready=there, clock=time.monotonic, known=N
         return end("objection", "%s objects to %s, at the line: %s" % tuple(str(first.get(k))[:160] for k in ("reader", "place", "line")))
     if unclear:
         return end("no answer", out["unread"])
-    return end("clear", "%s read %d changed place(s) in %s and objected to none" % (
-        " and ".join(out["readers"]), len(asked), ", ".join(sorted({p["path"] for p, _q in asked}))))
+    return end("clear", "%s read %d changed place(s) in %s and objected to none%s" % (
+        " and ".join(out["readers"]), len(asked), ", ".join(sorted({p["path"] for p, _q in asked})),
+        " in the end: it took back %d" % len(out["taken_back"]) if out["taken_back"] else ""))
 
 
 def where(p):

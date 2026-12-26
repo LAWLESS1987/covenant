@@ -954,20 +954,31 @@ def plain(text):
     return "".join(c if c.isprintable() else "?" for c in str(text))
 
 
+def doubts_of(asked):
+    """What its reader objects to, and then what it objected to at first and took back: in the test 14 of 25 of those had
+    been right (A626), and a doubt that is dropped without a word helps nobody."""
+    return [dict({k: o.get(k) for k in ("reader", "place", "line", "through")}, taken_back=kind == "taken_back")
+            for kind in ("objections", "taken_back") for o in (asked[kind] if isinstance(asked.get(kind), list) else []) if isinstance(o, dict)]
+
+
 def doubt(o):
-    return "%s doubts %s, at the line %s -- what would get through: %s" % (
-        o.get("reader"), o.get("place"), o.get("line"), o.get("through") or "not said")
+    back = o.get("taken_back")
+    return "%s %s %s, at the line %s -- what would get through: %s%s" % (
+        o.get("reader"), "doubted" if back else "doubts", o.get("place"), o.get("line"), o.get("through") or "not said",
+        " -- and took that back" if back else "")
 
 
 def consult_lines(asked):
     """What another node said, for a person (A626). None of it stopped the update, so this is where it is found."""
     asked = asked if isinstance(asked, dict) else {}
     state, why = asked.get("state"), str(asked.get("why"))
+    out, found = [], [doubt(o) for o in doubts_of(asked)]
     if state in ("clear", "no answer", "nobody to ask"):
-        return [("asked another node: " if state == "clear" else "another node was to be asked, and there is no answer: ") + why]
-    out = [doubt(o) for o in asked.get("objections") or [] if isinstance(o, dict)]
-    out += ["not all of it was read: %s" % asked["unread"]] if out and asked.get("unread") else []
-    return out + ["(a doubt stops nothing; about one in ten harmless changes got one in the test, see A626)"] if out else out
+        out = [("asked another node: " if state == "clear" else "another node was to be asked, and there is no answer: ") + why]
+    elif found and asked.get("unread"):
+        found.append("not all of it was read: %s" % asked["unread"])
+    return out + found + ["(a doubt stops nothing. In the test about one harmless change in ten got one that stood, and of 25 that "
+                          "were taken back 14 had been right, see A626)"] if found else out
 
 
 def reading_lines(first, most=8):
@@ -1206,7 +1217,7 @@ def digest(n=25):
     def doubts(r):
         """What another node had against a change, or that nobody answered (A626). It stopped nothing, so it stands here."""
         asked = r.get("consulted") if isinstance(r.get("consulted"), dict) else {}
-        found = [{k: o.get(k) for k in ("reader", "place", "line", "through")} for o in asked.get("objections") or [] if isinstance(o, dict)]
+        found = doubts_of(asked)
         if asked.get("state") in ("no answer", "nobody to ask"):
             found.append({"place": None, "why": ("%s: %s" % (asked["state"], asked.get("why")))[:160]})
         return [dict(d, t=r.get("t"), installed=bool(r.get("applied"))) for d in found]
@@ -1214,7 +1225,7 @@ def digest(n=25):
     return {"ledger": LEDGER, "total_runs": len(rows), "showing": len(recent),
             "applied": [{"t": r.get("t"), "to": (r.get("apply") or {}).get("after")} for r in recent if r.get("applied")],
             "held": [held(r) for r in recent if r.get("decision") == "NO-GO"][-8:],
-            "doubts": [d for r in recent for d in doubts(r)][-8:],
+            "doubts": [d for r in recent for d in doubts(r)][-12:],
             "errors": [{"t": r.get("t"), "why": str(r.get("detail"))[:120]} for r in recent if r.get("decision") == "ERROR"][-8:],
             "last": recent[-1].get("decision") if recent else None, "armed": AUTO}
 
