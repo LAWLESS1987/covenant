@@ -470,7 +470,8 @@ check("SC7.1 a suite runs, by its name or by its row in the runner, and so does 
 check("SC7.2 ...and what is not run is named", any("covenant_one.py, guards.py, tools/test_d.py" in s and "not run" in s for s in said7), said7)
 got7 = hand(["covenant_one.py", "covenant_highway.py", "covenant_trader.py", "run_node.py", "verify_bundle.py"], walkers=lambda exts: {})
 check("SC7.3 with the runner's real rows: verify_bundle.py has one; the sweep, the trader, the highway and a node do not", got7 == ["verify_bundle.py"], got7)
-p7 = subprocess.run([sys.executable, os.path.join(HERE, "tools", "stage_check.py"), "no_suite.sc7"], capture_output=True, text=True, timeout=120)
+p7 = subprocess.run([sys.executable, os.path.join(HERE, "tools", "stage_check.py"), "no_suite.sc7"], capture_output=True, encoding="utf-8",
+                    errors="replace", timeout=120)
 check("SC7.4 started as a program it goes the same way", p7.returncode == 0 and "not run" in p7.stdout and "no_suite.sc7" in p7.stdout
       and "FAIL" not in p7.stdout, p7.stdout + p7.stderr)
 
