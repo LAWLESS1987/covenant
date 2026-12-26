@@ -85,6 +85,12 @@ def _path(name):
     return os.path.join(PAUSE_DIR, str(name).strip().replace(os.sep, "_")[:64])
 
 
+def _plain(path, flags):
+    """How a switch is opened: a plain file, never through a link and never waiting at a pipe. A tower's node may write in this folder from inside its
+    sandbox; a link that it left there sent a person's words into another file of his, and a pipe held --list for ever (tower H, 2026-12-26)."""
+    return os.open(path, flags | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0), 0o666)
+
+
 def paused(name):
     """(bool, reason). Never raises: a pause switch that can throw is a hazard."""
     try:
@@ -96,7 +102,7 @@ def paused(name):
         # only, so a pause written by Windows PowerShell 5.1 (`"stop" > file` is UTF-16) read as NOT paused. A349 S2
         # met the same bytes and fixed standing() alone; the reason is now read the way standing() reads it.
         p = _path(name)
-        if not os.path.exists(p):
+        if not os.path.lexists(p):                               # lexists: a link that leads nowhere lies there too, and stands
             return False, ""
         return True, standing(name) or "paused (no reason recorded)"
     except Exception as e:                                       # noqa: BLE001
@@ -113,10 +119,10 @@ def standing(name):
     Never raises; paused() and what it reports are unchanged."""
     try:
         p = _path(name)
-        if not os.path.exists(p):
+        if not os.path.lexists(p):
             return None
         try:
-            with open(p, "rb") as fh:
+            with open(p, "rb", opener=_plain) as fh:
                 raw = fh.read(1200)
         except OSError:
             return ""
@@ -135,7 +141,10 @@ def pause(name, why=""):
         print("covenant_pause: " + why_not, file=sys.stderr, flush=True)
         return False, why_not
     os.makedirs(PAUSE_DIR, exist_ok=True)
-    with open(_path(name), "w", encoding="utf-8", newline="\n") as fh:
+    p = _path(name)
+    if os.path.islink(p) or os.path.exists(p) and not os.path.isfile(p):
+        os.unlink(p)                                             # a link or a pipe under that name: only itself goes, and the stop still stands
+    with open(p, "w", encoding="utf-8", newline="\n", opener=_plain) as fh:
         fh.write("%s\n%s\n" % (time.strftime("%Y-%m-%dT%H:%M:%S%z"), why.strip()))
     return True, "paused"
 
