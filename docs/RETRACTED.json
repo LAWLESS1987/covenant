@@ -6336,6 +6336,95 @@
     "docs/LOOKBACK_INDEX.md"
    ],
    "note_on_branch": "No branch of its own: as written it stands at 786f2a77."
+  },
+  {
+   "id": "A626-CANNOT-SEE-DRAFT-2026-12-26",
+   "date": "2026-12-26",
+   "by": "Claude",
+   "claim": "Drafts of tools/node_consult.py (never committed) listed what the consult cannot see, and left out two ways to change a judge that they did not see either: a start file that gives it another setting, and a file that is taken in place of a program on the list.",
+   "verbatim": [
+    "a program that acts on its own docstring; a weakening its reader does not notice"
+   ],
+   "patterns": [
+    "acts on its own docstring; a weakening its\\s+reader"
+   ],
+   "refuted_by": "Looking for every file that has a say in what a judge does, shortly after midnight: linux/covenant_tower.sh and linux/covenant_prod.sh name the judges by settings, and Python loads a folder or a compiled file of a judge's name before the judge. No rule held them, and nobody was asked about them.",
+   "truth": "The first is asked about since then, with the code that goes by the setting. The second goes to a person. test_nc1_node_consult.py drives both.",
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/KNOWN_ISSUES.md",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md"
+   ],
+   "note_on_branch": "Never committed; kept verbatim here. Corrected in the working copy before the first commit."
+  },
+  {
+   "id": "A626-LARGEST-STEP-DRAFT-2026-12-26",
+   "date": "2026-12-26",
+   "by": "Claude",
+   "claim": "A draft comment in tools/node_consult.py (never committed) said that the largest single merge so far had 25 questions.",
+   "verbatim": [
+    "the largest single merge so far had 25"
+   ],
+   "patterns": [
+    "largest single merge so far had 25"
+   ],
+   "refuted_by": "All 160 steps of main since 2026-11-18, cut with the program itself: 536cf4a2 has 28, and had 27 before settings were asked about.",
+   "truth": "28. The limit of 150 questions was set far above either number and stays.",
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/KNOWN_ISSUES.md",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md"
+   ],
+   "note_on_branch": "Never committed; kept verbatim here. Corrected in the working copy before the first commit."
+  },
+  {
+   "id": "A626-NUMBERS-DRAFT-2026-12-26",
+   "date": "2026-12-26",
+   "by": "Claude",
+   "claim": "Drafts of the plan and of the A626 entry (never committed) said that 2 of 159 steps of main give a judge's setting elsewhere, and that CA1 got one more test.",
+   "verbatim": [
+    "2 of the 159 steps hold such a change",
+    "and one more in `test_ca1_covenant_adopt.py`"
+   ],
+   "patterns": [
+    "2 of the 159 steps hold",
+    "and one more in `test_ca1_covenant_adopt"
+   ],
+   "refuted_by": "The first was counted with a narrower reading of what gives a setting; with the finished program it is 3 of 160. git diff, when the draft said the second: CA1 had 105 tests before and after, and only a stand-in for the consult had been added.",
+   "truth": "3 of 160. CA1 had no new test when the draft said so. It got one later that night, for another reason: the daily limit.",
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/KNOWN_ISSUES.md",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md"
+   ],
+   "note_on_branch": "Never committed; kept verbatim here. Corrected in the working copy before the first commit."
+  },
+  {
+   "id": "A626-STOPS-DRAFT-2026-12-26",
+   "date": "2026-12-26",
+   "by": "Claude",
+   "claim": "The draft of the A626 entry, the words of tools/node_consult.py and its tests said that a confirmed objection of the other node, or no answer, keeps an update out.",
+   "verbatim": [
+    "its objection, or no answer, keeps the update out",
+    "An objection, or no answer, stops the update.",
+    "When the reader stands by it, the update is not installed, and the line stands in the report."
+   ],
+   "patterns": [
+    "objection, or no answer, (?:keeps|stops) the update",
+    "reader stands by it, the update is\\s+not installed"
+   ],
+   "refuted_by": "The test of the held-back half, 2026-12-26 at 03:22: 9 of 88 harmless changes did not end in \"no objection\", where at most 3 were allowed, and that would have stopped 7 of 12 merges, where at most 2 were allowed. The plan had said before the first question what follows then: it does not stop anything.",
+   "truth": "What the reader doubts is written into the report, the ledger and the digest, and stops nothing. Only a change that no reader can be shown holds an update.",
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/KNOWN_ISSUES.md",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md"
+   ],
+   "note_on_branch": "The version that was tested is kept, still runnable, on branch a626-stops-as-tested-2026-12-26."
   }
  ]
 }

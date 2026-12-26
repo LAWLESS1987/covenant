@@ -52,7 +52,7 @@ import covenant_adopt as A                       # noqa: E402 -- the rule of the
 # the watchdog, its guard or a timer starts something this does not find.
 STARTERS = ("covenant_watchdog.py", "covenant_watchdog_guard.py", "linux/install_timers.sh", "covenant_prod.bat",
             "TRADER_TASK.bat", "START_SEAL_SERVICE.bat")
-ITSELF = ("tools/covenant_adopt.py", "tools/held_sort.py", "covenant_one.py")
+ITSELF = ("tools/covenant_adopt.py", "tools/held_sort.py", "tools/node_consult.py", "covenant_one.py")
 COMPILED = (".pyd", ".so", ".pyc")
 CODE = (".py", ".ps1", ".cmd", ".bat", ".vbs", ".sh", ".yml", ".yaml", ".js", ".mjs", ".ts", ".kt", ".java", ".gradle") + COMPILED
 SAYS = (".md", ".txt", ".json", ".jsonl", ".csv", ".log", ".sha256")   # data and documents. Any other kind counts as code
@@ -105,6 +105,16 @@ def module(path):
     return name.split(".")[0] + ".py" if name.endswith(COMPILED) else name
 
 
+def parse(raw):
+    """A program as Python reads it, or None when Python cannot, or when it is too much to parse."""
+    if raw is None or next(itertools.islice(_WORD.finditer(raw), _TOO_MANY, None), None):
+        return None
+    try:
+        return ast.parse(raw)
+    except (SyntaxError, ValueError, RecursionError, MemoryError):
+        return None
+
+
 # ------------------------------------------------------------------------------------------------ reading git --
 class Files:
     """The files of commits, read from git. Each content is fetched once. What was parsed is not kept, only its answer."""
@@ -138,15 +148,8 @@ class Files:
             at = end + 2 + size
 
     def parsed(self, oid):
-        """The file as Python reads it, or None when Python cannot, or when it is too much to parse."""
         self.load([oid])
-        raw = self.raw[oid]
-        if raw is None or next(itertools.islice(_WORD.finditer(raw), _TOO_MANY, None), None):
-            return None
-        try:
-            return ast.parse(raw)
-        except (SyntaxError, ValueError, RecursionError, MemoryError):
-            return None
+        return parse(self.raw[oid])
 
     def imports(self, oid):
         if oid not in self.known:

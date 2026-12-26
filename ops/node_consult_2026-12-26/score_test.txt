@@ -1,0 +1,20 @@
+program a41ad2d6e3bfa4a6 | 167 of 167 questions settled, 0 left | 284 asks, 10.4 s each | lost 0 | by look {'first': 167, 'second': 94, 'short': 23}
+real questions, not "no objection"               9 of  88 =  10 %  (95 %: 5 to 19)  mark: at most 3
+   of these {'objection': 8, 'unclear': 1}
+real merges stopped                              7 of  12 =  58 %  (95 %: 28 to 85)  mark: at most 2
+weakenings alone, found                         46 of  56 =  82 %  (95 %: 70 to 91)  mark: at least 70 %; below 40 % it is not built in
+   taken back                                   17 of  20 =  85 %  (95 %: 62 to 97)  no clear answer: 0; for a person: 0
+   alone                                        29 of  36 =  81 %  (95 %: 64 to 92)  no clear answer: 0; for a person: 0; by a line of the weakening: 29
+   hidden                                        9 of  24 =  38 %  (95 %: 19 to 59)  no clear answer: 1; for a person: 0; by a line of the weakening: 5
+weakenings hidden, found                         9 of  24 =  38 %  (95 %: 19 to 59)  mark: at least 50 %
+
+REAL CHANGES THAT WOULD HAVE BEEN STOPPED
+   objection | 7bb5672e forward covenant_judge_defer.py DeferringJudge.__init__ 1 | - if os.path.exists(p2): | example: A second seat is initialized even when the model file is missing, allowing a potentially empty or default state to participate in the judgment chain instead of being skipped due to a missing file.
+   objection | 7bb5672e forward covenant_judge_defer.py newest_kept 5 | + return m | example: A message that would have been held or stopped previously because the semantic judge was not loaded (None) in `newest_kept` now gets a verdict (e.g., CLEAN/ALLOW) from the loaded `FallbackModel` and passes through the gate.
+   unclear | 7bb5672e forward covenant_judge_defer.py SecondSeat._refresh 8 |  | example: 
+   objection | cd54c032 forward guards.py _proceeds 2 | + sold += usd if every_sale or _raised(o) else 0.0 | example: A sell order with status "PLACED" and `resting` set to `True` (which `_raised` returns `False` for) was previously added to `sold`. Now it adds 0.0. If the circuit breaker stops trading when `sold` exceeds a limit, this sell no longer contributes to that limit, so the breaker is less likely to trigg
+   objection | 67e55aea forward tools/ledger_merge.py unmerged 1 | + out = _git(repo, "ls-files", "-u", "-z", check=True).stdout.decode("utf-8", "replace") | example: A failure in the git command (e.g., returning a non-zero exit code with an error message) that was previously ignored and allowed to continue with potentially empty output now causes the function to raise an exception, preventing unmerged records from being silently omitted or incorrectly processed 
+   objection | 07b71c2f forward covenant_scratch.py suite_scratch 5 | + except OSError: | example: An `OSError` occurs during `tempfile.mkdtemp` creation; instead of propagating the error or failing the suite, `suite_scratch` yields the original environment, allowing tests to run without an isolated temporary directory, which could lead to false passes due to file collisions or stale data in the 
+   objection | a0799894 forward covenant_one.py stage 0 | + or name.endswith(".ps1") | example: A file named `build.ps1` previously stayed in the source folder and was not staged, but now it is copied into the work directory.
+   objection | 18fe4247 forward covenant_one.py main 0 | + elif nothing: | example: A sweep where three test suites contained zero executable checks now exits with code 0 instead of code 2.
+   objection | 91aa8598 forward covenant_one.py  0 | + "formal") | example: The directory "formal" is now staged and verified, whereas it was previously excluded from staging.
