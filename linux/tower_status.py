@@ -18,10 +18,10 @@ exit code is 2: the last file then reads as stale, never as fine.
                "study": "tower-study-daily", "adopt": "tower-adopt", "refine": "covenant-refine-check",
                "health": "tower-health", "heal": null, "watch": null, "backup": null}}
 The first five always run; the others are started by timers: watch is a job that looks after the model, backup one that
-copies things away. kind is llama (llama-server, asked at /health) or ollama (asked at /api/version). The study needs its
-folder and its unit, or neither. Two more may be added: "max_age_s": {"adopt": 200000} for a job that runs less often than
-the ones here, and "study_hours": 3, how long one study is planned to last. Without it a study that ends hours early, after
-some good cycles, reads as "studied".
+copies things away. How often the node's unit was started in the last day is counted as well. kind is llama (llama-server,
+asked at /health) or ollama (asked at /api/version). The study needs its folder and its unit, or neither. Two more may be
+added: "max_age_s": {"adopt": 200000} for a job that runs less often than the ones here, and "study_hours": 3, how long
+one study is planned to last. Without it a study that ends hours early, after some good cycles, reads as "studied".
 
 THE TIMER is two files in ~/.config/systemd/user, then: systemctl --user daemon-reload
                                                         systemctl --user enable --now tower-status.timer
@@ -59,9 +59,10 @@ MODEL_PAGE = {"llama": "/health", "ollama": "/api/version"}
 UNIT_NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9:_.@-]{0,99}")              # a letter first, so it can never be an option
 APT_ROW = re.compile(r"[^/\s]+/(\S+) \S+ \S+ \[upgradable from: \S+\]")
 TOOLS = "/usr/bin:/bin"
-TOOL_S, APT_S = 12, 60                       # all of them hanging is 245 s: still less than the timer's five minutes
+TOOL_S, APT_S = 12, 60                       # all of them hanging is 257 s: still less than the timer's five minutes
 APT_LISTS = "/var/lib/apt/lists"
 AGAIN_S = 300                                # up again for less than one run of this program: the restart is still news
+STARTS_MOST = 200                            # starts of the node are counted up to here: their rows are 80 KB of run()'s 256
 LEDGER = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "ops", "covenant_adopt.jsonl")
 
 
@@ -161,6 +162,23 @@ def journal_at(unit, result):
                "USER_UNIT=%s.service" % unit, "JOB_TYPE=start", "JOB_RESULT=" + result])
     try:
         return None if out is None else int(json.loads(out)["__REALTIME_TIMESTAMP"]) // 10**6 if out.strip() else 0
+    except (ValueError, KeyError, TypeError):
+        return None
+
+
+def starts(unit, now):
+    """How often the unit was started in the 24 hours before `now`, tries that failed included. STARTS_MOST stands for
+    that many or more, None for could not be read. It is asked for the node: the unit that linux/tower_service.sh writes
+    only launches it and stays "active (exited)", so systemd counts no restart whatever the node does, and one that dies
+    every 20 minutes looks well while the health check starts it again and again. A start, and a restart too, leaves one
+    row with a result (seen in a real journal of systemd 259); the row "Starting ..." before it has none and is not asked
+    for. A node that is started without its unit is not seen here."""
+    out = run(["journalctl", "-q", "--user", "--no-pager", "-o", "json", "-n", str(STARTS_MOST),
+               "--output-fields=JOB_RESULT", "USER_UNIT=%s.service" % unit, "JOB_TYPE=start",
+               "JOB_RESULT=done", "JOB_RESULT=failed"])                      # the same field twice: either of them
+    try:
+        return None if out is None else sum(
+            now - int(json.loads(row)["__REALTIME_TIMESTAMP"]) // 10**6 < 86400 for row in out.splitlines())
     except (ValueError, KeyError, TypeError):
         return None
 
@@ -304,7 +322,8 @@ def measure(s):
     at_work = states.get(units["study"]) and running(states[units["study"]])         # None: systemd did not say
 
     return {"v": 1, "node": s["node"], "written_at": now, "boot_at": boot, "units_failed": failed,
-            "units_failed_other": other, "study": study(s["study_folder"], at_work, s.get("study_hours")),
+            "units_failed_other": other, "node_starts": NOT_HERE if units["node"] is None else starts(units["node"], now),
+            "study": study(s["study_folder"], at_work, s.get("study_hours")),
             "model_http": model_http(s["model"]), "jobs": {c: job(c) for c in MAX_AGE_S},
             "disk_pct": used_pct("/"), "tmp_pct": used_pct("/tmp"), "swap_pct": swap,
             "sec_updates": updates, "sec_lists_at": lists}

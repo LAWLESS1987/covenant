@@ -25072,6 +25072,47 @@ where there is one, and two of the three page checks are skipped, and said to be
 - The live stores were not opened. The first start of each node will say whether it had anything to repair.
 - Succession (RC-06, RC-07) and the gift lock (MY-19) wait for the operator.
 
+### A624. [the towers / the judges' helpers / the record] A tower's status page called a node fine that crashes again and again, a claim could still reach a model that had not agreed, and our correction about Granite was wrong in one point -- FIXED, 2026-12-25
+
+Three repairs to A620 and A622, both of the same day.
+
+**1. The status page did not see a node that crashes again and again.** The page is installed nowhere yet. The service that starts a tower's node is done once the node runs, and from then on
+systemd calls it "active" with 0 restarts, whatever the node does. Another service starts the node again when it does not answer. A made-up day with a node that dies every 20 minutes and is back 4
+minutes later, looked at every full hour: the page reported trouble 0 of 24 times.
+- `linux/tower_status.py` counts in the journal how often that service was started in the last 24 hours, tries that failed included. The page carries the number.
+- `covenant_tower_watch.py` calls more than 5 trouble and says how many there were; two to five it only mentions. The same day now: trouble 23 of 24 times, from the sixth start on.
+- The 5 is our choice and not measured: a start of the machine, an update, its way back and somebody at work there stay below it. After a repair the word stays until fewer than six starts are
+  younger than a day.
+
+**2. A claim to look at could still reach a model that had not agreed** (A622, point 3). `covenant_own_places.py` looks who would answer before it asks. A model server that is still loading says
+503, which read as "nothing runs here". On a machine without Tetsu's weights there was then nobody to refuse, and when the server said 200 a moment later, the claim went to its model. Now nothing
+is asked when nothing answers and none of the weights Tetsu answers with are on the machine. Talk still goes to any model.
+
+**3. The correction about Granite was wrong in one point** (tombstone A624-GRANITE-NO-NIGHTLY-2026-12-25). A622's tombstone and `ops/NODE_SPECIALTIES.json` said that it had agreed to no fixed
+nightly, and A622 that the older line was wrong. By tower H's file it had said on 2026-12-01: "Yes, if a field suits me, I will commit to nightly practice in that field". On 2026-12-12 it named a
+field of its own and narrowed the yes to nights it chooses. Wrong in the older line was only the field, "meaning", and that the later answer was missing. That stands beside the old wording now, in
+A622, in its tombstone and in the specialties file. `ops/RULES_CARD_OFFER.md` speaks of the card only and is unchanged.
+
+**Checks.** `test_twr1_tower_status.py` 127 of 127 on Windows; 7 more need Linux and have not run since this change. 23 faults planted one at a time in the count, the page and the reader: each one
+turns it red. In the journal of this laptop's own Linux the count was compared with one made another way: the same for all 10 services there, two failed starts among them. `test_a592_own_words.py`
+60 of 60. In F7 the real keeper asks a server that says 503 once and then 200; over the code as it was the claim arrives there, and F6 and F7 are red. 5 faults planted there are caught too. The
+new tombstone finds the specialties file as it was and not as it is. That file has two readers: `test_fp1_field_practice.py` 19 of 19, `test_gw1_growth.py` 76 of 76.
+
+**Not covered.**
+- A node that is started without its service is not counted. Where a tower's settings name no service for the node, the page says that it is not counted.
+- A machine that has Tetsu's weights and at the same time a server still loading another model: there the claim can still reach that model.
+- The file of 2026-12-01 lies on tower H and was not opened here. `ops/NODE_SPECIALTIES_PLAN_2026-12-01.md` says the same of Granite's answer: yes to both, the probe and a nightly.
+
+### A623. [the backup / the status page's tests] Two checks went red on machines that were faster or busier than ours -- FIXED, 2026-12-25
+
+GitHub's run of update #288 failed one check of `test_hb1_home_backup.py` on Python 3.11 (HB1h, "only that one counts"). With 3.12 the same code was green.
+
+- `kept_there` in `tools/home_backup.py` says how full the receiver's folder is, for the warning. It counted the parts noted since the new whole copy began, by the clock, in whole seconds.
+  A part of the older copy, noted in the second the new one began, was counted too, so the warning could come too early. Nothing else uses that number. Every note of a part names its copy now,
+  and only that is counted. The new check notes two copies within one second: 7 bytes belong to the new one, and the old code said 12.
+- `test_twr1_tower_status.py`, W9: tower H saw it red once in five runs on a busy machine. It asks in which folder a program puts its temporary file, but it ran under the time limit of the check
+  before it, 0.2 seconds. It has 30 seconds of its own now.
+
 ### A622. [the towers / the judges' helpers / the check at a save] Tower H read our update: the status page could call a dead service fine, Granite's answers stood wrongly in the record, and a machine's own small model was asked for work it had not agreed to -- FIXED, 2026-12-25
 
 Tower H's chat read the update of this day and reported ten points. Each one was driven here before anything was changed.
@@ -25092,8 +25133,13 @@ no to reading or judging texts that describe harm. The tasks for "meaning" are t
 said the opposite (tombstone A622-NOT-A-ROUTER-2026-12-25). It has not come to that: tower H lets nobody practise there. The records are corrected, with the old wording beside them. For Granite's own
 field the tool has no tasks yet, so it refuses. Its test suite used Granite's name for a made-up learner; it uses an invented one now.
 
+*Corrected on the same day (A624, point 3): the older line was right that Granite had said yes to a nightly practice. It did so on 2026-12-01, for a field that suits it, and narrowed that on 2026-12-12.
+Wrong was only the field, "meaning", and that the later answer was missing.*
+
 **3. A claim to look at went to whatever small model runs on a machine.** On this laptop that is Tetsu's, whose role covers it. On a tower it is another model that nobody had asked.
 `covenant_own_places.py` asks only the weights Tetsu answers with now. Elsewhere it says that the model has not agreed, and asks nothing.
+
+*One way was still open, a model server that is just loading: A624, point 2.*
 
 **4. Two faults in the judges' helpers.** `_leftovers` (`covenant_judge_fallback.py`) tried one pattern again for every word of a text; tower H measured 1.2 s for 16 KB, and 5 ms with the pattern
 tried once. `owned_by_another` (`covenant_preconditions.py`) lost the valuable when a share of it was named, as in "her share of savings proceeds". It sees it again. Of 2,425 texts with the word
@@ -25145,7 +25191,7 @@ line afterwards. One fault was found and repaired: a job that has never failed m
 
 **Not covered.** It runs on no tower: that waits for each tower's own yes. A report edited on the tower can publish a wrong number, never a text.
 
-*Corrected on the same day, before it was installed anywhere: A622, point 1.*
+*Corrected on the same day, before it was installed anywhere: A622, point 1.* *Once more, for a node that crashes again and again: A624, point 1.*
 
 ### A617. [from a repair to the running system] The sealing service ran code from before two merged repairs, a check called "could not run here" a failure, and the mirror's sign-ins stood in the list of running programs -- FIXED, 2026-12-25
 

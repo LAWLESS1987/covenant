@@ -9,14 +9,15 @@ first report on, and until then it is said to have never given one.
 THE WORDS. The first rule that applies gives the word; every reason found is said.
   unreachable  neither the page nor /health answered, three askings in a row
   stale        the report is old or dated in the future, so the writer has stopped; its values are not used
-  failed       a unit or a job failed, or a job's last good run is too old; the study had no model, broke off or left
-               nothing new; the model's server does not answer; a disk or the swap is nearly full
+  failed       a unit or a job failed, or a job's last good run is too old; the node was started again and again; the
+               study had no model, broke off or left nothing new; the model's server does not answer; a disk or the swap
+               is nearly full
   unknown      no report; something in it missing, mistyped or out of range; the two clocks too far apart; an old list of
                updates; or nobody asked lately ("not asked since ...")
   fine         none of these. What is still worth knowing is said beside it.
 
 CANNOT SEE: a model that hangs between two studies while its server says ok; system services that need root; why a tower is
-unreachable; who really answered at an address.
+unreachable; who really answered at an address; why a node was started, or that it was started without its unit.
 The list gives a node's PEER port, or none when that is 5001; the page is one port lower.
 
 Run:  python covenant_tower_watch.py            ask now, say it, write it down
@@ -50,6 +51,9 @@ DISK_FULL_PCT = 90           # the last tenth is what the database, the logs and
 SWAP_FULL_PCT = 90           # A PROPOSAL. Swap in use is no fault: Linux moves idle memory there and leaves it. Nearly
 #                              full is one: then the kernel ends a program to get room, and the model is the largest. One
 #                              tower stands at 78 now, so a limit of 80 would cry on the first day and teach nobody.
+STARTS_A_DAY = 5             # MINE, NOT MEASURED. A usual day has one or two: a boot, an update. An update that is taken back
+#                              and somebody at work on the tower make a few more. A node that dies every 20 minutes and is
+#                              back 4 minutes later has 60. The day slides, so after a repair this is said for up to a day.
 RECOVERED_S = 7 * 86400      # how long a failure that a good run has followed is still mentioned
 NOT_ASKED_S = 1800           # three askings of ten minutes; after that the last words are no longer news
 UNKNOWN_TOLD_S = 86400       # a tower that cannot be judged for a whole day is trouble too, not a gap to live with
@@ -98,6 +102,10 @@ def judge(answer, now, misses=0, known=True):
            for u in doc["units_failed"] or []]
     if doc["units_failed_other"]:
         bad.append("%d unit(s) that its settings do not name have failed" % doc["units_failed_other"])
+    starts = doc["node_starts"] if type(doc["node_starts"]) is int else 0
+    often = "the node was started %d times%s in the last day" % (starts, " or more" if starts == S.STARTS_MOST else "")
+    if starts > STARTS_A_DAY:
+        bad.append("%s, %d are allowed" % (often, STARTS_A_DAY))
     here, study = {c: j for c, j in doc["jobs"].items() if j != S.NOT_HERE}, doc["study"]
     for c, j in here.items():
         if None not in (j["ok_at"], j["fail_at"]) and j["fail_at"] > j["ok_at"]:
@@ -137,6 +145,10 @@ def judge(answer, now, misses=0, known=True):
         gaps.append("its list of updates is %s old, so the count means nothing" % _span(at - doc["sec_lists_at"]))
 
     notes = ["%d security update(s) wait" % doc["sec_updates"]] if doc["sec_updates"] else []
+    if 1 < starts <= STARTS_A_DAY:
+        notes.append(often)
+    if doc["node_starts"] == S.NOT_HERE:
+        notes.append("how often the node was started is not counted: its settings name no unit for it")
     for c, j in here.items():
         if j["exit"]:
             notes.append("an update is held back for a person to look at" if (c, j["exit"]) == ("adopt", 1) else

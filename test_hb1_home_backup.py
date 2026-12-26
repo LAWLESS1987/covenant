@@ -232,6 +232,11 @@ HB.run(say=log.append)
 check("HB1h once the older parts were moved away and a new whole copy began, only that one counts, and the warning says how to do it", not soon and HB.kept_there(B) / 1e9 > whole
       and any(x.startswith("WARNING") and "move all parts into another folder there first, then run --fresh" in x for x in log[seen:]), (soon, whole, HB.kept_there(B), log[seen:]))
 put(os.path.join(B, "config.json"), json.dumps(conf).encode())
+b2 = os.path.join(T, "one-second")
+os.makedirs(b2)
+for n, whole_copy in ((5, 1), (7, 2)):                             # GitHub, 2026-12-25: two copies in one second were counted together
+    HB.note({"kind": "part", "bytes": n, "copy": whole_copy}, b2)
+check("HB1h parts of an older whole copy are not counted, noted in the same second too", (HB.kept_there(b2, 2), HB.kept_there(b2)) == (7, 12), (HB.kept_there(b2, 2), HB.kept_there(b2)))
 
 
 def recv(data, *extra, **env):

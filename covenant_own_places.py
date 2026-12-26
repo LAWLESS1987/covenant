@@ -23,6 +23,7 @@ LICENCE: public domain.
 from __future__ import annotations
 
 import ipaddress
+import os
 import time
 import urllib.parse
 
@@ -114,6 +115,11 @@ def _here(messages, model, timeout):
         who = CM._read_state().get("model") if up else (CM.pick_model() or (None, None))[1]
         if (up or who) and who not in CM.ALWAYS_ANSWER:
             raise RuntimeError("%s has not agreed to this work, so it was not asked" % (who or "a model with no name on record"))
+        # Nothing answers and nothing would be loaded now. With Tetsu's weights here the keeper makes room for them or says
+        # why not. Without them only another model can answer: a server that is still loading says 503, and a moment later
+        # the claim went to it (2026-12-25).
+        if not who and not any(os.path.isfile(os.path.join(CM.MODELS, w)) for w in CM.ALWAYS_ANSWER):
+            raise RuntimeError("no model that agreed to this work is on this machine, so nothing was asked")
     kept, dropped = fit(messages, CM.CTX_TOKENS - CM.FIT_MARGIN_TOKENS)
     text, meta = CM.ask(kept, max_tokens=ANSWER_TOKENS, timeout=timeout)
     return str(text or ""), meta.get("model") or "?", dropped
