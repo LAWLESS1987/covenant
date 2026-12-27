@@ -282,6 +282,8 @@ ops/immune.jsonl
 ops/own_work_state.json
 # laptop auto-push pass log (tools/repo_autopush.py): a local operational record, not corpus state
 ops/repo_autopush.jsonl
+# the both-sides watch (covenant_exchange_watch.py, A636): this machine's own record
+ops/exchange_watch.jsonl
 # grid guard runtime state (config files grid_signers/interlocks/policy ARE tracked)
 ops/grid_commands.jsonl
 ops/grid_commands.chain.jsonl
