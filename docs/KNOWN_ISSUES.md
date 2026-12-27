@@ -25088,8 +25088,8 @@ refuses every offer now, so each start judged them all and exited without listen
 
 - The pause outranks the start now, and a switch that cannot be read counts as paused (as in A579).
 - A start that never comes to listen waits 5 minutes, then twice as long each time, at most a day. Seen listening, the count is forgotten. A changed `covenant_earn.py` or grant is tried at once.
-- The log says a pause or a wait once, not on every pass.
-- Checks A637.1 to .8 in `test_a370_only_daemon_tends.py` run the function with a clock of their own; the repair was broken in seven ways and each was noticed. A370.7 needed the count cleared first, because
+- The log says a pause or a wait once, not on every pass; a changed reason is said again (found by a local reader, Cael).
+- Checks A637.1 to .9 in `test_a370_only_daemon_tends.py` run the function with a clock of their own; the repair was broken in seven ways and each was noticed. A370.7 needed the count cleared first, because
   A370.6 had started one. The wait lives in memory: a restarted watchdog tries once more.
 - Drafted by a local model (Cipher), whose wait never doubled because each start set it back; corrected before any commit.
 - **Not done:** the ledger keeps its rows (nothing is deleted), and whether paid work stays closed is Lawrence's.

@@ -2129,9 +2129,10 @@ def one_pass(strict=False):
         # A222/A224 (2026-09-26, his words: "add the watchdog line"): the earn server is
         # tended like the seal service -- started only when his grant file exists.
         es = tend_earn_service()
-        if es not in ("up", "no grant") and es.split(":")[0] != _EARN_START["said"]:      # A637: a pause is said once
+        said = "waiting" if es.startswith("waiting") else es      # A637: a pause is said once, and again when its reason changes
+        if es not in ("up", "no grant") and said != _EARN_START["said"]:
             log("INFO", "earn service: %s" % es)
-        _EARN_START["said"] = es.split(":")[0]
+        _EARN_START["said"] = said
         # A407 (2026-11-03): the TETSU-plane node + forwarder, laptop-gated, same cadence.
         tp = tend_tetsu_plane()
         if tp not in ("up", "no plane node here"):

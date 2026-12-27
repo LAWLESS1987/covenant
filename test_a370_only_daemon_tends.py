@@ -226,6 +226,20 @@ try:
         r = [tend(t, bad) for t in (0, 75, 300)]
         check("A637.8 a start that raised waits like any other failed start",
               r[0].startswith("failed: ") and r[1].startswith("waiting: ") and r[2].startswith("failed: ") and len(starts) == 2, r)
+
+        lines, answers = [], ["paused: his hold", "paused: his hold", "paused: the switch could not be read", "started", "waiting: 225 s", "waiting: 150 s", "up"]
+        keep = (W.log, W.tend_seal_service, W.tend_earn_service, W.tend_pending, W.tend_tetsu_plane)
+        W.log = lambda level, msg: lines.append(msg)
+        W.tend_seal_service = W.tend_tetsu_plane = lambda: "up"
+        W.tend_pending = lambda: "nothing pending"
+        W.tend_earn_service = lambda: answers.pop(0)
+        W._EARN_START["said"] = ""
+        while answers:
+            W.one_pass()
+        W.log, W.tend_seal_service, W.tend_earn_service, W.tend_pending, W.tend_tetsu_plane = keep
+        said = [x for x in lines if x.startswith("earn service: ")]
+        check("A637.9 the log says a pause once, a changed reason again, and a wait once",
+              said == ["earn service: " + x for x in ("paused: his hold", "paused: the switch could not be read", "started", "waiting: 225 s")], said)
     finally:
         W._earn_files = _real_files
         W._EARN_START.update(at=None, wait=0, files=None)
