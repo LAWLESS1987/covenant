@@ -25080,6 +25080,16 @@ where there is one, and two of the three page checks are skipped, and said to be
 - The live stores were not opened. The first start of each node will say whether it had anything to repair.
 - Succession (RC-06, RC-07) and the gift lock (MY-19) wait for the operator.
 
+### A639. [the self-check] An alarm that was always on hid the thing it was for -- REPAIRED IN PART, 2026-12-27
+
+- **Measured.** 632 self-evaluations since 2026-10-21 and not one PASS. In the 223 of the current file "git" is WARN every time, "alerts" 221 times, "daily" never PASS.
+- **Cause, "git".** It warned whenever the live line was ahead of main or a file was not committed. Both are so by design: the live line carries its own records, and the ledgers are written all day.
+- **Repair.** WARN now needs a reason, and names it: main has something that is not live, a program here differs from main, or a program was changed and not committed. Unreadable is WARN. A portfolio file is FAIL, as before.
+- **What stood under it.** On the live folder the repaired line reads WARN and names 31 program files that main does not have in that form, among them `covenant_partners.py` and `covenant_tetsu_heal.py`. They are not
+  brought over by this change.
+- **Not repaired, because it is true.** "alerts" and "daily" were yellow or red over a machine that is down, nodes on different versions and tests without a result. Those lines were left alone.
+- `test_a639_git_reading.py`: 9 checks on a throwaway repository; eight breakages of the code, each noticed.
+
 ### A637. [the watchdog / the paid checks] The watchdog kept starting a service that was paused -- FIXED, 2026-12-27
 
 "earn" was paused on 2026-12-16 ("Operator hold pending review. Paid work is closed."). `tend_earn_service()` never read that switch; the pause only closed the paid routes of a server that runs. The gate also
