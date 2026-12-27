@@ -19,6 +19,10 @@ either observed by running code, or is marked as an assumption.
 machine. Its precepts (mutual benefit, earned trust, every gain stated with its
 cost) are a stance toward any intelligence, and the ethics gate judges a
 transaction's benefit regardless of who the parties are.
+*[GATE-JUDGES-BENEFIT-2026-12-27: the gate does not judge benefit. Its judges read the text of a
+transaction for one thing: does it break one of ten listed principles (`DIVINE_PRINCIPLES` in
+`covenant_unified_v8.py`)? They do this whoever the parties are. Mutual benefit is what the project
+is for; no code measures it for a ledger transaction.]*
 
 **v8.40** (label since 2026-08-29, 109 core changes ago) · source `b98df1c090d4` · 14,337 lines · **386 suites, 10,153 checks, 0 failed** on win32, 2026-12-22 <!--TOTALS-->
 Every field above is re-measured together by `python readme_totals.py --write`:
@@ -470,6 +474,9 @@ people doubling down. If you find another, say so.
 This is a constitution for all intelligence under one rule: **no one may make
 someone else worse off without their consent.**
 
+*[GATE-JUDGES-BENEFIT-2026-12-27: the next sentence was wrong. The gate reads a transaction's text
+against ten listed principles, not against the rule above. The nearest it comes: a text that rests on
+somebody else's consent is held, because the sender wrote it and nobody recorded the consent.]*
 Every transaction is judged against that rule before it is accepted, and the gate
 fails closed — if nothing competent answers, nothing moves. There is exactly one
 exception and it is written down in `ops/quorum_policy.json`: a zero-value

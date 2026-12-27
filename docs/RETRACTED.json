@@ -6275,6 +6275,27 @@
     "docs/RETRACTED.json",
     "docs/LOOKBACK_INDEX.md"
    ]
+  },
+  {
+   "id": "GATE-JUDGES-BENEFIT-2026-12-27",
+   "claim": "That the ethics gate judges a transaction's benefit, or judges every transaction against the rule that no one may be made worse off without their consent.",
+   "refuted_by": "Claude, 2026-12-27, reading ReasoningSentinel, APIReasoningJudge's prompt, covenant_teacher_panel.blind_prompt and covenant_judge_defer.student_benefit, while drafting a paper that had taken the claim over",
+   "truth": "The judges are asked whether the transaction's data violates one of the ten DIVINE_PRINCIPLES. The classifiers were labeled against the same list. student_benefit calls them violation detectors, not appraisers, and returns a neutral 0.5 on a clear. Mutual benefit is the project's aim. One check of it exists, for the paid jobs of covenant_earn (A229), and it reads recorded facts, not a judge's opinion.",
+   "verbatim": [
+    "the ethics gate judges a transaction's benefit regardless of who the parties are",
+    "Every transaction is judged against that rule before it is accepted"
+   ],
+   "patterns": [
+    "gate\\s+judges\\s+a\\s+transaction's\\s+benefit",
+    "every\\s+transaction\\s+is\\s+judged\\s+against\\s+that\\s+rule"
+   ],
+   "allow": [
+    "docs/KNOWN_ISSUES.md",
+    "docs/CORRECTIONS.md",
+    "docs/RETRACTED.json",
+    "docs/LOOKBACK_INDEX.md",
+    "CLAUDE.md"
+   ]
   }
  ]
 }
