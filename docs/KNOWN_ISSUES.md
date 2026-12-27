@@ -25080,6 +25080,18 @@ where there is one, and two of the three page checks are skipped, and said to be
 - The live stores were not opened. The first start of each node will say whether it had anything to repair.
 - Succession (RC-06, RC-07) and the gift lock (MY-19) wait for the operator.
 
+### A641. [the daily cycle] Nothing said each day what was switched off here -- BUILT, 2026-12-27
+
+Lawrence asked for a list of everything that had been switched off without a direct understanding of it. That took a day of reading. No report named the pause of the paid checks, the nightly lessons or the four paused
+jobs of another assistant.
+
+- `covenant_off_board.py`, once a day from the daily cycle: the pauses, the `.disabled` files, our scheduled tasks, and every plain value in the grants and policies. A pause without who, why and "was he told" is
+  flagged. So is a value that changed since the last look, in either direction, and an end date that has passed. He is told each flag once. One line a day in `ops/OFF_BOARD.md`; the notes stay on the machine.
+- Whoever switches something off writes it down: `python covenant_off_board.py note NAME --who --why --told`, with `--until` and `--owner` for a pause that is to end.
+- It switches nothing on or off, and a date that passes is never a yes.
+- **It cannot see** a default inside the code, another machine, the phone, or a job in somebody else's app. What was already off when it first ran is taken as it is unless it is a pause, a `.disabled` file or a disabled task.
+- `test_ob1_off_board.py`: 28 checks. Thirteen breakages of the code: eleven were noticed at once, two checks were added for the others.
+
 ### A640. [the full sweep] It ended red with no check failed, because two suites ran out of time -- REPAIRED, 2026-12-27
 
 - **Measured.** The sweep of 2026-12-27, 13:41: 435 suites, 13,084 checks, 0 failed, result FAIL, because `test_im7_recurrence_precision.py` passed its 60 seconds (60.3 s; `test_im6_dedup_benchmark.py` took 53.3 s).
