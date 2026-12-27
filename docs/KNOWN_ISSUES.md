@@ -25080,6 +25080,19 @@ where there is one, and two of the three page checks are skipped, and said to be
 - The live stores were not opened. The first start of each node will say whether it had anything to repair.
 - Succession (RC-06, RC-07) and the gift lock (MY-19) wait for the operator.
 
+### A635. [the README / the gate] Our front page said the gate judges benefit; it reads text against ten principles -- FIXED, 2026-12-27
+
+Found while a paper was drafted that had taken the sentence over (tombstone GATE-JUDGES-BENEFIT-2026-12-27). Four models had read drafts of it without seeing this, because they had only the text; the code
+said otherwise.
+
+- **Twice in README.md:** "the ethics gate judges a transaction's benefit regardless of who the parties are", and, after the rule that no one may make someone else worse off without their consent,
+  "Every transaction is judged against that rule before it is accepted". The judges are asked whether the transaction's data violates one of the ten `DIVINE_PRINCIPLES`. The classifiers were labeled
+  against the same list (`covenant_teacher_panel.blind_prompt`), and `covenant_judge_defer.student_benefit` says of them that they are violation detectors, not appraisers.
+- The old words stand, each with its note. `CLAUDE.md` carries the first sentence too. It holds the operator's instructions and was not touched; the tombstone allows it there.
+- What does look at benefit: the paid jobs of `covenant_earn` (A229), from recorded facts. For ledger transactions a check is being designed, on the operator's word of 2026-12-27 ("both benefit or one
+  accepts"). Nothing of it is built.
+- **Not checked:** the copies of README.md on Hugging Face, and the website's text.
+
 ### A632. [the stop switches / the towers] A link under a switch's name reached into another file, and an answer that drips held up the one-minute check -- FIXED, 2026-12-26
 
 Found by tower H's session, whose node runs in a sandbox of its own now. Two attackers were set on copies of it and looked at what a node that somebody has taken over can do to the programs outside
