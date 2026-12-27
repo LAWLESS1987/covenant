@@ -25080,6 +25080,22 @@ where there is one, and two of the three page checks are skipped, and said to be
 - The live stores were not opened. The first start of each node will say whether it had anything to repair.
 - Succession (RC-06, RC-07) and the gift lock (MY-19) wait for the operator.
 
+### A638. [the encrypted copy] The key of the copies in six pieces, so that no person has to hold it -- BUILT, NO REAL KEY YET, 2026-12-27
+
+Lawrence's words: "I don't want to hold it myself. If something happens to me, I want the system to persist." Then: "maybe like three of the pieces could fix the whole thing", "In case a couple go down", and the
+phone "would be a sixth piece". Until now (A607, A631) one passphrase that only Lawrence knows opened the copies; without it they were lost, and tower F's own backup had never sent anything for want of one.
+
+- `tools/home_backup.py key --holders` makes the secret itself (256 bits), shows it to nobody and cuts it into six pieces with Shamir's sharing over the field of AES. Any three rebuild it; two fit every
+  secret equally well. `docs/SUCCESSION.md` had asked for this shape.
+- Each machine makes its own key pair (`holder`), and its piece is locked for that machine. So the piece files and the copies may lie anywhere. To restore, three holders lock their piece again for the machine
+  that restores (`piece --to`), and `restore --pieces` does the rest.
+- `test_hb2_key_pieces.py`: 27 checks with six pretend machines. The code was broken in eleven ways and each was noticed. Of two local readers one found no fault; the other said that `join` returns garbage and
+  gave an example, which was run and is right for all 256 values of the byte.
+- **It cannot do:** a piece that nobody can reach is as good as lost, and no alarm says so yet; a program that rules three machines rules the key; when only four holders are left, a new key must be made while
+  the old one still opens.
+- **Before a real key** (tower F's reading of the plan): towers F, G and H wait for a typed disk password after a power cut, so without Lawrence only the laptop, the TETSU PC and the phone can answer; the phone's
+  app cannot hold a piece yet; who may start a restore, since on F a passed-on yes counts as Lawrence's; an outside reader for the splitting; one restore tried by three real machines before the first copy.
+
 ### A636. [the both-sides check] "Both benefit or one accepts": step one watches and stops nothing -- BUILT, 2026-12-27
 
 Lawrence's words: "Yes, design it", the rule "Well, both benefit or one accepts", and "Yes, build it" to the step that only watches. The gate reads a text against ten principles and measures no benefit
