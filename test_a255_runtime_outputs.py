@@ -36,6 +36,9 @@ WHAT IT PINS.
       reads what the gate actually does with them, so the two can disagree.
   M*  the checker is not vacuous: with one real ledger removed from OUTPUTS
       it flags that ledger, and it flags a planted unclassified one.
+  Z*  A634 (2026-12-26): no tracked file, of any kind, is larger than SIZE_LIMIT, as git holds it or as it lies on
+      disk. ops/moltbook_candidates.jsonl was in OUTPUTS, so C* was green, while it grew to 209 MB under git.
+      Z3 drives it both ways in a scratch repo; Z4 keeps that one file out of git's list.
   U*  verify_bundle.uncommitted_inputs() against real git in a scratch repo.
   K*  the real pre-commit hook, installed in a scratch repo, both ways.
   L*  this suite's own incident (2026-10-04): run by stage_check from a
@@ -100,6 +103,99 @@ def unclassified(paths, outputs, inputs, skip_dir):
             continue
         bad.append(p)
     return bad
+
+
+# A634. The largest tracked file beside the one that was let go had 5.7 MB on 2026-12-26 (the laptop's live folder,
+# 2,660 tracked files). A file this size is not refused by anything; it is named, so that a person decides.
+SIZE_LIMIT = 25 * 1000 * 1000
+
+
+def tracked_sizes(root):
+    """({path: bytes}, [paths whose size could not be read]) for every file git tracks in `root`, or (None, why).
+    The larger of two sizes: the copy git holds, and the file on disk. A ledger that grows between commits is large on
+    disk first; one that was cut on disk is still large in git."""
+    def ask(args, **kw):
+        return subprocess.run(["git", "--no-optional-locks"] + args, cwd=root, capture_output=True, timeout=120, **kw)
+    try:
+        listed = ask(["ls-files", "-s", "-z"])
+        if listed.returncode != 0:
+            return None, "git ls-files: rc=%s" % listed.returncode
+        rows = []
+        for row in listed.stdout.split(b"\0"):
+            if row:
+                head, path = row.split(b"\t", 1)
+                mode, sha, _stage = head.split()
+                if mode != b"160000":                 # another repository's commit, not a file
+                    rows.append((path.decode("utf-8", "replace"), sha))
+        held = ask(["cat-file", "--batch-check=%(objectsize)"], input=b"".join(s + b"\n" for _p, s in rows))
+    except (OSError, subprocess.SubprocessError) as e:
+        return None, "git did not answer: %s" % e
+    blobs = held.stdout.split(b"\n")[:-1]
+    if held.returncode != 0 or len(blobs) != len(rows):
+        return None, "git cat-file answered %d of %d (rc=%s)" % (len(blobs), len(rows), held.returncode)
+    sizes, unread = {}, []
+    for (path, _sha), blob in zip(rows, blobs):
+        known = [int(blob)] if blob.isdigit() else []
+        try:
+            known.append(os.lstat(os.path.join(root, path)).st_size)
+        except OSError:
+            pass                                      # not checked out, or deleted here: git's own size stands
+        if known:
+            sizes[path] = max(known + [sizes.get(path, 0)])
+        else:
+            unread.append(path)
+    return sizes, unread
+
+
+def too_large(sizes, limit=SIZE_LIMIT):
+    return sorted(((n, p) for p, n in sizes.items() if n > limit), reverse=True)
+
+
+def size_checks():
+    sizes, unread = tracked_sizes(HERE)
+    if sizes is None:
+        check("Z1 the size of every tracked file could be read", False, unread)
+        return
+    check("Z1 the size of every tracked file could be read (%d files)" % len(sizes),
+          bool(sizes) and not unread, "not read: %s" % ", ".join(unread[:5]))
+    large = too_large(sizes)
+    check("Z2 no tracked file is larger than %d MB (largest: %.1f MB)" % (SIZE_LIMIT // 1000000, max(sizes.values()) / 1e6),
+          not large, "%s. Either it is written by the running system: then git lets go of it (git rm --cached, a line in "
+          ".gitignore, A634), once a second copy exists elsewhere. Or it belongs in git: then raise SIZE_LIMIT and say why"
+          % ", ".join("%s %.1f MB" % (p, n / 1e6) for n, p in large))
+    import tempfile
+    with tempfile.TemporaryDirectory(prefix="a255_size_") as d:
+        made = [_git(d, "init", "-q").returncode]
+        for name, n in (("grows.jsonl", 10), ("shrinks.txt", 3000), ("small.md", 10)):
+            with open(os.path.join(d, name), "wb") as f:
+                f.write(b"x" * n)
+        made += [_git(d, "add", "-A").returncode, _git(d, "commit", "-qm", "one").returncode]
+        quiet = too_large(tracked_sizes(d)[0] or {"unread": SIZE_LIMIT + 1})
+        with open(os.path.join(d, "grows.jsonl"), "r+b") as f:
+            f.truncate(SIZE_LIMIT + 1)                # the real shape: small when committed, grown on disk since
+        with open(os.path.join(d, "shrinks.txt"), "wb") as f:
+            f.write(b"x")
+        with open(os.path.join(d, "untracked.jsonl"), "wb") as f:
+            f.truncate(SIZE_LIMIT + 1)
+        now = tracked_sizes(d)[0] or {}
+        check("Z3 one row over the limit on disk is named, the same size untracked is not, and small files are not",
+              made == [0, 0, 0] and quiet == [] and too_large(now) == [(SIZE_LIMIT + 1, "grows.jsonl")],
+              "git %s, before %s, after %s" % (made, quiet, too_large(now)))
+        check("Z3b a file cut on disk still counts with the size git holds", now.get("shrinks.txt") == 3000,
+              now.get("shrinks.txt"))
+        os.remove(os.path.join(d, "untracked.jsonl"))
+        with open(os.path.join(d, ".gitignore"), "w") as f:
+            f.write("grows.jsonl\n")
+        let_go = _git(d, "rm", "-q", "--cached", "grows.jsonl").returncode
+        again = _git(d, "add", "-A").returncode
+        after = tracked_sizes(d)[0] or {"unread": SIZE_LIMIT + 1}
+        check("Z3c once git let go of it and it is ignored, `git add -A` does not take it back, and it is still on disk",
+              (let_go, again) == (0, 0) and "grows.jsonl" not in after and too_large(after) == []
+              and os.path.getsize(os.path.join(d, "grows.jsonl")) == SIZE_LIMIT + 1, sorted(after))
+    name = "ops/moltbook_candidates.jsonl"
+    ign = subprocess.run(["git", "check-ignore", "-q", "--no-index", name], cwd=HERE, capture_output=True, timeout=60).returncode
+    check("Z4 git does not hold %s, and a commit of everything would not take it back (A634)" % name,
+          name not in sizes and ign == 0, "tracked: %s, git check-ignore: %s" % (name in sizes, ign))
 
 
 def gate_flags(cmd):
@@ -427,6 +523,7 @@ def main():
                                                          vb.INPUT_LEDGERS, vb.SKIP_DIR),
           "logs/ is in SKIP_DIR, so the manifest never hashes it")
 
+    size_checks()
     scratch_repo_checks(vb)
     write_if_clean_head_checks(vb)
     leak_checks(vb)
