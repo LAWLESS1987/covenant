@@ -18,6 +18,7 @@ import urllib.request
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+import covenant_pause as _CP            # noqa: E402
 import covenant_watchdog as W          # noqa: E402
 import covenant_highway as _HW         # noqa: E402
 
@@ -46,7 +47,8 @@ def _url_trip(*a, **k):
     raise RuntimeError("A370: a real node was contacted from a suite")
 
 
-_real_exists = os.path.exists
+_real_exists, _real_paused = os.path.exists, _CP.paused
+_CP.paused = lambda name: (False, "")   # A637: his real pause is not the subject until A637.1
 try:
     subprocess.Popen = _popen_trip
     urllib.request.urlopen = _url_trip
@@ -117,6 +119,7 @@ try:
     one_down = lambda port, timeout=8: ((None, "refused") if port == W.NODES[0]["port"] else (dict(ok), None))
     W.health = one_down
     results = []
+    W._EARN_START.update(at=None, wait=0, files=None)              # A637: A370.6 started one; these passes are a new process
     real = (W.tend_seal_service, W.tend_earn_service, W.tend_pending)
     W.tend_seal_service = lambda: results.append(real[0]()) or results[-1]
     W.tend_earn_service = lambda: results.append(real[1](port=1)) or results[-1]
@@ -164,7 +167,70 @@ try:
               r.startswith("not started") and not tp_started, r)
     finally:
         W._tetsu_plane_node_running = _real_run
+
+    # --- A637: the operator's pause outranks the tend, and a start that never listens is not repeated at once ---
+    os.path.exists = lambda p: True if str(p).endswith("earn_grant.json") else _real_exists(p)
+    _real_files, starts, files = W._earn_files, [], ["one"]
+    try:
+        W._earn_files = lambda: list(files)
+
+        def tend(now, spawn=lambda: starts.append(1)):
+            return W.tend_earn_service(spawn=spawn, port=1, now=now)
+
+        def fresh():
+            W._EARN_START.update(at=None, wait=0, files=None)
+            starts.clear()
+
+        fresh()
+        W._port_listening = lambda port, host="127.0.0.1": False
+        _CP.paused = lambda name: (name == "earn", "his hold")
+        r = [tend(t) for t in (0, 75, 90000)]
+        check("A637.1 paused: nothing is started, on any pass, and the reason is said",
+              r == ["paused: his hold"] * 3 and not starts, r)
+
+        def broken(name):
+            raise OSError("A637: unreadable")
+        _CP.paused = broken
+        r = tend(0)
+        check("A637.2 a pause switch that cannot be read counts as paused", r.startswith("paused: ") and not starts, r)
+        _CP.paused = lambda name: (False, "")
+        r = tend(0)
+        check("A637.3 the pause lifted: the service is started on the next pass", r == "started" and len(starts) == 1, r)
+
+        fresh()
+        at = [t for t in range(0, 7 * 86400, 75) if tend(t) == "started"]
+        gaps = [b - a for a, b in zip(at, at[1:])]
+        check("A637.4 a service that never listens is tried again after 5 minutes, then doubling, at most a day apart",
+              gaps[0] == 300 and gaps[1] == 600 and all(b >= a for a, b in zip(gaps, gaps[1:]))
+              and max(gaps) == 86400 and len(at) < 20, "%d starts in 7 days, gaps %s" % (len(at), gaps))
+        r = tend(7 * 86400)
+        check("A637.5 ...and the passes between say that they wait", r.startswith("waiting: "), r)
+        files[0] = "two"
+        r = tend(7 * 86400 + 75)
+        r2 = tend(7 * 86400 + 75 + 299)
+        r3 = tend(7 * 86400 + 75 + 300)
+        check("A637.6 a changed program or grant is tried at once, and the wait begins again at 5 minutes",
+              r == "started" and r2.startswith("waiting: ") and r3 == "started", (r, r2, r3))
+
+        W._port_listening = lambda port, host="127.0.0.1": True
+        r = tend(7 * 86400 + 400)
+        W._port_listening = lambda port, host="127.0.0.1": False
+        r2 = tend(7 * 86400 + 475)
+        check("A637.7 seen listening, the count is forgotten: a later stop is mended at once", r == "up" and r2 == "started", (r, r2))
+
+        fresh()
+
+        def bad():
+            starts.append(1)
+            raise OSError("A637: no start")
+        r = [tend(t, bad) for t in (0, 75, 300)]
+        check("A637.8 a start that raised waits like any other failed start",
+              r[0].startswith("failed: ") and r[1].startswith("waiting: ") and r[2].startswith("failed: ") and len(starts) == 2, r)
+    finally:
+        W._earn_files = _real_files
+        W._EARN_START.update(at=None, wait=0, files=None)
 finally:
+    _CP.paused = _real_paused
     (subprocess.Popen, urllib.request.urlopen, W._port_listening, W.highway_may_act, se, W.health, W.start_node,
      W.log, _HW.run_once, _HW.sense, os.path.exists) = saved
     W._self_eval.clear()
