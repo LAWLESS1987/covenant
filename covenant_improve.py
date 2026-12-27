@@ -24,7 +24,7 @@ door and the digest). From then on, only genuinely-new replies flow.
 Usage: python covenant_improve.py            # one cycle (seeds on first run)
        python covenant_improve.py --seed     # force baseline-seed only
 """
-import json, os, re, sys, glob, time
+import functools, json, os, re, sys, glob, time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -96,6 +96,7 @@ def _code_identifiers(src):
     return out
 
 
+@functools.lru_cache(maxsize=200000)
 def _components(identifier):
     """An identifier split into its lowercase word parts (snake_case and camelCase) plus the whole thing, so a
     keyword matches `resolve_joins` on 'joins' but a comment containing the English word 'joins' never does."""
@@ -103,13 +104,35 @@ def _components(identifier):
     for chunk in identifier.split("_"):
         for m in _CAMEL.finditer(chunk):
             parts.add(m.group(0).lower())
-    return parts
+    return frozenset(parts)
 
 
 def _scan_files(root):
     """The files the dedup reads: top-level .py, minus frozen '.PRE-' copies (retired versions kept as tombstones --
     a match there says what we HAD, not what we have; 20 of 496 on 2026-11-04)."""
     return [p for p in sorted(glob.glob(os.path.join(root, "*.py"))) if ".PRE-" not in os.path.basename(p)]
+
+
+_IDENT_CACHE = {}
+
+
+def _file_identifiers(path):
+    """The sorted code identifiers of one file, read once per version of the file (time and size), or None if it cannot be read.
+
+    Until 2026-12-27 every benchmark row read and tokenised all of the ~700 files again: test_im6 and test_im7 ran into their
+    60 seconds, and the whole sweep ended FAIL with no check failed (A640)."""
+    try:
+        st = os.stat(path)
+        key = (st.st_mtime_ns, st.st_size)
+        hit = _IDENT_CACHE.get(path)
+        if hit and hit[0] == key:
+            return hit[1]
+        with open(path, encoding="utf-8", errors="ignore") as fh:
+            idents = tuple(sorted(map(sys.intern, _code_identifiers(fh.read()))))
+    except Exception:                                          # noqa: BLE001
+        return None
+    _IDENT_CACHE[path] = (key, idents)
+    return idents
 
 
 _DF_CACHE = {}
@@ -125,12 +148,11 @@ def term_df(root=HERE):
         return hit[1]
     df = {}
     for p in files:
-        try:
-            src = open(p, encoding="utf-8", errors="ignore").read()
-        except Exception:                                      # noqa: BLE001
+        idents = _file_identifiers(p)
+        if idents is None:
             continue
         comps = set()
-        for ident in _code_identifiers(src):
+        for ident in idents:
             comps |= _components(ident)
         for c in comps:
             df[c] = df.get(c, 0) + 1
@@ -156,12 +178,11 @@ def _grep_repo(terms, root=HERE):
     termset = {t.lower() for t in terms}
     matches, seen = [], set()
     for path in _scan_files(root):
-        try:
-            src = open(path, encoding="utf-8", errors="ignore").read()
-        except Exception:                                      # noqa: BLE001
+        idents = _file_identifiers(path)
+        if idents is None:
             continue
         base = os.path.basename(path)
-        for ident in sorted(_code_identifiers(src)):
+        for ident in idents:
             for t in sorted(termset & _components(ident)):
                 if (t, base) not in seen:
                     seen.add((t, base))
@@ -246,10 +267,10 @@ def dup_hint(g, content):
         return ""
     segs = [s.strip() for s in str(g).split(";") if "@" in s]
     by_file = {}
+    n, df = term_df() if segs else (0, {})                     # once: it looks at the date of every file
     for s in segs:
         t = s.split("@", 1)[0].strip()
         f = s.split("@", 1)[1].strip().split(" ", 1)[0]
-        n, df = term_df()
         if n and df.get(t.lower(), 0) > DUP_HINT_DF_FRAC * n:
             continue
         by_file.setdefault(f, []).append(s)

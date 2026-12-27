@@ -25080,6 +25080,15 @@ where there is one, and two of the three page checks are skipped, and said to be
 - The live stores were not opened. The first start of each node will say whether it had anything to repair.
 - Succession (RC-06, RC-07) and the gift lock (MY-19) wait for the operator.
 
+### A640. [the full sweep] It ended red with no check failed, because two suites ran out of time -- REPAIRED, 2026-12-27
+
+- **Measured.** The sweep of 2026-12-27, 13:41: 435 suites, 13,084 checks, 0 failed, result FAIL, because `test_im7_recurrence_precision.py` passed its 60 seconds (60.3 s; `test_im6_dedup_benchmark.py` took 53.3 s).
+  The same happened on six other days since 2026-12-18. The last transcript with a plain PASS is of 2026-11-11.
+- **Cause.** `covenant_improve.py` read and tokenised every top-level program again for every benchmark row, and asked the date of every file again for every matched word. The repository grew; the 60 seconds did not.
+- **Repair.** A file is read once per version (date and size), and the dates are looked at once per question. The limit was not raised.
+- **Proof.** Six searches and the whole word table give the same result, bit for bit, with the old and the new code on the same files. Both suites print the same lines as before.
+- **Not shown here.** That a whole sweep ends green: that is one run on a quiet laptop, about an hour, still to be made.
+
 ### A639. [the self-check] An alarm that was always on hid the thing it was for -- REPAIRED IN PART, 2026-12-27
 
 - **Measured.** 632 self-evaluations since 2026-10-21 and not one PASS. In the 223 of the current file "git" is WARN every time, "alerts" 221 times, "daily" never PASS.
