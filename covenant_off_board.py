@@ -63,7 +63,7 @@ def _tasks():
         return {}
     cmd = "Get-ScheduledTask -ErrorAction Stop | Where-Object { $_.TaskName -like 'covenant*' } | ForEach-Object { $_.TaskName + '=' + [int]$_.State }"
     try:
-        p = subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-Command", cmd], capture_output=True, text=True, timeout=60,
+        p = subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-Command", cmd], capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=60,
                            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     except (OSError, subprocess.SubprocessError):
         return None
