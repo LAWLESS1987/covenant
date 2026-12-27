@@ -270,7 +270,11 @@ judged_by_student.jsonl
 # of it while the repository carries only what is not the submitter's to
 # publish. Same reasoning as the entry above. Pinned by test_a91.
 ops/verdicts_live.jsonl
-# Its twin for rejected rows (2026-09-26, "protect operation security in all we
+# Everything read on Moltbook (covenant_moltbook.QUARANTINE). Tracked until A634 (2026-12-26), and grown to 209 MB on
+# the laptop: every comparison git made of the folder read all of it. The rows stay where they are on disk, and
+# every reader finds them there. Pinned by test_a255 Z4.
+ops/moltbook_candidates.jsonl
+# The twin of verdicts_live.jsonl for rejected rows (2026-09-26, "protect operation security in all we
 # do by default"): the teacher queue's rows are his conversations and his phone's
 # AI screens, never a shareable source. Pinned by TQ1f.
 ops/distill_rejected_live.jsonl

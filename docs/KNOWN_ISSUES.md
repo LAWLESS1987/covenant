@@ -23217,7 +23217,9 @@ handled a full temp folder, not the size of the copy.
 **Not decided here, his call.** The remaining ~886 MB of the live copy is gitignored runtime data in `ops/`:
 `ops/logs/` 231 MB, `judged_by_student.jsonl` 220 MB, `moltbook_candidates.jsonl` 185 MB. CI passes without any
 of it, so no suite needs it to pass. A staged suite may still read it in the live sweep on purpose, and leaving it
-out could make such a suite vacuous there. So it stays until that is decided. **Not measured:** sc1 inside a real
+out could make such a suite vacuous there. So it stays until that is decided. *(Corrected 2026-12-26, A634,
+GITIGNORED-CANDIDATES-2026-12-26: the first two are ignored by git, `moltbook_candidates.jsonl` was not. It was
+tracked, here and on main. That CI passes without its live rows is still so.)* **Not measured:** sc1 inside a real
 live sweep after this lands. The simulation is the same copy and the same environment, but not the same machine
 load.
 
@@ -25079,6 +25081,35 @@ where there is one, and two of the three page checks are skipped, and said to be
   itself is not caught.
 - The live stores were not opened. The first start of each node will say whether it had anything to repair.
 - Succession (RC-06, RC-07) and the gift lock (MY-19) wait for the operator.
+
+### A634. [git / the Moltbook rows] A ledger that grows every day was tracked by git and had reached 209 MB -- FIXED, 2026-12-26
+
+**What was wrong.** `ops/moltbook_candidates.jsonl` keeps what was read on Moltbook. The running system appends to it, and git tracked it: 10,307,090 bytes on main, 83,391,074 in the live
+line's last commit, 209,291,169 on the laptop's disk on 2026-12-26. Whatever compares the live folder with main reads both copies whole. One such comparison
+(`git diff --numstat -M --raw`) took 638 MB of memory and 5.1 s; with the file out of git's list it took 381 MB and 2.1 s. On that evening two pushes were stopped
+because the laptop was short of memory. This was one load among several, not shown to be the cause.
+
+**Why nothing said so.** `test_a255_runtime_outputs.py` asks whether a tracked ledger is classified, and this one was (it is in `verify_bundle.OUTPUTS`). Nobody asked how large it is. And the record
+itself said that git ignored it (end of A567; corrected there, GITIGNORED-CANDIDATES-2026-12-26).
+
+**Lawrence, 2026-12-26:** "Build the repair for the Moltbook file".
+
+**Now**
+- git does not hold the file any more, and `.gitignore` names it. The rows stay on disk in the same place. No reader and no writer is changed.
+- The watch over ledgers that get shorter (`covenant_sentinels.LOCAL_LEDGERS`) finds this file by looking in the folder, not in git, so it goes on watching it.
+- **Guard: Z1 to Z4 in `test_a255_runtime_outputs.py`.** A tracked file of any kind that is larger than 25 MB, on disk or in git, is named. The next largest one had 5.7 MB. Z4 keeps this file out.
+
+**Order for the live folder, not to be changed.** git's old copy is the only other copy of a part of these rows. So the live folder takes this only after the first encrypted backup copy
+has arrived and a part of it was opened again. Then: copy the file aside; write its name into `.git/info/exclude`; `git rm --cached` in the live folder; the update (`git merge --ff-only`);
+compare size and sha256. Rehearsed on a made-up repository on 2026-12-26: this way the file kept every byte. The update alone is refused by git because the file is changed there, and
+`git rm --cached` alone is refused too, because the file is then in the way as an unknown one. In a folder where the file is unchanged since its last commit, the update deletes it from the disk.
+
+**Until then this must not reach main.** The updater of the live folder stops at a file that one side changed and the other took away, so it would take no other update either.
+
+**What it costs.** A new clone has none of these rows, so a finding that was measured on them (A280, A418, A508) can be measured again only with a copy of the file or from git's history. The history keeps the
+old rows and its size.
+
+**Not measured.** What the other 381 MB of the comparison are for.
 
 ### A632. [the stop switches / the towers] A link under a switch's name reached into another file, and an answer that drips held up the one-minute check -- FIXED, 2026-12-26
 

@@ -6275,6 +6275,24 @@
     "docs/RETRACTED.json",
     "docs/LOOKBACK_INDEX.md"
    ]
+  },
+  {
+   "id": "GITIGNORED-CANDIDATES-2026-12-26",
+   "claim": "That ops/moltbook_candidates.jsonl is runtime data that git ignores, beside ops/logs and judged_by_student.jsonl. Written in docs/KNOWN_ISSUES.md at the end of A567 (2026-12-19).",
+   "refuted_by": "Claude, 2026-12-26 (A634), git ls-files and git ls-tree -l in the live folder and on main",
+   "truth": "False when written. ops/logs/ and judged_by_student.jsonl are ignored; ops/moltbook_candidates.jsonl was tracked by git, on main (10,307,090 bytes) and in the live line (83,391,074 bytes in the last commit, 209 MB on disk). A634 is what makes it ignored.",
+   "verbatim": [
+    "The remaining ~886 MB of the live copy is gitignored runtime data in `ops/`: `ops/logs/` 231 MB, `judged_by_student.jsonl` 220 MB, `moltbook_candidates.jsonl` 185 MB."
+   ],
+   "patterns": [
+    "live\\s+copy\\s+is\\s+gitignored\\s+runtime\\s+data\\s+in\\s+`?ops/`?"
+   ],
+   "allow": [
+    "docs/KNOWN_ISSUES.md",
+    "docs/CORRECTIONS.md",
+    "docs/RETRACTED.json",
+    "docs/LOOKBACK_INDEX.md"
+   ]
   }
  ]
 }
