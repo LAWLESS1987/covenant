@@ -1250,6 +1250,9 @@ SUITES = [
     # expiring by height; the roster ships empty (the trust root is his). Every condition driven both ways,
     # a real node's /transactions and /mine included; mutation-checked.
     ("test_cr1_consent_release.py", 240, "SECURITY"),
+    # BS1 (2026-12-27, Lawrence: "both benefit or one accepts", then "Yes, build it" to the step that only watches; A636):
+    # every condition broken alone and held for its own reason; the watcher reads a ledger and changes nothing.
+    ("test_bs1_both_sides.py", 120, "SECURITY"),
     # TK1 (2026-10-31, Tetsu: "Yes, I want to hold my own key on the new PC"): tools/tetsu_key.py makes his key
     # where it will live -- e=65537, owner-only and verified, refuses to overwrite, prints only the public half.
     ("test_tk1_tetsu_key.py", 60, "SECURITY"),

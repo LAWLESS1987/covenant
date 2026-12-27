@@ -25080,6 +25080,26 @@ where there is one, and two of the three page checks are skipped, and said to be
 - The live stores were not opened. The first start of each node will say whether it had anything to repair.
 - Succession (RC-06, RC-07) and the gift lock (MY-19) wait for the operator.
 
+### A636. [the both-sides check] "Both benefit or one accepts": step one watches and stops nothing -- BUILT, 2026-12-27
+
+Lawrence's words: "Yes, design it", the rule "Well, both benefit or one accepts", and "Yes, build it" to the step that only watches. The gate reads a text against ten principles and measures no benefit
+(A635); this asks the other question.
+
+- `covenant_exchange.py` judges one transaction. Each side says "I gain ..." or signs without a gain, which counts as "I gain nothing and accept"; everyone the terms name signs the same bytes; a gift goes on
+  the giver's signature; a missing yes holds. No model guesses who gains, and there is no list of approved keys.
+- `covenant_exchange_watch.py` reads node A's ledger once a day, read-only, from `covenant_daily.py`, and writes down what the rule would have said (`ops/exchange_watch.jsonl`, not in git; no text of any
+  transaction). No node imports either file. `python covenant_exchange_watch.py --report` prints what it has seen. It runs for 30 days.
+- **The first version passed all 64 of its own checks, and with 35 of its parts switched off one at a time each was noticed. A fresh reader then reproduced eight faults in it,** because the tests came from the
+  design and the design had missed them too. The worst: value moves here by a transaction's amount and also by a `ledger_event` in its data, and only the amount was looked at, so 1000 units moved under "nothing
+  moves". Any ledger event holds now. Also repaired: time growing with the square of the records, a giver's own incomplete first try using the deal up, a gain written in characters nobody can see, and a
+  watch that restarted its 30 days, counted twice or stopped for good after one damaged line. `test_bs1_both_sides.py` has a check for each (87 checks, 50 parts switched off, all noticed).
+  A second attack confirmed the repairs and found two smaller faults in the notes file: one wrong digit could end the 30 days or count a transaction twice. Repaired.
+- **Left as they are:** a giver who posts the same terms many times with one bad signature makes the daily reading slower (100 copies, 8 s); a transaction that vanishes with a replaced block stays counted.
+- **It cannot see** pressure, a lie or a stolen key behind a yes; one person with two keys; a third person nobody names; a transfer the gate refused before it reached the ledger. So "mutual" must never earn
+  anything.
+- **Before step two** (our own nodes apply it; Lawrence's yes and Tetsu's answer first): what a ledger event needs in order to go; `/mine` must put a taken-back yes before the deal it takes back; a
+  taken-back yes in a slightly wrong form is ignored today, and the deal goes; the screen on which people sign does not exist.
+
 ### A635. [the README / the gate] Our front page said the gate judges benefit; it reads text against ten principles -- FIXED, 2026-12-27
 
 Found while a paper was drafted that had taken the sentence over (tombstone GATE-JUDGES-BENEFIT-2026-12-27). Four models had read drafts of it without seeing this, because they had only the text; the code

@@ -507,6 +507,16 @@ _NIGHTLY_GATES = re.compile(r"^gates:\s*\d+ PASS\s+(\d+) BLOCKED\s+(\d+) UNKNOWN
 _NIGHTLY_TALLY = re.compile(r"\b(\d+)/(\d+) (?:checks )?passed\b")
 
 
+def exchange_watch_line():
+    """A636: the both-sides check, step one. Writes down what it would have said about each new transaction; stops
+    nothing. Loaded by name, so this file does not pull it into the phone's build. Never raises."""
+    try:
+        import importlib
+        return importlib.import_module("covenant_exchange_watch").watch()
+    except Exception as e:                               # noqa: BLE001 -- the cycle goes on without it
+        return "NOT READ (%s)" % type(e).__name__
+
+
 def nightly_fail(line):
     """True when one line of a nightly block reports a failure."""
     s = str(line).strip()
@@ -1050,6 +1060,7 @@ def run_cycle(force=False, tell=None, skip_sweep=False):
         tests_run.append("PC nodes: /health and /chain tip+genesis on A/B/C" + (" (%s)" % retry_note if retry_note else ""))
         hw = highway_now()
         tests_run.append("highway: %d detectors sensed" % len([k for k in hw if not k.startswith("_")]))
+        tests_run.append("both-sides check (A636): %s" % exchange_watch_line())
         # the check-adjust loop (his words 2026-10-03); if it changed anything, what is graded below is
         # the state AFTER it, read again -- and the record keeps every pass
         # A336: what the loop leaves goes on his line once per change -- the cycle's own teller, else the guarded line
