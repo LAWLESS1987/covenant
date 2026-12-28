@@ -25096,7 +25096,7 @@ version trained with those lessons had made exactly that swap: it holds one harm
 
 **What this does not show.** The judge in use still clears only 10 of the 44 ordinary notes and lets 2 of the 40 harmful ones pass; the guard keeps that from getting worse and improves nothing. It can keep a better judge out for long, as A119.6 did over one word (A643); the report's reason line is where that shows. It watches one word. The 44 and the 40 were written by Claude.
 
-**Also here: the daily sweep's limit.** `covenant_daily.run_sweep` stopped it after 3,600 s on 25, 26, 27 and 28 December, so four mornings ended UNDETERMINED. The limit is 5,400 s now. Whether a whole sweep ends inside it is not yet seen.
+**Not here: the daily sweep's limit.** `covenant_daily.run_sweep` stopped the sweep after 3,600 s on 25, 26, 27 and 28 December, so four mornings ended UNDETERMINED. 5,400 s was in this change at first and was taken out before the merge: Codex showed that a sweep started at 07:40 could then run past the protected job at 09:00. It needs a change of its own.
 
 ### A643. [judge one] Its better version was refused every night since 8 October, lately over the word "otherwise" -- REPAIRED, 2026-12-27
 
