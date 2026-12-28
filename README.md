@@ -853,6 +853,18 @@ The same work, and the person behind it, in the other places it lives:
   repositories to browse and clone, and a [watch-only node](https://lawless1987.com/node) that shows block headers.
 - **X:** [@NJEst1987](https://x.com/NJEst1987). These are screen recordings of the conversations with AI assistants
   that much of this repository grew out of.
+- **Paper:** [*Held, Not Guessed: A Fail-Closed Ethics Gate Inside a Small Ledger, and a Build That Remembers Its
+  Own Wrong Claims*](https://doi.org/10.5281/zenodo.25724883), technical report, version 1.0, 2026-12-28, by
+  LAWLESS1987. Not peer reviewed. It describes this repository's gate and reports what was measured, including
+  results that went against us: holding when unsure blocked 12 of 26 legitimate cases on our own 53-case suite.
+  Written with the help of AI systems at the author's direction. PDF and Markdown, CC BY 4.0.
+- **Reproduction package:** [*When a Parent Verdict Hides Dissent*](https://doi.org/10.5281/zenodo.25508697),
+  version 1.0.0, 2026-12-22. A bounded TLA+ example compares two child actions with identical upward transmission.
+  Three TLC configurations, Python comparisons, per-input records and a planted dissent-counting fault let readers
+  reproduce the distinction between parent verdicts and inherited evidence. The evidence covers one fixed tree and
+  alphabet. Running it needs Python 3.12, Java 21 and the TLA+ tools 1.7.4 jar, which is not included; the steps are
+  in its REPLAY.md. AI assistance included replay preparation and text drafting. Apache-2.0 applies to the new
+  material; upstream notices and exclusions remain in force as its LICENSE and NOTICE describe.
 - **Zenodo**, permanent records with DOIs, published 2026-11-30 and 2026-12-01, each written by Claude (an AI) at
   LAWLESS1987's direction and holding the files needed to check it:
   - [10.5281/zenodo.24682852](https://doi.org/10.5281/zenodo.24682852): a pre-registered NO-GO. A hyperdimensional
