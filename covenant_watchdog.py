@@ -1266,8 +1266,21 @@ def _verify_deploy_pin():
             "companions": comps if isinstance(comps, dict) else None}
 
 
+_CODE = (".py", ".ps1", ".sh", ".cmd", ".bat", ".vbs", ".yml")
+
+
+def _code_only(names):
+    """The program files among git's file names. Retired copies (.trash/, and names like x.py.retired) are not run."""
+    return sorted(n for n in names if n.lower().endswith(_CODE) and not n.startswith(".trash/"))
+
+
 def _git_reading():
-    """(verdict, detail) for drift against the LAST FETCH -- no network."""
+    """(verdict, detail) for drift against the LAST FETCH -- no network.
+
+    A639, 2026-12-27: this said WARN in 223 of 223 readings, because the live line is ahead of main by design and the
+    ledgers it writes are never all committed. An alarm that is always on tells nothing, and under it stood a real one:
+    programs that run here and are not on main. So WARN now means one of those, by name: behind main, a program that
+    differs from main, or a program changed and not committed. What cannot be read is a WARN, never a PASS."""
     head = _git("rev-parse", "--short", "HEAD")
     if head is None:
         return None
@@ -1292,9 +1305,21 @@ def _git_reading():
     if port:
         return "FAIL", (detail + " -- INCLUDING what looks like a portfolio "
                         f"file: {port[0].strip()[:80]}. Never git add -A here")
-    if behind not in ("0", "?") or ahead not in ("0", "?"):
-        return "WARN", detail
-    return "PASS", detail
+    why = []
+    if behind != "0":
+        why.append(f"{behind} commit(s) of main are not live here")
+    # -z: names with spaces or accents come unquoted
+    differ = _git("diff", "--name-only", "-z", "--no-renames", "origin/main", "HEAD")
+    edited = _git("diff", "--name-only", "-z", "--no-renames", "HEAD")
+    for names, what in ((differ, "program(s) here differ from main"),
+                        (edited, "program(s) changed and not committed")):
+        if names is None:
+            why.append("could not be read: " + what)
+            continue
+        code = _code_only(n for n in names.split("\0") if n)
+        if code:
+            why.append(f"{len(code)} {what}: " + ", ".join(code[:4]) + (", ..." if len(code) > 4 else ""))
+    return ("WARN", detail + " -- " + "; ".join(why)) if why else ("PASS", detail)
 
 
 # COMPACTNESS, WATCHED (2026-10-03, his words: "efficency is important as is compactness").

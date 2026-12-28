@@ -284,6 +284,10 @@ ops/own_work_state.json
 ops/repo_autopush.jsonl
 # the both-sides watch (covenant_exchange_watch.py, A636): this machine's own record
 ops/exchange_watch.jsonl
+# the board of what is switched off (covenant_off_board.py, A641): this machine's own record
+ops/OFF_BOARD.md
+ops/off_notes.json
+ops/off_board_state.json
 # grid guard runtime state (config files grid_signers/interlocks/policy ARE tracked)
 ops/grid_commands.jsonl
 ops/grid_commands.chain.jsonl
