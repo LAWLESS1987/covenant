@@ -7,6 +7,8 @@ Hermetic: a stub stands in for the model, memory goes to a temp dir. Checks:
   * one partner's notes never reach the other
   * the prompt stays inside SYSTEM_BUDGET however long the history grows, and the newest exchange survives
   * parse_choice reads AGREE/DISAGREE and NAME:
+  * A457: an answer stopped by the context window is flagged (cut_suspected) and kept with the flag; a clean
+    ending, a verdict line or a sign-off is not; the 5142-character question Cael was cut on is now refused
 Run:  python test_pt1_partners.py
 """
 import os
@@ -99,6 +101,25 @@ try:
         check("a question too long for the partner to stay itself is refused loudly", False)
     except P.QuestionTooLong:
         check("a question too long for the partner to stay itself is refused loudly", True)
+
+    # A457 (2026-11-19): answers stopped by the context window are flagged, never read as finished.
+    cut_tail = "the per-session temporary folder (`...\\AppData\\Local\\"
+    check("a cut answer near the window is flagged",
+          P.cut_suspected("Finding one.\n\n**Statement:** " + cut_tail, 1286, 10400) is not None)
+    check("...a clean ending is not", P.cut_suspected("Finding one. All supported.", 1286, 10400) is None)
+    check("...nor a verdict line or a sign-off",
+          P.cut_suspected("Reasons.\n\nVERDICT: POST AS IS", 1286, 10400) is None
+          and P.cut_suspected("Draft.\n\n   -- written by Claude, an AI", 1286, 10400) is None)
+    check("...nor an unfinished answer far from the window", P.cut_suspected("so it", 200, 3000) is None)
+    r_cut = P.ask("a-27b", "Check this.", REG, mem_root=tmp,
+                  consult=lambda q, m, s: ("Point one.\n\nPoint two says the run on Windows (Python 3.1", 6000))
+    check("ask returns the flag", r_cut["cut_suspected"] is not None)
+    check("...and keeps it in the exchanges", P.exchanges("a-27b", tmp)[-1].get("cut_suspected") is not None)
+    try:
+        P.build_system("a-27b", REG, mem_root=tmp, question_chars=5142)   # the question Cael was cut on, 11-19 12:07
+        check("the 5142-character question that was cut is now refused loudly", False)
+    except P.QuestionTooLong:
+        check("the 5142-character question that was cut is now refused loudly", True)
 
     try:
         P._mem_dir("../escape")

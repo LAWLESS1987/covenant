@@ -19,6 +19,12 @@ HOW IT WORKS
     once more every seven days. When the owner made another one, a new whole copy begins: the older parts cannot be opened with it.
   * It never deletes or overwrites, here or there. Every version that was sent stays, under its date.
 
+WITHOUT A PERSON (A638, 2026-12-27). His words: "I don't want to hold it myself. If something happens to me, I want the system to persist."
+  The secret that locks the private half can be made here and cut into six pieces (Shamir's secret sharing). Any three rebuild it; two tell nothing about it.
+  Each piece is locked for one machine, so the six files may lie anywhere, beside the copies too. To restore: this program, the receiver's folder, the
+  six piece files, and three machines that still hold their own key. Each of the three runs "piece" for the machine that restores.
+  When only four holders are left, make a new key while three can still open the old copies.
+
 WITH NOTHING BUT THE COPIES (this PC is lost)
   Any machine with Python 3.10 or newer and GnuPG (Git for Windows brings it) and this one file will do. Bring ALL files of the receiver's folder into one
   folder; at least one has LOCKED-KEY in its name. Then:  python home_backup.py restore THAT-FOLDER --out A-NEW-FOLDER  and type the passphrase.
@@ -43,7 +49,11 @@ LIMITS
   * While a file is read, Windows lets no other program put a new one in its place. That is a moment for most files, and seconds for the largest.
   * An answered SHA-256 shows that the bytes arrived. That a part can be opened is shown by "restore", which needs the private key.
 
-  python tools/home_backup.py key                       once, by the owner: asks for a passphrase and makes the key pair
+  python tools/home_backup.py holder NAME               on each machine that is to hold a piece: makes its own key pair and prints the public half
+  python tools/home_backup.py key --holders SIX FILES   makes the key pair with a secret nobody sees, in six pieces, one for each holder; any three open the copies
+  python tools/home_backup.py piece FILE --to PUBLIC    on a holder: opens its own piece and locks it again for the machine that restores
+  python tools/home_backup.py restore PART.. --out DIR --pieces THREE FILES        with three pieces that were locked for this machine
+  python tools/home_backup.py key                       the other way, by the owner: asks for a passphrase and makes the key pair
   python tools/home_backup.py plan                      what would go, by folder; nothing is written
   python tools/home_backup.py run [--minutes N]         pack and send; stops cleanly after N minutes and goes on next time
                                                         --fresh begins a new whole copy that needs none of the older parts
@@ -58,9 +68,11 @@ import glob
 import gzip
 import hashlib
 import io
+import itertools
 import json
 import os
 import re
+import secrets
 import shutil
 import signal
 import sqlite3
@@ -495,6 +507,201 @@ def make_key(ask, say=print, base=None):
             return 1
     say("Done, and tried: the key opens what it locks. Keep the passphrase somewhere that is not this PC. Without it no copy can be opened, by anybody. "
         "Write beside it where the copies are, and the name of this program: home_backup.py restore.")
+    return 0
+
+
+# --- the secret in pieces (A638) ------------------------------------------------------------------------------------
+PIECES, NEEDED = 6, 3                                            # the laptop, the TETSU PC, three towers, and the phone, which leaves the house
+PIECE = re.compile(r"covenant-key-piece 1 set=([0-9a-f]{16}) piece=([0-9]{1,3}) needed=([0-9]{1,3}) of=([0-9]{1,3}) data=((?:[0-9a-f]{2})+) check=([0-9a-f]{16})")
+
+
+def _times(a, b):
+    """Two bytes multiplied in the field of 256 elements (the polynomial of AES)."""
+    out = 0
+    while b:
+        if b & 1:
+            out ^= a
+        a = a << 1 ^ (0x11B if a & 0x80 else 0)
+        b >>= 1
+    return out
+
+
+def _over(a, b):
+    """a divided by b, b not 0: b to the power of 254 is its inverse."""
+    inverse = 1
+    for _ in range(254):
+        inverse = _times(inverse, b)
+    return _times(a, inverse)
+
+
+def split(secret, needed=NEEDED, pieces=PIECES):
+    """`secret` (bytes) as lines of text. Any `needed` of them give it back; fewer fit every secret of that length equally well."""
+    if not secret or not 2 <= needed <= pieces <= 255:
+        raise ValueError("not a secret, or not a number of pieces that works")
+    lines, name = [bytearray() for _ in range(pieces)], secrets.token_hex(8)
+    for byte in secret:
+        curve = [byte] + list(secrets.token_bytes(needed - 1))    # a new curve for every byte; at 0 it is the byte itself
+        for x, line in enumerate(lines, 1):
+            y = 0
+            for part in reversed(curve):
+                y = _times(y, x) ^ part
+            line.append(y)
+    out = []
+    for x, line in enumerate(lines, 1):
+        text = "covenant-key-piece 1 set=%s piece=%d needed=%d of=%d data=%s" % (name, x, needed, pieces, line.hex())
+        out.append(text + " check=" + hashlib.sha256(text.encode("ascii")).hexdigest()[:16])
+    return out
+
+
+def join(lines):
+    """The secret from enough pieces of one set. ValueError says in words what is wrong; it never holds a piece's content."""
+    sets = {}
+    for n, line in enumerate(lines, 1):
+        m = PIECE.fullmatch(line.strip())
+        if not m or hashlib.sha256(line.strip().rsplit(" check=", 1)[0].encode("ascii")).hexdigest()[:16] != m[6]:
+            raise ValueError("number %d of what was given is not a whole piece" % n)
+        x, y = int(m[2]), bytes.fromhex(m[5])
+        had = sets.setdefault((m[1], int(m[3]), int(m[4]), len(y)), {})
+        if not 1 <= x <= int(m[4]) or had.setdefault(x, y) != y:
+            raise ValueError("piece %d is there twice and differs, or its number cannot be" % x)
+    if len(sets) != 1:
+        raise ValueError("no piece was given" if not sets else "the pieces are of %d different keys" % len(sets))
+    (_name, needed, _of, size), had = next(iter(sets.items()))
+    if needed < 2 or len(had) < needed:
+        raise ValueError("%d different pieces are here and %d are needed" % (len(had), needed))
+
+    def at(xs, where):
+        """The curves through the pieces `xs`, read at `where`."""
+        out = bytearray(size)
+        for i in xs:
+            share = 1
+            for j in xs:
+                if i != j:
+                    share = _times(share, _over(where ^ j, i ^ j))
+            for k in range(size):
+                out[k] ^= _times(had[i][k], share)
+        return bytes(out)
+    xs = sorted(had)[:needed]
+    for x in sorted(had)[needed:]:                                # more than enough: then they must all lie on the same curves
+        if at(xs, x) != had[x]:
+            raise ValueError("the pieces do not belong together: one is wrong. Try them %d at a time" % needed)
+    return at(xs, 0)
+
+
+def _path_for(c, p):
+    """A file's path as gpg reads it: Git's gpg on Windows wants /c/..., not C:\\..."""
+    p = os.path.abspath(p)
+    exe = c.get("gpg") or shutil.which("gpg") or r"C:\Program Files\Git\usr\bin\gpg.exe"
+    return "/" + p[0].lower() + p[2:].replace("\\", "/") if os.name == "nt" and "Git" in exe else p
+
+
+def _gpg_of(base):
+    try:
+        return {k: v for k, v in config(base, whole=False).items() if k == "gpg"}
+    except (OSError, ValueError, KeyError, SystemExit):           # a machine that only holds a piece has no config
+        return {}
+
+
+def holder(name, base=None):
+    """This machine's own key pair, made once; the private half never leaves it. Gives the public half, which anybody may see."""
+    if not re.fullmatch("[a-z0-9-]{1,20}", name):
+        raise SystemExit("home_backup: a holder's name is small letters, digits and -")
+    base = base or BASE
+    c, own = _gpg_of(base), os.path.join(base, "holder")
+    os.makedirs(os.path.join(own, "gnupg"), mode=0o700, exist_ok=True)
+    try:
+        def public():
+            return gpg(c, "--armor", "--export", base=own, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL).communicate()[0]
+        out = public()
+        if not out:
+            p = gpg(c, "--gen-key", base=own, stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)      # RSA: see make_key
+            err = p.communicate(("%%no-protection\nKey-Type: RSA\nKey-Length: 3072\nSubkey-Type: RSA\nSubkey-Length: 4096\nName-Email: %s@invalid\nExpire-Date: 0\n"
+                                 "%%commit\n" % name).encode("ascii"))[1]
+            out = public()
+            if p.returncode or not out:
+                raise SystemExit("home_backup: the holder's key could not be made: " + err.decode("utf-8", "replace").strip()[-200:])
+        return out.decode("ascii")
+    finally:
+        stop_agent(c, own)
+
+
+def _lock_for(c, public, data, base):
+    p = gpg(c, "--no-autostart", "--trust-model", "always", "--armor", "--recipient-file", _path_for(c, public), "--encrypt", base=base,
+            stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    out, err = p.communicate(data)
+    if p.returncode or b"PGP MESSAGE" not in out:
+        raise SystemExit("home_backup: nothing could be locked for %s: %s" % (os.path.basename(public), err.decode("utf-8", "replace").strip()[-200:]))
+    return out
+
+
+def _own_piece(c, path, base):
+    """A piece that was locked for this machine, opened with this machine's own key."""
+    own = os.path.join(base, "holder")
+    try:
+        with open(path, "rb") as fh:
+            return gpg(c, "--decrypt", base=own, stdin=fh, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL).communicate()[0].decode("ascii", "replace")
+    finally:
+        stop_agent(c, own)
+
+
+def hand_on(path, public, base=None):
+    """On a holder: its piece, locked for the machine that restores. The piece itself is never shown and never written."""
+    base = base or BASE
+    c = _gpg_of(base)
+    line = _own_piece(c, path, base)
+    if not PIECE.fullmatch(line.strip()):
+        raise SystemExit("home_backup: this machine cannot open %s: it is another holder's piece, or damaged" % os.path.basename(path))
+    return _lock_for(c, public, line.encode("ascii"), os.path.join(base, "holder")).decode("ascii")
+
+
+def from_pieces(paths, base=None):
+    """The secret, from pieces that were locked for this machine."""
+    base = base or BASE
+    c = _gpg_of(base)
+    try:
+        return join([_own_piece(c, x, base) for x in paths]).decode("ascii")
+    except ValueError as e:
+        raise SystemExit("home_backup: %s; nothing was written" % e) from None
+
+
+def make_key_in_pieces(holders, say=print, base=None):
+    """The pair, locked with a secret that is made here, cut into pieces, and shown to nobody. The pieces are ready before the key counts: a key without them
+    could never be opened."""
+    base = base or BASE
+    c, names, seen = config(base, whole=False), [], set()
+    if os.path.exists(os.path.join(base, LOCKED)):
+        say("There is a key already (%s). Nothing was changed: copies made with it need it." % os.path.join(base, LOCKED))
+        return 1
+    os.makedirs(os.path.join(base, "gnupg"), mode=0o700, exist_ok=True)      # gpg reads nothing without its folder
+    for x in holders:
+        shown_ = gpg(c, "--show-keys", "--with-colons", _path_for(c, x), base=base, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+                     stderr=subprocess.DEVNULL).communicate()[0].decode("utf-8", "replace") if os.path.isfile(x) else ""
+        prints = [y.split(":")[9] for y in shown_.splitlines() if y.startswith("fpr:")]
+        if shown_.count("pub:") != 1 or "sec:" in shown_ or not prints:
+            say("%s is not the public half of one holder. Nothing was made." % x)
+            return 1
+        names.append(os.path.splitext(os.path.basename(x))[0])
+        seen.add(prints[0])
+    if len(holders) != PIECES or len(seen) != PIECES or len(set(names)) != PIECES:
+        say("%d different holders are needed, each with its own key and file name. Nothing was made." % PIECES)
+        return 1
+    secret = " ".join(secrets.token_hex(8) for _ in range(4))     # 256 bits
+    lines = split(secret.encode("ascii"))
+    if any(join(some).decode("ascii") != secret for some in itertools.combinations(lines, NEEDED)):
+        raise RuntimeError("the pieces do not give the secret back; nothing was made")
+    folder = os.path.join(base, "pieces")
+    if os.path.exists(folder):
+        os.replace(folder, folder + "-before-" + time.strftime("%Y%m%dT%H%M%S"))
+    os.makedirs(folder, mode=0o700)
+    for x, name, line in zip(holders, names, lines):
+        with open(os.path.join(folder, name + ".piece.asc"), "wb") as fh:
+            fh.write(_lock_for(c, x, line.encode("ascii"), base))
+    said = []
+    if make_key(lambda _p: secret, said.append, base):
+        say(" ".join(said))
+        return 1
+    say("Done, and tried: the key opens what it locks, and any %d of the %d pieces in %s open the key. Bring each holder its piece, and keep all of them beside the "
+        "copies: each opens on its own machine only. Before the first copy, let three machines open one for a test." % (NEEDED, PIECES, folder))
     return 0
 
 
@@ -1070,12 +1277,15 @@ def main(argv=None):
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(errors="backslashreplace")         # a name that this console cannot show must not end what it reports on
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("what", choices=("key", "plan", "run", "restore", "status"))
+    ap.add_argument("what", choices=("holder", "key", "piece", "plan", "run", "restore", "status"))
     ap.add_argument("parts", nargs="*")
     ap.add_argument("--minutes", type=float)
     ap.add_argument("--fresh", action="store_true", help="begin a new whole copy, which needs none of the older parts")
     ap.add_argument("--out", help="restore: a new or empty folder that the files are written into")
     ap.add_argument("--key", help="the locked key file, when it is not in its usual place")
+    ap.add_argument("--holders", nargs="+", help="key: the public halves of the machines that get a piece")
+    ap.add_argument("--to", help="piece: the public half of the machine that restores")
+    ap.add_argument("--pieces", nargs="+", help="restore: pieces that were locked for this machine")
     a = ap.parse_args(argv)
 
     def ended(*_a):
@@ -1088,9 +1298,19 @@ def main(argv=None):
     if a.what == "restore":
         if not a.parts or not a.out:
             ap.error("restore needs the parts and --out DIR")
-        return restore(a.parts, a.out, getpass.getpass("The passphrase of the copies: "), say=lambda text: print(shown(text)), locked=a.key)
+        return restore(a.parts, a.out, from_pieces(a.pieces) if a.pieces else getpass.getpass("The passphrase of the copies: "), say=lambda text: print(shown(text)), locked=a.key)
     if a.what == "key":
-        return make_key(getpass.getpass)
+        return make_key_in_pieces(a.holders) if a.holders else make_key(getpass.getpass)
+    if a.what == "holder":
+        if len(a.parts) != 1:
+            ap.error("holder needs one name for this machine")
+        print(holder(a.parts[0]))
+        return 0
+    if a.what == "piece":
+        if len(a.parts) != 1 or not a.to:
+            ap.error("piece needs this machine's piece and --to PUBLIC-HALF")
+        print(hand_on(a.parts[0], a.to))
+        return 0
     if a.what == "status":
         code, line = standing()
         print(line)

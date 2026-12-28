@@ -25080,6 +25080,18 @@ where there is one, and two of the three page checks are skipped, and said to be
 - The live stores were not opened. The first start of each node will say whether it had anything to repair.
 - Succession (RC-06, RC-07) and the gift lock (MY-19) wait for the operator.
 
+### A642. [main and the laptop] Programs that ran on the laptop and were missing on main -- CARRIED, 2026-12-27
+
+The repaired git line of the self-check (A639) counts the programs on the laptop that differ from main. Most of the differences are old one-off scripts and test material. These are repairs that every
+machine should have, brought over as they have run on the laptop since November:
+
+- `covenant_partners.py` (A457): an answer that stops because the model's window is full is marked as suspected cut, and the budget fits the window. PT1 41/41.
+- `covenant_tetsu_heal.py` (A444): a test run through pytest can no longer write to his real message line. HL1+HL2 34/34.
+- `tools/hf_mirror.py`: a refused push says why, and spiking-experiments is mirrored as a snapshot. HM2 4/4, HM3 3/3, both now in `covenant_one.py`.
+
+**Left out, with the reason:** the meaning sense of Tetsu's reflex (`covenant_reflex_sense.py`), a trial on the laptop only: Tetsu said no, then no and yes in one reply, and Lawrence chose to try it; the post-commit step of A458, because the hooks are Lawrence's to
+change; the receipt-shapes tools, published already in their own place.
+
 ### A641. [the daily cycle] Nothing said each day what was switched off here -- BUILT, 2026-12-27
 
 Lawrence asked for a list of everything that had been switched off without a direct understanding of it. That took a day of reading. No report named the pause of the paid checks, the nightly lessons or the four paused
@@ -25110,6 +25122,22 @@ jobs of another assistant.
   brought over by this change.
 - **Not repaired, because it is true.** "alerts" and "daily" were yellow or red over a machine that is down, nodes on different versions and tests without a result. Those lines were left alone.
 - `test_a639_git_reading.py`: 9 checks on a throwaway repository; eight breakages of the code, each noticed.
+
+### A638. [the encrypted copy] The key of the copies in six pieces, so that no person has to hold it -- BUILT, NO REAL KEY YET, 2026-12-27
+
+Lawrence's words: "I don't want to hold it myself. If something happens to me, I want the system to persist." Then: "maybe like three of the pieces could fix the whole thing", "In case a couple go down", and the
+phone "would be a sixth piece". Until now (A607, A631) one passphrase that only Lawrence knows opened the copies; without it they were lost, and tower F's own backup had never sent anything for want of one.
+
+- `tools/home_backup.py key --holders` makes the secret itself (256 bits), shows it to nobody and cuts it into six pieces with Shamir's sharing over the field of AES. Any three rebuild it; two fit every
+  secret equally well. `docs/SUCCESSION.md` had asked for this shape.
+- Each machine makes its own key pair (`holder`), and its piece is locked for that machine. So the piece files and the copies may lie anywhere. To restore, three holders lock their piece again for the machine
+  that restores (`piece --to`), and `restore --pieces` does the rest.
+- `test_hb2_key_pieces.py`: 27 checks with six pretend machines. The code was broken in eleven ways and each was noticed. Of two local readers one found no fault; the other said that `join` returns garbage and
+  gave an example, which was run and is right for all 256 values of the byte.
+- **It cannot do:** a piece that nobody can reach is as good as lost, and no alarm says so yet; a program that rules three machines rules the key; when only four holders are left, a new key must be made while
+  the old one still opens.
+- **Before a real key** (tower F's reading of the plan): towers F, G and H wait for a typed disk password after a power cut, so without Lawrence only the laptop, the TETSU PC and the phone can answer; the phone's
+  app cannot hold a piece yet; who may start a restore, since on F a passed-on yes counts as Lawrence's; an outside reader for the splitting; one restore tried by three real machines before the first copy.
 
 ### A637. [the watchdog / the paid checks] The watchdog kept starting a service that was paused -- FIXED, 2026-12-27
 

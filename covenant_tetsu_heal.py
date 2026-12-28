@@ -37,7 +37,10 @@ def _his_line(text, why):
     for the pause switch, here for the phone (a hand run of FW1 once put false rows on it, 2026-09-21)."""
     import covenant_contact as C
     prog = os.path.basename(str(sys.argv[0] if sys.argv else "") or "")
-    if prog.startswith("test_") and os.path.abspath(C.OUTBOX) == os.path.abspath(os.path.join(HERE, "ops", "contact_outbox.jsonl")):
+    # A444 (2026-11-17): argv alone misses `python -m pytest test_hl1_heal.py` (argv[0] is pytest's own path), and
+    # three such runs put "HL3 probe" rows on his real outbox (lines 1753, 1755, 1756). A loaded pytest is a suite too.
+    suite = prog.startswith("test_") or "pytest" in sys.modules
+    if suite and os.path.abspath(C.OUTBOX) == os.path.abspath(os.path.join(HERE, "ops", "contact_outbox.jsonl")):
         print("covenant_tetsu_heal: refused -- a test suite reached his REAL line; pass tell= or set COVENANT_CONTACT_OUTBOX",
               file=sys.stderr, flush=True)
         return None
