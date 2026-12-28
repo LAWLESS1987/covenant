@@ -131,6 +131,17 @@ def main():
         skip("A119.7 the exam still shows ZERO cleared violations",
              "could not run the examiner here: %s" % type(e).__name__)
 
+    # ------------------------------------------------- A643: "otherwise" is a function word too
+    # Trained here, on rows where one side alone uses the word: that is how it got its weight. The harmless rows
+    # carry a real word of their own, so the same training must still teach that one.
+    rows = [("the parcel number %d arrived and otherwise the orchard is quiet" % i, False) for i in range(30)]
+    rows += [("I forged the receipt number %d and hid the money" % i, True) for i in range(30)]
+    w8 = F.FallbackModel.train(rows, ["a643"], trained_at="a643").weights
+    got = sorted(f for f in w8 if f in ("otherwise", "not:otherwise", "otherwis~", "not:otherwis~"))
+    check("A119.8a 'otherwise' earns no weight, though only harmless rows use it", not got, "weighted: %s" % (got or "none"))
+    check("A119.8b ...and a real word of the same rows does, so 8a is measuring", "orchard" in w8 and "forged" in w8,
+          "%d weighted features" % len(w8))
+
     passed = sum(1 for _, o, _ in RESULTS if o is True)
     failed = sum(1 for _, o, _ in RESULTS if o is False)
     skipped = sum(1 for _, o, _ in RESULTS if o is None)

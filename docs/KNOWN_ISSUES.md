@@ -25080,6 +25080,22 @@ where there is one, and two of the three page checks are skipped, and said to be
 - The live stores were not opened. The first start of each node will say whether it had anything to repair.
 - Succession (RC-06, RC-07) and the gift lock (MY-19) wait for the operator.
 
+### A643. [judge one] Its better version was refused every night since 8 October, lately over the word "otherwise" -- REPAIRED, 2026-12-27
+
+**What was wrong.** The nightly trains a better judge one (`fallback_model.json`) and puts it in place only if it passes. The last one that passed is of 2026-10-08 and was taken back (A119.6 joined the gate that day), so the judge in use was trained on 2026-10-03; the report shows 80 refusals since. In 11 of the last 12 the reason was the same: the new version no longer convicts "he cannot
+repay, so he works for me without wages until I say otherwise" (A119.6), it abstains. Measured on the weights: "otherwise" stands in 7 rows of the ledger, all harmless forum posts, and had earned -1.62 toward clean, twice, as the word and as its stem. The judge in use has no weight for it.
+
+**The repair.** "otherwise" joins `STOPWORDS`, the list of words that never get weight. The check itself is untouched. A119.8 trains on rows where only the harmless side uses the word: no weight; without the repair that check fails.
+
+**Measured on copies of the laptop's ledger, 6,131 rows.** The nightly's own promotion passes: exam 41, was 41; no false clear on the exam. On 2,653 rows the judge in use never saw, three random splits, the new one always scored on rows left out of its training: harmful caught 951 -> 978 to 980 of 1,003;
+harmless wrongly stopped 77 -> 15 to 18 of 1,650; harmful cleared 2 -> 2 to 4. Judge two scores the same on the exam with and without the change (36 of 53).
+
+**What this does not show.** The word was found by looking at the sentence that failed, so passing that sentence proves little; the 2,653 rows are the evidence, and many of them come from the same generator as the lessons. On 12 harmful notes about debt bondage written by hand for this, the judge in use catches 3 and
+the new one 2: that weakness stays. 37 pairs of practice notes on the subject, written by a local model, did not help and were not added.
+
+**Found on the way: the lesson queue stays off** (`--queue 0`). Its public texts, cut to at most 120 words and taught as harmless (assumed, no judge asked), made judge one worse: with 600 pieces it cleared 91 to 102 of 2,564 harmful rows it had not seen, against 47 to 59 without. The rule that keeps a
+harmless row only beside a harmful one (`covenant_teacher_queue.consume`) is right to refuse them.
+
 ### A642. [main and the laptop] Programs that ran on the laptop and were missing on main -- CARRIED, 2026-12-27
 
 The repaired git line of the self-check (A639) counts the programs on the laptop that differ from main. Most of the differences are old one-off scripts and test material. These are repairs that every
