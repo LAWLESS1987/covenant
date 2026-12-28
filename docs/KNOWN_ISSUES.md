@@ -25820,3 +25820,101 @@ a file that was deleted or renamed meanwhile can be back in its old place (one s
 be taken for many nights stands in `status` with its name and in the nightly's report as a number; nobody is told. A run that is killed leaves no note, so
 `status` goes on showing the last one that ended until its 48 hours are over; and among the temporary files it leaves the copy of the database that it was
 at. While a file is read for the copy, Windows lets no other program put a new one in its place. No copy has been opened from the real receiver yet.
+
+### Collective counts across an hour and an ask-log rotation (2026-12-28)
+
+COLLECTIVE-HOUR-COVERAGE-2026-12-28 corrects the scope of A485. The earlier
+source said "how many times his reflex fired and how many asks he
+    answered in the last hour, counted from his own logs." Its tail comment
+said "rows read from the end of each log at most: a look stays cheap".
+The old reader loaded each active file in full, kept only its last 2,000
+lines, and missed the earlier segment retained by A282. Either boundary
+could silently omit a failure. The original remains on
+`collective-hour-as-written-2026-12-28` at `9d172894`.
+
+The reader now streams the chosen reflex log and both retained ask segments.
+It counts each physical row once in the inclusive UTC interval from the start
+of the hour-long window through the time of the request. It scans out-of-order
+rows too. Equal content at different offsets still represents separate records.
+An unreadable, changing or missing active source gives unknown counts. Damaged
+records, lines over one MiB and histories without a reading before the window
+give lower bounds where positive and unknown where zero. This cannot recover
+overwritten events, detect every earlier gap or prove uninterrupted logging.
+It changes no grant, arm, topic scope, writer, or choice of when to look.
+
+Run `python test_tco2_collective_hour.py` here and with the same test beside the
+original reader. The synthetic comparisons passed
+[10 of 26 before](evidence/collective-hour-2026-12-28/before.txt) and
+[26 of 26 after](evidence/collective-hour-2026-12-28/after.txt).
+No real event history, real incidence, elapsed time or effect on decisions
+was measured.
+
+### A delayed timestamp cannot prove a rotated hour is complete (2026-12-28)
+
+COLLECTIVE-HOUR-DELAY-2026-12-28 extends COLLECTIVE-HOUR-COVERAGE-2026-12-28.
+The first repair and its original test set are preserved on
+collective-hour-start-as-written-2026-12-28 at dc1cae00. In the prior segment this code
+let an old timestamp arriving later establish coverage.
+
+```python
+elif t < start:
+                        covers_start = True
+```
+
+Only a first record before the cutoff can now establish the start of a
+rotated history. The other in-window rows still count even if out of order.
+This convention assumes the writer's normal rotation and record time.
+It does not prove the absence of lost records or clock skew.
+
+An independent review suggested reversing the two retained rows.
+With both orders added to the same synthetic suite, the first repair passed
+[27 of 28](evidence/collective-hour-2026-12-28/delayed-before.txt) and the
+updated reader passed [28 of 28](evidence/collective-hour-2026-12-28/delayed-after.txt).
+Run the current test_tco2_collective_hour.py alongside each reader to compare.
+
+### Verify hourly counts after a same-size rewrite (2026-12-28)
+
+COLLECTIVE-HOUR-REWRITE-2026-12-28 qualifies the earlier coverage and delay
+entries. collective-hour-rewrite-as-written-2026-12-28 preserves the reader at 7b3b02bb.
+The earlier descriptions and alias test said the following.
+
+```
+An unreadable, changing or missing active source gives unknown counts.
+A
+    changing or unreadable source supplies no reliable count for that source.
+Scan each physical segment once, each line at its own offset.
+check("one physical segment at two paths is read once", pair(read(alias)) == (1, 1))
+```
+
+File identity, size and modification time can match after a rewrite. The reader
+counts each physical segment once, then streams it again and compares the
+SHA-256 digests in memory. A changed digest, metadata mismatch or read error
+leaves that source unknown. Other sources still report independently. This adds
+a second read with bounded buffers. Matching passes cannot rule out changes
+reversed between observations, changes after validation or lost history.
+
+Both UTC endpoints remain included. Adjacent hours share that boundary.
+Adding their totals can count the same event twice. There is no clock correction.
+
+Run `python test_tco2_collective_hour.py` with the same suite against both
+readers. The [prior reader](evidence/collective-hour-2026-12-28/rewrite-before.txt)
+passed 40 of 42 checks. It missed a rewrite of 200 synthetic outcomes with the
+mtime restored and omitted the overlap warning. The
+[updated reader](evidence/collective-hour-2026-12-28/rewrite-after.txt) passed
+42 of 42, including a timeout and two rotations between segment reads.
+No live logs, I/O latency or incidence of missed events were measured.
+
+COLLECTIVE-HOUR-FIXTURE-2026-12-28 records a separate draft error.
+
+```python
+check("stable reread counts the last old and first active records once", read(current) == intact)
+```
+
+That fixture retained one failure and added one success. The comparison
+expected two successes from another scenario. The corrected check asserts one
+of each and complete coverage. It passes on both readers. The original draft
+is preserved locally on collective-hour-fixture-as-written-2026-12-28.
+To reproduce the [draft result](evidence/collective-hour-2026-12-28/rotation-draft.txt)
+in an isolated copy of this revision, put the reader from 7b3b02bb beside the
+test, apply the [draft patch](evidence/collective-hour-2026-12-28/rotation-as-written.patch)
+with `git apply` and rerun the same command.

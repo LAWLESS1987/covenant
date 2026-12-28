@@ -1,0 +1,2 @@
+elif t < start:
+                        covers_start = True

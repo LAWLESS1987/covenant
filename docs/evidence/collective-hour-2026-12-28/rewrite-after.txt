@@ -1,0 +1,44 @@
+ok   both UTC boundaries included, future and stale rows excluded, including out-of-order records
+ok   same hour across rotation counts the previous failure once
+ok   repeated readings have no side effects
+ok   equal records at different offsets or in different segments are separate events
+ok   1999 eligible rows in each active file
+ok   2000 eligible rows in each active file
+ok   2001 eligible rows in each active file
+ok   the reflex writer's UTC time is supported
+ok   verified quiet window can report zero
+ok   older segments may have been overwritten, so visible totals are lower bounds
+ok   an uncovered start cannot establish zero failures
+ok   empty file alone does not establish an idle hour
+ok   malformed timestamps mark partial coverage
+ok   unknown results cannot be classified as a success or a failure
+ok   damaged, oversized and torn lines qualify totals and the next valid row still counts
+ok   unreadable previous segment invalidates only asks
+ok   missing active segment invalidates asks
+ok   rotation during a read gives unknown instead of a mixed snapshot
+ok   a stable reread after rotation is independent
+ok   restoring the input restores the original counts
+ok   ordinary text makes no request
+ok   arm switch remains separate and neither rendering nor recording exposes source text
+ok   one physical segment at two paths is counted once
+ok   growth after the first segment closes invalidates that snapshot
+ok   the next stable reading includes the append exactly once
+ok   a short reflex history leaves sufficiently covered asks exact
+ok   a delayed stale row does not establish coverage of a rotated segment
+ok   a retained start before the interval restores the same two rows as exact
+ok   01:00:00, 02:00:00 and 02:00:05 UTC as of 02:00 give two rolling versus one half-open
+ok   10:00 UTC in the only segment establishes an exact quiet 11:00 through 12:00
+ok   10:00, 10:59:59, 11:00 UTC count in the first hour and 11:00 also counts in the next
+ok   the readout warns against summing adjacent hours
+ok   active and prior aliases count the shared endpoint once per reading and mark coverage partial
+ok   a torn final record keeps the positive lower bound and prevents an exact zero
+ok   a malformed final timestamp prevents an exact zero
+ok   timeout while reading the previous segment affects only asks
+ok   real rotation between segments invalidates the mixed read
+ok   stable reread counts the last old and first active records once
+ok   a rollover with matching records and one minute of skew invalidates the mixed read
+ok   stable rollover counts both identical records and the skewed failure
+ok   200 rewritten lines with matching identity, size and restored mtime invalidate only asks
+ok   stable rewritten outcomes count, but delayed prior row still leaves the start uncertain
+
+TCO2: 42/42 passed

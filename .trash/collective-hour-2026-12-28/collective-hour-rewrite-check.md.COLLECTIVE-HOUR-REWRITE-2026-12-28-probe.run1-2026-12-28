@@ -1,0 +1,6 @@
+An unreadable, changing or missing active source gives unknown counts.
+A
+    changing or unreadable source supplies no reliable count for that source.
+Scan each physical segment once, each line at its own offset.
+check("one physical segment at two paths is read once", pair(read(alias)) == (1, 1))
+check("stable reread counts the last old and first active records once", read(current) == intact)
