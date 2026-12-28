@@ -6296,6 +6296,30 @@
     "docs/LOOKBACK_INDEX.md",
     "CLAUDE.md"
    ]
+  },
+  {
+   "id": "A640-SCAN-CONTENT-2026-12-28",
+   "date": "2026-12-28",
+   "by": "Codex",
+   "claim": "That time and size identify a code version for duplicate search, and names and times identify the version of its frequency table.",
+   "verbatim": [
+    "A file is read once per version (date and size), and the dates are looked at once per question.",
+    "The sorted code identifiers of one file, read once per version of the file (time and size), or None if it cannot be read.",
+    "signature (names + mtimes), so a nightly builds it once."
+   ],
+   "patterns": [
+    "A file is read once per version \\(date and size\\)",
+    "read once per version of the file \\(time and size\\)",
+    "signature \\(names \\+ mtimes\\), so a nightly builds it once"
+   ],
+   "refuted_by": "A640 follow-up. test_im12_scan_freshness.py replaces a file while preserving its time and length and also changes length alone. The warm results can describe the old code. See branch a640-index-as-written-2026-12-28.",
+   "truth": "Check the bytes on each scan. Reuse tokenization for matching content and parser, then compute matches and frequencies from the same observation. Metadata alone missed an edit as in A416.",
+   "note_on_branch": "a640-index-as-written-2026-12-28 at d092555159a18ebe0acaaf1068038647877f0f18",
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/LOOKBACK_INDEX.md",
+    "docs/CORRECTIONS.md"
+   ]
   }
  ]
 }

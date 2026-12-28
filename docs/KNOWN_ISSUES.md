@@ -25109,7 +25109,7 @@ jobs of another assistant.
 - **Measured.** The sweep of 2026-12-27, 13:41: 435 suites, 13,084 checks, 0 failed, result FAIL, because `test_im7_recurrence_precision.py` passed its 60 seconds (60.3 s; `test_im6_dedup_benchmark.py` took 53.3 s).
   The same happened on six other days since 2026-12-18. The last transcript with a plain PASS is of 2026-11-11.
 - **Cause.** `covenant_improve.py` read and tokenised every top-level program again for every benchmark row, and asked the date of every file again for every matched word. The repository grew; the 60 seconds did not.
-- **Repair.** A file is read once per version (date and size), and the dates are looked at once per question. The limit was not raised.
+- **Repair.** A file is read once per version (date and size), and the dates are looked at once per question. The limit was not raised. See A640-SCAN-CONTENT-2026-12-28 below for the case this missed.
 - **Proof.** Six searches and the whole word table give the same result, bit for bit, with the old and the new code on the same files. Both suites print the same lines as before.
 - **Not shown here.** That a whole sweep ends green: that is one run on a quiet laptop, about an hour, still to be made.
 
@@ -25804,3 +25804,19 @@ a file that was deleted or renamed meanwhile can be back in its old place (one s
 be taken for many nights stands in `status` with its name and in the nightly's report as a number; nobody is told. A run that is killed leaves no note, so
 `status` goes on showing the last one that ended until its 48 hours are over; and among the temporary files it leaves the copy of the database that it was
 at. While a file is read for the copy, Windows lets no other program put a new one in its place. No copy has been opened from the real receiver yet.
+
+### Duplicate search after restoring a file's timestamp (2026-12-28)
+
+A640-SCAN-CONTENT-2026-12-28 corrects the version assumption in A640. Its unchanged-file timing result stands.
+Replacing lemon with peach in a source file while preserving length and modification time left the warm search
+showing lemon. The frequency table could also stay stale on a resize. The A416 guard covers a different cache
+and narrower wording. The original is on branch a640-index-as-written-2026-12-28.
+
+The default duplicate check now reads each candidate file once for a question, reuses parsed names by content
+and parser version, and ranks its matches from that same read. An unreadable file contributes no match,
+is reported, stays in the file count and is retried on the next scan. No change to admission policy.
+
+Run test_im12_scan_freshness.py here and against the as-written module. The old code fails the restored-time
+fixtures. The new code finds peach and drops lemon. The suite also checks reuse, eviction, removal, read
+failure and recovery. Run IM5 through IM7 under their existing limits. These fixtures do not measure live
+backlog impact, concurrent writer consistency or whether an idea is genuinely new.
