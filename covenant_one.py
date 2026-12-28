@@ -45,7 +45,8 @@ USAGE
 
 EXIT CODES
 ----------
-    0   everything measured, everything correct
+    0   checks that ran passed. A573 names suites that measured nothing.
+        Hosted CI also checks for missing evidence (SWEEP-HELP-ZERO-2026-12-27).
     1   something FAILED or is BLOCKED   -- do not launch
     2   nothing failed, something could not be measured -- NOT a pass
 """
@@ -637,6 +638,7 @@ SUITES = [
     ("test_im10_own_account.py",          60,  "SECURITY"),
     # IM11: locate the exact extraction and source for one saved backlog row, even after a retry.
     ("test_im11_trace.py",                60,  "SECURITY"),
+    ("test_im12_scan_freshness.py",       60,  "SECURITY"),
     # A115 (2026-09-14), registered in the change that created it. Sits beside
     # the outage suite above because it guards the opposite mistake: that one
     # pins the watchdog NOTICING an outage, this one pins it not INVENTING one.
@@ -1241,6 +1243,7 @@ SUITES = [
     # Linux, in a clean clone of the pushed commit, before the push. Both ways; 10/10 single mutations caught.
     ("test_pp1_prepush_linux.py", 120, "JUDGE"),
     ("test_se1_sweep_exit.py", 120, "JUDGE"),
+    ("test_sweep_coverage.py", 60, "JUDGE"),
     ("test_rc2_refine_observation.py", 120, "JUDGE"),
     # RK1 (A595, 2026-12-24): two kept test tools may hold the sabotage marker, by exact file and exact bytes only.
     ("test_rk1_refine_kept_tools.py", 120, "JUDGE"),
@@ -2454,11 +2457,51 @@ class _SuiteResult(tuple):
         return row
 
 
+# A573 names each 0/0. CI also needs evidence for each expected absence.
+# These messages come from the suite itself in the current invocation.
+ZERO_EXCEPTIONS = {
+    "test_a124_chain_syncable.py": ("no_readable_blocks", "NOT MEASURED HERE. No node database with readable blocks was"),
+    "test_a129_bystanders.py": ("no_private_list", "NOT MEASURED. private/bystanders.txt is absent"),
+    "test_tr1_tetsu_reflex.py": ("no_practice_logs", "TR1: Tetsu logs absent"),
+    "test_a510_tower_service.py": ("requires_linux", "0/0 passed, 2 skipped"),
+}
+
+
+UNCOUNTED_VERDICTS = {
+    "test_vc1_verdict_cache.py": "VC1: ALL INVARIANTS HELD",
+    "test_vc2_persist.py": "VC2: ALL INVARIANTS HELD",
+    "tools/test_golive_scheme.py": "ALL PASS",
+}
+
+
+def _zero_reason(suite, body, windows):
+    rule = ZERO_EXCEPTIONS.get(suite)
+    if not rule:
+        return None
+    reason, marker = rule
+    if reason == "requires_linux" and not windows:
+        return None
+    # Accept a complete standalone marker or the exact line emitted by the
+    # suite. A diagnostic that merely quotes the phrase cannot explain a zero.
+    full = {"requires_linux": "A510: " + marker,
+            "no_private_list": marker + " (it is",
+            "no_practice_logs": marker + " -- cannot train in place (UNDETERMINED here); invariants untested"}
+    forms = {marker, full.get(reason, marker)}
+    return reason if any(s.strip() in forms for s in body.splitlines()) else None
+
+
+def ci_run_identity():
+    return [os.environ.get(k) for k in ("GITHUB_RUN_ID", "GITHUB_RUN_ATTEMPT", "GITHUB_JOB")]
+
+
 def _suite_json(row):
     suite, state, dt, passed, failed = row
     return {"suite": suite, "state": state,
             "seconds": round(dt, 1) if isinstance(dt, (int, float)) else None,
-            "passed": passed, "failed": failed, "returncode": getattr(row, "returncode", None)}
+            "passed": passed, "failed": failed, "returncode": getattr(row, "returncode", None),
+            "zero_reason": getattr(row, "zero_reason", None),
+            "invalid_count": getattr(row, "invalid_count", False),
+            "uncounted_pass": getattr(row, "uncounted_pass", False)}
 
 
 def phase_sweep(say, only=None, repeat=1, verbose=False):
@@ -2513,10 +2556,8 @@ def phase_sweep(say, only=None, repeat=1, verbose=False):
                 body = lf.read()
         except OSError:
             body = ""
-        hits = TALLY.findall(body)
-        line = (hits[-1] if hits else "").strip()
-        if isinstance(line, tuple):
-            line = line[0]
+        hits = list(TALLY.finditer(body))
+        line = hits[-1].group(1).rstrip() if hits else ""
         passed = failed = None
         m = re.search(r"(\d+)\s*/\s*(\d+)", line)
         if m:
@@ -2563,7 +2604,18 @@ def phase_sweep(say, only=None, repeat=1, verbose=False):
             state = "ok"
         say("    %-34s %-9s %6.1fs  %s%s" % (suite, state, dt, line or "(no tally line)",
                                             "  [reasons: %s]" % "; ".join(reasons) if len(reasons) > 1 else ""))
-        results.append(_SuiteResult((suite, state, dt, passed, failed), observed))
+        row = _SuiteResult((suite, state, dt, passed, failed), observed)
+        if state == "ok" and passed is not None and not mfind:
+            # TALLY can begin inside a signed or fractional count. Preserve
+            # the historical transcript and flag that prefix for CI.
+            start = hits[-1].start(1) + (m or mp).start(1)
+            row.invalid_count = start > 0 and body[start - 1] in "-+.\u2212"
+        if state == "ok" and passed == 0 and not failed:
+            row.zero_reason = _zero_reason(suite, body, WIN)
+        if state == "ok" and passed is None and failed is None and suite in UNCOUNTED_VERDICTS:
+            last_tally = next((s.strip() for s in reversed(body.splitlines()) if TALLY.search(s)), None)
+            row.uncounted_pass = last_tally == UNCOUNTED_VERDICTS[suite]
+        results.append(row)
         if verbose or state in ("FAIL", "TIMEOUT", "NO RESULT") or state.startswith("ERROR"):
             lines = [l for l in body.splitlines() if l.strip()]
             # The FAILING lines first, then the tail. The first draft printed
@@ -2922,6 +2974,7 @@ def main():
                 _head = None
             _raw = {
                 "schema": "covenant-one-results-v1",
+                "ci_run": ci_run_identity() if args.ci else None,
                 "utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
                 "platform": _pf.platform(), "python": _pf.python_version(),
                 "git_head": _head,

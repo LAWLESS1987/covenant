@@ -25,6 +25,10 @@ Usage: python covenant_improve.py            # one cycle (seeds on first run)
        python covenant_improve.py --seed     # force baseline-seed only
 """
 import functools, json, os, re, sys, glob, time
+from collections import OrderedDict
+import hashlib
+import threading
+import warnings
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -113,42 +117,54 @@ def _scan_files(root):
     return [p for p in sorted(glob.glob(os.path.join(root, "*.py"))) if ".PRE-" not in os.path.basename(p)]
 
 
-_IDENT_CACHE = {}
+_PARSER_VERSION = (sys.version_info[:2], 1)
+_IDENT_LIMIT = 2048
+_IDENT_CACHE = OrderedDict()
+_IDENT_LOCK = threading.Lock()
 
 
 def _file_identifiers(path):
-    """The sorted code identifiers of one file, read once per version of the file (time and size), or None if it cannot be read.
+    """Read once and reuse tokenization only for the same bytes and parser.
 
-    Until 2026-12-27 every benchmark row read and tokenised all of the ~700 files again: test_im6 and test_im7 ran into their
-    60 seconds, and the whole sweep ended FAIL with no check failed (A640)."""
+    A640 made repeated scans fast. Restored timestamps can hide replacements,
+    so the digest and the tokenizer must both use this read of the file.
+    """
     try:
-        st = os.stat(path)
-        key = (st.st_mtime_ns, st.st_size)
+        with open(path, "rb") as fh:
+            raw = fh.read()
+    except OSError:
+        return None
+    key = (_PARSER_VERSION, hashlib.sha256(raw).digest())
+    with _IDENT_LOCK:
         hit = _IDENT_CACHE.get(path)
         if hit and hit[0] == key:
+            _IDENT_CACHE.move_to_end(path)
             return hit[1]
-        with open(path, encoding="utf-8", errors="ignore") as fh:
-            idents = tuple(sorted(map(sys.intern, _code_identifiers(fh.read()))))
-    except Exception:                                          # noqa: BLE001
-        return None
-    _IDENT_CACHE[path] = (key, idents)
+    # Preserve the former text reader's universal newlines and UTF-8 handling.
+    text = raw.decode("utf-8", errors="ignore").replace("\r\n", "\n").replace("\r", "\n")
+    idents = tuple(sorted(map(sys.intern, _code_identifiers(text))))
+    with _IDENT_LOCK:
+        _IDENT_CACHE[path] = (key, idents)
+        _IDENT_CACHE.move_to_end(path)
+        while len(_IDENT_CACHE) > _IDENT_LIMIT:
+            _IDENT_CACHE.popitem(last=False)
     return idents
 
 
-_DF_CACHE = {}
+def _source_snapshot(root):
+    """One observation per file. A scan is not an atomic filesystem snapshot."""
+    rows = tuple((path, _file_identifiers(path)) for path in _scan_files(root))
+    missing = sum(ids is None for _, ids in rows)
+    if missing:
+        warnings.warn(f"dedup scan incomplete: {missing} unreadable source file(s)", RuntimeWarning)
+    return rows
 
 
-def term_df(root=HERE):
-    """(n_files, {component: number of scanned files whose identifiers contain it}). Cached per root and file-set
-    signature (names + mtimes), so a nightly builds it once."""
-    files = _scan_files(root)
-    sig = tuple((p, os.path.getmtime(p)) for p in files)
-    hit = _DF_CACHE.get(root)
-    if hit and hit[0] == sig:
-        return hit[1]
+@functools.lru_cache(maxsize=2)
+def _frequency_table(rows):
+    """Reuse counts only after checking the identifiers in this scan."""
     df = {}
-    for p in files:
-        idents = _file_identifiers(p)
+    for _, idents in rows:
         if idents is None:
             continue
         comps = set()
@@ -156,9 +172,13 @@ def term_df(root=HERE):
             comps |= _components(ident)
         for c in comps:
             df[c] = df.get(c, 0) + 1
-    val = (len(files), df)
-    _DF_CACHE[root] = (sig, val)
-    return val
+    return len(rows), df
+
+
+def term_df(root=HERE):
+    """Return file count and per-component file counts, independent of later caller edits."""
+    n, df = _frequency_table(_source_snapshot(root))
+    return n, df.copy()
 
 
 def _grep_repo(terms, root=HERE):
@@ -175,10 +195,13 @@ def _grep_repo(terms, root=HERE):
     'new' -- absence of evidence in a partial scan is not evidence of absence (DeepSeek)."""
     if not terms:
         return ""
+    return _search_snapshot(terms, _source_snapshot(root))
+
+
+def _search_snapshot(terms, rows):
     termset = {t.lower() for t in terms}
     matches, seen = [], set()
-    for path in _scan_files(root):
-        idents = _file_identifiers(path)
+    for path, idents in rows:
         if idents is None:
             continue
         base = os.path.basename(path)
@@ -260,14 +283,16 @@ DUP_HINT_DF_FRAC = 0.20     # for the HINT only: a term in > 20% of scanned file
                             # 0/5 false at 0.20; n=10, author-labelled -- indicative, not validated)
 
 
-def dup_hint(g, content):
+def dup_hint(g, content, *, snapshot=None):
     """The strongest lexical evidence in a grep result: matches of >= 2 specific terms in ONE file (or the single
     term of a one-term candidate), as a '; '-joined string -- or "". Evidence to rank and show, never a verdict."""
     if not g or g is True:
         return ""
     segs = [s.strip() for s in str(g).split(";") if "@" in s]
     by_file = {}
-    n, df = term_df() if segs else (0, {})                     # once: it looks at the date of every file
+    if not segs:
+        return ""
+    n, df = term_df() if snapshot is None else _frequency_table(snapshot)
     for s in segs:
         t = s.split("@", 1)[0].strip()
         f = s.split("@", 1)[1].strip().split(" ", 1)[0]
@@ -280,7 +305,6 @@ def dup_hint(g, content):
 
 
 def vet(c, grep=None, tomb=None):
-    grep = grep or _grep_repo
     tomb = tomb or _tombstoned
     kind = c.get("kind")
     if kind != "gap":
@@ -290,8 +314,17 @@ def vet(c, grep=None, tomb=None):
     hit = tomb(c.get("idea", ""))
     if hit:
         return {"status": "recurrence", "why": hit}
-    g = grep(_keywords(c))
-    hint = dup_hint(g, _keywords(c))
+    terms = _keywords(c)
+    # A default search and its ranking must use the same observation.
+    snapshot = None
+    if grep:
+        g = grep(terms)
+    elif terms:
+        snapshot = _source_snapshot(HERE)
+        g = _search_snapshot(terms, snapshot)
+    else:
+        g = ""
+    hint = dup_hint(g, terms, snapshot=snapshot)
     if g:
         return {"status": "backlog", "dup_hint": hint,
                 "why": "survived cheap vet -- %s; needs a human/strong-seat call"

@@ -95,7 +95,18 @@ class Review(unittest.TestCase):
                 self.assertEqual(row, original)
                 self.assertEqual(readers(decision, call, quorum), before)
                 if states[index] == "violates":
-                    self.assertEqual(gate_probes.classify(call[0], call[1]), "refuse")
+                    # EA2-OUTAGE-LABEL-2026-12-28. The service still closes
+                    # both cases. Only a finding is a judged refusal in a new
+                    # probe. Verify the text too, since unknown text maps to hold.
+                    finding = "finding" in pair
+                    self.assertEqual(call[0], False)
+                    self.assertEqual(call[-1].infrastructure_failure, not finding)
+                    self.assertTrue(call[1].startswith("Ethical violation:" if finding else "Judge unavailable:"))
+                    self.assertEqual(gate_probes.classify(call[0], call[1]), "refuse" if finding else "hold")
+                    # Historical receipts with the old prefix keep their old classification.
+                    old_reason = call[-1].reasoning.replace(": UNAVAILABLE --", ": VIOLATES --")
+                    legacy = "Ethical violation: " + old_reason + " (Principle: None)"
+                    self.assertEqual(gate_probes.classify(False, legacy), "refuse")
                     self.assert_closed(decision)
 
     def assert_closed(self, decision):

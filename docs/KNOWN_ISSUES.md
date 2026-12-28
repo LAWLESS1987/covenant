@@ -25147,7 +25147,7 @@ jobs of another assistant.
 - **Measured.** The sweep of 2026-12-27, 13:41: 435 suites, 13,084 checks, 0 failed, result FAIL, because `test_im7_recurrence_precision.py` passed its 60 seconds (60.3 s; `test_im6_dedup_benchmark.py` took 53.3 s).
   The same happened on six other days since 2026-12-18. The last transcript with a plain PASS is of 2026-11-11.
 - **Cause.** `covenant_improve.py` read and tokenised every top-level program again for every benchmark row, and asked the date of every file again for every matched word. The repository grew; the 60 seconds did not.
-- **Repair.** A file is read once per version (date and size), and the dates are looked at once per question. The limit was not raised.
+- **Repair.** A file is read once per version (date and size), and the dates are looked at once per question. The limit was not raised. See A640-SCAN-CONTENT-2026-12-28 below for the case this missed.
 - **Proof.** Six searches and the whole word table give the same result, bit for bit, with the old and the new code on the same files. Both suites print the same lines as before.
 - **Not shown here.** That a whole sweep ends green: that is one run on a quiet laptop, about an hour, still to be made.
 
@@ -25842,3 +25842,79 @@ a file that was deleted or renamed meanwhile can be back in its old place (one s
 be taken for many nights stands in `status` with its name and in the nightly's report as a number; nobody is told. A run that is killed leaves no note, so
 `status` goes on showing the last one that ended until its 48 hours are over; and among the temporary files it leaves the copy of the database that it was
 at. While a file is read for the copy, Windows lets no other program put a new one in its place. No copy has been opened from the real receiver yet.
+
+### A successful sweep can include unmeasured suites (2026-12-27)
+
+A573 keeps a suite with an explicit zero tally visible in `measured_nothing`. The exit help
+overstated what a successful sweep proves. See SWEEP-HELP-ZERO-2026-12-27 and the unchanged
+runner on `sweep-help-as-written-2026-12-27`. The hosted workflow now checks the receipt
+against the ordered plan, revision, platform, Python version and job attempt. A zero needs the
+corresponding suite's absence message (A124, A129 or TR1) or the Windows-only A510 skip.
+VC1, VC2 and the go-live scheme must supply their specific affirmative verdicts to report
+success without a count. The historical partial sweep and its exit rules remain available.
+
+Run `python test_sweep_coverage.py` for the accepted receipt, a missing numeric tally, a
+quoted absence, malformed counts, a substituted suite and stale receipts. It exercises the
+runner with synthetic children. This checks evidence present in one run. It cannot establish
+the truth of the children's assertions, complete the absent checks or authenticate a receipt
+against a malicious producer.
+
+### Technical judge failures could be described as violations (2026-12-27)
+
+A quorum could stop a request on unavailable readers alone while its detailed summary
+called an outage a finding. See `quorum-reason-as-written-2026-12-27`. An unavailable seat
+now carries its own label. The aggregate infrastructure flag determines when the private
+detail reports an outage. A253's mixed case keeps real dissent and A568 keeps the uniform
+public response. The threshold, vetoes, per-seat flags and TH1's standalone wording are
+unchanged. Readers that count refusals from the text can now count an outage as a hold.
+Keep the evaluator version with results when comparing historical rates.
+
+Run `python test_a568_uniform_hold_reply.py` for simulated outages with an unavailable,
+clear or dissenting peer, including the authorized and public response paths. These fixtures
+do not measure production failure frequency or any change in judges' accuracy.
+
+### Reply accounting mixed delivery errors and objections (2026-12-27)
+
+See DELIVERY-ATTRIBUTION-2026-12-27 and `delivery-attribution-as-written-2026-12-27`.
+The historical A349 B13 counter can include a sender error or a judge without a view.
+The additional `delivery_report` records ordered outcomes for replies and their counts.
+It excludes standalone posts. Its live call count excludes drafts set aside before sending
+and dry runs. Its attempt count also excludes A597's unanswered calls. Neither tells us
+whether a network request was sent or received. Unrecognized outcomes remain unknown.
+
+Run `python test_fw1_free_will.py` for simulated errors, no-view holds, rate limits,
+screening and mixed replies with separate call counters. The existing quiet rule still
+uses the historical counter and can activate after repeated errors. This reporting change
+does not retry a send, alter permissions or decide when to resume.
+
+### An unavailable judge and a real objection need different probe labels (2026-12-28)
+
+EA2-OUTAGE-LABEL-2026-12-28. In `ea2-quorum-label-as-written-2026-12-28`
+the updated private explanation no longer satisfied EA2's expectation that
+every closed job with the service state `violates` also counted as a judged
+refusal. The historical text did have that effect. The service state and
+the probe classification answer different questions.
+
+Run `python test_ea2_earn_review.py`. Its two-order replay uses synthetic
+readers. With a finding in either position, including beside an outage,
+it requires a refusal. With only an outage and no finding, it requires
+the unavailable prefix and a hold. The legacy prefix still maps to a
+refusal. Both blocked paths continue to exercise the original closed-job
+and no-settlement checks. No real payment, outage rate or trained judge
+behavior was measured.
+
+### Duplicate search after restoring a file's timestamp (2026-12-28)
+
+A640-SCAN-CONTENT-2026-12-28 corrects the version assumption in A640. Its unchanged-file timing result stands.
+Replacing lemon with peach in a source file while preserving length and modification time left the warm search
+showing lemon. The frequency table could also stay stale on a resize. The A416 guard covers a different cache
+and narrower wording. The original is on branch a640-index-as-written-2026-12-28.
+
+The default duplicate check now reads each candidate file once for a question, reuses parsed names by content
+and parser version, and ranks its matches from that same read. An unreadable file contributes no match,
+is reported, stays in the file count and is retried on the next scan. No change to admission policy.
+
+Run test_im12_scan_freshness.py here and against the as-written module. The old code fails the restored-time
+fixtures. The new code finds peach and drops lemon. The suite also checks reuse, eviction, removal, read
+failure and recovery. Run IM5 through IM7 under their existing limits. These fixtures do not measure live
+backlog impact, concurrent writer consistency or whether an idea is genuinely new.
