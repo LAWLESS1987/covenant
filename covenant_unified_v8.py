@@ -2799,7 +2799,7 @@ class QuorumJudge(ReasoningJudge):
                 # pass either: nothing was examined.
                 violates = True
         # Summary preserves each judge's EXACT reasoning verbatim, its id, and a
-        # clean/VIOLATES label -- not just the collapsed labels, so an operator
+        # label for that component's outcome, so an operator
         # reading a rejection sees which provider said what and why.
         # A component that could not READ the payload is labelled HELD, not
         # VIOLATES. The label rides inside every rejection message an operator
@@ -2808,6 +2808,8 @@ class QuorumJudge(ReasoningJudge):
         def _label(r):
             if not r.violates:
                 return "clean"
+            if r.infrastructure_failure:
+                return "UNAVAILABLE"
             if r.not_understood:
                 return "HELD"
             return "UNSURE" if r.uncertain else "VIOLATES"
@@ -3115,6 +3117,11 @@ class ReasoningSentinel:
                 # judge explicitly declined to make.
                 return (False, f"Held, not judged: {result.reasoning}",
                         None, result)
+            # Use the aggregate flag, never the presence of a failed seat.
+            # A253 keeps a real dissent beside a timeout as a finding. TH1.18
+            # separately specifies the legacy message for a standalone judge.
+            if getattr(result, "component_results", None) is not None and result.infrastructure_failure:
+                return False, f"Judge unavailable: {result.reasoning}", None, result
             return (False, f"Ethical violation: {result.reasoning} (Principle: {result.principle_violated})",
                     None, result)
         # -------------------------------------------------------------------

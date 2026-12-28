@@ -1508,6 +1508,48 @@ def _not_shown(cats):
     return "... and %d more not shown (%s)" % (len(cats), ", ".join("%d %s" % (n[c], c) for c in order))
 
 
+def _reply_outcome(row):
+    """One fixed label from the recorded result. An error gives no evidence of an objection or of delivery."""
+    import covenant_ambassador as AMB
+    if row.get("dry_run"):
+        return "dry_run"
+    if row.get("kind") == "not_sent":
+        return "not_sent"
+    if row.get("sent") is True:
+        return "sent"
+    why = str(row.get("why") or "")
+    if why.startswith("set aside by her own screens"):
+        return "screened"
+    if why.startswith(AMB.RATE_HELD):
+        return "rate_held"
+    if why.startswith(("emit raised ", "HTTP Error ")):
+        return "error"
+    if _hidden(row) or why.startswith("already posted, and the existing item is still HIDDEN"):
+        return "hidden"
+    if why.startswith("the covenant's judge COULD NOT RUN"):
+        return "judge_unavailable"
+    if why.startswith("refused by covenant's judges before,"):
+        return "previous_stop"
+    if why.startswith("held by covenant's judge (no view"):
+        return "no_view"
+    if why.startswith("refused by covenant's judge: "):
+        return "objection"
+    return "unknown"
+
+
+def _delivery_report(outcomes):
+    """Ordered reply and not_sent rows written by this round, in ledger order under its own at/dry_run.
+
+    Live emit calls exclude screening and rehearsal. Live attempts also exclude A597's unanswered
+    reader calls. Neither count means a network request occurred. Only observed labels get counts.
+    The legacy refused field still drives the existing isolation and quiet rules, including errors.
+    """
+    counts = collections.Counter(outcomes)
+    calls = len(outcomes) - counts["dry_run"] - counts["screened"]
+    return {"version": 1, "counts": dict(counts), "outcomes": outcomes,
+            "emit_calls": calls, "attempts": calls - counts["not_sent"]}
+
+
 def _round_digest(out, rows, reviews=()):
     # A348m: created-and-hidden replies stay in the "held or refused" count (that count is the round's, unchanged)
     # and are named for what they are, here and on their own lines.
@@ -2292,6 +2334,7 @@ def _run_round(dry_run=True, say=print, ask=None, learn=None, allies=None, emit=
         todo.insert(min(len(todo), 2 * n + 1), t)
     todo = todo if caps["comments"] is None else todo[:max(0, caps["comments"])]
     out["deferred"] = 0
+    reply_outcomes = []
     away = 0                                                      # A597: messages in a row that were neither sent nor refused
     for i, (r, post_id, comment_id) in enumerate(todo):
         _stop = _paused_now(dry_run)
@@ -2324,11 +2367,12 @@ def _run_round(dry_run=True, say=print, ask=None, learn=None, allies=None, emit=
                 "judge has passed is not sent in her name (A300)" % (starved["why"][:100], out["deferred"]))
             break
         if text is None:                                          # A582: her screens set the answer aside; nothing goes
-            _record({"kind": "reply", "at": now, "author": r.get("author"), "post_id": post_id, "comment_id": comment_id,
+            screened = _record({"kind": "reply", "at": now, "author": r.get("author"), "post_id": post_id, "comment_id": comment_id,
                      "url": r.get("best_url"), "written_by": "none", "writer": _info.get("writer"), "set_aside": _info.get("set_aside"),
                      "conversation": bool(r.get("conversation")), "missed": bool(r.get("missed")), "said": str(r.get("text") or "")[:400],
                      **({"together": _info["together"]} if _info.get("together") else {}), "dry_run": bool(dry_run), "sent": False,
                      "why": "set aside by her own screens (%s); nothing was sent" % _info.get("set_aside")}, sends_path)
+            reply_outcomes.append(_reply_outcome(screened))
             out["set_aside"] = out.get("set_aside", 0) + 1
             say("free: her answer to u/%s was set aside (%s)" % (r.get("author"), _info.get("set_aside")))
             continue
@@ -2357,10 +2401,11 @@ def _run_round(dry_run=True, say=print, ask=None, learn=None, allies=None, emit=
             # A597: nobody refused it and nobody passed it. A kind of its own, which nothing counts as a try or a refusal, so
             # the same comment is taken up in a later round. One lost ask happens; two in a row and the round stops, as it does
             # when her model cannot write (A300): nothing could go out, and each draft costs both models' time.
-            _record({"kind": "not_sent", "at": now, "author": r.get("author"), "post_id": post_id, "comment_id": comment_id,
+            unread_row = _record({"kind": "not_sent", "at": now, "author": r.get("author"), "post_id": post_id, "comment_id": comment_id,
                      "url": r.get("best_url"), "written_by": how, "writer": _info.get("writer"), "chars": len(text), "text": text[:400],
                      "conversation": bool(r.get("conversation")), "dry_run": bool(dry_run), "sent": False,
                      "why": str(res.get("why", ""))[:300]}, sends_path)
+            reply_outcomes.append(_reply_outcome(unread_row))
             out["not_sent"] = out.get("not_sent", 0) + 1
             say("free: nothing went to u/%s (%s)" % (r.get("author"), str(res.get("why", ""))[:160]))
             if away == 2:
@@ -2386,6 +2431,9 @@ def _run_round(dry_run=True, say=print, ask=None, learn=None, allies=None, emit=
                      "our_turns": r.get("our_turns")} if r.get("conversation") else {}),                       # A582
                  # H1: how many times the covenant refused THIS target before this attempt (shown, never hidden)
                  "prior_refusals": refused.get(target_key(r.get("author"), post_id, comment_id), 0)}, sends_path)
+        reply_outcomes.append(_reply_outcome(row))
+        # DELIVERY-ATTRIBUTION-2026-12-27. The historical counter below also
+        # includes errors and no-view holds. Use delivery_report for attribution.
         # A349 B13 (2026-10-14, Tetsu asked and agreed): only the covenant's own refusals count as "refused". Every
         # unsent reply was counted there, so a draft his SEND had cleared and Moltbook's rate limit then held, or that
         # Moltbook created and hid behind its challenge, read as the judge refusing it -- in the 10-14 isolation 9 such
@@ -2445,7 +2493,9 @@ def _run_round(dry_run=True, say=print, ask=None, learn=None, allies=None, emit=
             else:
                 say("free: no post of her own this round (nothing usable read, or no model)")
     # THE ROUND'S OWN ROW, then the isolation rule over the last rounds.
+    out["delivery_report"] = _delivery_report(reply_outcomes)
     _record({"kind": "round", "at": now, "dry_run": bool(dry_run), "learned": out["learned"], "allies": out["allies"],
+             "delivery_report": out["delivery_report"],
              "candidates": out["candidates"], "replied": out["replied"], "refused": out["refused"],
              "rate_held": out["rate_held"], "hidden": out["hidden"],       # A349 B13
              "deferred": out.get("deferred", 0), "retired_targets": out.get("retired_targets", 0),   # FW2
