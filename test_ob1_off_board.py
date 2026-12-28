@@ -127,5 +127,5 @@ check("OB1.21 an end date without somebody who looks again is refused", ok)
 with open(os.path.join(HERE, "covenant_daily.py"), encoding="utf-8") as fh:
     src = fh.read()
 check("OB1.22 (text check) the daily cycle asks the board", 'off_board_line(tell)' in src)
-print("OB1: %d/%d" % (sum(results), len(results)))
+print("OB1: %d/%d passed" % (sum(results), len(results)))
 sys.exit(0 if all(results) else 1)

@@ -78,5 +78,5 @@ WD._git = real
 write("holdings.csv", "x\n")
 v = WD._git_reading()
 check("A639.9 what looks like a portfolio file is still FAIL", v[0] == "FAIL", v)
-print("A639: %d/%d" % (sum(results), len(results)))
+print("A639: %d/%d passed" % (sum(results), len(results)))
 sys.exit(0 if all(results) else 1)
