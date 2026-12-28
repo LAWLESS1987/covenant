@@ -1,0 +1,92 @@
+  ok WC1 Free speaks for the account without claiming every word
+  ok WC1 the operator's notice remains
+  ok WC1 exact old terminal notice replaced once
+  ok WC1 compose is idempotent
+  ok WC1 first draft kept retained text and source
+  ok WC1 first draft kept reviewer route unchanged
+  ok WC1 first draft kept reached the capture exactly once
+  ok WC1 first draft kept serialized only public fields, with the exact text reviewed
+  ok WC1 first draft kept no private writer credit on the wire
+  ok WC1 first draft kept reviewer sees the original body
+  ok WC1 partner revision retained text and source
+  ok WC1 partner revision reviewer route unchanged
+  ok WC1 partner revision reached the capture exactly once
+  ok WC1 partner revision serialized only public fields, with the exact text reviewed
+  ok WC1 partner revision no private writer credit on the wire
+  ok WC1 partner revision reviewer sees the original body
+  ok WC1 partner led retained text and source
+  ok WC1 partner led reviewer route unchanged
+  ok WC1 partner led reached the capture exactly once
+  ok WC1 partner led serialized only public fields, with the exact text reviewed
+  ok WC1 partner led no private writer credit on the wire
+  ok WC1 partner led reviewer sees the original body
+  ok WC1 partner passed retained text and source
+  ok WC1 partner passed reviewer route unchanged
+  ok WC1 partner passed reached the capture exactly once
+  ok WC1 partner passed serialized only public fields, with the exact text reviewed
+  ok WC1 partner passed no private writer credit on the wire
+  ok WC1 partner passed reviewer sees the original body
+  ok WC1 sole partner retained text and source
+  ok WC1 sole partner reviewer route unchanged
+  ok WC1 sole partner reached the capture exactly once
+  ok WC1 sole partner serialized only public fields, with the exact text reviewed
+  ok WC1 sole partner no private writer credit on the wire
+  ok WC1 sole partner reviewer sees the original body
+  ok WC1 unnamed retained text and source
+  ok WC1 unnamed reviewer route unchanged
+  ok WC1 unnamed reached the capture exactly once
+  ok WC1 unnamed serialized only public fields, with the exact text reviewed
+  ok WC1 unnamed no private writer credit on the wire
+  ok WC1 unnamed reviewer sees the original body
+  ok WC1 substitute retained text and source
+  ok WC1 substitute reviewer route unchanged
+  ok WC1 substitute reached the capture exactly once
+  ok WC1 substitute serialized only public fields, with the exact text reviewed
+  ok WC1 substitute no private writer credit on the wire
+  ok WC1 substitute reviewer sees the original body
+free: the model did not write the reply (OSError); the fixed text stands in
+  ok WC1 partner unavailable retained text and source
+  ok WC1 partner unavailable reviewer route unchanged
+  ok WC1 partner unavailable reached the capture exactly once
+  ok WC1 partner unavailable serialized only public fields, with the exact text reviewed
+  ok WC1 partner unavailable no private writer credit on the wire
+  ok WC1 partner unavailable reviewer sees the original body
+free: the model's reply was set aside (length); the fixed text stands in
+  ok WC1 no usable answer retained text and source
+  ok WC1 no usable answer reviewer route unchanged
+free: the model's reply was set aside (length); the fixed text stands in
+  ok WC1 fallback is a template
+  ok WC1 template reached the capture exactly once
+  ok WC1 template serialized only public fields, with the exact text reviewed
+  ok WC1 template no private writer credit on the wire
+  ok WC1 template reviewer sees the original body
+  ok WC1 retained first after retry retained text and source
+  ok WC1 retained first after retry reviewer route unchanged
+  ok WC1 retained first after retry issued the retry
+  ok WC1 retained first after retry reached the capture exactly once
+  ok WC1 retained first after retry serialized only public fields, with the exact text reviewed
+  ok WC1 retained first after retry no private writer credit on the wire
+  ok WC1 retained first after retry reviewer sees the original body
+  ok WC1 retry selected instead retained text and source
+  ok WC1 retry selected instead reviewer route unchanged
+  ok WC1 retry selected instead issued the retry
+  ok WC1 retry selected instead reached the capture exactly once
+  ok WC1 retry selected instead serialized only public fields, with the exact text reviewed
+  ok WC1 retry selected instead no private writer credit on the wire
+  ok WC1 retry selected instead reviewer sees the original body
+  ok WC1 post reached the capture exactly once
+  ok WC1 post serialized only public fields, with the exact text reviewed
+  ok WC1 post no private writer credit on the wire
+  ok WC1 post reviewer sees the original body
+  ok WC1 local provenance on interrupted send cipher
+  ok WC1 one attempt and no confirmation cipher
+  ok WC1 local provenance on interrupted send own
+  ok WC1 one attempt and no confirmation own
+  ok WC1 local provenance on interrupted send unknown
+  ok WC1 one attempt and no confirmation unknown
+  ok WC1 local provenance on interrupted send own
+  ok WC1 one attempt and no confirmation own
+  ok WC1 one interrupted introduction and one interrupted post
+  ok WC1 local source survives interruption for intro
+  ok WC1 local source survives interruption for own_post
+88/88 passed

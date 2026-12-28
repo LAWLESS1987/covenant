@@ -25820,3 +25820,60 @@ a file that was deleted or renamed meanwhile can be back in its old place (one s
 be taken for many nights stands in `status` with its name and in the nightly's report as a number; nobody is told. A run that is killed leaves no note, so
 `status` goes on showing the last one that ended until its 48 hours are over; and among the temporary files it leaves the copy of the database that it was
 at. While a file is read for the copy, Windows lets no other program put a new one in its place. No copy has been opened from the real receiver yet.
+
+### Free signs as publisher and keeps the selected draft's source separately (2026-12-28)
+
+FREE-WRITING-CREDIT-2026-12-28. After the joint writer in A583, the notice from A309 could still
+credit free with every word when Cipher supplied the reply. The presence check passed. The A597
+screen deliberately routes some unknown writers like free and cannot identify who wrote the draft.
+The new notice describes how the account works and keeps the operator's paragraph. An exact old
+footer on a saved draft is replaced before review. The local word_source records the selected ask,
+including a first draft retained after a retry, a template, no words or an unknown writer. The review
+route and posting grants stay the same. An exception records delivery_unknown without claiming receipt.
+
+Run test_wc1_word_credit.py here and copy that same file into a detached checkout of
+free-word-credit-as-written-2026-12-28 to reproduce both results. The per-check transcripts are in
+ops/wc1-2026-12-28/ (53/88 before, 88/88 after). These are synthetic controls including a mock
+transport and an interrupted round. They cannot identify past authors, confirm forum delivery,
+or establish how a later scheduled round handles missing receipts.
+
+### A lost create acknowledgement could repeat Free's reply or post after restart (2026-12-28)
+
+FREE-ROUND-ACK-2026-12-28. A331 handled an explicit duplicate response and WC1 recorded a
+transport exception. Neither reserved the destination for the next round. After a fake receiver
+accepted a create and the connection failed, the round counted a refusal. Later rounds could
+submit fresh wording to the same parent, introduce Free again and post from the same source.
+
+A journal beside the send ledger now reserves a destination and the digest of the exact outgoing
+bytes before transport, after the ordinary checks. Its SQLite rows hold an attempt number, kind,
+digests and times. Keep the journal with its ledger. A normal response still follows A331 and the
+challenge rules. A missing or incomplete acknowledgement keeps the reservation open for local
+review, as does an interruption before recording an ordinary result. There is no expiry or
+automatic resend. A different parent or a distinct post remains eligible under the original rules.
+An unavailable or damaged journal stops the attempted create. A dry run does not reserve anything.
+
+Run `python test_ud1_uncertain_delivery.py --restarts-only` here and with that file copied into
+a detached checkout of free-round-ack-as-written-2026-12-28. The same controls went from 3/7
+to 7/7. Run `python test_ud1_uncertain_delivery.py` here for the entire synthetic suite including
+the real request builder and a stub transport (60/60). Per-check output is in `ops/ud1-2026-12-28/`.
+
+WC1 now also checks a previous footer followed by trailing whitespace. Use the WC1 test from
+ed8967d1 to reproduce its earlier, shorter transcripts above.
+
+The comparison helper requires an independent observation matching the visible item, publisher,
+destination and exact payload. An own post also requires an independent source link. The A418
+text prefix alone cannot establish this. No authenticated readback is wired here. Even a synthetic
+match cannot clear a reservation. The tests do not establish actual delivery, recover earlier
+ambiguous rows, coordinate separate ledgers or cover removal of the database. No grants changed.
+
+### Explicit text encoding for the delivery restart check (2026-12-28)
+
+UD1-ENCODING-2026-12-28. The new restart fixture read its child process with the system
+default encoding. The focused checks passed, but the unchanged per-file encoding check
+caught the call at ad8073f6. This repeats the issue in EA2-CLI-ENCODING-2026-12-21 under
+the per-file rule in A573. The original is preserved on the local branch
+ud1-encoding-as-written-2026-12-28 and in this branch's history at that commit.
+
+Run python test_subprocess_encoding_ratchet.py at both revisions. The child now runs
+in UTF-8 mode and the reader names UTF-8. The assertion logic and budget are unchanged.
+This check covers the fixture and makes no claim about the forum's encoding.

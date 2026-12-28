@@ -1,0 +1,62 @@
+Synthetic calls {'calls': ['reply', 'intro', 'own_post'], 'refused': 0, 'replied': 0, 'unknown': 3, 'review': 3} {'calls': [], 'refused': 0, 'replied': 0, 'unknown': 3, 'review': 3} {'calls': [], 'refused': 0, 'replied': 0, 'unknown': 3, 'review': 3} {'calls': ['reply'], 'refused': 0, 'replied': 1, 'unknown': 2, 'review': 2}
+ok   UD1 one initial attempt for each kind
+ok   UD1 a lost acknowledgement is a review, not a refusal
+ok   UD1 restart 1 holds every uncertain target, even with a new draft
+ok   UD1 restart 2 holds every uncertain target, even with a new draft
+ok   UD1 later turn is independent
+ok   UD1 dry run spends no reservation
+ok   UD1 ordinary completion leaves the original repetition policy in force
+ok   UD1 a real refusal never spends a reservation
+ok   UD1 accepted bytes then lost connection through emit
+ok   UD1 only the exact wire digest is pending
+ok   UD1 a trusted synthetic independent observation matches
+ok   UD1 reject wrong author_id
+ok   UD1 reject wrong visible
+ok   UD1 reject wrong content
+ok   UD1 reject wrong post_id
+ok   UD1 reject wrong parent_id
+ok   UD1 boolean cannot stand in for numeric identity
+ok   UD1 no evidence, no confirmation
+ok   UD1 comparison never clears a hold, even on exact match
+ok   UD1 reserve before sender can crash
+ok   UD1 same source even with a new title
+ok   UD1 same body despite renamed source
+ok   UD1 another source is independent
+ok   UD1 fail closed when journal is damaged
+ok   UD1 fail closed when journal is empty
+ok   UD1 fail closed when journal is unavailable
+ok   UD1 independent post observation matches
+ok   UD1 independent post observation source
+ok   UD1 independent post observation submolt
+ok   UD1 independent post observation title
+ok   UD1 replacement sender still has a reservation
+ok   UD1 review does not retire other turns on the same thread
+ok   UD1 local letter separates a pending review
+ok   UD1 digest names review distinctly
+ok   UD1 incomplete acknowledgement 0 remains unknown
+ok   UD1 incomplete acknowledgement 1 remains unknown
+ok   UD1 incomplete acknowledgement 2 remains unknown
+ok   UD1 incomplete acknowledgement 3 remains unknown
+ok   UD1 incomplete acknowledgement 4 remains unknown
+ok   UD1 incomplete acknowledgement 5 remains unknown
+ok   UD1 incomplete acknowledgement 6 remains unknown
+ok   UD1 incomplete acknowledgement 7 remains unknown
+ok   UD1 incomplete acknowledgement 8 remains unknown
+ok   UD1 incomplete acknowledgement 9 remains unknown
+ok   UD1 incomplete acknowledgement 10 remains unknown
+ok   UD1 incomplete acknowledgement 11 remains unknown
+ok   UD1 incomplete acknowledgement 12 remains unknown
+ok   UD1 incomplete acknowledgement 13 remains unknown
+ok   UD1 incomplete acknowledgement 14 remains unknown
+ok   UD1 incomplete acknowledgement 15 remains unknown
+ok   UD1 incomplete acknowledgement 16 remains unknown
+ok   UD1 incomplete acknowledgement 17 remains unknown
+ok   UD1 crash before ledger write leaves hold
+ok   UD1 recorded normal result releases reservation
+ok   UD1 ordinary numeric identifier
+ok   UD1 unanswered challenge remains hidden
+ok   UD1 duplicate pending keeps visibility and does not spend a new send
+ok   UD1 duplicate verified keeps visibility and does not spend a new send
+ok   UD1 normal post receipt for intro
+ok   UD1 normal post receipt for own_post
+60/60 passed

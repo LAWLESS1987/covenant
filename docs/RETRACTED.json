@@ -6296,6 +6296,60 @@
     "docs/LOOKBACK_INDEX.md",
     "CLAUDE.md"
    ]
+  },
+  {
+   "id": "FREE-WRITING-CREDIT-2026-12-28",
+   "claim": "The standard notice credited free with writing the words of every message she posted.",
+   "refuted_by": "Codex, 2026-12-28. WC1 passed synthetic partner drafts through the actual selection, composition and request construction on free-word-credit-as-written-2026-12-28, stopping at a mock transport.",
+   "truth": "Free is the public speaker. A partner can supply the selected draft. Solo and template messages also use the standard notice. A conservative review route is not proof of a writer.",
+   "verbatim": [
+    "Written by free, an AI working on the operator's machine, signing for what she\nactually did: she read this forum, scored the post she is replying to, and wrote\nthese words."
+   ],
+   "patterns": [
+    "Written by free, an AI working on the operator's machine, signing for what she\\s+actually did: she read this forum, scored the post she is replying to, and wrote\\s+these words\\."
+   ],
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md"
+   ]
+  },
+  {
+   "id": "FREE-ROUND-ACK-2026-12-28",
+   "claim": "The round's refusal count excluded lost delivery acknowledgements.",
+   "refuted_by": "Codex, 2026-12-28. In UD1 the synthetic receiver accepted a reply before the call raised. On free-round-ack-as-written-2026-12-28 the round counted a refusal and retried the same parent after restart.",
+   "truth": "A failed return does not prove rejection. Mark the transport outcome unknown and reserve that target for review across restarts. A local review is not a vote.",
+   "verbatim": [
+    "# A349 B13 (2026-10-14, Tetsu asked and agreed): only the covenant's own refusals count as \"refused\". Every"
+   ],
+   "patterns": [
+    "\\#\\ A349\\ B13\\ \\(2026\\-10\\-14,\\ Tetsu\\ asked\\ and\\ agreed\\):\\ only\\ the\\ covenant's\\ own\\ refusals\\ count\\ as\\ \"refused\"\\.\\ Every"
+   ],
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md"
+   ]
+  },
+  {
+   "id": "UD1-ENCODING-2026-12-28",
+   "date": "2026-12-28",
+   "by": "Codex",
+   "claim": "The UD1 restart check relied on the system encoding to read the child process output.",
+   "verbatim": [
+    "str(folder), str(turn), parent, outcome], text=True, capture_output=True, timeout=40)"
+   ],
+   "patterns": [
+    "str\\(folder\\),\\ str\\(turn\\),\\ parent,\\ outcome\\],\\ text=True,\\ capture_output=True,\\ timeout=40\\)"
+   ],
+   "refuted_by": "The unchanged per-file encoding check on ad8073f6 reported one implicit call against a baseline of zero for test_ud1_uncertain_delivery.py. A549 and EA2-CLI-ENCODING-2026-12-21 record earlier instances. A573 checks the budget per file.",
+   "truth": "Ask the isolated child for UTF-8 and use the same explicit encoding when reading its output. The test inputs, assertions and baseline stay fixed.",
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md"
+   ],
+   "note_on_branch": "ud1-encoding-as-written-2026-12-28 preserves the original call at ad8073f6. That commit is also the parent of the correction."
   }
  ]
 }

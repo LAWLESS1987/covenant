@@ -489,6 +489,7 @@ ops/contact_outbox.jsonl.lock
 # A587 (2026-12-23): what covenant_growth.py has said and the row counts it has seen on this machine
 ops/growth_state.json
 ops/ambassador_sends.jsonl
+ops/ambassador_sends.jsonl.delivery.sqlite3*
 ops/ambassador_sends_threads.json
 ops/free_strengths.json
 # A270 (2026-10-06): free's round lock and Tetsu's per-round decisions, runtime records beside the sends ledger
