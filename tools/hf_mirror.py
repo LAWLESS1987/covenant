@@ -47,6 +47,7 @@ from __future__ import annotations
 import base64
 import json
 import os
+import re
 import shutil
 import stat
 import subprocess
@@ -146,7 +147,10 @@ def _hf_token():
 #   covenant          -- its history carries 3,923 of his identifiers from before the opsec guard existed;
 #   threefold-memory  -- HF's history was squashed after his personal Wi-Fi name was removed, and the cleaned
 #                        GitHub history still holds a (masked) binary that HF rejects over git.
-SNAPSHOT_ONLY = {"covenant", "threefold-memory"}
+#   spiking-experiments -- 2026-11-09: PR #5 (7b6fb9e) published exp16/exp17's saved weights (.npz); HF's git
+#                        server rejects binaries ("use xet") and public history is not rewritten, so its HF copy
+#                        is a snapshot from here on (his "use your discernment"; weights included, uploaded via API).
+SNAPSHOT_ONLY = {"covenant", "threefold-memory", "spiking-experiments"}
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -270,7 +274,25 @@ def guarded_push(dest, url, cfg=(), say=print, opsec=None, redact=None):
     if O.pre_push(lines, root=dest, toks=toks, remote=None, say=said.append) != 0:
         return False, "opsec REFUSED: " + " | ".join(s.strip() for s in said[:3])[:400]
     ok, _o, err = _git(["-C", dest, "push", url, "refs/heads/*:refs/heads/*", "refs/tags/*:refs/tags/*"], cfg)
-    return (True, "pushed (fast-forward, opsec clean)") if ok else (False, "push failed: " + clean(err)[-200:])
+    if ok:
+        return True, "pushed (fast-forward, opsec clean)"
+    # 2026-11-09: the last 200 characters held only "[remote rejected] ... (pre-receive hook declined)"; the
+    # server's reason (binary files, the offending names) was in the `remote:` lines above it and was cut.
+    plain = re.sub(r"\x1b\[[0-9;]*m", "", clean(err))
+    remote_says = [ln.strip() for ln in plain.splitlines() if ln.startswith("remote:")]
+    remote_says = [ln for ln in remote_says if ln.strip("remote:- ")]
+    return False, "push failed: " + plain[-200:] + ("  REMOTE SAID: " + " | ".join(remote_says)[:900]
+                                                     if remote_says else "")
+
+
+def snapshot_clone_args(auth_gh, clone_url, work):
+    """Keep inherited CRLF preferences out of the initial snapshot checkout.
+
+    Put both overrides before clone so Git does not persist them in the new repository.
+    Explicit attributes and filters still apply.
+    """
+    return ["git", "-c", auth_gh, "-c", "core.autocrlf=false", "-c", "core.eol=lf",
+            "clone", "--depth", "1", clone_url, work]
 
 
 def snapshot_to_hf(name, rev_dir, hf_id, token, say=print, opsec=None):
@@ -303,16 +325,6 @@ def snapshot_to_hf(name, rev_dir, hf_id, token, say=print, opsec=None):
                   ignore_patterns=[".git", ".git/*"],
                   commit_message="Snapshot of %s main (full git history on GitHub)" % name)
     return True, "snapshot uploaded (files only, opsec clean)"
-
-
-def snapshot_clone_args(auth_gh, clone_url, work):
-    """Keep inherited CRLF preferences out of the initial snapshot checkout.
-
-    Put both overrides before clone so Git does not persist them in the new repository.
-    Explicit attributes and filters still apply.
-    """
-    return ["git", "-c", auth_gh, "-c", "core.autocrlf=false", "-c", "core.eol=lf",
-            "clone", "--depth", "1", clone_url, work]
 
 
 def _rmtree_staging(path):

@@ -517,6 +517,15 @@ def exchange_watch_line():
         return "NOT READ (%s)" % type(e).__name__
 
 
+def off_board_line(tell=None):
+    """A641: what is switched off on this machine, and a flag on every change that nobody explained. Loaded by name, as above. Never raises."""
+    try:
+        import importlib
+        return importlib.import_module("covenant_off_board").daily(tell)
+    except Exception as e:                               # noqa: BLE001 -- the cycle goes on without it
+        return "NOT READ (%s)" % type(e).__name__
+
+
 def nightly_fail(line):
     """True when one line of a nightly block reports a failure."""
     s = str(line).strip()
@@ -1061,6 +1070,7 @@ def run_cycle(force=False, tell=None, skip_sweep=False):
         hw = highway_now()
         tests_run.append("highway: %d detectors sensed" % len([k for k in hw if not k.startswith("_")]))
         tests_run.append("both-sides check (A636): %s" % exchange_watch_line())
+        tests_run.append("what is switched off here (A641): %s" % off_board_line(tell))
         # the check-adjust loop (his words 2026-10-03); if it changed anything, what is graded below is
         # the state AFTER it, read again -- and the record keeps every pass
         # A336: what the loop leaves goes on his line once per change -- the cycle's own teller, else the guarded line

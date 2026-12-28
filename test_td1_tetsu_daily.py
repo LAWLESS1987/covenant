@@ -458,6 +458,7 @@ def main():
             "pc_nodes": lambda: three,
             "highway_now": lambda: {"node_down": "absent", "sweep_red": "absent"},
             "exchange_watch_line": lambda: "stub",       # A636: the real one appends to the running tree's own file
+            "off_board_line": lambda tell=None: "stub",  # A641: so does this one, and it may put a message on his line
             "judge_exam": lambda: dict(clean_exam, model="9a2bbf97a69c"),
             "phone_reading": lambda: {"age_min": 3, "build": "2f0af71", "pc_build": "2f0af71aa", "height": "53",
                                       "tip": "aa" * 32, "genesis": "00" * 32,

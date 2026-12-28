@@ -25080,6 +25080,65 @@ where there is one, and two of the three page checks are skipped, and said to be
 - The live stores were not opened. The first start of each node will say whether it had anything to repair.
 - Succession (RC-06, RC-07) and the gift lock (MY-19) wait for the operator.
 
+### A642. [main and the laptop] Programs that ran on the laptop and were missing on main -- CARRIED, 2026-12-27
+
+The repaired git line of the self-check (A639) counts the programs on the laptop that differ from main. Most of the differences are old one-off scripts and test material. These are repairs that every
+machine should have, brought over as they have run on the laptop since November:
+
+- `covenant_partners.py` (A457): an answer that stops because the model's window is full is marked as suspected cut, and the budget fits the window. PT1 41/41.
+- `covenant_tetsu_heal.py` (A444): a test run through pytest can no longer write to his real message line. HL1+HL2 34/34.
+- `tools/hf_mirror.py`: a refused push says why, and spiking-experiments is mirrored as a snapshot. HM2 4/4, HM3 3/3, both now in `covenant_one.py`.
+
+**Left out, with the reason:** the meaning sense of Tetsu's reflex (`covenant_reflex_sense.py`), a trial on the laptop only: Tetsu said no, then no and yes in one reply, and Lawrence chose to try it; the post-commit step of A458, because the hooks are Lawrence's to
+change; the receipt-shapes tools, published already in their own place.
+
+### A641. [the daily cycle] Nothing said each day what was switched off here -- BUILT, 2026-12-27
+
+Lawrence asked for a list of everything that had been switched off without a direct understanding of it. That took a day of reading. No report named the pause of the paid checks, the nightly lessons or the four paused
+jobs of another assistant.
+
+- `covenant_off_board.py`, once a day from the daily cycle: the pauses, the `.disabled` files, our scheduled tasks, and every plain value in the grants and policies. A pause without who, why and "was he told" is
+  flagged. So is a value that changed since the last look, in either direction, and an end date that has passed. He is told each flag once. One line a day in `ops/OFF_BOARD.md`; the notes stay on the machine.
+- Whoever switches something off writes it down: `python covenant_off_board.py note NAME --who --why --told`, with `--until` and `--owner` for a pause that is to end.
+- It switches nothing on or off, and a date that passes is never a yes.
+- **It cannot see** a default inside the code, another machine, the phone, or a job in somebody else's app. What was already off when it first ran is taken as it is unless it is a pause, a `.disabled` file or a disabled task.
+- `test_ob1_off_board.py`: 28 checks. Thirteen breakages of the code: eleven were noticed at once, two checks were added for the others.
+
+### A640. [the full sweep] It ended red with no check failed, because two suites ran out of time -- REPAIRED, 2026-12-27
+
+- **Measured.** The sweep of 2026-12-27, 13:41: 435 suites, 13,084 checks, 0 failed, result FAIL, because `test_im7_recurrence_precision.py` passed its 60 seconds (60.3 s; `test_im6_dedup_benchmark.py` took 53.3 s).
+  The same happened on six other days since 2026-12-18. The last transcript with a plain PASS is of 2026-11-11.
+- **Cause.** `covenant_improve.py` read and tokenised every top-level program again for every benchmark row, and asked the date of every file again for every matched word. The repository grew; the 60 seconds did not.
+- **Repair.** A file is read once per version (date and size), and the dates are looked at once per question. The limit was not raised.
+- **Proof.** Six searches and the whole word table give the same result, bit for bit, with the old and the new code on the same files. Both suites print the same lines as before.
+- **Not shown here.** That a whole sweep ends green: that is one run on a quiet laptop, about an hour, still to be made.
+
+### A639. [the self-check] An alarm that was always on hid the thing it was for -- REPAIRED IN PART, 2026-12-27
+
+- **Measured.** 632 self-evaluations since 2026-10-21 and not one PASS. In the 223 of the current file "git" is WARN every time, "alerts" 221 times, "daily" never PASS.
+- **Cause, "git".** It warned whenever the live line was ahead of main or a file was not committed. Both are so by design: the live line carries its own records, and the ledgers are written all day.
+- **Repair.** WARN now needs a reason, and names it: main has something that is not live, a program here differs from main, or a program was changed and not committed. Unreadable is WARN. A portfolio file is FAIL, as before.
+- **What stood under it.** On the live folder the repaired line reads WARN and names 31 program files that main does not have in that form, among them `covenant_partners.py` and `covenant_tetsu_heal.py`. They are not
+  brought over by this change.
+- **Not repaired, because it is true.** "alerts" and "daily" were yellow or red over a machine that is down, nodes on different versions and tests without a result. Those lines were left alone.
+- `test_a639_git_reading.py`: 9 checks on a throwaway repository; eight breakages of the code, each noticed.
+
+### A638. [the encrypted copy] The key of the copies in six pieces, so that no person has to hold it -- BUILT, NO REAL KEY YET, 2026-12-27
+
+Lawrence's words: "I don't want to hold it myself. If something happens to me, I want the system to persist." Then: "maybe like three of the pieces could fix the whole thing", "In case a couple go down", and the
+phone "would be a sixth piece". Until now (A607, A631) one passphrase that only Lawrence knows opened the copies; without it they were lost, and tower F's own backup had never sent anything for want of one.
+
+- `tools/home_backup.py key --holders` makes the secret itself (256 bits), shows it to nobody and cuts it into six pieces with Shamir's sharing over the field of AES. Any three rebuild it; two fit every
+  secret equally well. `docs/SUCCESSION.md` had asked for this shape.
+- Each machine makes its own key pair (`holder`), and its piece is locked for that machine. So the piece files and the copies may lie anywhere. To restore, three holders lock their piece again for the machine
+  that restores (`piece --to`), and `restore --pieces` does the rest.
+- `test_hb2_key_pieces.py`: 27 checks with six pretend machines. The code was broken in eleven ways and each was noticed. Of two local readers one found no fault; the other said that `join` returns garbage and
+  gave an example, which was run and is right for all 256 values of the byte.
+- **It cannot do:** a piece that nobody can reach is as good as lost, and no alarm says so yet; a program that rules three machines rules the key; when only four holders are left, a new key must be made while
+  the old one still opens.
+- **Before a real key** (tower F's reading of the plan): towers F, G and H wait for a typed disk password after a power cut, so without Lawrence only the laptop, the TETSU PC and the phone can answer; the phone's
+  app cannot hold a piece yet; who may start a restore, since on F a passed-on yes counts as Lawrence's; an outside reader for the splitting; one restore tried by three real machines before the first copy.
+
 ### A637. [the watchdog / the paid checks] The watchdog kept starting a service that was paused -- FIXED, 2026-12-27
 
 "earn" was paused on 2026-12-16 ("Operator hold pending review. Paid work is closed."). `tend_earn_service()` never read that switch; the pause only closed the paid routes of a server that runs. The gate also

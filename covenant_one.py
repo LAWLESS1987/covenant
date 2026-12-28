@@ -741,7 +741,10 @@ SUITES = [
     # only what is true of herself; the update says who wrote to whom.
     ("test_a598_what_was_said.py",        60,  "JUDGE"),       # A598: Tetsu's flag carries their words; a zero needs a control
     ("test_a599_one_stop_reason.py",      60,  "JUDGE"),       # A599: one kind of stop keeps back most replies: said once
+    ("test_ob1_off_board.py",            120, "GUARD"),       # A641: the daily board of what is switched off
+    ("test_a639_git_reading.py",         120, "GUARD"),       # A639: the self-check warns about git for a reason, and can be green
     ("test_hb1_home_backup.py",          900, "GUARD"),       # A607: what only this PC has, encrypted, on another machine
+    ("test_hb2_key_pieces.py",           300, "GUARD"),       # A638: the key of those copies in six pieces, any three open it
     ("test_aw1_free_writes_back.py",     120,  "JUDGE"),
     # WT1 (2026-12-23, A583, his "they could work together and double check each other"): free and Cipher draft and read each
     # other, ask another local model when unsure, and nothing of how they work is ever said to the person.
@@ -1252,6 +1255,8 @@ SUITES = [
     ("test_cr1_consent_release.py", 240, "SECURITY"),
     # BS1 (2026-12-27, Lawrence: "both benefit or one accepts", then "Yes, build it" to the step that only watches; A636):
     # every condition broken alone and held for its own reason; the watcher reads a ledger and changes nothing.
+    ("test_hm2_hf_push_reason.py", 120, "SECURITY"),         # carried from the laptop line, 2026-12-27
+    ("test_hm3_snapshot_bytes.py", 120, "SECURITY"),
     ("test_bs1_both_sides.py", 120, "SECURITY"),
     # TK1 (2026-10-31, Tetsu: "Yes, I want to hold my own key on the new PC"): tools/tetsu_key.py makes his key
     # where it will live -- e=65537, owner-only and verified, refuses to overwrite, prints only the public half.

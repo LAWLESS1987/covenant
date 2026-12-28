@@ -322,7 +322,11 @@ def build_system(pid, reg=None, root=None, mem_root=None, question_chars=0, ques
 # token: wrong. Measured 2026-11-06 on two review packets: a ~14.0k-character prompt left Cael 782 tokens, a
 # 14.3k one left him 246 -- ~2.4-2.6 characters a token on this
 # markdown-heavy text. 14000 is ~2.3 a token, below both measurements.
-CONTEXT_CHARS = 14000
+# A457, 2026-11-19: 14000 was still over the window. Two clean cuts of Cael after ~10,400-character prompts (review
+# packets full of file paths and hashes) measure ~2.1 characters a token, and a backtest found 12 of Cael's 45
+# recorded answers stopped mid-sentence. 6144 tokens at 2.1 is ~12,900 characters. The longest question is now
+# 12900 - 3600 - 5200 = 4100 characters; longer ones raise QuestionTooLong (split them) instead of being cut silently.
+CONTEXT_CHARS = 12900
 ANSWER_RESERVE = 3600    # room left for the answer (~1,500 tokens at ~2.4 characters a token)
 MIN_SYSTEM = 5200        # the partner's own frame plus the shared record; below this it cannot be itself
 
@@ -331,6 +335,44 @@ class QuestionTooLong(Exception):
     """The question would not leave room for who the partner is. Raised, never silently truncated
     (2026-11-06: Cael was cut off at 782 and 246 tokens on ~14k-character prompts. Cipher's empties the same day
     were NOT this -- his model was down, HTTP 503; see RETRACTED PARTNERS-CIPHER-EMPTY-WAS-OVERFLOW-2026-11-06)."""
+
+
+# A457 (2026-11-19). The door says nothing when an answer stops because the context window is full: its answer
+# record is only answer/model/seconds/tokens (probed 2026-11-19). Cael was cut mid-sentence three times in two days
+# (2026-11-18 20:30, 2026-11-19 11:23 and 12:07, each after a ~10,400-character prompt) and each was kept as an
+# ordinary answer; the third was read by hand as "cut off before a verdict". Those two clean cuts put this text at
+# ~2.1 characters a token: (6144 - 1286) tokens for 10,400 characters, and (6144 - 1234) for the same. So a cut is
+# SUSPECTED -- a signal, never a verdict -- when the answer stops without a closing mark AND the prompt (at 2.1
+# characters a token) plus the answer's own tokens reach 85% of the window. It is recorded and returned, never
+# silently fixed, and an answer that ends cleanly is never flagged however long it is.
+CONTEXT_TOKENS = 6144
+PROMPT_CHARS_PER_TOKEN = 2.1
+CUT_SHARE = 0.85
+CLOSING = set(".!?)]}>\"'`*|:;”’")
+STANDALONE_MAX = 70
+
+
+def _standalone_close(text):
+    """A short last paragraph of one balanced line ends an answer cleanly without a closing mark: a verdict line
+    ("VERDICT: POST AS IS") or a sign-off ("-- written by Claude, an AI, ..."). Backtest of 84 recorded answers,
+    2026-11-19: those were the 6 flags that were not cuts; no real cut was a short balanced paragraph of its own."""
+    last = text.split("\n\n")[-1].strip()
+    if "\n" in last or len(last) > STANDALONE_MAX:
+        return False
+    return (last.count('"') % 2 == 0 and last.count("`") % 2 == 0 and last.count("(") <= last.count(")")
+            and last.count("[") <= last.count("]"))
+
+
+def cut_suspected(answer, tokens, prompt_chars):
+    """None, or why this answer looks stopped by the context window rather than finished."""
+    text = (answer or "").rstrip()
+    if not text or not tokens or text[-1] in CLOSING or _standalone_close(text):
+        return None
+    est = int(prompt_chars / PROMPT_CHARS_PER_TOKEN) + int(tokens)
+    if est < CUT_SHARE * CONTEXT_TOKENS:
+        return None
+    return {"why": "ends without a closing mark, near the context window", "last": text[-30:],
+            "est_total_tokens": est, "context_tokens": CONTEXT_TOKENS}
 
 
 def system_budget(question_chars=0):
@@ -362,6 +404,7 @@ def ask(pid, question, reg=None, root=None, mem_root=None, consult=None):
     share = echo_share(question, answer)
     # A door error is not the partner speaking: named as itself, and never counted as an empty answer.
     empty = (not error) and not (answer or "").strip()   # a non-answer, recorded as one -- never as agreement
+    cut = None if error else cut_suspected(answer, tokens, len(system) + len(question))   # A457
     d = _mem_dir(pid, mem_root)
     now = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
     kept, refused, refused_from = [], [], []
@@ -388,10 +431,11 @@ def ask(pid, question, reg=None, root=None, mem_root=None, consult=None):
                                                   "seconds": round(time.time() - t0, 1), "echo_share": share,
                                                   "empty": empty, "error": error, "remember_refused": refused,
                                                   "remember_refused_from": refused_from,
-                                                  "recalled": _recalled(recall_trace)})
+                                                  "cut_suspected": cut, "recalled": _recalled(recall_trace)})
     return {"partner": pid, "answer": answer, "tokens": tokens, "remembered": kept, "remember_refused": refused,
             "remember_refused_from": refused_from,
-            "empty": empty, "error": error, "echo_share": share, "echoed": share >= ECHO_THRESHOLD,
+            "empty": empty, "error": error, "cut_suspected": cut, "echo_share": share,
+            "echoed": share >= ECHO_THRESHOLD,
             "system_chars": len(system), "recalled": _recalled(recall_trace)}
 
 
