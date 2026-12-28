@@ -600,9 +600,12 @@ def main():
               and unb64(hdr200.get("PAYMENT-RESPONSE") or hdr200.get("Payment-Response"))["success"] is True, (st402, list(hdr402)[:6], st200, list(hdr200)[:6]))
         # 39. the watchdog's starter: no grant -> 'no grant'; grant + nothing listening -> spawn; listening -> up (stubbed, nothing launched)
         import covenant_watchdog as W
+        import covenant_pause as _CP
         spawned = []
-        orig_exists, orig_listen = os.path.exists, W._port_listening
+        orig_exists, orig_listen, orig_paused = os.path.exists, W._port_listening, _CP.paused
         try:
+            _CP.paused = lambda name: (False, "")                 # A637: his real pause of "earn" is not this check's subject
+            W._EARN_START.update(at=None, wait=0, files=None)
             os.path.exists = lambda p: True if p.endswith("earn_grant.json") else orig_exists(p)
             W._port_listening = lambda port, host="127.0.0.1": False
             r_start = W.tend_earn_service(spawn=lambda: spawned.append(1), port=1)
@@ -611,7 +614,7 @@ def main():
             os.path.exists = lambda p: False if p.endswith("earn_grant.json") else orig_exists(p)
             r_none = W.tend_earn_service(spawn=lambda: spawned.append(3), port=1)
         finally:
-            os.path.exists, W._port_listening = orig_exists, orig_listen
+            os.path.exists, W._port_listening, _CP.paused = orig_exists, orig_listen, orig_paused
         check("EA1.39 the watchdog's tend_earn_service starts the server only when his grant exists and nothing listens, reports 'up' when it does, and 'no grant' without the file",
               r_start == "started" and spawned == [1] and r_up == "up" and r_none == "no grant", (r_start, r_up, r_none, spawned))
         # 46. A349 M3: his allowance reaches a HELD offer only. A later verdict of UNREACHABLE (a start whose gate was late or

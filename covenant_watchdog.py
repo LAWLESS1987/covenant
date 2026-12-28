@@ -2129,8 +2129,10 @@ def one_pass(strict=False):
         # A222/A224 (2026-09-26, his words: "add the watchdog line"): the earn server is
         # tended like the seal service -- started only when his grant file exists.
         es = tend_earn_service()
-        if es not in ("up", "no grant"):
+        said = "waiting" if es.startswith("waiting") else es      # A637: a pause is said once, and again when its reason changes
+        if es not in ("up", "no grant") and said != _EARN_START["said"]:
             log("INFO", "earn service: %s" % es)
+        _EARN_START["said"] = said
         # A407 (2026-11-03): the TETSU-plane node + forwarder, laptop-gated, same cadence.
         tp = tend_tetsu_plane()
         if tp not in ("up", "no plane node here"):
@@ -2532,17 +2534,46 @@ def tend_seal_service(spawn=None):
         return "failed: %s: %s" % (type(e).__name__, e)
 
 
-def tend_earn_service(spawn=None, port=None):
+_EARN_START = {"at": None, "wait": 0, "files": None, "said": ""}      # A637: the last start that is not yet seen listening
+EARN_WAIT_FIRST_S, EARN_WAIT_MAX_S = 300, 24 * 3600
+
+
+def _earn_files():
+    """What a start depends on. A change in either is a reason to try again at once."""
+    out = []
+    for p in ("covenant_earn.py", os.path.join("ops", "earn_grant.json")):
+        try:
+            st = os.stat(os.path.join(HERE, p))
+            out.append((st.st_mtime_ns, st.st_size))
+        except OSError:
+            out.append(None)
+    return out
+
+
+def tend_earn_service(spawn=None, port=None, now=None):
     """A222 (2026-09-25, his words: "everything we do must be designed to run
     independently"). Start covenant_earn's server when HIS GRANT EXISTS and
     nothing listens on its port; without the grant there is nothing to sell
     and no port is opened. Same launcher as the seal service (pythonw through
     ops/hidden_task.py, no window), so it survives a reboot and a crash on the
     guard's two-minute cadence. Returns 'no grant', 'up', 'started' or
-    'failed: ...'."""
+    'failed: ...'.
+
+    A637 (2026-12-27): the operator's pause outranks this function, and a start that never comes to listen is not
+    repeated at once. The service was paused on 2026-12-16; the gate also refused every offer, so each start judged
+    all of them and exited, and this function started it again on the next pass, thousands of times. Now it also
+    returns 'paused: ...' (an unread switch counts as paused) and 'waiting: ...' (5 minutes, doubling to a day;
+    a changed covenant_earn.py or grant ends the wait)."""
     grant_path = os.path.join(HERE, "ops", "earn_grant.json")
     if not os.path.exists(grant_path):
         return "no grant"
+    try:
+        import covenant_pause
+        is_paused, why = covenant_pause.paused("earn")
+    except Exception as e:                                   # noqa: BLE001
+        is_paused, why = True, "the pause switch could not be read (%s)" % type(e).__name__
+    if is_paused:
+        return "paused: " + (why or "by the operator")
     if port is None:
         try:
             import covenant_earn
@@ -2550,12 +2581,24 @@ def tend_earn_service(spawn=None, port=None):
         except Exception:                                    # noqa: BLE001
             port = 5090
     if _port_listening(port):
+        _EARN_START.update(at=None, wait=0, files=None)
         return "up"
+    now = time.monotonic() if now is None else now
+    files = _earn_files()
+    if _EARN_START["at"] is not None and files == _EARN_START["files"]:
+        left = _EARN_START["at"] + _EARN_START["wait"] - now
+        if left > 0:
+            return "waiting: %d s, the last start did not come up" % left
+        wait = min(_EARN_START["wait"] * 2, EARN_WAIT_MAX_S)
+    else:
+        wait = EARN_WAIT_FIRST_S
     try:
         if spawn is None:
             ok, why = _tend_may_act()                        # A370
             if not ok:
                 return "not started: " + why
+        _EARN_START.update(at=now, wait=wait, files=files)
+        if spawn is None:
             pyw = os.path.join(HERE, ".venv", "Scripts", "pythonw.exe")
             if not os.path.exists(pyw):
                 pyw = sys.executable

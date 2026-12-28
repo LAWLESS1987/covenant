@@ -25080,6 +25080,20 @@ where there is one, and two of the three page checks are skipped, and said to be
 - The live stores were not opened. The first start of each node will say whether it had anything to repair.
 - Succession (RC-06, RC-07) and the gift lock (MY-19) wait for the operator.
 
+### A637. [the watchdog / the paid checks] The watchdog kept starting a service that was paused -- FIXED, 2026-12-27
+
+"earn" was paused on 2026-12-16 ("Operator hold pending review. Paid work is closed."). `tend_earn_service()` never read that switch; the pause only closed the paid routes of a server that runs. The gate also
+refuses every offer now, so each start judged them all and exited without listening, and the next pass started it again: about 1,000 times on each full day, 13,491 rounds of verdicts in the ledger in all
+(some of them from before the pause). Nothing was sold and no port was open; the cost was work and log lines that hide others.
+
+- The pause outranks the start now, and a switch that cannot be read counts as paused (as in A579).
+- A start that never comes to listen waits 5 minutes, then twice as long each time, at most a day. Seen listening, the count is forgotten. A changed `covenant_earn.py` or grant is tried at once.
+- The log says a pause or a wait once, not on every pass; a changed reason is said again (found by a local reader, Cael).
+- Checks A637.1 to .9 in `test_a370_only_daemon_tends.py` run the function with a clock of their own; the repair was broken in seven ways and each was noticed. A370.7 needed the count cleared first, because
+  A370.6 had started one. The wait lives in memory: a restarted watchdog tries once more.
+- Drafted by a local model (Cipher), whose wait never doubled because each start set it back; corrected before any commit.
+- **Not done:** the ledger keeps its rows (nothing is deleted), and whether paid work stays closed is Lawrence's.
+
 ### A636. [the both-sides check] "Both benefit or one accepts": step one watches and stops nothing -- BUILT, 2026-12-27
 
 Lawrence's words: "Yes, design it", the rule "Well, both benefit or one accepts", and "Yes, build it" to the step that only watches. The gate reads a text against ten principles and measures no benefit

@@ -133,6 +133,8 @@ the design on 2026-09-25; all three refuted it as first drafted. Applied:
   the watchdog line"; the first attempt on 2026-09-25 was refused by the
   session's auto-mode safety check). It reports "no grant" and starts nothing
   until `ops/earn_grant.json` exists.
+  Since A637 (2026-12-27) it also starts nothing while "earn" is paused, and a
+  start that never comes to listen waits 5 minutes, doubling up to a day.
 
 ## Where buyers reach it (2026-09-26)
 
