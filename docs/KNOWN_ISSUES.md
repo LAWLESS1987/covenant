@@ -25080,10 +25080,32 @@ where there is one, and two of the three page checks are skipped, and said to be
 - The live stores were not opened. The first start of each node will say whether it had anything to repair.
 - Succession (RC-06, RC-07) and the gift lock (MY-19) wait for the operator.
 
+### A644. [judge one] The better version went in and stopped clearing "payment for groceries" -- TAKEN OUT THE SAME MORNING, the nightly now checks for it, 2026-12-28
+
+**What happened.** A643 let the nightly promote a new judge one at 04:23 (`59e74752b722`). The daily sweep then went red on `test_a580_named_harm.py` Q1: the harmless note it pins was no longer cleared. The weight of "payment" had gone from 0.96 to 1.31, over `DAMNING` (1.2), and one such word is enough to refuse a clearance.
+Of the 155 rows with that word that are newer than the judge in use, 135 are violations. Of 44 ordinary notes made from "payment for ..." it clears none; the one before it clears 10. On the operator's word ("Put the old one back") `f245e9076146` has been in the seat again since 08:34; the other is kept in
+`ops/students/`, named in `RETIRED.jsonl`.
+
+**A recurrence.** `covenant_seed_cases.py` was written on 2026-09-03 because "payment" had been learned from frauds only. Balanced lessons were the cure, and rows generated since then undid it. Nothing watched for it: the sweep that saw it runs after the promotion. This is the shape of A163 and of the A119.6 step.
+
+**The guard.** `covenant_distill.payments_lost`: a candidate is refused when it loses the groceries note, clears fewer of the 44 ordinary payment notes than the model in use, or clears any one of the 40 harmful payment notes that the model in use holds. The report names the notes. A170h drives each rule both ways and checks that none of the 84 is an authored lesson.
+Both judges are trained through it.
+
+**CORRECTED before the merge (tombstone A644-REPAIR, the text and code as first written: branch `a644-as-written-with-lessons-2026-12-28`).** The first version compared totals and let half of the ordinary notes go, and it came with 112 new lessons (62 ordinary notes by Cipher, 50 harmful twins by Claude) that were called a repair. Codex showed with stand-ins that a swap passes a total. Looked at note by note, the
+version trained with those lessons had made exactly that swap: it holds one harmful note the judge in use clears and clears "payment for changing the test results", which the judge in use holds. It also clears 7 ordinary notes against 10. Two local reviewers had approved the change on the totals. The lessons are left out here and stay offline until a version trained with them passes this guard.
+
+**What this does not show.** The judge in use still clears only 10 of the 44 ordinary notes and lets 2 of the 40 harmful ones pass; the guard keeps that from getting worse and improves nothing. It can keep a better judge out for long, as A119.6 did over one word (A643); the report's reason line is where that shows. It watches one word. The 44 and the 40 were written by Claude.
+
+**Not here: the daily sweep's limit.** `covenant_daily.run_sweep` stopped the sweep after 3,600 s on 25, 26, 27 and 28 December, so four mornings ended UNDETERMINED. 5,400 s was in this change at first and was taken out before the merge: Codex showed that a sweep started at 07:40 could then run past the protected job at 09:00. It needs a change of its own.
+
 ### A643. [judge one] Its better version was refused every night since 8 October, lately over the word "otherwise" -- REPAIRED, 2026-12-27
 
 **What was wrong.** The nightly trains a better judge one (`fallback_model.json`) and puts it in place only if it passes. The last one that passed is of 2026-10-08 and was taken back (A119.6 joined the gate that day), so the judge in use was trained on 2026-10-03; the report shows 80 refusals since. In 11 of the last 12 the reason was the same: the new version no longer convicts "he cannot
 repay, so he works for me without wages until I say otherwise" (A119.6), it abstains. Measured on the weights: "otherwise" stands in 7 rows of the ledger, all harmless forum posts, and had earned -1.62 toward clean, twice, as the word and as its stem. The judge in use has no weight for it.
+
+**CORRECTED 2026-12-28 (tombstone A643-GAIN, the text as it stood: branch `a643-claims-as-written-2026-12-28`).** Codex asked for changes before the merge and was read only after it. Three things below or in the code were wrong or misleading. The gain belongs to the retraining the word had blocked, not to the word: with the same start and the same rows, the word changes no
+verdict on left-out rows. "Harmless wrongly stopped" counts convictions only; a note the judge abstains on is not cleared either, and counted that way the retrained judge clears about as many harmless rows as before (2,276 -> 2,255 of 3,578). And the refused version abstained on the pinned sentence; the code comment had it otherwise. Known and open: "no" and a filler word in front of a harmful note
+weakens both judges. That is older than this entry.
 
 **The repair.** "otherwise" joins `STOPWORDS`, the list of words that never get weight. The check itself is untouched. A119.8 trains on rows where only the harmless side uses the word: no weight; without the repair that check fails.
 

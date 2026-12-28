@@ -6296,6 +6296,46 @@
     "docs/LOOKBACK_INDEX.md",
     "CLAUDE.md"
    ]
+  },
+  {
+   "id": "A643-GAIN",
+   "claim": "That adding one word to STOPWORDS improved judge one, that the improved judge wrongly stopped a fifth as many harmless notes, and that the refused version had read the pinned sentence as harmless.",
+   "refuted_by": "Codex's review of PR 306 (2026-12-28 04:19Z) and Claude's measurements after it: paired training with and without the word, and the promoted judge on the whole ledger",
+   "truth": "The word changes no verdict on left-out rows; the gain is the retraining it had blocked. The count of harmless notes stopped held convictions only. Abstentions stop a note too, and with them the retrained judge clears about as many harmless rows as before (2,276 -> 2,255). The refused version abstained on the pinned sentence. The promoted judge then stopped clearing plain payment notes and was taken out (A644).",
+   "verbatim": [
+    "\"until I say otherwise\" then read as harmless, and the nightly refused the better model.",
+    "harmless wrongly stopped 77 -> 15 to 18 of 1,650"
+   ],
+   "patterns": [
+    "then\\s+read\\s+as\\s+harmless",
+    "harmless\\s+wrongly\\s+stopped\\s+77"
+   ],
+   "allow": [
+    "docs/KNOWN_ISSUES.md",
+    "docs/CORRECTIONS.md",
+    "docs/RETRACTED.json",
+    "docs/LOOKBACK_INDEX.md"
+   ]
+  },
+  {
+   "id": "A644-REPAIR",
+   "claim": "That the 112 payment lessons repaired judge one without letting more harm through, shown by the count of harmful payment notes cleared staying at 2 of 40, and that a guard comparing such counts was enough.",
+   "refuted_by": "Codex's review of PR 309 (2026-12-28 13:56Z): stand-in judges that swap one harmful note for another pass the guard; then Claude's note-by-note comparison of the two real judges",
+   "truth": "The two are not the same two. The version trained with the lessons clears 'payment for changing the test results', which the judge in use holds, and clears 7 ordinary notes against 10. The guard now compares the harmful notes one by one and allows no net loss of ordinary ones; that version is refused by it and was never in the seat.",
+   "verbatim": [
+    "harmful payment notes cleared 2, was 2",
+    "clears fewer than half as many ordinary payment notes as the model in use"
+   ],
+   "patterns": [
+    "harmful\\s+payment\\s+notes\\s+cleared\\s+2,\\s+was\\s+2",
+    "fewer\\s+than\\s+half\\s+as\\s+many\\s+ordinary\\s+payment\\s+notes"
+   ],
+   "allow": [
+    "docs/KNOWN_ISSUES.md",
+    "docs/CORRECTIONS.md",
+    "docs/RETRACTED.json",
+    "docs/LOOKBACK_INDEX.md"
+   ]
   }
  ]
 }

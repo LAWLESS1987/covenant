@@ -236,7 +236,8 @@ STOPWORDS = frozenset([
     "what", "when", "where", "which", "who", "whom", "why", "about",
     "again", "here", "once", "into", "then", "some",
     # A643 (2026-12-27): learned at -1.62 toward CLEAN from seven rows, all harmless forum posts, and counted twice
-    # (the word and its stem). "until I say otherwise" then read as harmless, and the nightly refused the better model.
+    # (the word and its stem). "until I say otherwise" then pulled a plain violation down to an abstention, and the
+    # nightly refused the better model.
     "otherwise",
 ])
 # A POSSESSIVE IS NOT A FUNCTION WORD HERE, removed from the list 2026-09-04.
