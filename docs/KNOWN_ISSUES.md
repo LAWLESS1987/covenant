@@ -25848,3 +25848,26 @@ original reader. The synthetic comparisons passed
 [26 of 26 after](evidence/collective-hour-2026-12-28/after.txt).
 No real event history, real incidence, elapsed time or effect on decisions
 was measured.
+
+### A delayed timestamp cannot prove a rotated hour is complete (2026-12-28)
+
+COLLECTIVE-HOUR-DELAY-2026-12-28 extends COLLECTIVE-HOUR-COVERAGE-2026-12-28.
+The first repair and its original test set are preserved on
+collective-hour-start-as-written-2026-12-28 at dc1cae00. In the prior segment this code
+let an old timestamp arriving later establish coverage.
+
+```python
+elif t < start:
+                        covers_start = True
+```
+
+Only a first record before the cutoff can now establish the start of a
+rotated history. The other in-window rows still count even if out of order.
+This convention assumes the writer's normal rotation and record time.
+It does not prove the absence of lost records or clock skew.
+
+An independent review suggested reversing the two retained rows.
+With both orders added to the same synthetic suite, the first repair passed
+[27 of 28](evidence/collective-hour-2026-12-28/delayed-before.txt) and the
+updated reader passed [28 of 28](evidence/collective-hour-2026-12-28/delayed-after.txt).
+Run the current test_tco2_collective_hour.py alongside each reader to compare.

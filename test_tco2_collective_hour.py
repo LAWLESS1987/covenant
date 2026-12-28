@@ -163,5 +163,17 @@ a = read(current)
 check("a short reflex history leaves sufficiently covered asks exact",
       "fired at least 1 time(s)" in say(a) and "answered 3 ask(s), 1 failed" in say(a))
 
+# An out-of-order stale timestamp in a rotated segment does not prove
+# that the overwritten portion predates this hour.
+write(previous, [bad, old])
+write(current, [good])
+a = read(current)
+check("a delayed stale row does not establish coverage of a rotated segment",
+      pair(a) == (1, 1) and "at least 1 ask(s)" in say(a) and "at least 1 failed" in say(a))
+write(previous, [old, bad])
+a = read(current)
+check("a retained start before the interval restores the same two rows as exact",
+      pair(a) == (1, 1) and "answered 1 ask(s), 1 failed" in say(a))
+
 print("\nTCO2: %d/%d passed" % (sum(tests), len(tests)))
 sys.exit(0 if all(tests) else 1)

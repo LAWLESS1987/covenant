@@ -138,12 +138,15 @@ def _window(log, start, end, *, asks):
             with open(name, "rb") as fh:
                 if _stamp(os.fstat(fh.fileno())) != stamp:
                     return None
-                for row in _events(fh, stamp[2]):
+                for index, row in enumerate(_events(fh, stamp[2])):
                     t = _epoch(row.get("at" if asks else "t")) if row else None
                     if t is None:
                         damaged = True
                     elif t < start:
-                        covers_start = True
+                        # In a rotated history a delayed stale timestamp later in
+                        # .prev cannot vouch for the missing earlier segment.
+                        if name == path or index == 0:
+                            covers_start = True
                     elif t <= end:
                         if not asks or row.get("ok") is True:
                             yes += 1

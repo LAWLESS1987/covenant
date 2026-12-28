@@ -6321,6 +6321,27 @@
     "docs/RETRACTED.json",
     "docs/LOOKBACK_INDEX.md"
    ]
+  },
+  {
+   "id": "COLLECTIVE-HOUR-DELAY-2026-12-28",
+   "claim": "The first hourly repair trusted an older timestamp anywhere in the prior segment as proof that it covered the window start.",
+   "truth": "An earlier timestamp written after a recent record cannot establish when the retained segment began. Only a first record predating the window qualifies the rotated segment. Other limits on damaged or incomplete history still apply.",
+   "refuted_by": "The delayed-row case in test_tco2_collective_hour.py on collective-hour-start-as-written-2026-12-28",
+   "verbatim": [
+    "elif t < start:\n                        covers_start = True"
+   ],
+   "patterns": [
+    "elif t < start:\\s+covers_start = True"
+   ],
+   "records": [
+    "docs/KNOWN_ISSUES.md"
+   ],
+   "allow": [
+    "docs/KNOWN_ISSUES.md",
+    "docs/CORRECTIONS.md",
+    "docs/RETRACTED.json",
+    "docs/LOOKBACK_INDEX.md"
+   ]
   }
  ]
 }
