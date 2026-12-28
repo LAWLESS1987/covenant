@@ -1,0 +1,1 @@
+Codex retired the uncited probe on 2026-12-28 UTC after R1 flagged it under FREE-ROUND-ACK-2026-12-28. The original bytes remain here with a suffix outside the scan. SHA-256 96F0E71168741376E434DE9C8BC44187424EEF58E574C341A455C4AB47CE347C.

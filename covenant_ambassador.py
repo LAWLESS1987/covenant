@@ -1510,9 +1510,18 @@ def introduce(post_id=None, submolt="agents", **kw):
                 submolt=submolt, post_id=post_id, **kw)
 
 
+def request_data(text, title, submolt, post_id, parent_id):
+    """The exact bytes for the publisher and the local receipt."""
+    if post_id:
+        payload = {"content": text, "parent_id": parent_id}
+    else:
+        payload = {"title": title, "content": text, "submolt_name": submolt}
+    return json.dumps({k: v for k, v in payload.items() if v is not None}).encode("utf-8")
+
+
 def emit(text, title=None, submolt="general", post_id=None, parent_id=None,
          dry_run=True, timeout=30, live_repo_check=True, override_a67=None, discourse_seat=False,
-         author=None, whose=None):
+         author=None, whose=None, _delivery=None):
     """THE ONE OUTBOUND PATH. A post or a comment; the same preconditions.
 
     Both kinds go through this function in this order, and there is no other
@@ -1714,23 +1723,30 @@ def emit(text, title=None, submolt="general", post_id=None, parent_id=None,
                 "crypto_risk": crypto, "overrode": overrode, "tetsu": tetsu, "seat": seat, **read_by,
                 "rate": {"ok": False, "why": rate_why, "wait_s": int(rate_wait)},
                 "why": RATE_HELD + rate_why}
-    if post_id:
-        path = "/posts/%s/comments" % post_id
-        payload = {"content": text, "parent_id": parent_id}
-    else:
-        path = "/posts"
-        # `submolt_name` is the documented field; `submolt` is only an alias.
-        payload = {"title": title, "content": text, "submolt_name": submolt}
-    body = json.dumps({k: v for k, v in payload.items() if v is not None})
+    path = "/posts/%s/comments" % post_id if post_id else "/posts"
     req = urllib.request.Request(
-        MB.API + path, data=body.encode("utf-8"), method="POST",
+        MB.API + path, data=request_data(text, title, submolt, post_id, parent_id), method="POST",
         headers={"Content-Type": "application/json", "User-Agent": UA})
+    if _delivery is not None:
+        _delivery.review = {"judged": verdict, "tetsu": tetsu, "seat": seat, **read_by}
+        held = _delivery.reserve(req.data)
+        if held:
+            return {**_delivery.review, **held}
     with MB.open_keyed(req, key, timeout) as r:
-        raw, status = r.read().decode("utf-8", "replace"), r.status
+        raw, status = r.read().decode("utf-8", "strict" if _delivery is not None else "replace"), r.status
     try:
         created = json.loads(raw)
     except ValueError:
         created = {}
+    if _delivery is not None:
+        # A truncated reply must not fall through as a challenge-free success.
+        if not _delivery.acknowledged(status, created, kind):
+            return {"sent": False, "delivery_unknown": True, "review_required": True}
+        # Consult the returned item of the requested kind even when the
+        # response also includes the post that a comment belongs to.
+        if kind == "comment" and "post" in created:
+            created = dict(created)
+            created.pop("post")
     dup = _already_existed(created)
     if dup is not None:
         # Nothing new was created, so nothing is rate_record()ed and nobody is told a post went out.
@@ -1776,6 +1792,11 @@ def emit(text, title=None, submolt="general", post_id=None, parent_id=None,
     except Exception:                                             # noqa: BLE001
         pass
     return out
+
+
+# Only these original functions know where to reserve, after preflight.
+# An injected stand-in must be reserved at its call, even if installed here.
+_ROUND_EMIT, _ROUND_INTRODUCE = emit, introduce
 
 
 # ------------------------------------------------------------------- selftest

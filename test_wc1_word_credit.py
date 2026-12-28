@@ -122,6 +122,7 @@ def run():
                      "these words.*", "", operator))
     current = FREE + "\n\n" + AMB.DISCLOSURE
     check("exact old terminal notice replaced once", AMB.compose(FREE + "\n\n" + old) == current)
+    check("old terminal notice with trailing whitespace", AMB.compose(FREE + "\n\n" + old + " \r\n\t") == current)
     check("compose is idempotent", AMB.compose(AMB.compose(FREE)) == current)
     select("first draft kept", SHORT, [FREE], [("KEEP", NAMED)], FREE, "own", "own", "both")
     select("partner revision", SHORT, [FREE], [(PARTNER, NAMED)], PARTNER, "cipher", "cipher", "both")

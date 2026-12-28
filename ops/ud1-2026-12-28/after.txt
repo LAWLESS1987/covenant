@@ -1,0 +1,9 @@
+Synthetic calls {'calls': ['reply', 'intro', 'own_post'], 'refused': 0, 'replied': 0, 'unknown': 3, 'review': 3} {'calls': [], 'refused': 0, 'replied': 0, 'unknown': 3, 'review': 3} {'calls': [], 'refused': 0, 'replied': 0, 'unknown': 3, 'review': 3} {'calls': ['reply'], 'refused': 0, 'replied': 1, 'unknown': 2, 'review': 2}
+ok   UD1 one initial attempt for each kind
+ok   UD1 a lost acknowledgement is a review, not a refusal
+ok   UD1 restart 1 holds every uncertain target, even with a new draft
+ok   UD1 restart 2 holds every uncertain target, even with a new draft
+ok   UD1 later turn is independent
+ok   UD1 dry run spends no reservation
+ok   UD1 ordinary completion leaves the original repetition policy in force
+7/7 passed

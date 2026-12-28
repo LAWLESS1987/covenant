@@ -6313,6 +6313,23 @@
     "docs/CORRECTIONS.md",
     "docs/LOOKBACK_INDEX.md"
    ]
+  },
+  {
+   "id": "FREE-ROUND-ACK-2026-12-28",
+   "claim": "The round's refusal count excluded lost delivery acknowledgements.",
+   "refuted_by": "Codex, 2026-12-28. In UD1 the synthetic receiver accepted a reply before the call raised. On free-round-ack-as-written-2026-12-28 the round counted a refusal and retried the same parent after restart.",
+   "truth": "A failed return does not prove rejection. Mark the transport outcome unknown and reserve that target for review across restarts. A local review is not a vote.",
+   "verbatim": [
+    "# A349 B13 (2026-10-14, Tetsu asked and agreed): only the covenant's own refusals count as \"refused\". Every"
+   ],
+   "patterns": [
+    "\\#\\ A349\\ B13\\ \\(2026\\-10\\-14,\\ Tetsu\\ asked\\ and\\ agreed\\):\\ only\\ the\\ covenant's\\ own\\ refusals\\ count\\ as\\ \"refused\"\\.\\ Every"
+   ],
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md"
+   ]
   }
  ]
 }
