@@ -6342,6 +6342,54 @@
     "docs/RETRACTED.json",
     "docs/LOOKBACK_INDEX.md"
    ]
+  },
+  {
+   "id": "COLLECTIVE-HOUR-REWRITE-2026-12-28",
+   "claim": "The hourly reader treated matching file metadata as sufficient to recognize a stable source. Its alias check described one physical read.",
+   "truth": "Matching identity, size and modification time can conceal changed bytes. Count each segment once, verify its bytes in a second pass and report unknown on observed instability. Matching passes cannot prove the entire history was stable.",
+   "refuted_by": "The restored-mtime rewrite in test_tco2_collective_hour.py against collective-hour-rewrite-as-written-2026-12-28",
+   "verbatim": [
+    "An unreadable, changing or missing active source gives unknown counts.",
+    "A\n    changing or unreadable source supplies no reliable count for that source.",
+    "Scan each physical segment once, each line at its own offset.",
+    "check(\"one physical segment at two paths is read once\", pair(read(alias)) == (1, 1))"
+   ],
+   "patterns": [
+    "An unreadable, changing or missing active source gives unknown counts\\.",
+    "A\\s+changing or unreadable source supplies no reliable count for that source\\.",
+    "Scan each physical segment once, each line at its own offset\\.",
+    "check\\(\"one physical segment at two paths is read once\", pair\\(read\\(alias\\)\\) == \\(1, 1\\)\\)"
+   ],
+   "records": [
+    "docs/KNOWN_ISSUES.md"
+   ],
+   "allow": [
+    "docs/KNOWN_ISSUES.md",
+    "docs/CORRECTIONS.md",
+    "docs/RETRACTED.json",
+    "docs/LOOKBACK_INDEX.md"
+   ]
+  },
+  {
+   "id": "COLLECTIVE-HOUR-FIXTURE-2026-12-28",
+   "claim": "The draft rotation test compared one success and one failure with a different fixture containing two successes.",
+   "truth": "The stable rotation has one success and one failure. The additional rollover with clock skew is a separate case.",
+   "refuted_by": "The draft patch and output in docs/evidence/collective-hour-2026-12-28, with original kept locally on collective-hour-fixture-as-written-2026-12-28.",
+   "verbatim": [
+    "check(\"stable reread counts the last old and first active records once\", read(current) == intact)"
+   ],
+   "patterns": [
+    "check\\(\"stable reread counts the last old and first active records once\", read\\(current\\) == intact\\)"
+   ],
+   "records": [
+    "docs/KNOWN_ISSUES.md"
+   ],
+   "allow": [
+    "docs/KNOWN_ISSUES.md",
+    "docs/CORRECTIONS.md",
+    "docs/RETRACTED.json",
+    "docs/LOOKBACK_INDEX.md"
+   ]
   }
  ]
 }

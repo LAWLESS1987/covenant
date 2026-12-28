@@ -25,6 +25,7 @@ Stdlib only. Public domain.
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import math
 from datetime import datetime, timezone
@@ -88,19 +89,23 @@ def _snapshot(paths):
     return state
 
 
-def _events(fh, size):
+def _events(fh, size, *, digest=None):
     """Stream one snapshot. Yield None for a damaged line, never retaining the whole log."""
     remaining = size
     while remaining:
         chunk = fh.readline(min(remaining, MAX_LINE_BYTES + 1))
         if not chunk:
             raise OSError("log shortened")
+        if digest is not None:
+            digest.update(chunk)
         remaining -= len(chunk)
         if len(chunk) > MAX_LINE_BYTES:
             while remaining and not chunk.endswith(b"\n"):
                 chunk = fh.readline(min(remaining, MAX_LINE_BYTES))
                 if not chunk:
                     raise OSError("log shortened")
+                if digest is not None:
+                    digest.update(chunk)
                 remaining -= len(chunk)
             yield None
             continue
@@ -109,6 +114,22 @@ def _events(fh, size):
         except (ValueError, RecursionError):
             row = None
         yield row if isinstance(row, dict) else None
+
+
+def _matches(name, stamp, expected):
+    """Recheck the bytes that supplied the counts, including damaged records."""
+    with open(name, "rb") as fh:
+        if _stamp(os.fstat(fh.fileno())) != stamp:
+            return False
+        remaining = stamp[2]
+        digest = hashlib.sha256()
+        while remaining:
+            chunk = fh.read(min(remaining, MAX_LINE_BYTES))
+            if not chunk:
+                return False
+            digest.update(chunk)
+            remaining -= len(chunk)
+        return digest.digest() == expected and _stamp(os.fstat(fh.fileno())) == stamp
 
 
 def _window(log, start, end, *, asks):
@@ -121,9 +142,10 @@ def _window(log, start, end, *, asks):
         before = _snapshot(paths)
         if before[0] is None:
             return None
-        # Scan each physical segment once, each line at its own offset. Repeated
+        # Count each physical segment once, each line at its own offset. Repeated
         # timestamps and byte-identical rows are distinct logged events.
         seen = set()
+        proofs = []
         for name, stamp in zip(paths, before):
             if stamp is None:
                 continue
@@ -138,7 +160,8 @@ def _window(log, start, end, *, asks):
             with open(name, "rb") as fh:
                 if _stamp(os.fstat(fh.fileno())) != stamp:
                     return None
-                for index, row in enumerate(_events(fh, stamp[2])):
+                digest = hashlib.sha256()
+                for index, row in enumerate(_events(fh, stamp[2], digest=digest)):
                     t = _epoch(row.get("at" if asks else "t")) if row else None
                     if t is None:
                         damaged = True
@@ -156,6 +179,11 @@ def _window(log, start, end, *, asks):
                             damaged = True
                 if _stamp(os.fstat(fh.fileno())) != stamp:
                     return None
+            proofs.append((name, stamp, digest.digest()))
+        # A same-size rewrite with restored mtime can pass metadata checks.
+        # Verify across the whole source, with no digest in the readout or ledger.
+        if any(not _matches(*proof) for proof in proofs):
+            return None
         if _snapshot(paths) != before:
             return None
     except OSError:
@@ -165,8 +193,10 @@ def _window(log, start, end, *, asks):
 
 def his_activity(now=None, window_s=WINDOW_S, reflex_log=None, asks_log=None):
     """Count retained records in [now - window_s, now] UTC. A short history or
-    damaged record makes positive counts lower bounds and zero unknown. A
-    changing or unreadable source supplies no reliable count for that source."""
+    damaged record makes positive counts lower bounds and zero unknown.
+    Adjacent readings share their endpoint. Never sum them. An unreadable
+    source or an observed change makes that source unknown. Matching passes
+    cannot prove no changes occurred between or after the observations."""
     now = time.time() if now is None else now
     out = {"window_s": window_s}
 
@@ -226,7 +256,8 @@ def render(r):
 
     failed = you.get("asks_failed")
     failures = ", failures unknown" if failed is None else (", %s failed" % amount("asks_failed") if failed else "")
-    you_text = ("your reflex fired %s time(s) and you answered %s ask(s)%s in the last hour"
+    you_text = ("your reflex fired %s time(s) and you answered %s ask(s)%s in the last hour. "
+                "This includes both endpoints, so do not add adjacent hours"
                 % (amount("reflex_fired"), amount("asks_answered"), failures))
     wit = "; ".join("%s: %s" % (k, ", ".join("%s %s" % (a, b) for a, b in v.items()) if isinstance(v, dict) else v)
                     for k, v in sorted((r.get("witness") or {}).items())) or "no witness readout"

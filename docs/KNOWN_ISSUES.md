@@ -25871,3 +25871,50 @@ With both orders added to the same synthetic suite, the first repair passed
 [27 of 28](evidence/collective-hour-2026-12-28/delayed-before.txt) and the
 updated reader passed [28 of 28](evidence/collective-hour-2026-12-28/delayed-after.txt).
 Run the current test_tco2_collective_hour.py alongside each reader to compare.
+
+### Verify hourly counts after a same-size rewrite (2026-12-28)
+
+COLLECTIVE-HOUR-REWRITE-2026-12-28 qualifies the earlier coverage and delay
+entries. collective-hour-rewrite-as-written-2026-12-28 preserves the reader at 7b3b02bb.
+The earlier descriptions and alias test said the following.
+
+```
+An unreadable, changing or missing active source gives unknown counts.
+A
+    changing or unreadable source supplies no reliable count for that source.
+Scan each physical segment once, each line at its own offset.
+check("one physical segment at two paths is read once", pair(read(alias)) == (1, 1))
+```
+
+File identity, size and modification time can match after a rewrite. The reader
+counts each physical segment once, then streams it again and compares the
+SHA-256 digests in memory. A changed digest, metadata mismatch or read error
+leaves that source unknown. Other sources still report independently. This adds
+a second read with bounded buffers. Matching passes cannot rule out changes
+reversed between observations, changes after validation or lost history.
+
+Both UTC endpoints remain included. Adjacent hours share that boundary.
+Adding their totals can count the same event twice. There is no clock correction.
+
+Run `python test_tco2_collective_hour.py` with the same suite against both
+readers. The [prior reader](evidence/collective-hour-2026-12-28/rewrite-before.txt)
+passed 40 of 42 checks. It missed a rewrite of 200 synthetic outcomes with the
+mtime restored and omitted the overlap warning. The
+[updated reader](evidence/collective-hour-2026-12-28/rewrite-after.txt) passed
+42 of 42, including a timeout and two rotations between segment reads.
+No live logs, I/O latency or incidence of missed events were measured.
+
+COLLECTIVE-HOUR-FIXTURE-2026-12-28 records a separate draft error.
+
+```python
+check("stable reread counts the last old and first active records once", read(current) == intact)
+```
+
+That fixture retained one failure and added one success. The comparison
+expected two successes from another scenario. The corrected check asserts one
+of each and complete coverage. It passes on both readers. The original draft
+is preserved locally on collective-hour-fixture-as-written-2026-12-28.
+To reproduce the [draft result](evidence/collective-hour-2026-12-28/rotation-draft.txt)
+in an isolated copy of this revision, put the reader from 7b3b02bb beside the
+test, apply the [draft patch](evidence/collective-hour-2026-12-28/rotation-as-written.patch)
+with `git apply` and rerun the same command.

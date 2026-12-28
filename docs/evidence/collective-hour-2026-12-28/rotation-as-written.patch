@@ -1,0 +1,50 @@
+--- a/test_tco2_collective_hour.py
++++ b/test_tco2_collective_hour.py
+@@ -189,15 +189,4 @@
+
+
+-# The rolling query includes the upper endpoint. A half-open reporting
+-# bucket over the same hour has one fewer event in this example.
+-one = int(datetime(2026, 12, 28, 1, tzinfo=timezone.utc).timestamp())
+-two = one + 3600
+-moments = [one, two, two + 5]
+-write(clock, [ask(one - 1, True)] + [ask(t, True) for t in moments])
+-rolling = at(two)
+-half_open = sum(one <= t < two for t in moments)
+-check("01:00:00, 02:00:00 and 02:00:05 UTC as of 02:00 give two rolling versus one half-open",
+-      pair(rolling) == (2, 0) and half_open == 1)
+-
+ write(clock, [ask(ten, True)])
+ quiet = at(noon)
+@@ -258,30 +247,5 @@
+ check("real rotation between segments invalidates the mixed read",
+       retired.exists() and pair(a) == (None, None) and a["reflex_fired"] == 1)
+-a = read(current)
+-check("stable reread counts the last old and first active records once",
+-      pair(a) == (1, 1) and "partial" not in a)
+-
+-# Same bytes on both sides of rotation represent separate physical events.
+-# A later row whose clock is a minute behind still belongs to the window.
+-write(previous, [old])
+-write(current, [old, good])
+-retired_skew = folder / "older-skew"
+-
+-
+-def skewed_rotate(path, *args, **kw):
+-    if Path(path) == previous and not retired_skew.exists():
+-        previous.rename(retired_skew)
+-        current.rename(previous)
+-        write(current, [good, ask(NOW - 61, False)])
+-    return real_open(path, *args, **kw)
+-
+-
+-with mock.patch.object(C, "open", skewed_rotate, create=True):
+-    a = read(current)
+-check("a rollover with matching records and one minute of skew invalidates the mixed read",
+-      retired_skew.exists() and pair(a) == (None, None) and a["reflex_fired"] == 1)
+-a = read(current)
+-check("stable rollover counts both identical records and the skewed failure",
+-      pair(a) == (2, 1) and "partial" not in a)
++check("stable reread counts the last old and first active records once", read(current) == intact)
+
+ # Same path, file identity, length and mtime, different outcomes for 200
