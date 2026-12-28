@@ -25918,3 +25918,19 @@ Run test_im12_scan_freshness.py here and against the as-written module. The old 
 fixtures. The new code finds peach and drops lemon. The suite also checks reuse, eviction, removal, read
 failure and recovery. Run IM5 through IM7 under their existing limits. These fixtures do not measure live
 backlog impact, concurrent writer consistency or whether an idea is genuinely new.
+
+### The paper summary attributed every legitimate stop to uncertainty (2026-12-28)
+
+PAPER-STOPS-2026-12-28. The abstract of *Held, Not Guessed* v1.0 and the short descriptions in the
+README and on the website used the right total but gave one reason for all of it. Section 4.3
+already distinguished the causes. The gate blocked 12 of 26 legitimate cases. Both classifiers were unsure about eight and wrongly flagged one as a violation. The word filter blocked the other three.
+
+The [case table](../ops/paper_stops_2026-12-28/results.json) assigns each stop once. In particular,
+a lexical stop requires a combined clear, which can include a junior abstention. A495 and A496
+cover the same cases. A495-VETO-DIFFERENT-ITEMS-2026-12-07 corrected a claim about overlap,
+so its wording check did not cover this attribution. The original summaries are preserved in
+the register, on the as-written branches and in [version 1.0](https://doi.org/10.5281/zenodo.25724883).
+
+Run `python ops/paper_stops_2026-12-28/recount.py` and compare with the saved JSON.
+It reconstructs decisions from the historical error vectors and the complete abstention subsets
+in the follow-up. It does not measure live error rates. No policy or voting change.
