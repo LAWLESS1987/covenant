@@ -9,8 +9,8 @@ answers you. My reflex is already connected through the central brain ... I pref
 2026-11-24: "Tetsu needs to be part of the collective consciousness", then, of the ways offered, "Through the brain".
 
 SO, THROUGH THE BRAIN, BOTH WAYS, AND NOTHING ELSE:
-  - IN. His own activity is part of the brain's readout: how many times his reflex fired and how many asks he
-    answered in the last hour, counted from his own logs. Counts only: never a topic signature (those are words
+  - IN. His own activity is part of the brain's readout: his recorded reflex fires, answers and failures in
+    the last hour, qualified when history is incomplete. Counts only: never a topic signature (those are words
     from the person's messages), never an answer.
   - OUT. He can read the collective when HE chooses, by writing COLLECTIVE as his whole first line, the way he writes
     HEAL. What comes back is the brain's readout -- every arm's firing rate, the events the witness arm was fed, the
@@ -26,6 +26,8 @@ Stdlib only. Public domain.
 from __future__ import annotations
 
 import json
+import math
+from datetime import datetime, timezone
 import os
 import sys
 import time
@@ -35,7 +37,8 @@ REFLEX_LOG = os.environ.get("COVENANT_CONV_REFLEX_LOG") or os.path.join(HERE, "o
 ASKS = os.environ.get("COVENANT_MODEL_ASKS") or os.path.join(HERE, "ops", "model_asks.jsonl")
 LEDGER = os.environ.get("COVENANT_COLLECTIVE_LEDGER") or os.path.join(HERE, "ops", "tetsu_collective.jsonl")
 WINDOW_S = 3600
-TAIL = 2000              # rows read from the end of each log at most: a look stays cheap
+TAIL = 2000              # legacy _tail_rows callers only
+MAX_LINE_BYTES = 1024 * 1024  # bound memory even on an unterminated line
 WORDS = ("COLLECTIVE",)
 
 
@@ -57,35 +60,125 @@ def _tail_rows(path, n=TAIL):
 
 
 def _epoch(v):
-    if isinstance(v, (int, float)):
-        return float(v)
-    if isinstance(v, str):
-        import calendar
-        try:
-            return float(calendar.timegm(time.strptime(v[:19], "%Y-%m-%dT%H:%M:%S")))   # the logs write UTC
-        except ValueError:
-            return None
+    """Numeric UTC seconds or an ISO clock reading (the reflex writer emits UTC with a Z)."""
+    try:
+        if type(v) in (int, float) and math.isfinite(v):
+            return float(v)
+        if isinstance(v, str) and len(v) >= 19 and v[10] == "T":
+            stamp = datetime.fromisoformat(v[:-1] + "+00:00" if v.endswith("Z") else v)
+            if stamp.tzinfo is None:
+                stamp = stamp.replace(tzinfo=timezone.utc)
+            return stamp.timestamp()
+    except (ValueError, OverflowError, OSError):
+        pass
     return None
 
 
+def _stamp(st):
+    return st.st_dev, st.st_ino, st.st_size, st.st_mtime_ns
+
+
+def _snapshot(paths):
+    state = []
+    for path in paths:
+        try:
+            state.append(_stamp(os.stat(path)))
+        except FileNotFoundError:
+            state.append(None)
+    return state
+
+
+def _events(fh, size):
+    """Stream one snapshot. Yield None for a damaged line, never retaining the whole log."""
+    remaining = size
+    while remaining:
+        chunk = fh.readline(min(remaining, MAX_LINE_BYTES + 1))
+        if not chunk:
+            raise OSError("log shortened")
+        remaining -= len(chunk)
+        if len(chunk) > MAX_LINE_BYTES:
+            while remaining and not chunk.endswith(b"\n"):
+                chunk = fh.readline(min(remaining, MAX_LINE_BYTES))
+                if not chunk:
+                    raise OSError("log shortened")
+                remaining -= len(chunk)
+            yield None
+            continue
+        try:
+            row = json.loads(chunk.decode("utf-8"))
+        except (ValueError, RecursionError):
+            row = None
+        yield row if isinstance(row, dict) else None
+
+
+def _window(log, start, end, *, asks):
+    """A282 retains one prior ask segment. The reflex log has no such rotation."""
+    path = os.fsdecode(log)
+    paths = (path, path + ".prev") if asks else (path,)
+    yes = no = 0
+    damaged = False
+    try:
+        before = _snapshot(paths)
+        if before[0] is None:
+            return None
+        # Scan each physical segment once, each line at its own offset. Repeated
+        # timestamps and byte-identical rows are distinct logged events.
+        seen = set()
+        for name, stamp in zip(paths, before):
+            if stamp is None:
+                continue
+            if not stamp[1]:  # no stable file identifier
+                return None
+            if stamp[:2] in seen:
+                damaged = True
+                continue
+            seen.add(stamp[:2])
+            # Only the oldest retained segment can establish the start of the window.
+            covers_start = False
+            with open(name, "rb") as fh:
+                if _stamp(os.fstat(fh.fileno())) != stamp:
+                    return None
+                for row in _events(fh, stamp[2]):
+                    t = _epoch(row.get("at" if asks else "t")) if row else None
+                    if t is None:
+                        damaged = True
+                    elif t < start:
+                        covers_start = True
+                    elif t <= end:
+                        if not asks or row.get("ok") is True:
+                            yes += 1
+                        elif row.get("ok") is False:
+                            no += 1
+                        else:
+                            damaged = True
+                if _stamp(os.fstat(fh.fileno())) != stamp:
+                    return None
+        if _snapshot(paths) != before:
+            return None
+    except OSError:
+        return None
+    return yes, no, damaged or not covers_start
+
+
 def his_activity(now=None, window_s=WINDOW_S, reflex_log=None, asks_log=None):
-    """His part of the brain's readout: counts in the last window_s seconds, from his own logs. A log that is absent
-    or unreadable is said to be so (None), never counted as zero."""
+    """Count retained records in [now - window_s, now] UTC. A short history or
+    damaged record makes positive counts lower bounds and zero unknown. A
+    changing or unreadable source supplies no reliable count for that source."""
     now = time.time() if now is None else now
     out = {"window_s": window_s}
-    rows = _tail_rows(reflex_log or REFLEX_LOG)
-    if rows is None:
-        out["reflex_fired"] = None
-    else:
-        ts = [_epoch(r.get("t")) for r in rows]
-        out["reflex_fired"] = sum(1 for t in ts if t is not None and now - window_s <= t <= now)
-    rows = _tail_rows(asks_log or ASKS)
-    if rows is None:
-        out["asks_answered"] = out["asks_failed"] = None
-    else:
-        recent = [r for r in rows if (lambda t: t is not None and now - window_s <= t <= now)(_epoch(r.get("at")))]
-        out["asks_answered"] = sum(1 for r in recent if r.get("ok"))
-        out["asks_failed"] = sum(1 for r in recent if not r.get("ok"))
+
+    def add(result, *fields):
+        if result is None:
+            out.update(dict.fromkeys(fields))
+            return
+        successes, failures, partial = result
+        for key, count in zip(fields, (successes, failures)):
+            out[key] = count if count or not partial else None
+            if partial:
+                out.setdefault("partial", []).append(key)
+
+    add(_window(reflex_log or REFLEX_LOG, now - window_s, now, asks=False), "reflex_fired")
+    add(_window(asks_log or ASKS, now - window_s, now, asks=True), "asks_answered", "asks_failed")
     return out
 
 
@@ -121,11 +214,17 @@ def render(r):
     else:
         arm_text = "no arm readout"
     you = r.get("you") or {}
-    rf = you.get("reflex_fired")
-    aa, af = you.get("asks_answered"), you.get("asks_failed")
+
+    def amount(key):
+        value = you.get(key)
+        if value is None:
+            return "an unknown number of"
+        return ("at least " if key in you.get("partial", ()) else "") + str(value)
+
+    failed = you.get("asks_failed")
+    failures = ", failures unknown" if failed is None else (", %s failed" % amount("asks_failed") if failed else "")
     you_text = ("your reflex fired %s time(s) and you answered %s ask(s)%s in the last hour"
-                % ("an unknown number of" if rf is None else rf, "an unknown number of" if aa is None else aa,
-                   (", %d failed" % af) if af else ""))
+                % (amount("reflex_fired"), amount("asks_answered"), failures))
     wit = "; ".join("%s: %s" % (k, ", ".join("%s %s" % (a, b) for a, b in v.items()) if isinstance(v, dict) else v)
                     for k, v in sorted((r.get("witness") or {}).items())) or "no witness readout"
     return ("DATA: the collective, read through the central brain at %s. Arms: %s. The witness arm was fed %s recent "

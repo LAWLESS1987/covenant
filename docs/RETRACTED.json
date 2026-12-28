@@ -6296,6 +6296,31 @@
     "docs/LOOKBACK_INDEX.md",
     "CLAUDE.md"
    ]
+  },
+  {
+   "id": "COLLECTIVE-HOUR-COVERAGE-2026-12-28",
+   "claim": "A485 described the prior Collective readout as counting the last hour. The tail comment implied a cheap bounded read.",
+   "refuted_by": "test_tco2_collective_hour.py on collective-hour-as-written-2026-12-28, including rotation and the 2,001st row",
+   "truth": "The old reader loaded the entire current file before taking its last 2,000 lines. It omitted the preceding ask segment. The new readout streams retained rows and qualifies partial windows. Missing or unstable sources are unknown.",
+   "verbatim": [
+    "how many times his reflex fired and how many asks he\n    answered in the last hour, counted from his own logs.",
+    "rows read from the end of each log at most: a look stays cheap",
+    "counts, from his own logs, his reflex's fires and the\nasks he answered or failed in the last hour -- counts only"
+   ],
+   "patterns": [
+    "how many times his reflex fired and how many asks he\\s+answered in the last hour, counted from his own logs\\.",
+    "rows read from the end of each log at most: a look stays cheap",
+    "counts, from his own logs, his reflex's fires and the\\s+asks he answered or failed in the last hour -- counts only"
+   ],
+   "records": [
+    "docs/KNOWN_ISSUES.md"
+   ],
+   "allow": [
+    "docs/KNOWN_ISSUES.md",
+    "docs/CORRECTIONS.md",
+    "docs/RETRACTED.json",
+    "docs/LOOKBACK_INDEX.md"
+   ]
   }
  ]
 }

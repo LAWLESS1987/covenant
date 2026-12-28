@@ -25820,3 +25820,31 @@ a file that was deleted or renamed meanwhile can be back in its old place (one s
 be taken for many nights stands in `status` with its name and in the nightly's report as a number; nobody is told. A run that is killed leaves no note, so
 `status` goes on showing the last one that ended until its 48 hours are over; and among the temporary files it leaves the copy of the database that it was
 at. While a file is read for the copy, Windows lets no other program put a new one in its place. No copy has been opened from the real receiver yet.
+
+### Collective counts across an hour and an ask-log rotation (2026-12-28)
+
+COLLECTIVE-HOUR-COVERAGE-2026-12-28 corrects the scope of A485. The earlier
+source said "how many times his reflex fired and how many asks he
+    answered in the last hour, counted from his own logs." Its tail comment
+said "rows read from the end of each log at most: a look stays cheap".
+The old reader loaded each active file in full, kept only its last 2,000
+lines, and missed the earlier segment retained by A282. Either boundary
+could silently omit a failure. The original remains on
+`collective-hour-as-written-2026-12-28` at `9d172894`.
+
+The reader now streams the chosen reflex log and both retained ask segments.
+It counts each physical row once in the inclusive UTC interval from the start
+of the hour-long window through the time of the request. It scans out-of-order
+rows too. Equal content at different offsets still represents separate records.
+An unreadable, changing or missing active source gives unknown counts. Damaged
+records, lines over one MiB and histories without a reading before the window
+give lower bounds where positive and unknown where zero. This cannot recover
+overwritten events, detect every earlier gap or prove uninterrupted logging.
+It changes no grant, arm, topic scope, writer, or choice of when to look.
+
+Run `python test_tco2_collective_hour.py` here and with the same test beside the
+original reader. The synthetic comparisons passed
+[10 of 26 before](evidence/collective-hour-2026-12-28/before.txt) and
+[26 of 26 after](evidence/collective-hour-2026-12-28/after.txt).
+No real event history, real incidence, elapsed time or effect on decisions
+was measured.

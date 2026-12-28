@@ -1,0 +1,28 @@
+ok   both UTC boundaries included, future and stale rows excluded, including out-of-order records
+ok   same hour across rotation counts the previous failure once
+ok   repeated readings have no side effects
+ok   equal records at different offsets or in different segments are separate events
+ok   1999 eligible rows in each active file
+ok   2000 eligible rows in each active file
+ok   2001 eligible rows in each active file
+ok   the reflex writer's UTC time is supported
+ok   verified quiet window can report zero
+ok   older segments may have been overwritten, so visible totals are lower bounds
+ok   an uncovered start cannot establish zero failures
+ok   empty file alone does not establish an idle hour
+ok   malformed timestamps mark partial coverage
+ok   unknown results cannot be classified as a success or a failure
+ok   damaged, oversized and torn lines qualify totals and the next valid row still counts
+ok   unreadable previous segment invalidates only asks
+ok   missing active segment invalidates asks
+ok   rotation during a read gives unknown instead of a mixed snapshot
+ok   a stable reread after rotation is independent
+ok   restoring the input restores the original counts
+ok   ordinary text makes no request
+ok   arm switch remains separate and neither rendering nor recording exposes source text
+ok   one physical segment at two paths is read once
+ok   growth after the first segment closes invalidates that snapshot
+ok   the next stable reading includes the append exactly once
+ok   a short reflex history leaves sufficiently covered asks exact
+
+TCO2: 26/26 passed
