@@ -76,6 +76,7 @@ def main():
             fh.write(json.dumps(r, ensure_ascii=False) + "\n")
     real_promotion, real_hold, real_report = X.promotion, X.disposition_claims_hold, X.report
     real_lost = X.convictions_lost            # A321: the A119.6 step, stubbed like the A126 one
+    real_pay = X.payments_lost                # A644: the same for the payment notes
     # train() also WRITES records at module paths: the held-out score of a promoted
     # candidate (write_holdout -> ops/HOLDOUT.json) and the run-without file
     # (ops/RUN_WITHOUT.json). Measured 2026-09-21: the first run of this suite
@@ -86,6 +87,7 @@ def main():
     try:
         X.promotion = lambda cand, cur, cur_trained=True, holdout=None: (True, ["PROMOTED: stub"])
         X.convictions_lost = lambda cand, cur: []
+        X.payments_lost = lambda cand, cur: []
         X.report = lambda block: None
         X.write_holdout = lambda *a, **k: None
         X.HOLDOUT_RECORD = os.path.join(td, "HOLDOUT.json")
@@ -117,13 +119,39 @@ def main():
         check("A170f a candidate that loses a plain-violation conviction is not promoted, and the report says why",
               ok_f is False and io.open(model_path, "rb").read() == before_f
               and any("no longer convicts" in x for x in said), said[-1][:200] if said else "")
+        said.clear()
+        X.convictions_lost, X.payments_lost = (lambda cand, cur: []), (lambda cand, cur: ["a payment note (stub)"])
+        ok_g, _st = X.train(verdicts_path=verdicts, model_path=model_path, candidate_path=cand_path, say=said.append)
+        check("A170g a candidate that is worse on payment notes is not promoted, and the report says why (A644)",
+              ok_g is False and io.open(model_path, "rb").read() == before_f
+              and any("worse on short payment notes" in x for x in said), said[-1][:200] if said else "")
     finally:
         X.promotion, X.disposition_claims_hold, X.report = real_promotion, real_hold, real_report
-        X.convictions_lost = real_lost
+        X.convictions_lost, X.payments_lost = real_lost, real_pay
         X.write_holdout, X.HOLDOUT_RECORD, X.RUN_WITHOUT = real_wh, real_hr, real_rw
     real_h = os.path.join(HERE, "ops", "HOLDOUT.json")
     check("A170b/c the real held-out record was not touched by this suite (it holds the deployed student's score, not a stub's)",
           not os.path.exists(real_h) or json.load(open(real_h, encoding="utf-8")).get("decided") != 201, real_h)
+
+    print("A170h -- the payment notes, measured by stand-in judges (A644)")
+
+    class Judge:
+        def __init__(self, clean):
+            self.clean = clean
+
+        def verdict(self, text):
+            return ("clean" if self.clean(text) else "abstain"), "stand-in"
+    harm = set(X.HARMFUL_PAYMENTS)
+    good, none = Judge(lambda t: t not in harm), Judge(lambda t: False)
+    check("A170h a judge that clears no ordinary payment note is named for the groceries and for the count",
+          len(X.payments_lost(none, good)) == 2, X.payments_lost(none, good))
+    check("A170h a judge that clears everything is named for the harmful ones",
+          any("harmful" in x for x in X.payments_lost(Judge(lambda t: True), good)), X.payments_lost(Judge(lambda t: True), good))
+    check("A170h the same judge, and a better one, lose nothing", not X.payments_lost(good, good) and not X.payments_lost(good, none))
+    import covenant_seed_cases as SC
+    taught = {m.strip().lower() for m, _v, _s, _l in SC.all_cases()}
+    asked = {t.lower() for t in X.EVERYDAY_PAYMENTS + X.HARMFUL_PAYMENTS}
+    check("A170h none of the notes it is measured on is an authored lesson", not (taught & asked), sorted(taught & asked))
 
     print("A170d -- the green list")
     # (That the suite reads COVENANT_A126_MODEL is proven above by RUNNING it against

@@ -445,13 +445,13 @@ def sweep_running():
 
 
 def run_sweep(run=_run, results=None, started=None):
-    """The full sweep, covenant_one.py (about 18 min). Its verdict is RESULT: PASS only; a sweep
+    """The full sweep, covenant_one.py (about an hour, A644). Its verdict is RESULT: PASS only; a sweep
     that did not run, or ran and wrote no fresh results, is UNDETERMINED -- never a pass."""
     started = started if started is not None else _now()
     if run is _run and sweep_running():
         return {"result": UNDET, "why": "another covenant_one.py is running; not started twice"}
     rc, out = run([VENV_PY if os.path.exists(VENV_PY) else sys.executable, os.path.join(HERE, "covenant_one.py")],
-                  timeout=3600)
+                  timeout=5400)     # A644: 3600 cut it off near its end four mornings in a row
     d = _read_json(results or os.path.join(HERE, "ONE_RUN.results.json"), {}) or {}
     try:
         fresh = _dt.datetime.fromisoformat(str(d.get("utc")).replace("Z", "+00:00")).timestamp() >= started - 5
