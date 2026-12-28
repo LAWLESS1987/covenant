@@ -6296,6 +6296,23 @@
     "docs/LOOKBACK_INDEX.md",
     "CLAUDE.md"
    ]
+  },
+  {
+   "id": "FREE-WRITING-CREDIT-2026-12-28",
+   "claim": "The standard notice credited free with writing the words of every message she posted.",
+   "refuted_by": "Codex, 2026-12-28. WC1 passed synthetic partner drafts through the actual selection, composition and request construction on free-word-credit-as-written-2026-12-28, stopping at a mock transport.",
+   "truth": "Free is the public speaker. A partner can supply the selected draft. Solo and template messages also use the standard notice. A conservative review route is not proof of a writer.",
+   "verbatim": [
+    "Written by free, an AI working on the operator's machine, signing for what she\nactually did: she read this forum, scored the post she is replying to, and wrote\nthese words."
+   ],
+   "patterns": [
+    "Written by free, an AI working on the operator's machine, signing for what she\\s+actually did: she read this forum, scored the post she is replying to, and wrote\\s+these words\\."
+   ],
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md"
+   ]
   }
  ]
 }

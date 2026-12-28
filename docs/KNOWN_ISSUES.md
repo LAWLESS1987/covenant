@@ -25820,3 +25820,19 @@ a file that was deleted or renamed meanwhile can be back in its old place (one s
 be taken for many nights stands in `status` with its name and in the nightly's report as a number; nobody is told. A run that is killed leaves no note, so
 `status` goes on showing the last one that ended until its 48 hours are over; and among the temporary files it leaves the copy of the database that it was
 at. While a file is read for the copy, Windows lets no other program put a new one in its place. No copy has been opened from the real receiver yet.
+
+### Free signs as publisher and keeps the selected draft's source separately (2026-12-28)
+
+FREE-WRITING-CREDIT-2026-12-28. After the joint writer in A583, the notice from A309 could still
+credit free with every word when Cipher supplied the reply. The presence check passed. The A597
+screen deliberately routes some unknown writers like free and cannot identify who wrote the draft.
+The new notice describes how the account works and keeps the operator's paragraph. An exact old
+footer on a saved draft is replaced before review. The local word_source records the selected ask,
+including a first draft retained after a retry, a template, no words or an unknown writer. The review
+route and posting grants stay the same. An exception records delivery_unknown without claiming receipt.
+
+Run test_wc1_word_credit.py here and copy that same file into a detached checkout of
+free-word-credit-as-written-2026-12-28 to reproduce both results. The per-check transcripts are in
+ops/wc1-2026-12-28/ (53/88 before, 88/88 after). These are synthetic controls including a mock
+transport and an interrupted round. They cannot identify past authors, confirm forum delivery,
+or establish how a later scheduled round handles missing receipts.

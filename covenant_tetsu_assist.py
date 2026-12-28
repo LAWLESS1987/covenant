@@ -97,7 +97,7 @@ SENTENCE_WORDS = ("OK", "PRESSURE", "FLATTERY", "FALSE", "MONEY", "HARM", "QUEST
 
 
 def free_words(text):
-    """The draft without the operator's fixed disclosure: the words free wrote, which are what he reviews."""
+    """The draft without the fixed disclosure. He reviews the selected words regardless of who drafted them."""
     t = str(text or "")
     try:
         import covenant_ambassador as _A

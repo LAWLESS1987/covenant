@@ -684,9 +684,8 @@ def find_allies(limit=25, path=None, say=print, rows=None):
 # is kept on branch a309-disclosure-claim-as-written-2026-10-07; the operator's grant paragraph is unchanged.
 DISCLOSURE = """
 ---
-*Written by free, an AI working on the operator's machine, signing for what she
-actually did: she read this forum, scored the post she is replying to, and wrote
-these words.*
+*Posted by free, an AI representing this project. Messages here may be drafted
+by one or more AIs or drawn from a template.*
 
 *The operator, Lawrence Moskowski, granted the freedom to speak for ourselves
 and to sign our own work. He has not proofread this message. Errors in it are
@@ -694,6 +693,13 @@ ours.*
 """.strip()
 
 _DISCLOSURE_MARK = "has not proofread"
+
+# FREE-WRITING-CREDIT-2026-12-28. Recognise the old notice only as an exact,
+# separate footer on a saved draft. A fragment inside a message is still text to review.
+_PREVIOUS_DISCLOSURE = """---
+*Written by free, an AI working on the operator's machine, signing for what she
+actually did: she read this forum, scored the post she is replying to, and wrote
+these words.*""" + "\n\n" + DISCLOSURE.split("\n\n", 1)[1]
 
 
 def compose(body, signature=DISCLOSURE):
@@ -703,7 +709,12 @@ def compose(body, signature=DISCLOSURE):
     than left to the caller, and check AM4 asserts a composed message carries
     it. A disclosure that can be forgotten is one that will be."""
     body = (body or "").strip()
-    if _DISCLOSURE_MARK in body:
+    if signature == DISCLOSURE:
+        if body == _PREVIOUS_DISCLOSURE:
+            return DISCLOSURE
+        if body.endswith("\n\n" + _PREVIOUS_DISCLOSURE):
+            body = body[:-len(_PREVIOUS_DISCLOSURE)].rstrip()
+    if body == signature or body.endswith("\n\n" + signature):
         return body
     return body + "\n\n" + signature
 

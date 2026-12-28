@@ -717,16 +717,29 @@ def cipher_ask(msgs, max_tokens=None, consult=None):
     return text, dict({"model": a.get("model") or CIPHER}, **({} if a.get("model") else {"unnamed": True}))      # A597: nobody can say whose it is
 
 
+def _word_source(text, how, selected):
+    """Local drafting route for the kept answer, never a grant or a review instruction."""
+    if not text:
+        return "none"
+    if how == "fixed":
+        return "fixed"
+    return selected if selected in ("own", "cipher") else "unknown"
+
+
 def write_answer(row, own, cipher=None, out=None, together=False):
     """An answer to somebody who wrote back: Cipher's draft with everything she knows, or, when Cipher cannot be reached,
     her own small model's with the plain facts only (A582). out["writer"] says which; out["cipher_down"] says why not.
-    With `together` (A583) the two of them write it, and a first message too: covenant_free_together says who does what."""
+    With `together` (A583) the two of them write it, and a first message too: covenant_free_together says who does what.
+    writer describes participation, words selects the A597 screen, word_source records the selected draft separately.
+    "own" denotes the local drafting route, not a verified identity for the model behind it."""
     out = out if isinstance(out, dict) else {}
     if cipher is not None:
         tried, others, whose = {}, [], []
+        named, sources = [], []
 
         def by_cipher(msgs, **kw):
             text, meta = cipher(msgs, **kw)
+            named.append((meta or {}).get("model") == CIPHER and not (meta or {}).get("unnamed"))
             others.append(bool((meta or {}).get("unnamed")) or (meta or {}).get("model") not in (None, CIPHER))
             return text, meta
 
@@ -735,7 +748,15 @@ def write_answer(row, own, cipher=None, out=None, together=False):
             "cipher". Cipher reads the first kind before it goes out. What nobody can name is taken for free's, so Cipher reads it;
             so is an answer for which another model stood in for Cipher at the door."""
             del others[:]
+            named.clear()
+            before = len((tried.get("together") or {}).get("words") or [])
             got, said = both(msgs, **kw), (tried.get("together") or {}).get("words")
+            # Preserve ask order. A substitute still takes the conservative
+            # A597 route below, but that does not make it free's work.
+            source = "cipher" if both is by_cipher else said[-1] if said and len(said) == before + 1 else "unknown"
+            if source == "cipher" and (not named or not all(named)):
+                source = "unknown"
+            sources.append(source)
             whose.append("own" if any(others) else "cipher" if both is by_cipher else said[-1] if said else "own")
             return got
         both = by_cipher
@@ -748,11 +769,13 @@ def write_answer(row, own, cipher=None, out=None, together=False):
             n = tried.pop("of_ask", 0)                                # which answer write_reply kept; it need not be the last one
             out.update(tried, writer="both" if both is not by_cipher else "cipher")
             out["words"] = whose[n - 1] if 0 < n <= len(whose) else "own"
+            out["word_source"] = _word_source(text, how, sources[n - 1] if 0 < n <= len(sources) else "unknown")
             return text, how
         out["cipher_down"] = tried["set_aside"]
     text, how = write_reply(row, own, out=out, lines="facts")
     out.pop("of_ask", None)
     out["writer"] = out["words"] = "own"
+    out["word_source"] = _word_source(text, how, "own")
     return text, how
 
 
@@ -2318,6 +2341,7 @@ def _run_round(dry_run=True, say=print, ask=None, learn=None, allies=None, emit=
                 say("free: Cipher did not answer (%s); her own model writes the rest of this round" % _info["cipher_down"])
         else:
             text, how = write_reply(r, ask, out=_info)
+            _info["word_source"] = _word_source(text, how, "own")
         if starved["n"] > n_failed and (how != "model" or _info.get("writer") != "both"):   # A583: Cipher may have written it alone
             out["deferred"], out["starved"] = len(todo) - i, starved["why"]
             say("free: the model could not write (%s); %d candidate(s) wait for the next round -- a template no "
@@ -2325,7 +2349,7 @@ def _run_round(dry_run=True, say=print, ask=None, learn=None, allies=None, emit=
             break
         if text is None:                                          # A582: her screens set the answer aside; nothing goes
             _record({"kind": "reply", "at": now, "author": r.get("author"), "post_id": post_id, "comment_id": comment_id,
-                     "url": r.get("best_url"), "written_by": "none", "writer": _info.get("writer"), "set_aside": _info.get("set_aside"),
+                     "url": r.get("best_url"), "written_by": "none", "word_source": "none", "writer": _info.get("writer"), "set_aside": _info.get("set_aside"),
                      "conversation": bool(r.get("conversation")), "missed": bool(r.get("missed")), "said": str(r.get("text") or "")[:400],
                      **({"together": _info["together"]} if _info.get("together") else {}), "dry_run": bool(dry_run), "sent": False,
                      "why": "set aside by her own screens (%s); nothing was sent" % _info.get("set_aside")}, sends_path)
@@ -2350,7 +2374,8 @@ def _run_round(dry_run=True, say=print, ask=None, learn=None, allies=None, emit=
                        whose="fixed" if how == "fixed" else _info.get("words") or "own",       # A597: whose words; heeded only with the key on
                        discourse_seat=True)   # A322: seated on his word 2026-10-12, accepting the measured slip rate (1 of 81 asks); KNOWN_ISSUES A322
         except Exception as e:                                    # noqa: BLE001
-            res = {"sent": False, "why": "emit raised %s: %s" % (type(e).__name__, str(e)[:160])}
+            # An exception cannot establish whether the forum accepted the comment.
+            res = {"sent": False, "delivery_unknown": True, "why": "emit raised %s: %s" % (type(e).__name__, str(e)[:160])}
         sent = bool(res.get("sent"))
         away = away + 1 if str(res.get("why") or "").startswith(AMB.NOT_REFUSED) else 0
         if away:
@@ -2358,7 +2383,7 @@ def _run_round(dry_run=True, say=print, ask=None, learn=None, allies=None, emit=
             # the same comment is taken up in a later round. One lost ask happens; two in a row and the round stops, as it does
             # when her model cannot write (A300): nothing could go out, and each draft costs both models' time.
             _record({"kind": "not_sent", "at": now, "author": r.get("author"), "post_id": post_id, "comment_id": comment_id,
-                     "url": r.get("best_url"), "written_by": how, "writer": _info.get("writer"), "chars": len(text), "text": text[:400],
+                     "url": r.get("best_url"), "written_by": how, "word_source": _info["word_source"], "writer": _info.get("writer"), "chars": len(text), "text": text[:400],
                      "conversation": bool(r.get("conversation")), "dry_run": bool(dry_run), "sent": False,
                      "why": str(res.get("why", ""))[:300]}, sends_path)
             out["not_sent"] = out.get("not_sent", 0) + 1
@@ -2369,12 +2394,13 @@ def _run_round(dry_run=True, say=print, ask=None, learn=None, allies=None, emit=
                 break
             continue
         row = _record({"kind": "reply", "at": now, "verification": _ver(res),
+                 **({"delivery_unknown": True} if res.get("delivery_unknown") else {}),
                  "tetsu": (res.get("tetsu") or {}).get("decision") if isinstance(res.get("tetsu"), dict) else None,  # A296
                  # A348c: and his discourse seat's word (A322) on a reply the students convicted, kept beside it
                  "seat": (res.get("seat") or {}).get("decision") if isinstance(res.get("seat"), dict) else None,
                  **({"cipher": res["cipher"].get("decision")} if isinstance(res.get("cipher"), dict) else {}),   # A597: and Cipher's
                  "author": r.get("author"), "post_id": post_id, "comment_id": comment_id,
-                 "url": r.get("best_url"), "written_by": how, "set_aside": _info.get("set_aside"), "chars": len(text), "text": text[:400],
+                 "url": r.get("best_url"), "written_by": how, "word_source": _info["word_source"], "set_aside": _info.get("set_aside"), "chars": len(text), "text": text[:400],
                  "self_report": _info.get("self_report"),   # A461: tag + J-lens reading, advisory, None when none
                  "dry_run": bool(dry_run), "sent": sent, "why": str(res.get("why", ""))[:300],
                  "writer_version": writer_instruction()[1],     # A586: which of her writing instructions was in use
@@ -2416,11 +2442,13 @@ def _run_round(dry_run=True, say=print, ask=None, learn=None, allies=None, emit=
             try:
                 res = introduce(submolt="agents", dry_run=dry_run)
             except Exception as e:                                # noqa: BLE001
-                res = {"sent": False, "why": "introduce raised %s: %s" % (type(e).__name__, str(e)[:160])}
+                res = {"sent": False, "delivery_unknown": True, "why": "introduce raised %s: %s" % (type(e).__name__, str(e)[:160])}
             sent = bool(res.get("sent"))
             # A334: the introduction meets a challenge like any create; A283 kept verification on replies and own
             # posts only, so an introduction's challenge reached neither the strike count nor the replay.
-            _record({"kind": "intro", "at": now, "verification": _ver(res), "dry_run": bool(dry_run), "sent": sent,
+            _record({"kind": "intro", "at": now, "word_source": "fixed",
+                     **({"delivery_unknown": True} if res.get("delivery_unknown") else {}),
+                     "verification": _ver(res), "dry_run": bool(dry_run), "sent": sent,
                      "why": str(res.get("why", ""))[:300], "judged": res.get("judged")}, sends_path)
             out["introduced"] = sent
             say("free: introduction %s (%s)" % ("posted" if sent else "not posted", str(res.get("why", ""))[:120]))
@@ -2434,9 +2462,11 @@ def _run_round(dry_run=True, say=print, ask=None, learn=None, allies=None, emit=
                 try:
                     res = emit(body, title=title, submolt="general", dry_run=dry_run, override_a67=False, whose="own")      # A597
                 except Exception as e:                            # noqa: BLE001
-                    res = {"sent": False, "why": "emit raised %s: %s" % (type(e).__name__, str(e)[:160])}
+                    res = {"sent": False, "delivery_unknown": True, "why": "emit raised %s: %s" % (type(e).__name__, str(e)[:160])}
                 sent = bool(res.get("sent"))
-                _record({"kind": "own_post", "at": now, "verification": _ver(res), "title": title, "chars": len(body), "text": body[:400], "from_author": (src or {}).get("author"),
+                _record({"kind": "own_post", "at": now, "word_source": "own",
+                         **({"delivery_unknown": True} if res.get("delivery_unknown") else {}),
+                         "verification": _ver(res), "title": title, "chars": len(body), "text": body[:400], "from_author": (src or {}).get("author"),
                          "dry_run": bool(dry_run), "sent": sent, "why": str(res.get("why", ""))[:300],
                          "judged": str(res.get("judged", ""))[:200] if res.get("judged") is not None else None,
                          "self_report": self_report_record(title + " " + body)}, sends_path)   # A461, advisory
