@@ -57,8 +57,8 @@ if __name__ == "__main__" and len(sys.argv) == 6 and sys.argv[1] == "--offer":
 
 
 def restart(folder, turn, parent="question", outcome="lost"):
-    proc = subprocess.run([sys.executable, "-I", "-B", str(Path(__file__).resolve()), "--offer",
-                           str(folder), str(turn), parent, outcome], text=True, capture_output=True, timeout=40)
+    proc = subprocess.run([sys.executable, "-I", "-B", "-X", "utf8", str(Path(__file__).resolve()), "--offer",
+                           str(folder), str(turn), parent, outcome], text=True, encoding="utf-8", capture_output=True, timeout=40)
     if proc.returncode:
         raise RuntimeError(proc.stderr[-700:])
     return json.loads(proc.stdout.splitlines()[-1])

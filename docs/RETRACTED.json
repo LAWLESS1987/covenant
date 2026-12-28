@@ -6330,6 +6330,26 @@
     "docs/CORRECTIONS.md",
     "docs/LOOKBACK_INDEX.md"
    ]
+  },
+  {
+   "id": "UD1-ENCODING-2026-12-28",
+   "date": "2026-12-28",
+   "by": "Codex",
+   "claim": "The UD1 restart check relied on the system encoding to read the child process output.",
+   "verbatim": [
+    "str(folder), str(turn), parent, outcome], text=True, capture_output=True, timeout=40)"
+   ],
+   "patterns": [
+    "str\\(folder\\),\\ str\\(turn\\),\\ parent,\\ outcome\\],\\ text=True,\\ capture_output=True,\\ timeout=40\\)"
+   ],
+   "refuted_by": "The unchanged per-file encoding check on ad8073f6 reported one implicit call against a baseline of zero for test_ud1_uncertain_delivery.py. A549 and EA2-CLI-ENCODING-2026-12-21 record earlier instances. A573 checks the budget per file.",
+   "truth": "Ask the isolated child for UTF-8 and use the same explicit encoding when reading its output. The test inputs, assertions and baseline stay fixed.",
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md"
+   ],
+   "note_on_branch": "ud1-encoding-as-written-2026-12-28 preserves the original call at ad8073f6. That commit is also the parent of the correction."
   }
  ]
 }

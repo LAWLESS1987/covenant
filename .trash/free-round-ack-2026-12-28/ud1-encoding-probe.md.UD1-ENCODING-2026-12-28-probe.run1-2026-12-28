@@ -1,0 +1,1 @@
+str(folder), str(turn), parent, outcome], text=True, capture_output=True, timeout=40)

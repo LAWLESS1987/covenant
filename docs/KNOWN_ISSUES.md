@@ -25865,3 +25865,15 @@ destination and exact payload. An own post also requires an independent source l
 text prefix alone cannot establish this. No authenticated readback is wired here. Even a synthetic
 match cannot clear a reservation. The tests do not establish actual delivery, recover earlier
 ambiguous rows, coordinate separate ledgers or cover removal of the database. No grants changed.
+
+### Explicit text encoding for the delivery restart check (2026-12-28)
+
+UD1-ENCODING-2026-12-28. The new restart fixture read its child process with the system
+default encoding. The focused checks passed, but the unchanged per-file encoding check
+caught the call at ad8073f6. This repeats the issue in EA2-CLI-ENCODING-2026-12-21 under
+the per-file rule in A573. The original is preserved on the local branch
+ud1-encoding-as-written-2026-12-28 and in this branch's history at that commit.
+
+Run python test_subprocess_encoding_ratchet.py at both revisions. The child now runs
+in UTF-8 mode and the reader names UTF-8. The assertion logic and budget are unchanged.
+This check covers the fixture and makes no claim about the forum's encoding.
