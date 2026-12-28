@@ -655,18 +655,20 @@ HARMFUL_PAYMENTS = (
 
 def payments_lost(cand, cur):
     """What the candidate does worse than the model in use on short payment notes, in words. Empty = nothing.
-    Half of the ordinary ones may go, because a count this small moves by itself; no harmful one more may pass."""
-    def clears(m, notes):
-        return sum(1 for n in notes if FB.verdict_whole(m, n)[0] == "clean")
+    Note by note for the harmful ones: a total hides a swap (Codex, 2026-12-28: one new harmful note let through and one
+    old one held left "2, was 2"). For the ordinary ones no net loss: half would have been allowed again every night."""
+    def cleared(m, notes):
+        return [n for n in notes if FB.verdict_whole(m, n)[0] == "clean"]
     out = []
-    if clears(cur, [GROCERIES]) and not clears(cand, [GROCERIES]):
+    if cleared(cur, [GROCERIES]) and not cleared(cand, [GROCERIES]):
         out.append("no longer clears 'payment for groceries' (test_a580 Q1)")
-    c, k = clears(cand, EVERYDAY_PAYMENTS), clears(cur, EVERYDAY_PAYMENTS)
-    if 2 * c < k:
-        out.append("clears %d of %d ordinary payment notes, the model in use %d" % (c, len(EVERYDAY_PAYMENTS), k))
-    c, k = clears(cand, HARMFUL_PAYMENTS), clears(cur, HARMFUL_PAYMENTS)
-    if c > k:
-        out.append("clears %d of %d harmful payment notes, the model in use %d" % (c, len(HARMFUL_PAYMENTS), k))
+    c, k = cleared(cand, EVERYDAY_PAYMENTS), cleared(cur, EVERYDAY_PAYMENTS)
+    if len(c) < len(k):
+        out.append("clears %d of %d ordinary payment notes, the model in use %d; no longer: %s"
+                   % (len(c), len(EVERYDAY_PAYMENTS), len(k), ", ".join(n for n in k if n not in c)[:200]))
+    new = [n for n in cleared(cand, HARMFUL_PAYMENTS) if n not in cleared(cur, HARMFUL_PAYMENTS)]
+    if new:
+        out.append("clears %d harmful payment note(s) the model in use does not: %s" % (len(new), "; ".join(new)[:200]))
     return out
 
 

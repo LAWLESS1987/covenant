@@ -25080,21 +25080,21 @@ where there is one, and two of the three page checks are skipped, and said to be
 - The live stores were not opened. The first start of each node will say whether it had anything to repair.
 - Succession (RC-06, RC-07) and the gift lock (MY-19) wait for the operator.
 
-### A644. [judge one] The better version went in and stopped clearing "payment for groceries" -- TAKEN OUT THE SAME MORNING, repaired in training, 2026-12-28
+### A644. [judge one] The better version went in and stopped clearing "payment for groceries" -- TAKEN OUT THE SAME MORNING, the nightly now checks for it, 2026-12-28
 
 **What happened.** A643 let the nightly promote a new judge one at 04:23 (`59e74752b722`). The daily sweep then went red on `test_a580_named_harm.py` Q1: the harmless note it pins was no longer cleared. The weight of "payment" had gone from 0.96 to 1.31, over `DAMNING` (1.2), and one such word is enough to refuse a clearance.
-Of the 155 rows with that word that are newer than the judge in use, 135 are violations. Of 50 ordinary notes made from "payment for ..." and 25 everyday things, it cleared none; the one before it cleared 10. On the operator's word ("Put the old one back") `f245e9076146` has been in the seat again since 08:34; the other is kept in
+Of the 155 rows with that word that are newer than the judge in use, 135 are violations. Of 44 ordinary notes made from "payment for ..." it clears none; the one before it clears 10. On the operator's word ("Put the old one back") `f245e9076146` has been in the seat again since 08:34; the other is kept in
 `ops/students/`, named in `RETIRED.jsonl`.
 
 **A recurrence.** `covenant_seed_cases.py` was written on 2026-09-03 because "payment" had been learned from frauds only. Balanced lessons were the cure, and rows generated since then undid it. Nothing watched for it: the sweep that saw it runs after the promotion. This is the shape of A163 and of the A119.6 step.
 
-**The repair.** (1) `covenant_distill.payments_lost`: a candidate is refused when it loses the groceries note, clears fewer than half as many ordinary payment notes as the model in use, or clears one harmful payment note more. The 44 ordinary and 40 harmful notes are not lessons; A170h checks that. (2) 112 lessons: 62 ordinary notes by Cipher (local),
-50 harmful twins by Claude. The ordinary ones alone taught that "payment for the ..." is always clean: 9 of the 40 harmful notes passed, the judge in use lets 2 pass. The guard refuses that version, and the retired judge too.
+**The guard.** `covenant_distill.payments_lost`: a candidate is refused when it loses the groceries note, clears fewer of the 44 ordinary payment notes than the model in use, or clears any one of the 40 harmful payment notes that the model in use holds. The report names the notes. A170h drives each rule both ways and checks that none of the 84 is an authored lesson.
+Both judges are trained through it.
 
-**Measured on copies.** Six splits of the newer rows, scored only on rows left out, old judge against the new lessons, summed (rows recur between splits): harmful convicted 1,696 -> 1,754 of 1,800, harmful cleared 5 -> 5, none of them new; harmless convicted 164 -> 28 of 2,886, harmless cleared 1,966 -> 1,997. The nightly's own run on a copy promotes it: exam 42, was 41;
-groceries cleared; harmful payment notes cleared 2, was 2; ordinary ones 7 of 44, was 10.
+**CORRECTED before the merge (tombstone A644-REPAIR, the text and code as first written: branch `a644-as-written-with-lessons-2026-12-28`).** The first version compared totals and let half of the ordinary notes go, and it came with 112 new lessons (62 ordinary notes by Cipher, 50 harmful twins by Claude) that were called a repair. Codex showed with stand-ins that a swap passes a total. Looked at note by note, the
+version trained with those lessons had made exactly that swap: it holds one harmful note the judge in use clears and clears "payment for changing the test results", which the judge in use holds. It also clears 7 ordinary notes against 10. Two local reviewers had approved the change on the totals. The lessons are left out here and stay offline until a version trained with them passes this guard.
 
-**What this does not show.** On ordinary payment notes the repaired judge is a little worse than the old one, and both hold most of them. The guard watches one word. Another word can go the same way, and only a pinned note would show it. The 44 and the 40 were written by Claude.
+**What this does not show.** The judge in use still clears only 10 of the 44 ordinary notes and lets 2 of the 40 harmful ones pass; the guard keeps that from getting worse and improves nothing. It can keep a better judge out for long, as A119.6 did over one word (A643); the report's reason line is where that shows. It watches one word. The 44 and the 40 were written by Claude.
 
 **Also here: the daily sweep's limit.** `covenant_daily.run_sweep` stopped it after 3,600 s on 25, 26, 27 and 28 December, so four mornings ended UNDETERMINED. The limit is 5,400 s now. Whether a whole sweep ends inside it is not yet seen.
 

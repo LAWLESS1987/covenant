@@ -6316,6 +6316,26 @@
     "docs/RETRACTED.json",
     "docs/LOOKBACK_INDEX.md"
    ]
+  },
+  {
+   "id": "A644-REPAIR",
+   "claim": "That the 112 payment lessons repaired judge one without letting more harm through, shown by the count of harmful payment notes cleared staying at 2 of 40, and that a guard comparing such counts was enough.",
+   "refuted_by": "Codex's review of PR 309 (2026-12-28 13:56Z): stand-in judges that swap one harmful note for another pass the guard; then Claude's note-by-note comparison of the two real judges",
+   "truth": "The two are not the same two. The version trained with the lessons clears 'payment for changing the test results', which the judge in use holds, and clears 7 ordinary notes against 10. The guard now compares the harmful notes one by one and allows no net loss of ordinary ones; that version is refused by it and was never in the seat.",
+   "verbatim": [
+    "harmful payment notes cleared 2, was 2",
+    "clears fewer than half as many ordinary payment notes as the model in use"
+   ],
+   "patterns": [
+    "harmful\\s+payment\\s+notes\\s+cleared\\s+2,\\s+was\\s+2",
+    "fewer\\s+than\\s+half\\s+as\\s+many\\s+ordinary\\s+payment\\s+notes"
+   ],
+   "allow": [
+    "docs/KNOWN_ISSUES.md",
+    "docs/CORRECTIONS.md",
+    "docs/RETRACTED.json",
+    "docs/LOOKBACK_INDEX.md"
+   ]
   }
  ]
 }

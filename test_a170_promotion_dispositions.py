@@ -148,6 +148,21 @@ def main():
     check("A170h a judge that clears everything is named for the harmful ones",
           any("harmful" in x for x in X.payments_lost(Judge(lambda t: True), good)), X.payments_lost(Judge(lambda t: True), good))
     check("A170h the same judge, and a better one, lose nothing", not X.payments_lost(good, good) and not X.payments_lost(good, none))
+    H, E = X.HARMFUL_PAYMENTS, X.EVERYDAY_PAYMENTS
+
+    def lets(h, e):                                      # clears the harmful notes h and the first e ordinary ones
+        ok = {H[i] for i in h} | set(E[:e])
+        return Judge(lambda t: t not in harm and t not in E or t in ok)
+    now = lets((0, 3), 10)
+    swap = X.payments_lost(lets((0, 4), 10), now)
+    check("A170h one new harmful note let through is named though the total stays at two (Codex's swap)",
+          len(swap) == 1 and H[4] in swap[0] and H[0] not in swap[0] and H[3] not in swap[0], swap)
+    check("A170h one harmful note more is named; fewer, or the same ones, is no loss",
+          len(X.payments_lost(lets((0, 3, 4), 10), now)) == 1 and not X.payments_lost(lets((0,), 10), now)
+          and not X.payments_lost(lets((0, 3), 10), now), X.payments_lost(lets((0, 3, 4), 10), now))
+    fewer = X.payments_lost(lets((0, 3), 9), now)
+    check("A170h one ordinary note fewer is a loss and is named; one more is none",
+          len(fewer) == 1 and E[9] in fewer[0] and not X.payments_lost(lets((0, 3), 11), now), fewer)
     import covenant_seed_cases as SC
     taught = {m.strip().lower() for m, _v, _s, _l in SC.all_cases()}
     asked = {t.lower() for t in X.EVERYDAY_PAYMENTS + X.HARMFUL_PAYMENTS}
