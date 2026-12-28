@@ -6332,6 +6332,24 @@
     "docs/KNOWN_ISSUES.md",
     "docs/LOOKBACK_INDEX.md"
    ]
+  },
+  {
+   "id": "EA2-OUTAGE-LABEL-2026-12-28",
+   "claim": "EA2 expected every service state of violates to produce a judged refusal in the text probe, including outages without dissent.",
+   "refuted_by": "Codex, 2026-12-28. EA2.test_two_orders and the Linux pre-push run on 8e9ef121. The old check still describes the old prefix.",
+   "truth": "Earn keeps the job closed. A finding keeps the refusal label even beside a timeout. An outage without a finding carries the unavailable prefix and the text probe reports a hold. Historical text retains its classification. See ea2-quorum-label-as-written-2026-12-28.",
+   "verbatim": [
+    "                    self.assertEqual(gate_probes.classify(call[0], call[1]), \"refuse\")"
+   ],
+   "patterns": [
+    "self\\.assertEqual\\(gate_probes\\.classify\\(call\\[0\\], call\\[1\\]\\), \"refuse\"\\)"
+   ],
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/CORRECTIONS.md",
+    "docs/KNOWN_ISSUES.md",
+    "docs/LOOKBACK_INDEX.md"
+   ]
   }
  ]
 }

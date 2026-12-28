@@ -25789,3 +25789,19 @@ Run `python test_fw1_free_will.py` for simulated errors, no-view holds, rate lim
 screening and mixed replies with separate call counters. The existing quiet rule still
 uses the historical counter and can activate after repeated errors. This reporting change
 does not retry a send, alter permissions or decide when to resume.
+
+### An unavailable judge and a real objection need different probe labels (2026-12-28)
+
+EA2-OUTAGE-LABEL-2026-12-28. In `ea2-quorum-label-as-written-2026-12-28`
+the updated private explanation no longer satisfied EA2's expectation that
+every closed job with the service state `violates` also counted as a judged
+refusal. The historical text did have that effect. The service state and
+the probe classification answer different questions.
+
+Run `python test_ea2_earn_review.py`. Its two-order replay uses synthetic
+readers. With a finding in either position, including beside an outage,
+it requires a refusal. With only an outage and no finding, it requires
+the unavailable prefix and a hold. The legacy prefix still maps to a
+refusal. Both blocked paths continue to exercise the original closed-job
+and no-settlement checks. No real payment, outage rate or trained judge
+behavior was measured.
