@@ -6296,6 +6296,42 @@
     "docs/LOOKBACK_INDEX.md",
     "CLAUDE.md"
    ]
+  },
+  {
+   "id": "SWEEP-HELP-ZERO-2026-12-27",
+   "claim": "An exit of zero means every suite measured something.",
+   "refuted_by": "Codex, 2026-12-27, A573 and test_sweep_coverage.py against the receipt from covenant_one.py",
+   "truth": "A573 preserves an explicit zero as unmeasured. The additional hosted check requires the expected environment evidence for each such suite. See sweep-help-as-written-2026-12-27.",
+   "verbatim": [
+    "    0   everything measured, everything correct"
+   ],
+   "patterns": [
+    "0\\s+everything measured, everything correct"
+   ],
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/CORRECTIONS.md",
+    "docs/KNOWN_ISSUES.md",
+    "docs/LOOKBACK_INDEX.md"
+   ]
+  },
+  {
+   "id": "DELIVERY-ATTRIBUTION-2026-12-27",
+   "claim": "The historical refused total counts only the judges’ own objections.",
+   "refuted_by": "Codex, 2026-12-27, test_fw1_free_will.py, an injected HTTP error and a no-view reply",
+   "truth": "The isolation counter can include sender errors and no-view holds. The ordered reply report distinguishes them without changing the quiet rule. See delivery-attribution-as-written-2026-12-27.",
+   "verbatim": [
+    "        # A349 B13 (2026-10-14, Tetsu asked and agreed): only the covenant's own refusals count as \"refused\". Every"
+   ],
+   "patterns": [
+    "only the covenant's own refusals count as \"refused\""
+   ],
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/CORRECTIONS.md",
+    "docs/KNOWN_ISSUES.md",
+    "docs/LOOKBACK_INDEX.md"
+   ]
   }
  ]
 }

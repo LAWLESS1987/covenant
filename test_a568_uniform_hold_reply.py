@@ -139,6 +139,38 @@ def main():
     check("U15 ...and is not delayed by the floor (best of three under it)", min(fast) < floor,
           [round(t * 1000, 1) for t in fast])
 
+    # A quorum can block with no allegation. Check the real route on both sides
+    # of the disclosure boundary, including the A253 mixed-dissent case.
+    readers = cov._REASON_READERS[0]
+    try:
+        for kind in ("unavailable", "held_not_judged", "convicted"):
+            left = Fixed(**KINDS["unavailable"], judge_id="left:0")
+            right = Fixed(**KINDS[kind], judge_id="right:1")
+            left.judge_id, right.judge_id = "left:0", "right:1"
+            panel = cov.QuorumJudge([left, right])
+            master.node.sentinel = cov.ReasoningSentinel(panel, cov.DIVINE_PRINCIPLES)
+            cov._REASON_READERS[0] = frozenset()
+            check("U16 unavailable plus %s gets the same public hold" % kind,
+                  post("a repair") == replies["convicted"])
+            cov._REASON_READERS[0] = readers
+            code, raw = post("a repair")
+            detail = json.loads(raw)
+            message = detail.get("message", "")
+            check("U17 unavailable plus %s retains the private reason, flags and component attribution" % kind,
+                  code == 400 and detail.get("held_not_judged") is False and detail.get("not_proven") is False
+                  and "left:0: UNAVAILABLE -- " in message and SECRET in message)
+            if kind == "convicted":
+                check("U18 a genuine dissent beside an unavailable judge remains a finding",
+                      last_reason() == "convicted" and "Ethical violation:" in message
+                      and "right:1: VIOLATES -- " in message)
+            else:
+                check("U19 unavailable plus %s names no violation or principle" % kind,
+                      last_reason() == "unavailable" and "Judge unavailable:" in message
+                      and "Ethical violation:" not in message and "VIOLATES -- " not in message
+                      and "Principle:" not in message)
+    finally:
+        cov._REASON_READERS[0] = readers
+
     # ---- the reader list fails closed
     cov._REASON_READERS[0] = None
     saved = sys.modules.get("covenant_judge_defer")

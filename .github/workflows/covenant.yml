@@ -126,6 +126,9 @@ jobs:
       - name: covenant_one.py --ci
         run: python covenant_one.py --ci --out ONE_RUN_ci.txt
 
+      - name: Verify per-suite coverage and receipt identity
+        run: python tools/check_sweep_coverage.py ONE_RUN_ci.results.json
+
       # WHY THIS STEP EXISTS. A failed run of this workflow said exactly one
       # thing to anyone who could not open the log: "Process completed with
       # exit code 1." The transcript above holds the answer and is uploaded as
@@ -221,6 +224,11 @@ jobs:
         shell: pwsh
         run: |
           & "$env:RUNNER_TEMP\venv\Scripts\python.exe" covenant_one.py --ci --out ONE_RUN_win.txt
+
+      - name: Verify per-suite coverage and receipt identity
+        shell: pwsh
+        run: |
+          & "$env:RUNNER_TEMP\venv\Scripts\python.exe" tools/check_sweep_coverage.py ONE_RUN_win.results.json
 
       # 2026-12-24: this lane had no such step, so a red here said "Process completed with exit code 1" and nothing
       # else in public. Of its red jobs up to 2026-12-25, two on main (7351db78, ca14308d) still have no known cause

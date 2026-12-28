@@ -25745,3 +25745,47 @@ a file that was deleted or renamed meanwhile can be back in its old place (one s
 be taken for many nights stands in `status` with its name and in the nightly's report as a number; nobody is told. A run that is killed leaves no note, so
 `status` goes on showing the last one that ended until its 48 hours are over; and among the temporary files it leaves the copy of the database that it was
 at. While a file is read for the copy, Windows lets no other program put a new one in its place. No copy has been opened from the real receiver yet.
+
+### A successful sweep can include unmeasured suites (2026-12-27)
+
+A573 keeps a suite with an explicit zero tally visible in `measured_nothing`. The exit help
+overstated what a successful sweep proves. See SWEEP-HELP-ZERO-2026-12-27 and the unchanged
+runner on `sweep-help-as-written-2026-12-27`. The hosted workflow now checks the receipt
+against the ordered plan, revision, platform, Python version and job attempt. A zero needs the
+corresponding suite's absence message (A124, A129 or TR1) or the Windows-only A510 skip.
+VC1, VC2 and the go-live scheme must supply their specific affirmative verdicts to report
+success without a count. The historical partial sweep and its exit rules remain available.
+
+Run `python test_sweep_coverage.py` for the accepted receipt, a missing numeric tally, a
+quoted absence, malformed counts, a substituted suite and stale receipts. It exercises the
+runner with synthetic children. This checks evidence present in one run. It cannot establish
+the truth of the children's assertions, complete the absent checks or authenticate a receipt
+against a malicious producer.
+
+### Technical judge failures could be described as violations (2026-12-27)
+
+A quorum could stop a request on unavailable readers alone while its detailed summary
+called an outage a finding. See `quorum-reason-as-written-2026-12-27`. An unavailable seat
+now carries its own label. The aggregate infrastructure flag determines when the private
+detail reports an outage. A253's mixed case keeps real dissent and A568 keeps the uniform
+public response. The threshold, vetoes, per-seat flags and TH1's standalone wording are
+unchanged. Readers that count refusals from the text can now count an outage as a hold.
+Keep the evaluator version with results when comparing historical rates.
+
+Run `python test_a568_uniform_hold_reply.py` for simulated outages with an unavailable,
+clear or dissenting peer, including the authorized and public response paths. These fixtures
+do not measure production failure frequency or any change in judges' accuracy.
+
+### Reply accounting mixed delivery errors and objections (2026-12-27)
+
+See DELIVERY-ATTRIBUTION-2026-12-27 and `delivery-attribution-as-written-2026-12-27`.
+The historical A349 B13 counter can include a sender error or a judge without a view.
+The additional `delivery_report` records ordered outcomes for replies and their counts.
+It excludes standalone posts. Its live call count excludes drafts set aside before sending
+and dry runs. Its attempt count also excludes A597's unanswered calls. Neither tells us
+whether a network request was sent or received. Unrecognized outcomes remain unknown.
+
+Run `python test_fw1_free_will.py` for simulated errors, no-view holds, rate limits,
+screening and mixed replies with separate call counters. The existing quiet rule still
+uses the historical counter and can activate after repeated errors. This reporting change
+does not retry a send, alter permissions or decide when to resume.
