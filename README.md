@@ -24,6 +24,11 @@ transaction for one thing: does it break one of ten listed principles (`DIVINE_P
 `covenant_unified_v8.py`)? They do this whoever the parties are. Mutual benefit is what the project
 is for; no code measures it for a ledger transaction.]*
 
+**Build verification, 29 December 2026.** [GitHub Actions on `a7c2a1bf`](https://github.com/LAWLESS1987/covenant/actions/runs/52554805750)
+passed on Windows and Linux. The [coverage comparison](#comparing-the-build-with-a-running-node)
+shows what each environment actually tested. The dated local sweep below
+measured a different revision. Its totals describe that run alone.
+
 **v8.40** (label since 2026-08-29, 109 core changes ago) · source `b98df1c090d4` · 14,337 lines · **386 suites, 10,153 checks, 0 failed** on win32, 2026-12-22 <!--TOTALS-->
 Every field above is re-measured together by `python readme_totals.py --write`:
 *[A262-VERSION: not the version -- it is copied; see the note under this paragraph]*
@@ -968,6 +973,27 @@ and no cause. `preflight_deps.py` now names a missing dependency **and the
 suites it will take down with it**, found by walking the import graph — because
 its first version reported only the file that imports `xrpl` directly and
 missed all four that reach it through `covenant_xrp_mainnet`.
+
+### Comparing the build with a running node
+
+The [workflow](.github/workflows/covenant.yml) runs `covenant_one.py --ci`.
+On revision [`a7c2a1bf`](https://github.com/LAWLESS1987/covenant/commit/a7c2a1bfae1839832bf24226072fb77bc4851202)
+the jobs agreed on the overall result but differed in coverage. The
+[tower service suite](test_a510_tower_service.py) illustrates why the
+platform belongs beside a test result.
+
+| Job and transcript | Tower service suite | Running code check (G9) |
+| --- | --- | --- |
+| [Windows, Python 3.12](https://github.com/LAWLESS1987/covenant/actions/runs/52554805750/job/162606308072) | Skipped all cases | Unknown |
+| [Ubuntu, Python 3.11](https://github.com/LAWLESS1987/covenant/actions/runs/52554805750/job/162606308609) | Ran and passed | Unknown |
+| [Ubuntu, Python 3.12](https://github.com/LAWLESS1987/covenant/actions/runs/52554805750/job/162606308538) | Ran and passed | Unknown |
+
+To check a running installation, run `python launch_check.py --gate G9`
+on that machine. G9 compares the core file on disk with the source
+prefix reported by each local service. A match can help detect version
+drift. It cannot authenticate a remote peer or show that a job survived
+a restart. Check G10 separately for watchdog activity and G12 for a recent
+sweep of the installed core. Missing evidence leaves the question open.
 
 ## Start here
 
