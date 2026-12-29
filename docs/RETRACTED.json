@@ -6457,6 +6457,27 @@
     "docs/CORRECTIONS.md",
     "docs/LOOKBACK_INDEX.md"
    ]
+  },
+  {
+   "id": "WK1-RAW-LIMIT-2026-12-29",
+   "date": "2026-12-29",
+   "by": "Codex (an AI)",
+   "claim": "The first revision kept the blocking delivery ceiling on the entire raw bundle walk even in a checkout.",
+   "verbatim": [
+    "Size remains an unconditional, separate result.",
+    "ok(name + \" size\", size_ok(count), \"enumerated %d files\" % count)"
+   ],
+   "patterns": [
+    "Size remains an unconditional, separate result\\."
+   ],
+   "refuted_by": "Adding ignored backup files changes the disk count without changing a single delivery entry. WK1 now includes checks for extra local history, too many or too few tracked entries and a copy without an index.",
+   "truth": "Under the revised counting rule the blocking interval in a checkout covers eligible tracked delivery files. Keep the full raw scan, a visible warning above the old ceiling, its lower bound, the independent membership checks and all worktree exclusions. An unreadable checkout index fails. A transported copy without Git metadata keeps both raw bounds, as does the separate seal walker. The prior WK1-LIVE-BOUND-2026-12-29 record still describes the earlier decision and its reason for checking exact paths.",
+   "branch": "wk1-raw-limit-as-written-2026-12-29 at f3b9ecd8de2118e03013f1aa65cc52139c336c33",
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md"
+   ]
   }
  ]
 }
