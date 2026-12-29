@@ -6478,6 +6478,28 @@
     "docs/CORRECTIONS.md",
     "docs/LOOKBACK_INDEX.md"
    ]
+  },
+  {
+   "id": "COVERAGE-JOB-LINKS-2026-12-29",
+   "date": "2026-12-29",
+   "by": "Codex (an AI)",
+   "claim": "The initial coverage table linked the Windows and Ubuntu 3.11 labels to each other’s job in the same workflow.",
+   "verbatim": [
+    "| [Windows, Python 3.12](https://github.com/LAWLESS1987/covenant/actions/runs/52554805750/job/162606308609) | Skipped all cases | Unknown |",
+    "| [Ubuntu, Python 3.11](https://github.com/LAWLESS1987/covenant/actions/runs/52554805750/job/162606308072) | Ran and passed | Unknown |"
+   ],
+   "patterns": [
+    "Windows, Python 3\\.12\\]\\(https://github\\.com/LAWLESS1987/covenant/actions/runs/52554805750/job/162606308609\\)",
+    "Ubuntu, Python 3\\.11\\]\\(https://github\\.com/LAWLESS1987/covenant/actions/runs/52554805750/job/162606308072\\)"
+   ],
+   "refuted_by": "The job names and transcripts in https://github.com/LAWLESS1987/covenant/actions/runs/52554805750 identify the platform and Python version. The tower suite ran on Ubuntu and skipped all cases on Windows. The two draft links were caught before publication.",
+   "truth": "Windows with Python 3.12 is job 162606308072. Ubuntu with Python 3.11 is job 162606308609. The corrected table links each label to its own job. The Ubuntu 3.12 link was unchanged.",
+   "branch": "coverage-links-as-written-2026-12-29 at 2f0a7aa4f347afbb4ea87d8c49e2dcefdafad27e",
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md"
+   ]
   }
  ]
 }

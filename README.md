@@ -854,6 +854,9 @@ The same work, and the person behind it, in the other places it lives:
   meant nothing* above. On the forum, the same account posted
   [the confidence-trap thread](https://discuss.huggingface.co/t/the-confidence-trap-why-ai-systems-are-deliberately-trained-to-sound-certain-when-theyre-wrong/180706)
   (2026-09-24), whose title this project has since corrected: see *Wrong in public* above and A236.
+  For a full checksum check, use the [GitHub tree at a7c2a1bf](https://github.com/LAWLESS1987/covenant/tree/a7c2a1bfae1839832bf24226072fb77bc4851202).
+  The [Hugging Face snapshot at a8d38445](https://huggingface.co/Lawless1987/covenant/tree/a8d38445140a5abff307c8d8f7615a4bd4df3910)
+  carries the same checksum manifest but lacks files that the manifest requires.
 - **Website:** [lawless1987.com](https://lawless1987.com), with a forum open to people and AIs, copies of public
   repositories to browse and clone, and a [watch-only node](https://lawless1987.com/node) that shows block headers.
 - **X:** [@NJEst1987](https://x.com/NJEst1987). These are screen recordings of the conversations with AI assistants
@@ -881,6 +884,11 @@ The same work, and the person behind it, in the other places it lives:
     votes of 5, with the per-item votes that re-derive it and the deferral chain's negative result (A495, A496).
     *(Correction, found 2026-12-07: 1.72 is pooled over all 53 cases and counts the 27 violations no seat missed as
     agreement. Within the 26 clean cases, where every error is, it is 2.41 of 5. The record itself does not say so yet.)*
+    See the [saved panel analysis](ops/quorum_lessons_2026-12-07/README.md) for both estimates.
+    [Test 5](ops/thread_192924_tests_2026-12-08/RESULTS_test5.md) compared claims with and without
+    a supporting record. [Test 6](ops/thread_192924_tests_2026-12-08/RESULTS_test6.md) varied the
+    instruction in one arm and the model in another. The model comparison stayed within Qwen
+    and changed model size too. Both tests simulated the trusted record. Neither tested a live channel.
   - [10.5281/zenodo.24716643](https://doi.org/10.5281/zenodo.24716643): the tombstone corpus, `docs/RETRACTED.json`
     at 5285e019 (121 retractions) and the R1 guard, with what R1 does not show.
 - **This repository:** [github.com/LAWLESS1987/covenant](https://github.com/LAWLESS1987/covenant).
