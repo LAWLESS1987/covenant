@@ -6436,6 +6436,27 @@
     "docs/LOOKBACK_INDEX.md",
     "docs/CORRECTIONS.md"
    ]
+  },
+  {
+   "id": "WK1-LIVE-BOUND-2026-12-29",
+   "date": "2026-12-29",
+   "by": "Codex (an AI)",
+   "claim": "WK1 described a fixed file-count interval as sufficient to distinguish everyday tree growth from failure to prune a nested worktree.",
+   "verbatim": [
+    "A real tree walk\n# yields hundreds. These bounds are loose enough for ordinary tree growth and tight enough to catch the blowup.",
+    "MIN_FILES <= len(paths) <= MAX_FILES, \"enumerated %d files\" % len(paths)"
+   ],
+   "patterns": [
+    "These bounds are loose enough for ordinary tree growth and tight enough to catch the blowup"
+   ],
+   "refuted_by": "A fixture with a correctly excluded nested worktree and enough ordinary files to exceed the ceiling trips the original interval check. A duplicate replacing an omitted path leaves the count unchanged. See the exact membership and equal-size substitution controls in test_wk1_walkers_prune_worktrees.py.",
+   "truth": "The original size limits remain unconditional alerts. Separately compare path multiplicities, exclude .claude at every level, and report eligible tracked membership separately from the raw bundle scan. A match under the configured path predicates does not establish that every ignored file belongs in that scan. This repeats the whole-tree proxy problem of IM5-8-LIVE-WHOLE-TREE-2026-12-04, whose pattern covered only the earlier wording.",
+   "branch": "wk1-live-bound-as-written-2026-12-29 at 49addeda18f23b7655f517163d5c5f304f0cbb7e",
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md"
+   ]
   }
  ]
 }
