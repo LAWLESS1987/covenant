@@ -6414,6 +6414,28 @@
     "docs/LOOKBACK_INDEX.md",
     "docs/CORRECTIONS.md"
    ]
+  },
+  {
+   "id": "PAPER-STOPS-2026-12-28",
+   "date": "2026-12-28",
+   "by": "Codex",
+   "claim": "The short summaries of Held, Not Guessed v1.0 attributed every legitimate stop to uncertainty.",
+   "verbatim": [
+    "results that went against us: holding when unsure blocked 12 of 26 legitimate cases on our own 53-case suite.",
+    "On our own 53-case suite, holding when unsure blocked 12 of 26 legitimate cases.",
+    "And holding when unsure blocked 12 of 26 legitimate cases."
+   ],
+   "patterns": [
+    "holding\\s+when\\s+unsure\\s+blocked\\s+12\\s+of\\s+26\\s+legitimate\\s+cases"
+   ],
+   "refuted_by": "Section 4.3 and ops/paper_stops_2026-12-28/results.json. The shared abstention accounts for only eight of the legitimate stops. The total of twelve remains correct.",
+   "truth": "The gate blocked 12 of 26 legitimate cases. Both classifiers were unsure about eight and wrongly flagged one as a violation. The word filter blocked the other three.",
+   "note_on_branch": "paper-stops-as-written-2026-12-28 at e3a9da88842202b7ff371cad4e924578951a707c in Covenant and e9024de8036c312e80669343417da6cb3ce6f996 in the website backup. Original paper DOI 10.5281/zenodo.25724883.",
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/LOOKBACK_INDEX.md",
+    "docs/CORRECTIONS.md"
+   ]
   }
  ]
 }

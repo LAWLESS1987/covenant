@@ -855,8 +855,9 @@ The same work, and the person behind it, in the other places it lives:
   that much of this repository grew out of.
 - **Paper:** [*Held, Not Guessed: A Fail-Closed Ethics Gate Inside a Small Ledger, and a Build That Remembers Its
   Own Wrong Claims*](https://doi.org/10.5281/zenodo.25724883), technical report, version 1.0, 2026-12-28, by
-  LAWLESS1987. Not peer reviewed. It describes this repository's gate and reports what was measured, including
-  results that went against us: holding when unsure blocked 12 of 26 legitimate cases on our own 53-case suite.
+  LAWLESS1987. Not peer reviewed. Our test covered 53 cases. The gate blocked 12 of 26 legitimate cases.
+  Both classifiers were unsure about eight and wrongly flagged one as a violation.
+  The word filter blocked the other three. See the [case-by-case breakdown](ops/paper_stops_2026-12-28/results.json).
   Written with the help of AI systems at the author's direction. PDF and Markdown, CC BY 4.0.
 - **Reproduction package:** [*When a Parent Verdict Hides Dissent*](https://doi.org/10.5281/zenodo.25508697),
   version 1.0.0, 2026-12-22. A bounded TLA+ example compares two child actions with identical upward transmission.
