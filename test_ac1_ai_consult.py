@@ -65,6 +65,33 @@ def main():
     ok_y, n_y, _ = AC.rate_ok("chatgpt", max_per_day=3, path=ledger, now=yesterday)
     check("AC1.6 the limit is PER DAY -- a clock a day earlier reads zero asked", ok_y and n_y == 0, (ok_y, n_y))
 
+    # The default is uncapped. Test both configurations regardless of the runner's own setting.
+    import runpy
+    from unittest.mock import patch
+    setting = "COVENANT_AI_CONSULT_MAX_PER_DAY"
+    with patch.dict(os.environ):
+        os.environ.pop(setting, None)
+        free = runpy.run_path(AC.__file__)
+        os.environ[setting] = "12"
+        bounded = runpy.run_path(AC.__file__)
+    usage = os.path.join(td, "usage.jsonl")
+    for i in range(12):
+        AC.record_intent("gemini", "sample", (True, [], False, True), "test", usage, now)
+    state = free["rate_ok"]("gemini", path=usage, now=now)
+    check("AC1.26 no implicit ceiling, keep the daily count", state == (True, 12, None), state)
+    check("AC1.27 explicit environment limit still works",
+          bounded["rate_ok"]("gemini", path=usage, now=now) == (False, 12, 12))
+    allowed, _, result = free["gate"]("gemini", "What is a triangle?", "test", path=usage, now=now)
+    check("AC1.28 record the thirteenth clean intent", allowed and result is not None
+          and free["rate_ok"]("gemini", path=usage, now=now) == (True, 13, None))
+    refused, why, row = free["gate"]("gemini", "x" * (AC.MAX_QUESTION_CHARS + 1), "test",
+                                    path=usage, now=now)
+    check("AC1.29 uncapped questions still undergo outbound screening",
+          # AC1-29-REFUSAL-2026-12-29: the message identifies a paste and gives the limit.
+          not refused and row is None and "characters is a paste" in why and
+          "max %d" % AC.MAX_QUESTION_CHARS in why and
+          free["rate_ok"]("gemini", path=usage, now=now)[1] == 13, why)
+
     # ---- the gate: judge + rate limit + before-send write, in one call
     fresh = os.path.join(td, "fresh.jsonl")
     ok, msg, row = AC.gate("chatgpt", "what year did the transistor get invented?", "assistant, in session", max_per_day=2, path=fresh, now=now)

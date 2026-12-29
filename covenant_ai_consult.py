@@ -49,11 +49,10 @@ record is of the intent, not just the outcome, so an interrupted run cannot
 look like nothing happened. record_result() appends the answer afterward,
 keyed to the same id.
 
-THE RATE LIMIT. Being a good guest of someone else's service is a
-precondition of being allowed to consult it at all (the ambassador's own
-words, covenant_ambassador.py): DEFAULT_MAX_PER_DAY per app, counted from the
-ledger itself, refusing further questions once hit rather than throttling
-silently.
+DAILY COUNTS. Consultations have no local daily ceiling by default. The
+ledger still counts attempts by app and day. A caller can request a limit
+or set COVENANT_AI_CONSULT_MAX_PER_DAY. The attended workflow, outbound
+screening and provider restrictions still apply.
 
 Run:
   python covenant_ai_consult.py --check "the question text" [--app chatgpt]
@@ -72,10 +71,10 @@ import time
 HERE = os.path.dirname(os.path.abspath(__file__))
 LEDGER = os.environ.get("COVENANT_AI_CONSULT_LEDGER") or os.path.join(HERE, "ops", "ai_consult.jsonl")
 KNOWN_APPS = ("chatgpt", "gemini", "chatsmith")
-DEFAULT_MAX_PER_DAY = int(os.environ.get("COVENANT_AI_CONSULT_MAX_PER_DAY", "12"))
-# ^ an anti-runaway bound, NOT an account limit: his Chat Smith is unlimited (2026-11-03), so the
-#   12/day cap was only ever "not a background chatter loop". Default stays 12 to keep that guard;
-#   raise it via COVENANT_AI_CONSULT_MAX_PER_DAY for a deliberate heavy-consult day.
+# 2026-12-29: the operator removed the implicit 12 per app per day.
+# Preserve explicit limits, including a zero limit, and reject invalid settings.
+_configured_limit = os.environ.get("COVENANT_AI_CONSULT_MAX_PER_DAY")
+DEFAULT_MAX_PER_DAY = None if _configured_limit is None else int(_configured_limit)
 
 # CHAT SMITH (2026-09-21, his words: "incorporate my chat smith account on the
 # pc for help with generalized information and coding cycling models to find
@@ -300,12 +299,11 @@ def _rows(path=None):
 
 def rate_ok(app, max_per_day=None, path=None, now=None):
     """(ok, count_today, limit). Counts INTENT rows (kind=='ask') for this app
-    today -- asking counts against the limit whether or not an answer ever
-    came back, since the point is not chattering at their service."""
+    today even when no answer came back. A returned limit of None is uncapped."""
     limit = DEFAULT_MAX_PER_DAY if max_per_day is None else max_per_day
     day = time.strftime("%Y-%m-%d", time.localtime(now)) if now is not None else _today()
     n = sum(1 for r in _rows(path) if r.get("kind") == "ask" and r.get("app") == app and str(r.get("t", "")).startswith(day))
-    return n < limit, n, limit
+    return (limit is None or n < limit), n, limit
 
 
 def record_intent(app, question, verdict, by, path=None, now=None):
@@ -385,7 +383,7 @@ def record_result(intent_id, answer, app=None, path=None, now=None):
 
 
 def gate(app, question, by, max_per_day=None, path=None, now=None, max_chars=None):
-    """The one call a caller needs: judge, rate-limit, and (if both pass)
+    """The one call a caller needs: judge, check any explicit limit, and (if both pass)
     write the before-send row. Returns (ok, message, intent_row_or_None).
     ok=False means: do not open the browser, do not type anything -- the
     message says why. ok=True means the intent row is already written; the

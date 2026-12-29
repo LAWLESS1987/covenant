@@ -6436,6 +6436,26 @@
     "docs/LOOKBACK_INDEX.md",
     "docs/CORRECTIONS.md"
    ]
+  },
+  {
+   "id": "AC1-29-REFUSAL-2026-12-29",
+   "date": "2026-12-29",
+   "by": "Codex",
+   "claim": "AC1.29 expected a particular phrase in a length refusal.",
+   "verbatim": [
+    "          not refused and row is None and \"too long\" in why and"
+   ],
+   "patterns": [
+    "not\\ refused\\ and\\ row\\ is\\ None\\ and\\ \"too\\ long\"\\ in\\ why\\ and"
+   ],
+   "refuted_by": "At 5e78f632 the gate correctly refused the oversized question as a paste and gave the maximum. The test looked for a different phrase.",
+   "truth": "Check the paste refusal and configured maximum, the missing intent and the untouched count. Keep the screening rule unchanged.",
+   "note_on_branch": "ac1-29-as-written-2026-12-29 at 5e78f6320031ec7e4843d3d6c1a2ed77794ae44c keeps the original check runnable.",
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/LOOKBACK_INDEX.md",
+    "docs/CORRECTIONS.md"
+   ]
   }
  ]
 }
