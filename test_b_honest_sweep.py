@@ -108,6 +108,40 @@ def extract_run_all_run_fn():
     return m.group(0)
 
 
+# The first line and the suite name are both needed for A129's zero-work exception.
+A129 = "test_a129_bystanders.py"
+A129_NOTICE = "  NOT MEASURED. private/bystanders.txt is absent (it is\nA129: "
+
+# Selected tally and minimum failures. Exercise both readers with the same child output.
+INVALID_RATIOS = {
+    "over.py": ("2/1 passed", 1),
+    "explicit_zero.py": ("2/1 passed, 0 failed", 1),
+    "explicit_four.py": ("2/1 passed, 4 failed", 4),
+    "empty_total.py": ("1/0 passed", 1),
+    A129: (A129_NOTICE + "1/0 passed, 0 failed", 1),
+    "leading.py": ("08/08 passed", 1),
+    "leading_total.py": ("1/08 passed", 1),
+    "wide.py": ("1000000000000000000/1000000000000000000 passed", 1),
+    "wide_total.py": ("1/1000000000000000000 passed", 1),
+}
+
+
+class MethodCount(unittest.TextTestResult):
+    """B-SUBTEST-TALLY-2026-12-29. Count successes in methods, as EA2 does."""
+    passed = 0
+
+    def addSuccess(self, test):
+        self.passed += 1
+        super().addSuccess(test)
+
+
+def run_accounted(case, stream):
+    suite = unittest.defaultTestLoader.loadTestsFromTestCase(case)
+    result = unittest.TextTestRunner(stream=stream, verbosity=2, resultclass=MethodCount).run(suite)
+    ran = result.testsRun - len(result.skipped)
+    return result, result.passed, ran
+
+
 class TestHonestSweep(unittest.TestCase):
     # ---- (a) multiple failure reasons must all be named ----
     def test_a1_timeout_with_failed_check_names_both(self):
@@ -211,12 +245,141 @@ class TestHonestSweep(unittest.TestCase):
         self.assertNotIn("[reasons:", text)
         self.assertNotIn("also not measured", text)
 
+    def test_e1_invalid_ratio_cannot_cancel_another_failure(self):
+        pair = [("real.py", child("1/2 passed", 1)), ("over.py", child(INVALID_RATIOS["over.py"][0]))]
+        for order in (pair, pair[::-1]):
+            code, text, data = run_sweep(dict(order))
+            self.assertEqual([row["suite"] for row in data["suites"]], [name for name, _ in order])
+            rows = {row["suite"]: row for row in data["suites"]}
+            real, bad = rows["real.py"], rows["over.py"]
+            self.assertEqual((real["state"], real["returncode"], real["passed"], real["failed"]),
+                             ("FAIL", 1, 1, 1))
+            self.assertIs(real["invalid_count"], False)
+            self.assertIs(bad["invalid_count"], True)
+            self.assertEqual((bad["state"], bad["returncode"], bad["passed"]), ("FAIL", 0, 0))
+            self.assertGreaterEqual(bad["failed"], 1)
+            self.assertEqual(data["totals"]["checks_passed"], 1)
+            self.assertEqual(data["totals"]["checks_failed"], 1 + bad["failed"])
+            self.assertEqual(data["totals"]["suites_not_clean"], 2)
+            self.assertEqual((code, data["exit_code"]), (1, 1))
+            self.assertIn("RESULT: FAIL", text)
+
+    def test_e2_invalid_ratio_receipts_and_restored_controls(self):
+        code, _, data = run_sweep({name: child(line) for name, (line, _) in INVALID_RATIOS.items()})
+        self.assertEqual((code, data["exit_code"]), (1, 1))
+        self.assertEqual(data["measured_nothing"], [])
+        self.assertEqual([row["suite"] for row in data["suites"]], list(INVALID_RATIOS))
+        for row in data["suites"]:
+            case = row["suite"]
+            self.assertIs(row["invalid_count"], True, case)
+            self.assertEqual((row["state"], row["returncode"], row["passed"]), ("FAIL", 0, 0), case)
+            self.assertGreaterEqual(row["failed"], INVALID_RATIOS[case][1], case)
+            self.assertIsNone(row["zero_reason"], case)
+        self.assertEqual(data["totals"]["checks_passed"], 0)
+        self.assertEqual(data["totals"]["checks_failed"], sum(r["failed"] for r in data["suites"]))
+        self.assertEqual(data["totals"]["suites_not_clean"], len(INVALID_RATIOS))
+
+        # A573 records both zeros. Only the named suite supplies an applicable reason for CI.
+        notice = child(A129_NOTICE + "0/0 passed")
+        code, _, data = run_sweep({"over.py": child("2/2 passed"), A129: notice, "other.py": notice})
+        self.assertEqual((code, data["exit_code"]), (0, 0))
+        self.assertEqual(data["measured_nothing"], [A129, "other.py"])
+        self.assertEqual([r["zero_reason"] for r in data["suites"]], [None, "no_private_list", None])
+        self.assertTrue(all(r["invalid_count"] is False for r in data["suites"]))
+        self.assertEqual((data["totals"]["checks_passed"], data["totals"]["checks_failed"]), (2, 0))
+
+    def test_e3_shell_invalid_ratios_and_ordered_totals(self):
+        # One bash process. Each scenario starts with fresh counters and prints its own checkpoint.
+        files = {name: child(line) for name, (line, _) in INVALID_RATIOS.items()}
+        files.update({"real.py": child("1/2 passed", 1), "restored.py": child("2/2 passed"),
+                      "exit.py": child("2/2 passed", 1)})
+        cases = [(("real.py", "over.py"), 1, 2), (("over.py", "real.py"), 1, 2)]
+        cases.extend(((name,), 0, minimum) for name, (_, minimum) in INVALID_RATIOS.items())
+        cases.extend([(("exit.py",), 2, 1), (("restored.py",), 2, 0)])
+        body = [extract_run_all_run_fn()]
+        for names, _, _ in cases:
+            body.append("TOTAL=0; FAILED=0; UNSCORED=0")
+            body.extend("run %s 10" % name for name in names)
+            body.append('echo "CHECKPOINT $TOTAL $FAILED $UNSCORED"')
+        out = shell_run(files, "\n".join(body))
+        readings = re.findall(r"^CHECKPOINT (-?\d+) (-?\d+) (-?\d+)$", out, re.M)
+        self.assertEqual(len(readings), len(cases), out)
+        for (names, passes, minimum), reading in zip(cases, readings):
+            total, failed, unscored = map(int, reading)
+            self.assertEqual((total, unscored), (passes, 0), names)
+            if minimum:
+                self.assertGreaterEqual(failed, minimum, names)
+            else:
+                self.assertEqual(failed, 0, names)
+
+    def test_e4_valid_ratio_retains_the_child_exit(self):
+        code, _, data = run_sweep({"exit.py": child("2/2 passed", 1)})
+        row, = data["suites"]
+        self.assertEqual((code, data["exit_code"]), (1, 1))
+        self.assertEqual((row["state"], row["returncode"]), ("ERROR rc=1", 1))
+        self.assertIs(row["invalid_count"], False)
+        self.assertEqual((row["passed"], row["failed"]), (2, 0))
+
+    def test_e5_selected_ratio_variants_and_malformed_failure_field(self):
+        cases = {"checks.py": ("2/1 checks", 1), "space.py": ("2\t/\t1 passed", 1),
+                 "suffix.py": ("1/5 passed, 00 failed", 4),
+                 "empty.py": ("1/0 checks, 0 failed", 1)}
+        files = {name: child(line) for name, (line, _) in cases.items()}
+        code, _, data = run_sweep(files)
+        self.assertEqual((code, data["exit_code"]), (1, 1))
+        self.assertEqual([r["suite"] for r in data["suites"]], list(files))
+        body = [extract_run_all_run_fn()]
+        for name in files:
+            body += ["TOTAL=0; FAILED=0; UNSCORED=0", "run %s 10" % name,
+                     'echo "CHECKPOINT $TOTAL $FAILED $UNSCORED"']
+        out = shell_run(files, "\n".join(body))
+        readings = re.findall(r"^CHECKPOINT (-?\d+) (-?\d+) (-?\d+)$", out, re.M)
+        self.assertEqual(len(readings), len(files), out)
+        for row, values in zip(data["suites"], readings):
+            name = row["suite"]
+            with self.subTest(name=name, runner="python"):
+                self.assertEqual((row["state"], row["invalid_count"], row["passed"]), ("FAIL", True, 0))
+                self.assertGreaterEqual(row["failed"], cases[name][1])
+            with self.subTest(name=name, runner="shell"):
+                passed, failed, unscored = map(int, values)
+                self.assertEqual((passed, unscored), (0, 0))
+                self.assertGreaterEqual(failed, cases[name][1])
+
+    def test_e6_shell_sums_leave_room_for_an_absent_suite(self):
+        # Start just below the signed limit. The second child would exhaust it.
+        body = extract_run_all_run_fn() + """
+TOTAL=8999999999999999999
+run last.py 10
+run too_far.py 10
+run absent.py 10
+"""
+        out = shell_run({"last.py": child("1/1 passed"),
+                         "too_far.py": child("223372036854775807/223372036854775807 passed")}, body)
+        self.assertIn("TOTAL=9000000000000000000 FAILED=1 UNSCORED=1", out)
+        self.assertIn("aggregate overflow", out)
+
+    def test_e7_a_method_with_two_bad_subcases_counts_only_once(self):
+        class Fixture(unittest.TestCase):
+            def test_success(self):
+                pass
+
+            def test_mixed(self):
+                with self.subTest(part="assertion"):
+                    self.fail("example")
+                with self.subTest(part="error"):
+                    raise ValueError("example")
+
+            @unittest.skip("no measurement")
+            def test_skipped(self):
+                pass
+
+        result, passed, ran = run_accounted(Fixture, io.StringIO())
+        self.assertEqual((passed, ran), (1, 2))
+        self.assertEqual((len(result.failures), len(result.errors), len(result.skipped)), (1, 1, 1))
+        self.assertFalse(result.wasSuccessful())
+
 
 if __name__ == "__main__":
-    result = unittest.TextTestRunner(verbosity=2).run(
-        unittest.defaultTestLoader.loadTestsFromTestCase(TestHonestSweep)
-    )
-    ran = result.testsRun - len(result.skipped)
-    passed = ran - len(result.errors) - len(result.failures)
+    result, passed, ran = run_accounted(TestHonestSweep, sys.stderr)
     print("B_HONEST_SWEEP: %d/%d passed" % (passed, ran))
     sys.exit(0 if result.wasSuccessful() and ran else 1)

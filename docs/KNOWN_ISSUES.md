@@ -25934,3 +25934,35 @@ the register, on the as-written branches and in [version 1.0](https://doi.org/10
 Run `python ops/paper_stops_2026-12-28/recount.py` and compare with the saved JSON.
 It reconstructs decisions from the historical error vectors and the complete abstention subsets
 in the follow-up. It does not measure live error rates. No policy or voting change.
+
+### An impossible test tally could cancel a real failure (2026-12-29)
+
+SWEEP-RATIO-2026-12-29 preserves the original arithmetic on
+sweep-ratio-as-written-2026-12-29. The shell runner could subtract more
+passes than the total, then add a negative failure count to the sweep.
+An explicit zero could hide that inconsistency in the Python result as well.
+The exit checks in SWEEP-EXIT-2026-12-15 cannot detect a successful child
+process reporting impossible numbers.
+
+Both runners now validate the selected counts before arithmetic. Counts use
+canonical decimal notation with at most eighteen digits to fit signed shell
+arithmetic. A larger numerator gives no pass credit and at least one failure.
+A larger valid explicit failure count still stands. A malformed suffix cannot
+erase failures established by a valid ratio. The shell leaves a sum above
+9,000,000,000,000,000,000 unscored and fails the sweep, retaining room for
+direct increments such as a missing suite. The original line stays
+in the local transcript. The shared receipt carries the invalid-count flag.
+A573 still distinguishes an unmeasured suite from an invalid count.
+
+Run python test_b_honest_sweep.py for the paired orders, explicit failures,
+zero-work markers, integer bounds and restored controls. The fixtures exercise
+runner behavior. They do not measure the historical frequency of bad tallies.
+An earlier contradictory line followed by a valid final summary can still
+be missed. A plausible ratio cannot establish that every test was discovered.
+
+B-SUBTEST-TALLY-2026-12-29 records a second error in the regression
+draft. Several bad subcases in one method cost several methods in the
+reported pass count. The suite now counts successful methods directly,
+as EA2 does. The mixed failure and error fixture retains both diagnostic
+records while charging the method once. The earlier wording-specific
+checks for RC2 and EA2 did not cover the B footer.

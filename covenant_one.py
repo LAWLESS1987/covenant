@@ -2558,29 +2558,39 @@ def phase_sweep(say, only=None, repeat=1, verbose=False):
             body = ""
         hits = list(TALLY.finditer(body))
         line = hits[-1].group(1).rstrip() if hits else ""
-        passed = failed = None
+        # SWEEP-RATIO-2026-12-29. Validate the selected tally before subtraction.
+        # Both runners accept canonical decimal counts of at most 18 digits so
+        # each operand fits Bash signed arithmetic. Keep the original line locally.
         m = re.search(r"(\d+)\s*/\s*(\d+)", line)
-        if m:
-            passed, total = int(m.group(1)), int(m.group(2))
-            failed = total - passed
-        else:
-            mp = re.search(r"(\d+) passed", line, re.I)
-            if mp:
-                passed = int(mp.group(1))
-                failed = 0
-        # PR 259: "K failed" counts on its own ("RESULTS: 3 failed") and beside a ratio ("10/10 passed, 2 failed").
-        # The larger count stands, so "8/10 passed, 0 failed" is still two failures.
+        mp = None if m else re.search(r"(\d+) passed", line, re.I)
         mf = re.search(r"(\d+) failed", line, re.I)
-        if mf:
-            failed = max(failed or 0, int(mf.group(1)))
         mfind = re.search(r"FINDINGS:\s*(\d+)", line, re.I)
-        if mfind:
+        decimal = re.compile(r"0|[1-9][0-9]{0,17}").fullmatch
+        invalid = any(not decimal(s) for hit in (m, mp, mf, mfind) if hit for s in hit.groups())
+        passed = failed = None
+        if m and all(map(decimal, m.groups())):
+            passed, total = map(int, m.groups())
+            if passed > total:
+                invalid = True
+            else:
+                failed = total - passed  # SWEEP-RATIO-2026-12-29: both operands and their order checked
+        elif not invalid and mp:
+            passed, failed = int(mp.group(1)), 0
+        if invalid:
+            # A malformed suffix cannot erase failures established by a valid ratio.
+            passed, failed = 0, max(1, failed or 0)
+        # PR 259: retain larger explicit failures even for an impossible ratio.
+        if mf and decimal(mf.group(1)):
+            failed = max(failed or 0, int(mf.group(1)))
+        if mfind and not invalid:
             failed = int(mfind.group(1))
             passed = 0 if failed else 1
 
         # PR 259: one suite can be red for two reasons, and the state names only the first of them.
         reasons = ["timeout"] if rc == 124 else []
         if suite not in INFORMATIONAL:
+            if invalid:
+                reasons.append("invalid tally")
             if not line:
                 reasons.append("no tally line")
             if failed:
@@ -2605,7 +2615,9 @@ def phase_sweep(say, only=None, repeat=1, verbose=False):
         say("    %-34s %-9s %6.1fs  %s%s" % (suite, state, dt, line or "(no tally line)",
                                             "  [reasons: %s]" % "; ".join(reasons) if len(reasons) > 1 else ""))
         row = _SuiteResult((suite, state, dt, passed, failed), observed)
-        if state == "ok" and passed is not None and not mfind:
+        if invalid and suite not in INFORMATIONAL:
+            row.invalid_count = True
+        elif state == "ok" and passed is not None and not mfind:
             # TALLY can begin inside a signed or fractional count. Preserve
             # the historical transcript and flag that prefix for CI.
             start = hits[-1].start(1) + (m or mp).start(1)

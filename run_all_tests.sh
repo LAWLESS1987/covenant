@@ -85,7 +85,7 @@ run () {
     return
   fi
   out=$(timeout "${2:-120}" "$PY" "$1" 2>/dev/null); rc=$?
-  line=$(echo "$out" | grep -iE '[0-9]+ passed|ALL PASS|[0-9]+/[0-9]+ checks|[0-9]+/[0-9]+ passed|RESULTS:' | tail -1)
+  line=$(echo "$out" | grep -iE '[0-9]+ passed|ALL PASS|[0-9]+[[:blank:]]*/[[:blank:]]*[0-9]+[[:blank:]]*(checks|passed)|RESULTS:' | tail -1)
 
   # A FAILURE COUNTED AS A PASS (fixed 2026-08-27).
   #
@@ -111,17 +111,35 @@ run () {
   #    on disk, it executed, and it still contributed nothing. Those are now
   #    counted separately as UNSCORED and are never silently zero.
   n=""; f=""
-  ab=$(echo "$line" | grep -oiE '[0-9]+ */ *[0-9]+ +(checks )?passed' | head -1)
+  # SWEEP-RATIO-2026-12-29. Canonical decimal only, within Bash signed
+  # arithmetic. Keep the original line when refusing an invalid tally.
+  decimal='^(0|[1-9][0-9]{0,17})$'
+  invalid=0
+  ab=$(echo "$line" | grep -oiE '[0-9]+[[:blank:]]*/[[:blank:]]*[0-9]+[[:blank:]]*(checks|passed)' | head -1)
   if [ -n "$ab" ]; then
     n=$(echo "$ab" | cut -d/ -f1 | tr -dc '0-9')
     tot=$(echo "$ab" | cut -d/ -f2 | tr -dc '0-9')
-    f=$((tot - n))
+    if [[ ! $n =~ $decimal || ! $tot =~ $decimal ]] || (( n > tot )); then
+      invalid=1
+    else
+      f=$((tot - n))  # SWEEP-RATIO-2026-12-29: both operands and their order checked
+    fi
   else
     n=$(echo "$line" | grep -oiE '[0-9]+ +passed' | grep -oE '[0-9]+' | head -1)
   fi
   # An explicit "K failed"/"K FAILED" is read too, and the larger count stands (PR 259): "8/10 passed, 0 failed" is
   # two failures. It used to win outright, so that line scored none.
   fx=$(echo "$line" | grep -oiE '[0-9]+ +failed' | grep -oE '[0-9]+' | head -1)
+  if [[ -n $fx && ! $fx =~ $decimal ]]; then
+    invalid=1
+    fx=""
+  fi
+  if [[ $invalid == 1 || ( -n $n && ! $n =~ $decimal ) ]]; then
+    line="$line  [invalid tally, no pass credit]"
+    n=0
+    # Keep failures a well-formed ratio already established.
+    if [ "${f:-0}" -lt 1 ]; then f=1; fi
+  fi
   [ -n "$fx" ] && [ "$fx" -gt "${f:-0}" ] && f="$fx"
   n=${n:-0}; f=${f:-0}
 
@@ -134,7 +152,14 @@ run () {
       [ "$f" -eq 0 ] && f=1
       line="$line  [exit $rc -- counted as a failure]"
     fi
-    TOTAL=$((TOTAL+n)); FAILED=$((FAILED+f))
+    # Reserve signed headroom for direct increments (absent files and failed commands).
+    if (( TOTAL > 9000000000000000000 - FAILED - n - f )); then
+      # Preserve prior totals and the child line. Never wrap to a clean exit.
+      UNSCORED=$((UNSCORED+1))
+      line="$line  [aggregate overflow, unscored]"
+    else
+      TOTAL=$((TOTAL+n)); FAILED=$((FAILED+f))
+    fi
     printf "  %-30s %s\n" "$1" "$line"
   fi
   clean_test_dbs
@@ -758,7 +783,7 @@ echo "  (multi-node P2P over real sockets is now COVERED, above)"
 echo ""
 echo "TOTAL: $((TOTAL + FAILED)) checks -- $TOTAL passed, $FAILED failed, $UNSCORED suite(s) UNSCORED"
 if [ "$UNSCORED" -ne 0 ]; then
-  echo "UNSCORED means the suite ran and printed no tally this runner could read."
+  echo "UNSCORED means no readable tally or a sum beyond the safe aggregate limit."
   echo "It is not a pass. Read its output before treating this sweep as green."
 fi
 rm -rf __pycache__ 2>/dev/null

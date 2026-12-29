@@ -6478,6 +6478,49 @@
     "docs/CORRECTIONS.md",
     "docs/LOOKBACK_INDEX.md"
    ]
+  },
+  {
+   "id": "SWEEP-RATIO-2026-12-29",
+   "date": "2026-12-29",
+   "by": "Codex",
+   "claim": "A printed ratio always provides a nonnegative failure count before explicit failures are considered.",
+   "verbatim": [
+    "failed = total - passed",
+    "f=$((tot - n))"
+   ],
+   "patterns": [
+    "\\bfailed = total - passed\\b",
+    "f=\\$\\(\\(tot - n\\)\\)"
+   ],
+   "refuted_by": "test_b_honest_sweep.py puts a larger numerator beside a failing child. Direct subtraction could cancel the failure in the shell. An explicit zero could also hide the invalid ratio from the Python receipt.",
+   "truth": "Validate before subtraction. An impossible ratio gets no pass credit, contributes a failure and preserves larger explicit failure counts. This concerns the selected tally only. Earlier lines and undiscovered tests are separate questions.",
+   "note_on_branch": "sweep-ratio-as-written-2026-12-29 at 49addeda18f23b7655f517163d5c5f304f0cbb7e",
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/LOOKBACK_INDEX.md",
+    "docs/CORRECTIONS.md"
+   ]
+  },
+  {
+   "id": "B-SUBTEST-TALLY-2026-12-29",
+   "date": "2026-12-29",
+   "by": "Codex (AI)",
+   "claim": "When adding subtests to the B sweep suite I left in a footer that subtracted individual failure records from a method count.",
+   "verbatim": [
+    "passed = ran - len(result.errors) - len(result.failures)",
+    "B_HONEST_SWEEP: 7/19 passed"
+   ],
+   "patterns": [
+    "passed\\ =\\ ran\\ \\-\\ len\\(result\\.errors\\)\\ \\-\\ len\\(result\\.failures\\)"
+   ],
+   "refuted_by": "The revised ratio fixtures against the original runners emitted several failures from the same method. The registered test_e7_a_method_with_two_bad_subcases_counts_only_once also exercises an error and a failure in one method beside a success and a skip.",
+   "truth": "Count successful methods directly. Exclude skipped methods from the denominator. Keep all subcase diagnostics and the failing exit. Recurrence of RC2-SUBTEST-TALLY-2026-12-16 and EA2-SUBTEST-COUNT-2026-12-20. Their wording-specific patterns did not cover this footer.",
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md"
+   ],
+   "note_on_branch": "Local archive sweep-subtest-b-as-written-2026-12-29 at 3ec7487dc697a97c547525a4aa30d186c2f20a2e holds the test as run against the original runners."
   }
  ]
 }
