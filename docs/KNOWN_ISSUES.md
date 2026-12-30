@@ -25959,6 +25959,8 @@ zero-work markers, integer bounds and restored controls. The fixtures exercise
 runner behavior. They do not measure the historical frequency of bad tallies.
 An earlier contradictory line followed by a valid final summary can still
 be missed. A plausible ratio cannot establish that every test was discovered.
+Update for TALLY-HISTORY-2026-12-30. This limit described the earlier
+reader. Recognized failure counts now survive a later success.
 
 B-SUBTEST-TALLY-2026-12-29 records a second error in the regression
 draft. Several bad subcases in one method cost several methods in the
@@ -25989,3 +25991,24 @@ including both reversals, mixed fields, invalid numbers and restored
 controls. These are cases within one method. They do not estimate how
 often the defect occurred or prove discovery of every test. A later
 valid summary can still supersede an earlier contradictory line.
+Update for TALLY-HISTORY-2026-12-30. This limit described the earlier
+reader. Recognized failure counts now survive a later success.
+
+### An earlier failed test summary could disappear behind a later pass (2026-12-30)
+
+TALLY-HISTORY-2026-12-30 extends TALLY-FIELDS-2026-12-30. The old readers
+kept the last summary. A child could print a partial pass and then an
+apparently clean result with exit zero. Both readers lost the failure.
+
+Both now preserve the largest established loss across recognized summaries
+in a child. When an earlier summary failed, later text cannot award pass
+credit. Successful subtotals can still precede a clean final summary.
+Within one line, repeated pass fields or repeated failure fields are
+ambiguous even if the figures agree. PR 259 still takes the larger loss
+when a ratio and its explicit failure count differ.
+
+Run `python test_b_honest_sweep.py`. Its E9 method includes repeated
+and conflicting fields, a failure followed by an apparent success, the
+reverse order, an unrelated checksum and clean controls. The evidence is
+synthetic. It does not establish the meaning of unlabelled prose or count
+how many distinct underlying checks failed in overlapping reports.

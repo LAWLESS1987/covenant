@@ -1503,7 +1503,7 @@ DELIBERATELY_OFF = {
 }
 
 # PR 259: the text after "A/B passed" is kept, so the ", 2 failed" of "10/10 passed, 2 failed" is read, not cut off.
-# TALLY-FIELDS-2026-12-30. Select the last summary line and parse the same
+# TALLY-FIELDS-2026-12-30. Select each summary line and parse the same
 # complete fields. A checksum ratio is not a check count. Consume signs and
 # fractions with the operand so their digit suffix cannot earn credit.
 _COUNT = r"(?<![\d.+\-\u2212])[\d.+\-\u2212]*\d"
@@ -1515,7 +1515,7 @@ _BARE_RESULT = re.compile(rf"(\bRESULTS:[ \t]*{_COUNT}[ \t]*/[ \t]*{_COUNT})(?=[
 _FINDINGS_FIELD = rf"\bFINDINGS:[ \t]*(?P<findings>{_COUNT})\b"
 _TALLY_FIELD = re.compile(rf"{_PASS_FIELD}|{_FINDINGS_FIELD}|(?P<failed>{_COUNT})[ \t]+failed\b", re.I)
 TALLY = re.compile(
-    rf"((?:{_PASS_FIELD}|{_FINDINGS_FIELD}|ALL PASS(?:ED)?\b|ALL INVARIANTS HELD|RESULTS:)[^\n]*)", re.I)
+    rf"((?:{_PASS_FIELD}|{_FINDINGS_FIELD}|^[ \t]*[1-9][0-9]*[ \t]+failed\b|ALL PASS(?:ED)?\b|ALL INVARIANTS HELD|RESULTS:)[^\n]*)", re.I)
 _DECIMAL_COUNT = re.compile(r"0|[1-9][0-9]{0,17}").fullmatch
 
 
@@ -1548,6 +1548,27 @@ def _read_tally(line):
     if invalid:
         return 0, max(1, failed or 0), True
     return passed, failed, False
+
+
+def _read_sweep_summary(body):
+    """TALLY-HISTORY-2026-12-30. Earlier failures survive later summaries."""
+    last = ("", None, None, False)
+    worst = 0
+    for raw in body.splitlines():
+        if not TALLY.search(raw):
+            continue
+        line = raw.strip()
+        passed, failed, invalid = _read_tally(line)
+        if passed is None and failed is None and re.search(r"\bRESULTS:.*\d[ \t]*/", line, re.I):
+            # A RESULTS header cannot make an unrelated ratio a verdict.
+            continue
+        worst = max(worst, last[2] or 0)
+        last = (line, passed, failed, invalid)
+    if worst:
+        # Separate summaries might repeat the same failed cases. Report
+        # the largest established loss once and keep the last line visible.
+        return last[0] + " [earlier failure retained]", 0, max(worst, last[2] or 0), True
+    return last
 
 
 # INFORMATIONAL by design: these print curves/notes, not a pass/fail tally.
@@ -2598,16 +2619,7 @@ def phase_sweep(say, only=None, repeat=1, verbose=False):
                 body = lf.read()
         except OSError:
             body = ""
-        hits = list(TALLY.finditer(body))
-        # Include any failure count before the pass field on the same line.
-        line = ""
-        if hits:
-            start = body.rfind("\n", 0, hits[-1].start()) + 1
-            line = body[start:hits[-1].end()].strip()
-        passed, failed, invalid = _read_tally(line)
-        if passed is None and failed is None and re.search(r"\bRESULTS:.*\d[ \t]*/", line, re.I):
-            # A RESULTS header cannot make an unrelated ratio a verdict.
-            line = ""
+        line, passed, failed, invalid = _read_sweep_summary(body)
 
         # PR 259: one suite can be red for two reasons, and the state names only the first of them.
         reasons = ["timeout"] if rc == 124 else []

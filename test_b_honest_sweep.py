@@ -434,6 +434,46 @@ run absent.py 10
                 self.assertEqual(tuple(map(int, counts)), (p or 0, f or 0, int(p is None)))
         self.assertEqual(out.count("[invalid tally, no pass credit]"), sum(c[3] for c in cases))
 
+    def test_e9_later_success_never_masks_a_failed_summary(self):
+        # TALLY-HISTORY-2026-12-30. Expected passes, failures and whether
+        # the counts conflict. Keep the normal last successful subtotal.
+        cases = [
+            ("2/2 passed, 2/2 passed", 0, 1, True),
+            ("2/2 passed, 2/2 checks", 0, 1, True),
+            ("2/2 passed, 0 failed, 0 failed", 0, 1, True),
+            ("2/2 passed, 1/2 passed", 0, 1, True),
+            ("1/2 passed, 2/2 passed", 0, 1, True),
+            ("1/2 passed\n2/2 passed", 0, 1, True),
+            ("3 failed\n1/1 passed", 0, 3, True),
+            ("1/5 checks\nnoise\n2/2 passed, 0 failed", 0, 4, True),
+            ("2/1 passed\n2/2 checks", 0, 1, True),
+            ("2/1 passed\nRESULTS: 1/2 checksums", 0, 1, True),
+            ("2/2 checksums, 1/2 passed\nALL PASS", 0, 1, True),
+            ("2/2 passed\n1/2 passed", 1, 1, False),
+            ("1/1 passed\n2/2 passed", 2, 0, False),
+            ("2/2 checksums, 1/2 passed", 1, 1, False),
+            ("1/2 checksums, 2/2 passed", 2, 0, False),
+            ("2/2 passed\n0 failed", 2, 0, False),
+        ]
+        files = {"history%d.py" % i: child(c[0]) for i, c in enumerate(cases)}
+        code, _, data = run_sweep(files)
+        self.assertEqual((code, data["exit_code"]), (1, 1))
+        self.assertEqual([r["suite"] for r in data["suites"]], list(files))
+        body = [extract_run_all_run_fn()]
+        for name in files:
+            body += ["TOTAL=0; FAILED=0; UNSCORED=0", "run %s 10" % name,
+                     'echo "CHECKPOINT $TOTAL $FAILED $UNSCORED"']
+        out = shell_run(files, "\n".join(body))
+        readings = re.findall(r"^CHECKPOINT (-?\d+) (-?\d+) (-?\d+)$", out, re.M)
+        self.assertEqual(len(readings), len(cases), out)
+        for (line, p, f, invalid), row, values in zip(cases, data["suites"], readings):
+            with self.subTest(line=line, reader="python"):
+                self.assertEqual((row["state"], row["passed"], row["failed"], row["invalid_count"]),
+                                 ("FAIL" if f else "ok", p, f, invalid))
+            with self.subTest(line=line, reader="shell"):
+                self.assertEqual(tuple(map(int, values)), (p, f, 0))
+        self.assertEqual(out.count("[invalid tally, no pass credit]"), sum(c[3] for c in cases))
+
 
 if __name__ == "__main__":
     result, passed, ran = run_accounted(TestHonestSweep, sys.stderr)

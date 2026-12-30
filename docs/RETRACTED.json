@@ -6547,6 +6547,28 @@
     "docs/CORRECTIONS.md",
     "docs/LOOKBACK_INDEX.md"
    ]
+  },
+  {
+   "id": "TALLY-HISTORY-2026-12-30",
+   "date": "2026-12-30",
+   "by": "Codex (AI)",
+   "claim": "Keeping only the final test summary is enough to preserve a child failure.",
+   "verbatim": [
+    "line = body[start:hits[-1].end()].strip()",
+    "line=$(printf '%s\\n' \"$out\" | grep -iE '[0-9]+[[:blank:]]+passed\\b|ALL PASS(ED)?\\b|[0-9]+[[:blank:]]*/[[:blank:]]*[0-9]+[[:blank:]]*(checks|(tests|suites)[[:blank:]]+passed|passed)\\b|RESULTS:' | tail -1)"
+   ],
+   "patterns": [
+    "line\\ =\\ body\\[start:hits\\[\\-1\\]\\.end\\(\\)\\]\\.strip\\(\\)",
+    "line=\\$\\(printf\\ '%s\\\\n'\\ \"\\$out\"\\ \\|\\ grep\\ \\-iE\\ '\\[0\\-9\\]\\+\\[\\[:blank:\\]\\]\\+passed\\\\b\\|ALL\\ PASS\\(ED\\)\\?\\\\b\\|\\[0\\-9\\]\\+\\[\\[:blank:\\]\\]\\*/\\[\\[:blank:\\]\\]\\*\\[0\\-9\\]\\+\\[\\[:blank:\\]\\]\\*\\(checks\\|\\(tests\\|suites\\)\\[\\[:blank:\\]\\]\\+passed\\|passed\\)\\\\b\\|RESULTS:'\\ \\|\\ tail\\ \\-1\\)"
+   ],
+   "refuted_by": "The E9 method of test_b_honest_sweep.py feeds both readers a partial pass followed by a full pass in one child with exit zero. The pre-correction readers reported a clean run even after a failed count.",
+   "truth": "Keep the largest established loss from the recognized summaries without adding repeated reports. Reject a clean verdict when a later line follows a failure. TALLY-FIELDS-2026-12-30 addressed competing fields within the same line.",
+   "note_on_branch": "tally-history-as-written-2026-12-30 at 69c48eea533e68f8a3006b954eb5fb70de0a8c47.",
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md"
+   ]
   }
  ]
 }

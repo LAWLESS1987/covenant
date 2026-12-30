@@ -86,7 +86,7 @@ run () {
   fi
   out=$(timeout "${2:-120}" "$PY" "$1" 2>/dev/null); rc=$?
   # Select on whole labels, never on "checks" inside "checksums".
-  line=$(printf '%s\n' "$out" | grep -iE '[0-9]+[[:blank:]]+passed\b|ALL PASS(ED)?\b|[0-9]+[[:blank:]]*/[[:blank:]]*[0-9]+[[:blank:]]*(checks|(tests|suites)[[:blank:]]+passed|passed)\b|RESULTS:' | tail -1)
+  line=$(printf '%s\n' "$out" | grep -iE '[0-9]+[[:blank:]]+passed\b|^[[:blank:]]*[1-9][0-9]*[[:blank:]]+failed\b|^[[:blank:]]*FINDINGS:[[:blank:]]*[1-9][0-9]*\b|ALL PASS(ED)?\b|[0-9]+[[:blank:]]*/[[:blank:]]*[0-9]+[[:blank:]]*(checks|(tests|suites)[[:blank:]]+passed|passed)\b|RESULTS:')
 
   # A FAILURE COUNTED AS A PASS (fixed 2026-08-27).
   #
@@ -116,63 +116,84 @@ run () {
   # a checksum ratio nor the denominator of a real ratio becomes a pass.
   # SWEEP-RATIO-2026-12-29. Validate both operands before any arithmetic.
   decimal='^(0|[1-9][0-9]{0,17})$'
-  invalid=0
-  passes=0; failures=0; findings=0
-  count='[-+.0-9−]*[0-9]'
-  fields="$count */ *$count *(checks|(tests|suites) +passed|passed)\b|$count +(passed|failed)\b|\bfindings: *$count\b"
-  # A bare ratio immediately after RESULTS ends at a comma or end of line.
-  fields="$fields|\bresults: *$count */ *$count *(,|$)"
-  while IFS= read -r field; do
-    case "$field" in
-      */*)
-        passes=$((passes+1))
-        pair=${field#*:}
-        pair=${pair%,}
-        pair=${pair// /}
-        pair=${pair%%[[:alpha:]]*}
-        n=${pair%/*}
-        tot=$(printf '%s\n' "$pair" | cut -d/ -f2)
-        if [[ ! $n =~ $decimal || ! $tot =~ $decimal ]] || (( n > tot )); then
-          invalid=1
-          continue
-        fi
-        loss=$((tot - n))
-        ;;
-      *:*)
-        findings=$((findings+1))
-        loss=${field#*:}
-        loss=${loss// /}
-        ;;
-      *)
-        value=${field%% *}
-        if [[ ! $value =~ $decimal ]]; then
-          invalid=1
-          continue
-        fi
-        if printf '%s\n' "$field" | grep -oiE '[0-9]+ +failed' >/dev/null; then
-          failures=$((failures+1))
-          loss=$value
-        else
+  # TALLY-HISTORY-2026-12-30. A later success cannot erase an earlier
+  # failure. Multiple reports may describe the same loss, so keep the
+  # largest established count and never add up repeated summaries.
+  summaries=$line
+  line=""
+  worst=0; last_invalid=0
+  while IFS= read -r summary; do
+    [ -n "$summary" ] || continue
+    credit=0; loss_max=0
+    invalid=0
+    passes=0; failures=0; findings=0
+    count='[-+.0-9−]*[0-9]'
+    fields="$count */ *$count *(checks|(tests|suites) +passed|passed)\b|$count +(passed|failed)\b|\bfindings: *$count\b"
+    # A bare ratio immediately after RESULTS ends at a comma or end of line.
+    fields="$fields|\bresults: *$count */ *$count *(,|$)"
+    while IFS= read -r field; do
+      case "$field" in
+        */*)
           passes=$((passes+1))
-          n=$value
-          loss=0
-        fi
-        ;;
-    esac
-    # PR 259. Keep the largest observed loss even on an ambiguous line.
-    if [[ ! $loss =~ $decimal ]]; then
-      invalid=1
-    elif (( loss > ${f:-0} )); then
-      f=$loss
+          pair=${field#*:}
+          pair=${pair%,}
+          pair=${pair// /}
+          pair=${pair%%[[:alpha:]]*}
+          credit=${pair%/*}
+          tot=$(printf '%s\n' "$pair" | cut -d/ -f2)
+          if [[ ! $credit =~ $decimal || ! $tot =~ $decimal ]] || (( credit > tot )); then
+            invalid=1
+            continue
+          fi
+          loss=$((tot - credit))
+          ;;
+        *:*)
+          findings=$((findings+1))
+          loss=${field#*:}
+          loss=${loss// /}
+          ;;
+        *)
+          value=${field%% *}
+          if [[ ! $value =~ $decimal ]]; then
+            invalid=1
+            continue
+          fi
+          if printf '%s\n' "$field" | grep -oiE '[0-9]+ +failed' >/dev/null; then
+            failures=$((failures+1))
+            loss=$value
+          else
+            passes=$((passes+1))
+            credit=$value
+            loss=0
+          fi
+          ;;
+      esac
+      # PR 259. Keep the largest observed loss even on an ambiguous line.
+      if [[ ! $loss =~ $decimal ]]; then
+        invalid=1
+      elif (( loss > loss_max )); then
+        loss_max=$loss
+      fi
+    done < <(printf '%s\n' "${summary//$'\t'/ }" | grep -oiE "$fields")
+    if (( ! invalid && ! passes && ! failures && ! findings )) && [[ $summary =~ [0-9][[:blank:]]*/ ]]; then
+      continue  # An unrelated ratio cannot make a RESULTS header a verdict.
     fi
-  done < <(printf '%s\n' "${line//$'\t'/ }" | grep -oiE "$fields")
-  if (( ! invalid && ! passes && ! failures && ! findings )) && [[ $line =~ [0-9][[:blank:]]*/ ]]; then
-    line=""  # A header alone cannot turn an unrelated ratio into a result.
+    if (( ${f:-0} > worst )); then worst=$f; fi
+    line=$summary
+    n=$credit; f=$loss_max
+    if (( invalid || passes > 1 || failures > 1 || findings > 1 || (findings && (passes || failures)) )); then
+      invalid=1; n=0
+      if (( f < 1 )); then f=1; fi
+    fi
+    last_invalid=$invalid
+  done <<< "$summaries"
+  if (( worst )); then
+    line="$line  [earlier failure retained]"
+    if (( worst > f )); then f=$worst; fi
   fi
-  if (( invalid || passes > 1 || failures > 1 || findings > 1 || (findings && (passes || failures)) )); then
+  if (( worst || last_invalid )); then
     line="$line  [invalid tally, no pass credit]"
     n=0
-    if [ "${f:-0}" -lt 1 ]; then f=1; fi
   fi
   n=${n:-0}; f=${f:-0}
 
