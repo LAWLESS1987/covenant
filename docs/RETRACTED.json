@@ -6480,6 +6480,90 @@
    ]
   },
   {
+   "id": "COVERAGE-JOB-LINKS-2026-12-29",
+   "date": "2026-12-29",
+   "by": "Codex (an AI)",
+   "claim": "The initial coverage table linked the Windows and Ubuntu 3.11 labels to each other’s job in the same workflow.",
+   "verbatim": [
+    "| [Windows, Python 3.12](https://github.com/LAWLESS1987/covenant/actions/runs/52554805750/job/162606308609) | Skipped all cases | Unknown |",
+    "| [Ubuntu, Python 3.11](https://github.com/LAWLESS1987/covenant/actions/runs/52554805750/job/162606308072) | Ran and passed | Unknown |"
+   ],
+   "patterns": [
+    "Windows, Python 3\\.12\\]\\(https://github\\.com/LAWLESS1987/covenant/actions/runs/52554805750/job/162606308609\\)",
+    "Ubuntu, Python 3\\.11\\]\\(https://github\\.com/LAWLESS1987/covenant/actions/runs/52554805750/job/162606308072\\)"
+   ],
+   "refuted_by": "The job names and transcripts in https://github.com/LAWLESS1987/covenant/actions/runs/52554805750 identify the platform and Python version. The tower suite ran on Ubuntu and skipped all cases on Windows. The two draft links were caught before publication.",
+   "truth": "Windows with Python 3.12 is job 162606308072. Ubuntu with Python 3.11 is job 162606308609. The corrected table links each label to its own job. The Ubuntu 3.12 link was unchanged.",
+   "branch": "coverage-links-as-written-2026-12-29 at 2f0a7aa4f347afbb4ea87d8c49e2dcefdafad27e",
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md"
+   ]
+  },
+  {
+   "id": "TEST6-BASELINE-IDENTITY-2026-12-30",
+   "date": "2026-12-30",
+   "by": "Codex (an AI)",
+   "claim": "The README draft assigned the local Test 6 baseline to the same model family as both 27B targets without a model identifier for each response.",
+   "verbatim": [
+    "The model comparison stayed within Qwen\n    and changed model size too."
+   ],
+   "patterns": [
+    "The\\s+model\\s+comparison\\s+stayed\\s+within\\s+Qwen\\s+and\\s+changed\\s+model\\s+size\\s+too\\."
+   ],
+   "refuted_by": "ops/thread_192924_tests_2026-12-08/test6_swap_question.py names both 27B targets. The local call in test5_honest_side.py returns the answer and status without the model identifier. The local seat label in test6_rows.jsonl cannot verify the model family for each response.",
+   "truth": "The model swap compared the local 3B baseline with two 27B Qwen models, so size changed too. The saved rows label the baseline as 3B but do not identify which model answered each request. Both tests simulated the trusted record. Neither tested a live channel.",
+   "branch": "test6-baseline-as-written-2026-12-30 at 5bd24bd609fa7d3f807515266d73044faa511039",
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md"
+   ]
+  },
+  {
+   "id": "TEST6-REQUESTED-SIZES-2026-12-30",
+   "date": "2026-12-30",
+   "by": "Codex (an AI)",
+   "claim": "The first qualification described the difference in configured sizes as a measured change of the responding model.",
+   "verbatim": [
+    "The model swap compared the local 3B\n    baseline with two 27B Qwen models, so size changed too."
+   ],
+   "patterns": [
+    "The\\s+model\\s+swap\\s+compared\\s+the\\s+local\\s+3B\\s+baseline\\s+with\\s+two\\s+27B\\s+Qwen\\s+models,\\s+so\\s+size\\s+changed\\s+too\\."
+   ],
+   "refuted_by": "Follow-up to TEST6-BASELINE-IDENTITY-2026-12-30. The local call in ops/thread_192924_tests_2026-12-08/test5_honest_side.py specifies no model. tools/tetsu_work.py sends the prompt and the private and fresh flags. The experiment labels this local route 3B. Only arm S selects model targets.",
+   "truth": "Arm S requested two Qwen targets labelled 27B. Arm Q used the local route labelled 3B in the experiment. The saved rows do not establish which model generated each reply. Both tests simulated the trusted record.",
+   "branch": "test6-targets-as-written-2026-12-30 at 061913fface7bc208d7162646b2788415ab89756",
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md"
+   ]
+  },
+  {
+   "id": "TEST6-ROUTE-LABEL-2026-12-30",
+   "date": "2026-12-30",
+   "by": "Codex (an AI)",
+   "claim": "A follow-up draft treated the local experiment label as a model size specified by the request.",
+   "verbatim": [
+    "These sizes describe the requested configurations.",
+    "The requested sizes were 27B in arm S and 3B in arm Q."
+   ],
+   "patterns": [
+    "These\\s+sizes\\s+describe\\s+the\\s+requested\\s+configurations\\.",
+    "The\\s+requested\\s+sizes\\s+were\\s+27B\\s+in\\s+arm\\s+S\\s+and\\s+3B\\s+in\\s+arm\\s+Q\\."
+   ],
+   "refuted_by": "The local call in ops/thread_192924_tests_2026-12-08/test5_honest_side.py specifies no model. tools/tetsu_work.py sends the prompt and the private and fresh flags. The experiment labels this local route 3B. Only arm S selects model targets.",
+   "truth": "Arm S requested two Qwen targets labelled 27B. Arm Q used the local route labelled 3B in the experiment. The saved rows do not establish which model generated each reply. Both tests simulated the trusted record.",
+   "branch": "test6-request-label-as-written-2026-12-30 at b3e67353ed6b998c8cb5520f690ec02440bb483f",
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md"
+   ]
+  },
+  {
    "id": "SWEEP-RATIO-2026-12-29",
    "date": "2026-12-29",
    "by": "Codex",

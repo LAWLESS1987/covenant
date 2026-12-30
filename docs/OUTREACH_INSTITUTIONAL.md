@@ -117,6 +117,14 @@ decision nobody at any desk is empowered to make from a cold email.
 
 Claims that are defensible today, each verifiable by the recipient:
 
+**Evidence update for the draft, 29 December 2026.** The
+[hosted run on `a7c2a1bf`](https://github.com/LAWLESS1987/covenant/actions/runs/52554805750)
+passed on Windows and Ubuntu. The platforms exercised different tests,
+and the running code check was unknown on both. See the
+[coverage comparison](../README.md#comparing-the-build-with-a-running-node)
+before quoting the older local sweep below. Neither record establishes
+that an installation is ready to accept work from a peer.
+
 | claim | evidence |
 |---|---|
 | three verifiers, three languages, one hash | `0f0b3162…5f`, agreeing; `test_v1` |
