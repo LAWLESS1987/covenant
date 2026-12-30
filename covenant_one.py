@@ -249,6 +249,7 @@ SUITES = [
     ("test_paired_order.py", 60, "JUDGE"),
     # Simulated follow-up on late objections. Observation only, no live provider.
     ("test_paired_readback.py", 60, "JUDGE"),
+    ("test_party_help.py", 60, "JUDGE"),
     # A497 (2026-11-27, quorum Z1 lead E): the hyperdimensional witness's MECHANISM, on constructed data only -- the
     # exam is measured once against the bar sealed in ops/HDC_WITNESS_PREREG_2026-11-27.md, never here.
     ("test_a497_hdc_witness.py", 120, "JUDGE"),
