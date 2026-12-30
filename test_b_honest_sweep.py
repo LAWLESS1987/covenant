@@ -378,6 +378,62 @@ run absent.py 10
         self.assertEqual((len(result.failures), len(result.errors), len(result.skipped)), (1, 1, 1))
         self.assertFalse(result.wasSuccessful())
 
+    def test_e8_only_whole_unambiguous_fields_receive_credit(self):
+        # TALLY-FIELDS-2026-12-30. Real children through both readers. An
+        # unrelated ratio must neither hide a failure nor invent one.
+        # Each row gives child output, credited passes, failures, invalid.
+        cases = [
+            ("2/2 checksums verified, 1/2 passed", 1, 1, False),
+            ("1/2 checksums verified, 2/2 passed", 2, 0, False),
+            ("2/2 checksums verified, 3/2 passed", 0, 1, True),
+            ("RESULTS: 2/2 checksums, 1/2 checks passed", 1, 1, False),
+            ("1/2 passed\n2/2 checksums verified", 1, 1, False),
+            ("1/2 passedness, 2/2 PASSED, 3 failedness", 2, 0, False),
+            ("2/2 checks, 1/2 passed", 0, 1, True),
+            ("1/5 passed, 2/2 checks", 0, 4, True),
+            ("2/2 passed, 3/2 passed", 0, 1, True),
+            ("3/2 passed, 2/2 passed", 0, 1, True),
+            ("2 passed, 2/2 checks", 0, 1, True),
+            ("2/2 checks, 0 failed, 7 FAILED", 0, 7, True),
+            ("1/5 checks, FINDINGS: 0", 0, 4, True),
+            ("FINDINGS: 0, 2/2 passed, 7 failed", 0, 7, True),
+            ("2/2 passed, 7\tFAILED", 2, 7, False),
+            ("-3/3 passed", 0, 1, True),
+            ("1.3/3 passed", 0, 1, True),
+            ("RESULTS: 1/1 suites passed", 1, 0, False),
+            ("2\t/\t2 CHECKS passed, 0 failed", 2, 0, False),
+            ("2 passed, 0 failed", 2, 0, False),
+            ("1/1 checksums verified", None, None, False),
+            ("1/1 passedness", None, None, False),
+            ("RESULTS: 1/2", 1, 1, False),
+            ("RESULTS: 1/2 tests passed", 1, 1, False),
+            ("RESULTS: 2/2", 2, 0, False),
+            ("RESULTS: 2/1, 4 failed", 0, 4, True),
+            ("RESULTS: 1/2, 2/2 passed", 0, 1, True),
+            ("RESULTS: 1/2 checksums verified", None, None, False),
+            ("2/2 passed, 1.0 failed", 0, 1, True),
+            ("7 FAILED, 2/2 passed", 2, 7, False),
+        ]
+        files = {"field%d.py" % i: child(c[0]) for i, c in enumerate(cases)}
+        code, _, data = run_sweep(files)
+        self.assertEqual((code, data["exit_code"]), (1, 1))
+        self.assertEqual([r["suite"] for r in data["suites"]], list(files))
+        body = [extract_run_all_run_fn()]
+        for name in files:
+            body += ["TOTAL=0; FAILED=0; UNSCORED=0", "run %s 10" % name,
+                     'echo "CHECKPOINT $TOTAL $FAILED $UNSCORED"']
+        out = shell_run(files, "\n".join(body))
+        readings = re.findall(r"^CHECKPOINT (-?\d+) (-?\d+) (-?\d+)$", out, re.M)
+        self.assertEqual(len(readings), len(cases), out)
+        for (line, p, f, invalid), row, counts in zip(cases, data["suites"], readings):
+            with self.subTest(line=line, reader="python"):
+                state = "NO RESULT" if p is None else "FAIL" if f else "ok"
+                self.assertEqual((row["state"], row["passed"], row["failed"], row["invalid_count"]),
+                                 (state, p, f, invalid))
+            with self.subTest(line=line, reader="shell"):
+                self.assertEqual(tuple(map(int, counts)), (p or 0, f or 0, int(p is None)))
+        self.assertEqual(out.count("[invalid tally, no pass credit]"), sum(c[3] for c in cases))
+
 
 if __name__ == "__main__":
     result, passed, ran = run_accounted(TestHonestSweep, sys.stderr)

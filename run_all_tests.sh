@@ -85,7 +85,8 @@ run () {
     return
   fi
   out=$(timeout "${2:-120}" "$PY" "$1" 2>/dev/null); rc=$?
-  line=$(echo "$out" | grep -iE '[0-9]+ passed|ALL PASS|[0-9]+[[:blank:]]*/[[:blank:]]*[0-9]+[[:blank:]]*(checks|passed)|RESULTS:' | tail -1)
+  # Select on whole labels, never on "checks" inside "checksums".
+  line=$(printf '%s\n' "$out" | grep -iE '[0-9]+[[:blank:]]+passed\b|ALL PASS(ED)?\b|[0-9]+[[:blank:]]*/[[:blank:]]*[0-9]+[[:blank:]]*(checks|(tests|suites)[[:blank:]]+passed|passed)\b|RESULTS:' | tail -1)
 
   # A FAILURE COUNTED AS A PASS (fixed 2026-08-27).
   #
@@ -111,36 +112,68 @@ run () {
   #    on disk, it executed, and it still contributed nothing. Those are now
   #    counted separately as UNSCORED and are never silently zero.
   n=""; f=""
-  # SWEEP-RATIO-2026-12-29. Canonical decimal only, within Bash signed
-  # arithmetic. Keep the original line when refusing an invalid tally.
+  # TALLY-FIELDS-2026-12-30. Consume whole fields once so that neither
+  # a checksum ratio nor the denominator of a real ratio becomes a pass.
+  # SWEEP-RATIO-2026-12-29. Validate both operands before any arithmetic.
   decimal='^(0|[1-9][0-9]{0,17})$'
   invalid=0
-  ab=$(echo "$line" | grep -oiE '[0-9]+[[:blank:]]*/[[:blank:]]*[0-9]+[[:blank:]]*(checks|passed)' | head -1)
-  if [ -n "$ab" ]; then
-    n=$(echo "$ab" | cut -d/ -f1 | tr -dc '0-9')
-    tot=$(echo "$ab" | cut -d/ -f2 | tr -dc '0-9')
-    if [[ ! $n =~ $decimal || ! $tot =~ $decimal ]] || (( n > tot )); then
+  passes=0; failures=0; findings=0
+  count='[-+.0-9−]*[0-9]'
+  fields="$count */ *$count *(checks|(tests|suites) +passed|passed)\b|$count +(passed|failed)\b|\bfindings: *$count\b"
+  # A bare ratio immediately after RESULTS ends at a comma or end of line.
+  fields="$fields|\bresults: *$count */ *$count *(,|$)"
+  while IFS= read -r field; do
+    case "$field" in
+      */*)
+        passes=$((passes+1))
+        pair=${field#*:}
+        pair=${pair%,}
+        pair=${pair// /}
+        pair=${pair%%[[:alpha:]]*}
+        n=${pair%/*}
+        tot=$(printf '%s\n' "$pair" | cut -d/ -f2)
+        if [[ ! $n =~ $decimal || ! $tot =~ $decimal ]] || (( n > tot )); then
+          invalid=1
+          continue
+        fi
+        loss=$((tot - n))
+        ;;
+      *:*)
+        findings=$((findings+1))
+        loss=${field#*:}
+        loss=${loss// /}
+        ;;
+      *)
+        value=${field%% *}
+        if [[ ! $value =~ $decimal ]]; then
+          invalid=1
+          continue
+        fi
+        if printf '%s\n' "$field" | grep -oiE '[0-9]+ +failed' >/dev/null; then
+          failures=$((failures+1))
+          loss=$value
+        else
+          passes=$((passes+1))
+          n=$value
+          loss=0
+        fi
+        ;;
+    esac
+    # PR 259. Keep the largest observed loss even on an ambiguous line.
+    if [[ ! $loss =~ $decimal ]]; then
       invalid=1
-    else
-      f=$((tot - n))  # SWEEP-RATIO-2026-12-29: both operands and their order checked
+    elif (( loss > ${f:-0} )); then
+      f=$loss
     fi
-  else
-    n=$(echo "$line" | grep -oiE '[0-9]+ +passed' | grep -oE '[0-9]+' | head -1)
+  done < <(printf '%s\n' "${line//$'\t'/ }" | grep -oiE "$fields")
+  if (( ! invalid && ! passes && ! failures && ! findings )) && [[ $line =~ [0-9][[:blank:]]*/ ]]; then
+    line=""  # A header alone cannot turn an unrelated ratio into a result.
   fi
-  # An explicit "K failed"/"K FAILED" is read too, and the larger count stands (PR 259): "8/10 passed, 0 failed" is
-  # two failures. It used to win outright, so that line scored none.
-  fx=$(echo "$line" | grep -oiE '[0-9]+ +failed' | grep -oE '[0-9]+' | head -1)
-  if [[ -n $fx && ! $fx =~ $decimal ]]; then
-    invalid=1
-    fx=""
-  fi
-  if [[ $invalid == 1 || ( -n $n && ! $n =~ $decimal ) ]]; then
+  if (( invalid || passes > 1 || failures > 1 || findings > 1 || (findings && (passes || failures)) )); then
     line="$line  [invalid tally, no pass credit]"
     n=0
-    # Keep failures a well-formed ratio already established.
     if [ "${f:-0}" -lt 1 ]; then f=1; fi
   fi
-  [ -n "$fx" ] && [ "$fx" -gt "${f:-0}" ] && f="$fx"
   n=${n:-0}; f=${f:-0}
 
   if [ -z "$line" ]; then

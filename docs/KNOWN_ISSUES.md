@@ -25966,3 +25966,26 @@ reported pass count. The suite now counts successful methods directly,
 as EA2 does. The mixed failure and error fixture retains both diagnostic
 records while charging the method once. The earlier wording-specific
 checks for RC2 and EA2 did not cover the B footer.
+
+### A checksum could replace the test count in a sweep summary (2026-12-30)
+
+TALLY-FIELDS-2026-12-30 follows SWEEP-RATIO-2026-12-29. The subtraction
+guard only helped after the readers had selected the right numbers. With
+`2/2 checksums verified, 1/2 passed` both readers credited two passes
+and missed a failure. Reversing the ratios invented a failure. The shell
+regressed in the draft. The Python reader already had the ambiguity.
+The first correction missed bare `RESULTS: 1/2`. Both versions are
+preserved on the as-written branches named in the correction ledger.
+
+The readers now look for complete labels and accept bare RESULTS ratios
+at a field boundary. A second pass count, repeated failure count or
+FINDINGS mixed with a count makes the line invalid. Such a line earns
+zero passes and at least one failure. The largest supported failure count
+survives, including an explicit count above the shortfall in a ratio.
+
+Run `python test_b_honest_sweep.py`. Its E8 method supplies the same
+30 synthetic outputs to the Python sweep and the shell run function,
+including both reversals, mixed fields, invalid numbers and restored
+controls. These are cases within one method. They do not estimate how
+often the defect occurred or prove discovery of every test. A later
+valid summary can still supersede an earlier contradictory line.

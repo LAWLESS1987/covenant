@@ -1503,10 +1503,52 @@ DELIBERATELY_OFF = {
 }
 
 # PR 259: the text after "A/B passed" is kept, so the ", 2 failed" of "10/10 passed, 2 failed" is read, not cut off.
+# TALLY-FIELDS-2026-12-30. Select the last summary line and parse the same
+# complete fields. A checksum ratio is not a check count. Consume signs and
+# fractions with the operand so their digit suffix cannot earn credit.
+_COUNT = r"(?<![\d.+\-\u2212])[\d.+\-\u2212]*\d"
+_PASS_FIELD = (
+    rf"(?P<passed>{_COUNT})(?:[ \t]*/[ \t]*(?P<total>{_COUNT})[ \t]*(?:checks|(?:tests|suites)[ \t]+passed|passed)"
+    rf"|[ \t]+passed)\b")
+# Bare RESULTS ratios are verdicts only when the field ends there.
+_BARE_RESULT = re.compile(rf"(\bRESULTS:[ \t]*{_COUNT}[ \t]*/[ \t]*{_COUNT})(?=[ \t]*(?:,|$))", re.I)
+_FINDINGS_FIELD = rf"\bFINDINGS:[ \t]*(?P<findings>{_COUNT})\b"
+_TALLY_FIELD = re.compile(rf"{_PASS_FIELD}|{_FINDINGS_FIELD}|(?P<failed>{_COUNT})[ \t]+failed\b", re.I)
 TALLY = re.compile(
-    r"(\d+\s*/\s*\d+\s*(?:checks|passed)[^\n]*|\d+ passed[^\n]*|ALL PASS[^\n]*|"
-    r"ALL INVARIANTS HELD|RESULTS:[^\n]*|FINDINGS:\s*\d+[^\n]*|"
-    r"[A-Z]\d+: \d+/\d+ passed[^\n]*)", re.I)
+    rf"((?:{_PASS_FIELD}|{_FINDINGS_FIELD}|ALL PASS(?:ED)?\b|ALL INVARIANTS HELD|RESULTS:)[^\n]*)", re.I)
+_DECIMAL_COUNT = re.compile(r"0|[1-9][0-9]{0,17}").fullmatch
+
+
+def _read_tally(line):
+    """At most one pass field and one failure field, or a single FINDINGS."""
+    passed = failed = None
+    invalid = False
+    seen = set()
+    for hit in _TALLY_FIELD.finditer(_BARE_RESULT.sub(r"\1 passed", line)):
+        kind = "passed" if hit["passed"] else hit.lastgroup
+        if kind in seen or "findings" in seen or (seen and kind == "findings"):
+            invalid = True
+        seen.add(kind)
+        if any(s and not _DECIMAL_COUNT(s) for s in hit.groups()):
+            invalid = True
+            continue
+        count = int(hit[kind])
+        if kind == "passed":
+            total = int(hit["total"]) if hit["total"] else count
+            if count > total:
+                invalid = True
+                continue
+            passed = count
+            count = total - passed  # SWEEP-RATIO-2026-12-29
+        elif kind == "findings":
+            passed = 0 if count else 1
+        # PR 259. Neither an explicit zero nor an ambiguous suffix can
+        # erase a failure. Multiple fields do not establish distinct losses.
+        failed = max(failed or 0, count)
+    if invalid:
+        return 0, max(1, failed or 0), True
+    return passed, failed, False
+
 
 # INFORMATIONAL by design: these print curves/notes, not a pass/fail tally.
 # run_all_tests.sh treated sim_yield_safety.py this way in prose ("ran clean --
@@ -2557,34 +2599,15 @@ def phase_sweep(say, only=None, repeat=1, verbose=False):
         except OSError:
             body = ""
         hits = list(TALLY.finditer(body))
-        line = hits[-1].group(1).rstrip() if hits else ""
-        # SWEEP-RATIO-2026-12-29. Validate the selected tally before subtraction.
-        # Both runners accept canonical decimal counts of at most 18 digits so
-        # each operand fits Bash signed arithmetic. Keep the original line locally.
-        m = re.search(r"(\d+)\s*/\s*(\d+)", line)
-        mp = None if m else re.search(r"(\d+) passed", line, re.I)
-        mf = re.search(r"(\d+) failed", line, re.I)
-        mfind = re.search(r"FINDINGS:\s*(\d+)", line, re.I)
-        decimal = re.compile(r"0|[1-9][0-9]{0,17}").fullmatch
-        invalid = any(not decimal(s) for hit in (m, mp, mf, mfind) if hit for s in hit.groups())
-        passed = failed = None
-        if m and all(map(decimal, m.groups())):
-            passed, total = map(int, m.groups())
-            if passed > total:
-                invalid = True
-            else:
-                failed = total - passed  # SWEEP-RATIO-2026-12-29: both operands and their order checked
-        elif not invalid and mp:
-            passed, failed = int(mp.group(1)), 0
-        if invalid:
-            # A malformed suffix cannot erase failures established by a valid ratio.
-            passed, failed = 0, max(1, failed or 0)
-        # PR 259: retain larger explicit failures even for an impossible ratio.
-        if mf and decimal(mf.group(1)):
-            failed = max(failed or 0, int(mf.group(1)))
-        if mfind and not invalid:
-            failed = int(mfind.group(1))
-            passed = 0 if failed else 1
+        # Include any failure count before the pass field on the same line.
+        line = ""
+        if hits:
+            start = body.rfind("\n", 0, hits[-1].start()) + 1
+            line = body[start:hits[-1].end()].strip()
+        passed, failed, invalid = _read_tally(line)
+        if passed is None and failed is None and re.search(r"\bRESULTS:.*\d[ \t]*/", line, re.I):
+            # A RESULTS header cannot make an unrelated ratio a verdict.
+            line = ""
 
         # PR 259: one suite can be red for two reasons, and the state names only the first of them.
         reasons = ["timeout"] if rc == 124 else []
@@ -2617,11 +2640,6 @@ def phase_sweep(say, only=None, repeat=1, verbose=False):
         row = _SuiteResult((suite, state, dt, passed, failed), observed)
         if invalid and suite not in INFORMATIONAL:
             row.invalid_count = True
-        elif state == "ok" and passed is not None and not mfind:
-            # TALLY can begin inside a signed or fractional count. Preserve
-            # the historical transcript and flag that prefix for CI.
-            start = hits[-1].start(1) + (m or mp).start(1)
-            row.invalid_count = start > 0 and body[start - 1] in "-+.\u2212"
         if state == "ok" and passed == 0 and not failed:
             row.zero_reason = _zero_reason(suite, body, WIN)
         if state == "ok" and passed is None and failed is None and suite in UNCOUNTED_VERDICTS:

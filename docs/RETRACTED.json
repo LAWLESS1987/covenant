@@ -6521,6 +6521,32 @@
     "docs/LOOKBACK_INDEX.md"
    ],
    "note_on_branch": "Local archive sweep-subtest-b-as-written-2026-12-29 at 3ec7487dc697a97c547525a4aa30d186c2f20a2e holds the test as run against the original runners."
+  },
+  {
+   "id": "TALLY-FIELDS-2026-12-30",
+   "date": "2026-12-30",
+   "by": "Codex (AI)",
+   "claim": "The first ratio selected by the sweep correctly identified the tally even beside another field. The first repair also assumed every ratio needed a label, dropping bare RESULTS ratios.",
+   "verbatim": [
+    "m = re.search(r\"(\\d+)\\s*/\\s*(\\d+)\", line)",
+    "ab=$(echo \"$line\" | grep -oiE '[0-9]+[[:blank:]]*/[[:blank:]]*[0-9]+[[:blank:]]*(checks|passed)' | head -1)",
+    "rf\"(?P<passed>{_COUNT})(?:[ \\t]*/[ \\t]*(?P<total>{_COUNT})[ \\t]*(?:checks|suites[ \\t]+passed|passed)\"",
+    "fields=\"$count */ *$count *(checks|suites +passed|passed)\\b|$count +(passed|failed)\\b|\\bfindings: *$count\\b\""
+   ],
+   "patterns": [
+    "m\\ =\\ re\\.search\\(r\"\\(\\\\d\\+\\)\\\\s\\*/\\\\s\\*\\(\\\\d\\+\\)\",\\ line\\)",
+    "ab=\\$\\(echo\\ \"\\$line\"\\ \\|\\ grep\\ \\-oiE\\ '\\[0\\-9\\]\\+\\[\\[:blank:\\]\\]\\*/\\[\\[:blank:\\]\\]\\*\\[0\\-9\\]\\+\\[\\[:blank:\\]\\]\\*\\(checks\\|passed\\)'\\ \\|\\ head\\ \\-1\\)",
+    "rf\"\\(\\?P<passed>\\{_COUNT\\}\\)\\(\\?:\\[\\ \\\\t\\]\\*/\\[\\ \\\\t\\]\\*\\(\\?P<total>\\{_COUNT\\}\\)\\[\\ \\\\t\\]\\*\\(\\?:checks\\|suites\\[\\ \\\\t\\]\\+passed\\|passed\\)\"",
+    "fields=\"\\$count\\ \\*/\\ \\*\\$count\\ \\*\\(checks\\|suites\\ \\+passed\\|passed\\)\\\\b\\|\\$count\\ \\+\\(passed\\|failed\\)\\\\b\\|\\\\bfindings:\\ \\*\\$count\\\\b\""
+   ],
+   "refuted_by": "In test_b_honest_sweep.py, test_e8_only_whole_unambiguous_fields_receive_credit sends both readers a complete checksum before a partial pass and then the reverse. It also exercises conflicting fields, an impossible count after a checksum and RESULTS: 1/2.",
+   "truth": "Match complete fields in the selected line. Preserve bare RESULTS ratios and labelled summaries. Ambiguous counts receive no pass credit and retain the largest established failure count. SWEEP-RATIO-2026-12-29 addressed subtraction after selection. This recurrence concerns selection itself.",
+   "note_on_branch": "tally-fields-as-written-2026-12-30 at 80d5ff5a101f3f1a221ac1dc694a2f041b7ba3d7 and local compatibility draft tally-results-as-written-2026-12-30 at abe7646a7b5a9d948e99a5b0210c676ac7e6e296.",
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md"
+   ]
   }
  ]
 }
