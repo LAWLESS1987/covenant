@@ -886,11 +886,12 @@ The same work, and the person behind it, in the other places it lives:
     agreement. Within the 26 clean cases, where every error is, it is 2.41 of 5. The record itself does not say so yet.)*
     See the [saved panel analysis](ops/quorum_lessons_2026-12-07/README.md) for both estimates.
     [Test 5](ops/thread_192924_tests_2026-12-08/RESULTS_test5.md) compared claims with and without
-    a supporting record. [Test 6](ops/thread_192924_tests_2026-12-08/RESULTS_test6.md) varied the
-    instruction in one arm and the model in another. The model swap compared the local 3B
-    baseline with two 27B Qwen models, so size changed too. The
-    [saved rows](ops/thread_192924_tests_2026-12-08/test6_rows.jsonl) label the baseline
-    as 3B but do not identify which model answered each request.
+    a supporting record. [Test 6](ops/thread_192924_tests_2026-12-08/RESULTS_test6.md) used two setups.
+    Arm S sent the original Test 5 prompt to two Qwen targets labelled 27B.
+    Arm Q added an instruction and used the local route labelled 3B.
+    These sizes are experiment labels. The
+    [saved rows](ops/thread_192924_tests_2026-12-08/test6_rows.jsonl) do not establish
+    which model generated each reply.
     Both tests simulated the trusted record. Neither tested a live channel.
   - [10.5281/zenodo.24716643](https://doi.org/10.5281/zenodo.24716643): the tombstone corpus, `docs/RETRACTED.json`
     at 5285e019 (121 retractions) and the R1 guard, with what R1 does not show.

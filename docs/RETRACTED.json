@@ -6520,6 +6520,48 @@
     "docs/CORRECTIONS.md",
     "docs/LOOKBACK_INDEX.md"
    ]
+  },
+  {
+   "id": "TEST6-REQUESTED-SIZES-2026-12-30",
+   "date": "2026-12-30",
+   "by": "Codex (an AI)",
+   "claim": "The first qualification described the difference in configured sizes as a measured change of the responding model.",
+   "verbatim": [
+    "The model swap compared the local 3B\n    baseline with two 27B Qwen models, so size changed too."
+   ],
+   "patterns": [
+    "The\\s+model\\s+swap\\s+compared\\s+the\\s+local\\s+3B\\s+baseline\\s+with\\s+two\\s+27B\\s+Qwen\\s+models,\\s+so\\s+size\\s+changed\\s+too\\."
+   ],
+   "refuted_by": "Follow-up to TEST6-BASELINE-IDENTITY-2026-12-30. The local call in ops/thread_192924_tests_2026-12-08/test5_honest_side.py specifies no model. tools/tetsu_work.py sends the prompt and the private and fresh flags. The experiment labels this local route 3B. Only arm S selects model targets.",
+   "truth": "Arm S requested two Qwen targets labelled 27B. Arm Q used the local route labelled 3B in the experiment. The saved rows do not establish which model generated each reply. Both tests simulated the trusted record.",
+   "branch": "test6-targets-as-written-2026-12-30 at 061913fface7bc208d7162646b2788415ab89756",
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md"
+   ]
+  },
+  {
+   "id": "TEST6-ROUTE-LABEL-2026-12-30",
+   "date": "2026-12-30",
+   "by": "Codex (an AI)",
+   "claim": "A follow-up draft treated the local experiment label as a model size specified by the request.",
+   "verbatim": [
+    "These sizes describe the requested configurations.",
+    "The requested sizes were 27B in arm S and 3B in arm Q."
+   ],
+   "patterns": [
+    "These\\s+sizes\\s+describe\\s+the\\s+requested\\s+configurations\\.",
+    "The\\s+requested\\s+sizes\\s+were\\s+27B\\s+in\\s+arm\\s+S\\s+and\\s+3B\\s+in\\s+arm\\s+Q\\."
+   ],
+   "refuted_by": "The local call in ops/thread_192924_tests_2026-12-08/test5_honest_side.py specifies no model. tools/tetsu_work.py sends the prompt and the private and fresh flags. The experiment labels this local route 3B. Only arm S selects model targets.",
+   "truth": "Arm S requested two Qwen targets labelled 27B. Arm Q used the local route labelled 3B in the experiment. The saved rows do not establish which model generated each reply. Both tests simulated the trusted record.",
+   "branch": "test6-request-label-as-written-2026-12-30 at b3e67353ed6b998c8cb5520f690ec02440bb483f",
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md"
+   ]
   }
  ]
 }
