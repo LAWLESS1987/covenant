@@ -93,8 +93,17 @@ run () {
   # TALLY-CRLF-2026-12-30. A trailing CR may survive Bash trimming
   # the final LF. Normalize CRLF here, then let grep read bytes (-U)
   # so Windows cannot join pieces of a word across an embedded CR.
-  out=${out%$'\r'}
-  out=${out//$'\r\n'/$'\n'}
+  # TALLY-TEXT-CRLF-2026-12-30. A Windows text writer printing
+  # an existing CRLF can produce CR CR LF. Strip only at the end
+  # of a physical line, including when Bash already removed the LF.
+  sweep_cr=$'\r'
+  for sweep_eol_pass in 1 2; do
+    out=${out%"$sweep_cr"}
+    out=${out//"$sweep_cr"$'\n'/$'\n'}
+  done
+  # Include failed comparison labels even when the count is attached
+  # to the case name. A malformed assertion must survive selection.
+  loss_head+='|^[[:blank:]]*(PASS|FAIL):[[:blank:]]+C[1-9][0-9]*[[:blank:]]+failed[[:blank:]]+=='
   line=$(printf '%s\n' "$out" | grep -iE -e "$loss_head" -e '[0-9]+[[:blank:]]+passed\b|^[[:blank:]]*[1-9][0-9]*[[:blank:]]+failed\b|^[[:blank:]]*FINDINGS:[[:blank:]]*[1-9][0-9]*\b|ALL PASS(ED)?\b|[0-9]+[[:blank:]]*/[[:blank:]]*[0-9]+[[:blank:]]*(checks|(tests|suites)[[:blank:]]+passed|passed)\b|RESULTS:' -U)
 
   # A FAILURE COUNTED AS A PASS (fixed 2026-08-27).
@@ -144,6 +153,20 @@ run () {
     fields="$left$count */ *$count *(checks|(tests|suites) +passed|passed)\b|$left$count +(passed|failed)\b|\bfindings: *$count\b"
     # A bare ratio immediately after RESULTS ends at a comma or end of line.
     fields="$fields|\bresults: *$count */ *$count *(,|$)"
+    # TALLY-PROSE-2026-12-30. Mask only amendment subjects in ok
+    # descriptions, as in _summary_fields. Keep the original for display
+    # and parse the rest even if the only other field is a failure.
+    scan=${summary//$'\t'/ }
+    # As in _CHECK_EQUAL, keep only the suffix of a verified K2 assertion.
+    assertion='^ *PASS: +C[1-9][0-9]* +(passed|failed) +== +(0|[1-9][0-9]{0,17}) +-- +([0-9]+)( *([,;|].*)?)$'
+    if [[ $scan =~ $assertion && ${BASH_REMATCH[2]} == "${BASH_REMATCH[3]}" ]]; then
+      scan="${BASH_REMATCH[4]}"
+    elif [[ $scan =~ ^[[:blank:]]*ok[[:blank:]] ]]; then
+      subject='^(.*[a-zA-Z] +)A[1-9][0-9]*( +passed +[a-zA-Z].*)$'
+      while [[ $scan =~ $subject ]]; do
+        scan="${BASH_REMATCH[1]}amendment${BASH_REMATCH[2]}"
+      done
+    fi
     while IFS= read -r field; do
       case "$field" in
         */*)
@@ -187,7 +210,10 @@ run () {
       elif (( loss > loss_max )); then
         loss_max=$loss
       fi
-    done < <(printf '%s\n' "${summary//$'\t'/ }" | grep -U -oiE "$fields")
+    done < <(printf '%s\n' "$scan" | grep -U -oiE "$fields")
+    if (( ! invalid && ! passes && ! failures && ! findings )) && [[ $scan != "${summary//$'\t'/ }" ]]; then
+      printf '%s\n' "$scan" | grep -U -qiE 'RESULTS:|ALL PASS(ED)?\b' || continue
+    fi
     if (( ! invalid && ! passes && ! failures && ! findings )) && [[ $summary =~ [0-9][[:blank:]]*/ ]]; then
       continue  # An unrelated ratio cannot make a RESULTS header a verdict.
     fi

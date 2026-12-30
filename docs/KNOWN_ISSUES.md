@@ -26075,3 +26075,43 @@ pipeline still lost a failure on Git Bash. The same cases passed
 when normalization ran before the pipeline. The correction record
 names all three archives. These fixtures do not measure how often
 either error occurred in previous sweeps.
+
+### A successful check could look like a malformed count (2026-12-30)
+
+TALLY-PROSE-2026-12-30 follows TALLY-OPERAND-2026-12-30 and
+TALLY-HISTORY-2026-12-30. In the SC5.3 success description, the
+amendment in “before A338 passed the caller's through” looked like a
+malformed pass count. The earlier checks correctly rejected numbers
+inside broken operands but did not distinguish a reference in prose.
+Both readers retained a false failure through SC2's clean summary.
+
+In a successful detail line the readers now distinguish an amendment
+acting as the subject of “passed” between words. They still parse other
+fields on that line and preserve the original text for display. The
+separate named-verdict check uses the same distinction.
+
+E15 in `test_b_honest_sweep.py` supplies SC5.3's wording to both readers,
+alone and with clean, failing, duplicate and malformed summaries.
+E16 checks a named verdict with and without a later results header.
+The same issue occurs in K2. E17 checks that a
+comparison of earlier counts cannot supply a current total.
+The readers require equal operands in a complete PASS comparison,
+preserve subsequent fields and reject damaged comparisons. SC1 and
+K2 remain unchanged. These checks do not classify free
+text in general or establish the frequency of past miscounts.
+
+### A Windows text writer can double a carriage return (2026-12-30)
+
+TALLY-TEXT-CRLF-2026-12-30 follows TALLY-CRLF-2026-12-30.
+The first TALLY-PROSE-2026-12-30 attempt left a real failure
+unreported in E15, and reported a false one in E17. Printing an
+existing CRLF through Windows text output produced CR CR LF.
+After one normalization pass the remaining CR defeated an end
+anchor. The shell reader now removes up to two carriage returns
+at a line ending and leaves the interior of words intact.
+
+E15 and E17 keep their original text writers. E18 in
+`test_b_honest_sweep.py` writes the physical bytes directly so
+the same failure, clean comparison and split words are checked on
+other hosts. This does not measure the prevalence of double CR
+in earlier sweeps.

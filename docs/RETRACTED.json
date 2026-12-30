@@ -6779,6 +6779,54 @@
     "docs/CORRECTIONS.md",
     "docs/LOOKBACK_INDEX.md"
    ]
+  },
+  {
+   "id": "TALLY-PROSE-2026-12-30",
+   "date": "2026-12-30",
+   "by": "Codex (AI)",
+   "claim": "Scanning the raw description for a numeric suffix and rejecting a bad left boundary always indicates a broken count.",
+   "verbatim": [
+    "selected = TALLY.search(raw)",
+    "passed, failed, invalid = _read_tally(line)",
+    "last_tally = next((s.strip() for s in reversed(body.splitlines()) if TALLY.search(s)), None)",
+    "done < <(printf '%s\\n' \"${summary//$'\\t'/ }\" | grep -U -oiE \"$fields\")"
+   ],
+   "patterns": [
+    "selected\\ =\\ TALLY\\.search\\(raw\\)",
+    "passed,\\ failed,\\ invalid\\ =\\ _read_tally\\(line\\)",
+    "last_tally\\ =\\ next\\(\\(s\\.strip\\(\\)\\ for\\ s\\ in\\ reversed\\(body\\.splitlines\\(\\)\\)\\ if\\ TALLY\\.search\\(s\\)\\),\\ None\\)",
+    "done\\ <\\ <\\(printf\\ '%s\\\\n'\\ \"\\$\\{summary//\\$'\\\\t'/\\ \\}\"\\ \\|\\ grep\\ \\-U\\ \\-oiE\\ \"\\$fields\"\\)"
+   ],
+   "refuted_by": "E15 through E17 in test_b_honest_sweep.py. K2 also exposed a case label before an equality. The SC5.3 success detail made both readers infer a failure from an amendment ID and displaced a named verdict.",
+   "truth": "TALLY-OPERAND-2026-12-30 rejected bad operand fragments. TALLY-HISTORY-2026-12-30 retained the resulting false alarm. Distinguish an amendment used as the subject of a verb in an ok detail and an equal PASS assertion in K2, still check the other fields, and apply the same rule to the last marker.",
+   "note_on_branch": "tally-prose-as-written-2026-12-30 at ed6ccbf5951b5913396f85cc8e3dfba992c991b7.",
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md"
+   ]
+  },
+  {
+   "id": "TALLY-TEXT-CRLF-2026-12-30",
+   "date": "2026-12-30",
+   "by": "Codex (AI)",
+   "claim": "Removing one CR at a physical line ending covers a child that prints CRLF on Windows.",
+   "verbatim": [
+    "out=${out%$'\\r'}",
+    "out=${out//$'\\r\\n'/$'\\n'}"
+   ],
+   "patterns": [
+    "out=\\$\\{out%\\$'\\\\r'\\}",
+    "out=\\$\\{out//\\$'\\\\r\\\\n'/\\$'\\\\n'\\}"
+   ],
+   "refuted_by": "E15 and E17 retained literal CRLF in child strings. Windows text output wrote CR CR LF, losing an earlier explicit failure and misreading a successful comparison. E18 supplies those bytes directly on every platform.",
+   "truth": "TALLY-CRLF-2026-12-30 covers one CR. Normalize up to two immediately before LF or at the end of the captured output. Leave carriage returns inside words alone.",
+   "note_on_branch": "tally-text-crlf-as-written-2026-12-30 at ed6ccbf5951b5913396f85cc8e3dfba992c991b7. The original one-pass normalizer is also present in the first TALLY-PROSE-2026-12-30 attempt.",
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md"
+   ]
   }
  ]
 }

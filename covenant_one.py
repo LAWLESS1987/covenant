@@ -1566,16 +1566,42 @@ def _read_tally(line):
     return passed, failed, False
 
 
+# TALLY-PROSE-2026-12-30. In an "ok" detail an amendment can be
+# the subject of "passed" (SC5.3). Mask only that identifier between
+# words. Neither a ratio operand nor a stand-alone count qualifies.
+_AMENDMENT_SUBJECT = re.compile(r"([A-Za-z][ \t]+)A[1-9][0-9]*(?=[ \t]+passed[ \t]+[A-Za-z])")
+
+
+# K2 compares expected and observed counts from a historical sweep.
+# Only strip a complete PASS assertion whose operands agree. Parse
+# any fields after the separator and reject damaged assertions.
+_CHECK_EQUAL = re.compile(
+    r"^[ \t]*PASS:[ \t]+C[1-9][0-9]*[ \t]+(?:passed|failed)[ \t]+==[ \t]+"
+    r"(0|[1-9][0-9]{0,17})[ \t]+--[ \t]+\1(?=[ \t]*(?:$|[,;|]))")
+_CHECK_FAILED = re.compile(r"^[ \t]*(?:PASS|FAIL):[ \t]+C[1-9][0-9]*[ \t]+failed[ \t]+==")
+
+def _summary_fields(line):
+    assertion = _CHECK_EQUAL.match(line)
+    if assertion:
+        return line[assertion.end():]
+    if re.match(r"^[ \t]*ok[ \t]", line):
+        return _AMENDMENT_SUBJECT.sub(r"\1amendment", line)
+    return line
+
+
 def _read_sweep_summary(body):
     """TALLY-HISTORY-2026-12-30. Earlier failures survive later summaries."""
     last = ("", None, None, False)
     worst = 0
     for raw in body.splitlines():
-        selected = TALLY.search(raw)
-        if not selected and not _FAILURE_HEAD.search(raw):
+        fields = _summary_fields(raw)
+        selected = TALLY.search(fields)
+        # A prose match can still share its line with an explicit failure.
+        if (not selected and fields == raw
+                and not (_FAILURE_HEAD.search(raw) or _CHECK_FAILED.search(raw))):
             continue
         line = raw.strip()
-        passed, failed, invalid = _read_tally(line)
+        passed, failed, invalid = _read_tally(fields.strip())
         # Inspect the entire list before ignoring a lone zero. An explicit
         # RESULTS line still counts for the separate uncounted-verdict rule.
         if not selected and not failed:
@@ -2676,7 +2702,8 @@ def phase_sweep(say, only=None, repeat=1, verbose=False):
         if state == "ok" and passed == 0 and not failed:
             row.zero_reason = _zero_reason(suite, body, WIN)
         if state == "ok" and passed is None and failed is None and suite in UNCOUNTED_VERDICTS:
-            last_tally = next((s.strip() for s in reversed(body.splitlines()) if TALLY.search(s)), None)
+            last_tally = next((s.strip() for s in reversed(body.splitlines())
+                               if TALLY.search(_summary_fields(s))), None)
             row.uncounted_pass = last_tally == UNCOUNTED_VERDICTS[suite]
         results.append(row)
         if verbose or state in ("FAIL", "TIMEOUT", "NO RESULT") or state.startswith("ERROR"):

@@ -612,6 +612,113 @@ fi
             with self.subTest(raw=raw):
                 self.assertEqual(tuple(map(int, row)), (p, f, unscored))
 
+    # TALLY-PROSE-2026-12-30. Success detail from SC5.3, including its
+    # formatter. The amendment is the subject of a verb, not a count.
+    SC_DETAIL = ("  ok   SC5.3 staged: the real check() gives a suite exactly the environment "
+                 "the real phase_sweep gives it, and that is not the caller's "
+                 "(the code before A338 passed the caller's through)")
+
+    def test_e15_success_description_is_not_a_tally(self):
+        detail = self.SC_DETAIL
+        end = "SC2: 35/35 passed"
+        # Check both directions and both readers. No blanket exemption for
+        # ok lines, malformed operands, or another field on the same line.
+        cases = [
+            (detail + "\n" + end, 35, 0, False),
+            (end + "\n" + detail, 35, 0, False),
+            (detail, None, None, False),
+            (detail + "\r\nSC2: 34/35 passed", 34, 1, False),
+            ("ok   B7.1 before A42 passed the input\n2 passed", 2, 0, False),
+            ("SC2: 2 failed\r\n" + detail + "\r\n" + end, 0, 2, True),
+            ("A338: 2 failed\n" + end, 0, 2, True),
+            (detail + ", 3 failed\n" + end, 0, 3, True),
+            (detail + ", 1/2 passed", 1, 1, False),
+            (detail + ", 2/2 passed, 2/2 passed", 0, 1, True),
+            (detail + ", MISSING / 2 passed\n" + end, 0, 1, True),
+            ("ok   B7.1 bad 1/a2 passed the input\n" + end, 0, 1, True),
+            ("ok   B7.1 bad 1e2/2 passed\n" + end, 0, 1, True),
+            ("ok   B7.1 bad 1 / A338 passed the input\n" + end, 0, 1, True),
+            ("ok   B7.1 bad A338/2 passed\n" + end, 0, 1, True),
+            ("A338 passed\n" + end, 0, 1, True),
+        ]
+        data, out, readings = self._read_both(cases, "prose")
+        for (raw, p, f, invalid), row, counts in zip(cases, data["suites"], readings):
+            with self.subTest(raw=raw, reader="python"):
+                state = "NO RESULT" if p is None else "FAIL" if f else "ok"
+                self.assertEqual((row["state"], row["passed"], row["failed"], row["invalid_count"]),
+                                 (state, p, f, invalid))
+            with self.subTest(raw=raw, reader="shell"):
+                self.assertEqual(tuple(map(int, counts)), (p or 0, f or 0, int(p is None)))
+        self.assertEqual(out.count("[invalid tally, no pass credit]"), sum(c[3] for c in cases))
+
+    def test_e16_success_description_cannot_supply_or_replace_a_marker(self):
+        name = "test_vc1_verdict_cache.py"
+        for prefix, suffix, expected in [
+                ("VC1: ALL INVARIANTS HELD\n", "", True),
+                ("VC1: ALL INVARIANTS HELD\n", "\nRESULTS: pending", False),
+                ("", "", False)]:
+            with self.subTest(prefix=prefix, suffix=suffix):
+                code, _, report = run_sweep({name: child(prefix + self.SC_DETAIL + suffix)})
+                row, = report["suites"]
+                self.assertIs(row["uncounted_pass"], expected)
+                self.assertEqual(row["state"], "ok" if prefix else "NO RESULT")
+                self.assertEqual(code, int(not prefix))
+
+    def test_e17_arithmetic_assertion_labels_are_not_totals(self):
+        # TALLY-PROSE-2026-12-30. Two successful K2 assertions compare the
+        # counts of a historical sweep. Neither supplies today's result.
+        first = "  PASS: C1 passed == 1147 -- 1147"
+        second = "  PASS: C2 failed == 7 -- 7"
+        end = "25/25 passed"
+        cases = [
+            (first + "\r\n" + second + "\r\n" + end, 25, 0, False),
+            (first + "\n" + second, None, None, False),
+            (first + ", 1/2 passed", 1, 1, False),
+            (second + ", 3 failed\n" + end, 0, 3, True),
+            (first + ", 3/2 passed\n" + end, 0, 1, True),
+            (first + "0\n" + end, 0, 1, True),
+            (first + "/1147 passed\n" + end, 0, 1, True),
+            (first.replace("PASS:", "FAIL:") + "\n" + end, 0, 1, True),
+            (second.replace("-- 7", "-- 6") + "\n" + end, 0, 1, True),
+            (second.replace("PASS:", "FAIL:") + "\n" + end, 0, 1, True),
+            ("2 failed\n" + first + "\n" + end, 0, 2, True),
+        ]
+        data, out, readings = self._read_both(cases, "assertion")
+        for (raw, p, f, invalid), row, counts in zip(cases, data["suites"], readings):
+            with self.subTest(raw=raw, reader="python"):
+                self.assertEqual((row["passed"], row["failed"], row["invalid_count"]),
+                                 (p, f, invalid))
+            with self.subTest(raw=raw, reader="shell"):
+                self.assertEqual(tuple(map(int, counts)), (p or 0, f or 0, int(p is None)))
+        self.assertEqual(out.count("[invalid tally, no pass credit]"), sum(c[3] for c in cases))
+
+    def test_e18_windows_text_translation_keeps_the_failure(self):
+        # TALLY-TEXT-CRLF-2026-12-30. Printing an existing CRLF through
+        # Windows text output adds a second CR. Write those exact bytes
+        # here on every host. Keep CR inside a word significant.
+        cases = [
+            (b"SC2: 2 failed\r\r\n35/35 passed\r\n", 0, 2, 0),
+            (b"2/2 passed\r\r\nA42: 3 failed\r\r\n", 0, 3, 0),
+            (b"  PASS: C1 passed == 1147 -- 1147\r\r\n"
+             b"  PASS: C2 failed == 7 -- 7\r\r\n25/25 passed\r\n", 25, 0, 0),
+            (b"  PASS: C2 failed == 7 -- 6\r\r\n25/25 passed\r\n", 0, 1, 0),
+            (b"A42: 0 failed\r\r\n2/2 passed\r\r\n", 2, 0, 0),
+            (b"3 fa\riled\r\r\n2/2 passed\r\n", 2, 0, 0),
+            (b"2/2 pa\rssed\r\r\n", 0, 0, 1),
+            (b"2/2 pa\r\rssed\r\r\n", 0, 0, 1),
+        ]
+        files = {"textend%d.py" % i: "import sys\nsys.stdout.buffer.write(%r)\n" % raw
+                 for i, (raw, *_) in enumerate(cases)}
+        body = [extract_run_all_run_fn()]
+        for name in files:
+            body += ["TOTAL=0; FAILED=0; UNSCORED=0", "run %s 10" % name,
+                     'echo "CHECKPOINT $TOTAL $FAILED $UNSCORED"']
+        out = shell_run(files, "\n".join(body))
+        readings = re.findall(r"^CHECKPOINT (-?\d+) (-?\d+) (-?\d+)$", out, re.M)
+        self.assertEqual(len(readings), len(cases), out)
+        for (raw, p, f, unscored), row in zip(cases, readings):
+            with self.subTest(raw=raw):
+                self.assertEqual(tuple(map(int, row)), (p, f, unscored))
 
 if __name__ == "__main__":
     result, passed, ran = run_accounted(TestHonestSweep, sys.stderr)
