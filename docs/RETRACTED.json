@@ -6827,6 +6827,26 @@
     "docs/CORRECTIONS.md",
     "docs/LOOKBACK_INDEX.md"
    ]
+  },
+  {
+   "id": "PAIRED-ORDER-CLI-ENCODING-2026-12-30",
+   "date": "2026-12-30",
+   "by": "Codex",
+   "claim": "The paired-order CLI test used the platform default to decode child output.",
+   "verbatim": [
+    "text=True, capture_output=True, timeout=15)"
+   ],
+   "patterns": [
+    "text=True,\\ capture_output=True,\\ timeout=15\\)"
+   ],
+   "refuted_by": "The unchanged subprocess encoding ratchet flagged one new implicit call in test_paired_order.py at d3c07cad, against a per-file baseline of zero. The focused test alone passed. This repeats the issue recorded in EA2-CLI-ENCODING-2026-12-21.",
+   "truth": "Give the CLI test an explicit UTF-8 decoder. The expected output, timeout, assertions and encoding budget stay unchanged.",
+   "note_on_branch": "judge-order-cli-as-written-2026-12-30 at d3c07cad8fc629f5c4d73d239ee8d91f804d6e14.",
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md"
+   ]
   }
  ]
 }

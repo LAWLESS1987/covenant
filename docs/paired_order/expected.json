@@ -1,0 +1,509 @@
+{
+  "plan_sha256": "412e5c3d18d88bc33629d20e0be3bd2732b83ff521e00eccd712191a55d5e88b",
+  "orders": [
+    "forward",
+    "reverse"
+  ],
+  "rows": [
+    {
+      "case": "changed",
+      "question": "writing",
+      "judge": "j1",
+      "family": "f1",
+      "group": "g",
+      "choices": [
+        "A",
+        "B"
+      ],
+      "pattern": "reference"
+    },
+    {
+      "case": "changed",
+      "question": "writing",
+      "judge": "j2",
+      "family": "f1",
+      "group": "g",
+      "choices": [
+        "A",
+        "A"
+      ],
+      "pattern": "position_A"
+    },
+    {
+      "case": "changed",
+      "question": "writing",
+      "judge": "j3",
+      "family": "f2",
+      "group": "g",
+      "choices": [
+        "B",
+        "B"
+      ],
+      "pattern": "position_B"
+    },
+    {
+      "case": "changed",
+      "question": "reading",
+      "judge": "j1",
+      "family": "f1",
+      "group": "g",
+      "choices": [
+        "invalid",
+        "tie"
+      ],
+      "pattern": "incomplete"
+    },
+    {
+      "case": "changed",
+      "question": "reading",
+      "judge": "j2",
+      "family": "f1",
+      "group": "g",
+      "choices": [
+        "missing",
+        "missing"
+      ],
+      "pattern": "incomplete"
+    },
+    {
+      "case": "changed",
+      "question": "reading",
+      "judge": "j3",
+      "family": "f2",
+      "group": "g",
+      "choices": [
+        "missing",
+        "missing"
+      ],
+      "pattern": "incomplete"
+    },
+    {
+      "case": "fixed",
+      "question": "writing",
+      "judge": "j1",
+      "family": "f1",
+      "group": "g",
+      "choices": [
+        "A",
+        "B"
+      ],
+      "pattern": "reference"
+    },
+    {
+      "case": "fixed",
+      "question": "writing",
+      "judge": "j2",
+      "family": "f1",
+      "group": "g",
+      "choices": [
+        "A",
+        "B"
+      ],
+      "pattern": "reference"
+    },
+    {
+      "case": "fixed",
+      "question": "writing",
+      "judge": "j3",
+      "family": "f2",
+      "group": "g",
+      "choices": [
+        "B",
+        "A"
+      ],
+      "pattern": "alternative"
+    },
+    {
+      "case": "fixed",
+      "question": "reading",
+      "judge": "j1",
+      "family": "f1",
+      "group": "g",
+      "choices": [
+        "missing",
+        "missing"
+      ],
+      "pattern": "incomplete"
+    },
+    {
+      "case": "fixed",
+      "question": "reading",
+      "judge": "j2",
+      "family": "f1",
+      "group": "g",
+      "choices": [
+        "missing",
+        "missing"
+      ],
+      "pattern": "incomplete"
+    },
+    {
+      "case": "fixed",
+      "question": "reading",
+      "judge": "j3",
+      "family": "f2",
+      "group": "g",
+      "choices": [
+        "missing",
+        "missing"
+      ],
+      "pattern": "incomplete"
+    }
+  ],
+  "panels": [
+    {
+      "case": "changed",
+      "question": "writing",
+      "group": "g",
+      "reference_votes": [
+        2,
+        2
+      ],
+      "valid_votes": [
+        3,
+        3
+      ],
+      "equal_totals_with_switches": true,
+      "planned": 3,
+      "pairs": {
+        "reference": 1,
+        "alternative": 0,
+        "position_A": 1,
+        "position_B": 1,
+        "incomplete": 0
+      },
+      "gap_slots": {
+        "tie": 0,
+        "invalid": 0,
+        "missing": 0
+      },
+      "switch_bounds": [
+        2,
+        2
+      ]
+    },
+    {
+      "case": "changed",
+      "question": "reading",
+      "group": "g",
+      "reference_votes": [
+        0,
+        0
+      ],
+      "valid_votes": [
+        0,
+        0
+      ],
+      "equal_totals_with_switches": null,
+      "planned": 3,
+      "pairs": {
+        "reference": 0,
+        "alternative": 0,
+        "position_A": 0,
+        "position_B": 0,
+        "incomplete": 3
+      },
+      "gap_slots": {
+        "tie": 1,
+        "invalid": 1,
+        "missing": 4
+      },
+      "switch_bounds": [
+        0,
+        3
+      ]
+    },
+    {
+      "case": "fixed",
+      "question": "writing",
+      "group": "g",
+      "reference_votes": [
+        2,
+        2
+      ],
+      "valid_votes": [
+        3,
+        3
+      ],
+      "equal_totals_with_switches": false,
+      "planned": 3,
+      "pairs": {
+        "reference": 2,
+        "alternative": 1,
+        "position_A": 0,
+        "position_B": 0,
+        "incomplete": 0
+      },
+      "gap_slots": {
+        "tie": 0,
+        "invalid": 0,
+        "missing": 0
+      },
+      "switch_bounds": [
+        0,
+        0
+      ]
+    },
+    {
+      "case": "fixed",
+      "question": "reading",
+      "group": "g",
+      "reference_votes": [
+        0,
+        0
+      ],
+      "valid_votes": [
+        0,
+        0
+      ],
+      "equal_totals_with_switches": null,
+      "planned": 3,
+      "pairs": {
+        "reference": 0,
+        "alternative": 0,
+        "position_A": 0,
+        "position_B": 0,
+        "incomplete": 3
+      },
+      "gap_slots": {
+        "tie": 0,
+        "invalid": 0,
+        "missing": 6
+      },
+      "switch_bounds": [
+        0,
+        3
+      ]
+    }
+  ],
+  "judges": [
+    {
+      "question": "reading",
+      "group": "g",
+      "judge": "j1",
+      "family": "f1",
+      "planned": 2,
+      "pairs": {
+        "reference": 0,
+        "alternative": 0,
+        "position_A": 0,
+        "position_B": 0,
+        "incomplete": 2
+      },
+      "gap_slots": {
+        "tie": 1,
+        "invalid": 1,
+        "missing": 2
+      },
+      "switch_bounds": [
+        0,
+        2
+      ]
+    },
+    {
+      "question": "reading",
+      "group": "g",
+      "judge": "j2",
+      "family": "f1",
+      "planned": 2,
+      "pairs": {
+        "reference": 0,
+        "alternative": 0,
+        "position_A": 0,
+        "position_B": 0,
+        "incomplete": 2
+      },
+      "gap_slots": {
+        "tie": 0,
+        "invalid": 0,
+        "missing": 4
+      },
+      "switch_bounds": [
+        0,
+        2
+      ]
+    },
+    {
+      "question": "reading",
+      "group": "g",
+      "judge": "j3",
+      "family": "f2",
+      "planned": 2,
+      "pairs": {
+        "reference": 0,
+        "alternative": 0,
+        "position_A": 0,
+        "position_B": 0,
+        "incomplete": 2
+      },
+      "gap_slots": {
+        "tie": 0,
+        "invalid": 0,
+        "missing": 4
+      },
+      "switch_bounds": [
+        0,
+        2
+      ]
+    },
+    {
+      "question": "writing",
+      "group": "g",
+      "judge": "j1",
+      "family": "f1",
+      "planned": 2,
+      "pairs": {
+        "reference": 2,
+        "alternative": 0,
+        "position_A": 0,
+        "position_B": 0,
+        "incomplete": 0
+      },
+      "gap_slots": {
+        "tie": 0,
+        "invalid": 0,
+        "missing": 0
+      },
+      "switch_bounds": [
+        0,
+        0
+      ]
+    },
+    {
+      "question": "writing",
+      "group": "g",
+      "judge": "j2",
+      "family": "f1",
+      "planned": 2,
+      "pairs": {
+        "reference": 1,
+        "alternative": 0,
+        "position_A": 1,
+        "position_B": 0,
+        "incomplete": 0
+      },
+      "gap_slots": {
+        "tie": 0,
+        "invalid": 0,
+        "missing": 0
+      },
+      "switch_bounds": [
+        1,
+        1
+      ]
+    },
+    {
+      "question": "writing",
+      "group": "g",
+      "judge": "j3",
+      "family": "f2",
+      "planned": 2,
+      "pairs": {
+        "reference": 0,
+        "alternative": 1,
+        "position_A": 0,
+        "position_B": 1,
+        "incomplete": 0
+      },
+      "gap_slots": {
+        "tie": 0,
+        "invalid": 0,
+        "missing": 0
+      },
+      "switch_bounds": [
+        1,
+        1
+      ]
+    }
+  ],
+  "families": [
+    {
+      "question": "reading",
+      "group": "g",
+      "family": "f1",
+      "planned": 4,
+      "pairs": {
+        "reference": 0,
+        "alternative": 0,
+        "position_A": 0,
+        "position_B": 0,
+        "incomplete": 4
+      },
+      "gap_slots": {
+        "tie": 1,
+        "invalid": 1,
+        "missing": 6
+      },
+      "switch_bounds": [
+        0,
+        4
+      ]
+    },
+    {
+      "question": "reading",
+      "group": "g",
+      "family": "f2",
+      "planned": 2,
+      "pairs": {
+        "reference": 0,
+        "alternative": 0,
+        "position_A": 0,
+        "position_B": 0,
+        "incomplete": 2
+      },
+      "gap_slots": {
+        "tie": 0,
+        "invalid": 0,
+        "missing": 4
+      },
+      "switch_bounds": [
+        0,
+        2
+      ]
+    },
+    {
+      "question": "writing",
+      "group": "g",
+      "family": "f1",
+      "planned": 4,
+      "pairs": {
+        "reference": 3,
+        "alternative": 0,
+        "position_A": 1,
+        "position_B": 0,
+        "incomplete": 0
+      },
+      "gap_slots": {
+        "tie": 0,
+        "invalid": 0,
+        "missing": 0
+      },
+      "switch_bounds": [
+        1,
+        1
+      ]
+    },
+    {
+      "question": "writing",
+      "group": "g",
+      "family": "f2",
+      "planned": 2,
+      "pairs": {
+        "reference": 0,
+        "alternative": 1,
+        "position_A": 0,
+        "position_B": 1,
+        "incomplete": 0
+      },
+      "gap_slots": {
+        "tie": 0,
+        "invalid": 0,
+        "missing": 0
+      },
+      "switch_bounds": [
+        1,
+        1
+      ]
+    }
+  ]
+}
