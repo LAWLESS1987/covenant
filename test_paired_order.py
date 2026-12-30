@@ -119,7 +119,7 @@ class TestReversal(unittest.TestCase):
         def cli(*args):
             return subprocess.run([sys.executable, "-I", "-B", "-S", str(BASE / "tools/quorum_independence.py"),
                                    "paired", str(DATA / "plan.json"), *args],
-                                  text=True, capture_output=True, timeout=15)
+                                  text=True, encoding="utf-8", capture_output=True, timeout=15)
         self.assertEqual(json.loads(cli("--json").stdout), {"plan_sha256": PIN})
         flags = ("--pin", PIN, "--votes", str(DATA / "votes.json"))
         result = cli(*flags, "--json")
