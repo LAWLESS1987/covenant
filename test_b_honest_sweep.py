@@ -495,6 +495,62 @@ run absent.py 10
                 self.assertEqual(tuple(map(int, values)), (p, f, 0))
         self.assertEqual(out.count("[invalid tally, no pass credit]"), len(bad))
 
+    def test_e11_prefixed_failure_history_and_zero_controls(self):
+        # TALLY-PREFIX-2026-12-30. Positive evidence can precede the last
+        # pass, follow a zero on the same line, or carry a suite label.
+        # The TCO1 control is an actual successful check's description.
+        tco = ("ok   TCO1.1 his reflex fires and asks are counted in the last hour only "
+               "(2 fires; 2 answered, 1 failed)")
+        cases = [
+            ("A42: 3 failed\n2/2 passed", 0, 3, True),
+            ("0 failed, 3 failed\n2/2 passed", 0, 3, True),
+            ("FINDINGS: 0, 3 failed\n2/2 passed", 0, 3, True),
+            ("2/2 passed\n0 failed", 2, 0, False),
+            ("3 failed\n2/2 passed", 0, 3, True),
+            ("A42: 3/4 passed\n2/2 passed", 0, 1, True),
+            ("A42:3 FAILED:", None, 3, False),
+            ("A42: 0 failed, 3 failed", 0, 3, True),
+            ("A42: 3 failed, 0 failed", 0, 3, True),
+            ("B:\t3\tFAILED\n1/1 checks", 0, 3, True),
+            ("B_HONEST_SWEEP: 3 failed\n4 failed\n3/3 passed", 0, 4, True),
+            ("A42: 3 failed\n0 failed\n1/2 passed", 0, 3, True),
+            ("2/2 passed\nA42: 3 failed", None, 3, False),
+            ("2/2 passed\nA42: 0 failed", 2, 0, False),
+            ("2/2 passed\nA42: 0 failed, 1 skipped", 2, 0, False),
+            ("A42: 3 failedness\n2/2 passed", 2, 0, False),
+            ("A42: 3 failed attempts were retried\n2/2 passed", 2, 0, False),
+            (tco + "\nTCO1: 15/15 passed", 15, 0, False),
+            ("2/2 passed\n" + tco, 2, 0, False),
+            ("3 FAILED:\n2/2 passed", 0, 3, True),
+            ("2/2 passed\nA42: 0 failed, 0 failed", 0, 1, True),
+            ("A42: 3 failed\n2/2 checksums verified", None, 3, False),
+        ]
+        data, out, readings = self._read_both(cases, "prefix")
+        for (line, p, f, invalid), row, values in zip(cases, data["suites"], readings):
+            with self.subTest(line=line, reader="python"):
+                self.assertEqual((row["state"], row["passed"], row["failed"], row["invalid_count"]),
+                                 ("FAIL" if f else "ok", p, f, invalid))
+            with self.subTest(line=line, reader="shell"):
+                self.assertEqual(tuple(map(int, values)), (p or 0, f, 0))
+        self.assertEqual(out.count("[invalid tally, no pass credit]"), sum(c[3] for c in cases))
+
+    def test_e12_prefix_extension_does_not_widen_uncounted_success(self):
+        # TALLY-PREFIX-MARKER-2026-12-30. An explicit RESULTS line is
+        # evidence about the final verdict even if it cannot be scored.
+        name = "test_vc1_verdict_cache.py"
+        verdict = "VC1: ALL INVARIANTS HELD"
+        for suffix, marker, failures in [
+                ("", True, None), ("0 failed", True, None), ("A42: 0 failed", True, None),
+                ("RESULTS: 0 failed", False, 0), ("RESULTS: 1/2 checksums", False, None),
+                ("RESULTS: pending", False, None), ("A42: 1 failed", False, 1),
+                ("FINDINGS: 0, 3 failed", False, 3)]:
+            with self.subTest(suffix=suffix):
+                code, _, report = run_sweep({name: child(verdict + "\n" + suffix)})
+                row, = report["suites"]
+                self.assertIs(row["uncounted_pass"], marker)
+                self.assertEqual(row["failed"], failures)
+                self.assertEqual(code, int(bool(failures)))
+
 
 if __name__ == "__main__":
     result, passed, ran = run_accounted(TestHonestSweep, sys.stderr)

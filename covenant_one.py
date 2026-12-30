@@ -1516,6 +1516,12 @@ _FINDINGS_FIELD = rf"\bFINDINGS:[ \t]*(?P<findings>{_COUNT})\b"
 _TALLY_FIELD = re.compile(rf"{_PASS_FIELD}|{_FINDINGS_FIELD}|(?P<failed>{_COUNT})[ \t]+failed\b", re.I)
 TALLY = re.compile(
     rf"((?:{_PASS_FIELD}|{_FINDINGS_FIELD}|^[ \t]*[1-9][0-9]*[ \t]+failed\b|ALL PASS(?:ED)?\b|ALL INVARIANTS HELD|RESULTS:)[^\n]*)", re.I)
+# TALLY-PREFIX-2026-12-30. A failure list may start at zero and may
+# carry a suite label. Match the start of a summary, never an arbitrary
+# "N failed" in a successful check's description (TCO1). Keep the
+# affirmative marker selector separate (TALLY-PREFIX-MARKER-2026-12-30).
+_FAILURE_HEAD = re.compile(
+    rf"^[ \t]*(?:[a-z][a-z0-9_.-]*:[ \t]*)?{_COUNT}[ \t]+failed[ \t]*(?:$|[:,;|])", re.I)
 _DECIMAL_COUNT = re.compile(r"0|[1-9][0-9]{0,17}").fullmatch
 
 
@@ -1565,10 +1571,15 @@ def _read_sweep_summary(body):
     last = ("", None, None, False)
     worst = 0
     for raw in body.splitlines():
-        if not TALLY.search(raw):
+        selected = TALLY.search(raw)
+        if not selected and not _FAILURE_HEAD.search(raw):
             continue
         line = raw.strip()
         passed, failed, invalid = _read_tally(line)
+        # Inspect the entire list before ignoring a lone zero. An explicit
+        # RESULTS line still counts for the separate uncounted-verdict rule.
+        if not selected and not failed:
+            continue
         if passed is None and failed is None and re.search(r"\bRESULTS:.*\d[ \t]*/", line, re.I):
             # A RESULTS header cannot make an unrelated ratio a verdict.
             continue

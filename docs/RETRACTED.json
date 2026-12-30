@@ -6591,6 +6591,48 @@
     "docs/CORRECTIONS.md",
     "docs/LOOKBACK_INDEX.md"
    ]
+  },
+  {
+   "id": "TALLY-PREFIX-2026-12-30",
+   "date": "2026-12-30",
+   "by": "Codex (AI)",
+   "claim": "A prior failure would always reach the history check if the line selector looked for a positive count at the start.",
+   "verbatim": [
+    "if not TALLY.search(raw):",
+    "line=$(printf '%s\\n' \"$out\" | grep -iE '[0-9]+[[:blank:]]+passed\\b|^[[:blank:]]*[1-9][0-9]*[[:blank:]]+failed\\b|^[[:blank:]]*FINDINGS:[[:blank:]]*[1-9][0-9]*\\b|ALL PASS(ED)?\\b|[0-9]+[[:blank:]]*/[[:blank:]]*[0-9]+[[:blank:]]*(checks|(tests|suites)[[:blank:]]+passed|passed)\\b|RESULTS:')"
+   ],
+   "patterns": [
+    "if\\ not\\ TALLY\\.search\\(raw\\):",
+    "line=\\$\\(printf\\ '%s\\\\n'\\ \"\\$out\"\\ \\|\\ grep\\ \\-iE\\ '\\[0\\-9\\]\\+\\[\\[:blank:\\]\\]\\+passed\\\\b\\|\\^\\[\\[:blank:\\]\\]\\*\\[1\\-9\\]\\[0\\-9\\]\\*\\[\\[:blank:\\]\\]\\+failed\\\\b\\|\\^\\[\\[:blank:\\]\\]\\*FINDINGS:\\[\\[:blank:\\]\\]\\*\\[1\\-9\\]\\[0\\-9\\]\\*\\\\b\\|ALL\\ PASS\\(ED\\)\\?\\\\b\\|\\[0\\-9\\]\\+\\[\\[:blank:\\]\\]\\*/\\[\\[:blank:\\]\\]\\*\\[0\\-9\\]\\+\\[\\[:blank:\\]\\]\\*\\(checks\\|\\(tests\\|suites\\)\\[\\[:blank:\\]\\]\\+passed\\|passed\\)\\\\b\\|RESULTS:'\\)"
+   ],
+   "refuted_by": "E11 in test_b_honest_sweep.py. A42: 3 failed and 0 failed, 3 failed each disappeared before a later clean ratio. The shell also missed a zero FINDINGS field followed by three failures.",
+   "truth": "Inspect the whole list at the beginning of a summary or after a suite label. A lone zero supplies no verdict. A successful check may mention a failure in prose. TALLY-HISTORY-2026-12-30 kept failures after selection but did not cover the discarded lines.",
+   "note_on_branch": "tally-prefix-as-written-2026-12-30 at b397794e5708349826061ab57d44cb26181570f3.",
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md"
+   ]
+  },
+  {
+   "id": "TALLY-PREFIX-MARKER-2026-12-30",
+   "date": "2026-12-30",
+   "by": "Codex (AI)",
+   "claim": "Checking only the last scored summary was sufficient to authorize a named verdict without a test count.",
+   "verbatim": [
+    "row.uncounted_pass = line == UNCOUNTED_VERDICTS[suite]"
+   ],
+   "patterns": [
+    "row\\.uncounted_pass\\ =\\ line\\ ==\\ UNCOUNTED_VERDICTS\\[suite\\]"
+   ],
+   "refuted_by": "E12 in test_b_honest_sweep.py. The first prefix correction credited an earlier named success after a RESULTS header with zero failures or an unrelated checksum ratio.",
+   "truth": "Keep the independent last-marker check, including later RESULTS lines that supply no pass count. Widening the search for failures does not authorize another success.",
+   "note_on_branch": "tally-prefix-marker-as-written-2026-12-30 at bf4266a934dd098c41cd6d2bf360dc75ef56bfcd.",
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md"
+   ]
   }
  ]
 }

@@ -26028,3 +26028,25 @@ a count and a separate checksum field still work. The E10 method in
 through both readers. The earlier E8 and E9 cases use the same harness.
 This is a check of the supported numeric summaries. It cannot infer the
 meaning of arbitrary prose or recover output a child never emitted.
+
+### A suite label or leading zero could hide an earlier failure (2026-12-30)
+
+TALLY-PREFIX-2026-12-30 follows TALLY-HISTORY-2026-12-30. The history
+check retained a failure only if the reader selected its line. Both
+readers missed `A42: 3 failed` and `0 failed, 3 failed` before
+`2/2 passed`. The shell also missed `FINDINGS: 0, 3 failed`.
+
+Both readers now inspect failure lists at the start of a summary or
+after a suite code and colon. A single zero-failure report supplies no
+pass credit and does not displace a valid count. Looking for a failure
+count anywhere would misread the successful TCO1 description of failed
+requests. E11 in `test_b_honest_sweep.py` runs both readers on those
+examples, changes their order and checks the controls.
+
+TALLY-PREFIX-MARKER-2026-12-30 preserves a second mistake in the first
+correction. Reusing the selected line let an earlier named success count
+after a RESULTS header with no pass count. E12 checks the independent
+last-marker rule and ordinary zero-failure controls. Both archived
+revisions are named in the correction ledger. These tests cover the
+supported text summaries. They cannot establish how often such output
+occurred or interpret arbitrary prose as a failed check.

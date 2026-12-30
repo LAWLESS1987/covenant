@@ -86,7 +86,11 @@ run () {
   fi
   out=$(timeout "${2:-120}" "$PY" "$1" 2>/dev/null); rc=$?
   # Select on whole labels, never on "checks" inside "checksums".
-  line=$(printf '%s\n' "$out" | grep -iE '[0-9]+[[:blank:]]+passed\b|^[[:blank:]]*[1-9][0-9]*[[:blank:]]+failed\b|^[[:blank:]]*FINDINGS:[[:blank:]]*[1-9][0-9]*\b|ALL PASS(ED)?\b|[0-9]+[[:blank:]]*/[[:blank:]]*[0-9]+[[:blank:]]*(checks|(tests|suites)[[:blank:]]+passed|passed)\b|RESULTS:')
+  # TALLY-PREFIX-2026-12-30. A failure list can start at zero or
+  # follow a suite label. Do not search descriptions for "N failed".
+  loss_head='^[[:blank:]]*([a-z][a-z0-9_.-]*:[[:blank:]]*)?'
+  loss_head+='([-+.0-9−]*[0-9][[:blank:]]+failed|FINDINGS:[[:blank:]]*[-+.0-9−]*[0-9])[[:blank:]]*($|[:,;|])'
+  line=$(printf '%s\n' "$out" | grep -iE -e "$loss_head" -e '[0-9]+[[:blank:]]+passed\b|^[[:blank:]]*[1-9][0-9]*[[:blank:]]+failed\b|^[[:blank:]]*FINDINGS:[[:blank:]]*[1-9][0-9]*\b|ALL PASS(ED)?\b|[0-9]+[[:blank:]]*/[[:blank:]]*[0-9]+[[:blank:]]*(checks|(tests|suites)[[:blank:]]+passed|passed)\b|RESULTS:')
 
   # A FAILURE COUNTED AS A PASS (fixed 2026-08-27).
   #
@@ -181,6 +185,11 @@ run () {
     done < <(printf '%s\n' "${summary//$'\t'/ }" | grep -oiE "$fields")
     if (( ! invalid && ! passes && ! failures && ! findings )) && [[ $summary =~ [0-9][[:blank:]]*/ ]]; then
       continue  # An unrelated ratio cannot make a RESULTS header a verdict.
+    fi
+    # Ignore a single zero-only field, never a mixed or duplicate list.
+    # Keep explicit headers that the original selector already accepted.
+    if (( ! invalid && ! passes && ! loss_max && failures + findings == 1 )); then
+      printf '%s\n' "$summary" | grep -qiE 'RESULTS:|ALL PASS(ED)?\b' || continue
     fi
     if (( ${f:-0} > worst )); then worst=$f; fi
     line=$summary
