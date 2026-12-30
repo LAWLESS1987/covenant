@@ -128,7 +128,11 @@ run () {
     invalid=0
     passes=0; failures=0; findings=0
     count='[-+.0-9−]*[0-9]'
-    fields="$count */ *$count *(checks|(tests|suites) +passed|passed)\b|$count +(passed|failed)\b|\bfindings: *$count\b"
+    # TALLY-OPERAND-2026-12-30. Include a bad left neighbour in
+    # the field so decimal validation rejects a numeric suffix. A slash
+    # before blanks and a comma inside digits also belong to the token.
+    left='([^[:blank:]:;=,|([]|[0-9],|/ +)?'
+    fields="$left$count */ *$count *(checks|(tests|suites) +passed|passed)\b|$left$count +(passed|failed)\b|\bfindings: *$count\b"
     # A bare ratio immediately after RESULTS ends at a comma or end of line.
     fields="$fields|\bresults: *$count */ *$count *(,|$)"
     while IFS= read -r field; do

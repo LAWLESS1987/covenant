@@ -26012,3 +26012,19 @@ and conflicting fields, a failure followed by an apparent success, the
 reverse order, an unrelated checksum and clean controls. The evidence is
 synthetic. It does not establish the meaning of unlabelled prose or count
 how many distinct underlying checks failed in overlapping reports.
+
+### Part of a malformed ratio could count as a full pass (2026-12-30)
+
+TALLY-OPERAND-2026-12-30 follows TALLY-FIELDS-2026-12-30 and
+TALLY-HISTORY-2026-12-30. A label could be a complete word and still
+belong to a broken number. Both readers accepted the 2 in `?/2 passed`
+as a standalone pass count. A repeated slash or a number embedded in
+another token could do the same thing.
+
+Both readers now check the left boundary as well as the label. A bad
+operand earns no credit. A standalone `2 passed`, a suite label before
+a count and a separate checksum field still work. The E10 method in
+`test_b_honest_sweep.py` runs the same malformed cases and controls
+through both readers. The earlier E8 and E9 cases use the same harness.
+This is a check of the supported numeric summaries. It cannot infer the
+meaning of arbitrary prose or recover output a child never emitted.

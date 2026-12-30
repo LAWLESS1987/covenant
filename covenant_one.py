@@ -1524,7 +1524,17 @@ def _read_tally(line):
     passed = failed = None
     invalid = False
     seen = set()
-    for hit in _TALLY_FIELD.finditer(_BARE_RESULT.sub(r"\1 passed", line)):
+    normalized = _BARE_RESULT.sub(r"\1 passed", line)
+    for hit in _TALLY_FIELD.finditer(normalized):
+        # TALLY-OPERAND-2026-12-30. Do not turn the denominator of
+        # "?/2 passed" or the suffix of "1e2/2 passed" into passes.
+        if not hit["findings"]:
+            prefix = normalized[:hit.start()]
+            if ((prefix and prefix[-1] not in " \t:;=,|([")
+                    or prefix.rstrip(" \t").endswith("/")
+                    or re.search(r"[0-9],$", prefix)):
+                invalid = True
+                continue
         kind = "passed" if hit["passed"] else hit.lastgroup
         if kind in seen or "findings" in seen or (seen and kind == "findings"):
             invalid = True

@@ -378,6 +378,20 @@ run absent.py 10
         self.assertEqual((len(result.failures), len(result.errors), len(result.skipped)), (1, 1, 1))
         self.assertFalse(result.wasSuccessful())
 
+    def _read_both(self, cases, prefix):
+        files = {"%s%d.py" % (prefix, i): child(c[0]) for i, c in enumerate(cases)}
+        code, _, data = run_sweep(files)
+        self.assertEqual((code, data["exit_code"]), (1, 1))
+        self.assertEqual([r["suite"] for r in data["suites"]], list(files))
+        body = [extract_run_all_run_fn()]
+        for name in files:
+            body += ["TOTAL=0; FAILED=0; UNSCORED=0", "run %s 10" % name,
+                     'echo "CHECKPOINT $TOTAL $FAILED $UNSCORED"']
+        out = shell_run(files, "\n".join(body))
+        readings = re.findall(r"^CHECKPOINT (-?\d+) (-?\d+) (-?\d+)$", out, re.M)
+        self.assertEqual(len(readings), len(cases), out)
+        return data, out, readings
+
     def test_e8_only_whole_unambiguous_fields_receive_credit(self):
         # TALLY-FIELDS-2026-12-30. Real children through both readers. An
         # unrelated ratio must neither hide a failure nor invent one.
@@ -414,17 +428,7 @@ run absent.py 10
             ("2/2 passed, 1.0 failed", 0, 1, True),
             ("7 FAILED, 2/2 passed", 2, 7, False),
         ]
-        files = {"field%d.py" % i: child(c[0]) for i, c in enumerate(cases)}
-        code, _, data = run_sweep(files)
-        self.assertEqual((code, data["exit_code"]), (1, 1))
-        self.assertEqual([r["suite"] for r in data["suites"]], list(files))
-        body = [extract_run_all_run_fn()]
-        for name in files:
-            body += ["TOTAL=0; FAILED=0; UNSCORED=0", "run %s 10" % name,
-                     'echo "CHECKPOINT $TOTAL $FAILED $UNSCORED"']
-        out = shell_run(files, "\n".join(body))
-        readings = re.findall(r"^CHECKPOINT (-?\d+) (-?\d+) (-?\d+)$", out, re.M)
-        self.assertEqual(len(readings), len(cases), out)
+        data, out, readings = self._read_both(cases, "field")
         for (line, p, f, invalid), row, counts in zip(cases, data["suites"], readings):
             with self.subTest(line=line, reader="python"):
                 state = "NO RESULT" if p is None else "FAIL" if f else "ok"
@@ -455,17 +459,7 @@ run absent.py 10
             ("1/2 checksums, 2/2 passed", 2, 0, False),
             ("2/2 passed\n0 failed", 2, 0, False),
         ]
-        files = {"history%d.py" % i: child(c[0]) for i, c in enumerate(cases)}
-        code, _, data = run_sweep(files)
-        self.assertEqual((code, data["exit_code"]), (1, 1))
-        self.assertEqual([r["suite"] for r in data["suites"]], list(files))
-        body = [extract_run_all_run_fn()]
-        for name in files:
-            body += ["TOTAL=0; FAILED=0; UNSCORED=0", "run %s 10" % name,
-                     'echo "CHECKPOINT $TOTAL $FAILED $UNSCORED"']
-        out = shell_run(files, "\n".join(body))
-        readings = re.findall(r"^CHECKPOINT (-?\d+) (-?\d+) (-?\d+)$", out, re.M)
-        self.assertEqual(len(readings), len(cases), out)
+        data, out, readings = self._read_both(cases, "history")
         for (line, p, f, invalid), row, values in zip(cases, data["suites"], readings):
             with self.subTest(line=line, reader="python"):
                 self.assertEqual((row["state"], row["passed"], row["failed"], row["invalid_count"]),
@@ -473,6 +467,33 @@ run absent.py 10
             with self.subTest(line=line, reader="shell"):
                 self.assertEqual(tuple(map(int, values)), (p, f, 0))
         self.assertEqual(out.count("[invalid tally, no pass credit]"), sum(c[3] for c in cases))
+
+    def test_e10_do_not_credit_the_tail_of_a_malformed_number(self):
+        # TALLY-OPERAND-2026-12-30. The 2 in "?/2 passed" is not a
+        # standalone pass count. Preserve conventional suite prefixes.
+        bad = [
+            "?/2 passed", "1//2 passed", "1e2/2 passed", "1_2/2 passed",
+            "12,002/2 passed", "1.5/2 passed", "1/2/2 passed",
+            "MISSING / 2 passed", "MISSING /\t2 passed", "9 / / 2 passed",
+            "0x2/2 passed", "1/a2 passed", "2/2 passed, 1e0 failed",
+            "RESULTS: ?/2 passed", "A42: 1//2 passed", "1/2/2 checks",
+        ]
+        controls = [
+            ("2 passed", 2, 0), ("A42: 2/2 passed", 2, 0),
+            ("A42:2/2 passed", 2, 0), ("B: 1/2 passed", 1, 1),
+            ("RESULTS: 2/2", 2, 0), ("2 passed,0 failed", 2, 0),
+            ("1/2 checksums verified, 2 passed", 2, 0),
+            ("2/2 checksums verified, 1/2 passed", 1, 1),
+        ]
+        cases = [(line, 0, 1) for line in bad] + controls
+        data, out, readings = self._read_both(cases, "operand")
+        for (line, p, f), row, values in zip(cases, data["suites"], readings):
+            with self.subTest(line=line, reader="python"):
+                self.assertEqual((row["state"], row["passed"], row["failed"], row["invalid_count"]),
+                                 ("FAIL" if f else "ok", p, f, line in bad))
+            with self.subTest(line=line, reader="shell"):
+                self.assertEqual(tuple(map(int, values)), (p, f, 0))
+        self.assertEqual(out.count("[invalid tally, no pass credit]"), len(bad))
 
 
 if __name__ == "__main__":

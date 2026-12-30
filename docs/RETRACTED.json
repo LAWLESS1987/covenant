@@ -6569,6 +6569,28 @@
     "docs/CORRECTIONS.md",
     "docs/LOOKBACK_INDEX.md"
    ]
+  },
+  {
+   "id": "TALLY-OPERAND-2026-12-30",
+   "date": "2026-12-30",
+   "by": "Codex (AI)",
+   "claim": "A complete count label and validation of the extracted digits were sufficient to reject malformed ratios.",
+   "verbatim": [
+    "for hit in _TALLY_FIELD.finditer(_BARE_RESULT.sub(r\"\\1 passed\", line)):",
+    "fields=\"$count */ *$count *(checks|(tests|suites) +passed|passed)\\b|$count +(passed|failed)\\b|\\bfindings: *$count\\b\""
+   ],
+   "patterns": [
+    "for\\ hit\\ in\\ _TALLY_FIELD\\.finditer\\(_BARE_RESULT\\.sub\\(r\"\\\\1\\ passed\",\\ line\\)\\):",
+    "fields=\"\\$count\\ \\*/\\ \\*\\$count\\ \\*\\(checks\\|\\(tests\\|suites\\)\\ \\+passed\\|passed\\)\\\\b\\|\\$count\\ \\+\\(passed\\|failed\\)\\\\b\\|\\\\bfindings:\\ \\*\\$count\\\\b\""
+   ],
+   "refuted_by": "The E10 method of test_b_honest_sweep.py runs the original missing operand, extra slash and embedded digit fixtures through both readers. Both credited the final 2 in ?/2 passed.",
+   "truth": "Check the boundary before a numeric field. A slash, adjacent token or grouped digit prefix can make a standalone-looking count part of a malformed number. Keep valid bare counts, labelled ratios and unrelated checksum text. Follow-up to TALLY-FIELDS-2026-12-30.",
+   "note_on_branch": "tally-operand-as-written-2026-12-30 at 4b534d92267b50fabf1f58272671af7a5a978a11.",
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md"
+   ]
   }
  ]
 }
