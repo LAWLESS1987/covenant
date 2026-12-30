@@ -26050,3 +26050,28 @@ last-marker rule and ordinary zero-failure controls. Both archived
 revisions are named in the correction ledger. These tests cover the
 supported text summaries. They cannot establish how often such output
 occurred or interpret arbitrary prose as a failed check.
+
+### A Windows line ending could hide a suite failure in the shell sweep (2026-12-30)
+
+TALLY-CRLF-2026-12-30 follows TALLY-PREFIX-2026-12-30. With a grep
+that preserves carriage returns, the shell dropped `A42: 3 failed`
+before `2/2 passed` when the lines ended in CRLF. The earlier check
+used ordinary text output. A reader that translates CRLF to LF could
+conceal the failure while selecting the same words.
+
+The shell now normalizes CRLF before selecting summaries and handles
+a final CR that may remain when Bash strips the trailing LF. Both
+grep stages read bytes. The ordinary Windows grep could also turn a
+split word into a failure by deleting an embedded CR.
+
+E13 in `test_b_honest_sweep.py` checks literal child bytes with the
+failure in either position, clean controls and mixed endings. E14 uses
+the native commands on whole and split words. TALLY-CRLF-PROBE-2026-12-30
+preserves the first E13 fixture. Git Bash stripped its final CRLF even
+when the pipe preserved it. Appending a sentinel after that terminator
+lets the test inspect the bytes before scoring. TALLY-CRLF-DRAFT-2026-12-30
+preserves the first correction. Substitution inside the selection
+pipeline still lost a failure on Git Bash. The same cases passed
+when normalization ran before the pipeline. The correction record
+names all three archives. These fixtures do not measure how often
+either error occurred in previous sweeps.

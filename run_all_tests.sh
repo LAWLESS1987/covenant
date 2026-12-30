@@ -90,7 +90,12 @@ run () {
   # follow a suite label. Do not search descriptions for "N failed".
   loss_head='^[[:blank:]]*([a-z][a-z0-9_.-]*:[[:blank:]]*)?'
   loss_head+='([-+.0-9−]*[0-9][[:blank:]]+failed|FINDINGS:[[:blank:]]*[-+.0-9−]*[0-9])[[:blank:]]*($|[:,;|])'
-  line=$(printf '%s\n' "$out" | grep -iE -e "$loss_head" -e '[0-9]+[[:blank:]]+passed\b|^[[:blank:]]*[1-9][0-9]*[[:blank:]]+failed\b|^[[:blank:]]*FINDINGS:[[:blank:]]*[1-9][0-9]*\b|ALL PASS(ED)?\b|[0-9]+[[:blank:]]*/[[:blank:]]*[0-9]+[[:blank:]]*(checks|(tests|suites)[[:blank:]]+passed|passed)\b|RESULTS:')
+  # TALLY-CRLF-2026-12-30. A trailing CR may survive Bash trimming
+  # the final LF. Normalize CRLF here, then let grep read bytes (-U)
+  # so Windows cannot join pieces of a word across an embedded CR.
+  out=${out%$'\r'}
+  out=${out//$'\r\n'/$'\n'}
+  line=$(printf '%s\n' "$out" | grep -iE -e "$loss_head" -e '[0-9]+[[:blank:]]+passed\b|^[[:blank:]]*[1-9][0-9]*[[:blank:]]+failed\b|^[[:blank:]]*FINDINGS:[[:blank:]]*[1-9][0-9]*\b|ALL PASS(ED)?\b|[0-9]+[[:blank:]]*/[[:blank:]]*[0-9]+[[:blank:]]*(checks|(tests|suites)[[:blank:]]+passed|passed)\b|RESULTS:' -U)
 
   # A FAILURE COUNTED AS A PASS (fixed 2026-08-27).
   #
@@ -182,7 +187,7 @@ run () {
       elif (( loss > loss_max )); then
         loss_max=$loss
       fi
-    done < <(printf '%s\n' "${summary//$'\t'/ }" | grep -oiE "$fields")
+    done < <(printf '%s\n' "${summary//$'\t'/ }" | grep -U -oiE "$fields")
     if (( ! invalid && ! passes && ! failures && ! findings )) && [[ $summary =~ [0-9][[:blank:]]*/ ]]; then
       continue  # An unrelated ratio cannot make a RESULTS header a verdict.
     fi

@@ -551,6 +551,67 @@ run absent.py 10
                 self.assertEqual(row["failed"], failures)
                 self.assertEqual(code, int(bool(failures)))
 
+    def test_e13_crlf_does_not_hide_a_prefixed_failure(self):
+        # TALLY-CRLF-2026-12-30. Some Windows greps silently translate CRLF.
+        # Require a byte-preserving pipe in the fixture, including on Windows.
+        # Write bytes in the child so the host never expands LF a second time.
+        cases = [
+            (b"A42: 3 failed\r\n2/2 passed\r\n", 0, 3, 0),
+            (b"2/2 passed\r\nA42: 3 failed\r\n", 0, 3, 0),
+            (b"A42: 3 failed\n2/2 passed\n", 0, 3, 0),
+            (b"A42: 3 failed\r\n2/2 passed\n", 0, 3, 0),
+            (b"A42: 0 failed\r\n2/2 passed\r\n", 2, 0, 0),
+            (b"A42: 3 failed attempts were retried\r\n2/2 passed\r\n", 2, 0, 0),
+            (b"A42: 3 fa\riled\r\n2/2 passed\r\n", 2, 0, 0),
+            (b"2/2 pa\rssed\r\n", 0, 0, 1),
+            (b"RESULTS: 1/2\r\n", 1, 1, 0),
+        ]
+        files = {"end%d.py" % i: "import sys\nsys.stdout.buffer.write(%r)\n" % raw
+                 for i, (raw, *_) in enumerate(cases)}
+        body = [extract_run_all_run_fn(), r"""
+# Keep a suffix after the terminator. Git Bash strips a final CRLF
+# from command substitution even when grep emitted both bytes.
+if [[ $(printf 'probe\r\n' | command grep -U probe; printf x) == $'probe\r\nx' ]]; then
+  grep () { command grep -U "$@"; }
+elif [[ $(printf 'probe\r\n' | command grep probe; printf x) != $'probe\r\nx' ]]; then
+  echo "Cannot test line endings with a byte-preserving grep" >&2
+  exit 1
+fi
+"""]
+        for name in files:
+            body += ["TOTAL=0; FAILED=0; UNSCORED=0", "run %s 10" % name,
+                     'echo "CHECKPOINT $TOTAL $FAILED $UNSCORED"']
+        out = shell_run(files, "\n".join(body))
+        readings = re.findall(r"^CHECKPOINT (-?\d+) (-?\d+) (-?\d+)$", out, re.M)
+        self.assertEqual(len(readings), len(cases), out)
+        for (raw, p, f, unscored), row in zip(cases, readings):
+            with self.subTest(raw=raw):
+                self.assertEqual(tuple(map(int, row)), (p, f, unscored))
+
+    def test_e14_native_grep_cannot_join_split_words(self):
+        # The default Windows grep can erase a CR even inside a word.
+        # Exercise both the selector and the field reader without a wrapper.
+        cases = [
+            (b"A42: 3 fa\riled\r\n2/2 passed\r\n", 2, 0, 0),
+            (b"3 fa\riled, 2/2 passed\r\n", 2, 0, 0),
+            (b"2/2 pa\rssed\r\n", 0, 0, 1),
+            (b"RESULTS: 2/2 pa\rssed\r\n", 0, 0, 1),
+            (b"A42: 3 failed\r\n2/2 passed\r\n", 0, 3, 0),
+            (b"2/2 passed\r\n", 2, 0, 0),
+        ]
+        files = {"raw%d.py" % i: "import sys\nsys.stdout.buffer.write(%r)\n" % raw
+                 for i, (raw, *_) in enumerate(cases)}
+        body = [extract_run_all_run_fn()]
+        for name in files:
+            body += ["TOTAL=0; FAILED=0; UNSCORED=0", "run %s 10" % name,
+                     'echo "CHECKPOINT $TOTAL $FAILED $UNSCORED"']
+        out = shell_run(files, "\n".join(body))
+        readings = re.findall(r"^CHECKPOINT (-?\d+) (-?\d+) (-?\d+)$", out, re.M)
+        self.assertEqual(len(readings), len(cases), out)
+        for (raw, p, f, unscored), row in zip(cases, readings):
+            with self.subTest(raw=raw):
+                self.assertEqual(tuple(map(int, row)), (p, f, unscored))
+
 
 if __name__ == "__main__":
     result, passed, ran = run_accounted(TestHonestSweep, sys.stderr)
