@@ -26115,3 +26115,38 @@ E15 and E17 keep their original text writers. E18 in
 the same failure, clean comparison and split words are checked on
 other hosts. This does not measure the prevalence of double CR
 in earlier sweeps.
+
+### Self-heal needs an explicit second observation before reporting recovery (2026-12-21)
+
+[RETRACTED, HEAL-CONFIRMATION-2026-12-21] The button used `gone = after.get(name, {}).get("state") != HW.PRESENT`. When the second
+reading was missing or UNKNOWN, the earlier fault moved into the fixed list. The alert could also say a
+condition had cleared merely because its name dropped out of the next report. The original is preserved on
+`heal-confirmation-as-written-2026-12-21` at 74541e04. A516 guarded coordination and A531 guarded a tower
+health check. Neither covered the button or the no-repair path through the daily reminder.
+
+Require an explicit ABSENT reading from an applicable detector. Keep unresolved conditions visible and keep
+previously reported names pending when a later reading cannot confirm recovery. An explicit later clearance
+can update the reminder without rewriting the earlier heal. Existing repair permissions and invocation
+limits stay unchanged. The offline fixtures in `test_hl4_heal_confirmation.py` exercise detector states and
+notification history. They cannot establish that a remedy caused the recovery or that a phone received it.
+
+### Daily recovery notices need current evidence (2026-12-30)
+
+[RETRACTED, DAILY-ALERT-EVIDENCE-2026-12-30] The daily loop used these expressions on
+`daily-alert-as-written-2026-12-30` at 10444f25.
+
+```python
+s = (sense or _HW.sense)()
+last = h if out["rounds"] else ({"ok": True, "dry_run": False, "still_needs_a_person": [],
+```
+
+HEAL-CONFIRMATION-2026-12-21 guarded the button's second observation. Its pattern could
+not catch the daily loop using a different observation after a press. In that loop a read
+error also looked like a reason to press the button, and only the final report survived.
+
+Use the local applicability profile. Stop before a repair when the initial reading fails.
+Track conditions across passes and stop on malformed, failed, paused or simulated repair
+reports. Keep the original pass history. Require an applicable explicit absence on the
+final reading before clearing an alert already delivered. A new condition that resolves
+within the loop need not be announced. The injected cases in `test_hl5_daily_alerts.py`
+cover these decisions without measuring real recovery or delivery.

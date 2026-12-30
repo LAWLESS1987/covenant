@@ -6847,6 +6847,56 @@
     "docs/CORRECTIONS.md",
     "docs/LOOKBACK_INDEX.md"
    ]
+  },
+  {
+   "id": "HEAL-CONFIRMATION-2026-12-21",
+   "date": "2026-12-21",
+   "by": "Codex",
+   "claim": "Self-heal classified every second state other than PRESENT as a confirmed fix.",
+   "verbatim": [
+    "gone = after.get(name, {}).get(\"state\") != HW.PRESENT"
+   ],
+   "patterns": [
+    "gone\\ =\\ after\\.get\\(name,\\ \\{\\}\\)\\.get\\(\"state\"\\)\\ !=\\ HW\\.PRESENT"
+   ],
+   "refuted_by": "test_hl4_heal_confirmation.py supplies a previously present condition and an unknown or missing follow-up. Neither observation establishes recovery.",
+   "truth": "A previously present condition is confirmed clear only by an explicit applicable ABSENT observation. Keep uncertain outcomes visible and preserve prior reports.",
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/KNOWN_ISSUES.md",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md"
+   ],
+   "records": [
+    "docs/KNOWN_ISSUES.md"
+   ],
+   "note_on_branch": "heal-confirmation-as-written-2026-12-21 preserves 74541e040c365c2bc17f66906158cfec674fe826."
+  },
+  {
+   "id": "DAILY-ALERT-EVIDENCE-2026-12-30",
+   "date": "2026-12-30",
+   "by": "Codex",
+   "claim": "The daily loop could use an unprofiled reading and an earlier repair report to announce recovery.",
+   "verbatim": [
+    "s = (sense or _HW.sense)()",
+    "last = h if out[\"rounds\"] else ({\"ok\": True, \"dry_run\": False, \"still_needs_a_person\": [],"
+   ],
+   "patterns": [
+    "s\\ =\\ \\(sense\\ or\\ _HW\\.sense\\)\\(\\)",
+    "last\\ =\\ h\\ if\\ out\\[\"rounds\"\\]\\ else\\ \\(\\{\"ok\":\\ True,\\ \"dry_run\":\\ False,\\ \"still_needs_a_person\":\\ \\[\\],"
+   ],
+   "refuted_by": "test_hl5_daily_alerts.py injects skipped and newer readings, successive reports and malformed inputs.",
+   "truth": "Use the machine profile. Preserve delivered alerts until an applicable final observation explicitly clears them. A failed reading cannot initiate a repair.",
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/KNOWN_ISSUES.md",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md"
+   ],
+   "records": [
+    "docs/KNOWN_ISSUES.md"
+   ],
+   "note_on_branch": "daily-alert-as-written-2026-12-30 preserves 10444f25fbe49cbaef2b4e4f48f3ecd791cfcc41."
   }
  ]
 }
