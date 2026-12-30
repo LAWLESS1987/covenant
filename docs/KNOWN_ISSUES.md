@@ -25934,3 +25934,184 @@ the register, on the as-written branches and in [version 1.0](https://doi.org/10
 Run `python ops/paper_stops_2026-12-28/recount.py` and compare with the saved JSON.
 It reconstructs decisions from the historical error vectors and the complete abstention subsets
 in the follow-up. It does not measure live error rates. No policy or voting change.
+
+### An impossible test tally could cancel a real failure (2026-12-29)
+
+SWEEP-RATIO-2026-12-29 preserves the original arithmetic on
+sweep-ratio-as-written-2026-12-29. The shell runner could subtract more
+passes than the total, then add a negative failure count to the sweep.
+An explicit zero could hide that inconsistency in the Python result as well.
+The exit checks in SWEEP-EXIT-2026-12-15 cannot detect a successful child
+process reporting impossible numbers.
+
+Both runners now validate the selected counts before arithmetic. Counts use
+canonical decimal notation with at most eighteen digits to fit signed shell
+arithmetic. A larger numerator gives no pass credit and at least one failure.
+A larger valid explicit failure count still stands. A malformed suffix cannot
+erase failures established by a valid ratio. The shell leaves a sum above
+9,000,000,000,000,000,000 unscored and fails the sweep, retaining room for
+direct increments such as a missing suite. The original line stays
+in the local transcript. The shared receipt carries the invalid-count flag.
+A573 still distinguishes an unmeasured suite from an invalid count.
+
+Run python test_b_honest_sweep.py for the paired orders, explicit failures,
+zero-work markers, integer bounds and restored controls. The fixtures exercise
+runner behavior. They do not measure the historical frequency of bad tallies.
+An earlier contradictory line followed by a valid final summary can still
+be missed. A plausible ratio cannot establish that every test was discovered.
+Update for TALLY-HISTORY-2026-12-30. This limit described the earlier
+reader. Recognized failure counts now survive a later success.
+
+B-SUBTEST-TALLY-2026-12-29 records a second error in the regression
+draft. Several bad subcases in one method cost several methods in the
+reported pass count. The suite now counts successful methods directly,
+as EA2 does. The mixed failure and error fixture retains both diagnostic
+records while charging the method once. The earlier wording-specific
+checks for RC2 and EA2 did not cover the B footer.
+
+### A checksum could replace the test count in a sweep summary (2026-12-30)
+
+TALLY-FIELDS-2026-12-30 follows SWEEP-RATIO-2026-12-29. The subtraction
+guard only helped after the readers had selected the right numbers. With
+`2/2 checksums verified, 1/2 passed` both readers credited two passes
+and missed a failure. Reversing the ratios invented a failure. The shell
+regressed in the draft. The Python reader already had the ambiguity.
+The first correction missed bare `RESULTS: 1/2`. Both versions are
+preserved on the as-written branches named in the correction ledger.
+
+The readers now look for complete labels and accept bare RESULTS ratios
+at a field boundary. A second pass count, repeated failure count or
+FINDINGS mixed with a count makes the line invalid. Such a line earns
+zero passes and at least one failure. The largest supported failure count
+survives, including an explicit count above the shortfall in a ratio.
+
+Run `python test_b_honest_sweep.py`. Its E8 method supplies the same
+30 synthetic outputs to the Python sweep and the shell run function,
+including both reversals, mixed fields, invalid numbers and restored
+controls. These are cases within one method. They do not estimate how
+often the defect occurred or prove discovery of every test. A later
+valid summary can still supersede an earlier contradictory line.
+Update for TALLY-HISTORY-2026-12-30. This limit described the earlier
+reader. Recognized failure counts now survive a later success.
+
+### An earlier failed test summary could disappear behind a later pass (2026-12-30)
+
+TALLY-HISTORY-2026-12-30 extends TALLY-FIELDS-2026-12-30. The old readers
+kept the last summary. A child could print a partial pass and then an
+apparently clean result with exit zero. Both readers lost the failure.
+
+Both now preserve the largest established loss across recognized summaries
+in a child. When an earlier summary failed, later text cannot award pass
+credit. Successful subtotals can still precede a clean final summary.
+Within one line, repeated pass fields or repeated failure fields are
+ambiguous even if the figures agree. PR 259 still takes the larger loss
+when a ratio and its explicit failure count differ.
+
+Run `python test_b_honest_sweep.py`. Its E9 method includes repeated
+and conflicting fields, a failure followed by an apparent success, the
+reverse order, an unrelated checksum and clean controls. The evidence is
+synthetic. It does not establish the meaning of unlabelled prose or count
+how many distinct underlying checks failed in overlapping reports.
+
+### Part of a malformed ratio could count as a full pass (2026-12-30)
+
+TALLY-OPERAND-2026-12-30 follows TALLY-FIELDS-2026-12-30 and
+TALLY-HISTORY-2026-12-30. A label could be a complete word and still
+belong to a broken number. Both readers accepted the 2 in `?/2 passed`
+as a standalone pass count. A repeated slash or a number embedded in
+another token could do the same thing.
+
+Both readers now check the left boundary as well as the label. A bad
+operand earns no credit. A standalone `2 passed`, a suite label before
+a count and a separate checksum field still work. The E10 method in
+`test_b_honest_sweep.py` runs the same malformed cases and controls
+through both readers. The earlier E8 and E9 cases use the same harness.
+This is a check of the supported numeric summaries. It cannot infer the
+meaning of arbitrary prose or recover output a child never emitted.
+
+### A suite label or leading zero could hide an earlier failure (2026-12-30)
+
+TALLY-PREFIX-2026-12-30 follows TALLY-HISTORY-2026-12-30. The history
+check retained a failure only if the reader selected its line. Both
+readers missed `A42: 3 failed` and `0 failed, 3 failed` before
+`2/2 passed`. The shell also missed `FINDINGS: 0, 3 failed`.
+
+Both readers now inspect failure lists at the start of a summary or
+after a suite code and colon. A single zero-failure report supplies no
+pass credit and does not displace a valid count. Looking for a failure
+count anywhere would misread the successful TCO1 description of failed
+requests. E11 in `test_b_honest_sweep.py` runs both readers on those
+examples, changes their order and checks the controls.
+
+TALLY-PREFIX-MARKER-2026-12-30 preserves a second mistake in the first
+correction. Reusing the selected line let an earlier named success count
+after a RESULTS header with no pass count. E12 checks the independent
+last-marker rule and ordinary zero-failure controls. Both archived
+revisions are named in the correction ledger. These tests cover the
+supported text summaries. They cannot establish how often such output
+occurred or interpret arbitrary prose as a failed check.
+
+### A Windows line ending could hide a suite failure in the shell sweep (2026-12-30)
+
+TALLY-CRLF-2026-12-30 follows TALLY-PREFIX-2026-12-30. With a grep
+that preserves carriage returns, the shell dropped `A42: 3 failed`
+before `2/2 passed` when the lines ended in CRLF. The earlier check
+used ordinary text output. A reader that translates CRLF to LF could
+conceal the failure while selecting the same words.
+
+The shell now normalizes CRLF before selecting summaries and handles
+a final CR that may remain when Bash strips the trailing LF. Both
+grep stages read bytes. The ordinary Windows grep could also turn a
+split word into a failure by deleting an embedded CR.
+
+E13 in `test_b_honest_sweep.py` checks literal child bytes with the
+failure in either position, clean controls and mixed endings. E14 uses
+the native commands on whole and split words. TALLY-CRLF-PROBE-2026-12-30
+preserves the first E13 fixture. Git Bash stripped its final CRLF even
+when the pipe preserved it. Appending a sentinel after that terminator
+lets the test inspect the bytes before scoring. TALLY-CRLF-DRAFT-2026-12-30
+preserves the first correction. Substitution inside the selection
+pipeline still lost a failure on Git Bash. The same cases passed
+when normalization ran before the pipeline. The correction record
+names all three archives. These fixtures do not measure how often
+either error occurred in previous sweeps.
+
+### A successful check could look like a malformed count (2026-12-30)
+
+TALLY-PROSE-2026-12-30 follows TALLY-OPERAND-2026-12-30 and
+TALLY-HISTORY-2026-12-30. In the SC5.3 success description, the
+amendment in “before A338 passed the caller's through” looked like a
+malformed pass count. The earlier checks correctly rejected numbers
+inside broken operands but did not distinguish a reference in prose.
+Both readers retained a false failure through SC2's clean summary.
+
+In a successful detail line the readers now distinguish an amendment
+acting as the subject of “passed” between words. They still parse other
+fields on that line and preserve the original text for display. The
+separate named-verdict check uses the same distinction.
+
+E15 in `test_b_honest_sweep.py` supplies SC5.3's wording to both readers,
+alone and with clean, failing, duplicate and malformed summaries.
+E16 checks a named verdict with and without a later results header.
+The same issue occurs in K2. E17 checks that a
+comparison of earlier counts cannot supply a current total.
+The readers require equal operands in a complete PASS comparison,
+preserve subsequent fields and reject damaged comparisons. SC1 and
+K2 remain unchanged. These checks do not classify free
+text in general or establish the frequency of past miscounts.
+
+### A Windows text writer can double a carriage return (2026-12-30)
+
+TALLY-TEXT-CRLF-2026-12-30 follows TALLY-CRLF-2026-12-30.
+The first TALLY-PROSE-2026-12-30 attempt left a real failure
+unreported in E15, and reported a false one in E17. Printing an
+existing CRLF through Windows text output produced CR CR LF.
+After one normalization pass the remaining CR defeated an end
+anchor. The shell reader now removes up to two carriage returns
+at a line ending and leaves the interior of words intact.
+
+E15 and E17 keep their original text writers. E18 in
+`test_b_honest_sweep.py` writes the physical bytes directly so
+the same failure, clean comparison and split words are checked on
+other hosts. This does not measure the prevalence of double CR
+in earlier sweeps.

@@ -6562,6 +6562,271 @@
     "docs/CORRECTIONS.md",
     "docs/LOOKBACK_INDEX.md"
    ]
+  },
+  {
+   "id": "SWEEP-RATIO-2026-12-29",
+   "date": "2026-12-29",
+   "by": "Codex",
+   "claim": "A printed ratio always provides a nonnegative failure count before explicit failures are considered.",
+   "verbatim": [
+    "failed = total - passed",
+    "f=$((tot - n))"
+   ],
+   "patterns": [
+    "\\bfailed = total - passed\\b",
+    "f=\\$\\(\\(tot - n\\)\\)"
+   ],
+   "refuted_by": "test_b_honest_sweep.py puts a larger numerator beside a failing child. Direct subtraction could cancel the failure in the shell. An explicit zero could also hide the invalid ratio from the Python receipt.",
+   "truth": "Validate before subtraction. An impossible ratio gets no pass credit, contributes a failure and preserves larger explicit failure counts. This concerns the selected tally only. Earlier lines and undiscovered tests are separate questions.",
+   "note_on_branch": "sweep-ratio-as-written-2026-12-29 at 49addeda18f23b7655f517163d5c5f304f0cbb7e",
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/LOOKBACK_INDEX.md",
+    "docs/CORRECTIONS.md"
+   ]
+  },
+  {
+   "id": "B-SUBTEST-TALLY-2026-12-29",
+   "date": "2026-12-29",
+   "by": "Codex (AI)",
+   "claim": "When adding subtests to the B sweep suite I left in a footer that subtracted individual failure records from a method count.",
+   "verbatim": [
+    "passed = ran - len(result.errors) - len(result.failures)",
+    "B_HONEST_SWEEP: 7/19 passed"
+   ],
+   "patterns": [
+    "passed\\ =\\ ran\\ \\-\\ len\\(result\\.errors\\)\\ \\-\\ len\\(result\\.failures\\)"
+   ],
+   "refuted_by": "The revised ratio fixtures against the original runners emitted several failures from the same method. The registered test_e7_a_method_with_two_bad_subcases_counts_only_once also exercises an error and a failure in one method beside a success and a skip.",
+   "truth": "Count successful methods directly. Exclude skipped methods from the denominator. Keep all subcase diagnostics and the failing exit. Recurrence of RC2-SUBTEST-TALLY-2026-12-16 and EA2-SUBTEST-COUNT-2026-12-20. Their wording-specific patterns did not cover this footer.",
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md"
+   ],
+   "note_on_branch": "Local archive sweep-subtest-b-as-written-2026-12-29 at 3ec7487dc697a97c547525a4aa30d186c2f20a2e holds the test as run against the original runners."
+  },
+  {
+   "id": "TALLY-FIELDS-2026-12-30",
+   "date": "2026-12-30",
+   "by": "Codex (AI)",
+   "claim": "The first ratio selected by the sweep correctly identified the tally even beside another field. The first repair also assumed every ratio needed a label, dropping bare RESULTS ratios.",
+   "verbatim": [
+    "m = re.search(r\"(\\d+)\\s*/\\s*(\\d+)\", line)",
+    "ab=$(echo \"$line\" | grep -oiE '[0-9]+[[:blank:]]*/[[:blank:]]*[0-9]+[[:blank:]]*(checks|passed)' | head -1)",
+    "rf\"(?P<passed>{_COUNT})(?:[ \\t]*/[ \\t]*(?P<total>{_COUNT})[ \\t]*(?:checks|suites[ \\t]+passed|passed)\"",
+    "fields=\"$count */ *$count *(checks|suites +passed|passed)\\b|$count +(passed|failed)\\b|\\bfindings: *$count\\b\""
+   ],
+   "patterns": [
+    "m\\ =\\ re\\.search\\(r\"\\(\\\\d\\+\\)\\\\s\\*/\\\\s\\*\\(\\\\d\\+\\)\",\\ line\\)",
+    "ab=\\$\\(echo\\ \"\\$line\"\\ \\|\\ grep\\ \\-oiE\\ '\\[0\\-9\\]\\+\\[\\[:blank:\\]\\]\\*/\\[\\[:blank:\\]\\]\\*\\[0\\-9\\]\\+\\[\\[:blank:\\]\\]\\*\\(checks\\|passed\\)'\\ \\|\\ head\\ \\-1\\)",
+    "rf\"\\(\\?P<passed>\\{_COUNT\\}\\)\\(\\?:\\[\\ \\\\t\\]\\*/\\[\\ \\\\t\\]\\*\\(\\?P<total>\\{_COUNT\\}\\)\\[\\ \\\\t\\]\\*\\(\\?:checks\\|suites\\[\\ \\\\t\\]\\+passed\\|passed\\)\"",
+    "fields=\"\\$count\\ \\*/\\ \\*\\$count\\ \\*\\(checks\\|suites\\ \\+passed\\|passed\\)\\\\b\\|\\$count\\ \\+\\(passed\\|failed\\)\\\\b\\|\\\\bfindings:\\ \\*\\$count\\\\b\""
+   ],
+   "refuted_by": "In test_b_honest_sweep.py, test_e8_only_whole_unambiguous_fields_receive_credit sends both readers a complete checksum before a partial pass and then the reverse. It also exercises conflicting fields, an impossible count after a checksum and RESULTS: 1/2.",
+   "truth": "Match complete fields in the selected line. Preserve bare RESULTS ratios and labelled summaries. Ambiguous counts receive no pass credit and retain the largest established failure count. SWEEP-RATIO-2026-12-29 addressed subtraction after selection. This recurrence concerns selection itself.",
+   "note_on_branch": "tally-fields-as-written-2026-12-30 at 80d5ff5a101f3f1a221ac1dc694a2f041b7ba3d7 and local compatibility draft tally-results-as-written-2026-12-30 at abe7646a7b5a9d948e99a5b0210c676ac7e6e296.",
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md"
+   ]
+  },
+  {
+   "id": "TALLY-HISTORY-2026-12-30",
+   "date": "2026-12-30",
+   "by": "Codex (AI)",
+   "claim": "Keeping only the final test summary is enough to preserve a child failure.",
+   "verbatim": [
+    "line = body[start:hits[-1].end()].strip()",
+    "line=$(printf '%s\\n' \"$out\" | grep -iE '[0-9]+[[:blank:]]+passed\\b|ALL PASS(ED)?\\b|[0-9]+[[:blank:]]*/[[:blank:]]*[0-9]+[[:blank:]]*(checks|(tests|suites)[[:blank:]]+passed|passed)\\b|RESULTS:' | tail -1)"
+   ],
+   "patterns": [
+    "line\\ =\\ body\\[start:hits\\[\\-1\\]\\.end\\(\\)\\]\\.strip\\(\\)",
+    "line=\\$\\(printf\\ '%s\\\\n'\\ \"\\$out\"\\ \\|\\ grep\\ \\-iE\\ '\\[0\\-9\\]\\+\\[\\[:blank:\\]\\]\\+passed\\\\b\\|ALL\\ PASS\\(ED\\)\\?\\\\b\\|\\[0\\-9\\]\\+\\[\\[:blank:\\]\\]\\*/\\[\\[:blank:\\]\\]\\*\\[0\\-9\\]\\+\\[\\[:blank:\\]\\]\\*\\(checks\\|\\(tests\\|suites\\)\\[\\[:blank:\\]\\]\\+passed\\|passed\\)\\\\b\\|RESULTS:'\\ \\|\\ tail\\ \\-1\\)"
+   ],
+   "refuted_by": "The E9 method of test_b_honest_sweep.py feeds both readers a partial pass followed by a full pass in one child with exit zero. The pre-correction readers reported a clean run even after a failed count.",
+   "truth": "Keep the largest established loss from the recognized summaries without adding repeated reports. Reject a clean verdict when a later line follows a failure. TALLY-FIELDS-2026-12-30 addressed competing fields within the same line.",
+   "note_on_branch": "tally-history-as-written-2026-12-30 at 69c48eea533e68f8a3006b954eb5fb70de0a8c47.",
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md"
+   ]
+  },
+  {
+   "id": "TALLY-OPERAND-2026-12-30",
+   "date": "2026-12-30",
+   "by": "Codex (AI)",
+   "claim": "A complete count label and validation of the extracted digits were sufficient to reject malformed ratios.",
+   "verbatim": [
+    "for hit in _TALLY_FIELD.finditer(_BARE_RESULT.sub(r\"\\1 passed\", line)):",
+    "fields=\"$count */ *$count *(checks|(tests|suites) +passed|passed)\\b|$count +(passed|failed)\\b|\\bfindings: *$count\\b\""
+   ],
+   "patterns": [
+    "for\\ hit\\ in\\ _TALLY_FIELD\\.finditer\\(_BARE_RESULT\\.sub\\(r\"\\\\1\\ passed\",\\ line\\)\\):",
+    "fields=\"\\$count\\ \\*/\\ \\*\\$count\\ \\*\\(checks\\|\\(tests\\|suites\\)\\ \\+passed\\|passed\\)\\\\b\\|\\$count\\ \\+\\(passed\\|failed\\)\\\\b\\|\\\\bfindings:\\ \\*\\$count\\\\b\""
+   ],
+   "refuted_by": "The E10 method of test_b_honest_sweep.py runs the original missing operand, extra slash and embedded digit fixtures through both readers. Both credited the final 2 in ?/2 passed.",
+   "truth": "Check the boundary before a numeric field. A slash, adjacent token or grouped digit prefix can make a standalone-looking count part of a malformed number. Keep valid bare counts, labelled ratios and unrelated checksum text. Follow-up to TALLY-FIELDS-2026-12-30.",
+   "note_on_branch": "tally-operand-as-written-2026-12-30 at 4b534d92267b50fabf1f58272671af7a5a978a11.",
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md"
+   ]
+  },
+  {
+   "id": "TALLY-PREFIX-2026-12-30",
+   "date": "2026-12-30",
+   "by": "Codex (AI)",
+   "claim": "A prior failure would always reach the history check if the line selector looked for a positive count at the start.",
+   "verbatim": [
+    "if not TALLY.search(raw):",
+    "line=$(printf '%s\\n' \"$out\" | grep -iE '[0-9]+[[:blank:]]+passed\\b|^[[:blank:]]*[1-9][0-9]*[[:blank:]]+failed\\b|^[[:blank:]]*FINDINGS:[[:blank:]]*[1-9][0-9]*\\b|ALL PASS(ED)?\\b|[0-9]+[[:blank:]]*/[[:blank:]]*[0-9]+[[:blank:]]*(checks|(tests|suites)[[:blank:]]+passed|passed)\\b|RESULTS:')"
+   ],
+   "patterns": [
+    "if\\ not\\ TALLY\\.search\\(raw\\):",
+    "line=\\$\\(printf\\ '%s\\\\n'\\ \"\\$out\"\\ \\|\\ grep\\ \\-iE\\ '\\[0\\-9\\]\\+\\[\\[:blank:\\]\\]\\+passed\\\\b\\|\\^\\[\\[:blank:\\]\\]\\*\\[1\\-9\\]\\[0\\-9\\]\\*\\[\\[:blank:\\]\\]\\+failed\\\\b\\|\\^\\[\\[:blank:\\]\\]\\*FINDINGS:\\[\\[:blank:\\]\\]\\*\\[1\\-9\\]\\[0\\-9\\]\\*\\\\b\\|ALL\\ PASS\\(ED\\)\\?\\\\b\\|\\[0\\-9\\]\\+\\[\\[:blank:\\]\\]\\*/\\[\\[:blank:\\]\\]\\*\\[0\\-9\\]\\+\\[\\[:blank:\\]\\]\\*\\(checks\\|\\(tests\\|suites\\)\\[\\[:blank:\\]\\]\\+passed\\|passed\\)\\\\b\\|RESULTS:'\\)"
+   ],
+   "refuted_by": "E11 in test_b_honest_sweep.py. A42: 3 failed and 0 failed, 3 failed each disappeared before a later clean ratio. The shell also missed a zero FINDINGS field followed by three failures.",
+   "truth": "Inspect the whole list at the beginning of a summary or after a suite label. A lone zero supplies no verdict. A successful check may mention a failure in prose. TALLY-HISTORY-2026-12-30 kept failures after selection but did not cover the discarded lines.",
+   "note_on_branch": "tally-prefix-as-written-2026-12-30 at b397794e5708349826061ab57d44cb26181570f3.",
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md"
+   ]
+  },
+  {
+   "id": "TALLY-PREFIX-MARKER-2026-12-30",
+   "date": "2026-12-30",
+   "by": "Codex (AI)",
+   "claim": "Checking only the last scored summary was sufficient to authorize a named verdict without a test count.",
+   "verbatim": [
+    "row.uncounted_pass = line == UNCOUNTED_VERDICTS[suite]"
+   ],
+   "patterns": [
+    "row\\.uncounted_pass\\ =\\ line\\ ==\\ UNCOUNTED_VERDICTS\\[suite\\]"
+   ],
+   "refuted_by": "E12 in test_b_honest_sweep.py. The first prefix correction credited an earlier named success after a RESULTS header with zero failures or an unrelated checksum ratio.",
+   "truth": "Keep the independent last-marker check, including later RESULTS lines that supply no pass count. Widening the search for failures does not authorize another success.",
+   "note_on_branch": "tally-prefix-marker-as-written-2026-12-30 at bf4266a934dd098c41cd6d2bf360dc75ef56bfcd.",
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md"
+   ]
+  },
+  {
+   "id": "TALLY-CRLF-2026-12-30",
+   "date": "2026-12-30",
+   "by": "Codex (AI)",
+   "claim": "The shell selector treated a suite-prefixed failure the same with LF and CRLF child output.",
+   "verbatim": [
+    "line=$(printf '%s\\n' \"$out\" | grep -iE -e \"$loss_head\" -e '[0-9]+[[:blank:]]+passed\\b|^[[:blank:]]*[1-9][0-9]*[[:blank:]]+failed\\b|^[[:blank:]]*FINDINGS:[[:blank:]]*[1-9][0-9]*\\b|ALL PASS(ED)?\\b|[0-9]+[[:blank:]]*/[[:blank:]]*[0-9]+[[:blank:]]*(checks|(tests|suites)[[:blank:]]+passed|passed)\\b|RESULTS:')",
+    "done < <(printf '%s\\n' \"${summary//$'\\t'/ }\" | grep -oiE \"$fields\")"
+   ],
+   "patterns": [
+    "line=\\$\\(printf\\ '%s\\\\n'\\ \"\\$out\"\\ \\|\\ grep\\ \\-iE\\ \\-e\\ \"\\$loss_head\"\\ \\-e\\ '\\[0\\-9\\]\\+\\[\\[:blank:\\]\\]\\+passed\\\\b\\|\\^\\[\\[:blank:\\]\\]\\*\\[1\\-9\\]\\[0\\-9\\]\\*\\[\\[:blank:\\]\\]\\+failed\\\\b\\|\\^\\[\\[:blank:\\]\\]\\*FINDINGS:\\[\\[:blank:\\]\\]\\*\\[1\\-9\\]\\[0\\-9\\]\\*\\\\b\\|ALL\\ PASS\\(ED\\)\\?\\\\b\\|\\[0\\-9\\]\\+\\[\\[:blank:\\]\\]\\*/\\[\\[:blank:\\]\\]\\*\\[0\\-9\\]\\+\\[\\[:blank:\\]\\]\\*\\(checks\\|\\(tests\\|suites\\)\\[\\[:blank:\\]\\]\\+passed\\|passed\\)\\\\b\\|RESULTS:'\\)",
+    "done\\ <\\ <\\(printf\\ '%s\\\\n'\\ \"\\$\\{summary//\\$'\\\\t'/\\ \\}\"\\ \\|\\ grep\\ \\-oiE\\ \"\\$fields\"\\)"
+   ],
+   "refuted_by": "E13 in test_b_honest_sweep.py. With the carriage return preserved, A42: 3 failed before 2/2 passed lost all three failures and credited the two passes. E14 shows that a native text grep can also join a split word into a failure.",
+   "truth": "TALLY-PREFIX-2026-12-30 fixed the prefix but its end anchor missed a CR before LF. Normalize line endings before selection, including the final CR left by command substitution. Do not join split tokens by deleting embedded carriage returns.",
+   "note_on_branch": "tally-crlf-as-written-2026-12-30 at 61b26ee78dc166993966a27f949154d25ad40272.",
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md"
+   ]
+  },
+  {
+   "id": "TALLY-CRLF-PROBE-2026-12-30",
+   "date": "2026-12-30",
+   "by": "Codex (AI)",
+   "claim": "Checking the final carriage return in command substitution is sufficient to test a byte-preserving grep.",
+   "verbatim": [
+    "if [[ $(printf 'probe\\r\\n' | command grep -U probe) == $'probe\\r' ]]; then"
+   ],
+   "patterns": [
+    "if\\ \\[\\[\\ \\$\\(printf\\ 'probe\\\\r\\\\n'\\ \\|\\ command\\ grep\\ \\-U\\ probe\\)\\ ==\\ \\$'probe\\\\r'\\ \\]\\];\\ then"
+   ],
+   "refuted_by": "The first E13 stopped at its pipe test on Git Bash. The binary grep emitted 0d 0a, but command substitution returned neither byte.",
+   "truth": "E13 appends a suffix after the line ending before substitution and tests the interior bytes. This lets the old selector fail at the tally and the corrected selector pass on the same inputs.",
+   "note_on_branch": "tally-crlf-probe-as-written-2026-12-30 at ab8caabadfd17d4575b6fe330ce5c52ae44b224b.",
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md"
+   ]
+  },
+  {
+   "id": "TALLY-CRLF-DRAFT-2026-12-30",
+   "date": "2026-12-30",
+   "by": "Codex (AI)",
+   "claim": "Normalizing inside the shell selector command substitution was enough to retain the failure on Git Bash.",
+   "verbatim": [
+    "line=$(normalized=${out%$'\\r'}"
+   ],
+   "patterns": [
+    "line=\\$\\(normalized=\\$\\{out%\\$'\\\\r'\\}"
+   ],
+   "refuted_by": "The first repair still dropped A42: 3 failed before a passing ratio in E13 and E14. The byte comparison retained the interior CR.",
+   "truth": "Normalize the child output before the selection pipeline. The same E13 and E14 cases pass with that sequencing.",
+   "note_on_branch": "tally-crlf-draft-as-written-2026-12-30 at 568cca7d7b3d24c05d546172faf84e3d2850f096.",
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md"
+   ]
+  },
+  {
+   "id": "TALLY-PROSE-2026-12-30",
+   "date": "2026-12-30",
+   "by": "Codex (AI)",
+   "claim": "Scanning the raw description for a numeric suffix and rejecting a bad left boundary always indicates a broken count.",
+   "verbatim": [
+    "selected = TALLY.search(raw)",
+    "passed, failed, invalid = _read_tally(line)",
+    "last_tally = next((s.strip() for s in reversed(body.splitlines()) if TALLY.search(s)), None)",
+    "done < <(printf '%s\\n' \"${summary//$'\\t'/ }\" | grep -U -oiE \"$fields\")"
+   ],
+   "patterns": [
+    "selected\\ =\\ TALLY\\.search\\(raw\\)",
+    "passed,\\ failed,\\ invalid\\ =\\ _read_tally\\(line\\)",
+    "last_tally\\ =\\ next\\(\\(s\\.strip\\(\\)\\ for\\ s\\ in\\ reversed\\(body\\.splitlines\\(\\)\\)\\ if\\ TALLY\\.search\\(s\\)\\),\\ None\\)",
+    "done\\ <\\ <\\(printf\\ '%s\\\\n'\\ \"\\$\\{summary//\\$'\\\\t'/\\ \\}\"\\ \\|\\ grep\\ \\-U\\ \\-oiE\\ \"\\$fields\"\\)"
+   ],
+   "refuted_by": "E15 through E17 in test_b_honest_sweep.py. K2 also exposed a case label before an equality. The SC5.3 success detail made both readers infer a failure from an amendment ID and displaced a named verdict.",
+   "truth": "TALLY-OPERAND-2026-12-30 rejected bad operand fragments. TALLY-HISTORY-2026-12-30 retained the resulting false alarm. Distinguish an amendment used as the subject of a verb in an ok detail and an equal PASS assertion in K2, still check the other fields, and apply the same rule to the last marker.",
+   "note_on_branch": "tally-prose-as-written-2026-12-30 at ed6ccbf5951b5913396f85cc8e3dfba992c991b7.",
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md"
+   ]
+  },
+  {
+   "id": "TALLY-TEXT-CRLF-2026-12-30",
+   "date": "2026-12-30",
+   "by": "Codex (AI)",
+   "claim": "Removing one CR at a physical line ending covers a child that prints CRLF on Windows.",
+   "verbatim": [
+    "out=${out%$'\\r'}",
+    "out=${out//$'\\r\\n'/$'\\n'}"
+   ],
+   "patterns": [
+    "out=\\$\\{out%\\$'\\\\r'\\}",
+    "out=\\$\\{out//\\$'\\\\r\\\\n'/\\$'\\\\n'\\}"
+   ],
+   "refuted_by": "E15 and E17 retained literal CRLF in child strings. Windows text output wrote CR CR LF, losing an earlier explicit failure and misreading a successful comparison. E18 supplies those bytes directly on every platform.",
+   "truth": "TALLY-CRLF-2026-12-30 covers one CR. Normalize up to two immediately before LF or at the end of the captured output. Leave carriage returns inside words alone.",
+   "note_on_branch": "tally-text-crlf-as-written-2026-12-30 at ed6ccbf5951b5913396f85cc8e3dfba992c991b7. The original one-pass normalizer is also present in the first TALLY-PROSE-2026-12-30 attempt.",
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md"
+   ]
   }
  ]
 }

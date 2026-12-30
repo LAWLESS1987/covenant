@@ -1503,10 +1503,120 @@ DELIBERATELY_OFF = {
 }
 
 # PR 259: the text after "A/B passed" is kept, so the ", 2 failed" of "10/10 passed, 2 failed" is read, not cut off.
+# TALLY-FIELDS-2026-12-30. Select each summary line and parse the same
+# complete fields. A checksum ratio is not a check count. Consume signs and
+# fractions with the operand so their digit suffix cannot earn credit.
+_COUNT = r"(?<![\d.+\-\u2212])[\d.+\-\u2212]*\d"
+_PASS_FIELD = (
+    rf"(?P<passed>{_COUNT})(?:[ \t]*/[ \t]*(?P<total>{_COUNT})[ \t]*(?:checks|(?:tests|suites)[ \t]+passed|passed)"
+    rf"|[ \t]+passed)\b")
+# Bare RESULTS ratios are verdicts only when the field ends there.
+_BARE_RESULT = re.compile(rf"(\bRESULTS:[ \t]*{_COUNT}[ \t]*/[ \t]*{_COUNT})(?=[ \t]*(?:,|$))", re.I)
+_FINDINGS_FIELD = rf"\bFINDINGS:[ \t]*(?P<findings>{_COUNT})\b"
+_TALLY_FIELD = re.compile(rf"{_PASS_FIELD}|{_FINDINGS_FIELD}|(?P<failed>{_COUNT})[ \t]+failed\b", re.I)
 TALLY = re.compile(
-    r"(\d+\s*/\s*\d+\s*(?:checks|passed)[^\n]*|\d+ passed[^\n]*|ALL PASS[^\n]*|"
-    r"ALL INVARIANTS HELD|RESULTS:[^\n]*|FINDINGS:\s*\d+[^\n]*|"
-    r"[A-Z]\d+: \d+/\d+ passed[^\n]*)", re.I)
+    rf"((?:{_PASS_FIELD}|{_FINDINGS_FIELD}|^[ \t]*[1-9][0-9]*[ \t]+failed\b|ALL PASS(?:ED)?\b|ALL INVARIANTS HELD|RESULTS:)[^\n]*)", re.I)
+# TALLY-PREFIX-2026-12-30. A failure list may start at zero and may
+# carry a suite label. Match the start of a summary, never an arbitrary
+# "N failed" in a successful check's description (TCO1). Keep the
+# affirmative marker selector separate (TALLY-PREFIX-MARKER-2026-12-30).
+_FAILURE_HEAD = re.compile(
+    rf"^[ \t]*(?:[a-z][a-z0-9_.-]*:[ \t]*)?{_COUNT}[ \t]+failed[ \t]*(?:$|[:,;|])", re.I)
+_DECIMAL_COUNT = re.compile(r"0|[1-9][0-9]{0,17}").fullmatch
+
+
+def _read_tally(line):
+    """At most one pass field and one failure field, or a single FINDINGS."""
+    passed = failed = None
+    invalid = False
+    seen = set()
+    normalized = _BARE_RESULT.sub(r"\1 passed", line)
+    for hit in _TALLY_FIELD.finditer(normalized):
+        # TALLY-OPERAND-2026-12-30. Do not turn the denominator of
+        # "?/2 passed" or the suffix of "1e2/2 passed" into passes.
+        if not hit["findings"]:
+            prefix = normalized[:hit.start()]
+            if ((prefix and prefix[-1] not in " \t:;=,|([")
+                    or prefix.rstrip(" \t").endswith("/")
+                    or re.search(r"[0-9],$", prefix)):
+                invalid = True
+                continue
+        kind = "passed" if hit["passed"] else hit.lastgroup
+        if kind in seen or "findings" in seen or (seen and kind == "findings"):
+            invalid = True
+        seen.add(kind)
+        if any(s and not _DECIMAL_COUNT(s) for s in hit.groups()):
+            invalid = True
+            continue
+        count = int(hit[kind])
+        if kind == "passed":
+            total = int(hit["total"]) if hit["total"] else count
+            if count > total:
+                invalid = True
+                continue
+            passed = count
+            count = total - passed  # SWEEP-RATIO-2026-12-29
+        elif kind == "findings":
+            passed = 0 if count else 1
+        # PR 259. Neither an explicit zero nor an ambiguous suffix can
+        # erase a failure. Multiple fields do not establish distinct losses.
+        failed = max(failed or 0, count)
+    if invalid:
+        return 0, max(1, failed or 0), True
+    return passed, failed, False
+
+
+# TALLY-PROSE-2026-12-30. In an "ok" detail an amendment can be
+# the subject of "passed" (SC5.3). Mask only that identifier between
+# words. Neither a ratio operand nor a stand-alone count qualifies.
+_AMENDMENT_SUBJECT = re.compile(r"([A-Za-z][ \t]+)A[1-9][0-9]*(?=[ \t]+passed[ \t]+[A-Za-z])")
+
+
+# K2 compares expected and observed counts from a historical sweep.
+# Only strip a complete PASS assertion whose operands agree. Parse
+# any fields after the separator and reject damaged assertions.
+_CHECK_EQUAL = re.compile(
+    r"^[ \t]*PASS:[ \t]+C[1-9][0-9]*[ \t]+(?:passed|failed)[ \t]+==[ \t]+"
+    r"(0|[1-9][0-9]{0,17})[ \t]+--[ \t]+\1(?=[ \t]*(?:$|[,;|]))")
+_CHECK_FAILED = re.compile(r"^[ \t]*(?:PASS|FAIL):[ \t]+C[1-9][0-9]*[ \t]+failed[ \t]+==")
+
+def _summary_fields(line):
+    assertion = _CHECK_EQUAL.match(line)
+    if assertion:
+        return line[assertion.end():]
+    if re.match(r"^[ \t]*ok[ \t]", line):
+        return _AMENDMENT_SUBJECT.sub(r"\1amendment", line)
+    return line
+
+
+def _read_sweep_summary(body):
+    """TALLY-HISTORY-2026-12-30. Earlier failures survive later summaries."""
+    last = ("", None, None, False)
+    worst = 0
+    for raw in body.splitlines():
+        fields = _summary_fields(raw)
+        selected = TALLY.search(fields)
+        # A prose match can still share its line with an explicit failure.
+        if (not selected and fields == raw
+                and not (_FAILURE_HEAD.search(raw) or _CHECK_FAILED.search(raw))):
+            continue
+        line = raw.strip()
+        passed, failed, invalid = _read_tally(fields.strip())
+        # Inspect the entire list before ignoring a lone zero. An explicit
+        # RESULTS line still counts for the separate uncounted-verdict rule.
+        if not selected and not failed:
+            continue
+        if passed is None and failed is None and re.search(r"\bRESULTS:.*\d[ \t]*/", line, re.I):
+            # A RESULTS header cannot make an unrelated ratio a verdict.
+            continue
+        worst = max(worst, last[2] or 0)
+        last = (line, passed, failed, invalid)
+    if worst:
+        # Separate summaries might repeat the same failed cases. Report
+        # the largest established loss once and keep the last line visible.
+        return last[0] + " [earlier failure retained]", 0, max(worst, last[2] or 0), True
+    return last
+
 
 # INFORMATIONAL by design: these print curves/notes, not a pass/fail tally.
 # run_all_tests.sh treated sim_yield_safety.py this way in prose ("ran clean --
@@ -2556,31 +2666,13 @@ def phase_sweep(say, only=None, repeat=1, verbose=False):
                 body = lf.read()
         except OSError:
             body = ""
-        hits = list(TALLY.finditer(body))
-        line = hits[-1].group(1).rstrip() if hits else ""
-        passed = failed = None
-        m = re.search(r"(\d+)\s*/\s*(\d+)", line)
-        if m:
-            passed, total = int(m.group(1)), int(m.group(2))
-            failed = total - passed
-        else:
-            mp = re.search(r"(\d+) passed", line, re.I)
-            if mp:
-                passed = int(mp.group(1))
-                failed = 0
-        # PR 259: "K failed" counts on its own ("RESULTS: 3 failed") and beside a ratio ("10/10 passed, 2 failed").
-        # The larger count stands, so "8/10 passed, 0 failed" is still two failures.
-        mf = re.search(r"(\d+) failed", line, re.I)
-        if mf:
-            failed = max(failed or 0, int(mf.group(1)))
-        mfind = re.search(r"FINDINGS:\s*(\d+)", line, re.I)
-        if mfind:
-            failed = int(mfind.group(1))
-            passed = 0 if failed else 1
+        line, passed, failed, invalid = _read_sweep_summary(body)
 
         # PR 259: one suite can be red for two reasons, and the state names only the first of them.
         reasons = ["timeout"] if rc == 124 else []
         if suite not in INFORMATIONAL:
+            if invalid:
+                reasons.append("invalid tally")
             if not line:
                 reasons.append("no tally line")
             if failed:
@@ -2605,15 +2697,13 @@ def phase_sweep(say, only=None, repeat=1, verbose=False):
         say("    %-34s %-9s %6.1fs  %s%s" % (suite, state, dt, line or "(no tally line)",
                                             "  [reasons: %s]" % "; ".join(reasons) if len(reasons) > 1 else ""))
         row = _SuiteResult((suite, state, dt, passed, failed), observed)
-        if state == "ok" and passed is not None and not mfind:
-            # TALLY can begin inside a signed or fractional count. Preserve
-            # the historical transcript and flag that prefix for CI.
-            start = hits[-1].start(1) + (m or mp).start(1)
-            row.invalid_count = start > 0 and body[start - 1] in "-+.\u2212"
+        if invalid and suite not in INFORMATIONAL:
+            row.invalid_count = True
         if state == "ok" and passed == 0 and not failed:
             row.zero_reason = _zero_reason(suite, body, WIN)
         if state == "ok" and passed is None and failed is None and suite in UNCOUNTED_VERDICTS:
-            last_tally = next((s.strip() for s in reversed(body.splitlines()) if TALLY.search(s)), None)
+            last_tally = next((s.strip() for s in reversed(body.splitlines())
+                               if TALLY.search(_summary_fields(s))), None)
             row.uncounted_pass = last_tally == UNCOUNTED_VERDICTS[suite]
         results.append(row)
         if verbose or state in ("FAIL", "TIMEOUT", "NO RESULT") or state.startswith("ERROR"):
