@@ -6827,6 +6827,66 @@
     "docs/CORRECTIONS.md",
     "docs/LOOKBACK_INDEX.md"
    ]
+  },
+  {
+   "id": "EARN-RETENTION-2026-12-16",
+   "date": "2026-12-16",
+   "by": "Codex (AI)",
+   "claim": "The earn declaration understated the records retained after the result re-delivery window.",
+   "verbatim": [
+    "covenant earn sells checks for a price shown before payment; a refused or held job is not charged; nothing is traded, moved or kept beyond a hash and a 24-hour re-delivery copy."
+   ],
+   "patterns": [
+    "kept\\s+beyond\\s+a\\s+hash\\s+and\\s+a\\s+24-hour\\s+re-delivery\\s+copy"
+   ],
+   "refuted_by": "Compare terms_fixed item 6 with App._paid, App._serve, App._load_results, _receipt_act, _shape and _papertest in covenant_earn.py and the text audit in covenant_judge_defer.py. The result lifetime differs from the lifetime of the other records.",
+   "truth": "The service keeps indefinitely: the paying address, payment and job records (including jobs that were refused, held or not charged), input and result hashes, and gate decisions. Results are available for 24 hours. A private audit log on the operator's computer keeps indefinitely the text put to the judges, up to 4,000 characters: a shape job's text, a receipt job's cited file names and a paper test's rule parameters. Paper tests also keep rule parameters indefinitely in a trials file that carries no paying address.",
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md"
+   ],
+   "note_on_branch": "The original declaration is runnable on earn-retention-as-written-2026-12-16. A349 preserves the quotation with its correction. EA1.50 checks the disclosure, the unchanged offer bodies and the distinction between a prior allowance and a new judgment."
+  },
+  {
+   "id": "EARN-SHORT-DISCLOSURE-2026-12-16",
+   "date": "2026-12-16",
+   "by": "Codex (AI)",
+   "claim": "The first correction left out material details of the private audit and paying address. Its test pinned the incomplete version.",
+   "verbatim": [
+    "The service keeps payment and job records, input and result hashes, and gate decisions indefinitely. Results are available for 24 hours. Private audit logs can retain screened text and cited file names. Paper tests retain rule parameters indefinitely without the payer address in the trials file."
+   ],
+   "patterns": [
+    "Private audit logs can retain screened text and cited file names\\."
+   ],
+   "refuted_by": "Read terms item 6, the payer in the authorized job record, _papertest_act and the 4,000-character record_verdict text field. The first summary left their scope and duration implicit. EA1.50a now checks the full text. EA1.50b retains the original body digest.",
+   "truth": "The service keeps indefinitely: the paying address, payment and job records (including jobs that were refused, held or not charged), input and result hashes, and gate decisions. Results are available for 24 hours. A private audit log on the operator's computer keeps indefinitely the text put to the judges, up to 4,000 characters: a shape job's text, a receipt job's cited file names and a paper test's rule parameters. Paper tests also keep rule parameters indefinitely in a trials file that carries no paying address.",
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md"
+   ],
+   "note_on_branch": "The shorter proposal and its runnable checks remain on earn-short-disclosure-as-written-2026-12-16 at 4e583a85. The original pre-correction text remains under EARN-RETENTION-2026-12-16."
+  },
+  {
+   "id": "EARN-ALLOWANCE-SCOPE-2026-12-30",
+   "date": "2026-12-30",
+   "by": "Codex (AI)",
+   "claim": "The corrected declarations need fresh judgments. Earlier allowances do not apply.",
+   "verbatim": [
+    "The corrected declarations need fresh judgments. Earlier allowances do not apply."
+   ],
+   "patterns": [
+    "The corrected declarations need fresh judgments\\.\\s+Earlier allowances do not apply\\."
+   ],
+   "refuted_by": "covenant_earn.py App.allowed, App.design, App.handle and design_allowed. The input lookup has no declaration key.",
+   "truth": "The corrected declarations need fresh judgments. Earlier design allowances no longer match. An allowance for an exact input still matches that input across declaration changes. It can resolve a held job only after the offer opens. It cannot override a refusal or an unavailable gate. EARN-ALLOWANCE-SCOPE-2026-12-30.",
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md"
+   ],
+   "note_on_branch": "The original proposed wording is preserved on earn-allowance-scope-as-written-2026-12-30 at ce6f4e35e84c150e0735e55d6788c72f76a44d52."
   }
  ]
 }

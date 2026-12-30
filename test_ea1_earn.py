@@ -112,8 +112,129 @@ def write_sanctions(path, addrs, age_days=0.0):
                    "id_types": {"Digital Currency Address - ETH": len(addrs)}, "n_evm": len(addrs), "addresses": [a.lower() for a in addrs]}, fh)
 
 
+def check_retention(td):
+    """EA1.50. Bind the disclosure, unchanged offer bodies and simulated allowances to the same bytes."""
+    import hashlib
+
+    def digest(text):
+        return hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+    # Whole and per-offer digests from earn-retention-as-written-2026-12-16.
+    # Historical decisions here are fictional, never read from the service.
+    old = {
+        "papertest": "75be56cf8ca80126601e77a1adfa57849b0455b9ea0c92ae99c0d733719120f7",
+        "receipt": "ec9cdaf5c38d12f9378c5791cd01baa9ff3eb073fc156cbe3d0a14ec3c957607",
+        "shape": "10cf8afb3f8fbfe5ca50ae117ad9cf8ac20bf9d619c1cb59be585896faa3b89b",
+        None: "e6961d52267518e26f066e00e754cc4c8b00439c7a6d37d24cfc94169b1df9fb",
+    }
+    disclosure = ("The service keeps indefinitely: the paying address, payment and job records (including jobs that "
+                  "were refused, held or not charged), input and result hashes, and gate decisions. Results are "
+                  "available for 24 hours. A private audit log on the operator's computer keeps indefinitely the text "
+                  "put to the judges, up to 4,000 characters: a shape job's text, a receipt job's cited file names and "
+                  "a paper test's rule parameters. Paper tests also keep rule parameters indefinitely in a trials file "
+                  "that carries no paying address.")
+    opening = ("covenant earn sells checks for a price shown before payment; a refused or held job is not charged; "
+               "nothing is traded. " + disclosure + " ")
+    keys = sorted(E.OFFERS)
+    declarations = {k: E.declaration(k) for k in keys + [None]}
+    check("EA1.50a the exact retention notice follows the opening on each offer and on the combined declaration",
+          getattr(E, "RETENTION_DISCLOSURE", None) == disclosure
+          and all(t.startswith(opening) and t.count(disclosure) == 1 for t in declarations.values()))
+
+    # The body digest covers all original descriptions, gains, costs and warnings in sorted offer order.
+    bodies = [declarations[k][len(opening):] for k in keys]
+    check("EA1.50b individual and combined descriptions, gains and costs retain their exact original text",
+          declarations[None] == opening + " ".join(bodies)
+          and digest(" ".join(bodies)) == "97ebb8f04bd49ca1229c02b505c6b2ec7e943f6649ff01d5842ebd4e2458ea11"
+          and all(body.startswith(k + " -- ") for body, k in zip(bodies, keys)))
+
+    class Capture:
+        def __init__(self):
+            self.messages = []
+
+        def evaluate_transaction(self, tx):
+            self.messages.append(tx.data["message"])
+            return False, "synthetic finding", None, None
+
+    capture = Capture()
+    wrapper = E.Gate(sentinel=capture, timeout_s=5)
+    for text in declarations.values():
+        wrapper.decide(text)
+    check("EA1.50c no declaration reaches the 4000-character limit and the sentinel receives every character",
+          all(len(t) < 4000 for t in declarations.values()) and capture.messages == list(declarations.values()))
+
+    ledger = os.path.join(td, "disclosure.jsonl")
+    for k in keys:
+        E._append({"kind": "design", "offer": k, "declaration_sha256": old[k], "state": "held"}, ledger)
+    E._append({"kind": "allow_design", "declaration_sha256": old[None], "reaches": keys}, ledger)
+    history = E._rows(ledger)
+    check("EA1.50d fresh hashes invalidate prior decisions and the prior whole-design allowance",
+          all(digest(t) != old[k] for k, t in declarations.items()) and not E.design_allowed(ledger)
+          and E.design_states(ledger) == {k: "never judged" for k in keys})
+
+    gate, fac = StubGate("held"), StubFacilitator()
+    app = E.App(gate=gate, facilitator=fac, ledger=ledger, funnel_path=os.path.join(td, "disclosure-funnel.json"))
+    states = [app.design(k)[0] for k in keys]
+    fresh = E._rows(ledger)[len(history):]
+    check("EA1.50e old allowance cannot open new holds, each new text goes to the stub and its own digest is recorded",
+          states == ["held"] * len(keys) and gate.texts == [declarations[k] for k in keys]
+          and [(r.get("offer"), r.get("declaration_sha256")) for r in fresh]
+          == [(k, digest(declarations[k])) for k in keys])
+    E.design_verdict(StubGate("violates"), ledger, key="shape")
+    E.design_verdict(StubGate("unreachable"), ledger, key="papertest")
+    allowance = E.allow_design("synthetic allowance in a temporary ledger", ledger)
+    check("EA1.50f a new allowance reaches only a hold, preserves the veto and the outage, and keeps prior records",
+          allowance["declaration_sha256"] == digest(declarations[None]) and allowance["reaches"] == ["receipt"]
+          and app.design("receipt")[0] == "allowed" and app.design("shape")[0] == "violates"
+          and app.design("papertest")[0] == "unreachable" and E._rows(ledger)[:len(history)] == history
+          and E.chain_ok(ledger)[0] and not fac.calls)
+
+
+def check_input_scope(td):
+    """EA1.51. Reopen a synthetic ledger after the offer declaration changes."""
+    path = os.path.join(td, "scope-ledger.jsonl")
+    grant = os.path.join(td, "scope-grant.json")
+    sanctions = os.path.join(td, "scope-sanctions.json")
+    write_sanctions(sanctions, [LISTED])
+    g = write_grant(grant)
+    body = E.OFFERS["receipt"]["example_in"]
+    h = E._sha(json.dumps(body, sort_keys=True, ensure_ascii=False))
+    E._append({"kind": "allow_design", "declaration_sha256": "e6961d52267518e26f066e00e754cc4c8b00439c7a6d37d24cfc94169b1df9fb",
+               "reaches": sorted(E.OFFERS)}, path)
+    E.allow(h, "synthetic prior input allowance", path)
+    gate, fac = StubGate("held"), StubFacilitator()
+    app = E.App(gate=gate, facilitator=fac, ledger=path, grant_path=grant, say=lambda *args: None,
+                trials_dir=os.path.join(td, "scope-trials"), paused_=lambda: (False, ""),
+                sanctions_path=sanctions, funnel_path=os.path.join(td, "scope-funnel.json"))
+
+    def submit():
+        return app.handle("POST", "/earn/receipt", sig("receipt", g), json.dumps(body).encode(), "http://127.0.0.1:5090")
+
+    st, _, reply = submit()
+    check("EA1.51a the old input allowance does not open an offer held on its new wording",
+          st == 503 and reply.get("design") == "held" and app.allowed(h) and not app.allowed("0" * 64)
+          and not E.design_allowed(path) and not fac.calls)
+    E.design_verdict(StubGate("clean"), path, key="receipt")
+    for state, status in (("violates", 403), ("raise", 503)):
+        gate.state = state
+        fac.calls.clear()
+        st, _, reply = submit()
+        check("EA1.51b an exact-input allowance cannot override " + state,
+              st == status and reply.get("charged") is False and [call[0] for call in fac.calls] == ["verify"])
+    gate.state = "held"
+    fac.calls.clear()
+    st, _, _ = submit()
+    jobs = [item for item in E._rows(path) if item.get("kind") == "job"]
+    check("EA1.51c the original input allowance resolves a hold after a fresh clean design verdict",
+          st == 200 and [call[0] for call in fac.calls] == ["verify", "settle"] and len(jobs) == 3
+          and [item["state"] for item in jobs] == ["refused", "gate_unreachable", "earned"]
+          and "--allow for this input" in jobs[-1]["gate"]["message"] and E.chain_ok(path)[0])
+
+
 def main():
     with tempfile.TemporaryDirectory() as td, isolated_signer(td):
+        check_retention(td)
+        check_input_scope(td)
         gpath, ledger, trials = os.path.join(td, "grant.json"), os.path.join(td, "ledger.jsonl"), os.path.join(td, "trials")
         sanctions, funnel = os.path.join(td, "sanctions.json"), os.path.join(td, "funnel.json")
         said = []
