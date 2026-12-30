@@ -41,6 +41,9 @@ USE
       Covenant's judges that run in-process (three students and the semantic judge) on judge_suite.CASES,
       plus any recorded seat runs given as FILE:SEATNAME (rows with id, violates, said).
   python tools/quorum_independence.py votes FILE.jsonl     rows {"item", "violates", "seat", "vote"}
+  python tools/quorum_independence.py paired PLAN [--votes FILE --pin DIGEST]
+      Separate, descriptive A/B order diagnostic on planned observations. Without votes, return the plan digest.
+      See docs/PAIRED_ORDER.md for the schema. This mode has no truth labels and cannot change a gate decision.
   python tools/quorum_independence.py scenarios            what correlation does to quorums, simulated
   python tools/quorum_independence.py chain [--first M] [--second M]   the LIVE gate's deferral chain: when the
       first student holds, how often does the second resolve it (A496)
@@ -746,6 +749,11 @@ def main(argv=None):
     lo.add_argument("--jsonl", action="append", default=[], help="FILE:SEATNAME, a recorded seat run")
     vo = sub.add_parser("votes")
     vo.add_argument("file")
+    paired = sub.add_parser("paired", help="compare the same judges across reversed displays")
+    paired.add_argument("plan")
+    paired.add_argument("--votes")
+    paired.add_argument("--pin")
+    paired.add_argument("--json", action="store_true")
     sc = sub.add_parser("scenarios")
     sc.add_argument("--trials", type=int, default=20000)
     ch = sub.add_parser("chain")
@@ -784,6 +792,12 @@ def main(argv=None):
     if getattr(a, "calibrate_null", 0) < 0 or getattr(a, "difficulty_null", 0) < 0:
         ap.error("--calibrate-null and --difficulty-null take a positive count")
     out = sys.stdout
+    if a.cmd == "paired":
+        from tools import paired_order
+        try:
+            return paired_order.run(a, out)
+        except (OSError, ValueError) as exc:
+            ap.error(str(exc))
     if a.json:
         # --json output must parse. An imported module prints a status line to stdout ("semantic judge
         # available: ..."), and that line opened the committed ops/quorum_lessons_2026-12-07/local_tetsu_run1.json,
