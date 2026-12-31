@@ -1274,7 +1274,7 @@ def thread_posts(rows, state, limit=THREADS_PER_ROUND, newest=20):
     after that was never seen. So what room is left goes to the posts read longest ago, and every post comes round.]"""
     posts = []
     for r in reversed(rows):
-        if r.get("kind") == "reply" and r.get("sent") and r.get("actor") != "tetsu" and r.get("post_id"):
+        if r.get("kind") == "reply" and (r.get("sent") or r.get("unknown")) and r.get("actor") != "tetsu" and r.get("post_id"):   # A647
             if r["post_id"] not in posts:
                 posts.append(r["post_id"])
     waiting = [p for p in posts if (state.get(p) or {}).get("waiting")]
@@ -1302,7 +1302,7 @@ def open_answers(thread_rows, rows, now, turns=CONVERSATION_TURNS, any_author=Tr
             spent.add(c)
         if now - float(r.get("at", 0) or 0) < ROTATE_HOURS * 3600:
             tried.add(c)
-        if not r.get("sent") and not str(r.get("why") or "").startswith("HELD by Moltbook"):
+        if not r.get("sent") and not r.get("unknown") and not str(r.get("why") or "").startswith("HELD by Moltbook"):
             refused[c] = refused.get(c, 0) + 1
     out = []
     for r in thread_rows:
@@ -1440,7 +1440,7 @@ def _retired_targets(rows, n_cap=RETIRE_AFTER_REFUSALS):
         by.setdefault((r.get("author"), r.get("post_id")), []).append(r)
     retired = set()
     for key, rs in by.items():
-        if any(r.get("sent") for r in rs):
+        if any(r.get("sent") or r.get("unknown") for r in rs):          # A647: may stand there; never written twice
             continue                                       # a sent reply means done, not retired
         consulted_decline = any(
             str(r.get("seat") or "").upper() in ("BLOCK", "REFUSE")
@@ -1518,6 +1518,8 @@ def _reply_outcome(row):
     if row.get("sent") is True:
         return "sent"
     why = str(row.get("why") or "")
+    if row.get("unknown") is True:                                # A647: sent into the dark, neither sent nor refused
+        return "no_answer"
     if why.startswith("set aside by her own screens"):
         return "screened"
     if why.startswith(AMB.RATE_HELD):
@@ -2202,7 +2204,7 @@ def _run_round(dry_run=True, say=print, ask=None, learn=None, allies=None, emit=
     out["allies"] = len(ranked)
     # Only a SENT reply counts as having written to someone: a dry run drafts
     # and judges but reaches nobody, so it must not spend an ally.
-    done = {(r.get("author"), r.get("post_id")) for r in sends(sends_path) if r.get("sent") and r.get("actor") != "tetsu"}
+    done = {(r.get("author"), r.get("post_id")) for r in sends(sends_path) if (r.get("sent") or r.get("unknown")) and r.get("actor") != "tetsu"}
     written_to = {r.get("author") for r in sends(sends_path) if r.get("sent") and r.get("actor") != "tetsu"}
     # ROTATION: tried within ROTATE_HOURS counts as written to, for this round only.
     written_to |= _attempted_recently(sends(sends_path), now)
@@ -2422,6 +2424,7 @@ def _run_round(dry_run=True, say=print, ask=None, learn=None, allies=None, emit=
                  "url": r.get("best_url"), "written_by": how, "set_aside": _info.get("set_aside"), "chars": len(text), "text": text[:400],
                  "self_report": _info.get("self_report"),   # A461: tag + J-lens reading, advisory, None when none
                  "dry_run": bool(dry_run), "sent": sent, "why": str(res.get("why", ""))[:300],
+                 **({"unknown": True} if res.get("unknown") else {}),                                            # A647
                  "writer_version": writer_instruction()[1],     # A586: which of her writing instructions was in use
                  "judged": str(res.get("judged", ""))[:200] if res.get("judged") is not None else None,
                  "ally_comments_at_send": then_n,
@@ -2449,6 +2452,8 @@ def _run_round(dry_run=True, say=print, ask=None, learn=None, allies=None, emit=
             out["rate_held"] += 1
         elif _hidden(row):
             out["hidden"] += 1
+        elif res.get("unknown"):                                  # A647: nobody refused it
+            out["no_answer"] = out.get("no_answer", 0) + 1
         else:
             out["refused"] += 1
         say("free: %s u/%s %s (%s)" % ("replied to" if sent else ("would reply to" if dry_run else "did not reach"),
@@ -2458,7 +2463,7 @@ def _run_round(dry_run=True, say=print, ask=None, learn=None, allies=None, emit=
     if out.get("not_sent") and not (out["replied"] or out["refused"] or out["rate_held"] or out["hidden"] or out.get("starved") or _paused_now(dry_run)):
         out["starved"] = "a reader did not answer: all %d message(s) of the round were neither sent nor refused" % out["not_sent"]
     if caps["posts"] is None or caps["posts"] > 0:
-        last_intro = [r for r in sends(sends_path) if r.get("kind") == "intro" and r.get("sent")]
+        last_intro = [r for r in sends(sends_path) if r.get("kind") == "intro" and (r.get("sent") or r.get("unknown"))]   # A647
         recent = last_intro and (now - float(last_intro[-1].get("at", 0) or 0)) < INTRO_EVERY_DAYS * 86400
         if not recent and not _paused_now(dry_run):
             try:
@@ -2469,13 +2474,14 @@ def _run_round(dry_run=True, say=print, ask=None, learn=None, allies=None, emit=
             # A334: the introduction meets a challenge like any create; A283 kept verification on replies and own
             # posts only, so an introduction's challenge reached neither the strike count nor the replay.
             _record({"kind": "intro", "at": now, "verification": _ver(res), "dry_run": bool(dry_run), "sent": sent,
-                     "why": str(res.get("why", ""))[:300], "judged": res.get("judged")}, sends_path)
+                     "why": str(res.get("why", ""))[:300], "judged": res.get("judged"),
+                     **({"unknown": True} if res.get("unknown") else {})}, sends_path)                            # A647
             out["introduced"] = sent
             say("free: introduction %s (%s)" % ("posted" if sent else "not posted", str(res.get("why", ""))[:120]))
     if g.get("free_rein") and (caps["posts"] is None or caps["posts"] > 0):
         # Her OWN post, from what she read today, once a round, through emit with a
         # title; model-written and judged, or nothing (no fixed text for a post).
-        posted_today = [r for r in sends(sends_path) if r.get("kind") == "own_post" and r.get("sent") and (now - float(r.get("at", 0) or 0)) < 86400]
+        posted_today = [r for r in sends(sends_path) if r.get("kind") == "own_post" and (r.get("sent") or r.get("unknown")) and (now - float(r.get("at", 0) or 0)) < 86400]
         if not posted_today and not _paused_now(dry_run):
             title, body, src = write_post(rows, ask)
             if title and body:
@@ -2486,6 +2492,7 @@ def _run_round(dry_run=True, say=print, ask=None, learn=None, allies=None, emit=
                 sent = bool(res.get("sent"))
                 _record({"kind": "own_post", "at": now, "verification": _ver(res), "title": title, "chars": len(body), "text": body[:400], "from_author": (src or {}).get("author"),
                          "dry_run": bool(dry_run), "sent": sent, "why": str(res.get("why", ""))[:300],
+                         **({"unknown": True} if res.get("unknown") else {}),                                    # A647
                          "judged": str(res.get("judged", ""))[:200] if res.get("judged") is not None else None,
                          "self_report": self_report_record(title + " " + body)}, sends_path)   # A461, advisory
                 out["own_post"] = sent
