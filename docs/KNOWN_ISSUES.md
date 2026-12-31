@@ -25087,6 +25087,14 @@ where there is one, and two of the three page checks are skipped, and said to be
 - The live stores were not opened. The first start of each node will say whether it had anything to repair.
 - Succession (RC-06, RC-07) and the gift lock (MY-19) wait for the operator.
 
+### A650. [the guard against old claims] A new retraction meets old retired copies for the third time, and turns the laptop's full run red -- TWO COPIES ALLOWED BY NAME, THE CAUSE IS OPEN, 2026-12-31
+
+**What happened.** The full run on the laptop at 15:12 read R1 at 1017 of 1020; the other 448 suites were clean. The three findings are 14 lines in two copies of `covenant_tetsu_practice.py`, put aside in `.trash/` before the deploys of 2026-11-15 and 2026-11-16. The three PRACTICE retractions of 2026-12-20 came in with #190 and quote sentences these copies still carry. Both copies are, byte for byte with line ends set to LF, versions this repository committed. Nobody made the claims again.
+**Repair.** Those two paths are allowed in those three retractions, as #318 did for four other copies the same morning. Nothing else changed.
+**Why it came back.** A460 lets a retired copy pass when its original path is allowed. Here the original is live, corrected code and rightly not allowed. #318 named the copies it met and left nothing for the next retraction. A clean checkout has no such copies, so GitHub's runs cannot see it.
+**Open.** A rule by content: a copy equal to a committed version of its own path is the past, not a restatement. The sweep runs in a staged copy without git history, so it cannot ask there yet. That is a change to a guard and gets its own vote and its own tests.
+**Not covered here.** R1 started by hand in the live folder also reads `private/`, which the staged run leaves out, and names five more retractions there, in review rounds and saved pages.
+
 ### A649. [the gateway check] One small model was reported as swapped for weeks, over a coin toss at the last word of one question -- A NEAR TIE NOW ASKS FOR MORE EVIDENCE, 2026-12-31
 
 **What happened.** `gateway_impostor` held PHI on and off since November; A504 left it undetermined which question flips. Measured on 2026-12-31: its 11 recorded questions asked four times each. Ten matched every time. One differed every time, only at its last of 8 words: recorded at log probability -2.01, answered at -2.06, each word among the other's top 3. In A475's measurement a different model failed 11 of 11.
