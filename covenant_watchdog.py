@@ -1267,8 +1267,21 @@ def _verify_deploy_pin():
             "companions": comps if isinstance(comps, dict) else None}
 
 
+_CODE = (".py", ".ps1", ".sh", ".cmd", ".bat", ".vbs", ".yml")
+
+
+def _code_only(names):
+    """The program files among git's file names. Retired copies (.trash/, and names like x.py.retired) are not run."""
+    return sorted(n for n in names if n.lower().endswith(_CODE) and not n.startswith(".trash/"))
+
+
 def _git_reading():
-    """(verdict, detail) for drift against the LAST FETCH -- no network."""
+    """(verdict, detail) for drift against the LAST FETCH -- no network.
+
+    A639, 2026-12-27: this said WARN in 223 of 223 readings, because the live line is ahead of main by design and the
+    ledgers it writes are never all committed. An alarm that is always on tells nothing, and under it stood a real one:
+    programs that run here and are not on main. So WARN now means one of those, by name: behind main, a program that
+    differs from main, or a program changed and not committed. What cannot be read is a WARN, never a PASS."""
     head = _git("rev-parse", "--short", "HEAD")
     if head is None:
         return None
@@ -1293,9 +1306,21 @@ def _git_reading():
     if port:
         return "FAIL", (detail + " -- INCLUDING what looks like a portfolio "
                         f"file: {port[0].strip()[:80]}. Never git add -A here")
-    if behind not in ("0", "?") or ahead not in ("0", "?"):
-        return "WARN", detail
-    return "PASS", detail
+    why = []
+    if behind != "0":
+        why.append(f"{behind} commit(s) of main are not live here")
+    # -z: names with spaces or accents come unquoted
+    differ = _git("diff", "--name-only", "-z", "--no-renames", "origin/main", "HEAD")
+    edited = _git("diff", "--name-only", "-z", "--no-renames", "HEAD")
+    for names, what in ((differ, "program(s) here differ from main"),
+                        (edited, "program(s) changed and not committed")):
+        if names is None:
+            why.append("could not be read: " + what)
+            continue
+        code = _code_only(n for n in names.split("\0") if n)
+        if code:
+            why.append(f"{len(code)} {what}: " + ", ".join(code[:4]) + (", ..." if len(code) > 4 else ""))
+    return ("WARN", detail + " -- " + "; ".join(why)) if why else ("PASS", detail)
 
 
 # COMPACTNESS, WATCHED (2026-10-03, his words: "efficency is important as is compactness").
@@ -2146,8 +2171,10 @@ def one_pass(strict=False):
         # A222/A224 (2026-09-26, his words: "add the watchdog line"): the earn server is
         # tended like the seal service -- started only when his grant file exists.
         es = tend_earn_service()
-        if es not in ("up", "no grant"):
+        said = "waiting" if es.startswith("waiting") else es      # A637: a pause is said once, and again when its reason changes
+        if es not in ("up", "no grant") and said != _EARN_START["said"]:
             log("INFO", "earn service: %s" % es)
+        _EARN_START["said"] = said
         # A407 (2026-11-03): the TETSU-plane node + forwarder, laptop-gated, same cadence.
         tp = tend_tetsu_plane()
         if tp not in ("up", "no plane node here"):
@@ -2549,17 +2576,46 @@ def tend_seal_service(spawn=None):
         return "failed: %s: %s" % (type(e).__name__, e)
 
 
-def tend_earn_service(spawn=None, port=None):
+_EARN_START = {"at": None, "wait": 0, "files": None, "said": ""}      # A637: the last start that is not yet seen listening
+EARN_WAIT_FIRST_S, EARN_WAIT_MAX_S = 300, 24 * 3600
+
+
+def _earn_files():
+    """What a start depends on. A change in either is a reason to try again at once."""
+    out = []
+    for p in ("covenant_earn.py", os.path.join("ops", "earn_grant.json")):
+        try:
+            st = os.stat(os.path.join(HERE, p))
+            out.append((st.st_mtime_ns, st.st_size))
+        except OSError:
+            out.append(None)
+    return out
+
+
+def tend_earn_service(spawn=None, port=None, now=None):
     """A222 (2026-09-25, his words: "everything we do must be designed to run
     independently"). Start covenant_earn's server when HIS GRANT EXISTS and
     nothing listens on its port; without the grant there is nothing to sell
     and no port is opened. Same launcher as the seal service (pythonw through
     ops/hidden_task.py, no window), so it survives a reboot and a crash on the
     guard's two-minute cadence. Returns 'no grant', 'up', 'started' or
-    'failed: ...'."""
+    'failed: ...'.
+
+    A637 (2026-12-27): the operator's pause outranks this function, and a start that never comes to listen is not
+    repeated at once. The service was paused on 2026-12-16; the gate also refused every offer, so each start judged
+    all of them and exited, and this function started it again on the next pass, thousands of times. Now it also
+    returns 'paused: ...' (an unread switch counts as paused) and 'waiting: ...' (5 minutes, doubling to a day;
+    a changed covenant_earn.py or grant ends the wait)."""
     grant_path = os.path.join(HERE, "ops", "earn_grant.json")
     if not os.path.exists(grant_path):
         return "no grant"
+    try:
+        import covenant_pause
+        is_paused, why = covenant_pause.paused("earn")
+    except Exception as e:                                   # noqa: BLE001
+        is_paused, why = True, "the pause switch could not be read (%s)" % type(e).__name__
+    if is_paused:
+        return "paused: " + (why or "by the operator")
     if port is None:
         try:
             import covenant_earn
@@ -2567,12 +2623,24 @@ def tend_earn_service(spawn=None, port=None):
         except Exception:                                    # noqa: BLE001
             port = 5090
     if _port_listening(port):
+        _EARN_START.update(at=None, wait=0, files=None)
         return "up"
+    now = time.monotonic() if now is None else now
+    files = _earn_files()
+    if _EARN_START["at"] is not None and files == _EARN_START["files"]:
+        left = _EARN_START["at"] + _EARN_START["wait"] - now
+        if left > 0:
+            return "waiting: %d s, the last start did not come up" % left
+        wait = min(_EARN_START["wait"] * 2, EARN_WAIT_MAX_S)
+    else:
+        wait = EARN_WAIT_FIRST_S
     try:
         if spawn is None:
             ok, why = _tend_may_act()                        # A370
             if not ok:
                 return "not started: " + why
+        _EARN_START.update(at=now, wait=wait, files=files)
+        if spawn is None:
             pyw = os.path.join(HERE, ".venv", "Scripts", "pythonw.exe")
             if not os.path.exists(pyw):
                 pyw = sys.executable

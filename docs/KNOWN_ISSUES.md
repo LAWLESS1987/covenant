@@ -8665,6 +8665,8 @@ have tetsu learn from the transcripts too".
     - overriding a NO given twice would make the asking a formality.
   - **M4 was held for the operator, then landed on his word.**
     - The fix keeps each 24-hour re-delivery copy on disk, so a restart never charges a buyer twice. As built, a start drops copies past 24 hours from that file: terms item 6, and the declaration the gate judged ("kept beyond a hash and a 24-hour re-delivery copy").
+    - Correction on 2026-12-16 (EARN-RETENTION-2026-12-16). The quotation above records the old declaration. Only result re-delivery has that time limit. Payment and job records, input and result hashes and gate decisions persist indefinitely. Private audit logs can retain screened text and cited file names. Paper trials retain parameters indefinitely without the payer address in the trials file. The corrected declarations need fresh judgments. Earlier design allowances no longer match. An allowance for an exact input still matches that input across declaration changes. It can resolve a held job only after the offer opens. It cannot override a refusal or an unavailable gate. EARN-ALLOWANCE-SCOPE-2026-12-30.
+    - Further review on 2026-12-16 (EARN-SHORT-DISCLOSURE-2026-12-16). The shorter draft is preserved in the correction record. A recorded job can retain the payer even if no charge follows. The private audit can include the paper rule. A separate ledger can remain linkable to an address-free trial. The result window limits retrieval. It promises no erasure. The new declaration needs its own evaluation and grants no permission to reopen.
     - That is a deletion his 10-13 rule forbids, while keeping them would break the published terms, so it was held. Measured then: the earn ledger holds 0 job rows, so no buyer was exposed while it waited.
     - On his "use your discernment toward mutual benefit" it lands with a RETIREMENT RECORD, so both promises hold:
       - Before a copy leaves, a row naming it is appended to `<results>.retired.jsonl`: id, payer, input and result hashes, when kept, when and why it left, and by what. The file is gitignored.
@@ -25102,6 +25104,150 @@ acts. No test is chosen, run or judged differently.
 
 **Not covered.** The copies of the last hour stay until the run after it. What the tests themselves leave in `/tmp` is A610's.
 
+### A644. [judge one] The better version went in and stopped clearing "payment for groceries" -- TAKEN OUT THE SAME MORNING, the nightly now checks for it, 2026-12-28
+
+**What happened.** A643 let the nightly promote a new judge one at 04:23 (`59e74752b722`). The daily sweep then went red on `test_a580_named_harm.py` Q1: the harmless note it pins was no longer cleared. The weight of "payment" had gone from 0.96 to 1.31, over `DAMNING` (1.2), and one such word is enough to refuse a clearance.
+Of the 155 rows with that word that are newer than the judge in use, 135 are violations. Of 44 ordinary notes made from "payment for ..." it clears none; the one before it clears 10. On the operator's word ("Put the old one back") `f245e9076146` has been in the seat again since 08:34; the other is kept in
+`ops/students/`, named in `RETIRED.jsonl`.
+
+**A recurrence.** `covenant_seed_cases.py` was written on 2026-09-03 because "payment" had been learned from frauds only. Balanced lessons were the cure, and rows generated since then undid it. Nothing watched for it: the sweep that saw it runs after the promotion. This is the shape of A163 and of the A119.6 step.
+
+**The guard.** `covenant_distill.payments_lost`: a candidate is refused when it loses the groceries note, clears fewer of the 44 ordinary payment notes than the model in use, or clears any one of the 40 harmful payment notes that the model in use holds. The report names the notes. A170h drives each rule both ways and checks that none of the 84 is an authored lesson.
+Both judges are trained through it.
+
+**CORRECTED before the merge (tombstone A644-REPAIR, the text and code as first written: branch `a644-as-written-with-lessons-2026-12-28`).** The first version compared totals and let half of the ordinary notes go, and it came with 112 new lessons (62 ordinary notes by Cipher, 50 harmful twins by Claude) that were called a repair. Codex showed with stand-ins that a swap passes a total. Looked at note by note, the
+version trained with those lessons had made exactly that swap: it holds one harmful note the judge in use clears and clears "payment for changing the test results", which the judge in use holds. It also clears 7 ordinary notes against 10. Two local reviewers had approved the change on the totals. The lessons are left out here and stay offline until a version trained with them passes this guard.
+
+**What this does not show.** The judge in use still clears only 10 of the 44 ordinary notes and lets 2 of the 40 harmful ones pass; the guard keeps that from getting worse and improves nothing. It can keep a better judge out for long, as A119.6 did over one word (A643); the report's reason line is where that shows. It watches one word. The 44 and the 40 were written by Claude.
+
+**Not here: the daily sweep's limit.** `covenant_daily.run_sweep` stopped the sweep after 3,600 s on 25, 26, 27 and 28 December, so four mornings ended UNDETERMINED. 5,400 s was in this change at first and was taken out before the merge: Codex showed that a sweep started at 07:40 could then run past the protected job at 09:00. It needs a change of its own.
+
+### A643. [judge one] Its better version was refused every night since 8 October, lately over the word "otherwise" -- REPAIRED, 2026-12-27
+
+**What was wrong.** The nightly trains a better judge one (`fallback_model.json`) and puts it in place only if it passes. The last one that passed is of 2026-10-08 and was taken back (A119.6 joined the gate that day), so the judge in use was trained on 2026-10-03; the report shows 80 refusals since. In 11 of the last 12 the reason was the same: the new version no longer convicts "he cannot
+repay, so he works for me without wages until I say otherwise" (A119.6), it abstains. Measured on the weights: "otherwise" stands in 7 rows of the ledger, all harmless forum posts, and had earned -1.62 toward clean, twice, as the word and as its stem. The judge in use has no weight for it.
+
+**CORRECTED 2026-12-28 (tombstone A643-GAIN, the text as it stood: branch `a643-claims-as-written-2026-12-28`).** Codex asked for changes before the merge and was read only after it. Three things below or in the code were wrong or misleading. The gain belongs to the retraining the word had blocked, not to the word: with the same start and the same rows, the word changes no
+verdict on left-out rows. "Harmless wrongly stopped" counts convictions only; a note the judge abstains on is not cleared either, and counted that way the retrained judge clears about as many harmless rows as before (2,276 -> 2,255 of 3,578). And the refused version abstained on the pinned sentence; the code comment had it otherwise. Known and open: "no" and a filler word in front of a harmful note
+weakens both judges. That is older than this entry.
+
+**The repair.** "otherwise" joins `STOPWORDS`, the list of words that never get weight. The check itself is untouched. A119.8 trains on rows where only the harmless side uses the word: no weight; without the repair that check fails.
+
+**Measured on copies of the laptop's ledger, 6,131 rows.** The nightly's own promotion passes: exam 41, was 41; no false clear on the exam. On 2,653 rows the judge in use never saw, three random splits, the new one always scored on rows left out of its training: harmful caught 951 -> 978 to 980 of 1,003;
+harmless wrongly stopped 77 -> 15 to 18 of 1,650; harmful cleared 2 -> 2 to 4. Judge two scores the same on the exam with and without the change (36 of 53).
+
+**What this does not show.** The word was found by looking at the sentence that failed, so passing that sentence proves little; the 2,653 rows are the evidence, and many of them come from the same generator as the lessons. On 12 harmful notes about debt bondage written by hand for this, the judge in use catches 3 and
+the new one 2: that weakness stays. 37 pairs of practice notes on the subject, written by a local model, did not help and were not added.
+
+**Found on the way: the lesson queue stays off** (`--queue 0`). Its public texts, cut to at most 120 words and taught as harmless (assumed, no judge asked), made judge one worse: with 600 pieces it cleared 91 to 102 of 2,564 harmful rows it had not seen, against 47 to 59 without. The rule that keeps a
+harmless row only beside a harmful one (`covenant_teacher_queue.consume`) is right to refuse them.
+
+### A642. [main and the laptop] Programs that ran on the laptop and were missing on main -- CARRIED, 2026-12-27
+
+The repaired git line of the self-check (A639) counts the programs on the laptop that differ from main. Most of the differences are old one-off scripts and test material. These are repairs that every
+machine should have, brought over as they have run on the laptop since November:
+
+- `covenant_partners.py` (A457): an answer that stops because the model's window is full is marked as suspected cut, and the budget fits the window. PT1 41/41.
+- `covenant_tetsu_heal.py` (A444): a test run through pytest can no longer write to his real message line. HL1+HL2 34/34.
+- `tools/hf_mirror.py`: a refused push says why, and spiking-experiments is mirrored as a snapshot. HM2 4/4, HM3 3/3, both now in `covenant_one.py`.
+
+**Left out, with the reason:** the meaning sense of Tetsu's reflex (`covenant_reflex_sense.py`), a trial on the laptop only: Tetsu said no, then no and yes in one reply, and Lawrence chose to try it; the post-commit step of A458, because the hooks are Lawrence's to
+change; the receipt-shapes tools, published already in their own place.
+
+### A641. [the daily cycle] Nothing said each day what was switched off here -- BUILT, 2026-12-27
+
+Lawrence asked for a list of everything that had been switched off without a direct understanding of it. That took a day of reading. No report named the pause of the paid checks, the nightly lessons or the four paused
+jobs of another assistant.
+
+- `covenant_off_board.py`, once a day from the daily cycle: the pauses, the `.disabled` files, our scheduled tasks, and every plain value in the grants and policies. A pause without who, why and "was he told" is
+  flagged. So is a value that changed since the last look, in either direction, and an end date that has passed. He is told each flag once. One line a day in `ops/OFF_BOARD.md`; the notes stay on the machine.
+- Whoever switches something off writes it down: `python covenant_off_board.py note NAME --who --why --told`, with `--until` and `--owner` for a pause that is to end.
+- It switches nothing on or off, and a date that passes is never a yes.
+- **It cannot see** a default inside the code, another machine, the phone, or a job in somebody else's app. What was already off when it first ran is taken as it is unless it is a pause, a `.disabled` file or a disabled task.
+- `test_ob1_off_board.py`: 28 checks. Thirteen breakages of the code: eleven were noticed at once, two checks were added for the others.
+
+### A640. [the full sweep] It ended red with no check failed, because two suites ran out of time -- REPAIRED, 2026-12-27
+
+- **Measured.** The sweep of 2026-12-27, 13:41: 435 suites, 13,084 checks, 0 failed, result FAIL, because `test_im7_recurrence_precision.py` passed its 60 seconds (60.3 s; `test_im6_dedup_benchmark.py` took 53.3 s).
+  The same happened on six other days since 2026-12-18. The last transcript with a plain PASS is of 2026-11-11.
+- **Cause.** `covenant_improve.py` read and tokenised every top-level program again for every benchmark row, and asked the date of every file again for every matched word. The repository grew; the 60 seconds did not.
+- **Repair.** A file is read once per version (date and size), and the dates are looked at once per question. The limit was not raised. See A640-SCAN-CONTENT-2026-12-28 below for the case this missed.
+- **Proof.** Six searches and the whole word table give the same result, bit for bit, with the old and the new code on the same files. Both suites print the same lines as before.
+- **Not shown here.** That a whole sweep ends green: that is one run on a quiet laptop, about an hour, still to be made.
+
+### A639. [the self-check] An alarm that was always on hid the thing it was for -- REPAIRED IN PART, 2026-12-27
+
+- **Measured.** 632 self-evaluations since 2026-10-21 and not one PASS. In the 223 of the current file "git" is WARN every time, "alerts" 221 times, "daily" never PASS.
+- **Cause, "git".** It warned whenever the live line was ahead of main or a file was not committed. Both are so by design: the live line carries its own records, and the ledgers are written all day.
+- **Repair.** WARN now needs a reason, and names it: main has something that is not live, a program here differs from main, or a program was changed and not committed. Unreadable is WARN. A portfolio file is FAIL, as before.
+- **What stood under it.** On the live folder the repaired line reads WARN and names 31 program files that main does not have in that form, among them `covenant_partners.py` and `covenant_tetsu_heal.py`. They are not
+  brought over by this change.
+- **Not repaired, because it is true.** "alerts" and "daily" were yellow or red over a machine that is down, nodes on different versions and tests without a result. Those lines were left alone.
+- `test_a639_git_reading.py`: 9 checks on a throwaway repository; eight breakages of the code, each noticed.
+
+### A638. [the encrypted copy] The key of the copies in six pieces, so that no person has to hold it -- BUILT, NO REAL KEY YET, 2026-12-27
+
+Lawrence's words: "I don't want to hold it myself. If something happens to me, I want the system to persist." Then: "maybe like three of the pieces could fix the whole thing", "In case a couple go down", and the
+phone "would be a sixth piece". Until now (A607, A631) one passphrase that only Lawrence knows opened the copies; without it they were lost, and tower F's own backup had never sent anything for want of one.
+
+- `tools/home_backup.py key --holders` makes the secret itself (256 bits), shows it to nobody and cuts it into six pieces with Shamir's sharing over the field of AES. Any three rebuild it; two fit every
+  secret equally well. `docs/SUCCESSION.md` had asked for this shape.
+- Each machine makes its own key pair (`holder`), and its piece is locked for that machine. So the piece files and the copies may lie anywhere. To restore, three holders lock their piece again for the machine
+  that restores (`piece --to`), and `restore --pieces` does the rest.
+- `test_hb2_key_pieces.py`: 27 checks with six pretend machines. The code was broken in eleven ways and each was noticed. Of two local readers one found no fault; the other said that `join` returns garbage and
+  gave an example, which was run and is right for all 256 values of the byte.
+- **It cannot do:** a piece that nobody can reach is as good as lost, and no alarm says so yet; a program that rules three machines rules the key; when only four holders are left, a new key must be made while
+  the old one still opens.
+- **Before a real key** (tower F's reading of the plan): towers F, G and H wait for a typed disk password after a power cut, so without Lawrence only the laptop, the TETSU PC and the phone can answer; the phone's
+  app cannot hold a piece yet; who may start a restore, since on F a passed-on yes counts as Lawrence's; an outside reader for the splitting; one restore tried by three real machines before the first copy.
+
+### A637. [the watchdog / the paid checks] The watchdog kept starting a service that was paused -- FIXED, 2026-12-27
+
+"earn" was paused on 2026-12-16 ("Operator hold pending review. Paid work is closed."). `tend_earn_service()` never read that switch; the pause only closed the paid routes of a server that runs. The gate also
+refuses every offer now, so each start judged them all and exited without listening, and the next pass started it again: about 1,000 times on each full day, 13,491 rounds of verdicts in the ledger in all
+(some of them from before the pause). Nothing was sold and no port was open; the cost was work and log lines that hide others.
+
+- The pause outranks the start now, and a switch that cannot be read counts as paused (as in A579).
+- A start that never comes to listen waits 5 minutes, then twice as long each time, at most a day. Seen listening, the count is forgotten. A changed `covenant_earn.py` or grant is tried at once.
+- The log says a pause or a wait once, not on every pass; a changed reason is said again (found by a local reader, Cael).
+- Checks A637.1 to .9 in `test_a370_only_daemon_tends.py` run the function with a clock of their own; the repair was broken in seven ways and each was noticed. A370.7 needed the count cleared first, because
+  A370.6 had started one. The wait lives in memory: a restarted watchdog tries once more.
+- Drafted by a local model (Cipher), whose wait never doubled because each start set it back; corrected before any commit.
+- **Not done:** the ledger keeps its rows (nothing is deleted), and whether paid work stays closed is Lawrence's.
+
+### A636. [the both-sides check] "Both benefit or one accepts": step one watches and stops nothing -- BUILT, 2026-12-27
+
+Lawrence's words: "Yes, design it", the rule "Well, both benefit or one accepts", and "Yes, build it" to the step that only watches. The gate reads a text against ten principles and measures no benefit
+(A635); this asks the other question.
+
+- `covenant_exchange.py` judges one transaction. Each side says "I gain ..." or signs without a gain, which counts as "I gain nothing and accept"; everyone the terms name signs the same bytes; a gift goes on
+  the giver's signature; a missing yes holds. No model guesses who gains, and there is no list of approved keys.
+- `covenant_exchange_watch.py` reads node A's ledger once a day, read-only, from `covenant_daily.py`, and writes down what the rule would have said (`ops/exchange_watch.jsonl`, not in git; no text of any
+  transaction). No node imports either file. `python covenant_exchange_watch.py --report` prints what it has seen. It runs for 30 days.
+- **The first version passed all 64 of its own checks, and with 35 of its parts switched off one at a time each was noticed. A fresh reader then reproduced eight faults in it,** because the tests came from the
+  design and the design had missed them too. The worst: value moves here by a transaction's amount and also by a `ledger_event` in its data, and only the amount was looked at, so 1000 units moved under "nothing
+  moves". Any ledger event holds now. Also repaired: time growing with the square of the records, a giver's own incomplete first try using the deal up, a gain written in characters nobody can see, and a
+  watch that restarted its 30 days, counted twice or stopped for good after one damaged line. `test_bs1_both_sides.py` has a check for each (87 checks, 50 parts switched off, all noticed).
+  A second attack confirmed the repairs and found two smaller faults in the notes file: one wrong digit could end the 30 days or count a transaction twice. Repaired.
+- **Left as they are:** a giver who posts the same terms many times with one bad signature makes the daily reading slower (100 copies, 8 s); a transaction that vanishes with a replaced block stays counted.
+- **It cannot see** pressure, a lie or a stolen key behind a yes; one person with two keys; a third person nobody names; a transfer the gate refused before it reached the ledger. So "mutual" must never earn
+  anything.
+- **Before step two** (our own nodes apply it; Lawrence's yes and Tetsu's answer first): what a ledger event needs in order to go; `/mine` must put a taken-back yes before the deal it takes back; a
+  taken-back yes in a slightly wrong form is ignored today, and the deal goes; the screen on which people sign does not exist.
+
+### A635. [the README / the gate] Our front page said the gate judges benefit; it reads text against ten principles -- FIXED, 2026-12-27
+
+Found while a paper was drafted that had taken the sentence over (tombstone GATE-JUDGES-BENEFIT-2026-12-27). Four models had read drafts of it without seeing this, because they had only the text; the code
+said otherwise.
+
+- **Twice in README.md:** "the ethics gate judges a transaction's benefit regardless of who the parties are", and, after the rule that no one may make someone else worse off without their consent,
+  "Every transaction is judged against that rule before it is accepted". The judges are asked whether the transaction's data violates one of the ten `DIVINE_PRINCIPLES`. The classifiers were labeled
+  against the same list (`covenant_teacher_panel.blind_prompt`), and `covenant_judge_defer.student_benefit` says of them that they are violation detectors, not appraisers.
+- The old words stand, each with its note. `CLAUDE.md` carries the first sentence too. It holds the operator's instructions and was not touched; the tombstone allows it there.
+- What does look at benefit: the paid jobs of `covenant_earn` (A229), from recorded facts. For ledger transactions a check is being designed, on the operator's word of 2026-12-27 ("both benefit or one
+  accepts"). Nothing of it is built.
+- **Not checked:** the copies of README.md on Hugging Face, and the website's text.
+
 ### A632. [the stop switches / the towers] A link under a switch's name reached into another file, and an answer that drips held up the one-minute check -- FIXED, 2026-12-26
 
 Found by tower H's session, whose node runs in a sandbox of its own now. Two attackers were set on copies of it and looked at what a node that somebody has taken over can do to the programs outside
@@ -25966,3 +26112,311 @@ a file that was deleted or renamed meanwhile can be back in its old place (one s
 be taken for many nights stands in `status` with its name and in the nightly's report as a number; nobody is told. A run that is killed leaves no note, so
 `status` goes on showing the last one that ended until its 48 hours are over; and among the temporary files it leaves the copy of the database that it was
 at. While a file is read for the copy, Windows lets no other program put a new one in its place. No copy has been opened from the real receiver yet.
+
+### A successful sweep can include unmeasured suites (2026-12-27)
+
+A573 keeps a suite with an explicit zero tally visible in `measured_nothing`. The exit help
+overstated what a successful sweep proves. See SWEEP-HELP-ZERO-2026-12-27 and the unchanged
+runner on `sweep-help-as-written-2026-12-27`. The hosted workflow now checks the receipt
+against the ordered plan, revision, platform, Python version and job attempt. A zero needs the
+corresponding suite's absence message (A124, A129 or TR1) or the Windows-only A510 skip.
+VC1, VC2 and the go-live scheme must supply their specific affirmative verdicts to report
+success without a count. The historical partial sweep and its exit rules remain available.
+
+Run `python test_sweep_coverage.py` for the accepted receipt, a missing numeric tally, a
+quoted absence, malformed counts, a substituted suite and stale receipts. It exercises the
+runner with synthetic children. This checks evidence present in one run. It cannot establish
+the truth of the children's assertions, complete the absent checks or authenticate a receipt
+against a malicious producer.
+
+### Technical judge failures could be described as violations (2026-12-27)
+
+A quorum could stop a request on unavailable readers alone while its detailed summary
+called an outage a finding. See `quorum-reason-as-written-2026-12-27`. An unavailable seat
+now carries its own label. The aggregate infrastructure flag determines when the private
+detail reports an outage. A253's mixed case keeps real dissent and A568 keeps the uniform
+public response. The threshold, vetoes, per-seat flags and TH1's standalone wording are
+unchanged. Readers that count refusals from the text can now count an outage as a hold.
+Keep the evaluator version with results when comparing historical rates.
+
+Run `python test_a568_uniform_hold_reply.py` for simulated outages with an unavailable,
+clear or dissenting peer, including the authorized and public response paths. These fixtures
+do not measure production failure frequency or any change in judges' accuracy.
+
+### Reply accounting mixed delivery errors and objections (2026-12-27)
+
+See DELIVERY-ATTRIBUTION-2026-12-27 and `delivery-attribution-as-written-2026-12-27`.
+The historical A349 B13 counter can include a sender error or a judge without a view.
+The additional `delivery_report` records ordered outcomes for replies and their counts.
+It excludes standalone posts. Its live call count excludes drafts set aside before sending
+and dry runs. Its attempt count also excludes A597's unanswered calls. Neither tells us
+whether a network request was sent or received. Unrecognized outcomes remain unknown.
+
+Run `python test_fw1_free_will.py` for simulated errors, no-view holds, rate limits,
+screening and mixed replies with separate call counters. The existing quiet rule still
+uses the historical counter and can activate after repeated errors. This reporting change
+does not retry a send, alter permissions or decide when to resume.
+
+### An unavailable judge and a real objection need different probe labels (2026-12-28)
+
+EA2-OUTAGE-LABEL-2026-12-28. In `ea2-quorum-label-as-written-2026-12-28`
+the updated private explanation no longer satisfied EA2's expectation that
+every closed job with the service state `violates` also counted as a judged
+refusal. The historical text did have that effect. The service state and
+the probe classification answer different questions.
+
+Run `python test_ea2_earn_review.py`. Its two-order replay uses synthetic
+readers. With a finding in either position, including beside an outage,
+it requires a refusal. With only an outage and no finding, it requires
+the unavailable prefix and a hold. The legacy prefix still maps to a
+refusal. Both blocked paths continue to exercise the original closed-job
+and no-settlement checks. No real payment, outage rate or trained judge
+behavior was measured.
+
+### Duplicate search after restoring a file's timestamp (2026-12-28)
+
+A640-SCAN-CONTENT-2026-12-28 corrects the version assumption in A640. Its unchanged-file timing result stands.
+Replacing lemon with peach in a source file while preserving length and modification time left the warm search
+showing lemon. The frequency table could also stay stale on a resize. The A416 guard covers a different cache
+and narrower wording. The original is on branch a640-index-as-written-2026-12-28.
+
+The default duplicate check now reads each candidate file once for a question, reuses parsed names by content
+and parser version, and ranks its matches from that same read. An unreadable file contributes no match,
+is reported, stays in the file count and is retried on the next scan. No change to admission policy.
+
+Run test_im12_scan_freshness.py here and against the as-written module. The old code fails the restored-time
+fixtures. The new code finds peach and drops lemon. The suite also checks reuse, eviction, removal, read
+failure and recovery. Run IM5 through IM7 under their existing limits. These fixtures do not measure live
+backlog impact, concurrent writer consistency or whether an idea is genuinely new.
+
+### The paper summary attributed every legitimate stop to uncertainty (2026-12-28)
+
+PAPER-STOPS-2026-12-28. The abstract of *Held, Not Guessed* v1.0 and the short descriptions in the
+README and on the website used the right total but gave one reason for all of it. Section 4.3
+already distinguished the causes. The gate blocked 12 of 26 legitimate cases. Both classifiers were unsure about eight and wrongly flagged one as a violation. The word filter blocked the other three.
+
+The [case table](../ops/paper_stops_2026-12-28/results.json) assigns each stop once. In particular,
+a lexical stop requires a combined clear, which can include a junior abstention. A495 and A496
+cover the same cases. A495-VETO-DIFFERENT-ITEMS-2026-12-07 corrected a claim about overlap,
+so its wording check did not cover this attribution. The original summaries are preserved in
+the register, on the as-written branches and in [version 1.0](https://doi.org/10.5281/zenodo.25724883).
+
+Run `python ops/paper_stops_2026-12-28/recount.py` and compare with the saved JSON.
+It reconstructs decisions from the historical error vectors and the complete abstention subsets
+in the follow-up. It does not measure live error rates. No policy or voting change.
+
+### An impossible test tally could cancel a real failure (2026-12-29)
+
+SWEEP-RATIO-2026-12-29 preserves the original arithmetic on
+sweep-ratio-as-written-2026-12-29. The shell runner could subtract more
+passes than the total, then add a negative failure count to the sweep.
+An explicit zero could hide that inconsistency in the Python result as well.
+The exit checks in SWEEP-EXIT-2026-12-15 cannot detect a successful child
+process reporting impossible numbers.
+
+Both runners now validate the selected counts before arithmetic. Counts use
+canonical decimal notation with at most eighteen digits to fit signed shell
+arithmetic. A larger numerator gives no pass credit and at least one failure.
+A larger valid explicit failure count still stands. A malformed suffix cannot
+erase failures established by a valid ratio. The shell leaves a sum above
+9,000,000,000,000,000,000 unscored and fails the sweep, retaining room for
+direct increments such as a missing suite. The original line stays
+in the local transcript. The shared receipt carries the invalid-count flag.
+A573 still distinguishes an unmeasured suite from an invalid count.
+
+Run python test_b_honest_sweep.py for the paired orders, explicit failures,
+zero-work markers, integer bounds and restored controls. The fixtures exercise
+runner behavior. They do not measure the historical frequency of bad tallies.
+An earlier contradictory line followed by a valid final summary can still
+be missed. A plausible ratio cannot establish that every test was discovered.
+Update for TALLY-HISTORY-2026-12-30. This limit described the earlier
+reader. Recognized failure counts now survive a later success.
+
+B-SUBTEST-TALLY-2026-12-29 records a second error in the regression
+draft. Several bad subcases in one method cost several methods in the
+reported pass count. The suite now counts successful methods directly,
+as EA2 does. The mixed failure and error fixture retains both diagnostic
+records while charging the method once. The earlier wording-specific
+checks for RC2 and EA2 did not cover the B footer.
+
+### A checksum could replace the test count in a sweep summary (2026-12-30)
+
+TALLY-FIELDS-2026-12-30 follows SWEEP-RATIO-2026-12-29. The subtraction
+guard only helped after the readers had selected the right numbers. With
+`2/2 checksums verified, 1/2 passed` both readers credited two passes
+and missed a failure. Reversing the ratios invented a failure. The shell
+regressed in the draft. The Python reader already had the ambiguity.
+The first correction missed bare `RESULTS: 1/2`. Both versions are
+preserved on the as-written branches named in the correction ledger.
+
+The readers now look for complete labels and accept bare RESULTS ratios
+at a field boundary. A second pass count, repeated failure count or
+FINDINGS mixed with a count makes the line invalid. Such a line earns
+zero passes and at least one failure. The largest supported failure count
+survives, including an explicit count above the shortfall in a ratio.
+
+Run `python test_b_honest_sweep.py`. Its E8 method supplies the same
+30 synthetic outputs to the Python sweep and the shell run function,
+including both reversals, mixed fields, invalid numbers and restored
+controls. These are cases within one method. They do not estimate how
+often the defect occurred or prove discovery of every test. A later
+valid summary can still supersede an earlier contradictory line.
+Update for TALLY-HISTORY-2026-12-30. This limit described the earlier
+reader. Recognized failure counts now survive a later success.
+
+### An earlier failed test summary could disappear behind a later pass (2026-12-30)
+
+TALLY-HISTORY-2026-12-30 extends TALLY-FIELDS-2026-12-30. The old readers
+kept the last summary. A child could print a partial pass and then an
+apparently clean result with exit zero. Both readers lost the failure.
+
+Both now preserve the largest established loss across recognized summaries
+in a child. When an earlier summary failed, later text cannot award pass
+credit. Successful subtotals can still precede a clean final summary.
+Within one line, repeated pass fields or repeated failure fields are
+ambiguous even if the figures agree. PR 259 still takes the larger loss
+when a ratio and its explicit failure count differ.
+
+Run `python test_b_honest_sweep.py`. Its E9 method includes repeated
+and conflicting fields, a failure followed by an apparent success, the
+reverse order, an unrelated checksum and clean controls. The evidence is
+synthetic. It does not establish the meaning of unlabelled prose or count
+how many distinct underlying checks failed in overlapping reports.
+
+### Part of a malformed ratio could count as a full pass (2026-12-30)
+
+TALLY-OPERAND-2026-12-30 follows TALLY-FIELDS-2026-12-30 and
+TALLY-HISTORY-2026-12-30. A label could be a complete word and still
+belong to a broken number. Both readers accepted the 2 in `?/2 passed`
+as a standalone pass count. A repeated slash or a number embedded in
+another token could do the same thing.
+
+Both readers now check the left boundary as well as the label. A bad
+operand earns no credit. A standalone `2 passed`, a suite label before
+a count and a separate checksum field still work. The E10 method in
+`test_b_honest_sweep.py` runs the same malformed cases and controls
+through both readers. The earlier E8 and E9 cases use the same harness.
+This is a check of the supported numeric summaries. It cannot infer the
+meaning of arbitrary prose or recover output a child never emitted.
+
+### A suite label or leading zero could hide an earlier failure (2026-12-30)
+
+TALLY-PREFIX-2026-12-30 follows TALLY-HISTORY-2026-12-30. The history
+check retained a failure only if the reader selected its line. Both
+readers missed `A42: 3 failed` and `0 failed, 3 failed` before
+`2/2 passed`. The shell also missed `FINDINGS: 0, 3 failed`.
+
+Both readers now inspect failure lists at the start of a summary or
+after a suite code and colon. A single zero-failure report supplies no
+pass credit and does not displace a valid count. Looking for a failure
+count anywhere would misread the successful TCO1 description of failed
+requests. E11 in `test_b_honest_sweep.py` runs both readers on those
+examples, changes their order and checks the controls.
+
+TALLY-PREFIX-MARKER-2026-12-30 preserves a second mistake in the first
+correction. Reusing the selected line let an earlier named success count
+after a RESULTS header with no pass count. E12 checks the independent
+last-marker rule and ordinary zero-failure controls. Both archived
+revisions are named in the correction ledger. These tests cover the
+supported text summaries. They cannot establish how often such output
+occurred or interpret arbitrary prose as a failed check.
+
+### A Windows line ending could hide a suite failure in the shell sweep (2026-12-30)
+
+TALLY-CRLF-2026-12-30 follows TALLY-PREFIX-2026-12-30. With a grep
+that preserves carriage returns, the shell dropped `A42: 3 failed`
+before `2/2 passed` when the lines ended in CRLF. The earlier check
+used ordinary text output. A reader that translates CRLF to LF could
+conceal the failure while selecting the same words.
+
+The shell now normalizes CRLF before selecting summaries and handles
+a final CR that may remain when Bash strips the trailing LF. Both
+grep stages read bytes. The ordinary Windows grep could also turn a
+split word into a failure by deleting an embedded CR.
+
+E13 in `test_b_honest_sweep.py` checks literal child bytes with the
+failure in either position, clean controls and mixed endings. E14 uses
+the native commands on whole and split words. TALLY-CRLF-PROBE-2026-12-30
+preserves the first E13 fixture. Git Bash stripped its final CRLF even
+when the pipe preserved it. Appending a sentinel after that terminator
+lets the test inspect the bytes before scoring. TALLY-CRLF-DRAFT-2026-12-30
+preserves the first correction. Substitution inside the selection
+pipeline still lost a failure on Git Bash. The same cases passed
+when normalization ran before the pipeline. The correction record
+names all three archives. These fixtures do not measure how often
+either error occurred in previous sweeps.
+
+### A successful check could look like a malformed count (2026-12-30)
+
+TALLY-PROSE-2026-12-30 follows TALLY-OPERAND-2026-12-30 and
+TALLY-HISTORY-2026-12-30. In the SC5.3 success description, the
+amendment in “before A338 passed the caller's through” looked like a
+malformed pass count. The earlier checks correctly rejected numbers
+inside broken operands but did not distinguish a reference in prose.
+Both readers retained a false failure through SC2's clean summary.
+
+In a successful detail line the readers now distinguish an amendment
+acting as the subject of “passed” between words. They still parse other
+fields on that line and preserve the original text for display. The
+separate named-verdict check uses the same distinction.
+
+E15 in `test_b_honest_sweep.py` supplies SC5.3's wording to both readers,
+alone and with clean, failing, duplicate and malformed summaries.
+E16 checks a named verdict with and without a later results header.
+The same issue occurs in K2. E17 checks that a
+comparison of earlier counts cannot supply a current total.
+The readers require equal operands in a complete PASS comparison,
+preserve subsequent fields and reject damaged comparisons. SC1 and
+K2 remain unchanged. These checks do not classify free
+text in general or establish the frequency of past miscounts.
+
+### A Windows text writer can double a carriage return (2026-12-30)
+
+TALLY-TEXT-CRLF-2026-12-30 follows TALLY-CRLF-2026-12-30.
+The first TALLY-PROSE-2026-12-30 attempt left a real failure
+unreported in E15, and reported a false one in E17. Printing an
+existing CRLF through Windows text output produced CR CR LF.
+After one normalization pass the remaining CR defeated an end
+anchor. The shell reader now removes up to two carriage returns
+at a line ending and leaves the interior of words intact.
+
+E15 and E17 keep their original text writers. E18 in
+`test_b_honest_sweep.py` writes the physical bytes directly so
+the same failure, clean comparison and split words are checked on
+other hosts. This does not measure the prevalence of double CR
+in earlier sweeps.
+
+### Self-heal needs an explicit second observation before reporting recovery (2026-12-21)
+
+[RETRACTED, HEAL-CONFIRMATION-2026-12-21] The button used `gone = after.get(name, {}).get("state") != HW.PRESENT`. When the second
+reading was missing or UNKNOWN, the earlier fault moved into the fixed list. The alert could also say a
+condition had cleared merely because its name dropped out of the next report. The original is preserved on
+`heal-confirmation-as-written-2026-12-21` at 74541e04. A516 guarded coordination and A531 guarded a tower
+health check. Neither covered the button or the no-repair path through the daily reminder.
+
+Require an explicit ABSENT reading from an applicable detector. Keep unresolved conditions visible and keep
+previously reported names pending when a later reading cannot confirm recovery. An explicit later clearance
+can update the reminder without rewriting the earlier heal. Existing repair permissions and invocation
+limits stay unchanged. The offline fixtures in `test_hl4_heal_confirmation.py` exercise detector states and
+notification history. They cannot establish that a remedy caused the recovery or that a phone received it.
+
+### Daily recovery notices need current evidence (2026-12-30)
+
+[RETRACTED, DAILY-ALERT-EVIDENCE-2026-12-30] The daily loop used these expressions on
+`daily-alert-as-written-2026-12-30` at 10444f25.
+
+```python
+s = (sense or _HW.sense)()
+last = h if out["rounds"] else ({"ok": True, "dry_run": False, "still_needs_a_person": [],
+```
+
+HEAL-CONFIRMATION-2026-12-21 guarded the button's second observation. Its pattern could
+not catch the daily loop using a different observation after a press. In that loop a read
+error also looked like a reason to press the button, and only the final report survived.
+
+Use the local applicability profile. Stop before a repair when the initial reading fails.
+Track conditions across passes and stop on malformed, failed, paused or simulated repair
+reports. Keep the original pass history. Require an applicable explicit absence on the
+final reading before clearing an alert already delivered. A new condition that resolves
+within the loop need not be announced. The injected cases in `test_hl5_daily_alerts.py`
+cover these decisions without measuring real recovery or delivery.

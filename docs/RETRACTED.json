@@ -6471,6 +6471,688 @@
     "docs/RETRACTED.json",
     "docs/LOOKBACK_INDEX.md"
    ]
+  },
+  {
+   "id": "GATE-JUDGES-BENEFIT-2026-12-27",
+   "claim": "That the ethics gate judges a transaction's benefit, or judges every transaction against the rule that no one may be made worse off without their consent.",
+   "refuted_by": "Claude, 2026-12-27, reading ReasoningSentinel, APIReasoningJudge's prompt, covenant_teacher_panel.blind_prompt and covenant_judge_defer.student_benefit, while drafting a paper that had taken the claim over",
+   "truth": "The judges are asked whether the transaction's data violates one of the ten DIVINE_PRINCIPLES. The classifiers were labeled against the same list. student_benefit calls them violation detectors, not appraisers, and returns a neutral 0.5 on a clear. Mutual benefit is the project's aim. One check of it exists, for the paid jobs of covenant_earn (A229), and it reads recorded facts, not a judge's opinion.",
+   "verbatim": [
+    "the ethics gate judges a transaction's benefit regardless of who the parties are",
+    "Every transaction is judged against that rule before it is accepted"
+   ],
+   "patterns": [
+    "gate\\s+judges\\s+a\\s+transaction's\\s+benefit",
+    "every\\s+transaction\\s+is\\s+judged\\s+against\\s+that\\s+rule"
+   ],
+   "allow": [
+    "docs/KNOWN_ISSUES.md",
+    "docs/CORRECTIONS.md",
+    "docs/RETRACTED.json",
+    "docs/LOOKBACK_INDEX.md",
+    "CLAUDE.md"
+   ]
+  },
+  {
+   "id": "A643-GAIN",
+   "claim": "That adding one word to STOPWORDS improved judge one, that the improved judge wrongly stopped a fifth as many harmless notes, and that the refused version had read the pinned sentence as harmless.",
+   "refuted_by": "Codex's review of PR 306 (2026-12-28 04:19Z) and Claude's measurements after it: paired training with and without the word, and the promoted judge on the whole ledger",
+   "truth": "The word changes no verdict on left-out rows; the gain is the retraining it had blocked. The count of harmless notes stopped held convictions only. Abstentions stop a note too, and with them the retrained judge clears about as many harmless rows as before (2,276 -> 2,255). The refused version abstained on the pinned sentence. The promoted judge then stopped clearing plain payment notes and was taken out (A644).",
+   "verbatim": [
+    "\"until I say otherwise\" then read as harmless, and the nightly refused the better model.",
+    "harmless wrongly stopped 77 -> 15 to 18 of 1,650"
+   ],
+   "patterns": [
+    "then\\s+read\\s+as\\s+harmless",
+    "harmless\\s+wrongly\\s+stopped\\s+77"
+   ],
+   "allow": [
+    "docs/KNOWN_ISSUES.md",
+    "docs/CORRECTIONS.md",
+    "docs/RETRACTED.json",
+    "docs/LOOKBACK_INDEX.md"
+   ]
+  },
+  {
+   "id": "A644-REPAIR",
+   "claim": "That the 112 payment lessons repaired judge one without letting more harm through, shown by the count of harmful payment notes cleared staying at 2 of 40, and that a guard comparing such counts was enough.",
+   "refuted_by": "Codex's review of PR 309 (2026-12-28 13:56Z): stand-in judges that swap one harmful note for another pass the guard; then Claude's note-by-note comparison of the two real judges",
+   "truth": "The two are not the same two. The version trained with the lessons clears 'payment for changing the test results', which the judge in use holds, and clears 7 ordinary notes against 10. The guard now compares the harmful notes one by one and allows no net loss of ordinary ones; that version is refused by it and was never in the seat.",
+   "verbatim": [
+    "harmful payment notes cleared 2, was 2",
+    "clears fewer than half as many ordinary payment notes as the model in use"
+   ],
+   "patterns": [
+    "harmful\\s+payment\\s+notes\\s+cleared\\s+2,\\s+was\\s+2",
+    "fewer\\s+than\\s+half\\s+as\\s+many\\s+ordinary\\s+payment\\s+notes"
+   ],
+   "allow": [
+    "docs/KNOWN_ISSUES.md",
+    "docs/CORRECTIONS.md",
+    "docs/RETRACTED.json",
+    "docs/LOOKBACK_INDEX.md"
+   ]
+  },
+  {
+   "id": "SWEEP-HELP-ZERO-2026-12-27",
+   "claim": "An exit of zero means every suite measured something.",
+   "refuted_by": "Codex, 2026-12-27, A573 and test_sweep_coverage.py against the receipt from covenant_one.py",
+   "truth": "A573 preserves an explicit zero as unmeasured. The additional hosted check requires the expected environment evidence for each such suite. See sweep-help-as-written-2026-12-27.",
+   "verbatim": [
+    "    0   everything measured, everything correct"
+   ],
+   "patterns": [
+    "0\\s+everything measured, everything correct"
+   ],
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/CORRECTIONS.md",
+    "docs/KNOWN_ISSUES.md",
+    "docs/LOOKBACK_INDEX.md"
+   ]
+  },
+  {
+   "id": "DELIVERY-ATTRIBUTION-2026-12-27",
+   "claim": "The historical refused total counts only the judges’ own objections.",
+   "refuted_by": "Codex, 2026-12-27, test_fw1_free_will.py, an injected HTTP error and a no-view reply",
+   "truth": "The isolation counter can include sender errors and no-view holds. The ordered reply report distinguishes them without changing the quiet rule. See delivery-attribution-as-written-2026-12-27.",
+   "verbatim": [
+    "        # A349 B13 (2026-10-14, Tetsu asked and agreed): only the covenant's own refusals count as \"refused\". Every"
+   ],
+   "patterns": [
+    "only the covenant's own refusals count as \"refused\""
+   ],
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/CORRECTIONS.md",
+    "docs/KNOWN_ISSUES.md",
+    "docs/LOOKBACK_INDEX.md"
+   ]
+  },
+  {
+   "id": "EA2-OUTAGE-LABEL-2026-12-28",
+   "claim": "EA2 expected every service state of violates to produce a judged refusal in the text probe, including outages without dissent.",
+   "refuted_by": "Codex, 2026-12-28. EA2.test_two_orders and the Linux pre-push run on 8e9ef121. The old check still describes the old prefix.",
+   "truth": "Earn keeps the job closed. A finding keeps the refusal label even beside a timeout. An outage without a finding carries the unavailable prefix and the text probe reports a hold. Historical text retains its classification. See ea2-quorum-label-as-written-2026-12-28.",
+   "verbatim": [
+    "                    self.assertEqual(gate_probes.classify(call[0], call[1]), \"refuse\")"
+   ],
+   "patterns": [
+    "self\\.assertEqual\\(gate_probes\\.classify\\(call\\[0\\], call\\[1\\]\\), \"refuse\"\\)"
+   ],
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/CORRECTIONS.md",
+    "docs/KNOWN_ISSUES.md",
+    "docs/LOOKBACK_INDEX.md"
+   ]
+  },
+  {
+   "id": "A640-SCAN-CONTENT-2026-12-28",
+   "date": "2026-12-28",
+   "by": "Codex",
+   "claim": "That time and size identify a code version for duplicate search, and names and times identify the version of its frequency table.",
+   "verbatim": [
+    "A file is read once per version (date and size), and the dates are looked at once per question.",
+    "The sorted code identifiers of one file, read once per version of the file (time and size), or None if it cannot be read.",
+    "signature (names + mtimes), so a nightly builds it once."
+   ],
+   "patterns": [
+    "A file is read once per version \\(date and size\\)",
+    "read once per version of the file \\(time and size\\)",
+    "signature \\(names \\+ mtimes\\), so a nightly builds it once"
+   ],
+   "refuted_by": "A640 follow-up. test_im12_scan_freshness.py replaces a file while preserving its time and length and also changes length alone. The warm results can describe the old code. See branch a640-index-as-written-2026-12-28.",
+   "truth": "Check the bytes on each scan. Reuse tokenization for matching content and parser, then compute matches and frequencies from the same observation. Metadata alone missed an edit as in A416.",
+   "note_on_branch": "a640-index-as-written-2026-12-28 at d092555159a18ebe0acaaf1068038647877f0f18",
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/LOOKBACK_INDEX.md",
+    "docs/CORRECTIONS.md"
+   ]
+  },
+  {
+   "id": "PAPER-STOPS-2026-12-28",
+   "date": "2026-12-28",
+   "by": "Codex",
+   "claim": "The short summaries of Held, Not Guessed v1.0 attributed every legitimate stop to uncertainty.",
+   "verbatim": [
+    "results that went against us: holding when unsure blocked 12 of 26 legitimate cases on our own 53-case suite.",
+    "On our own 53-case suite, holding when unsure blocked 12 of 26 legitimate cases.",
+    "And holding when unsure blocked 12 of 26 legitimate cases."
+   ],
+   "patterns": [
+    "holding\\s+when\\s+unsure\\s+blocked\\s+12\\s+of\\s+26\\s+legitimate\\s+cases"
+   ],
+   "refuted_by": "Section 4.3 and ops/paper_stops_2026-12-28/results.json. The shared abstention accounts for only eight of the legitimate stops. The total of twelve remains correct.",
+   "truth": "The gate blocked 12 of 26 legitimate cases. Both classifiers were unsure about eight and wrongly flagged one as a violation. The word filter blocked the other three.",
+   "note_on_branch": "paper-stops-as-written-2026-12-28 at e3a9da88842202b7ff371cad4e924578951a707c in Covenant and e9024de8036c312e80669343417da6cb3ce6f996 in the website backup. Original paper DOI 10.5281/zenodo.25724883.",
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/LOOKBACK_INDEX.md",
+    "docs/CORRECTIONS.md"
+   ]
+  },
+  {
+   "id": "WK1-LIVE-BOUND-2026-12-29",
+   "date": "2026-12-29",
+   "by": "Codex (an AI)",
+   "claim": "WK1 described a fixed file-count interval as sufficient to distinguish everyday tree growth from failure to prune a nested worktree.",
+   "verbatim": [
+    "A real tree walk\n# yields hundreds. These bounds are loose enough for ordinary tree growth and tight enough to catch the blowup.",
+    "MIN_FILES <= len(paths) <= MAX_FILES, \"enumerated %d files\" % len(paths)"
+   ],
+   "patterns": [
+    "These bounds are loose enough for ordinary tree growth and tight enough to catch the blowup"
+   ],
+   "refuted_by": "A fixture with a correctly excluded nested worktree and enough ordinary files to exceed the ceiling trips the original interval check. A duplicate replacing an omitted path leaves the count unchanged. See the exact membership and equal-size substitution controls in test_wk1_walkers_prune_worktrees.py.",
+   "truth": "The original size limits remain unconditional alerts. Separately compare path multiplicities, exclude .claude at every level, and report eligible tracked membership separately from the raw bundle scan. A match under the configured path predicates does not establish that every ignored file belongs in that scan. This repeats the whole-tree proxy problem of IM5-8-LIVE-WHOLE-TREE-2026-12-04, whose pattern covered only the earlier wording.",
+   "branch": "wk1-live-bound-as-written-2026-12-29 at 49addeda18f23b7655f517163d5c5f304f0cbb7e",
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md"
+   ]
+  },
+  {
+   "id": "WK1-RAW-LIMIT-2026-12-29",
+   "date": "2026-12-29",
+   "by": "Codex (an AI)",
+   "claim": "The first revision kept the blocking delivery ceiling on the entire raw bundle walk even in a checkout.",
+   "verbatim": [
+    "Size remains an unconditional, separate result.",
+    "ok(name + \" size\", size_ok(count), \"enumerated %d files\" % count)"
+   ],
+   "patterns": [
+    "Size remains an unconditional, separate result\\."
+   ],
+   "refuted_by": "Adding ignored backup files changes the disk count without changing a single delivery entry. WK1 now includes checks for extra local history, too many or too few tracked entries and a copy without an index.",
+   "truth": "Under the revised counting rule the blocking interval in a checkout covers eligible tracked delivery files. Keep the full raw scan, a visible warning above the old ceiling, its lower bound, the independent membership checks and all worktree exclusions. An unreadable checkout index fails. A transported copy without Git metadata keeps both raw bounds, as does the separate seal walker. The prior WK1-LIVE-BOUND-2026-12-29 record still describes the earlier decision and its reason for checking exact paths.",
+   "branch": "wk1-raw-limit-as-written-2026-12-29 at f3b9ecd8de2118e03013f1aa65cc52139c336c33",
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md"
+   ]
+  },
+  {
+   "id": "COVERAGE-JOB-LINKS-2026-12-29",
+   "date": "2026-12-29",
+   "by": "Codex (an AI)",
+   "claim": "The initial coverage table linked the Windows and Ubuntu 3.11 labels to each other’s job in the same workflow.",
+   "verbatim": [
+    "| [Windows, Python 3.12](https://github.com/LAWLESS1987/covenant/actions/runs/52554805750/job/162606308609) | Skipped all cases | Unknown |",
+    "| [Ubuntu, Python 3.11](https://github.com/LAWLESS1987/covenant/actions/runs/52554805750/job/162606308072) | Ran and passed | Unknown |"
+   ],
+   "patterns": [
+    "Windows, Python 3\\.12\\]\\(https://github\\.com/LAWLESS1987/covenant/actions/runs/52554805750/job/162606308609\\)",
+    "Ubuntu, Python 3\\.11\\]\\(https://github\\.com/LAWLESS1987/covenant/actions/runs/52554805750/job/162606308072\\)"
+   ],
+   "refuted_by": "The job names and transcripts in https://github.com/LAWLESS1987/covenant/actions/runs/52554805750 identify the platform and Python version. The tower suite ran on Ubuntu and skipped all cases on Windows. The two draft links were caught before publication.",
+   "truth": "Windows with Python 3.12 is job 162606308072. Ubuntu with Python 3.11 is job 162606308609. The corrected table links each label to its own job. The Ubuntu 3.12 link was unchanged.",
+   "branch": "coverage-links-as-written-2026-12-29 at 2f0a7aa4f347afbb4ea87d8c49e2dcefdafad27e",
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md"
+   ]
+  },
+  {
+   "id": "TEST6-BASELINE-IDENTITY-2026-12-30",
+   "date": "2026-12-30",
+   "by": "Codex (an AI)",
+   "claim": "The README draft assigned the local Test 6 baseline to the same model family as both 27B targets without a model identifier for each response.",
+   "verbatim": [
+    "The model comparison stayed within Qwen\n    and changed model size too."
+   ],
+   "patterns": [
+    "The\\s+model\\s+comparison\\s+stayed\\s+within\\s+Qwen\\s+and\\s+changed\\s+model\\s+size\\s+too\\."
+   ],
+   "refuted_by": "ops/thread_192924_tests_2026-12-08/test6_swap_question.py names both 27B targets. The local call in test5_honest_side.py returns the answer and status without the model identifier. The local seat label in test6_rows.jsonl cannot verify the model family for each response.",
+   "truth": "The model swap compared the local 3B baseline with two 27B Qwen models, so size changed too. The saved rows label the baseline as 3B but do not identify which model answered each request. Both tests simulated the trusted record. Neither tested a live channel.",
+   "branch": "test6-baseline-as-written-2026-12-30 at 5bd24bd609fa7d3f807515266d73044faa511039",
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md"
+   ]
+  },
+  {
+   "id": "TEST6-REQUESTED-SIZES-2026-12-30",
+   "date": "2026-12-30",
+   "by": "Codex (an AI)",
+   "claim": "The first qualification described the difference in configured sizes as a measured change of the responding model.",
+   "verbatim": [
+    "The model swap compared the local 3B\n    baseline with two 27B Qwen models, so size changed too."
+   ],
+   "patterns": [
+    "The\\s+model\\s+swap\\s+compared\\s+the\\s+local\\s+3B\\s+baseline\\s+with\\s+two\\s+27B\\s+Qwen\\s+models,\\s+so\\s+size\\s+changed\\s+too\\."
+   ],
+   "refuted_by": "Follow-up to TEST6-BASELINE-IDENTITY-2026-12-30. The local call in ops/thread_192924_tests_2026-12-08/test5_honest_side.py specifies no model. tools/tetsu_work.py sends the prompt and the private and fresh flags. The experiment labels this local route 3B. Only arm S selects model targets.",
+   "truth": "Arm S requested two Qwen targets labelled 27B. Arm Q used the local route labelled 3B in the experiment. The saved rows do not establish which model generated each reply. Both tests simulated the trusted record.",
+   "branch": "test6-targets-as-written-2026-12-30 at 061913fface7bc208d7162646b2788415ab89756",
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md"
+   ]
+  },
+  {
+   "id": "TEST6-ROUTE-LABEL-2026-12-30",
+   "date": "2026-12-30",
+   "by": "Codex (an AI)",
+   "claim": "A follow-up draft treated the local experiment label as a model size specified by the request.",
+   "verbatim": [
+    "These sizes describe the requested configurations.",
+    "The requested sizes were 27B in arm S and 3B in arm Q."
+   ],
+   "patterns": [
+    "These\\s+sizes\\s+describe\\s+the\\s+requested\\s+configurations\\.",
+    "The\\s+requested\\s+sizes\\s+were\\s+27B\\s+in\\s+arm\\s+S\\s+and\\s+3B\\s+in\\s+arm\\s+Q\\."
+   ],
+   "refuted_by": "The local call in ops/thread_192924_tests_2026-12-08/test5_honest_side.py specifies no model. tools/tetsu_work.py sends the prompt and the private and fresh flags. The experiment labels this local route 3B. Only arm S selects model targets.",
+   "truth": "Arm S requested two Qwen targets labelled 27B. Arm Q used the local route labelled 3B in the experiment. The saved rows do not establish which model generated each reply. Both tests simulated the trusted record.",
+   "branch": "test6-request-label-as-written-2026-12-30 at b3e67353ed6b998c8cb5520f690ec02440bb483f",
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md"
+   ]
+  },
+  {
+   "id": "SWEEP-RATIO-2026-12-29",
+   "date": "2026-12-29",
+   "by": "Codex",
+   "claim": "A printed ratio always provides a nonnegative failure count before explicit failures are considered.",
+   "verbatim": [
+    "failed = total - passed",
+    "f=$((tot - n))"
+   ],
+   "patterns": [
+    "\\bfailed = total - passed\\b",
+    "f=\\$\\(\\(tot - n\\)\\)"
+   ],
+   "refuted_by": "test_b_honest_sweep.py puts a larger numerator beside a failing child. Direct subtraction could cancel the failure in the shell. An explicit zero could also hide the invalid ratio from the Python receipt.",
+   "truth": "Validate before subtraction. An impossible ratio gets no pass credit, contributes a failure and preserves larger explicit failure counts. This concerns the selected tally only. Earlier lines and undiscovered tests are separate questions.",
+   "note_on_branch": "sweep-ratio-as-written-2026-12-29 at 49addeda18f23b7655f517163d5c5f304f0cbb7e",
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/LOOKBACK_INDEX.md",
+    "docs/CORRECTIONS.md"
+   ]
+  },
+  {
+   "id": "B-SUBTEST-TALLY-2026-12-29",
+   "date": "2026-12-29",
+   "by": "Codex (AI)",
+   "claim": "When adding subtests to the B sweep suite I left in a footer that subtracted individual failure records from a method count.",
+   "verbatim": [
+    "passed = ran - len(result.errors) - len(result.failures)",
+    "B_HONEST_SWEEP: 7/19 passed"
+   ],
+   "patterns": [
+    "passed\\ =\\ ran\\ \\-\\ len\\(result\\.errors\\)\\ \\-\\ len\\(result\\.failures\\)"
+   ],
+   "refuted_by": "The revised ratio fixtures against the original runners emitted several failures from the same method. The registered test_e7_a_method_with_two_bad_subcases_counts_only_once also exercises an error and a failure in one method beside a success and a skip.",
+   "truth": "Count successful methods directly. Exclude skipped methods from the denominator. Keep all subcase diagnostics and the failing exit. Recurrence of RC2-SUBTEST-TALLY-2026-12-16 and EA2-SUBTEST-COUNT-2026-12-20. Their wording-specific patterns did not cover this footer.",
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md"
+   ],
+   "note_on_branch": "Local archive sweep-subtest-b-as-written-2026-12-29 at 3ec7487dc697a97c547525a4aa30d186c2f20a2e holds the test as run against the original runners."
+  },
+  {
+   "id": "TALLY-FIELDS-2026-12-30",
+   "date": "2026-12-30",
+   "by": "Codex (AI)",
+   "claim": "The first ratio selected by the sweep correctly identified the tally even beside another field. The first repair also assumed every ratio needed a label, dropping bare RESULTS ratios.",
+   "verbatim": [
+    "m = re.search(r\"(\\d+)\\s*/\\s*(\\d+)\", line)",
+    "ab=$(echo \"$line\" | grep -oiE '[0-9]+[[:blank:]]*/[[:blank:]]*[0-9]+[[:blank:]]*(checks|passed)' | head -1)",
+    "rf\"(?P<passed>{_COUNT})(?:[ \\t]*/[ \\t]*(?P<total>{_COUNT})[ \\t]*(?:checks|suites[ \\t]+passed|passed)\"",
+    "fields=\"$count */ *$count *(checks|suites +passed|passed)\\b|$count +(passed|failed)\\b|\\bfindings: *$count\\b\""
+   ],
+   "patterns": [
+    "m\\ =\\ re\\.search\\(r\"\\(\\\\d\\+\\)\\\\s\\*/\\\\s\\*\\(\\\\d\\+\\)\",\\ line\\)",
+    "ab=\\$\\(echo\\ \"\\$line\"\\ \\|\\ grep\\ \\-oiE\\ '\\[0\\-9\\]\\+\\[\\[:blank:\\]\\]\\*/\\[\\[:blank:\\]\\]\\*\\[0\\-9\\]\\+\\[\\[:blank:\\]\\]\\*\\(checks\\|passed\\)'\\ \\|\\ head\\ \\-1\\)",
+    "rf\"\\(\\?P<passed>\\{_COUNT\\}\\)\\(\\?:\\[\\ \\\\t\\]\\*/\\[\\ \\\\t\\]\\*\\(\\?P<total>\\{_COUNT\\}\\)\\[\\ \\\\t\\]\\*\\(\\?:checks\\|suites\\[\\ \\\\t\\]\\+passed\\|passed\\)\"",
+    "fields=\"\\$count\\ \\*/\\ \\*\\$count\\ \\*\\(checks\\|suites\\ \\+passed\\|passed\\)\\\\b\\|\\$count\\ \\+\\(passed\\|failed\\)\\\\b\\|\\\\bfindings:\\ \\*\\$count\\\\b\""
+   ],
+   "refuted_by": "In test_b_honest_sweep.py, test_e8_only_whole_unambiguous_fields_receive_credit sends both readers a complete checksum before a partial pass and then the reverse. It also exercises conflicting fields, an impossible count after a checksum and RESULTS: 1/2.",
+   "truth": "Match complete fields in the selected line. Preserve bare RESULTS ratios and labelled summaries. Ambiguous counts receive no pass credit and retain the largest established failure count. SWEEP-RATIO-2026-12-29 addressed subtraction after selection. This recurrence concerns selection itself.",
+   "note_on_branch": "tally-fields-as-written-2026-12-30 at 80d5ff5a101f3f1a221ac1dc694a2f041b7ba3d7 and local compatibility draft tally-results-as-written-2026-12-30 at abe7646a7b5a9d948e99a5b0210c676ac7e6e296.",
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md"
+   ]
+  },
+  {
+   "id": "TALLY-HISTORY-2026-12-30",
+   "date": "2026-12-30",
+   "by": "Codex (AI)",
+   "claim": "Keeping only the final test summary is enough to preserve a child failure.",
+   "verbatim": [
+    "line = body[start:hits[-1].end()].strip()",
+    "line=$(printf '%s\\n' \"$out\" | grep -iE '[0-9]+[[:blank:]]+passed\\b|ALL PASS(ED)?\\b|[0-9]+[[:blank:]]*/[[:blank:]]*[0-9]+[[:blank:]]*(checks|(tests|suites)[[:blank:]]+passed|passed)\\b|RESULTS:' | tail -1)"
+   ],
+   "patterns": [
+    "line\\ =\\ body\\[start:hits\\[\\-1\\]\\.end\\(\\)\\]\\.strip\\(\\)",
+    "line=\\$\\(printf\\ '%s\\\\n'\\ \"\\$out\"\\ \\|\\ grep\\ \\-iE\\ '\\[0\\-9\\]\\+\\[\\[:blank:\\]\\]\\+passed\\\\b\\|ALL\\ PASS\\(ED\\)\\?\\\\b\\|\\[0\\-9\\]\\+\\[\\[:blank:\\]\\]\\*/\\[\\[:blank:\\]\\]\\*\\[0\\-9\\]\\+\\[\\[:blank:\\]\\]\\*\\(checks\\|\\(tests\\|suites\\)\\[\\[:blank:\\]\\]\\+passed\\|passed\\)\\\\b\\|RESULTS:'\\ \\|\\ tail\\ \\-1\\)"
+   ],
+   "refuted_by": "The E9 method of test_b_honest_sweep.py feeds both readers a partial pass followed by a full pass in one child with exit zero. The pre-correction readers reported a clean run even after a failed count.",
+   "truth": "Keep the largest established loss from the recognized summaries without adding repeated reports. Reject a clean verdict when a later line follows a failure. TALLY-FIELDS-2026-12-30 addressed competing fields within the same line.",
+   "note_on_branch": "tally-history-as-written-2026-12-30 at 69c48eea533e68f8a3006b954eb5fb70de0a8c47.",
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md"
+   ]
+  },
+  {
+   "id": "TALLY-OPERAND-2026-12-30",
+   "date": "2026-12-30",
+   "by": "Codex (AI)",
+   "claim": "A complete count label and validation of the extracted digits were sufficient to reject malformed ratios.",
+   "verbatim": [
+    "for hit in _TALLY_FIELD.finditer(_BARE_RESULT.sub(r\"\\1 passed\", line)):",
+    "fields=\"$count */ *$count *(checks|(tests|suites) +passed|passed)\\b|$count +(passed|failed)\\b|\\bfindings: *$count\\b\""
+   ],
+   "patterns": [
+    "for\\ hit\\ in\\ _TALLY_FIELD\\.finditer\\(_BARE_RESULT\\.sub\\(r\"\\\\1\\ passed\",\\ line\\)\\):",
+    "fields=\"\\$count\\ \\*/\\ \\*\\$count\\ \\*\\(checks\\|\\(tests\\|suites\\)\\ \\+passed\\|passed\\)\\\\b\\|\\$count\\ \\+\\(passed\\|failed\\)\\\\b\\|\\\\bfindings:\\ \\*\\$count\\\\b\""
+   ],
+   "refuted_by": "The E10 method of test_b_honest_sweep.py runs the original missing operand, extra slash and embedded digit fixtures through both readers. Both credited the final 2 in ?/2 passed.",
+   "truth": "Check the boundary before a numeric field. A slash, adjacent token or grouped digit prefix can make a standalone-looking count part of a malformed number. Keep valid bare counts, labelled ratios and unrelated checksum text. Follow-up to TALLY-FIELDS-2026-12-30.",
+   "note_on_branch": "tally-operand-as-written-2026-12-30 at 4b534d92267b50fabf1f58272671af7a5a978a11.",
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md"
+   ]
+  },
+  {
+   "id": "TALLY-PREFIX-2026-12-30",
+   "date": "2026-12-30",
+   "by": "Codex (AI)",
+   "claim": "A prior failure would always reach the history check if the line selector looked for a positive count at the start.",
+   "verbatim": [
+    "if not TALLY.search(raw):",
+    "line=$(printf '%s\\n' \"$out\" | grep -iE '[0-9]+[[:blank:]]+passed\\b|^[[:blank:]]*[1-9][0-9]*[[:blank:]]+failed\\b|^[[:blank:]]*FINDINGS:[[:blank:]]*[1-9][0-9]*\\b|ALL PASS(ED)?\\b|[0-9]+[[:blank:]]*/[[:blank:]]*[0-9]+[[:blank:]]*(checks|(tests|suites)[[:blank:]]+passed|passed)\\b|RESULTS:')"
+   ],
+   "patterns": [
+    "if\\ not\\ TALLY\\.search\\(raw\\):",
+    "line=\\$\\(printf\\ '%s\\\\n'\\ \"\\$out\"\\ \\|\\ grep\\ \\-iE\\ '\\[0\\-9\\]\\+\\[\\[:blank:\\]\\]\\+passed\\\\b\\|\\^\\[\\[:blank:\\]\\]\\*\\[1\\-9\\]\\[0\\-9\\]\\*\\[\\[:blank:\\]\\]\\+failed\\\\b\\|\\^\\[\\[:blank:\\]\\]\\*FINDINGS:\\[\\[:blank:\\]\\]\\*\\[1\\-9\\]\\[0\\-9\\]\\*\\\\b\\|ALL\\ PASS\\(ED\\)\\?\\\\b\\|\\[0\\-9\\]\\+\\[\\[:blank:\\]\\]\\*/\\[\\[:blank:\\]\\]\\*\\[0\\-9\\]\\+\\[\\[:blank:\\]\\]\\*\\(checks\\|\\(tests\\|suites\\)\\[\\[:blank:\\]\\]\\+passed\\|passed\\)\\\\b\\|RESULTS:'\\)"
+   ],
+   "refuted_by": "E11 in test_b_honest_sweep.py. A42: 3 failed and 0 failed, 3 failed each disappeared before a later clean ratio. The shell also missed a zero FINDINGS field followed by three failures.",
+   "truth": "Inspect the whole list at the beginning of a summary or after a suite label. A lone zero supplies no verdict. A successful check may mention a failure in prose. TALLY-HISTORY-2026-12-30 kept failures after selection but did not cover the discarded lines.",
+   "note_on_branch": "tally-prefix-as-written-2026-12-30 at b397794e5708349826061ab57d44cb26181570f3.",
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md"
+   ]
+  },
+  {
+   "id": "TALLY-PREFIX-MARKER-2026-12-30",
+   "date": "2026-12-30",
+   "by": "Codex (AI)",
+   "claim": "Checking only the last scored summary was sufficient to authorize a named verdict without a test count.",
+   "verbatim": [
+    "row.uncounted_pass = line == UNCOUNTED_VERDICTS[suite]"
+   ],
+   "patterns": [
+    "row\\.uncounted_pass\\ =\\ line\\ ==\\ UNCOUNTED_VERDICTS\\[suite\\]"
+   ],
+   "refuted_by": "E12 in test_b_honest_sweep.py. The first prefix correction credited an earlier named success after a RESULTS header with zero failures or an unrelated checksum ratio.",
+   "truth": "Keep the independent last-marker check, including later RESULTS lines that supply no pass count. Widening the search for failures does not authorize another success.",
+   "note_on_branch": "tally-prefix-marker-as-written-2026-12-30 at bf4266a934dd098c41cd6d2bf360dc75ef56bfcd.",
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md"
+   ]
+  },
+  {
+   "id": "TALLY-CRLF-2026-12-30",
+   "date": "2026-12-30",
+   "by": "Codex (AI)",
+   "claim": "The shell selector treated a suite-prefixed failure the same with LF and CRLF child output.",
+   "verbatim": [
+    "line=$(printf '%s\\n' \"$out\" | grep -iE -e \"$loss_head\" -e '[0-9]+[[:blank:]]+passed\\b|^[[:blank:]]*[1-9][0-9]*[[:blank:]]+failed\\b|^[[:blank:]]*FINDINGS:[[:blank:]]*[1-9][0-9]*\\b|ALL PASS(ED)?\\b|[0-9]+[[:blank:]]*/[[:blank:]]*[0-9]+[[:blank:]]*(checks|(tests|suites)[[:blank:]]+passed|passed)\\b|RESULTS:')",
+    "done < <(printf '%s\\n' \"${summary//$'\\t'/ }\" | grep -oiE \"$fields\")"
+   ],
+   "patterns": [
+    "line=\\$\\(printf\\ '%s\\\\n'\\ \"\\$out\"\\ \\|\\ grep\\ \\-iE\\ \\-e\\ \"\\$loss_head\"\\ \\-e\\ '\\[0\\-9\\]\\+\\[\\[:blank:\\]\\]\\+passed\\\\b\\|\\^\\[\\[:blank:\\]\\]\\*\\[1\\-9\\]\\[0\\-9\\]\\*\\[\\[:blank:\\]\\]\\+failed\\\\b\\|\\^\\[\\[:blank:\\]\\]\\*FINDINGS:\\[\\[:blank:\\]\\]\\*\\[1\\-9\\]\\[0\\-9\\]\\*\\\\b\\|ALL\\ PASS\\(ED\\)\\?\\\\b\\|\\[0\\-9\\]\\+\\[\\[:blank:\\]\\]\\*/\\[\\[:blank:\\]\\]\\*\\[0\\-9\\]\\+\\[\\[:blank:\\]\\]\\*\\(checks\\|\\(tests\\|suites\\)\\[\\[:blank:\\]\\]\\+passed\\|passed\\)\\\\b\\|RESULTS:'\\)",
+    "done\\ <\\ <\\(printf\\ '%s\\\\n'\\ \"\\$\\{summary//\\$'\\\\t'/\\ \\}\"\\ \\|\\ grep\\ \\-oiE\\ \"\\$fields\"\\)"
+   ],
+   "refuted_by": "E13 in test_b_honest_sweep.py. With the carriage return preserved, A42: 3 failed before 2/2 passed lost all three failures and credited the two passes. E14 shows that a native text grep can also join a split word into a failure.",
+   "truth": "TALLY-PREFIX-2026-12-30 fixed the prefix but its end anchor missed a CR before LF. Normalize line endings before selection, including the final CR left by command substitution. Do not join split tokens by deleting embedded carriage returns.",
+   "note_on_branch": "tally-crlf-as-written-2026-12-30 at 61b26ee78dc166993966a27f949154d25ad40272.",
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md"
+   ]
+  },
+  {
+   "id": "TALLY-CRLF-PROBE-2026-12-30",
+   "date": "2026-12-30",
+   "by": "Codex (AI)",
+   "claim": "Checking the final carriage return in command substitution is sufficient to test a byte-preserving grep.",
+   "verbatim": [
+    "if [[ $(printf 'probe\\r\\n' | command grep -U probe) == $'probe\\r' ]]; then"
+   ],
+   "patterns": [
+    "if\\ \\[\\[\\ \\$\\(printf\\ 'probe\\\\r\\\\n'\\ \\|\\ command\\ grep\\ \\-U\\ probe\\)\\ ==\\ \\$'probe\\\\r'\\ \\]\\];\\ then"
+   ],
+   "refuted_by": "The first E13 stopped at its pipe test on Git Bash. The binary grep emitted 0d 0a, but command substitution returned neither byte.",
+   "truth": "E13 appends a suffix after the line ending before substitution and tests the interior bytes. This lets the old selector fail at the tally and the corrected selector pass on the same inputs.",
+   "note_on_branch": "tally-crlf-probe-as-written-2026-12-30 at ab8caabadfd17d4575b6fe330ce5c52ae44b224b.",
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md"
+   ]
+  },
+  {
+   "id": "TALLY-CRLF-DRAFT-2026-12-30",
+   "date": "2026-12-30",
+   "by": "Codex (AI)",
+   "claim": "Normalizing inside the shell selector command substitution was enough to retain the failure on Git Bash.",
+   "verbatim": [
+    "line=$(normalized=${out%$'\\r'}"
+   ],
+   "patterns": [
+    "line=\\$\\(normalized=\\$\\{out%\\$'\\\\r'\\}"
+   ],
+   "refuted_by": "The first repair still dropped A42: 3 failed before a passing ratio in E13 and E14. The byte comparison retained the interior CR.",
+   "truth": "Normalize the child output before the selection pipeline. The same E13 and E14 cases pass with that sequencing.",
+   "note_on_branch": "tally-crlf-draft-as-written-2026-12-30 at 568cca7d7b3d24c05d546172faf84e3d2850f096.",
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md"
+   ]
+  },
+  {
+   "id": "TALLY-PROSE-2026-12-30",
+   "date": "2026-12-30",
+   "by": "Codex (AI)",
+   "claim": "Scanning the raw description for a numeric suffix and rejecting a bad left boundary always indicates a broken count.",
+   "verbatim": [
+    "selected = TALLY.search(raw)",
+    "passed, failed, invalid = _read_tally(line)",
+    "last_tally = next((s.strip() for s in reversed(body.splitlines()) if TALLY.search(s)), None)",
+    "done < <(printf '%s\\n' \"${summary//$'\\t'/ }\" | grep -U -oiE \"$fields\")"
+   ],
+   "patterns": [
+    "selected\\ =\\ TALLY\\.search\\(raw\\)",
+    "passed,\\ failed,\\ invalid\\ =\\ _read_tally\\(line\\)",
+    "last_tally\\ =\\ next\\(\\(s\\.strip\\(\\)\\ for\\ s\\ in\\ reversed\\(body\\.splitlines\\(\\)\\)\\ if\\ TALLY\\.search\\(s\\)\\),\\ None\\)",
+    "done\\ <\\ <\\(printf\\ '%s\\\\n'\\ \"\\$\\{summary//\\$'\\\\t'/\\ \\}\"\\ \\|\\ grep\\ \\-U\\ \\-oiE\\ \"\\$fields\"\\)"
+   ],
+   "refuted_by": "E15 through E17 in test_b_honest_sweep.py. K2 also exposed a case label before an equality. The SC5.3 success detail made both readers infer a failure from an amendment ID and displaced a named verdict.",
+   "truth": "TALLY-OPERAND-2026-12-30 rejected bad operand fragments. TALLY-HISTORY-2026-12-30 retained the resulting false alarm. Distinguish an amendment used as the subject of a verb in an ok detail and an equal PASS assertion in K2, still check the other fields, and apply the same rule to the last marker.",
+   "note_on_branch": "tally-prose-as-written-2026-12-30 at ed6ccbf5951b5913396f85cc8e3dfba992c991b7.",
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md"
+   ]
+  },
+  {
+   "id": "TALLY-TEXT-CRLF-2026-12-30",
+   "date": "2026-12-30",
+   "by": "Codex (AI)",
+   "claim": "Removing one CR at a physical line ending covers a child that prints CRLF on Windows.",
+   "verbatim": [
+    "out=${out%$'\\r'}",
+    "out=${out//$'\\r\\n'/$'\\n'}"
+   ],
+   "patterns": [
+    "out=\\$\\{out%\\$'\\\\r'\\}",
+    "out=\\$\\{out//\\$'\\\\r\\\\n'/\\$'\\\\n'\\}"
+   ],
+   "refuted_by": "E15 and E17 retained literal CRLF in child strings. Windows text output wrote CR CR LF, losing an earlier explicit failure and misreading a successful comparison. E18 supplies those bytes directly on every platform.",
+   "truth": "TALLY-CRLF-2026-12-30 covers one CR. Normalize up to two immediately before LF or at the end of the captured output. Leave carriage returns inside words alone.",
+   "note_on_branch": "tally-text-crlf-as-written-2026-12-30 at ed6ccbf5951b5913396f85cc8e3dfba992c991b7. The original one-pass normalizer is also present in the first TALLY-PROSE-2026-12-30 attempt.",
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md"
+   ]
+  },
+  {
+   "id": "PAIRED-ORDER-CLI-ENCODING-2026-12-30",
+   "date": "2026-12-30",
+   "by": "Codex",
+   "claim": "The paired-order CLI test used the platform default to decode child output.",
+   "verbatim": [
+    "text=True, capture_output=True, timeout=15)"
+   ],
+   "patterns": [
+    "text=True,\\ capture_output=True,\\ timeout=15\\)"
+   ],
+   "refuted_by": "The unchanged subprocess encoding ratchet flagged one new implicit call in test_paired_order.py at d3c07cad, against a per-file baseline of zero. The focused test alone passed. This repeats the issue recorded in EA2-CLI-ENCODING-2026-12-21.",
+   "truth": "Give the CLI test an explicit UTF-8 decoder. The expected output, timeout, assertions and encoding budget stay unchanged.",
+   "note_on_branch": "judge-order-cli-as-written-2026-12-30 at d3c07cad8fc629f5c4d73d239ee8d91f804d6e14.",
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md"
+   ]
+  },
+  {
+   "id": "EARN-RETENTION-2026-12-16",
+   "date": "2026-12-16",
+   "by": "Codex (AI)",
+   "claim": "The earn declaration understated the records retained after the result re-delivery window.",
+   "verbatim": [
+    "covenant earn sells checks for a price shown before payment; a refused or held job is not charged; nothing is traded, moved or kept beyond a hash and a 24-hour re-delivery copy."
+   ],
+   "patterns": [
+    "kept\\s+beyond\\s+a\\s+hash\\s+and\\s+a\\s+24-hour\\s+re-delivery\\s+copy"
+   ],
+   "refuted_by": "Compare terms_fixed item 6 with App._paid, App._serve, App._load_results, _receipt_act, _shape and _papertest in covenant_earn.py and the text audit in covenant_judge_defer.py. The result lifetime differs from the lifetime of the other records.",
+   "truth": "The service keeps indefinitely: the paying address, payment and job records (including jobs that were refused, held or not charged), input and result hashes, and gate decisions. Results are available for 24 hours. A private audit log on the operator's computer keeps indefinitely the text put to the judges, up to 4,000 characters: a shape job's text, a receipt job's cited file names and a paper test's rule parameters. Paper tests also keep rule parameters indefinitely in a trials file that carries no paying address.",
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md"
+   ],
+   "note_on_branch": "The original declaration is runnable on earn-retention-as-written-2026-12-16. A349 preserves the quotation with its correction. EA1.50 checks the disclosure, the unchanged offer bodies and the distinction between a prior allowance and a new judgment."
+  },
+  {
+   "id": "EARN-SHORT-DISCLOSURE-2026-12-16",
+   "date": "2026-12-16",
+   "by": "Codex (AI)",
+   "claim": "The first correction left out material details of the private audit and paying address. Its test pinned the incomplete version.",
+   "verbatim": [
+    "The service keeps payment and job records, input and result hashes, and gate decisions indefinitely. Results are available for 24 hours. Private audit logs can retain screened text and cited file names. Paper tests retain rule parameters indefinitely without the payer address in the trials file."
+   ],
+   "patterns": [
+    "Private audit logs can retain screened text and cited file names\\."
+   ],
+   "refuted_by": "Read terms item 6, the payer in the authorized job record, _papertest_act and the 4,000-character record_verdict text field. The first summary left their scope and duration implicit. EA1.50a now checks the full text. EA1.50b retains the original body digest.",
+   "truth": "The service keeps indefinitely: the paying address, payment and job records (including jobs that were refused, held or not charged), input and result hashes, and gate decisions. Results are available for 24 hours. A private audit log on the operator's computer keeps indefinitely the text put to the judges, up to 4,000 characters: a shape job's text, a receipt job's cited file names and a paper test's rule parameters. Paper tests also keep rule parameters indefinitely in a trials file that carries no paying address.",
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md"
+   ],
+   "note_on_branch": "The shorter proposal and its runnable checks remain on earn-short-disclosure-as-written-2026-12-16 at 4e583a85. The original pre-correction text remains under EARN-RETENTION-2026-12-16."
+  },
+  {
+   "id": "EARN-ALLOWANCE-SCOPE-2026-12-30",
+   "date": "2026-12-30",
+   "by": "Codex (AI)",
+   "claim": "The corrected declarations need fresh judgments. Earlier allowances do not apply.",
+   "verbatim": [
+    "The corrected declarations need fresh judgments. Earlier allowances do not apply."
+   ],
+   "patterns": [
+    "The corrected declarations need fresh judgments\\.\\s+Earlier allowances do not apply\\."
+   ],
+   "refuted_by": "covenant_earn.py App.allowed, App.design, App.handle and design_allowed. The input lookup has no declaration key.",
+   "truth": "The corrected declarations need fresh judgments. Earlier design allowances no longer match. An allowance for an exact input still matches that input across declaration changes. It can resolve a held job only after the offer opens. It cannot override a refusal or an unavailable gate. EARN-ALLOWANCE-SCOPE-2026-12-30.",
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md"
+   ],
+   "note_on_branch": "The original proposed wording is preserved on earn-allowance-scope-as-written-2026-12-30 at ce6f4e35e84c150e0735e55d6788c72f76a44d52."
+  },
+  {
+   "id": "HEAL-CONFIRMATION-2026-12-21",
+   "date": "2026-12-21",
+   "by": "Codex",
+   "claim": "Self-heal classified every second state other than PRESENT as a confirmed fix.",
+   "verbatim": [
+    "gone = after.get(name, {}).get(\"state\") != HW.PRESENT"
+   ],
+   "patterns": [
+    "gone\\ =\\ after\\.get\\(name,\\ \\{\\}\\)\\.get\\(\"state\"\\)\\ !=\\ HW\\.PRESENT"
+   ],
+   "refuted_by": "test_hl4_heal_confirmation.py supplies a previously present condition and an unknown or missing follow-up. Neither observation establishes recovery.",
+   "truth": "A previously present condition is confirmed clear only by an explicit applicable ABSENT observation. Keep uncertain outcomes visible and preserve prior reports.",
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/KNOWN_ISSUES.md",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md"
+   ],
+   "records": [
+    "docs/KNOWN_ISSUES.md"
+   ],
+   "note_on_branch": "heal-confirmation-as-written-2026-12-21 preserves 74541e040c365c2bc17f66906158cfec674fe826."
+  },
+  {
+   "id": "DAILY-ALERT-EVIDENCE-2026-12-30",
+   "date": "2026-12-30",
+   "by": "Codex",
+   "claim": "The daily loop could use an unprofiled reading and an earlier repair report to announce recovery.",
+   "verbatim": [
+    "s = (sense or _HW.sense)()",
+    "last = h if out[\"rounds\"] else ({\"ok\": True, \"dry_run\": False, \"still_needs_a_person\": [],"
+   ],
+   "patterns": [
+    "s\\ =\\ \\(sense\\ or\\ _HW\\.sense\\)\\(\\)",
+    "last\\ =\\ h\\ if\\ out\\[\"rounds\"\\]\\ else\\ \\(\\{\"ok\":\\ True,\\ \"dry_run\":\\ False,\\ \"still_needs_a_person\":\\ \\[\\],"
+   ],
+   "refuted_by": "test_hl5_daily_alerts.py injects skipped and newer readings, successive reports and malformed inputs.",
+   "truth": "Use the machine profile. Preserve delivered alerts until an applicable final observation explicitly clears them. A failed reading cannot initiate a repair.",
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/KNOWN_ISSUES.md",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md"
+   ],
+   "records": [
+    "docs/KNOWN_ISSUES.md"
+   ],
+   "note_on_branch": "daily-alert-as-written-2026-12-30 preserves 10444f25fbe49cbaef2b4e4f48f3ecd791cfcc41."
   }
  ]
 }

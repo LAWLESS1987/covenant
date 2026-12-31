@@ -507,6 +507,25 @@ _NIGHTLY_GATES = re.compile(r"^gates:\s*\d+ PASS\s+(\d+) BLOCKED\s+(\d+) UNKNOWN
 _NIGHTLY_TALLY = re.compile(r"\b(\d+)/(\d+) (?:checks )?passed\b")
 
 
+def exchange_watch_line():
+    """A636: the both-sides check, step one. Writes down what it would have said about each new transaction; stops
+    nothing. Loaded by name, so this file does not pull it into the phone's build. Never raises."""
+    try:
+        import importlib
+        return importlib.import_module("covenant_exchange_watch").watch()
+    except Exception as e:                               # noqa: BLE001 -- the cycle goes on without it
+        return "NOT READ (%s)" % type(e).__name__
+
+
+def off_board_line(tell=None):
+    """A641: what is switched off on this machine, and a flag on every change that nobody explained. Loaded by name, as above. Never raises."""
+    try:
+        import importlib
+        return importlib.import_module("covenant_off_board").daily(tell)
+    except Exception as e:                               # noqa: BLE001 -- the cycle goes on without it
+        return "NOT READ (%s)" % type(e).__name__
+
+
 def nightly_fail(line):
     """True when one line of a nightly block reports a failure."""
     s = str(line).strip()
@@ -970,44 +989,125 @@ LOOP_ROUNDS = 3
 LOOP_PREF = os.path.join(HERE, "ops", "tetsu_loop.json")
 
 
-def _present(sense):
+def _present(sense, snapshot=None):
     try:
         import covenant_highway as _HW
-        s = (sense or _HW.sense)()
+        s = sense() if sense is not None else _HW.sense(machine=_HW.machine_profile())
+        if not isinstance(s, dict) or not all(
+                isinstance(k, str) and k and isinstance(row, dict)
+                and row.get("state") in ("PRESENT", "UNKNOWN", "ABSENT")
+                for k, row in s.items()):
+            raise ValueError("invalid observation")
+        if snapshot is not None:
+            snapshot.update(s)
         return sorted(k for k, v in s.items() if isinstance(v, dict) and v.get("state") == "PRESENT")
     except Exception as e:                                       # noqa: BLE001
         return ["_unreadable: %s" % type(e).__name__]
 
 
+def _valid_heal(report):
+    """Do not mistake a malformed result for permission to continue or clear."""
+    if not isinstance(report, dict) or type(report.get("ok")) is not bool:
+        return False
+    if any(type(report.get(key, False)) is not bool for key in ("paused", "dry_run")):
+        return False
+    for key in ("fixed", "still_needs_a_person"):
+        entries = report.get(key, [])
+        if not isinstance(entries, list):
+            return False
+        for item in entries:
+            if not isinstance(item, dict) or not isinstance(item.get("condition"), str) or not item["condition"]:
+                return False
+            if item.get("fix") is not None and not isinstance(item["fix"], dict):
+                return False
+    return True
+
+
+def _observe_alerts(pending, snapshot, heal_module):
+    """Only an explicit, applicable absence retires a pending name."""
+    for name in heal_module.confirmed_absences(snapshot):
+        pending.pop(name, None)
+    for name, row in snapshot.items():
+        if row.get("state") == "PRESENT":
+            pending.setdefault(name, {"condition": name})
+
+
+def _latest_alert(report, latest, pending, heal_module):
+    """Preserve earlier observations without claiming a repair on a newly spotted fault."""
+    left = []
+    for name in sorted(pending):
+        item = dict(pending[name])
+        row = latest.get(name, {})
+        if row.get("state") == "PRESENT":
+            item.pop("unconfirmed", None)
+            item["measured"] = row.get("measured")
+            if not item.get("fix"):
+                # A static card only. Do not imply a remedy ran for a new condition.
+                card = heal_module._fix_card(None, name)
+                if card:
+                    item["fix"] = card
+                elif not item.get("why_no_fix"):
+                    item["why_no_fix"] = "Still present. Check again before acting."
+        else:
+            item["unconfirmed"] = True
+        left.append(item)
+    return dict(report, confirmed_absent=heal_module.confirmed_absences(latest),
+                still_needs_a_person=left)
+
+
 def check_adjust_loop(rounds=None, sense=None, heal=None, pref_path=None, tell=None):
     """{"ran", "rounds": [{"round", "present_before", "fixed", "still_needs_a_person", "present_after"}],
     "adjusted", "clean", "why"}. Never raises.
-    A336 (2026-10-12, his choice "Tetsu tells you what's left"): with `tell`, what the last pass left for him goes
+    adjusted records a change between usable readings, regardless of repair status.
+    clean means no detector reported PRESENT on the stopping pass. It does not certify recovery.
+    A336 (2026-10-12, his choice "Tetsu tells you what's left"): with `tell`, what the latest observation leaves pending goes
     on his line, once per change (covenant_heal.tell_left). Without it nothing is told: run_cycle passes his line."""
     pref = _read_json(pref_path or LOOP_PREF, {}) or {}
     if pref.get("declined"):
         return {"ran": False, "rounds": [], "adjusted": False, "clean": None,
                 "why": "Tetsu declined the loop: %s" % str(pref.get("why") or "(no reason given)")[:300]}
     out = {"ran": True, "rounds": [], "adjusted": False, "clean": False, "why": ""}
+    latest, pending = {}, {}
     n = rounds or LOOP_ROUNDS
     for i in range(1, n + 1):
-        before = _present(sense)
+        latest = {}
+        before = _present(sense, latest)
+        if before and not latest:
+            out["why"] = "pass %d has no usable observation: %s" % (i, before[0])
+            break
         if not before:
             out["clean"] = True
             out["why"] = "nothing present at pass %d" % i
             break
         try:
             import covenant_heal as _CH
+            _observe_alerts(pending, latest, _CH)
             h = (heal or _CH.heal)(dry_run=False, who="tetsu-daily-loop")
+            if not _valid_heal(h):
+                h = {"ok": False, "summary": "invalid heal result"}
+            for key in ("fixed", "still_needs_a_person"):
+                for item in h.get(key, []):
+                    pending[item["condition"]] = dict(item)
         except Exception as e:                                   # noqa: BLE001
             h = {"ok": False, "summary": "the heal could not run: %s" % type(e).__name__}
-        after = _present(sense)
+        latest = {}
+        after = _present(sense, latest)
+        if h.get("ok"):
+            _observe_alerts(pending, latest, _CH)
         out["rounds"].append({"round": i, "present_before": before,
                               "fixed": [x.get("condition") for x in (h.get("fixed") or [])],
                               "still_needs_a_person": [x.get("condition") for x in (h.get("still_needs_a_person") or [])],
                               "present_after": after, "heal": str(h.get("summary", ""))[:300]})
-        if set(after) != set(before):
+        # The caller refreshes its snapshot when usable observations differ, even if the
+        # repair stopped. A failed read alone cannot establish that anything changed.
+        if (latest or not after) and set(after) != set(before):
             out["adjusted"] = True
+        if not h["ok"] or h.get("paused") or h.get("dry_run"):
+            out["why"] = "pass %d halted after failed, paused or simulated repair" % i
+            break
+        if after and not latest:
+            out["why"] = "pass %d has no usable follow-up: %s" % (i, after[0])
+            break
         if not after:
             out["clean"] = True
             out["why"] = "clean after pass %d" % i
@@ -1017,12 +1117,18 @@ def check_adjust_loop(rounds=None, sense=None, heal=None, pref_path=None, tell=N
             break
     else:
         out["why"] = "%d passes run; still present: %s" % (n, ", ".join(out["rounds"][-1]["present_after"]) if out["rounds"] else "?")
+    if out["clean"]:
+        out["why"] += " (no PRESENT detector, recovery still requires an explicit absence)"
     if tell is not None:
-        # The last pass's heal, or -- when nothing was present to heal -- a clean reading, so a set he was told about
-        # is said to have cleared. tell_left says nothing when the set is the one he already has.
-        last = h if out["rounds"] else ({"ok": True, "dry_run": False, "still_needs_a_person": []} if out["clean"] else None)
+        # A pass with no PRESENT condition can still lack a reading for a prior alert.
+        # Reuse the same observation, without a second probe or another repair.
         try:
             import covenant_heal as _CH
+            # The repair can report a transient recovery. A later fault or missing
+            # reading cannot authorize a clearance. No extra detector or repair runs.
+            report = h if out["rounds"] else {"ok": out["clean"], "dry_run": False}
+            _observe_alerts(pending, latest, _CH)
+            last = _latest_alert(report, latest, pending, _CH)
             out["told_left"] = bool(_CH.tell_left(last, tell, who="tetsu-daily-loop"))
         except Exception:                                        # noqa: BLE001
             out["told_left"] = False
@@ -1050,6 +1156,8 @@ def run_cycle(force=False, tell=None, skip_sweep=False):
         tests_run.append("PC nodes: /health and /chain tip+genesis on A/B/C" + (" (%s)" % retry_note if retry_note else ""))
         hw = highway_now()
         tests_run.append("highway: %d detectors sensed" % len([k for k in hw if not k.startswith("_")]))
+        tests_run.append("both-sides check (A636): %s" % exchange_watch_line())
+        tests_run.append("what is switched off here (A641): %s" % off_board_line(tell))
         # the check-adjust loop (his words 2026-10-03); if it changed anything, what is graded below is
         # the state AFTER it, read again -- and the record keeps every pass
         # A336: what the loop leaves goes on his line once per change -- the cycle's own teller, else the guarded line

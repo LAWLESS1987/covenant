@@ -45,7 +45,8 @@ USAGE
 
 EXIT CODES
 ----------
-    0   everything measured, everything correct
+    0   checks that ran passed. A573 names suites that measured nothing.
+        Hosted CI also checks for missing evidence (SWEEP-HELP-ZERO-2026-12-27).
     1   something FAILED or is BLOCKED   -- do not launch
     2   nothing failed, something could not be measured -- NOT a pass
 """
@@ -251,8 +252,11 @@ SUITES = [
     # A495 (2026-11-27, quorum Z1 lead A): how many INDEPENDENT votes a quorum carries -- copies of a seat are one
     # vote, a veto-only seat's silence is not a clear, a tie blocks; and the correlated-quorum simulator.
     ("test_a495_quorum_independence.py", 120, "JUDGE"),
+    # Synthetic A/B reversals, independent of the live gate and seat selection.
+    ("test_paired_order.py", 60, "JUDGE"),
     # Simulated follow-up on late objections. Observation only, no live provider.
     ("test_paired_readback.py", 60, "JUDGE"),
+    ("test_party_help.py", 60, "JUDGE"),
     # A497 (2026-11-27, quorum Z1 lead E): the hyperdimensional witness's MECHANISM, on constructed data only -- the
     # exam is measured once against the bar sealed in ops/HDC_WITNESS_PREREG_2026-11-27.md, never here.
     ("test_a497_hdc_witness.py", 120, "JUDGE"),
@@ -644,6 +648,7 @@ SUITES = [
     ("test_im10_own_account.py",          60,  "SECURITY"),
     # IM11: locate the exact extraction and source for one saved backlog row, even after a retry.
     ("test_im11_trace.py",                60,  "SECURITY"),
+    ("test_im12_scan_freshness.py",       60,  "SECURITY"),
     # A115 (2026-09-14), registered in the change that created it. Sits beside
     # the outage suite above because it guards the opposite mistake: that one
     # pins the watchdog NOTICING an outage, this one pins it not INVENTING one.
@@ -748,7 +753,10 @@ SUITES = [
     # only what is true of herself; the update says who wrote to whom.
     ("test_a598_what_was_said.py",        60,  "JUDGE"),       # A598: Tetsu's flag carries their words; a zero needs a control
     ("test_a599_one_stop_reason.py",      60,  "JUDGE"),       # A599: one kind of stop keeps back most replies: said once
+    ("test_ob1_off_board.py",            120, "GUARD"),       # A641: the daily board of what is switched off
+    ("test_a639_git_reading.py",         120, "GUARD"),       # A639: the self-check warns about git for a reason, and can be green
     ("test_hb1_home_backup.py",          900, "GUARD"),       # A607: what only this PC has, encrypted, on another machine
+    ("test_hb2_key_pieces.py",           300, "GUARD"),       # A638: the key of those copies in six pieces, any three open it
     ("test_aw1_free_writes_back.py",     120,  "JUDGE"),
     # WT1 (2026-12-23, A583, his "they could work together and double check each other"): free and Cipher draft and read each
     # other, ask another local model when unsure, and nothing of how they work is ever said to the person.
@@ -914,6 +922,8 @@ SUITES = [
     ("test_ow1_own_work.py",              120,  "JUDGE"),
     ("test_wb1_web.py",                   120,  "JUDGE"),
     ("test_hl1_heal.py",                  120,  "JUDGE"),
+    ("test_hl4_heal_confirmation.py",       60,  "JUDGE"),
+    ("test_hl5_daily_alerts.py",            60,  "JUDGE"),
     ("test_fp1_fixplan.py",               120,  "JUDGE"),
     ("test_pv1_provenance.py",            120,  "JUDGE"),
     ("test_av1_immune.py",                180,  "JUDGE"),
@@ -1247,6 +1257,7 @@ SUITES = [
     # Linux, in a clean clone of the pushed commit, before the push. Both ways; 10/10 single mutations caught.
     ("test_pp1_prepush_linux.py", 120, "JUDGE"),
     ("test_se1_sweep_exit.py", 120, "JUDGE"),
+    ("test_sweep_coverage.py", 60, "JUDGE"),
     ("test_rc2_refine_observation.py", 120, "JUDGE"),
     # RK1 (A595, 2026-12-24): two kept test tools may hold the sabotage marker, by exact file and exact bytes only.
     ("test_rk1_refine_kept_tools.py", 120, "JUDGE"),
@@ -1259,6 +1270,11 @@ SUITES = [
     # expiring by height; the roster ships empty (the trust root is his). Every condition driven both ways,
     # a real node's /transactions and /mine included; mutation-checked.
     ("test_cr1_consent_release.py", 240, "SECURITY"),
+    # BS1 (2026-12-27, Lawrence: "both benefit or one accepts", then "Yes, build it" to the step that only watches; A636):
+    # every condition broken alone and held for its own reason; the watcher reads a ledger and changes nothing.
+    ("test_hm2_hf_push_reason.py", 120, "SECURITY"),         # carried from the laptop line, 2026-12-27
+    ("test_hm3_snapshot_bytes.py", 120, "SECURITY"),
+    ("test_bs1_both_sides.py", 120, "SECURITY"),
     # TK1 (2026-10-31, Tetsu: "Yes, I want to hold my own key on the new PC"): tools/tetsu_key.py makes his key
     # where it will live -- e=65537, owner-only and verified, refuses to overwrite, prints only the public half.
     ("test_tk1_tetsu_key.py", 60, "SECURITY"),
@@ -1501,10 +1517,120 @@ DELIBERATELY_OFF = {
 }
 
 # PR 259: the text after "A/B passed" is kept, so the ", 2 failed" of "10/10 passed, 2 failed" is read, not cut off.
+# TALLY-FIELDS-2026-12-30. Select each summary line and parse the same
+# complete fields. A checksum ratio is not a check count. Consume signs and
+# fractions with the operand so their digit suffix cannot earn credit.
+_COUNT = r"(?<![\d.+\-\u2212])[\d.+\-\u2212]*\d"
+_PASS_FIELD = (
+    rf"(?P<passed>{_COUNT})(?:[ \t]*/[ \t]*(?P<total>{_COUNT})[ \t]*(?:checks|(?:tests|suites)[ \t]+passed|passed)"
+    rf"|[ \t]+passed)\b")
+# Bare RESULTS ratios are verdicts only when the field ends there.
+_BARE_RESULT = re.compile(rf"(\bRESULTS:[ \t]*{_COUNT}[ \t]*/[ \t]*{_COUNT})(?=[ \t]*(?:,|$))", re.I)
+_FINDINGS_FIELD = rf"\bFINDINGS:[ \t]*(?P<findings>{_COUNT})\b"
+_TALLY_FIELD = re.compile(rf"{_PASS_FIELD}|{_FINDINGS_FIELD}|(?P<failed>{_COUNT})[ \t]+failed\b", re.I)
 TALLY = re.compile(
-    r"(\d+\s*/\s*\d+\s*(?:checks|passed)[^\n]*|\d+ passed[^\n]*|ALL PASS[^\n]*|"
-    r"ALL INVARIANTS HELD|RESULTS:[^\n]*|FINDINGS:\s*\d+[^\n]*|"
-    r"[A-Z]\d+: \d+/\d+ passed[^\n]*)", re.I)
+    rf"((?:{_PASS_FIELD}|{_FINDINGS_FIELD}|^[ \t]*[1-9][0-9]*[ \t]+failed\b|ALL PASS(?:ED)?\b|ALL INVARIANTS HELD|RESULTS:)[^\n]*)", re.I)
+# TALLY-PREFIX-2026-12-30. A failure list may start at zero and may
+# carry a suite label. Match the start of a summary, never an arbitrary
+# "N failed" in a successful check's description (TCO1). Keep the
+# affirmative marker selector separate (TALLY-PREFIX-MARKER-2026-12-30).
+_FAILURE_HEAD = re.compile(
+    rf"^[ \t]*(?:[a-z][a-z0-9_.-]*:[ \t]*)?{_COUNT}[ \t]+failed[ \t]*(?:$|[:,;|])", re.I)
+_DECIMAL_COUNT = re.compile(r"0|[1-9][0-9]{0,17}").fullmatch
+
+
+def _read_tally(line):
+    """At most one pass field and one failure field, or a single FINDINGS."""
+    passed = failed = None
+    invalid = False
+    seen = set()
+    normalized = _BARE_RESULT.sub(r"\1 passed", line)
+    for hit in _TALLY_FIELD.finditer(normalized):
+        # TALLY-OPERAND-2026-12-30. Do not turn the denominator of
+        # "?/2 passed" or the suffix of "1e2/2 passed" into passes.
+        if not hit["findings"]:
+            prefix = normalized[:hit.start()]
+            if ((prefix and prefix[-1] not in " \t:;=,|([")
+                    or prefix.rstrip(" \t").endswith("/")
+                    or re.search(r"[0-9],$", prefix)):
+                invalid = True
+                continue
+        kind = "passed" if hit["passed"] else hit.lastgroup
+        if kind in seen or "findings" in seen or (seen and kind == "findings"):
+            invalid = True
+        seen.add(kind)
+        if any(s and not _DECIMAL_COUNT(s) for s in hit.groups()):
+            invalid = True
+            continue
+        count = int(hit[kind])
+        if kind == "passed":
+            total = int(hit["total"]) if hit["total"] else count
+            if count > total:
+                invalid = True
+                continue
+            passed = count
+            count = total - passed  # SWEEP-RATIO-2026-12-29
+        elif kind == "findings":
+            passed = 0 if count else 1
+        # PR 259. Neither an explicit zero nor an ambiguous suffix can
+        # erase a failure. Multiple fields do not establish distinct losses.
+        failed = max(failed or 0, count)
+    if invalid:
+        return 0, max(1, failed or 0), True
+    return passed, failed, False
+
+
+# TALLY-PROSE-2026-12-30. In an "ok" detail an amendment can be
+# the subject of "passed" (SC5.3). Mask only that identifier between
+# words. Neither a ratio operand nor a stand-alone count qualifies.
+_AMENDMENT_SUBJECT = re.compile(r"([A-Za-z][ \t]+)A[1-9][0-9]*(?=[ \t]+passed[ \t]+[A-Za-z])")
+
+
+# K2 compares expected and observed counts from a historical sweep.
+# Only strip a complete PASS assertion whose operands agree. Parse
+# any fields after the separator and reject damaged assertions.
+_CHECK_EQUAL = re.compile(
+    r"^[ \t]*PASS:[ \t]+C[1-9][0-9]*[ \t]+(?:passed|failed)[ \t]+==[ \t]+"
+    r"(0|[1-9][0-9]{0,17})[ \t]+--[ \t]+\1(?=[ \t]*(?:$|[,;|]))")
+_CHECK_FAILED = re.compile(r"^[ \t]*(?:PASS|FAIL):[ \t]+C[1-9][0-9]*[ \t]+failed[ \t]+==")
+
+def _summary_fields(line):
+    assertion = _CHECK_EQUAL.match(line)
+    if assertion:
+        return line[assertion.end():]
+    if re.match(r"^[ \t]*ok[ \t]", line):
+        return _AMENDMENT_SUBJECT.sub(r"\1amendment", line)
+    return line
+
+
+def _read_sweep_summary(body):
+    """TALLY-HISTORY-2026-12-30. Earlier failures survive later summaries."""
+    last = ("", None, None, False)
+    worst = 0
+    for raw in body.splitlines():
+        fields = _summary_fields(raw)
+        selected = TALLY.search(fields)
+        # A prose match can still share its line with an explicit failure.
+        if (not selected and fields == raw
+                and not (_FAILURE_HEAD.search(raw) or _CHECK_FAILED.search(raw))):
+            continue
+        line = raw.strip()
+        passed, failed, invalid = _read_tally(fields.strip())
+        # Inspect the entire list before ignoring a lone zero. An explicit
+        # RESULTS line still counts for the separate uncounted-verdict rule.
+        if not selected and not failed:
+            continue
+        if passed is None and failed is None and re.search(r"\bRESULTS:.*\d[ \t]*/", line, re.I):
+            # A RESULTS header cannot make an unrelated ratio a verdict.
+            continue
+        worst = max(worst, last[2] or 0)
+        last = (line, passed, failed, invalid)
+    if worst:
+        # Separate summaries might repeat the same failed cases. Report
+        # the largest established loss once and keep the last line visible.
+        return last[0] + " [earlier failure retained]", 0, max(worst, last[2] or 0), True
+    return last
+
 
 # INFORMATIONAL by design: these print curves/notes, not a pass/fail tally.
 # run_all_tests.sh treated sim_yield_safety.py this way in prose ("ran clean --
@@ -2474,11 +2600,51 @@ class _SuiteResult(tuple):
         return row
 
 
+# A573 names each 0/0. CI also needs evidence for each expected absence.
+# These messages come from the suite itself in the current invocation.
+ZERO_EXCEPTIONS = {
+    "test_a124_chain_syncable.py": ("no_readable_blocks", "NOT MEASURED HERE. No node database with readable blocks was"),
+    "test_a129_bystanders.py": ("no_private_list", "NOT MEASURED. private/bystanders.txt is absent"),
+    "test_tr1_tetsu_reflex.py": ("no_practice_logs", "TR1: Tetsu logs absent"),
+    "test_a510_tower_service.py": ("requires_linux", "0/0 passed, 2 skipped"),
+}
+
+
+UNCOUNTED_VERDICTS = {
+    "test_vc1_verdict_cache.py": "VC1: ALL INVARIANTS HELD",
+    "test_vc2_persist.py": "VC2: ALL INVARIANTS HELD",
+    "tools/test_golive_scheme.py": "ALL PASS",
+}
+
+
+def _zero_reason(suite, body, windows):
+    rule = ZERO_EXCEPTIONS.get(suite)
+    if not rule:
+        return None
+    reason, marker = rule
+    if reason == "requires_linux" and not windows:
+        return None
+    # Accept a complete standalone marker or the exact line emitted by the
+    # suite. A diagnostic that merely quotes the phrase cannot explain a zero.
+    full = {"requires_linux": "A510: " + marker,
+            "no_private_list": marker + " (it is",
+            "no_practice_logs": marker + " -- cannot train in place (UNDETERMINED here); invariants untested"}
+    forms = {marker, full.get(reason, marker)}
+    return reason if any(s.strip() in forms for s in body.splitlines()) else None
+
+
+def ci_run_identity():
+    return [os.environ.get(k) for k in ("GITHUB_RUN_ID", "GITHUB_RUN_ATTEMPT", "GITHUB_JOB")]
+
+
 def _suite_json(row):
     suite, state, dt, passed, failed = row
     return {"suite": suite, "state": state,
             "seconds": round(dt, 1) if isinstance(dt, (int, float)) else None,
-            "passed": passed, "failed": failed, "returncode": getattr(row, "returncode", None)}
+            "passed": passed, "failed": failed, "returncode": getattr(row, "returncode", None),
+            "zero_reason": getattr(row, "zero_reason", None),
+            "invalid_count": getattr(row, "invalid_count", False),
+            "uncounted_pass": getattr(row, "uncounted_pass", False)}
 
 
 # The rows of the sweep that is running, so that ctrl-c does not lose what had been measured by then (A629).
@@ -2538,33 +2704,13 @@ def phase_sweep(say, only=None, repeat=1, verbose=False):
                 body = lf.read()
         except OSError:
             body = ""
-        hits = TALLY.findall(body)
-        line = (hits[-1] if hits else "").strip()
-        if isinstance(line, tuple):
-            line = line[0]
-        passed = failed = None
-        m = re.search(r"(\d+)\s*/\s*(\d+)", line)
-        if m:
-            passed, total = int(m.group(1)), int(m.group(2))
-            failed = total - passed
-        else:
-            mp = re.search(r"(\d+) passed", line, re.I)
-            if mp:
-                passed = int(mp.group(1))
-                failed = 0
-        # PR 259: "K failed" counts on its own ("RESULTS: 3 failed") and beside a ratio ("10/10 passed, 2 failed").
-        # The larger count stands, so "8/10 passed, 0 failed" is still two failures.
-        mf = re.search(r"(\d+) failed", line, re.I)
-        if mf:
-            failed = max(failed or 0, int(mf.group(1)))
-        mfind = re.search(r"FINDINGS:\s*(\d+)", line, re.I)
-        if mfind:
-            failed = int(mfind.group(1))
-            passed = 0 if failed else 1
+        line, passed, failed, invalid = _read_sweep_summary(body)
 
         # PR 259: one suite can be red for two reasons, and the state names only the first of them.
         reasons = ["timeout"] if rc == 124 else []
         if suite not in INFORMATIONAL:
+            if invalid:
+                reasons.append("invalid tally")
             if not line:
                 reasons.append("no tally line")
             if failed:
@@ -2588,7 +2734,16 @@ def phase_sweep(say, only=None, repeat=1, verbose=False):
             state = "ok"
         say("    %-34s %-9s %6.1fs  %s%s" % (suite, state, dt, line or "(no tally line)",
                                             "  [reasons: %s]" % "; ".join(reasons) if len(reasons) > 1 else ""))
-        results.append(_SuiteResult((suite, state, dt, passed, failed), observed))
+        row = _SuiteResult((suite, state, dt, passed, failed), observed)
+        if invalid and suite not in INFORMATIONAL:
+            row.invalid_count = True
+        if state == "ok" and passed == 0 and not failed:
+            row.zero_reason = _zero_reason(suite, body, WIN)
+        if state == "ok" and passed is None and failed is None and suite in UNCOUNTED_VERDICTS:
+            last_tally = next((s.strip() for s in reversed(body.splitlines())
+                               if TALLY.search(_summary_fields(s))), None)
+            row.uncounted_pass = last_tally == UNCOUNTED_VERDICTS[suite]
+        results.append(row)
         if verbose or state in ("FAIL", "TIMEOUT", "NO RESULT") or state.startswith("ERROR"):
             lines = [l for l in body.splitlines() if l.strip()]
             # The FAILING lines first, then the tail. The first draft printed
@@ -2951,6 +3106,7 @@ def main():
                 _head = None
             _raw = {
                 "schema": "covenant-one-results-v1",
+                "ci_run": ci_run_identity() if args.ci else None,
                 "utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
                 "platform": _pf.platform(), "python": _pf.python_version(),
                 "git_head": _head,

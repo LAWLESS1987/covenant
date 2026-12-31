@@ -378,6 +378,97 @@ def main():
              ally("gamma", 1, "https://www.moltbook.com/post/cccccccc-3333")]
     kw = dict(say=log.append, ask=ask_ok, learn=lambda: [], allies=lambda: list(three), emit=emit_hold,
               introduce=lambda **k: {"sent": False}, grant_path=gpr, sends_path=spr, count_comments=cc0)
+    # The delivery report describes the reply ledger. It must never decide what the next round does.
+    def delivery_checks():
+        import covenant_ambassador as AMB
+        grant_file = os.path.join(td, "report-grant.json")
+        with open(grant_file, "w", encoding="utf-8") as fh:
+            json.dump({"granted": True, "words": "fixture", "on_refusal": "quiet",
+                       "caps": {"comments": None, "posts": 0}, "round_minutes": None}, fh)
+        modes = []
+        change = FW._quiet_change
+        try:
+            FW._quiet_change = lambda entering, *args: modes.append(entering)
+
+            def run(name, outcomes, step=0, dry=False):
+                path = os.path.join(td, name + ".jsonl")
+                results = iter(outcomes)
+                calls = []
+
+                def send(*args, **kwargs):
+                    calls.append(1)
+                    item = next(results)
+                    if isinstance(item, Exception):
+                        raise item
+                    return item
+
+                # Distinct targets each round so existing rotation and retirement still apply.
+                batch = [ally("writer%d" % i, 2, "https://www.moltbook.com/post/aaaaaaaa-%04d" % (1000 + i))
+                         for i in range(step * 10, step * 10 + len(outcomes))]
+                out = FW.run_round(dry_run=dry, now=10000.0 + 60 * step, **dict(
+                    kw, emit=send, allies=lambda: batch, grant_path=grant_file, sends_path=path,
+                    quiet_path=os.path.join(td, "report-quiet.json"), say=lambda *_: None))
+                actual = out.get("delivery_report", {})
+                rounds = [r for r in FW.sends(path) if r.get("kind") == "round"]
+                check("FW1 delivery %s/%d same ordered report on disk, unchanged call count" % (name, step),
+                      len(rounds) == step + 1 and rounds[-1].get("delivery_report") == actual
+                      and len(calls) == len(outcomes) and "private-fixture" not in json.dumps(actual))
+                return actual, out
+
+            for step in range(3):
+                report, out = run("errors", [OSError("HTTP Error 403: private-fixture")], step)
+                check("FW1 delivery error only %d, legacy streak unchanged" % step,
+                      report.get("counts") == {"error": 1} and report.get("attempts") == 1
+                      and out["refused"] == 1 and modes == ([True] if step == 2 else []))
+            examples = [
+                ("mixed", [{"sent": True}, {"why": "held by covenant's judge (no view -- fixture)"},
+                           {"why": "refused by covenant's judge: quorum=violates private-fixture"}],
+                 ["sent", "no_view", "objection"], 2),
+                ("limited", [{"why": AMB.RATE_HELD + "fixture"}, {"created": True,
+                             "verification": {"required": True, "solved": False}}, {"why": "private-fixture"}],
+                 ["rate_held", "hidden", "unknown"], 1),
+                ("unread", [{"why": AMB.NOT_REFUSED + "fixture"}, {"why": "emit raised HTTPError: HTTP Error 403"}],
+                 ["not_sent", "error"], 1),
+                ("dissent", [{"why": "refused by covenant's judge: quorum=violates"}], ["objection"], 1),
+                ("success", [{"sent": True}], ["sent"], 0),
+                ("held", [{"why": "held by covenant's judge (no view)"}], ["no_view"], 1),
+                ("other", [{"why": "refused by covenant's judges before, and nobody was asked again: fixture"},
+                           {"why": "the covenant's judge COULD NOT RUN, so nothing read this text"},
+                           {"why": "already posted, and the existing item is still HIDDEN"}],
+                 ["previous_stop", "judge_unavailable", "hidden"], 3),
+                ("repeated", [{"why": "HTTP Error 403: private-fixture"}, {"why": "emit raised TimeoutError: fixture"}],
+                 ["error", "error"], 2),
+                ("rate-only", [{"why": AMB.RATE_HELD + "fixture"}], ["rate_held"], 0),
+                ("disjoint", [OSError("HTTP Error 403: private-fixture"), {"why": AMB.RATE_HELD + "fixture"},
+                              {"why": "refused by covenant's judge: quorum=violates"}],
+                 ["error", "rate_held", "objection"], 2),
+                ("empty", [], [], 0),
+            ]
+            for name, results, outcomes, legacy in examples:
+                report, out = run(name, results)
+                check("FW1 delivery %s separates outcomes without changing legacy refusals" % name,
+                      report == {"version": 1, "outcomes": outcomes, "counts": {x: outcomes.count(x) for x in outcomes},
+                                 "attempts": len(results) - outcomes.count("not_sent"), "emit_calls": len(results)}
+                      and out["refused"] == legacy and modes == [True])
+            report, _ = run("dry", [{"sent": False, "judged": "clean"}], dry=True)
+            check("FW1 delivery rehearsal contributes no live attempt",
+                  report.get("attempts") == report.get("emit_calls") == 0 and report.get("counts") == {"dry_run": 1})
+            original_write = FW.write_reply
+            unexpected = []
+            try:
+                FW.write_reply = lambda *a, **k: (None, "none")
+                screened = FW.run_round(dry_run=False, now=10000.0, **dict(
+                    kw, emit=lambda *a, **k: unexpected.append(1), allies=lambda: three[:1], grant_path=grant_file,
+                    sends_path=os.path.join(td, "screened.jsonl"), quiet_path=os.path.join(td, "screened-quiet.json")))
+            finally:
+                FW.write_reply = original_write
+            check("FW1 delivery excludes screened replies from both denominators",
+                  not unexpected and screened.get("delivery_report") == {
+                      "version": 1, "outcomes": ["screened"], "counts": {"screened": 1}, "emit_calls": 0, "attempts": 0})
+        finally:
+            FW._quiet_change = change
+
+    delivery_checks()
     FW.run_round(dry_run=True, now=10000.0, **kw)
     o1 = FW.run_round(dry_run=False, now=10000.0 + 60, **kw)
     check("FW1r a dry run spends no one: the live round after it still tries all three", o1["candidates"] == 3 and o1["refused"] == 3, o1)

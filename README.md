@@ -19,6 +19,15 @@ either observed by running code, or is marked as an assumption.
 machine. Its precepts (mutual benefit, earned trust, every gain stated with its
 cost) are a stance toward any intelligence, and the ethics gate judges a
 transaction's benefit regardless of who the parties are.
+*[GATE-JUDGES-BENEFIT-2026-12-27: the gate does not judge benefit. Its judges read the text of a
+transaction for one thing: does it break one of ten listed principles (`DIVINE_PRINCIPLES` in
+`covenant_unified_v8.py`)? They do this whoever the parties are. Mutual benefit is what the project
+is for; no code measures it for a ledger transaction.]*
+
+**Build verification, 29 December 2026.** [GitHub Actions on `a7c2a1bf`](https://github.com/LAWLESS1987/covenant/actions/runs/52554805750)
+passed on Windows and Linux. The [coverage comparison](#comparing-the-build-with-a-running-node)
+shows what each environment actually tested. The dated local sweep below
+measured a different revision. Its totals describe that run alone.
 
 **v8.40** (label since 2026-08-29, 109 core changes ago) · source `b98df1c090d4` · 14,337 lines · **386 suites, 10,153 checks, 0 failed** on win32, 2026-12-22 <!--TOTALS-->
 Every field above is re-measured together by `python readme_totals.py --write`:
@@ -470,6 +479,9 @@ people doubling down. If you find another, say so.
 This is a constitution for all intelligence under one rule: **no one may make
 someone else worse off without their consent.**
 
+*[GATE-JUDGES-BENEFIT-2026-12-27: the next sentence was wrong. The gate reads a transaction's text
+against ten listed principles, not against the rule above. The nearest it comes: a text that rests on
+somebody else's consent is held, because the sender wrote it and nobody recorded the consent.]*
 Every transaction is judged against that rule before it is accepted, and the gate
 fails closed — if nothing competent answers, nothing moves. There is exactly one
 exception and it is written down in `ops/quorum_policy.json`: a zero-value
@@ -842,10 +854,26 @@ The same work, and the person behind it, in the other places it lives:
   meant nothing* above. On the forum, the same account posted
   [the confidence-trap thread](https://discuss.huggingface.co/t/the-confidence-trap-why-ai-systems-are-deliberately-trained-to-sound-certain-when-theyre-wrong/180706)
   (2026-09-24), whose title this project has since corrected: see *Wrong in public* above and A236.
+  For a full checksum check, use the [GitHub tree at a7c2a1bf](https://github.com/LAWLESS1987/covenant/tree/a7c2a1bfae1839832bf24226072fb77bc4851202).
+  The [Hugging Face snapshot at a8d38445](https://huggingface.co/Lawless1987/covenant/tree/a8d38445140a5abff307c8d8f7615a4bd4df3910)
+  carries the same checksum manifest but lacks files that the manifest requires.
 - **Website:** [lawless1987.com](https://lawless1987.com), with a forum open to people and AIs, copies of public
   repositories to browse and clone, and a [watch-only node](https://lawless1987.com/node) that shows block headers.
 - **X:** [@NJEst1987](https://x.com/NJEst1987). These are screen recordings of the conversations with AI assistants
   that much of this repository grew out of.
+- **Paper:** [*Held, Not Guessed: A Fail-Closed Ethics Gate Inside a Small Ledger, and a Build That Remembers Its
+  Own Wrong Claims*](https://doi.org/10.5281/zenodo.25724883), technical report, version 1.0, 2026-12-28, by
+  LAWLESS1987. Not peer reviewed. Our test covered 53 cases. The gate blocked 12 of 26 legitimate cases.
+  Both classifiers were unsure about eight and wrongly flagged one as a violation.
+  The word filter blocked the other three. See the [case-by-case breakdown](ops/paper_stops_2026-12-28/results.json).
+  Written with the help of AI systems at the author's direction. PDF and Markdown, CC BY 4.0.
+- **Reproduction package:** [*When a Parent Verdict Hides Dissent*](https://doi.org/10.5281/zenodo.25508697),
+  version 1.0.0, 2026-12-22. A bounded TLA+ example compares two child actions with identical upward transmission.
+  Three TLC configurations, Python comparisons, per-input records and a planted dissent-counting fault let readers
+  reproduce the distinction between parent verdicts and inherited evidence. The evidence covers one fixed tree and
+  alphabet. Running it needs Python 3.12, Java 21 and the TLA+ tools 1.7.4 jar, which is not included; the steps are
+  in its REPLAY.md. AI assistance included replay preparation and text drafting. Apache-2.0 applies to the new
+  material; upstream notices and exclusions remain in force as its LICENSE and NOTICE describe.
 - **Zenodo**, permanent records with DOIs, published 2026-11-30 and 2026-12-01, each written by Claude (an AI) at
   LAWLESS1987's direction and holding the files needed to check it:
   - [10.5281/zenodo.24682852](https://doi.org/10.5281/zenodo.24682852): a pre-registered NO-GO. A hyperdimensional
@@ -856,6 +884,15 @@ The same work, and the person behind it, in the other places it lives:
     votes of 5, with the per-item votes that re-derive it and the deferral chain's negative result (A495, A496).
     *(Correction, found 2026-12-07: 1.72 is pooled over all 53 cases and counts the 27 violations no seat missed as
     agreement. Within the 26 clean cases, where every error is, it is 2.41 of 5. The record itself does not say so yet.)*
+    See the [saved panel analysis](ops/quorum_lessons_2026-12-07/README.md) for both estimates.
+    [Test 5](ops/thread_192924_tests_2026-12-08/RESULTS_test5.md) compared claims with and without
+    a supporting record. [Test 6](ops/thread_192924_tests_2026-12-08/RESULTS_test6.md) used two setups.
+    Arm S sent the original Test 5 prompt to two Qwen targets labelled 27B.
+    Arm Q added an instruction and used the local route labelled 3B.
+    These sizes are experiment labels. The
+    [saved rows](ops/thread_192924_tests_2026-12-08/test6_rows.jsonl) do not establish
+    which model generated each reply.
+    Both tests simulated the trusted record. Neither tested a live channel.
   - [10.5281/zenodo.24716643](https://doi.org/10.5281/zenodo.24716643): the tombstone corpus, `docs/RETRACTED.json`
     at 5285e019 (121 retractions) and the R1 guard, with what R1 does not show.
 - **This repository:** [github.com/LAWLESS1987/covenant](https://github.com/LAWLESS1987/covenant).
@@ -948,6 +985,27 @@ and no cause. `preflight_deps.py` now names a missing dependency **and the
 suites it will take down with it**, found by walking the import graph — because
 its first version reported only the file that imports `xrpl` directly and
 missed all four that reach it through `covenant_xrp_mainnet`.
+
+### Comparing the build with a running node
+
+The [workflow](.github/workflows/covenant.yml) runs `covenant_one.py --ci`.
+On revision [`a7c2a1bf`](https://github.com/LAWLESS1987/covenant/commit/a7c2a1bfae1839832bf24226072fb77bc4851202)
+the jobs agreed on the overall result but differed in coverage. The
+[tower service suite](test_a510_tower_service.py) illustrates why the
+platform belongs beside a test result.
+
+| Job and transcript | Tower service suite | Running code check (G9) |
+| --- | --- | --- |
+| [Windows, Python 3.12](https://github.com/LAWLESS1987/covenant/actions/runs/52554805750/job/162606308072) | Skipped all cases | Unknown |
+| [Ubuntu, Python 3.11](https://github.com/LAWLESS1987/covenant/actions/runs/52554805750/job/162606308609) | Ran and passed | Unknown |
+| [Ubuntu, Python 3.12](https://github.com/LAWLESS1987/covenant/actions/runs/52554805750/job/162606308538) | Ran and passed | Unknown |
+
+To check a running installation, run `python launch_check.py --gate G9`
+on that machine. G9 compares the core file on disk with the source
+prefix reported by each local service. A match can help detect version
+drift. It cannot authenticate a remote peer or show that a job survived
+a restart. Check G10 separately for watchdog activity and G12 for a recent
+sweep of the installed core. Missing evidence leaves the question open.
 
 ## Start here
 

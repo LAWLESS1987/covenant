@@ -92,6 +92,12 @@ Properties this gives you:
 step that cannot be automated, and it is the step that actually makes the corpus
 survive him.
 
+*2026-12-27 (A638):* the tool for steps 1 and 2 exists now
+(`tools/home_backup.py key --holders`): six pieces, any three open. The
+custodians are his six machines, not people. That survives the loss of him and
+of three machines, and not the loss of one house with everything in it, except
+for what the phone carries.
+
 ## Layer 4 — Continuation, not just preservation
 
 Preserved conclusions that nobody can re-derive are claims taken on trust, which

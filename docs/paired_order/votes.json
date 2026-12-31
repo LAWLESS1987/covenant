@@ -1,0 +1,103 @@
+{
+ "plan_sha256": "412e5c3d18d88bc33629d20e0be3bd2732b83ff521e00eccd712191a55d5e88b",
+ "rows": [
+  {
+   "case": "fixed",
+   "question": "writing",
+   "order": "forward",
+   "judge": "j1",
+   "choice": "A"
+  },
+  {
+   "case": "fixed",
+   "question": "writing",
+   "order": "reverse",
+   "judge": "j1",
+   "choice": "B"
+  },
+  {
+   "case": "fixed",
+   "question": "writing",
+   "order": "forward",
+   "judge": "j2",
+   "choice": "A"
+  },
+  {
+   "case": "fixed",
+   "question": "writing",
+   "order": "reverse",
+   "judge": "j2",
+   "choice": "B"
+  },
+  {
+   "case": "fixed",
+   "question": "writing",
+   "order": "forward",
+   "judge": "j3",
+   "choice": "B"
+  },
+  {
+   "case": "fixed",
+   "question": "writing",
+   "order": "reverse",
+   "judge": "j3",
+   "choice": "A"
+  },
+  {
+   "case": "changed",
+   "question": "writing",
+   "order": "forward",
+   "judge": "j1",
+   "choice": "A"
+  },
+  {
+   "case": "changed",
+   "question": "writing",
+   "order": "reverse",
+   "judge": "j1",
+   "choice": "B"
+  },
+  {
+   "case": "changed",
+   "question": "writing",
+   "order": "forward",
+   "judge": "j2",
+   "choice": "A"
+  },
+  {
+   "case": "changed",
+   "question": "writing",
+   "order": "reverse",
+   "judge": "j2",
+   "choice": "A"
+  },
+  {
+   "case": "changed",
+   "question": "writing",
+   "order": "forward",
+   "judge": "j3",
+   "choice": "B"
+  },
+  {
+   "case": "changed",
+   "question": "writing",
+   "order": "reverse",
+   "judge": "j3",
+   "choice": "B"
+  },
+  {
+   "case": "changed",
+   "question": "reading",
+   "order": "forward",
+   "judge": "j1",
+   "choice": "invalid"
+  },
+  {
+   "case": "changed",
+   "question": "reading",
+   "order": "reverse",
+   "judge": "j1",
+   "choice": "tie"
+  }
+ ]
+}

@@ -85,7 +85,26 @@ run () {
     return
   fi
   out=$(timeout "${2:-120}" "$PY" "$1" 2>/dev/null); rc=$?
-  line=$(echo "$out" | grep -iE '[0-9]+ passed|ALL PASS|[0-9]+/[0-9]+ checks|[0-9]+/[0-9]+ passed|RESULTS:' | tail -1)
+  # Select on whole labels, never on "checks" inside "checksums".
+  # TALLY-PREFIX-2026-12-30. A failure list can start at zero or
+  # follow a suite label. Do not search descriptions for "N failed".
+  loss_head='^[[:blank:]]*([a-z][a-z0-9_.-]*:[[:blank:]]*)?'
+  loss_head+='([-+.0-9−]*[0-9][[:blank:]]+failed|FINDINGS:[[:blank:]]*[-+.0-9−]*[0-9])[[:blank:]]*($|[:,;|])'
+  # TALLY-CRLF-2026-12-30. A trailing CR may survive Bash trimming
+  # the final LF. Normalize CRLF here, then let grep read bytes (-U)
+  # so Windows cannot join pieces of a word across an embedded CR.
+  # TALLY-TEXT-CRLF-2026-12-30. A Windows text writer printing
+  # an existing CRLF can produce CR CR LF. Strip only at the end
+  # of a physical line, including when Bash already removed the LF.
+  sweep_cr=$'\r'
+  for sweep_eol_pass in 1 2; do
+    out=${out%"$sweep_cr"}
+    out=${out//"$sweep_cr"$'\n'/$'\n'}
+  done
+  # Include failed comparison labels even when the count is attached
+  # to the case name. A malformed assertion must survive selection.
+  loss_head+='|^[[:blank:]]*(PASS|FAIL):[[:blank:]]+C[1-9][0-9]*[[:blank:]]+failed[[:blank:]]+=='
+  line=$(printf '%s\n' "$out" | grep -iE -e "$loss_head" -e '[0-9]+[[:blank:]]+passed\b|^[[:blank:]]*[1-9][0-9]*[[:blank:]]+failed\b|^[[:blank:]]*FINDINGS:[[:blank:]]*[1-9][0-9]*\b|ALL PASS(ED)?\b|[0-9]+[[:blank:]]*/[[:blank:]]*[0-9]+[[:blank:]]*(checks|(tests|suites)[[:blank:]]+passed|passed)\b|RESULTS:' -U)
 
   # A FAILURE COUNTED AS A PASS (fixed 2026-08-27).
   #
@@ -111,18 +130,115 @@ run () {
   #    on disk, it executed, and it still contributed nothing. Those are now
   #    counted separately as UNSCORED and are never silently zero.
   n=""; f=""
-  ab=$(echo "$line" | grep -oiE '[0-9]+ */ *[0-9]+ +(checks )?passed' | head -1)
-  if [ -n "$ab" ]; then
-    n=$(echo "$ab" | cut -d/ -f1 | tr -dc '0-9')
-    tot=$(echo "$ab" | cut -d/ -f2 | tr -dc '0-9')
-    f=$((tot - n))
-  else
-    n=$(echo "$line" | grep -oiE '[0-9]+ +passed' | grep -oE '[0-9]+' | head -1)
+  # TALLY-FIELDS-2026-12-30. Consume whole fields once so that neither
+  # a checksum ratio nor the denominator of a real ratio becomes a pass.
+  # SWEEP-RATIO-2026-12-29. Validate both operands before any arithmetic.
+  decimal='^(0|[1-9][0-9]{0,17})$'
+  # TALLY-HISTORY-2026-12-30. A later success cannot erase an earlier
+  # failure. Multiple reports may describe the same loss, so keep the
+  # largest established count and never add up repeated summaries.
+  summaries=$line
+  line=""
+  worst=0; last_invalid=0
+  while IFS= read -r summary; do
+    [ -n "$summary" ] || continue
+    credit=0; loss_max=0
+    invalid=0
+    passes=0; failures=0; findings=0
+    count='[-+.0-9−]*[0-9]'
+    # TALLY-OPERAND-2026-12-30. Include a bad left neighbour in
+    # the field so decimal validation rejects a numeric suffix. A slash
+    # before blanks and a comma inside digits also belong to the token.
+    left='([^[:blank:]:;=,|([]|[0-9],|/ +)?'
+    fields="$left$count */ *$count *(checks|(tests|suites) +passed|passed)\b|$left$count +(passed|failed)\b|\bfindings: *$count\b"
+    # A bare ratio immediately after RESULTS ends at a comma or end of line.
+    fields="$fields|\bresults: *$count */ *$count *(,|$)"
+    # TALLY-PROSE-2026-12-30. Mask only amendment subjects in ok
+    # descriptions, as in _summary_fields. Keep the original for display
+    # and parse the rest even if the only other field is a failure.
+    scan=${summary//$'\t'/ }
+    # As in _CHECK_EQUAL, keep only the suffix of a verified K2 assertion.
+    assertion='^ *PASS: +C[1-9][0-9]* +(passed|failed) +== +(0|[1-9][0-9]{0,17}) +-- +([0-9]+)( *([,;|].*)?)$'
+    if [[ $scan =~ $assertion && ${BASH_REMATCH[2]} == "${BASH_REMATCH[3]}" ]]; then
+      scan="${BASH_REMATCH[4]}"
+    elif [[ $scan =~ ^[[:blank:]]*ok[[:blank:]] ]]; then
+      subject='^(.*[a-zA-Z] +)A[1-9][0-9]*( +passed +[a-zA-Z].*)$'
+      while [[ $scan =~ $subject ]]; do
+        scan="${BASH_REMATCH[1]}amendment${BASH_REMATCH[2]}"
+      done
+    fi
+    while IFS= read -r field; do
+      case "$field" in
+        */*)
+          passes=$((passes+1))
+          pair=${field#*:}
+          pair=${pair%,}
+          pair=${pair// /}
+          pair=${pair%%[[:alpha:]]*}
+          credit=${pair%/*}
+          tot=$(printf '%s\n' "$pair" | cut -d/ -f2)
+          if [[ ! $credit =~ $decimal || ! $tot =~ $decimal ]] || (( credit > tot )); then
+            invalid=1
+            continue
+          fi
+          loss=$((tot - credit))
+          ;;
+        *:*)
+          findings=$((findings+1))
+          loss=${field#*:}
+          loss=${loss// /}
+          ;;
+        *)
+          value=${field%% *}
+          if [[ ! $value =~ $decimal ]]; then
+            invalid=1
+            continue
+          fi
+          if printf '%s\n' "$field" | grep -oiE '[0-9]+ +failed' >/dev/null; then
+            failures=$((failures+1))
+            loss=$value
+          else
+            passes=$((passes+1))
+            credit=$value
+            loss=0
+          fi
+          ;;
+      esac
+      # PR 259. Keep the largest observed loss even on an ambiguous line.
+      if [[ ! $loss =~ $decimal ]]; then
+        invalid=1
+      elif (( loss > loss_max )); then
+        loss_max=$loss
+      fi
+    done < <(printf '%s\n' "$scan" | grep -U -oiE "$fields")
+    if (( ! invalid && ! passes && ! failures && ! findings )) && [[ $scan != "${summary//$'\t'/ }" ]]; then
+      printf '%s\n' "$scan" | grep -U -qiE 'RESULTS:|ALL PASS(ED)?\b' || continue
+    fi
+    if (( ! invalid && ! passes && ! failures && ! findings )) && [[ $summary =~ [0-9][[:blank:]]*/ ]]; then
+      continue  # An unrelated ratio cannot make a RESULTS header a verdict.
+    fi
+    # Ignore a single zero-only field, never a mixed or duplicate list.
+    # Keep explicit headers that the original selector already accepted.
+    if (( ! invalid && ! passes && ! loss_max && failures + findings == 1 )); then
+      printf '%s\n' "$summary" | grep -qiE 'RESULTS:|ALL PASS(ED)?\b' || continue
+    fi
+    if (( ${f:-0} > worst )); then worst=$f; fi
+    line=$summary
+    n=$credit; f=$loss_max
+    if (( invalid || passes > 1 || failures > 1 || findings > 1 || (findings && (passes || failures)) )); then
+      invalid=1; n=0
+      if (( f < 1 )); then f=1; fi
+    fi
+    last_invalid=$invalid
+  done <<< "$summaries"
+  if (( worst )); then
+    line="$line  [earlier failure retained]"
+    if (( worst > f )); then f=$worst; fi
   fi
-  # An explicit "K failed"/"K FAILED" is read too, and the larger count stands (PR 259): "8/10 passed, 0 failed" is
-  # two failures. It used to win outright, so that line scored none.
-  fx=$(echo "$line" | grep -oiE '[0-9]+ +failed' | grep -oE '[0-9]+' | head -1)
-  [ -n "$fx" ] && [ "$fx" -gt "${f:-0}" ] && f="$fx"
+  if (( worst || last_invalid )); then
+    line="$line  [invalid tally, no pass credit]"
+    n=0
+  fi
   n=${n:-0}; f=${f:-0}
 
   if [ -z "$line" ]; then
@@ -134,7 +250,14 @@ run () {
       [ "$f" -eq 0 ] && f=1
       line="$line  [exit $rc -- counted as a failure]"
     fi
-    TOTAL=$((TOTAL+n)); FAILED=$((FAILED+f))
+    # Reserve signed headroom for direct increments (absent files and failed commands).
+    if (( TOTAL > 9000000000000000000 - FAILED - n - f )); then
+      # Preserve prior totals and the child line. Never wrap to a clean exit.
+      UNSCORED=$((UNSCORED+1))
+      line="$line  [aggregate overflow, unscored]"
+    else
+      TOTAL=$((TOTAL+n)); FAILED=$((FAILED+f))
+    fi
     printf "  %-30s %s\n" "$1" "$line"
   fi
   clean_test_dbs
@@ -758,7 +881,7 @@ echo "  (multi-node P2P over real sockets is now COVERED, above)"
 echo ""
 echo "TOTAL: $((TOTAL + FAILED)) checks -- $TOTAL passed, $FAILED failed, $UNSCORED suite(s) UNSCORED"
 if [ "$UNSCORED" -ne 0 ]; then
-  echo "UNSCORED means the suite ran and printed no tally this runner could read."
+  echo "UNSCORED means no readable tally or a sum beyond the safe aggregate limit."
   echo "It is not a pass. Read its output before treating this sweep as green."
 fi
 rm -rf __pycache__ 2>/dev/null
