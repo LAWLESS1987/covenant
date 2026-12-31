@@ -137,6 +137,10 @@ def main():
                 fh.write("## 2026-12-25T09:05:56Z  REFUSED\nREFUSED: x\n\nteacher verdicts: 1 (x)\ncandidate: 2 examples, 3 "
                          "weighted tokens; model in use before: %s, after: %s\nfeatures\n\n" % ((id12(found),) * 2))
 
+        def why():                              # the words a person gets with model_drift (covenant_heal cuts at 100)
+            d = H.detect_model_drift(pin=pinpath, repo=tmp)
+            return d["state"] == H.PRESENT and len(d["measured"]["why"]) <= 100 and d["measured"]["why"]
+
         def both():
             return (H.detect_model_drift(pin=pinpath, repo=tmp)["state"], H.detect_model_swapped(pin=pinpath, repo=tmp))
 
@@ -152,10 +156,14 @@ def main():
         drift, d = both()
         check("HW1s not the pinned file and no report to say whose it is -> UNKNOWN, never clear",
               (drift, d["state"]) == (H.PRESENT, H.UNKNOWN), str(d))
+        check("HW1w no training record -> it rings and says that nobody wrote down who made it",
+              "no training record" in (why() or ""), str(why()))
         ran(id12(older), id12(newer))
         drift, d = both()
         check("HW1s the nightly's own student -> ABSENT, while model_drift goes on ringing",
               (drift, d["state"]) == (H.PRESENT, H.ABSENT), str(d))
+        check("HW1w the nightly's own student -> it still rings, and says our own training made it",
+              "our own training record names this file" in (why() or ""), str(why()))
         put("fallback_model_2.json", newer.replace(b"\r\n", b"\n"))
         refused(newer.replace(b"\r\n", b"\n"))
         drift, d = both()
@@ -166,6 +174,8 @@ def main():
         drift, d = both()
         check("HW1s a student no run left -> PRESENT, by name",
               d["state"] == H.PRESENT and d["measured"]["swapped"] == ["fallback_model_2.json"], str(d))
+        check("HW1w a stranger's file -> it rings and is never called ours",
+              (why() or "").startswith("NOT the file our own training last made"), str(why()))
         refused(b'{\n "model": "stranger"\n}\n')
         drift, d = both()
         check("HW1s the next pass refuses its candidate and leaves the stranger there -> still PRESENT",
@@ -202,6 +212,7 @@ def main():
         drift, d = both()
         check("HW1s a pinned model gone -> PRESENT (missing)",
               d["state"] == H.PRESENT and d["measured"]["missing"] == ["fallback_model_phone.json"], str(d))
+        check("HW1w a judge file gone -> it rings and says so", why() == "a judge file is gone", str(why()))
 
     # ---- the ALARM-only invariant: no takeover guard may have an auto-remedy ----
     guarded = {"head_commitment_broken", "consent_chain_broken", "model_drift", "model_swapped"}
