@@ -4,6 +4,7 @@
 Real sockets on this machine, no forum, no model. What it cannot see: whether Moltbook kept the post."""
 import json
 import os
+import re
 import socket
 import sys
 import tempfile
@@ -38,7 +39,13 @@ def server(answer):
                 return
             c.settimeout(3)
             try:
-                c.recv(65536)
+                got = b""
+                while b"\r\n\r\n" not in got:                     # the whole request first: hanging up on an unread body
+                    got += c.recv(65536)                          # is a reset of its own, and hid the case under test
+                head, body = got.split(b"\r\n\r\n", 1)
+                size = int(re.search(rb"content-length: *(\d+)", head, re.I).group(1))
+                while len(body) < size:
+                    body += c.recv(65536)
                 if answer is None:
                     c.recv(65536)
                 elif answer:
