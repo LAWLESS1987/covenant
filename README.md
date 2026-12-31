@@ -884,6 +884,11 @@ The same work, and the person behind it, in the other places it lives:
     votes of 5, with the per-item votes that re-derive it and the deferral chain's negative result (A495, A496).
     *(Correction, found 2026-12-07: 1.72 is pooled over all 53 cases and counts the 27 violations no seat missed as
     agreement. Within the 26 clean cases, where every error is, it is 2.41 of 5. The record itself does not say so yet.)*
+    The [analysis of the clean cases](ops/quorum_lessons_2026-12-07/README.md) has its limits and saved output. These
+    numbers describe that measured panel; they are no guarantee for another one. Later tests:
+    [consent claims with and without a record behind them](ops/thread_192924_tests_2026-12-08/RESULTS_test5.md) used a
+    simulated trusted record, and the [model and prompt comparison](ops/thread_192924_tests_2026-12-08/RESULTS_test6.md)
+    stayed within Qwen and changed the size along with the model. Neither shows a live trusted channel.
     See the [saved panel analysis](ops/quorum_lessons_2026-12-07/README.md) for both estimates.
     [Test 5](ops/thread_192924_tests_2026-12-08/RESULTS_test5.md) compared claims with and without
     a supporting record. [Test 6](ops/thread_192924_tests_2026-12-08/RESULTS_test6.md) used two setups.
