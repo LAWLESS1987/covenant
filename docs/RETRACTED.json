@@ -7185,7 +7185,9 @@
     "docs/RETRACTED.json",
     "docs/KNOWN_ISSUES.md",
     "docs/CORRECTIONS.md",
-    "docs/LOOKBACK_INDEX.md"
+    "docs/LOOKBACK_INDEX.md",
+    ".trash/predeploy_A429_A430_20261115T203306Z/covenant_tetsu_practice.py",
+    ".trash/predeploy_A434_A435_A436_20261116T162031Z/covenant_tetsu_practice.py"
    ],
    "note_on_branch": "practice-feedback-as-written-2026-12-20 preserves 89fcb734 locally as written."
   },
@@ -7235,7 +7237,9 @@
     "docs/RETRACTED.json",
     "docs/KNOWN_ISSUES.md",
     "docs/CORRECTIONS.md",
-    "docs/LOOKBACK_INDEX.md"
+    "docs/LOOKBACK_INDEX.md",
+    ".trash/predeploy_A429_A430_20261115T203306Z/covenant_tetsu_practice.py",
+    ".trash/predeploy_A434_A435_A436_20261116T162031Z/covenant_tetsu_practice.py"
    ],
    "note_on_branch": "practice-lesson-evidence-as-written-2026-12-20 preserves d3480c15 locally as written."
   },
@@ -7264,7 +7268,9 @@
     "docs/RETRACTED.json",
     "docs/KNOWN_ISSUES.md",
     "docs/CORRECTIONS.md",
-    "docs/LOOKBACK_INDEX.md"
+    "docs/LOOKBACK_INDEX.md",
+    ".trash/predeploy_A429_A430_20261115T203306Z/covenant_tetsu_practice.py",
+    ".trash/predeploy_A434_A435_A436_20261116T162031Z/covenant_tetsu_practice.py"
    ],
    "note_on_branch": "practice-lesson-draft-as-written-2026-12-20 preserves d97cc585 locally as written."
   }
