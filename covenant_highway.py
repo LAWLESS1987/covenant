@@ -1104,7 +1104,9 @@ def detect_sweep_red(health=None):
     if verdict == "FAIL":
         # A629 (2026-12-26): what is red goes with the message, by name. One suite was red in every nightly sweep from 12-25 on; his phone
         # said "sweep_red is present", and which suite it was stood only in the transcript.
-        red = unclean + in_place
+        # A652: a blocked gate turns the run red as well; with every suite clean, nothing named it.
+        gates = re.findall(r"^\s*(G\d+)\s+BLOCKED\b", txt[txt.rfind("suites run"):], re.M)
+        red = unclean + in_place + ["gate " + g for g in dict.fromkeys(gates)]
         measured["why"] = ("red: %s%s" % (", ".join(red[:3]), " and %d more" % (len(red) - 3) if len(red) > 3 else "") if red else
                            "red, and no suite is named: read %s" % measured["artifact"])
         return {"state": PRESENT, "measured": measured}
@@ -4115,34 +4117,77 @@ def remedy_rerun_unclean(measured, dry_run=True):
     if dry_run:
         return True, "would re-run only: %s" % ", ".join(unclean)
 
-    import subprocess
-    out = os.path.join(HERE, "ops", "sweep_heal_last.txt")
-    try:
-        p = subprocess.run([sys.executable, os.path.join(HERE, "covenant_one.py"),
-                            "--only"] + unclean + ["--out", out],
-                           cwd=HERE, capture_output=True, text=True, timeout=1800, creationflags=_NOWIN)
-    except Exception as e:                                       # noqa: BLE001
-        return False, "the re-run could not be started: %s: %s" % (type(e).__name__, e)
-
-    import re
-    txt = (p.stdout or "") + (p.stderr or "")
-    still = []
-    m = re.search(r"^\s*suites not clean\s+\d+\s*->\s*(.+)$", txt, re.M)
-    if m:
-        still = [s.strip() for s in m.group(1).split(",") if s.strip()]
-    # BOTH readings, always. The red is recorded beside the green, so the loop
-    # can never make itself look good by forgetting what it found.
+    # A652 (2026-12-31): started beside the watchdog, never waited for. The re-run brings the gates and the integrity
+    # checks with it and takes 7 to 11 minutes; this call sat in the watchdog's own loop, so for that long, once an hour
+    # while the sweep was red, nothing looked at the nodes -- and a full run whose last gate fell into the silence read
+    # "the watchdog process is DEAD" and stayed red over it. The next pass reads what the re-run found.
     was = ", ".join(unclean)
-    if still:
+    running = _sweep_cmdlines()
+    if running is None:
+        return False, "could not list running processes; not starting a re-run blind"
+    if running:
+        return False, "a run is already going (%s); its result is read when it has ended" % running[0][:120]
+    found = _rerun_found(unclean, measured.get("artifact"))
+    if found == NO_RESULT:
+        return False, ("was unclean: %s | a targeted re-run was started and ended, or was ended after %d min, without a "
+                       "result -- not tried again for six hours" % (was, RERUN_LIMIT_S / 60))
+    if found is not None and found:
         return False, ("was unclean: %s | still unclean after a targeted "
                        "re-run: %s -- not transient, and not mine to fix"
-                       % (was, ", ".join(still)))
-    return True, ("was unclean: %s | clean on a targeted re-run -- the sweep's "
-                  "reading was transient. Full verdict still needs a full "
-                  "sweep; this only closes the gap." % was)
+                       % (was, ", ".join(found)))
+    if found is not None:
+        return False, ("was unclean: %s | clean on a targeted re-run -- the sweep's "
+                       "reading was transient. Full verdict still needs a full "
+                       "sweep; this only closes the gap." % was)
+    try:
+        with io.open(SWEEP_HEAL_START, "w", encoding="utf-8") as fh:
+            json.dump({"suites": sorted(unclean), "at": time.time()}, fh)
+        p = _sweep_launch([sys.executable, "-c", _WITH_LIMIT, str(RERUN_LIMIT_S), sys.executable,
+                           os.path.join(HERE, "covenant_one.py"), "--only"] + unclean +
+                          ["--out", SWEEP_HEAL], os.path.join(HERE, "logs", "sweep_remedy.log"))
+    except Exception as e:                                       # noqa: BLE001
+        return False, "the re-run could not be started: %s: %s" % (type(e).__name__, e)
+    return True, ("was unclean: %s | a targeted re-run of only these was started (pid %s); a later pass reads it"
+                  % (was, getattr(p, "pid", "?")))
 
 
 SWEEP_HEAL = os.path.join(HERE, "ops", "sweep_heal_last.txt")   # rerun_unclean's targeted re-run transcript
+SWEEP_HEAL_START = os.path.join(HERE, "ops", "sweep_heal_started.json")   # which suites, and when (A652)
+RERUN_HOLDS_S = 6 * 3600.0     # a re-run's finding stands this long; after that the same suites may be tried again
+
+
+RERUN_LIMIT_S = 1800.0         # the limit the waiting call had; a small parent holds it now, so nothing hangs for good
+_WITH_LIMIT = ("import os, subprocess, sys; subprocess.run(sys.argv[2:], timeout=float(sys.argv[1]), "
+               "creationflags=0x08000000 if os.name == 'nt' else 0)")
+NO_RESULT = "no result"
+
+
+def _rerun_found(unclean, artifact=None, now=None):
+    """What the last targeted re-run of exactly these suites found: a list of what is still unclean ([] = all clean),
+    NO_RESULT when it was started and left no finished file, or None when there was none newer than the sweep it
+    answers and no older than RERUN_HOLDS_S. Asked only while no run is going."""
+    import re
+    now = time.time() if now is None else now
+    try:
+        with io.open(SWEEP_HEAL_START, encoding="utf-8") as fh:
+            start = json.load(fh)
+        at = float(start["at"])
+        if start["suites"] != sorted(unclean) or not 0 <= now - at <= RERUN_HOLDS_S:
+            return None
+        if at < os.path.getmtime(os.path.join(HERE, str(artifact or "ONE_RUN.txt"))):
+            return None
+        if not os.path.exists(SWEEP_HEAL) or os.path.getmtime(SWEEP_HEAL) < at:
+            return NO_RESULT
+        with io.open(SWEEP_HEAL, encoding="utf-8", errors="replace") as fh:
+            txt = fh.read()
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
+    m = re.search(r"^\s*suites not clean\s+(\d+)(?:\s*->\s*(.+))?$", txt, re.M)
+    if not m or not re.search(r"^\s*RESULT:", txt, re.M):
+        return NO_RESULT                                         # cut off: it said nothing about the suites
+    if m.group(1) == "0":
+        return []
+    return [x.strip() for x in (m.group(2) or "").split(",") if x.strip()] or ["%s suite(s), not named" % m.group(1)]
 
 
 def _sweep_cmdlines():
@@ -4429,10 +4474,10 @@ REMEDIES = {
                       # it now hands to run_full_sweep (A289) can. Graded at once, it read "did not fix" every time
                       # and was quarantined, which then blocked the chain. Graded after the full sweep has had time.
                       "async_for": ["sweep_red"], "grade_after_s": 5400.0,
-                      "touches": ["ops/sweep_heal_last.txt"],
+                      "touches": ["ops/sweep_heal_last.txt", "ops/sweep_heal_started.json"],
                       "benefit": {"gains": ["a suite that measured NOTHING is made to measure",
                                             "red that is transient clears; red that is real is named"],
-                                  "cost": ["the seconds those suites take, never the full ~14 min sweep"],
+                                  "cost": ["the minutes a run of only those suites takes, beside the watchdog (A652)"],
                                   "irreversible": []}},
     # A287 (2026-10-06): room for Tetsu, by trimming idle background apps; nothing closes (A252: closing is his).
     "trim_idle_apps": {"fn": remedy_trim_idle_apps, "klass": AUTO_REVERSIBLE,

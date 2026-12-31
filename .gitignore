@@ -533,6 +533,7 @@ H2_RUN.txt
 ONE_CHECK.txt
 ROLLING_RESTART_*.txt
 ops/sweep_heal_last.txt
+ops/sweep_heal_started.json
 # operational ledgers: what the mesh did and what Tetsu read are his, not public
 ops/highway.jsonl
 ops/highway.jsonl.lock
@@ -628,6 +629,9 @@ ops/verdict_cache/
 .trash/
 ops/head_commitments.jsonl
 ops/improve_backlog.jsonl
+# A651: the weekly vote's own record names authors of public posts; it stays on this machine.
+ops/idea_votes.jsonl
+ops/idea_vote.disabled
 ops/pc3d_slow.jsonl
 ops/security_probes_retired.jsonl
 ops/students/RETIRED.jsonl
