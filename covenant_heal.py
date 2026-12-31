@@ -60,12 +60,27 @@ def _record(row, path=None):
     return row
 
 
+def confirmed_absences(conditions):
+    """Names explicitly observed clear. A skipped detector has no new evidence."""
+    if not isinstance(conditions, dict):
+        return []
+    out = []
+    for name, row in conditions.items():
+        if not isinstance(name, str) or not isinstance(row, dict) or row.get("state") != "ABSENT":
+            continue
+        measured = row.get("measured")
+        if isinstance(measured, dict) and measured.get("applies_here", True) is not True:
+            continue
+        out.append(name)
+    return sorted(out)
+
+
 def heal(dry_run=False, who="button", ledger_path=None, run=None, sense=None):
     """One press. Returns
-    {"ok", "fixed": [...], "still_needs_a_person": [...], "looked_at": n,
+    {"ok", "fixed": [...], "still_needs_a_person": [...], "confirmed_absent": [...], "looked_at": n,
      "paused": bool, "summary": str}. Never raises: a button that throws is
     not a button."""
-    out = {"ok": False, "fixed": [], "still_needs_a_person": [], "looked_at": 0,
+    out = {"ok": False, "fixed": [], "still_needs_a_person": [], "confirmed_absent": [], "looked_at": 0,
            "paused": False, "dry_run": bool(dry_run), "who": str(who)[:40]}
     try:
         import covenant_highway as HW
@@ -95,11 +110,20 @@ def heal(dry_run=False, who="button", ledger_path=None, run=None, sense=None):
         # It does NOT wave away a remedy's own declared budget (the build
         # runner's day stays a day) -- the highway keeps the larger of the two.
         alerts, infos = (run or HW.run_once)(dry_run=dry_run, cooldown_s=0)
-        # What the engine actually did is in its own lines; a condition that is
-        # gone on a second look is what "fixed" means, not what a remedy claimed.
-        after = (sense or HW.sense)()
+        # HEAL-CONFIRMATION-2026-12-21. Keep the initial evidence on a failed read.
+        # A later observation can show recovery without attributing it to a remedy.
+        try:
+            after = (sense or HW.sense)()
+            if not isinstance(after, dict):
+                raise ValueError("missing follow-up snapshot")
+        except Exception as e:                                    # noqa: BLE001
+            after = {}
+            out["error"] = "%s: %s" % (type(e).__name__, str(e)[:200])
+        out["confirmed_absent"] = confirmed_absences(after)
         for name in sorted(present):
-            gone = after.get(name, {}).get("state") != HW.PRESENT
+            gone = name in out["confirmed_absent"]
+            row = after.get(name)
+            unconfirmed = not gone and not (isinstance(row, dict) and row.get("state") == HW.PRESENT)
             item = {
                 "condition": name,
                 "measured": present[name].get("measured"),
@@ -107,6 +131,10 @@ def heal(dry_run=False, who="button", ledger_path=None, run=None, sense=None):
                                                if dry_run else (present[name].get("note") or _no_remedy_reason(HW, name))),
             }
             if not gone:
+                if unconfirmed:
+                    item["unconfirmed"] = True
+                    prefix = item["why_no_fix"] + ". " if dry_run else ""
+                    item["why_no_fix"] = prefix + "Recovery unconfirmed. Check the condition again before acting."
                 # A420 (his words, 2026-11-10: "I often get there's nothing here to fix it on the phone. I want
                 # you to have something there that can fix it"). The reason alone stopped where he needed it to
                 # go on. Every condition left now carries its card -- the next step, whose it is, the gain and
@@ -116,7 +144,7 @@ def heal(dry_run=False, who="button", ledger_path=None, run=None, sense=None):
                     item["fix"] = c
                     item["why_no_fix"] = (item["why_no_fix"] + "  " + c["line"]).strip()
             (out["fixed"] if gone else out["still_needs_a_person"]).append(item)
-        out["ok"] = True
+        out["ok"] = "error" not in out
         out["lines"] = [str(x)[:300] for x in (list(alerts) + list(infos))][:40]
     except Exception as e:                                        # noqa: BLE001
         out["error"] = "%s: %s" % (type(e).__name__, str(e)[:200])
@@ -156,7 +184,10 @@ def tell_left(out, tell, who="", state_path=None):
 
     `tell(text, why)` is the line; there is no default here, so nothing reaches it unless a caller passes one.
     Nothing is said for a dry run, a heal that could not run, or a paused highway (that pause is his). The set is
-    remembered only once the line took the message. Returns the row the line returned, or None."""
+    remembered only once the line took the message. New reports include confirmed_absent.
+    A previously reported name stays pending until a later applicable reading clears it.
+    Older callers supplying just the outstanding set keep their original contract.
+    Returns the row the line returned, or None."""
     if not tell or not out or out.get("dry_run") or not out.get("ok") or out.get("paused"):
         return None
     left = [x for x in (out.get("still_needs_a_person") or []) if x.get("condition")]
@@ -167,11 +198,22 @@ def tell_left(out, tell, who="", state_path=None):
             prev = json.load(fh).get("left") or []
     except (OSError, ValueError, AttributeError):
         prev = []
+    if "confirmed_absent" in out and isinstance(prev, list):
+        cleared = out["confirmed_absent"]
+        cleared = cleared if isinstance(cleared, list) else []
+        for name in prev:
+            if isinstance(name, str) and name and name not in now and name not in cleared:
+                left.append({"condition": name, "unconfirmed": True})
+                now.append(name)
+        now.sort()
     if now == prev:              # the same set again, or nothing left and nothing said before
         return None
     if now:
         bits = []
         for x in left[:6]:
+            if x.get("unconfirmed"):
+                bits.append("%s -- recovery unconfirmed. Check again before acting." % x["condition"])
+                continue
             m = x.get("measured") if isinstance(x.get("measured"), dict) else {}
             reason = str(m.get("why") or x.get("why_no_fix") or "").replace("\n", " ")
             # A420: what was measured, then the step. A reason with no step is what he asked to stop getting.
