@@ -25082,6 +25082,14 @@ where there is one, and two of the three page checks are skipped, and said to be
 - The live stores were not opened. The first start of each node will say whether it had anything to repair.
 - Succession (RC-06, RC-07) and the gift lock (MY-19) wait for the operator.
 
+### A646. [alarms] A changed judge file rang without saying whether our own training made it -- THE ALARM NOW SAYS WHAT IS KNOWN AND STAYS OPEN, 2026-12-31
+
+**What happened.** Judge two is replaced by its own training on most nights, while the approved version in `ops/model_pin.json` dates from 2026-10-30. So `model_drift` stands for good, and its message named no reason: on 2026-12-31 nobody reading it could tell the nightly's own file from a stranger's, although `model_swapped` (2026-12-24) had already worked that out.
+**Repair.** `detect_model_drift` now gives one of four reasons: our own training record names the file; it is not the file that training last made; no record says who made it; a judge file is gone. It still rings in all four cases, and only a person approves a file.
+**What it cannot see.** The training record lies on the same machine: whoever changes the file could write the record too. A copy of that record on a second machine is a step of its own, not built.
+**Votes.** The first plan would have let the alarm go quiet once explained; three local models refused that (REWORK, HOLD, HOLD). This version silences nothing: MERGE twice, HOLD once.
+**Checked.** HW1 27/27, HL1 34/34, FP1 32/32, TD1 passed. Two breaks made on purpose (every file called ours; an explained alarm that clears) were both caught.
+
 ### A644. [judge one] The better version went in and stopped clearing "payment for groceries" -- TAKEN OUT THE SAME MORNING, the nightly now checks for it, 2026-12-28
 
 **What happened.** A643 let the nightly promote a new judge one at 04:23 (`59e74752b722`). The daily sweep then went red on `test_a580_named_harm.py` Q1: the harmless note it pins was no longer cleared. The weight of "payment" had gone from 0.96 to 1.31, over `DAMNING` (1.2), and one such word is enough to refuse a clearance.

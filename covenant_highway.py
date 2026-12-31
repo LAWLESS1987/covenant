@@ -2803,8 +2803,19 @@ def detect_model_drift(health=None, pin=None, repo=None, **kwargs):
             if hashlib.sha256(fh.read()).hexdigest() != want:
                 drifted.append(name)
     if drifted or missing:
+        # 2026-12-31: what is known of who made the file, for the message a person reads. It explains; it clears nothing:
+        # the record it rests on lies on this same machine, and whoever changes the file could write the record too.
+        who = detect_model_swapped(pin=pin, repo=here)
+        if missing:
+            why = "a judge file is gone"
+        elif who["state"] == ABSENT:
+            why = "our own training record names this file (unverified); only your approval closes this"
+        elif who["state"] == PRESENT:
+            why = "NOT the file our own training last made: find out what wrote it first"
+        else:
+            why = "no training record says who made this file"
         return {"state": PRESENT, "measured": {
-            "drifted": drifted, "missing": missing,
+            "why": why, "drifted": drifted, "missing": missing,
             "kind": "a live model differs from its blessed pin (or is missing) -- "
                     "bless it by re-pinning ops/model_pin.json, or investigate a swap"}}
     return {"state": ABSENT, "measured": {"pinned": len(pinned)}}
