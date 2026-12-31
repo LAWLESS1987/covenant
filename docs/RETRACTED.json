@@ -6352,7 +6352,11 @@
     "docs/RETRACTED.json",
     "docs/CORRECTIONS.md",
     "docs/KNOWN_ISSUES.md",
-    "docs/LOOKBACK_INDEX.md"
+    "docs/LOOKBACK_INDEX.md",
+    ".trash/2026-11-18-a450-adopt/",
+    ".trash/predeploy_A429_A430_20261115T203306Z/",
+    ".trash/predeploy_A432_20261116T020308Z/",
+    ".trash/predeploy_A434_A435_A436_20261116T162031Z/"
    ]
   },
   {
@@ -6370,7 +6374,8 @@
     "docs/RETRACTED.json",
     "docs/CORRECTIONS.md",
     "docs/KNOWN_ISSUES.md",
-    "docs/LOOKBACK_INDEX.md"
+    "docs/LOOKBACK_INDEX.md",
+    ".trash/2026-11-18-a450-adopt/"
    ]
   },
   {
@@ -6582,7 +6587,11 @@
    "allow": [
     "docs/RETRACTED.json",
     "docs/LOOKBACK_INDEX.md",
-    "docs/CORRECTIONS.md"
+    "docs/CORRECTIONS.md",
+    ".trash/2026-11-18-a450-adopt/",
+    ".trash/predeploy_A429_A430_20261115T203306Z/",
+    ".trash/predeploy_A432_20261116T020308Z/",
+    ".trash/predeploy_A434_A435_A436_20261116T162031Z/"
    ]
   },
   {
@@ -6629,7 +6638,11 @@
    "allow": [
     "docs/RETRACTED.json",
     "docs/CORRECTIONS.md",
-    "docs/LOOKBACK_INDEX.md"
+    "docs/LOOKBACK_INDEX.md",
+    ".trash/2026-11-18-a450-adopt/",
+    ".trash/predeploy_A429_A430_20261115T203306Z/",
+    ".trash/predeploy_A432_20261116T020308Z/",
+    ".trash/predeploy_A434_A435_A436_20261116T162031Z/"
    ]
   },
   {
@@ -6864,7 +6877,8 @@
    "allow": [
     "docs/RETRACTED.json",
     "docs/CORRECTIONS.md",
-    "docs/LOOKBACK_INDEX.md"
+    "docs/LOOKBACK_INDEX.md",
+    ".trash/2026-11-18-a450-adopt/"
    ],
    "note_on_branch": "The original declaration is runnable on earn-retention-as-written-2026-12-16. A349 preserves the quotation with its correction. EA1.50 checks the disclosure, the unchanged offer bodies and the distinction between a prior allowance and a new judgment."
   },
