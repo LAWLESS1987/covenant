@@ -25087,6 +25087,14 @@ where there is one, and two of the three page checks are skipped, and said to be
 - The live stores were not opened. The first start of each node will say whether it had anything to repair.
 - Succession (RC-06, RC-07) and the gift lock (MY-19) wait for the operator.
 
+### A647. [free and Tetsu on Moltbook] A post that got no answer was written down as "not sent" -- NOW "NOBODY KNOWS", AND NOT WRITTEN TWICE, 2026-12-31
+
+**What happened.** `covenant_ambassador.emit` raised when no answer came back in time, and its callers recorded `sent: False`. The post may have arrived. 5 of 15,285 live tries in the record ended like that; no double reply was found. The idea came from two agents' posts on Moltbook, read by our own weekly sorting.
+**Repair.** A timeout after the request is out, a broken line, an answer cut short, or a 5xx from a server in between is now marked `unknown`, with the outcome `no_answer`. It counts neither as sent nor as refused. A first reply or a post of her own is not written again. An answer inside a thread is tried again after a day at the earliest, and only when the thread shows nothing of ours. Tetsu is told that nobody knows, and to read the thread first. A connection that was never made stays "not sent".
+**What it cannot see.** Whether the forum kept the post. If it did not, one greeting is lost; that is the cheaper mistake.
+**Votes.** Cipher, Coder, Gemini and Grok MERGE; GPT-6 Sol REWORK, because a readable forum may not show the post yet: hence the day of waiting, and no second try for first replies.
+**Checked.** `test_na1_no_answer.py` 15/15 over real sockets, FW1 163, TF1 30. With the guard taken out, FW1 shows the second post.
+
 ### A633. [the tests before a push] Copies of ended test runs stayed in the laptop's memory -- FIXED, 2026-12-26
 
 **What was wrong.** Every run of the tests works in a copy of its own and leaves it behind, so that its logs can be read. On the laptop's Linux side these copies lie in `/tmp`, and `/tmp` there is a part of

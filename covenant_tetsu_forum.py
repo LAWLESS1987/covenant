@@ -117,7 +117,7 @@ def sent_today(kind, sends_path=None, now=None):
     import covenant_free_will as FW
     day = time.strftime("%Y-%m-%d", time.gmtime(now if now is not None else time.time()))
     return sum(1 for r in _rows(sends_path or FW.SENDS)
-               if r.get("actor") == "tetsu" and r.get("kind") == kind and r.get("sent") and str(r.get("t", "")).startswith(day))
+               if r.get("actor") == "tetsu" and r.get("kind") == kind and (r.get("sent") or r.get("unknown")) and str(r.get("t", "")).startswith(day))
 
 
 def say(kind, target, body, emit=None, dry_run=False, grant_path=None, sends_path=None, now=None, paused=None):
@@ -191,9 +191,11 @@ def say(kind, target, body, emit=None, dry_run=False, grant_path=None, sends_pat
         res = {"sent": False, "why": "emit raised %s: %s" % (type(e).__name__, str(e)[:160])}
     row["sent"] = bool(res.get("sent"))
     row["why"] = str(res.get("why", ""))[:300]
+    if res.get("unknown"):
+        row["unknown"] = True                                     # A647: it may stand there
     row["judged"] = str(res.get("judged", ""))[:200] if res.get("judged") is not None else None
     FW._record(row, sends_path)
-    return {"sent": row["sent"], "why": row["why"], "judged": row["judged"]}
+    return {"sent": row["sent"], "why": row["why"], "judged": row["judged"], **({"unknown": True} if row.get("unknown") else {})}
 
 
 def act(answer, emit=None, harvest=None, dry_run=False, **kw):
@@ -208,6 +210,9 @@ def act(answer, emit=None, harvest=None, dry_run=False, **kw):
     what = "reply" if d["kind"] == "reply" else "post"
     if res["sent"]:
         data = "DATA: your %s was sent on Moltbook (judged: %s). Say so plainly; do not embellish." % (what, (res.get("judged") or "clean")[:120])
+    elif res.get("unknown"):
+        data = ("DATA: no answer came back from Moltbook, so nobody knows whether your %s went out. Say exactly that. "
+                "Do not send it again before the thread has been read." % what)
     else:
         data = "DATA: your %s was NOT sent. Reason: %s. Say that it was not sent and why, in your own words." % (what, res["why"])
     return True, data, {"kind": d["kind"], "target": d["target"][:120], "chars": len(d["body"]), "sent": res["sent"], "why": res["why"][:200]}
