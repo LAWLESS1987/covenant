@@ -505,6 +505,113 @@ open("seen.txt", "w").write(os.environ.get("COVENANT_ADOPT_TESTED", "") + " " + 
 UPDATER_BY_ID = UPDATER_BY_NAME.replace('"origin/main"', 'os.environ["COVENANT_ADOPT_TESTED"]')
 
 
+class TheVersionCheckWaitsForTheInstall(_Trio):
+    """A645. G9 asks whether the nodes run the core on disk; before an install a NEW core can only fail it. It is asked
+    after the install then, and every other way for G9 to fail blocks as it did."""
+    UNDOES = 'import os, subprocess, sys\nasked = os.environ.get("COVENANT_ADOPT_AFTER")\n' \
+             'open("asked.txt", "w").write(repr(asked))\n' \
+             'subprocess.run(["git", "merge", "-q", "--ff-only", os.environ["COVENANT_ADOPT_TESTED"]], check=True)\n'
+    LOOK = "print('   G9   %s    Project, disk and RUNNING process' % open('answer.txt').read().strip())\n"
+
+    def aim(self):
+        _Trio.aim(self)
+        self.write_updater(self.UNDOES)
+        A.AUTO = True
+        self.said = {"cand": {"G9": {"BLOCKED"}}, "ref": {"G9": {"PASS"}}}
+        self.fails = {"cand": {"G9"}, "ref": set()}
+
+        def gates(cwd):
+            which = "ref" if _g(cwd, "rev-parse", "HEAD") == _g(self.node, "rev-parse", "HEAD") else "cand"
+            got = A._Failing(self.fails[which])
+            got.states = self.said[which]
+            return got
+        A._check_gates = gates
+
+    def write_updater(self, text):
+        A.UPDATER = os.path.join(self.tmp, "updater.py")
+        with open(A.UPDATER, "w") as fh:
+            fh.write(text)
+
+    def new_core(self, after="PASS", **more):
+        return self.push(dict({"covenant_unified_v8.py": "VERSION = 2\n", "answer.txt": after}, **more))
+
+    def blocked(self, why):
+        r, code = self.run_gate(do_apply=True)
+        self.assertEqual((r["decision"], code, r["applied"]), ("NO-GO", 1, False), why)
+        self.assertIn("G9", r["test"]["new_failures"], why)
+        self.assertFalse(os.path.exists(os.path.join(self.node, "asked.txt")), why + ": the updater ran")
+
+    def with_a_core(self, **files):
+        """The node has a core of its own first; without one there is nothing to compare."""
+        _put(self.sender, files or {"covenant_unified_v8.py": "VERSION = 1\n", "launch_check.py": self.LOOK}, "a core")
+        _g(self.sender, "push", "-q", "origin", "HEAD:main")
+        _g(self.node, "pull", "-q", "--ff-only", "origin", "main")
+
+    def test_a_new_core_goes_in_and_the_question_is_asked_after(self):
+        self.with_a_core(); self.new_core()
+        r, code = self.run_gate(do_apply=True)
+        self.assertEqual((r["decision"], code, r["applied"]), ("GO", 0, True), r)
+        self.assertEqual((r["test"]["after_install"], r["apply"]["after_install"]), (["G9"], {"G9": "PASS"}))
+        with open(os.path.join(self.node, "asked.txt")) as fh:
+            self.assertEqual(fh.read(), "'G9'", "the updater was told what it has to ask")
+
+    def test_an_answer_that_is_not_yes_after_the_install_is_an_error(self):
+        for n, state in enumerate(("BLOCKED", "UNKNOWN")):
+            if n == 0:
+                self.with_a_core()
+            self.new_core(state, **{"covenant_unified_v8.py": "VERSION = %d\n" % (n + 5)})
+            r, code = self.run_gate(do_apply=True)
+            self.assertEqual((r["decision"], code, r["apply"]["after_install"]), ("GO", 2, {"G9": state}), r)
+
+    def test_nothing_else_may_wait(self):
+        self.with_a_core(); self.new_core()
+        self.fails["cand"] = {"G9", "G5"}
+        r, code = self.run_gate(do_apply=True)
+        self.assertEqual((r["decision"], code, r["test"]["new_failures"]), ("NO-GO", 1, ["G5"]), r)
+
+    def test_the_same_core_blocks(self):
+        self.with_a_core(); self.push({"plain.py": "x = 1\n"})
+        self.blocked("nothing about the core changed, so the nodes drifted")
+
+    def test_no_core_to_compare_blocks(self):
+        self.with_a_core(**{"launch_check.py": self.LOOK}); self.new_core()
+        self.blocked("the node has no core file")
+
+    def test_what_was_not_measured_blocks(self):
+        self.with_a_core(); self.new_core()
+        for why, side, states in (("the reference never said PASS", "ref", {}), ("two answers", "ref", {"G9": {"PASS", "BLOCKED"}}),
+                                  ("the reference could not reach a node", "ref", {"G9": {"UNKNOWN"}}),
+                                  ("the candidate could not reach a node", "cand", {"G9": {"UNKNOWN"}})):
+            keep = dict(self.said); self.said[side] = states
+            self.blocked(why); self.said = keep
+        for side in ("ref", "cand"):
+            keep = {k: set(v) for k, v in self.fails.items()}
+            self.fails[side].add(A.CHECK_UNFINISHED)
+            self.blocked("the check of the %s did not finish" % side); self.fails = keep
+
+    def test_an_updater_that_cannot_take_it_back_blocks(self):
+        self.with_a_core(); self.new_core()
+        self.write_updater(self.UNDOES.replace("COVENANT_ADOPT_AFTER", "SOMETHING_ELSE"))
+        self.blocked("an updater from before")
+        A.UPDATER = None
+        self.blocked("no updater")
+
+    def test_an_ordinary_update_asks_nothing_after(self):
+        self.with_a_core(); self.fails["cand"] = set(); self.push({"plain.py": "x = 1\n"})
+        r, code = self.run_gate(do_apply=True)
+        self.assertEqual((r["decision"], code, r["test"]["after_install"]), ("GO", 0, []), r)
+        self.assertNotIn("after_install", r["apply"])
+        with open(os.path.join(self.node, "asked.txt")) as fh:
+            self.assertEqual(fh.read(), "''")
+
+    def test_the_real_reader_keeps_every_state(self):
+        d = os.path.join(self.tmp, "runner"); os.makedirs(d)
+        with open(os.path.join(d, "covenant_one.py"), "w") as fh:
+            fh.write("print('   G9   PASS    Project')\nprint('   G10  UNKNOWN x')\nprint(%r)\n" % A.CHECK_DONE)
+        got = self._keep["_check_gates"](d)
+        self.assertEqual((set(got), got.states["G9"], got.states["G10"]), ({"G10"}, {"PASS"}, {"UNKNOWN"}))
+
+
 class WhatLandsIsWhatWasTested(_Trio):
     def _updater(self, text):
         A.UPDATER = os.path.join(self.tmp, "updater.py")

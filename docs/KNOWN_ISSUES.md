@@ -25104,6 +25104,22 @@ acts. No test is chosen, run or judged differently.
 
 **Not covered.** The copies of the last hour stay until the run after it. What the tests themselves leave in `/tmp` is A610's.
 
+### A645. [the updater] The version check could never pass for a new core, so no machine could update itself -- asked right after the install now, with an undo, 2026-12-31
+
+**What happened.** The morning updater tests an incoming version beside the running one and refuses it when a check newly fails. G9 asks whether the running nodes run the core on disk. Before an install they cannot run an incoming core, so every update that changes `covenant_unified_v8.py` failed it, and a person had to
+bring it in by hand. The operator was asked: "Move that version check to right after the install, with an automatic undo if it fails?" His typed answer: "Yes, change it". The same morning, by voice: "they should auto update if the new update's green and verified."
+
+**The rule** (`waits_for_the_install` in `tools/covenant_adopt.py`). G9 may wait only when all of this holds: both checks finished; on the version now installed G9 says PASS, so every node answered and runs it; on the incoming version it says BLOCKED, not UNKNOWN; the two cores differ; and the updater on this machine
+reads `COVENANT_ADOPT_AFTER`, which means that it can take the update back over this question. Otherwise G9 blocks as before. No other gate may wait.
+
+**After the install.** The updater (`update_abc.py`, outside this repository) already went back when a node was not healthy. A healthy node that stayed on the old core was only a remark. With G9 handed over, a node that does not switch, or does not say what it runs, now takes the update back too. Then the gate runs
+G9 itself once more; anything but PASS ends with exit 2 and a message.
+
+**Checks.** Nine new tests in CA1; three in the updater's own tests. Thirteen safeguards were removed one at a time and a test turned red for each.
+
+**What this does not cover.** A core that starts, answers healthy and is wrong in some other way passes here; that is what the suites before the install are for. The undo restores the files, not what a new core has already written to a node's store, and opening a copy of the store first is still a step done by hand.
+A tower gets the change only when its own copy of `update_abc.py` is replaced; until then its gate blocks as before. All three nodes of one machine move together; machines do not wait for each other.
+
 ### A644. [judge one] The better version went in and stopped clearing "payment for groceries" -- TAKEN OUT THE SAME MORNING, the nightly now checks for it, 2026-12-28
 
 **What happened.** A643 let the nightly promote a new judge one at 04:23 (`59e74752b722`). The daily sweep then went red on `test_a580_named_harm.py` Q1: the harmless note it pins was no longer cleared. The weight of "payment" had gone from 0.96 to 1.31, over `DAMNING` (1.2), and one such word is enough to refuse a clearance.

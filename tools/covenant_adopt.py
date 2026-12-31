@@ -23,7 +23,8 @@ THE PIPELINE, on a throwaway worktree so the live node is untouched until the ve
               What it doubts goes into the result, the ledger line and the digest, and stops nothing: in its test it doubted
               harmless changes too often. Only a change that no reader can be shown is a reason to hold
   rebuild  -> the generated files, with the incoming version's own tools, and the scan once more over the result
-  test     -> covenant_one.py --check, DIFFERENTIALLY: only a gate the merge NEWLY breaks blocks
+  test     -> covenant_one.py --check, DIFFERENTIALLY: only a gate the merge NEWLY breaks blocks (for a new core, whether
+              the nodes run it is asked right after the install, and the updater goes back when they do not: A645)
   decide   -> GO only if NORMAL sensitivity and every check is clean; HIGH always HOLDS for review
   apply    -> (only when ARMED: COVENANT_ADOPT_AUTO=1, GO, not kill-switched, under the daily cap)
               hand off to COVENANT_ADOPT_UPDATER, then health-check; rollback is the updater's job; then what the
@@ -60,6 +61,7 @@ Exit: 0 GO/applied, 1 NO-GO/held, 2 error, 3 nothing to do (already current).
 """
 from __future__ import annotations
 import argparse
+import hashlib
 import datetime
 import json
 import os
@@ -301,12 +303,17 @@ CHECK_DONE = "--check was passed. Stopping here."     # covenant_one's last line
 CHECK_UNFINISHED = "<check did not finish>"
 
 
+class _Failing(set):
+    """The gates and suites that fail, and beside them `states`: every state each gate was reported in (A645)."""
+    states = {}
+
+
 def _check_gates(cwd):
     """covenant_one.py --check -> the SET of gates it reports failing. --check exits 1 on the live HEAD too
     (G5 ethics-judge-down, a stale sweep, a manifest drift), so an absolute pass is the wrong bar; the caller
     compares candidate vs a HEAD reference and blocks only on a NEW failure."""
     _rc, said = _run([sys.executable, "covenant_one.py", "--check"], cwd, 1200)
-    failing = set()
+    failing, failing_states = _Failing(), {}
     # A FLOOR, NOT A PROOF (A453). "No failing line" was read as "nothing fails": a runner that did not parse,
     # crashed, or printed nothing passed. A run that never reaches --check's own last line did not finish, and
     # that is a failure; a HEAD reference that also does not finish cancels it, as with any other gate. This
@@ -317,8 +324,12 @@ def _check_gates(cwd):
         m = re.match(r"\s*(G\d+)\s+(BLOCKED|FAIL|UNKNOWN)\b", ln)
         if m:
             failing.add(m.group(1))
+        m = re.match(r"\s*(G\d+)\s+([A-Z]+)\b", ln)
+        if m:
+            failing_states.setdefault(m.group(1), set()).add(m.group(2))
         for fm in re.finditer(r"(\S+\.py)=FAIL", ln):
             failing.add(fm.group(1))
+    failing.states = failing_states
     return failing
 
 
@@ -462,6 +473,43 @@ def rebuild(wt):
     return ""
 
 
+# G9 asks whether the running nodes run the core that is on disk. Before an install no answer about the INCOMING core
+# can be yes, so an update that changes the core failed G9 every time (four runs, 2026-12-28 to 12-31). A645, his
+# "Yes, change it" of 2026-12-31, to "Move that version check to right after the install, with an automatic undo if it
+# fails?". So it is asked after the install then, by an updater that takes the update back when the answer is no.
+CORE_FILE = "covenant_unified_v8.py"
+AFTER_GATE = "G9"
+UPDATER_ASKS_AFTER = "COVENANT_ADOPT_AFTER"      # an updater that reads this name takes the update back; an older one does not
+
+
+def _file_id(folder, name):
+    try:
+        with open(os.path.join(folder, name), "rb") as fh:
+            return hashlib.sha256(fh.read()).hexdigest()
+    except OSError:
+        return ""
+
+
+def _updater_asks_after():
+    """Whether the updater on this machine knows the question and the undo. Without one the check stays where it was."""
+    try:
+        with open(UPDATER or "", encoding="utf-8", errors="replace") as fh:
+            return UPDATER_ASKS_AFTER in fh.read()
+    except OSError:
+        return False
+
+
+def waits_for_the_install(cand, ref, wt, ref_wt):
+    """Whether G9 on the candidate can only be answered after the install. Every one of these, or it blocks as before:
+    the reference check finished and its G9 PASSED, so all nodes answered and run the core this checkout has; the
+    candidate's G9 is BLOCKED, not merely unknown; the incoming core is another one; and the updater takes it back."""
+    of_ref, of_cand = getattr(ref, "states", {}), getattr(cand, "states", {})
+    now, then = _file_id(ref_wt, CORE_FILE), _file_id(wt, CORE_FILE)
+    return (CHECK_UNFINISHED not in ref and CHECK_UNFINISHED not in cand
+            and of_ref.get(AFTER_GATE) == {"PASS"} and of_cand.get(AFTER_GATE) == {"BLOCKED"}
+            and bool(now) and bool(then) and now != then and _updater_asks_after())
+
+
 def differential_test(wt, head_sha):
     """APPLES TO APPLES: check the candidate and a HEAD reference in fresh worktrees; a gate that fails on
     BOTH (gitignored on-disk state) cancels. Only a gate the MERGE newly breaks blocks."""
@@ -475,10 +523,12 @@ def differential_test(wt, head_sha):
         return {"ok": False, "new_failures": ["<no reference worktree>"], "candidate_failing": sorted(cand)}
     try:
         ref = _check_gates(ref_wt)
+        after = [AFTER_GATE] if AFTER_GATE in cand - ref and waits_for_the_install(cand, ref, wt, ref_wt) else []
     finally:
         _cleanup(ref_wt)
-    new = sorted(cand - ref)
-    return {"ok": not new, "new_failures": new, "candidate_failing": sorted(cand), "reference_failing": sorted(ref)}
+    new = sorted(set(cand) - ref - set(after))
+    return {"ok": not new, "new_failures": new, "candidate_failing": sorted(cand), "reference_failing": sorted(ref),
+            "after_install": after}
 
 
 NOT_RUN = "not run"                              # the `test` state of an update that was held before its tests
@@ -590,7 +640,9 @@ def try_out(info, cls, sens):
             return True, detail, scan_info, not_run(
                 "the scan of the rebuilt files stopped it: its rebuild ran, its tests did not")
         info["tested_tree"] = _git(["rev-parse", "HEAD^{tree}"], cwd=wt)[1]          # before its tests can touch it
-        return True, detail, scan_info, differential_test(wt, info["head"])
+        test_info = differential_test(wt, info["head"])
+        info["after_install"] = test_info.get("after_install") or []
+        return True, detail, scan_info, test_info
     finally:
         _cleanup(wt)
 
@@ -1101,6 +1153,16 @@ def untested(info, after, cwd=None):
     return said or ["<the tested commits, with other content>"], files
 
 
+def _asked_after():
+    """The state of AFTER_GATE on this checkout now, read from its own launch_check: PASS, BLOCKED, UNKNOWN, or why not."""
+    try:
+        _rc, said = _run([sys.executable, "launch_check.py"], REPO, 300)
+    except (OSError, subprocess.SubprocessError) as e:
+        return "not asked (%s)" % type(e).__name__
+    states = {m.group(1) for m in re.finditer(r"(?m)^\s*%s\s+([A-Z]+)\b" % AFTER_GATE, said)}
+    return states.pop() if len(states) == 1 else "not answered"
+
+
 def apply(info, dry):
     """Hand off to COVENANT_ADOPT_UPDATER, the script that merges, sees every node onto the new code, checks its health
     and goes back when one is not healthy. How the nodes get there is its business: this said "stop-all", and since
@@ -1124,7 +1186,8 @@ def apply(info, dry):
     cmd = (["powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", UPDATER]
            if UPDATER.lower().endswith(".ps1") else [sys.executable, UPDATER])
     rc, out = _run(cmd, REPO, 1200, env=dict(os.environ, COVENANT_ADOPT_TESTED=str(info.get("incoming") or ""),
-                                              COVENANT_ADOPT_FROM=str(info.get("head") or "")))
+                                              COVENANT_ADOPT_FROM=str(info.get("head") or ""),
+                                              **{UPDATER_ASKS_AFTER: " ".join(info.get("after_install") or [])}))
     after = _resolve("HEAD")
     steps["updater_tail"] = [l.strip() for l in out.splitlines() if l.strip()][-10:]
     steps["after"] = after[:12]
@@ -1133,6 +1196,8 @@ def apply(info, dry):
         steps["untested"], steps["untested_files"] = untested(info, after)
         if steps["untested"]:
             steps["warning"] = "what landed is NOT only what the gate tested: read `untested`"
+        if info.get("after_install"):                        # A645: the updater undoes; this looks once more and says it
+            steps["after_install"] = {AFTER_GATE: _asked_after()}
     steps["updater_rc"] = rc
     return steps
 
@@ -1188,7 +1253,8 @@ def pipeline(do_apply, dry):
         result["merge_conflicts"] = info["merge_conflicts"]
     annotate_and_record(result)         # A452: after the decision and any apply; advisory; the run is recorded either way
     ap = result.get("apply")
-    if isinstance(ap, dict) and (ap.get("untested") or ("dry" not in ap and not ap.get("applied"))):
+    if isinstance(ap, dict) and (ap.get("untested") or ("dry" not in ap and not ap.get("applied"))
+                                 or any(v != "PASS" for v in (ap.get("after_install") or {}).values())):
         return result, 2                # untested work landed, or an apply was attempted and did not land:
                                         # the exit code is no longer the decision's (it read 0 for both)
     if decision == "GO" and do_apply and AUTO and no_record and not kill:
