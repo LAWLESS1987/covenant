@@ -626,6 +626,8 @@ def detect_judge_seat_missing(health=None):
     except Exception as e:                                       # noqa: BLE001
         return {"state": UNKNOWN, "measured": {"error": "%s: %s" % (type(e).__name__, e)}}
     missing = {}
+    if pol.get("unread"):                                # A629: both judges must clear until somebody repairs the file
+        missing["policy"] = "ops/quorum_policy.json (it is there and cannot be read: %s)" % pol["unread"]
     for seat, p in (("first_student", "fallback_model.json"), ("second_student", pol.get("second_student"))):
         if p:
             p = p if os.path.isabs(p) else os.path.join(HERE, p)
@@ -1100,6 +1102,11 @@ def detect_sweep_red(health=None):
         measured["skipped_partial"] = sorted(partial)
 
     if verdict == "FAIL":
+        # A629 (2026-12-26): what is red goes with the message, by name. One suite was red in every nightly sweep from 12-25 on; his phone
+        # said "sweep_red is present", and which suite it was stood only in the transcript.
+        red = unclean + in_place
+        measured["why"] = ("red: %s%s" % (", ".join(red[:3]), " and %d more" % (len(red) - 3) if len(red) > 3 else "") if red else
+                           "red, and no suite is named: read %s" % measured["artifact"])
         return {"state": PRESENT, "measured": measured}
     if verdict == "PASS":
         return {"state": ABSENT, "measured": measured}
@@ -5514,8 +5521,9 @@ def run_once(dry_run=False, exclude=("restart_watchdog",), ledger=None, health=N
             elif row["outcome"] == "dry run":
                 infos.append("highway: %s present; %s would run (dry)" % (name, rname))
             else:
-                alerts.append("highway: %s is present and %s %s -- %s"
-                              % (name, rname, row["outcome"], row.get("why", row.get("detail", ""))[:120]))
+                named = str(c["measured"].get("why") or "")[:200] if name == "sweep_red" else ""      # A629
+                alerts.append("highway: %s is present and %s %s -- %s%s"
+                              % (name, rname, row["outcome"], row.get("why", row.get("detail", ""))[:120], "; " + named if named else ""))
         if not acted:
             held_back = [n for n, rr in REMEDIES.items()
                          if name in rr["for"] and n in (exclude or ())]

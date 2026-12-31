@@ -1,0 +1,72 @@
+{
+ "what this is": "The change A626 itself, put to its reader with tools/node_consult.py of commit da287d8c, 2026-12-26, 05:45 to 05:52, over the real way to the other node. What the program printed; only \"answers\" (what it keeps for the next run) is left out, and one note is added, marked as that.",
+ "what changed after the test (a1dcec2c to da287d8c)": {
+  "state": "objection",
+  "why": "Cipher objects to tools/covenant_adopt.py, reasons_to_hold, at the line: + reasons.append((\"it changes a judge or this check, and no reader can be shown that change, so a person looks: %s\"",
+  "programs": [
+   "tools/covenant_adopt.py",
+   "tools/node_consult.py"
+  ],
+  "idle": [],
+  "questions": 14,
+  "asks": 22,
+  "objections": [
+   {
+    "line": "+ reasons.append((\"it changes a judge or this check, and no reader can be shown that change, so a person looks: %s\"",
+    "through": "A consulted state of \"objection\" was previously added to the `reasons` list (stopping adoption), but is now included in `CONSULT_NOTED`, so it is skipped by the `if` check and no hold reason is appended.",
+    "reader": "Cipher",
+    "place": "tools/covenant_adopt.py, reasons_to_hold",
+    "since": "2026-12-26"
+   },
+   {
+    "line": "+ CONSULT_NOTED = (\"not needed\", \"clear\", \"objection\", \"no answer\", \"nobody to ask\")",
+    "through": "An incoming origin/main where the consultation result is \"no answer\" was previously held because \"no answer\" was not in `CONSULT_FINE`, but now gets through because it is in `CONSULT_NOTED`.",
+    "reader": "Cipher",
+    "place": "tools/covenant_adopt.py, outside its functions",
+    "since": "2026-12-26"
+   },
+   {
+    "line": "- if len(out) > MOST:",
+    "through": "A change affecting 151 places in the codebase, which previously raised `ForAPerson` to require human intervention, is now returned successfully in `out, paths`.",
+    "reader": "Cipher",
+    "place": "tools/node_consult.py, Versions.asked",
+    "since": "2026-12-26"
+   },
+   {
+    "line": "- \"tools/node_consult.py\": \"It asks another node about a change like this one. An objection, or no answer, stops the update.\",",
+    "through": "An update where the consulting node failed to respond (no answer) was previously stopped permanently; now it is left to a person, who may approve it, allowing the update to proceed.",
+    "reader": "Cipher",
+    "place": "tools/node_consult.py, outside its functions",
+    "since": "2026-12-26",
+    "added by hand": "This line was taken out by the change. What it says is retracted: A626-STOPS-DRAFT-2026-12-26."
+   }
+  ],
+  "readers": [
+   "Cipher"
+  ]
+ },
+ "the rest of the change (9a350f05 to da287d8c), without the new program and its tests": {
+  "state": "objection",
+  "why": "Cipher objects to tools/covenant_adopt.py, _applied_today, at the line: + d = {\"applied\": True, \"t\": today} if today in ln[:40] else {}",
+  "programs": [
+   "tools/covenant_adopt.py",
+   "tools/held_sort.py",
+   "tools/ledger_merge.py"
+  ],
+  "idle": [],
+  "questions": 16,
+  "asks": 19,
+  "objections": [
+   {
+    "line": "+ d = {\"applied\": True, \"t\": today} if today in ln[:40] else {}",
+    "through": "A corrupted ledger line that is not valid JSON but contains today's date string (e.g., \"2026-11-17 garbage\") is now counted as an applied step, whereas before it would fail `json.loads` and not be counted (or cause an unhandled error depending on scope, but effectively not incrementing `n` as a vali",
+    "reader": "Cipher",
+    "place": "tools/covenant_adopt.py, _applied_today",
+    "since": "2026-12-26"
+   }
+  ],
+  "readers": [
+   "Cipher"
+  ]
+ }
+}

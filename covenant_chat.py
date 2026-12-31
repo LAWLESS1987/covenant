@@ -125,7 +125,8 @@ def live_state():
     gates = "\n".join(l for l in _run([sys.executable, "launch_check.py"], 150).splitlines()
                       if l.strip().startswith("G") or "PASS" in l and "BLOCKED" in l)
     ev = _read(os.path.join("ops", "SELF_EVAL.md"), 200000)
-    last_block = ev[ev.rfind("\n## "):][:900] if "## " in ev else ""
+    # Every row, each cut short (A626). The block was cut after 900 characters, so what stood in its last rows never reached this reader.
+    last_block = "\n".join(ln[:120] for ln in ev[ev.rfind("\n## "):].strip().splitlines()[:16]) if "## " in ev else ""
     return ("LIVE STATE (measured %s local)\n--- money_posture.py ---\n%s\n--- trader_freshness.py ---\n%s\n"
             "--- launch gates ---\n%s\n--- last self-evaluation ---\n%s"
             % (time.strftime("%Y-%m-%d %H:%M"), posture[-2200:], fresh[-400:], gates[-1200:], last_block))

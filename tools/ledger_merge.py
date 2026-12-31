@@ -35,6 +35,8 @@ import os
 import re
 import subprocess
 import sys
+import tempfile
+import uuid
 
 RETRACTED = "docs/RETRACTED.json"
 APPEND_LEDGERS = ("docs/KNOWN_ISSUES.md",)
@@ -47,8 +49,13 @@ class Unresolved(Exception):
     pass
 
 
+# A618 (2026-12-25): git runs no hook for this tool. Even `git add` has one (it writes the index), and where core.hooksPath
+# is a folder of the repository itself, the hook that would run in a half-merged tree is the INCOMING version's.
+_NO_HOOKS = ["-c", "core.hooksPath=" + os.path.join(tempfile.gettempdir(), "no-hooks-" + uuid.uuid4().hex)]
+
+
 def _git(repo, *args, check=False):
-    r = subprocess.run(["git"] + list(args), cwd=repo, capture_output=True)
+    r = subprocess.run(["git"] + _NO_HOOKS + list(args), cwd=repo, capture_output=True)
     if check and r.returncode:
         raise RuntimeError("git %s: %s" % (" ".join(args), r.stderr.decode("utf-8", "replace")))
     return r
@@ -103,7 +110,6 @@ def merge_retracted(base, ours, theirs):
 
 def _merge_file(ours, base, theirs, *flags):
     """git merge-file on three byte strings; returns (exit code, merged bytes). Exit > 0 counts conflicts."""
-    import tempfile
     with tempfile.TemporaryDirectory(prefix="ledger_merge_") as d:
         paths = []
         for name, data in (("ours", ours), ("base", base or b""), ("theirs", theirs)):
@@ -291,9 +297,13 @@ def ledger_problems(repo):
             led = json.load(fh)
     except (OSError, ValueError) as e:
         return ["%s does not load as JSON after the merge (%s)" % (RETRACTED, str(e)[:120])] + anumber_problems(repo)
+    rows = led.get("retractions") if isinstance(led, dict) else None
+    if not isinstance(rows, list) or not all(isinstance(e, dict) and isinstance(e.get("id"), str) for e in rows):
+        # A626: JSON of another shape loaded, showed no tombstone twice, and so had no problem.
+        return ["%s is no list of tombstones with ids after the merge" % RETRACTED] + anumber_problems(repo)
     seen, out = {}, []
-    for e in led.get("retractions", []) if isinstance(led, dict) else []:
-        seen.setdefault(e.get("id") if isinstance(e, dict) else None, []).append(e)
+    for e in rows:
+        seen.setdefault(e["id"], []).append(e)
     for tid, copies in seen.items():
         if len(copies) > 1:
             same = all(c == copies[0] for c in copies)

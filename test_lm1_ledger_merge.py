@@ -221,6 +221,16 @@ def main():
           COR in str(failed) and LM.unmerged(d) == [COR], (failed, LM.unmerged(d)))
     shutil.rmtree(d, ignore_errors=True)
 
+    # ---- A626 (2026-12-26): JSON of another shape shows no tombstone twice, and that was "no problem" ----
+    d = tempfile.mkdtemp(prefix="lm1_shape_")
+    said = {}
+    for text in ('[]', '{}', '{"retractions": {}}', '{"retractions": ["A"]}', '{"retractions": [{"claim": "no id"}]}', '{"retractions": []}', ledger(("A", "a"))):
+        write(d, {"docs/RETRACTED.json": text})
+        said[text] = any("no list of tombstones" in x for x in problems(d))
+    check("LM1.43 a merged ledger that is no list of tombstones with ids is a problem, an empty one and a whole one are not",
+          list(said.values()) == [True] * 5 + [False] * 2, said)
+    shutil.rmtree(d, ignore_errors=True)
+
     # ---- A528 (2026-12-05): the same class in the second record type. One A-number heading two different entries,
     #      added in different places of docs/KNOWN_ISSUES.md, is no git conflict either. ----
     def record(*entries):

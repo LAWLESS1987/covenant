@@ -193,6 +193,22 @@ class State(Tmp):
         self.assertIn("NOT ASKED", plan["no_action_reason"])
         self.assertIn("StateUnreadable", plan["planner"])
 
+    def test_S6_a_dollar_buy_without_a_time_stays_and_nothing_is_bought(self):
+        """A629: the row was taken for a buy of 1970 and dropped, so the week had $0 on it and the trader bought again."""
+        self.cfg.update(allow_fiat_buys=True, weekly_fiat_budget_usd=100.0)
+        self.f("config.json", self.cfg)                               # the guards read the file
+        fine = [{"at": time.time() - 86400, "usd": 5.0, "sym": "AAA", "unsure": "?"}]
+        for rows, says in ((fine, "$5.00 of $100.00 used this week"),
+                           (fine + [{"usd": 500.0, "sym": "AAA"}], "an amount that cannot be told of $100.00")):
+            self.f("state.json", json.dumps(self.fresh(fiat_buys=rows, day="2026-01-01")))
+            _, text = self.cycle([], {}, fn=lambda: T.cmd_status(self.cfg))
+            self.assertIn(says, text)
+            _, text = self.cycle([Stub(WAITING, State.HELD)], State.PRICES)
+            told = "cannot be told from the trader's state" not in text
+            self.assertEqual(told, rows is fine, text)
+            self.assertEqual("without a readable time or amount" not in text, rows is fine, text)
+            self.assertEqual(len(json.loads(self.raw(self.state))["fiat_buys"]), len(rows))
+
 
 class Budgets(Tmp):
     def room(self, *rows):

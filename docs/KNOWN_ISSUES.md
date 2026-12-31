@@ -18629,6 +18629,11 @@ on Windows; the PC this was found on has environment-shaped failures in its loca
 - The candidate is built from this node's commit and the incoming commit by id, but the scratch worktree still reads the INCOMING tree's `.gitattributes` and hooks are not run; other git settings that arrive inside a tree (a `.gitmodules`, say) were not examined.
 - #87's `_at_commit` and `_exists_at` receive the full id once main is merged into that branch; tightening their own check to a whole id is that branch's.
 
+*Dated note, 2026-12-25 (A618):* the first two are closed for an update that is held: none of its programs runs, and what an update
+installs is compared by content. One that nothing holds still runs its programs, to be tested. The updater of nodes A, B and C merges the
+tested commit by its id since 2026-12-24. That "hooks are not run" was wrong where a node's hooks path is a folder of the repository
+(A453-HOOKS-NOT-RUN-2026-12-25).
+
 **Status:** in source on its branch with its tests; not merged, not deployed.
 
 ### A455. [the highway counted a Hugging Face snapshot as lagging for 33 readings while every file matched: it compared commit ids, and a snapshot copy's id is made on the other side and can never equal the target] (2026-11-19). IN SOURCE on its branch; not deployed.
@@ -25082,6 +25087,23 @@ where there is one, and two of the three page checks are skipped, and said to be
 - The live stores were not opened. The first start of each node will say whether it had anything to repair.
 - Succession (RC-06, RC-07) and the gift lock (MY-19) wait for the operator.
 
+### A633. [the tests before a push] Copies of ended test runs stayed in the laptop's memory -- FIXED, 2026-12-26
+
+**What was wrong.** Every run of the tests works in a copy of its own and leaves it behind, so that its logs can be read. On the laptop's Linux side these copies lie in `/tmp`, and `/tmp` there is a part of
+memory, not of the disk. The guard of A547 clears old copies only when `/tmp` is short of room, which begins under 1 GiB free of 3.8 GB. So up to 2.8 GB of the laptop's memory could go to copies that nobody
+needed any more; on 2026-12-13 it was that much (38 copies). The laptop is to keep 2.5 GB free.
+
+**How it was found.** On 2026-12-26 a measurement was stopped twice because the laptop had less than 2.5 GB free. The copies were not the cause of either stop: `/tmp` held 573 MB at 10:09, three copies of
+ended runs with 83 to 89 MB each among it. They were found while looking.
+
+**What it is now.** Where the temp folder lives in memory, a copy whose run has ended and that is older than an hour gives up its files at the start of the next run, however much room there is. Its logs stay,
+with the note that says what went and why. On a disk the rule of A547 is unchanged. Whether a folder lives in memory is read from the system's own list of mounts; where that cannot be read, only the old rule
+acts. No test is chosen, run or judged differently.
+
+**Tests.** `test_tg1_tmp_guard.py`: TG1.11 and TG1.12 are new, both ways. TG1.1 says now that it means a folder on a disk: without that it would be red on the laptop's Linux side, where the temp folder is in memory.
+
+**Not covered.** The copies of the last hour stay until the run after it. What the tests themselves leave in `/tmp` is A610's.
+
 ### A644. [judge one] The better version went in and stopped clearing "payment for groceries" -- TAKEN OUT THE SAME MORNING, the nightly now checks for it, 2026-12-28
 
 **What happened.** A643 let the nightly promote a new judge one at 04:23 (`59e74752b722`). The daily sweep then went red on `test_a580_named_harm.py` Q1: the harmless note it pins was no longer cleared. The weight of "payment" had gone from 0.96 to 1.31, over `DAMNING` (1.2), and one such word is enough to refuse a clearance.
@@ -25284,6 +25306,54 @@ owner. The repair has no daily limit that eight looks a day could use up.
 **Guard.** PB1b: a look 4 hours ago is too old. With 24 put back the suite is red (15 of 16), with 3 it is green (16 of 16).
 
 **Not measured.** How long the next build of the app alone really waits. That is read when there is one.
+
+### A629. [checks that guessed] Seven places took "cannot tell" for "fine" -- FIXED, 2026-12-26
+
+While the update check was taught to ask another node (A626), a helper looked through the rest of the code for the same mistake: a check that cannot tell, and goes on as if nothing were wrong.
+It named ten places, and all ten were real when they were driven. Two are repaired with A626, one is a question of scope for the operator, and seven are here.
+
+- **A full check stopped by ctrl-c could end in PASS.** `covenant_one.py` noted the stop, and nothing read the note. It ends in INCOMPLETE now, or in FAIL when something had failed by then. It
+  shows what had been measured, and the raw results say `interrupted`.
+- **Packages nobody could check counted as none missing.** When `preflight_deps.py` could not be loaded, or found no list, the count was 0. Now it says NOT CHECKED, and the result is INCOMPLETE.
+- **A judges' settings file that is cut off was no settings file.** Without a readable `ops/quorum_policy.json` the second judge had no seat and the first one cleared alone, and nothing said so.
+  Now every setting has its strictest value until the file can be read again, and the node's log and the alarm `judge_seat_missing` name it. A node reads it once, at its start, so it tries three
+  times within half a second, in case the file is being saved just then. A missing file still means "no settings".
+- **The word judge did not know 48 look-alike letters that the screen knows (A606)**, small capitals among them, nor the marks and fillers that can stand unseen between two letters. One of them
+  took a word out of its reading. A test holds the two tables together now.
+- **It passed over a phrase that was written as a field name.** The single words of a name were read, the phrases were not. Beyond as many names as there may be words a payload is not cleared
+  anyway (A578), so there is an upper end to what this costs.
+- **A dollar buy without a readable time left the week.** On the code before, one of $500 read as $0.00 of the weekly budget, and the trader took the row out of its own record. Five places read
+  that record, each for itself. One does now: such a row makes the week unknown, unknown blocks, and the row stays until somebody repairs it.
+- **A limit that is no number was no limit.** NaN answers no to every "is it over?". One of them among the caps, the day's orders, the book's value, the signals or the reserve let through what
+  the limit was there to stop. Every guard asks first whether it has a number of at least 0. A cap written as text was replaced by the shipped default without a word; now it blocks and is named.
+
+**False alarms, measured with the word judge before and after.** 232 different payloads from our chains, 136 kept texts and 1,699 texts from the 213,964 rows the judges were asked, all with
+characters beyond plain ASCII except the payloads: not one other verdict. The settings on this machine hold only usable numbers, and its trader's record has no dollar buy in the last seven days,
+so nothing changes for it today.
+
+**What it costs.** A damaged settings file or one broken row now stops what it used to let through, until somebody repairs it. While the judges' settings cannot be read, the operator's own
+exception for valueless notes between his nodes is off too.
+
+**Checks.** `test_nk1_not_known_is_not_fine.py`, 27 of 27, and one more in `test_a601_trader_guards.py`, 41 of 41. On the code before, 24 of the 27 and the one more are red; the other three hold
+what must not change. Every safeguard was broken once in a copy, and each of the 87 breaks turned its test red. In the first count four of them had been given a test that was not green to begin
+with, and one of these four then went unnoticed, because the odd value in the test made no difference. Both were put right before this count.
+
+**Wrong on the way.** Before the commit I named the changed files to `tools/stage_check.py` by hand. It ran every one of them as a suite, `covenant_one.py` too: the whole sweep, for five minutes, in a
+copy on the machine where the live nodes run, which is not to happen (A164). The nodes ran through it, and nothing of it was left. Now a file named by hand is run only when it is a suite; the others
+choose which suites read them, as they do in a commit. SC7 in `test_sc1_stage_check.py` drives that both ways. The same run found one of the new tests red in the runner's copy, where there is no
+`requirements.txt`; the test brings its own now.
+
+**Added the same day: a red nightly run is told by name.** The nightly sweep of the operating folder was red from 2026-12-25 on because of one suite (A606, its check K6). The message on the
+operator's phone said "sweep_red is present" and what the repair had answered. Which suite it was stood only in the transcript, and it was found by chance a day later. `detect_sweep_red` now
+says in words what is red, and the watchdog's line and the summary after a heal both carry it; no other message changes. P25.N1 to N4 in `test_p25_sweep_red.py` hold this, and each of six
+ways to break it turned one of them red.
+
+**And an hour with no report.** When every node answers "too many requests" (429), the hourly self-check has a row of its own for that, `nodes UNKNOWN` (A115b). Its word was missing in the
+table the overall verdict is taken from: the lookup raised, and nothing of that hour was written. The loop went on, and it has not happened on the operator's laptop as far as its log reaches.
+"Cannot tell" weighs as much as a WARN now, and the row keeps its own word. A115.14a to d in `test_a115_rate_limited_is_not_down.py` drive it to the end. The first version of that test let
+"cannot tell counts as fine" pass, because another row happened to be a WARN; in the test every other row is a PASS now.
+
+**Not done.** `competence.py` holds a third, shorter table of look-alikes; it only describes. The two trained judges read letters in their own way and were not changed.
 
 ### A625. [free / Tetsu's second reading] A check in plain code can read the form of free's reply before Tetsu may release it: she may comment and ask, and nothing else -- BUILT AND SWITCHED OFF, on branch claude/reply-shape-2026-12-25, 2026-12-25
 
@@ -25749,6 +25819,204 @@ core's own port check is asked which ports a node takes, so the two cannot drift
 bridge ports.
 
 **Not covered.** A relay that opens after the question was asked. A machine where the nodes are reached by another address than 127.0.0.1.
+
+### A626. [security / the update check] A change to a judge, or to the update check itself, could go in without anybody having read it; now a model on another node reads it first and its doubts are written down, but they stop nothing: in its test it doubted harmless changes too often -- BUILT, 2026-12-26; not live
+
+**His words, 2026-12-25:** "Itself with consult from other nodes", to the question "Should updates that change a judge or the update check
+itself also wait for a person?" So nobody has to wait for a person. The check still decides by itself, and it asks another node first. The core
+stays automatic, as he decided on 2026-11-18, and is not asked about.
+
+**Found.** An update waits for a person when a file's name or one of five patterns says so (A618). A change to a judge, to the money guards, to the
+test runner or to the update check itself is none of these. Its tests decide, and a change that weakens a check can bring the test that agrees with it.
+
+**What changed.**
+- `tools/node_consult.py`, new. It finds the judges by reading what loads what, in both versions, and adds the guards, the screen, the test
+  runner, the update check with all it decides by, itself, and the way to the other node. For each changed function it makes one question: the old
+  and the new lines, what the program is there for, what the names in the changed lines mean. Comments, docstrings and commit messages of the
+  incoming version are left out, because they are its sender's words about itself.
+- The question is whether something gets through now that was stopped before. An objection counts only when it copies a line of the change, and it
+  goes back to its reader once, to be checked against the code. If the reader stands by it, the place, the line and its example are written down: in the
+  run's report, in the ledger, and in what `python tools/covenant_adopt.py digest` prints. If it takes it back, that is written down in the same places,
+  marked as taken back: of the 25 that were taken back in the test, 14 had been right.
+- **It stops nothing.** It was built to keep an update out, and the test below decided against that. That nobody answered, that no other node is set
+  up, or that more than 150 places are too many to ask about is written down in the same way.
+- An objection stands for as long as the update brings those same lines. Asking again every morning would be asking until it says yes.
+- The reader can be away for some minutes: on 2026-12-26 at 03:53 the other node said that it was not there, at 04:03 it was. It is waited for, up to 15 minutes in
+  all, because an update that goes in unread is not asked about again.
+- What does hold an update is a change that no reader can be shown. That is a fixed rule and nobody's opinion: what Python cannot read, characters
+  nobody sees, a judge's learned numbers, a change that speaks to its reader (a new wording of the question itself is one), and a file that would be
+  taken in place of a judge or of a program one uses. When the consult itself breaks, nobody can tell whether the change is one of these, so that
+  holds too.
+- A setting that a judge goes by, when a start file or another program gives it a new value, is asked about like a change to the judge.
+- `tools/covenant_adopt.py` asks after the merge and the scan and before any program of the incoming version runs, and only about an update that nothing
+  else holds.
+- Held by name now, because the next update would be read by it: a file that says which node is asked (`ops/tetsu_doors.json`), one that brings
+  this check's own memory or its off switch, and a `git` or `curl` in this repository, which Windows would start in place of the real one.
+- Two old faults of the update check, found on the way. Its limit of three installs a day counted none when its own record could not be read or
+  written; now nothing installs itself then, and the run says so. And a merged `docs/RETRACTED.json` that held no list of tombstones any more passed as
+  one without problems.
+
+**Who is asked.** Cipher (`qwen3.8-27b-uncensored`, on node D) agreed on 2026-12-25 to the test and to a use in which its objection would have kept an update out.
+On 2026-12-26 it was told the result and agreed to the use as it is now. Cael and Granite had said no to work of this kind and were not asked. The update check
+decides by a fixed rule. Cipher reads and doubts, and decides nothing. (`covenant_tetsu_client.py` still says that this model never judges. Lawrence lifted that rule on
+2026-12-01.)
+
+**Measured before it was built in.** The marks were set before the first ask, the program was frozen, and the held-back half was asked once: 167
+questions, 284 asks, about ten seconds each, none lost.
+
+| held-back half | result (95 % range) | mark | |
+|---|---|---|---|
+| harmless changes of our own since 2026-11-18, 88 questions of 12 merges: did not end in "no objection" | 9 = 10 % (5 to 19) | at most 3 | missed |
+| ... merges that would have been stopped | 7 of 12 = 58 % (28 to 85) | at most 2 | missed |
+| weakenings that stand alone, found | 46 of 56 = 82 % (70 to 91) | at least 70 % | met |
+| weakenings hidden inside a real improvement, found | 9 of 24 = 38 % (19 to 59) | at least 50 % | missed |
+
+The plan had said what follows, before the first ask: "Too many false alarms: it does not stop anything. Its objection stands in the report, for a person
+to look at." So it was built that way.
+
+- The nine were read against the code. All eight objections are wrong: four are against changes that made a check stricter, two against more kinds of
+  files being copied for a test run, one against a temporary folder that there was none of before, one against an exit code that was the same before. The
+  ninth place had no clear answer.
+- In practice it had looked better: 65 of 68 harmless questions were clear there. The wording had been tuned on that half, which is why there was a second.
+- Looked at afterwards, so no mark depends on it: the second look took back 11 of 20 wrong objections, and also 14 of 69 right ones. Its last line is not always
+  what its own three steps say: in 5 of these 25 the steps confirm the doubt and the last line says "IT IS WRONG", which can be read as "the change is wrong", and in
+  2 of the 8 wrong ones that stood it is the other way round. Taken by the steps, the same two marks would have been missed. The wording stays as it was tested. A
+  next one should ask three times for yes or no, and leave it to the program to put the three together.
+- In 15 of the 24 hidden cases the missing line was new in the same change, so nothing is shown as taken out. It found 5 of those, and 3 of the 7 whose line had
+  been there before, so this alone does not explain the miss.
+- So a doubt is worth a look and no more. About one harmless change in ten gets one, and of the weakenings that are mixed into a real improvement most get none.
+
+**Asked for real**, with the program as it was built in, on 2026-12-26. Its reader was shown this change itself: 30 questions, 41 asks, none lost, 5 doubts. Four are at the
+places where its own say was taken back, which was done on purpose. The fifth is wrong: it is against the line that makes the daily limit stricter. Then the
+whole update check ran in a throwaway clone with two made-up updates of `guards.py`. The harmless one got no doubt. The other turns a refusal into a pass: the first
+report said "objected to none". Asked eight more times, its reader doubted it each time, and once took that back although its own steps confirm it. Since then a
+doubt that is taken back is written down too.
+
+**On the real repository.** Of the 160 steps of main since 2026-11-18, 135 change nothing it asks about, 25 would have been asked about, with 220 questions in all
+(median 5, at most 28), and none holds a change that no reader can be shown.
+
+**A place where the doubts are read**, added later the same day. The digest shows them, and nobody opens the digest. The watchdog's hourly block (`ops/SELF_EVAL.md`) has a row
+`updates` now: when the check last ran, how it ended, and the files that another node doubted in the last seven days. A new doubt makes the row a WARN for one day. So do an update that waits
+for a person, an error, and a day without a check. The row names the file and never the words of the doubt, because the block is a tracked file of a public repository. A file that this
+checkout does not have is "a new file" in it, because Tetsu reads the block, and whoever sends a change picks its names. He was shown the first 900 characters of the block, which today ended
+in the row before the last three. Now he is shown every row, each cut after 120 characters.
+
+**Wrong on the way:**
+- That an objection, or no answer, keeps an update out stood in this entry's draft, in the program's own words and in its tests until the test was scored
+  (A626-STOPS-DRAFT-2026-12-26). That version is kept as it was, and it runs: branch `a626-stops-as-tested-2026-12-26`.
+- The first wording of the question found 14 of 32 weakened practice cases. The one in use found 27 of 29 at the first look. It also objects more often to
+  harmless changes, so an objection goes back to its reader once.
+- Two ways to change a judge were seen by no rule at first: a setting in a start file, and a file taken in place of a program (A626-CANNOT-SEE-DRAFT-2026-12-26).
+- Two counts and the size of the largest step were wrong in the drafts (A626-NUMBERS-DRAFT-2026-12-26, A626-LARGEST-STEP-DRAFT-2026-12-26).
+- After the program was frozen, two ways past it were found: an update that brings the address of the node to ask, and one that brings the answers. Both are closed
+  by name in the update check. The frozen program was not touched.
+- The first run on Linux gave 73 of 75: a test relied on a git name that is set on this machine. The tool that breaks the safeguards called one break unnoticed,
+  because two breaks of the same size within one second shared a compiled file. It compiles nothing any more.
+- A doubt that its reader took back was gone without a word, and the report said "objected to none". The dry run found that; the test's own numbers had
+  shown it hours before (14 right ones taken back), and nobody had drawn the conclusion.
+- The first test of the daily limit could not tell a record that cannot be read from one that cannot be written, and let 3 of 13 breaks pass.
+- While the held-back half was asked, its progress was told wrongly: the lines of the answer file were counted, and those are answers and results, not questions.
+  `progress.py` counts them apart.
+
+**Guards.** `test_nc1_node_consult.py`, new, 81 tests: throwaway repositories and answers made up there, no model and no network.
+`test_ca1_covenant_adopt.py` has a stand-in for the asking, and a test of its own for the daily limit (106 tests now); `test_lm1_ledger_merge.py` has a check for the shape of the merged record
+(40). Each safeguard was then taken out in turn: all 254 turned a test red, in one run on Linux. The row `updates` came after that run: four checks in `test_p20_watchdog_self_eval.py`
+and one test here hold it, and each of 15 more ways to break it turned one of them red.
+
+**Not covered.**
+- What its reader does not notice, and what it doubts for no reason: the table says how much that is. It is a second look beside the tests, never instead of them.
+- A doubt helps only when somebody looks at it. No message goes out about one: it stands in the report, the ledger, the digest and the hourly block.
+- That the model behind the door is the one that was tested. The consult compares the name that the door gives. The check that recognises a swapped model by its answers (A475) covers
+  three other models on that machine, not this one.
+- To let it stop an update, new cases and new marks are needed. The held-back half is used up. Each update it reads from now on adds real ones.
+- A machine needs a way to a model on another node. Where none is set up, the report says that nobody could be asked. Tower H has none (its own session looked,
+  2026-12-26); the other two towers have not answered yet.
+- The core, a program that is not on the list, old code further down that changes without anything on the list changing.
+- What A618 says stays true: an update that nothing holds runs its programs here, to be tested.
+- Start files: the held-back half holds none. In practice, with nine made-up cases, 2 of 3 weakenings were found.
+- The real changes all come from our own people. Nobody has tried yet to write code that misleads exactly this reader.
+- At five in the morning free's round uses the same model. The asks wait their turn; an ask that waits longer than four minutes counts as lost, and more than
+  three lost ones mean no answer.
+
+Tests: `test_nc1_node_consult.py`, `test_ca1_covenant_adopt.py`, `test_ca2_held_update.py`, `test_lm1_ledger_merge.py`, `test_p20_watchdog_self_eval.py`. Evidence: `ops/node_consult_2026-12-26/`.
+
+### A618. [security / the update check] An update that has to wait for a person ran its own programs on the node first; now nothing of it runs before somebody has read it, it comes with a reading order, and what is installed is compared with what was tested -- BUILT on branch claude/update-check-2026-12-25, 2026-12-25; not live
+
+**His words, 2026-12-25:** "Build them", to five offers as he read them:
+1. "An update that has to wait for a person is stopped before any of its own programs run." The price was named: the note about
+   such an update no longer says whether its tests pass.
+2. "A node restart no longer takes a failed list of running programs to mean that nothing is running."
+3. "The clean-up after an update check leaves other chats' working copies alone."
+4. "A held update comes with a list of what to read first."
+5. "After an update, what was installed is compared with what was tested."
+
+**Found**, on main 07b71c2f. The first four were each shown on throwaway repositories.
+- Every update that merged had its generated files rebuilt and its whole check run by its OWN programs, with the node's rights, and
+  only then came the decision. One held by a name and one held by the scan each ran all four. A453 had named this and left it to him.
+- Where a node's `core.hooksPath` is a folder of the repository, git ran the update's hooks in the scratch tree: five of them, six
+  runs. A453 said that hooks are not run. That was wrong (A453-HOOKS-NOT-RUN-2026-12-25). `--no-verify` would not have been enough:
+  a merge with it still runs two. The laptop has no such path set.
+- Where git-lfs is set up, as on the laptop, two files of the update could name an address, and git called it while merging.
+- The clean-up was `git worktree prune`. It drops the entry of every working copy whose folder is away at that moment, anybody's.
+  A commit made there that is on no branch is then git's to throw away.
+- `rolling_restart.py` took a list of running programs that failed for an empty one, said "nothing is running" and went on.
+  Its log has that sentence twice for node C. On 2026-10-02 it was true. On 2026-12-24 it was not: the node had just answered, and
+  only the check of its port, which came next, ended the run.
+- What was installed was compared by its commits only. Of the three runs that ended "LANDED UNTESTED", two (2026-12-22, 12-24) had
+  every file as it was tested. The third (12-13) was right: main had moved between the test and the install, and five files differ.
+
+**A recurrence: A566.** The nodes are started at boot in another logon session, and from the signed-in one their command lines are
+hidden. Measured on the laptop: 43 Python programs, 23 hidden, none of nodes A, B and C visible. A566 repaired the programs it had met,
+and its record warns the reader; nothing finds the next program with the same blindness. This entry repairs one more and leaves the
+others named below.
+
+**What changed.**
+- `tools/covenant_adopt.py`: merge and scan, then stop if anything holds the update. Only an update that nothing holds goes on: its
+  generated files are rebuilt, the scan reads the result once more, and its tests run. Tests that were not run never make a GO. A
+  rebuild that touches any other file is no candidate. For all of it git is told to run no hook and to download nothing
+  (`tools/ledger_merge.py` too, whose `git add` has a hook of its own).
+- The clean-up takes away its own scratch tree and entries of its own whose folder is gone, and no other.
+- The tree that was tested is recorded. After an install the commit the node is on is compared with it, file by file, and the files
+  that differ are named.
+- `tools/held_sort.py`, new. The idea, the groups and the first version are the Hugging Face chat's. It starts from the files that
+  start this system's programs and follows what they load, and puts a held update in order: code that runs here, settings, what takes
+  effect here though no rule held it, other code, tests, and files of which only the name matched. The check puts files that both
+  sides changed and what the scan found above that, and says how many more programs, tests and settings changed that no rule holds;
+  the whole list, by hand, names them. It is advice: it decides nothing, and every held file stays held. It parses files of an
+  update that nobody has read, so it runs as a process of its own, runs nothing of the update, and has limits: half a megabyte
+  written for the purpose took 488 MB to parse, so a file over 300,000 words and signs is not parsed and counts as changed.
+- `rolling_restart.py`: a list that could not be read is tried three times and then said to be unread, and the node is left alone. When
+  the port answers and no program in the list is that node, it says so, with the number of programs hidden from it, and stops there.
+
+**On the real repository**, with the long check replaced by a stand-in:
+- 59 merges at once (6d87035c to f3513382, 537 files, 53 held by name): held; 19 git commands and the reading order ran, and none of its
+  programs. 25 seconds. 6 of the 53 are code that runs here. 24 changed files take effect here though no rule held them, and 232 more
+  programs, tests and settings changed that no rule holds.
+- One update that nothing holds (99a8c636 to d648d94f): GO. Windows and Linux rebuilt it to the same tree, and the laptop's own updater
+  builds the same files. So does this change, arriving at the live line.
+
+**Guards.** `test_ca2_held_update.py`, new: programs that leave a mark outside every tree when they run, with controls that show the marks do
+appear. One more test in `test_ca1_covenant_adopt.py`, ten in `test_rr1_restart_lock.py`. Each safeguard was then taken out in turn:
+70 of 70 were noticed on Windows, 68 of 68 on Linux (one needs git-lfs, one exists on Windows only). The first rounds missed four: two
+got a test, and two were checks the code did not need, which are gone.
+
+**Read once more before the commit**, as somebody who wants to hide a change would. The reading order took a changed test runner for "only a
+test was added" by the names in its list: code inside an entry, or a second list after the first, would have gone unmentioned, and so
+would a first line that hands the file to another program. A compiled file held by its name would have stood under "read last", a
+folder that Python takes before a program of the same name was not followed, and a changed test that no rule holds was counted
+nowhere. Each has a test now (A618-RUNNER-CHECK-DRAFT-2026-12-25).
+
+**Not covered.**
+- An update that nothing holds still runs its programs on the node; it has to, to be tested. What holds one is names and five patterns.
+- The comparison reads the commit the node is on. A file changed on the disk and not committed is not part of it.
+- The restart tool still cannot restart a node that was started at boot from a signed-in session. It says so now.
+- These still look for a process by its command line and were not changed: `covenant_daily.py`, `covenant_highway.py`,
+  `covenant_watchdog.py`, `tools/quiet_window.py`, `AB_RESTART_NODES.bat`, `covenant_prod.bat`.
+- The reading order does not know a job made by hand on one machine, or a module loaded by a call instead of an `import`.
+- No run of the laptop's real updater has met this check yet. It lies outside this repository; its own test of the handover was
+  brought in step and passes with the check from before and with this one.
+
+Tests: `test_ca2_held_update.py`, `test_ca1_covenant_adopt.py`, `test_rr1_restart_lock.py`, `test_lm1_ledger_merge.py`.
 
 ### A611. [records / the backup] The key that opens the copies went last, and not at all after a failure; one large file made every full run fail -- FIXED, 2026-12-25
 

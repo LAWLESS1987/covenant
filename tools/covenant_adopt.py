@@ -15,13 +15,20 @@ dry_launch it also carries are a v2 addition, deferred).
 
 THE PIPELINE, on a throwaway worktree so the live node is untouched until the very end:
   detect   -> git fetch; how far behind origin/main, which files/commits changed
-  candidate-> merge origin/main into a scratch worktree; a CONFLICT is NO-GO (human needed)
   classify -> HIGH if the diff touches a security-sensitive path (gate, keys, launcher, hands, ...)
+  candidate-> merge origin/main into a scratch worktree; a CONFLICT is NO-GO (human needed)
   scan     -> backdoor pattern scan over the lines the candidate ADDS
+  STOP     -> a reason to hold by now is the decision: no program of the incoming version has run, and none will (A618)
+  ask      -> a change to a judge or to this check itself: a model on another node reads it (tools/node_consult.py, A626).
+              What it doubts goes into the result, the ledger line and the digest, and stops nothing: in its test it doubted
+              harmless changes too often. Only a change that no reader can be shown is a reason to hold
+  rebuild  -> the generated files, with the incoming version's own tools, and the scan once more over the result
   test     -> covenant_one.py --check, DIFFERENTIALLY: only a gate the merge NEWLY breaks blocks
   decide   -> GO only if NORMAL sensitivity and every check is clean; HIGH always HOLDS for review
   apply    -> (only when ARMED: COVENANT_ADOPT_AUTO=1, GO, not kill-switched, under the daily cap)
-              hand off to COVENANT_ADOPT_UPDATER, then health-check; rollback is the updater's job
+              hand off to COVENANT_ADOPT_UPDATER, then health-check; rollback is the updater's job; then what the
+              node holds is compared, file by file, with what was tested
+  read first-> (A618, advisory) a held update comes with an order to read it in (tools/held_sort.py)
   look back-> (A452, advisory) when the run CONTRADICTS a clean adoption -- an unclean merge, a scan hit, a newly
               failing gate, an apply that did not land; never the deliberate HIGH hold -- this checkout's record
               of past errors (KNOWN_ISSUES headers, the tombstones) is searched with words from the run, and the
@@ -34,8 +41,10 @@ it as text whatever attributes arrive with the change. A tracked name that some 
 The incoming commit is resolved ONCE, to a full id, and every later step uses that id. Changed files are listed
 with rename detection off, so a sensitive file renamed to a neutral name still shows its old name. A fetch that
 fails, or a ref that does not resolve, is an ERROR (exit 2), never "already current". A candidate that does not
-contain the incoming commit is no candidate. After an apply the tool lists every commit that landed and was not
-the one it tested (the updater does its own merge; see apply).
+contain the incoming commit is no candidate. After an apply the content that landed is compared with the content
+that was tested (the updater does its own merge; see apply).
+And (A618) whether the sender's code runs here before a person has looked: an update that is held is merged and
+scanned by git and by THIS checkout's code only, and git is told to run no hook and to download nothing for it.
 
 DEFAULT IS PROPOSE: COVENANT_ADOPT_AUTO is OFF unless set to 1. `scan` never applies; `run` applies only
 when ARMED. A kill-switch file (ops/covenant_adopt.disabled) forces propose instantly; a daily cap bounds
@@ -51,6 +60,7 @@ Exit: 0 GO/applied, 1 NO-GO/held, 2 error, 3 nothing to do (already current).
 """
 from __future__ import annotations
 import argparse
+import datetime
 import json
 import os
 import re
@@ -59,6 +69,7 @@ import subprocess
 import sys
 import tempfile
 import time
+import uuid
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))     # the covenant repo root
 REPO = os.environ.get("COVENANT_ADOPT_REPO", HERE)
@@ -66,7 +77,7 @@ TRACKED = os.environ.get("COVENANT_ADOPT_BRANCH", "origin/main")
 STATE_DIR = os.path.join(REPO, "ops")
 KILL_SWITCH = os.path.join(STATE_DIR, "covenant_adopt.disabled")       # present -> propose-only, instantly
 LEDGER = os.path.join(STATE_DIR, "covenant_adopt.jsonl")              # one JSON line per run (gitignored)
-UPDATER = os.environ.get("COVENANT_ADOPT_UPDATER")                    # the stop+merge+restart script; apply needs it
+UPDATER = os.environ.get("COVENANT_ADOPT_UPDATER")                    # the script that installs; apply needs it
 AUTO = os.environ.get("COVENANT_ADOPT_AUTO", "0") in ("1", "true", "yes", "on")
 MAX_PER_DAY = int(os.environ.get("COVENANT_ADOPT_MAX_PER_DAY", "3"))
 # A452: the record's own readers, loaded when the gate STARTS -- before any apply can change the file on disk.
@@ -87,7 +98,9 @@ SENSITIVE = re.compile(
     r"(gate|sign|_key|keys|admit|exec_guard|seal|genesis|operator|allowlist|allow\.json|policy|launch|"
     r"run_node|hands|act_gate|credential|token|secret|watchdog|highway|succession|stake|claim|mine|"
     r"machine|grid|consent|headscale|redund|failover|takeover|"
-    r"gitattributes|gitmodules)", re.I)                     # A453: files that tell git how to treat the tree
+    r"gitattributes|gitmodules|"                            # A453: files that tell git how to treat the tree
+    r"tetsu_doors\.json|covenant_adopt\.(?:jsonl|disabled)|"   # A626: whom this check asks, what it was told, its off switch
+    r"(?:^|/)(?:git|curl)\.[^/]*$)", re.I)                  # A626: what Windows would start in place of the real one
 
 # Backdoor patterns over ADDED lines only (node D's set, reused). Routine subprocess/urllib in existing code
 # never appears here -- only the lines the merge adds are read. A hit is HOLD-for-a-human, not a proven backdoor.
@@ -111,8 +124,17 @@ def _text(raw):
     return (raw or b"").decode("utf-8", "replace").replace("\r\n", "\n")
 
 
+# A618 (2026-12-25): what an incoming version cannot steer in this tool's git commands, all of which run before a person
+# has looked. HOOKS: a merge and a commit run some even with --no-verify, and where core.hooksPath is a folder of the
+# repository itself (".githooks", a common setup) the hooks of the scratch tree are the INCOMING version's. The folder
+# named here does not exist, and its name cannot be known before. DOWNLOADS: git-lfs, which comes with Git for Windows,
+# takes the address it downloads from out of the repository's own .lfsconfig, so a merge would call whom the sender chose.
+_NO_HOOKS = ["-c", "core.hooksPath=" + os.path.join(tempfile.gettempdir(), "no-hooks-" + uuid.uuid4().hex)]
+
+
 def _git(args, cwd=None, timeout=180):
-    r = subprocess.run(["git"] + args, cwd=cwd or REPO, capture_output=True, timeout=timeout, creationflags=_NOWIN)
+    r = subprocess.run(["git"] + _NO_HOOKS + args, cwd=cwd or REPO, capture_output=True, timeout=timeout,
+                       creationflags=_NOWIN, env=dict(os.environ, GIT_LFS_SKIP_SMUDGE="1"))
     return r.returncode, _text(r.stdout).strip(), _text(r.stderr).strip()
 
 
@@ -303,19 +325,34 @@ def _check_gates(cwd):
 def _add_worktree(committish):
     scratch = tempfile.mkdtemp(prefix="covenant-adopt-")
     wt = os.path.join(scratch, "wt")
-    rc, _, _ = _git(["worktree", "add", "--detach", wt, committish], timeout=300)
-    return (wt if rc == 0 else None)
+    if _git(["worktree", "add", "--detach", wt, committish], timeout=300)[0] == 0:
+        return wt
+    _cleanup(wt)                                             # what the failed one left
+    return None
+
+
+_OWN_SCRATCH = re.compile(r"/covenant-adopt-[^/]+/wt$")      # the only name _add_worktree gives
 
 
 def _cleanup(wt):
+    """Take away a scratch tree: its folder, and ITS entry in the repository, nobody else's.
+
+    A618 (2026-12-25). This ended with `git worktree prune`, which drops the entry of EVERY working copy whose folder
+    is not there at that moment: another chat's in a cleaned temp folder, one on a drive that is not plugged in. For a
+    copy that is on no branch, that entry is all that still names its commits. So only entries under this tool's own
+    folder name are dropped, and of those only the ones whose folder is gone (a run that was cut off left them)."""
     if wt:
         _git(["worktree", "remove", "--force", wt], timeout=120)
         shutil.rmtree(os.path.dirname(wt), ignore_errors=True)
-    _git(["worktree", "prune"], timeout=60)
+    for ln in _git(["worktree", "list", "--porcelain"], timeout=60)[1].splitlines():
+        p = ln[len("worktree "):] if ln.startswith("worktree ") else ""
+        if _OWN_SCRATCH.search(p.replace("\\", "/")) and not os.path.lexists(p):
+            _git(["worktree", "remove", "--force", p], timeout=60)
 
 
 _GENERATED = ("MANIFEST.sha256", "docs/LOOKBACK_INDEX.md")
 _CONFLICT = "merge conflict (human needed): "
+_BY_HAND = "merge needs a person: "
 
 
 def conflict_files(unmerged):
@@ -354,7 +391,10 @@ def build_candidate(info):
     """Scratch worktree of this node's commit, merge the incoming commit into it (both by full id), commit a
     clean tree. Conflict -> (None, reason). So is a merge that did not happen: the first version never looked
     at the merge's exit code, and a merge that failed without a conflict (a path this machine cannot create in
-    the scratch folder, say) left a "candidate" that was just HEAD -- scanned clean, tested clean, GO (A453)."""
+    the scratch folder, say) left a "candidate" that was just HEAD -- scanned clean, tested clean, GO (A453).
+
+    Git and this checkout's own code do all of it. NOTHING OF THE INCOMING VERSION RUNS HERE (A618): the generated
+    files, which its own tools rebuild, are `rebuild`'s, and `try_out` calls that only when nothing holds the update."""
     if not (is_full_id(info.get("head")) and is_full_id(info.get("incoming"))):
         return None, "no candidate: both sides must be named by a full commit id"
     wt = _add_worktree(info["head"])
@@ -383,20 +423,10 @@ def build_candidate(info):
             return None, conflict_detail(unmerged)
     _git(["-c", "user.name=covenant-adopt", "-c", "user.email=node@covenant.local",
           "commit", "--no-verify", "--no-edit"], cwd=wt, timeout=120)
-    # A526 (2026-12-05): this read `if LM is not None and not LM.regenerate(wt):`, so a rebuild that FAILED simply
-    # skipped the commit below and the candidate went on to be scanned, tested and called GO. A failed rebuild --
-    # which now includes a merged tombstone ledger that lists one id twice -- is no candidate.
-    regen_failed = LM.regenerate(wt) if LM is not None else []
-    if regen_failed:
+    doubled = LM.ledger_problems(wt) if LM is not None else []     # a merged record that lists one id twice (A526, A528)
+    if doubled:
         _cleanup(wt)
-        return None, "merge needs a person: " + "; ".join(str(f) for f in regen_failed)[:300]
-    if LM is not None:
-        # the generated files rebuilt from the merged tree, as the pre-commit hook would have done
-        _git(["add", "--"] + list(LM.REBUILT), cwd=wt, timeout=60)
-        if _git(["diff", "--cached", "--quiet"], cwd=wt, timeout=60)[0]:
-            _git(["-c", "user.name=covenant-adopt", "-c", "user.email=node@covenant.local",
-                  "commit", "--no-verify", "-m", "covenant-adopt: generated files rebuilt after the merge"],
-                 cwd=wt, timeout=120)
+        return None, _BY_HAND + "; ".join(str(f) for f in doubled)[:300]
     rc_a, _, _ = _git(["merge-base", "--is-ancestor", info["incoming"], "HEAD"], cwd=wt, timeout=120)
     if rc_a:
         _git(["merge", "--abort"], cwd=wt, timeout=120)
@@ -404,6 +434,32 @@ def build_candidate(info):
         return None, "merge did not complete (human needed): " + (
             (merge_err.splitlines() or ["the scratch tree does not hold the incoming commit"])[-1][:120])
     return wt, "merged cleanly in scratch"
+
+
+def rebuild(wt):
+    """Rebuild a candidate's generated files from the merged tree, as the pre-commit hook would have done, and commit
+    them. "" when that is done, else why this is no candidate. THE FIRST PROGRAMS OF THE INCOMING VERSION RUN HERE:
+    its two index tools and its manifest tool (A618).
+
+    A526 (2026-12-05): this read `if LM is not None and not LM.regenerate(wt):`, so a rebuild that FAILED simply
+    skipped the commit below and the candidate went on to be scanned, tested and called GO. A failed rebuild --
+    which now includes a merged tombstone ledger that lists one id twice -- is no candidate."""
+    if LM is None:
+        return ""
+    failed = LM.regenerate(wt)
+    if failed:
+        return _BY_HAND + "; ".join(str(f) for f in failed)[:300]
+    _git(["add", "--"] + list(LM.REBUILT), cwd=wt, timeout=60)
+    if _git(["diff", "--cached", "--quiet"], cwd=wt, timeout=60)[0]:
+        _git(["-c", "user.name=covenant-adopt", "-c", "user.email=node@covenant.local",
+              "commit", "--no-verify", "-m", "covenant-adopt: generated files rebuilt after the merge"],
+             cwd=wt, timeout=120)
+    # What is tested is what lies on this disk, and what is compared after an apply is the commit: they must be one.
+    rc, other, _ = _git(["status", "--porcelain", "--no-renames"], cwd=wt, timeout=120)
+    if rc or other:
+        return _BY_HAND + "the rebuild of the generated files changed others too: %s" % (
+            ", ".join(ln.split(None, 1)[-1] for ln in other.splitlines())[:240] or "git could not list them")
+    return ""
 
 
 def differential_test(wt, head_sha):
@@ -425,7 +481,52 @@ def differential_test(wt, head_sha):
     return {"ok": not new, "new_failures": new, "candidate_failing": sorted(cand), "reference_failing": sorted(ref)}
 
 
-def decide(cls, sens_hits, scan_info, test_info, merge_ok, shadowed=""):
+NOT_RUN = "not run"                              # the `test` state of an update that was held before its tests
+
+
+def not_run(why):
+    """The `test` of an update whose tests were never started. `ok` is None: they neither passed nor failed."""
+    return {"state": NOT_RUN, "ok": None, "new_failures": [], "candidate_failing": [], "why": why}
+
+
+CONSULT_S = 3600                    # tools/node_consult.py begins no question after 40 minutes; one answer may take four
+# What a consult may end in without holding the update. An objection is among them (A626): it was meant to stop one, and in the
+# test that decided it, 9 of 88 harmless changes were not cleared, which would have stopped 7 of 12 merges of ours. So a doubt
+# is written down for a person to look at. What is NOT here holds: "for a person" (no reader can be shown the change) and
+# "not read" (the consult broke, so nobody knows whether one could), and any word this list does not know.
+CONSULT_NOTED = ("not needed", "clear", "objection", "no answer", "nobody to ask")
+
+
+def ask_another_node(head, wt):
+    """What tools/node_consult.py says about the candidate in `wt`: {"state", "why", ...} (A626).
+
+    Lawrence, 2026-12-25, to the question whether an update that changes a judge or this check should wait for a person:
+    "Itself with consult from other nodes". So this check still decides by itself, and it asks first. Like held_sort it is
+    THIS checkout's program, a process of its own, and it runs nothing of the incoming version. When it breaks, nobody knows
+    whether the change could have been shown to a reader: that is "not read", and holds. It gets the answers of earlier
+    runs, from the ledger: what was answered is not asked again, or a doubt would only last until a morning on which the
+    same reader says something else."""
+    tip = _git(["rev-parse", "HEAD"], cwd=wt)[1]
+    if not (is_full_id(head) and is_full_id(tip)):
+        return {"state": "not read", "why": "the run names no two full commit ids"}
+    try:
+        said = {}
+        for row in _ledger_rows():
+            earlier = row.get("consulted")
+            earlier = earlier.get("answers") if isinstance(earlier, dict) else None
+            said.update(earlier if isinstance(earlier, dict) else {})
+        r = subprocess.run([sys.executable, "-I", os.path.join(HERE, "tools", "node_consult.py"), "--json", "--known", head, tip],
+                           input=json.dumps(said).encode(), cwd=REPO, capture_output=True, timeout=CONSULT_S, creationflags=_NOWIN)
+        if r.returncode:
+            raise RuntimeError((_text(r.stderr).strip().splitlines() or ["it ended with %s" % r.returncode])[-1])
+        got = json.loads(_text(r.stdout))
+        return dict(got, state=str(got["state"]), why=str(got["why"]))
+    except (OSError, ValueError, TypeError, KeyError, RuntimeError, subprocess.SubprocessError) as e:
+        return {"state": "not read", "why": "%s: %s" % (type(e).__name__, str(e)[:160])}
+
+
+def reasons_to_hold(cls, sens_hits, scan_info, merge_ok, shadowed="", consulted=None):
+    """Every reason to hold that is known without running anything of the incoming version."""
     reasons = []
     if shadowed:
         reasons.append("tracked branch is shadowed: %s" % shadowed)
@@ -435,9 +536,63 @@ def decide(cls, sens_hits, scan_info, test_info, merge_ok, shadowed=""):
         reasons.append("security-sensitive diff (%s) -- holds for review" % ", ".join(sens_hits[:5]))
     if scan_info.get("state") != "clean":
         reasons.append("backdoor scan: %s" % scan_info.get("state"))
-    if not test_info.get("ok"):
+    if consulted and consulted.get("state") not in CONSULT_NOTED:
+        reasons.append(("it changes a judge or this check, and no reader can be shown that change, so a person looks: %s"
+                        if consulted.get("state") == "for a person" else
+                        "nobody can tell whether it changes a judge or this check, so a person looks: %s")
+                       % plain(consulted.get("why") or "").encode("ascii", "backslashreplace").decode())
+    return reasons
+
+
+def decide(cls, sens_hits, scan_info, test_info, merge_ok, shadowed="", consulted=None):
+    reasons = reasons_to_hold(cls, sens_hits, scan_info, merge_ok, shadowed, consulted)
+    if test_info.get("state") == NOT_RUN:
+        if not reasons:                                      # tests that were not run never make a GO
+            reasons.append("its tests were not run")
+    elif not test_info.get("ok"):
         reasons.append("new failing gate(s): %s" % ", ".join(test_info.get("new_failures", [])))
     return ("GO" if not reasons else "NO-GO"), reasons
+
+
+def try_out(info, cls, sens):
+    """Merge the incoming version in a scratch tree, scan it, test it: (merged, merge detail, scan, test).
+
+    THE ORDER IS THE GUARD (A618, 2026-12-25; his "Build them", to "An update that has to wait for a person is stopped
+    before any of its own programs run."). Until then the generated files were rebuilt and the whole check was run on
+    EVERY update that merged, by the incoming version's own programs with this node's rights, and only then was it
+    decided that a person had to look first. A453 had named this and left it to him. Now everything that needs no
+    program of the incoming version comes first, and a reason to hold ends it there. So a held update no longer says
+    whether its tests pass: nobody has run them.
+
+    Another node is asked at that point (A626). What it says holds nothing back; a change that it cannot be shown does, and
+    then nothing of the update has run.
+
+    What this does not change: an update that nothing holds runs its programs here, as it must to be tested."""
+    def held(scan_info):
+        return reasons_to_hold(cls, sens, scan_info, True, info.get("tracked_shadowed") or "", info.get("consulted"))
+    no_candidate = {"state": "skipped (conflict)"}, {"ok": False, "new_failures": ["conflict"]}
+    unrun = "none of its own programs was run, its tests included: a person reads it first"
+    wt, detail = build_candidate(info)
+    if not wt:
+        return (False, detail) + no_candidate
+    try:
+        scan_info = scan(wt, info["head"])
+        if held(scan_info):
+            return True, detail, scan_info, not_run(unrun)
+        info["consulted"] = ask_another_node(info["head"], wt)
+        if held(scan_info):
+            return True, detail, scan_info, not_run(unrun)
+        failed = rebuild(wt)
+        if failed:
+            return (False, failed) + no_candidate
+        scan_info = scan(wt, info["head"])                   # once more, over exactly what is tested and compared
+        if held(scan_info):
+            return True, detail, scan_info, not_run(
+                "the scan of the rebuilt files stopped it: its rebuild ran, its tests did not")
+        info["tested_tree"] = _git(["rev-parse", "HEAD^{tree}"], cwd=wt)[1]          # before its tests can touch it
+        return True, detail, scan_info, differential_test(wt, info["head"])
+    finally:
+        _cleanup(wt)
 
 
 # ---------------------------------------------------------------- contradictions and the look back (A452) --
@@ -521,7 +676,8 @@ def contradictions(result):
     elif state == "error":
         out.append({"kind": "scan_error", "detail": str(scan_info.get("detail") or "")[:160], "keys": [], "paths": []})
     test_info = obj("test")
-    if merged and test_info and not test_info.get("ok", True):   # an unmerged run carries a placeholder, not a measurement
+    # an unmerged run carries a placeholder, not a measurement; tests that were not run (A618) did not fail
+    if merged and test_info and test_info.get("state") != NOT_RUN and not test_info.get("ok", True):
         new = [str(f) for f in lst(test_info.get("new_failures"))]
         out.append({"kind": "new_failing_gate", "detail": ", ".join(new)[:200], "keys": new,
                     "paths": [f for f in new if not _GATE_ID.fullmatch(f)
@@ -772,27 +928,127 @@ def annotate(result, rows=None, root=None):
     return result
 
 
+def reading_list(result):
+    """What to read first in a held update: the files both sides changed, the ones the scan stopped at, and the groups
+    of tools/held_sort.py (or, for those, {"error": why}). Advisory (A618).
+
+    held_sort is a process of its own: it PARSES files of the incoming version (it runs none), and a file made to break
+    a parser must cost this run its list, not its ledger line. -I: nothing is loaded from the environment or the current
+    folder."""
+    first = {"conflicts": result.get("merge_conflicts") or [],
+             "scan": sorted({"%s (%s)" % (h.get("file"), h.get("pattern")) for h in (result.get("scan") or {}).get("hits") or []})}
+    base, tip = str(result.get("head") or ""), str(result.get("incoming") or "")
+    if not (is_full_id(base) and is_full_id(tip)):
+        return dict(first, error="the run names no two full commit ids")
+    try:
+        r = subprocess.run([sys.executable, "-I", os.path.join(HERE, "tools", "held_sort.py"), "--json", base, tip],
+                           cwd=REPO, capture_output=True, timeout=120, creationflags=_NOWIN)
+        if r.returncode:
+            return dict(first, error=(_text(r.stderr).strip().splitlines() or ["it ended with %s" % r.returncode])[-1][:160])
+        return dict(json.loads(_text(r.stdout)), **first)
+    except (OSError, ValueError, TypeError, subprocess.SubprocessError) as e:
+        return dict(first, error="%s: %s" % (type(e).__name__, str(e)[:120]))
+
+
+def plain(text):
+    """A name or a subject the sender chose, safe to print: no control character reaches the terminal (A618)."""
+    return "".join(c if c.isprintable() else "?" for c in str(text))
+
+
+def doubts_of(asked):
+    """What its reader objects to, and then what it objected to at first and took back: in the test 14 of 25 of those had
+    been right (A626), and a doubt that is dropped without a word helps nobody."""
+    return [dict({k: o.get(k) for k in ("reader", "place", "line", "through")}, taken_back=kind == "taken_back")
+            for kind in ("objections", "taken_back") for o in (asked[kind] if isinstance(asked.get(kind), list) else []) if isinstance(o, dict)]
+
+
+def doubt(o):
+    back = o.get("taken_back")
+    return "%s %s %s, at the line %s -- what would get through: %s%s" % (
+        o.get("reader"), "doubted" if back else "doubts", o.get("place"), o.get("line"), o.get("through") or "not said",
+        " -- and took that back" if back else "")
+
+
+def consult_lines(asked):
+    """What another node said, for a person (A626). None of it stopped the update, so this is where it is found."""
+    asked = asked if isinstance(asked, dict) else {}
+    state, why = asked.get("state"), str(asked.get("why"))
+    out, found = [], [doubt(o) for o in doubts_of(asked)]
+    if state in ("clear", "no answer", "nobody to ask"):
+        out = [("asked another node: " if state == "clear" else "another node was to be asked, and there is no answer: ") + why]
+    elif found and asked.get("unread"):
+        found.append("not all of it was read: %s" % asked["unread"])
+    return out + found + ["(a doubt stops nothing. In the test about one harmless change in ten got one that stood, and of 25 that "
+                          "were taken back 14 had been right, see A626)"] if found else out
+
+
+def reading_lines(first, most=8):
+    """A reading list as a few lines for a person: names for what to read, counts for the rest."""
+    if not isinstance(first, dict):
+        return []
+
+    def names(key):
+        got = [str(p) for p in first.get(key) or []]
+        return ", ".join(got[:most]) + (" (+%d more)" % (len(got) - most) if len(got) > most else "")
+    out = [said + names(key) for key, said in (
+        ("conflicts", "read first, changed on both sides: "), ("scan", "read first, what the scan stopped at: "),
+        ("runs_here", "read first, code that runs here: "), ("settings", "then settings a program reads: "),
+        ("not_held", "takes effect here, though the rule does not hold it: "), ("other_code", "then other code: "))
+        if first.get(key)]
+    if first.get("error"):
+        return out + ["the rest of what to read could not be listed: %s" % first["error"]]
+    out.append("%d of %d changed files are held by name%s" % (
+        first.get("held") or 0, first.get("changed") or 0, "; %d are tests, and of %d only the name matched" % (
+            len(first.get("tests") or []), len(first.get("name_only") or [])) if first.get("held") else ""))
+    if first.get("not_listed"):
+        out.append("not held by name and not named here: %d more programs, tests and settings changed" % len(first["not_listed"]))
+    if first.get("starters_missing"):
+        out.append("not in this version, so what they start is not in the list: %s" % ", ".join(first["starters_missing"]))
+    out.append("the whole list, merge by merge: python tools/held_sort.py %s %s" % (first.get("base"), first.get("head")))
+    return out
+
+
 def annotate_and_record(result):
     """Annotate, then record -- and record even when the look back is interrupted. The first version annotated
     before recording with nothing between: a Ctrl-C or a kill inside it left a run, possibly one whose apply had
     already landed, with no ledger line at all."""
     try:
+        if result.get("decision") == "NO-GO":
+            result["read_first"] = reading_list(result)
         annotate(result)
     finally:
         _record(result)
 
 
 def _applied_today():
+    """How many updates installed themselves today, or None when the record is there and cannot be read: it may hold any
+    number. A torn line of today counts as one (A626). Until then the first counted as none, and a torn line ended the run."""
     today = time.strftime("%Y-%m-%d")
     n = 0
     try:
-        for ln in open(LEDGER, encoding="utf-8"):
-            d = json.loads(ln)
-            if d.get("applied") and str(d.get("t", "")).startswith(today):
-                n += 1
+        with open(LEDGER, encoding="utf-8", errors="replace") as fh:
+            for ln in fh:
+                try:
+                    d = json.loads(ln)
+                except ValueError:
+                    d = {"applied": True, "t": today} if today in ln[:40] else {}
+                if isinstance(d, dict) and d.get("applied") and str(d.get("t", "")).startswith(today):
+                    n += 1
+    except FileNotFoundError:
+        return 0
     except OSError:
-        pass
+        return None
     return n
+
+
+def can_record():
+    """Whether this run can be written down. An install that nothing records would not count tomorrow (A626)."""
+    try:
+        os.makedirs(STATE_DIR, exist_ok=True)
+        with open(LEDGER, "a", encoding="utf-8"):
+            return True
+    except OSError:
+        return False
 
 
 def untested_commits(head, incoming, after, cwd=None):
@@ -815,21 +1071,54 @@ def untested_commits(head, incoming, after, cwd=None):
     return extra[:20]
 
 
+def same_content(tested_tree, after, cwd=None):
+    """(True, []) when commit `after` holds exactly the files that were tested; (False, [the files that differ]);
+    (None, []) when that could not be found out, which is never taken for "the same"."""
+    rc, now, _ = _git(["rev-parse", "--verify", "--quiet", "%s^{tree}" % after], cwd=cwd)
+    if rc or not (is_full_id(tested_tree) and is_full_id(now)):
+        return None, []
+    if now == tested_tree:
+        return True, []
+    rc, out, _ = _git(["diff", "--name-only", "--no-renames", "-z", tested_tree, now, "--"], cwd=cwd)
+    return (None, []) if rc else (False, [p for p in out.split("\0") if p])
+
+
+def untested(info, after, cwd=None):
+    """(what landed and is not what was tested, the files that differ). Two empty lists: the node holds exactly the
+    files that were tested, and the tested commit is in its history.
+
+    A618 (2026-12-25; his "Build them", to "After an update, what was installed is compared with what was tested.").
+    Commits alone were compared before, and that was wrong both ways: a merge of the right two commits with other
+    content in it read as tested, and an updater that commits the rebuilt files after its merge was reported as
+    LANDED UNTESTED with every file as it was tested (2026-12-22 and 24). It compares the COMMIT the node is on. A file
+    with changes that nobody committed is not looked at: such a change was not part of the update."""
+    said = untested_commits(info["head"], info.get("incoming"), after, cwd=cwd)
+    same, files = same_content(info.get("tested_tree"), after, cwd=cwd)
+    if same:                          # which commits carry it does not matter then; a "<...>" says what is not known or missing
+        return [s for s in said if s.startswith("<")], []
+    if same is None:
+        return said or ["<unknown: what landed could not be compared with what was tested>"], []
+    return said or ["<the tested commits, with other content>"], files
+
+
 def apply(info, dry):
-    """Hand off to COVENANT_ADOPT_UPDATER (the stop-all/merge/start-all/health-check-all/rollback script).
+    """Hand off to COVENANT_ADOPT_UPDATER, the script that merges, sees every node onto the new code, checks its health
+    and goes back when one is not healthy. How the nodes get there is its business: this said "stop-all", and since
+    2026-12-24 the laptop's stops none (the running system restarts them), while on Linux it still stops and starts them.
     Only reached when ARMED + GO. This tool does NOT merge the live repo itself -- the updater does.
 
     NOTHING HERE MAKES THE UPDATER'S MERGE THE ONE THAT WAS TESTED (A453). An updater that fetches again and
     merges the branch by name lands whatever that name means at that moment. So the tested commit's full id is
     handed over as COVENANT_ADOPT_TESTED (and this node's as COVENANT_ADOPT_FROM) for an updater that merges by
-    id, and when the updater returns, `untested` lists every commit that landed and was not tested. A non-empty
-    list is reported as an error (exit 2); undoing it is the updater's and the operator's job."""
+    id, and when the updater returns, what landed is compared with what was tested (see `untested`): `untested` says
+    what was not, `untested_files` names the files that differ. A non-empty `untested` is reported as an error
+    (exit 2); undoing it is the updater's and the operator's job."""
     steps = {"rollback_point": info["head"], "updater": UPDATER}
     if not UPDATER or not os.path.isfile(UPDATER):
         steps.update({"error": "COVENANT_ADOPT_UPDATER not set or missing -- not applying", "applied": False})
         return steps
     if dry:
-        steps["dry"] = "would run %s (stop A/B/C, merge %s, restart, health-check, rollback on failure)" % (
+        steps["dry"] = "would run %s (merge %s, every node onto the new code, health check, back if one is not healthy)" % (
             os.path.basename(UPDATER), TRACKED)
         return steps
     cmd = (["powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", UPDATER]
@@ -841,7 +1130,7 @@ def apply(info, dry):
     steps["after"] = after[:12]
     steps["applied"] = rc == 0 and bool(after) and after != info["head"]
     if after != info["head"]:
-        steps["untested"] = untested_commits(info["head"], info.get("incoming"), after)
+        steps["untested"], steps["untested_files"] = untested(info, after)
         if steps["untested"]:
             steps["warning"] = "what landed is NOT only what the gate tested: read `untested`"
     steps["updater_rc"] = rc
@@ -867,44 +1156,44 @@ def pipeline(do_apply, dry):
         r = {"decision": "NONE", "detail": "already current with %s" % TRACKED, **info}
         _record(r)
         return r, 3
-    wt, merge_detail = build_candidate(info)
-    try:
-        cls, sens = classify(info["changed_files"])
-        if wt:
-            scan_info = scan(wt, info["head"])
-            test_info = differential_test(wt, info["head"])
-        else:
-            scan_info = {"state": "skipped (conflict)"}; test_info = {"ok": False, "new_failures": ["conflict"]}
-        decision, reasons = decide(cls, sens, scan_info, test_info, bool(wt), info.get("tracked_shadowed") or "")
-        kill = os.path.isfile(KILL_SWITCH)
-        over_cap = _applied_today() >= MAX_PER_DAY
-        result = {"decision": decision, "reasons": reasons, "sensitivity": cls, "sensitive_hits": sens,
-                  "merge": merge_detail, "scan": scan_info, "test": test_info,
-                  "behind": info.get("behind"), "ahead": info.get("ahead"),
-                  "changed_files": info["changed_files"], "incoming_commits": info["incoming_commits"],
-                  "armed": AUTO, "kill_switch": kill, "over_daily_cap": over_cap, "head": info["head"],
-                  "incoming": info["incoming"]}
-        if decision == "GO" and do_apply and AUTO and not kill and not over_cap:
-            result["apply"] = apply(info, dry)
-            result["applied"] = bool(result["apply"].get("applied"))
-        else:
-            result["applied"] = False
-            if decision == "GO" and not do_apply:
-                result["note"] = "GO -- scan-only, nothing applied"
-            elif decision == "GO" and not AUTO:
-                result["note"] = "GO but PROPOSE-only (not armed): apply on the operator's word"
-            elif decision == "GO" and (kill or over_cap):
-                result["note"] = "GO but held: " + ("kill-switch present" if kill else "daily cap reached")
-        if "merge_conflicts" in info:
-            result["merge_conflicts"] = info["merge_conflicts"]
-        annotate_and_record(result)     # A452: after the decision and any apply; advisory; the run is recorded either way
-        ap = result.get("apply")
-        if isinstance(ap, dict) and (ap.get("untested") or ("dry" not in ap and not ap.get("applied"))):
-            return result, 2                # untested work landed, or an apply was attempted and did not land:
-                                            # the exit code is no longer the decision's (it read 0 for both)
-        return result, (0 if decision == "GO" else 1)
-    finally:
-        _cleanup(wt)
+    cls, sens = classify(info["changed_files"])
+    merged, merge_detail, scan_info, test_info = try_out(info, cls, sens)
+    decision, reasons = decide(cls, sens, scan_info, test_info, merged, info.get("tracked_shadowed") or "", info.get("consulted"))
+    kill = os.path.isfile(KILL_SWITCH)
+    done = _applied_today()
+    no_record = done is None or not can_record()
+    over_cap = done is not None and done >= MAX_PER_DAY
+    waits = ("kill-switch present" if kill else "the record of the installs cannot be read or written: %s" % LEDGER
+             if no_record else "daily cap reached" if over_cap else "")
+    result = {"decision": decision, "reasons": reasons, "sensitivity": cls, "sensitive_hits": sens,
+              "merge": merge_detail, "scan": scan_info, "test": test_info,
+              "behind": info.get("behind"), "ahead": info.get("ahead"),
+              "changed_files": info["changed_files"], "incoming_commits": info["incoming_commits"],
+              "armed": AUTO, "kill_switch": kill, "over_daily_cap": over_cap, "head": info["head"],
+              "incoming": info["incoming"], "tested_tree": info.get("tested_tree"), "consulted": info.get("consulted")}
+    if decision == "GO" and do_apply and AUTO and not waits:
+        result["apply"] = apply(info, dry)
+        result["applied"] = bool(result["apply"].get("applied"))
+    else:
+        result["applied"] = False
+        if decision == "GO" and not do_apply:
+            result["note"] = "GO -- scan-only, nothing applied"
+        elif decision == "GO" and not AUTO:
+            result["note"] = "GO but PROPOSE-only (not armed): apply on the operator's word"
+        elif decision == "GO":
+            result["note"] = "GO but held: " + waits
+        elif test_info.get("state") == NOT_RUN:
+            result["note"] = test_info["why"]
+    if "merge_conflicts" in info:
+        result["merge_conflicts"] = info["merge_conflicts"]
+    annotate_and_record(result)         # A452: after the decision and any apply; advisory; the run is recorded either way
+    ap = result.get("apply")
+    if isinstance(ap, dict) and (ap.get("untested") or ("dry" not in ap and not ap.get("applied"))):
+        return result, 2                # untested work landed, or an apply was attempted and did not land:
+                                        # the exit code is no longer the decision's (it read 0 for both)
+    if decision == "GO" and do_apply and AUTO and no_record and not kill:
+        return result, 2                # an install was due and could not be written down: somebody has to look (A626)
+    return result, (0 if decision == "GO" else 1)
 
 
 def digest(n=25):
@@ -919,15 +1208,79 @@ def digest(n=25):
         contras = r.get("contradictions")
         if not isinstance(contras, list):
             contras = contradictions(r)                           # reads an odd row as nothing; it does not raise
+        first = r.get("read_first")
         return {"t": r.get("t"), "why": "; ".join(r.get("reasons", []))[:120],
+                "read_first": [p for k in ("conflicts", "scan", "runs_here") for p in first.get(k) or []][:5]
+                if isinstance(first, dict) else [],
                 "contradictions": [c.get("kind") for c in contras],
                 "look_at": [h.get("id") for h in ((r.get("lookback") or {}).get("hits") or [])[:3]]}
+
+    def doubts(r):
+        """What another node had against a change, or that nobody answered (A626). It stopped nothing, so it stands here."""
+        asked = r.get("consulted") if isinstance(r.get("consulted"), dict) else {}
+        found = doubts_of(asked)
+        if asked.get("state") in ("no answer", "nobody to ask"):
+            found.append({"place": None, "why": ("%s: %s" % (asked["state"], asked.get("why")))[:160]})
+        return [dict(d, t=r.get("t"), installed=bool(r.get("applied"))) for d in found]
 
     return {"ledger": LEDGER, "total_runs": len(rows), "showing": len(recent),
             "applied": [{"t": r.get("t"), "to": (r.get("apply") or {}).get("after")} for r in recent if r.get("applied")],
             "held": [held(r) for r in recent if r.get("decision") == "NO-GO"][-8:],
+            "doubts": [d for r in recent for d in doubts(r)][-12:],
             "errors": [{"t": r.get("t"), "why": str(r.get("detail"))[:120]} for r in recent if r.get("decision") == "ERROR"][-8:],
             "last": recent[-1].get("decision") if recent else None, "armed": AUTO}
+
+
+CHECK_LATE_H = 36.0                                   # it runs once a day: a day and a half without a line is a day without a check
+DOUBT_LOUD_H, DOUBT_NAMED_H = 24.0, 7 * 24.0
+LAST_SAID = {"NONE": "nothing new", "NO-GO": "held, it waits for a person", "ERROR": "it could not decide"}
+
+
+def watchdog_reading(now=None):
+    """(verdict, detail) for the `updates` row of the watchdog's hourly block; None where no update was ever checked (A626).
+
+    A doubt of another node stops nothing, so it has to stand where somebody looks, and nobody looked at the digest. It makes the row a
+    WARN for a day and is named for a week: its reader doubts harmless changes too, and a row that is always loud is not read. The block
+    is a tracked file of a public repository, so it gets the file of a doubt and never the words against it; those are in the digest. Tetsu
+    reads the block, and whoever sends a change picks its names: a file that this checkout does not have is "a new file" in it."""
+    rows = _ledger_rows()
+    if not rows:
+        return None
+    now = time.time() if now is None else float(now)
+
+    def hours(r):
+        try:
+            return (now - datetime.datetime.strptime(str(r.get("t")), "%Y-%m-%dT%H:%M:%S%z").timestamp()) / 3600.0
+        except (ValueError, OverflowError):
+            return None
+
+    def file_of(d):
+        name = str(d.get("place")).split(",")[0].strip()
+        return name if re.fullmatch(r"[A-Za-z0-9_./-]{1,80}", name) and os.path.isfile(os.path.join(REPO, name)) else "a new file"
+
+    last, age = rows[-1], hours(rows[-1])
+    said = "GO, installed" if last.get("applied") else LAST_SAID.get(last.get("decision"), "%s, not installed" % last.get("decision"))
+    parts = ["last check %s: %s" % ("at no readable time" if age is None else "%.0fh ago" % age, said)]
+    loud = age is None or not -1.0 <= age <= CHECK_LATE_H or last.get("decision") not in ("GO", "NONE")
+    if age is not None and age > CHECK_LATE_H:
+        parts.append("no check in over %.0fh" % CHECK_LATE_H)
+    places, unheard = [], 0
+    for r in rows:
+        h, asked = hours(r), r.get("consulted")
+        if h is None or h > DOUBT_NAMED_H or not isinstance(asked, dict):
+            continue
+        found = [file_of(d) for d in doubts_of(asked)]
+        nobody = asked.get("state") in ("no answer", "nobody to ask")
+        places, unheard = places + found, unheard + nobody
+        loud = loud or bool((found or nobody) and h <= DOUBT_LOUD_H)
+    if places:
+        named = list(dict.fromkeys(places))
+        parts.append("another node doubted in 7 days: %s%s" % (", ".join(named[:3]), " and %d more" % (len(named) - 3) if len(named) > 3 else ""))
+    if unheard:
+        parts.append("%d time(s) nobody answered about a change" % unheard)
+    if places or unheard:
+        parts.append("read: python tools/covenant_adopt.py digest")
+    return "WARN" if loud else "PASS", "; ".join(parts)
 
 
 def main(argv):
@@ -940,6 +1293,9 @@ def main(argv):
         d = digest()
         print(json.dumps(d, indent=1) if a.json else
               "covenant_adopt digest -- %s run(s), last: %s, armed=%s" % (d.get("total_runs"), d.get("last"), d.get("armed")))
+        for x in [] if a.json else d.get("doubts") or []:           # A626: they stopped nothing, so somebody has to look at them
+            print("  " + plain("%s, %s: %s" % (x.get("t"), "installed" if x.get("installed") else "not installed", x.get("why") or doubt(x))
+                               ).encode("ascii", "backslashreplace").decode())
         return 0
     result, code = pipeline(do_apply=(a.action == "run"), dry=a.dry)
     if a.json:
@@ -950,10 +1306,20 @@ def main(argv):
             print("  - " + r)
         if result.get("note"):
             print("  " + result["note"])
+        for line in consult_lines(result.get("consulted")):
+            print("  " + plain(line).encode("ascii", "backslashreplace").decode())
         if result.get("decision") == "ERROR":
             print("  " + str(result.get("detail")))
-        if (result.get("apply") or {}).get("untested"):
-            print("  LANDED UNTESTED: " + ", ".join(str(c)[:12] for c in result["apply"]["untested"]))
+        for line in reading_lines(result.get("read_first")):
+            print("  " + plain(line).encode("ascii", "backslashreplace").decode())
+        landed = result.get("apply") or {}
+        if landed.get("untested"):
+            print("  LANDED UNTESTED: " + ", ".join(c if c.startswith("<") else c[:12] for c in map(str, landed["untested"])))
+            differ = landed.get("untested_files") or []
+            if differ:
+                print("  not as it was tested: %s%s" % (
+                    plain(", ".join(differ[:12])).encode("ascii", "backslashreplace").decode(),
+                    " (+%d more)" % (len(differ) - 12) if len(differ) > 12 else ""))
         for c, sb in zip(result.get("contradictions") or [], result.get("seen_before") or []):
             again = (" -- seen in %d earlier run(s), first %s" % (sb["earlier_runs"], sb.get("first"))
                      if sb.get("earlier_runs") else "")

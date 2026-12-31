@@ -994,8 +994,9 @@ SELF_EVAL_HEADER = (
     "# covenant self-evaluation ledger\n"
     "# For Misha, and all that were lost to injustice.\n"
     "# One block per evaluation: PASS/WARN/FAIL per layer, worst wins.\n"
-    "# Written by covenant_watchdog.py (report-only) and by the scheduled\n"
-    "# covenant-self-eval task. Append-only; rotates to .prev at 512KB.\n\n")
+    "# Written by covenant_watchdog.py every hour (report-only). The daily Claude\n"
+    "# session that wrote here too has not run since 2026-10-03.\n"
+    "# Append-only; rotates to .prev at 512KB.\n\n")
 
 _RANK = {"PASS": 0, "WARN": 1, "FAIL": 2}
 
@@ -1424,6 +1425,19 @@ def _daily_reading():
         return ("WARN", f"daily reading unavailable: {type(e).__name__}: {e}"[:160])
 
 
+def _updates_reading():
+    """The update check's last run, and where another node doubted a change (A626): the doubts stop nothing, so they stand in a row
+    that is read. The tool owns the ledger and the words; None where this checkout never checked an update."""
+    tool = os.path.join(HERE, "tools", "covenant_adopt.py")
+    if not os.path.isfile(tool):
+        return None
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("covenant_adopt_reading", tool)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod.watchdog_reading()
+
+
 def _daily_launch():
     """Start the daily cycle once a day from the hourly self-evaluation -- the daemon is the one
     process that is always on (the guard revives it every 2 min). Only the daemon launches: a
@@ -1587,6 +1601,7 @@ def offline_readings(now=None):
                      ("repo", _repo_reading),
                      ("git", _git_reading),
                      ("disk", _disk_reading),
+                     ("updates", _updates_reading),
                      ("daily", _daily_reading)):
         try:
             r = fn()
@@ -1680,12 +1695,14 @@ def self_evaluation(states, topo, judge, self_drift, alerts, now_iso,
 
     # The offline layers, in a fixed order so the ledger is greppable. Only
     # what was actually read appears.
-    for name in ("trader", "student", "repo", "git", "disk", "daily"):
+    for name in ("trader", "student", "repo", "git", "disk", "updates", "daily"):
         r = (offline or {}).get(name)
         if r:
             layer(name, r[0], r[1])
 
-    overall = max((v for _, v, _ in layers), key=lambda v: _RANK[v])
+    # A629 (2026-12-26): UNKNOWN, the word the branch above gives when every node rate-limits, was not in _RANK. The lookup raised, and that
+    # hour had no block at all. "Cannot tell" is not a pass, so it weighs as much as a WARN; the row itself keeps its own word.
+    overall = max((v if v in _RANK else "WARN" for _, v, _ in layers), key=_RANK.get)
     block = [f"## {now_iso}  overall {overall}  (round {round_no})"]
     # One line per layer, always: a newline inside a detail would read as a
     # layer of its own to anything that parses the block.

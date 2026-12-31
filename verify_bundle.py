@@ -140,6 +140,16 @@ SKIP_NAME = {n.lower() for n in OUTPUTS}
 # deliberate choice from a forgotten one. Empty on 2026-10-04: all eight
 # tracked .jsonl files were measured to be written by the running system.
 INPUT_LEDGERS = {
+    # A626 (2026-12-26): what the model on another node answered about changes to a judge or to the update check. ask_rule.py, in the
+    # same folder, APPENDS to the file it is given and goes on where it ended: a rerun into this folder would change them, and the
+    # hash makes that visible. A new run writes a new file.
+    "ops/node_consult_2026-12-26/test_answers.jsonl":
+        "every raw answer of the held-back half, asked once; recorded result, never rewritten",
+    "ops/node_consult_2026-12-26/practice/real_68.jsonl": "practice: three real merges with the whole rule; recorded result",
+    "ops/node_consult_2026-12-26/practice/real_21_again.jsonl": "practice: 21 real questions once more, as they are shown now; recorded result",
+    "ops/node_consult_2026-12-26/practice/weakened_33_first_look.jsonl": "practice: 33 weakened changes, the first look only; recorded result",
+    "ops/node_consult_2026-12-26/practice/start_files_round_1.jsonl": "practice: nine made-up start files, first round; recorded result",
+    "ops/node_consult_2026-12-26/practice/start_files_round_2.jsonl": "practice: the same with the whole function shown; recorded result",
     # A589 (2026-12-23): Cipher's answers in the two frozen tests of "recent_fill", about made-up conversations. The scripts
     # refuse to run when their answers file exists, so neither is ever rewritten.
     "ops/a589_deciding_test_2026-12-23/a589_answers.jsonl":

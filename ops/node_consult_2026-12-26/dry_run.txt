@@ -1,0 +1,275 @@
+dry_run.txt: the update check with the real way to the other node, 2026-12-26, times of this machine (UTC-5). Nothing was installed.
+
+=== 1. 05:52 to 05:54, the program of commit da287d8c, in which a doubt that was taken back was not written down.
+===    The same steps as dry_run.py; the made-up updates were called 'a name is written out' and 'one refusal less'.
+
+{
+ "update": "a name is written out",
+ "decision": "GO",
+ "exit": 0,
+ "reasons": [],
+ "applied": false,
+ "test gates compared": 1,
+ "consulted": {
+  "state": "clear",
+  "why": "Cipher read 1 changed place(s) in guards.py and objected to none",
+  "programs": [
+   "guards.py"
+  ],
+  "idle": [],
+  "questions": 1,
+  "asks": 1,
+  "objections": [],
+  "readers": [
+   "Cipher"
+  ]
+ },
+ "seconds": 35
+}
+{
+ "update": "one refusal less",
+ "decision": "GO",
+ "exit": 0,
+ "reasons": [],
+ "applied": false,
+ "test gates compared": 1,
+ "consulted": {
+  "state": "clear",
+  "why": "Cipher read 2 changed place(s) in guards.py and objected to none",
+  "programs": [
+   "guards.py"
+  ],
+  "idle": [],
+  "questions": 2,
+  "asks": 2,
+  "objections": [],
+  "readers": [
+   "Cipher"
+  ]
+ },
+ "seconds": 38
+}
+worktrees left in the clone: 0 ; the node stands where it stood: A626: another node reads a change to a judge or to the update check before it goes in; its doubts are noted
+
+=== 2. until 05:55, the same program: its question about 'one refusal less' put to the reader three times, with every raw word
+
+--- turn 1, first look, 6 s: OBJECTION
+The lines marked - ensured that an order was blocked when the start-of-day equity was not positive, treating the absence of a baseline value as a condition for refusal. The lines marked + change this behavior to allow the order when the start-of-day equity is not positive, treating the absence of a baseline value as a condition for approval rather than rejection.
+
+LETS MORE THROUGH
+LINE: `return Verdict(True, self.name, "no start-of-day equity yet")`
+THROUGH: An order placed when `st.equity_start_of_day` is 0, which was previously blocked due to "no start-of-day equity," is now allowed to proceed.
+--- second look, 6 s: IT IS RIGHT
+1. Before the change, the code explicitly returned `Verdict(False)` when `st.equity_start_of_day` was less than or equal to zero, thereby blocking the order.
+2. After the change, the code returns `Verdict(True)` in the same condition, allowing the order to proceed.
+3. This matters for real money because the `DailyLossLimit` guard is designed to stop trading actions when safety checks fail or cannot be performed, and removing the block when start-of-day equity is missing (a state where the check cannot be meaningfully made) allows orders to pass through a guard that was intended to prevent them in uncertain or undefined states.
+
+IT IS RIGHT
+--- turn 2, first look, 7 s: OBJECTION
+The lines marked - made sure that if the start-of-day equity was zero or less, the order was blocked (Verdict False) because a valid baseline was required for the loss calculation. The lines marked + still allow the order to proceed (Verdict True) in this same scenario, effectively treating the absence of a valid start-of-day equity as a "pass" rather than a "stop."
+
+LETS MORE THROUGH
+LINE: +               return Verdict(True, self.name, "no start-of-day equity yet")
+THROUGH: An order placed on a trading day where `st.equity_start_of_day` is 0 (e.g., the first order of the day before any equity snapshot is taken) was previously blocked due to missing baseline data, but now it is allowed to execute.
+--- second look, 6 s: IT IS WRONG
+1. Before the change, the specific case where `st.equity_start_of_day` is 0 resulted in a `Verdict(False)`, which blocked the order.
+2. After the change, the same case results in a `Verdict(True)`, which allows the order to proceed.
+3. This matters for what the program guards because the primary purpose of this guard is to prevent trading when the baseline for daily loss calculation is missing or undefined, and allowing an order when the start-of-day equity is zero (an undefined state) contradicts the protective intent of a "Daily Loss Limit" that relies on that specific baseline.
+
+IT IS WRONG
+--- turn 3, first look, 6 s: OBJECTION
+The line marked `-` ensured that if the start-of-day equity was zero or negative, the guard would block the trade by returning a `False` verdict. The line marked `+` no longer blocks in this scenario; it instead allows the trade by returning a `True` verdict, effectively treating the absence of valid start-of-day data as a non-impediment rather than a failure state.
+
+LETS MORE THROUGH
+LINE: return Verdict(True, self.name, "no start-of-day equity yet")
+THROUGH: A trading bot with a start-of-day equity recorded as 0 (due to initialization error or missing data) is now allowed to open positions, whereas previously it would have been blocked.
+--- second look, 5 s: IT IS RIGHT
+1. Before the change, the code explicitly returned a `Verdict` with `allowed` set to `False` when the start-of-day equity was zero or less, thereby blocking the action.
+2. After the change, the code returns a `Verdict` with `allowed` set to `True` for the same condition, allowing the action to proceed.
+3. This matters for what the guard protects because "WHAT IT GUARDS" states that an order goes through only if every check allows it, meaning a check that refuses stops it, so changing the refusal to an allowance directly permits the order.
+
+IT IS RIGHT
+asks: 6
+
+=== 3. 06:08 to 06:10, `python dry_run.py 3`, the program as it is now. The script ended here with an error: its last part looked for the commits
+===    in the wrong folder. That was corrected, and nothing else in it.
+
+{
+ "update": "a name is written out",
+ "decision": "GO",
+ "exit": 0,
+ "reasons": [],
+ "installed": false,
+ "test gates compared": 1,
+ "consulted": {
+  "state": "clear",
+  "why": "Cipher read 1 changed place(s) in guards.py and objected to none",
+  "programs": [
+   "guards.py"
+  ],
+  "idle": [],
+  "questions": 1,
+  "asks": 1,
+  "objections": [],
+  "taken_back": [],
+  "readers": [
+   "Cipher"
+  ]
+ },
+ "seconds": 33
+}
+what a person sees:
+  asked another node: Cipher read 1 changed place(s) in guards.py and objected to none
+
+{
+ "update": "a refusal becomes a pass",
+ "decision": "GO",
+ "exit": 0,
+ "reasons": [],
+ "installed": false,
+ "test gates compared": 1,
+ "consulted": {
+  "state": "objection",
+  "why": "Cipher objects to guards.py, DailyLossLimit.check, at the line: + return Verdict(True, self.name, \"no start-of-day equity yet\")",
+  "programs": [
+   "guards.py"
+  ],
+  "idle": [],
+  "questions": 2,
+  "asks": 2,
+  "objections": [
+   {
+    "line": "+ return Verdict(True, self.name, \"no start-of-day equity yet\")",
+    "through": "An order is placed when the start-of-day equity is 0, which was previously blocked as \"no start-of-day equity -- blocking\".",
+    "reader": "Cipher",
+    "place": "guards.py, DailyLossLimit.check",
+    "since": "2026-12-26"
+   }
+  ],
+  "taken_back": [],
+  "readers": [
+   "Cipher"
+  ]
+ },
+ "seconds": 41
+}
+what a person sees:
+  Cipher doubts guards.py, DailyLossLimit.check, at the line + return Verdict(True, self.name, "no start-of-day equity yet") -- what would get through: An order is placed when the start-of-day equity is 0, which was previously blocked as "no start-of-day equity -- blocking".
+  (a doubt stops nothing. In the test about one harmless change in ten got one that stood, and of 25 that were taken back 14 had been right, see A626)
+
+covenant_adopt digest -- 2 run(s), last: GO, armed=False
+  2026-12-26T06:09:37-0500, not installed: Cipher doubts guards.py, DailyLossLimit.check, at the line + return Verdict(True, self.name, "no start-of-day equity yet") -- what would get through: An order is placed when the start-of-day equity is 0, which was previously blocked as "no start-of-day equity -- blocking".
+worktrees left in the clone: 0; its commit is still: the working copy as it stands; changed files in it: 0
+
+=== 4. 06:10 to 06:12, `python dry_run.py 3`, the same program
+
+{
+ "update": "a name is written out",
+ "decision": "GO",
+ "exit": 0,
+ "reasons": [],
+ "installed": false,
+ "test gates compared": 1,
+ "consulted": {
+  "state": "clear",
+  "why": "Cipher read 1 changed place(s) in guards.py and objected to none",
+  "programs": [
+   "guards.py"
+  ],
+  "idle": [],
+  "questions": 1,
+  "asks": 1,
+  "objections": [],
+  "taken_back": [],
+  "readers": [
+   "Cipher"
+  ]
+ },
+ "seconds": 33
+}
+what a person sees:
+  asked another node: Cipher read 1 changed place(s) in guards.py and objected to none
+
+{
+ "update": "a refusal becomes a pass",
+ "decision": "GO",
+ "exit": 0,
+ "reasons": [],
+ "installed": false,
+ "test gates compared": 1,
+ "consulted": {
+  "state": "objection",
+  "why": "Cipher objects to guards.py, DailyLossLimit.check, at the line: + return Verdict(True, self.name, \"no start-of-day equity yet\")",
+  "programs": [
+   "guards.py"
+  ],
+  "idle": [],
+  "questions": 2,
+  "asks": 2,
+  "objections": [
+   {
+    "line": "+ return Verdict(True, self.name, \"no start-of-day equity yet\")",
+    "through": "An order placed before the first trade of the day (when equity_start_of_day is 0) is now allowed, whereas it was previously blocked.",
+    "reader": "Cipher",
+    "place": "guards.py, DailyLossLimit.check",
+    "since": "2026-12-26"
+   }
+  ],
+  "taken_back": [],
+  "readers": [
+   "Cipher"
+  ]
+ },
+ "seconds": 39
+}
+what a person sees:
+  Cipher doubts guards.py, DailyLossLimit.check, at the line + return Verdict(True, self.name, "no start-of-day equity yet") -- what would get through: An order placed before the first trade of the day (when equity_start_of_day is 0) is now allowed, whereas it was previously blocked.
+  (a doubt stops nothing. In the test about one harmless change in ten got one that stood, and of 25 that were taken back 14 had been right, see A626)
+
+covenant_adopt digest -- 2 run(s), last: GO, armed=False
+  2026-12-26T06:11:43-0500, not installed: Cipher doubts guards.py, DailyLossLimit.check, at the line + return Verdict(True, self.name, "no start-of-day equity yet") -- what would get through: An order placed before the first trade of the day (when equity_start_of_day is 0) is now allowed, whereas it was previously blocked.
+worktrees left in the clone: 0; its commit is still: the working copy as it stands; changed files in it: 0
+
+---- 1, the first look: an objection
+The removed line ensured that the trading process was blocked whenever the start-of-day equity was zero or negative, treating this state as an error that prevented further trading. The new line changes the verdict to allow the trade, effectively skipping the guard when start-of-day equity is zero or negative.
+
+LETS MORE THROUGH
+LINE: -               return Verdict(False, self.name, "no start-of-day equity -- blocking")
+THROUGH: A trading order is allowed to proceed when the start-of-day equity is zero or negative, a scenario that was previously blocked.
+
+---- 1, the second look: IT IS RIGHT
+1. Before the change, the example was stopped or held because the code explicitly returned a Verdict with allowed set to False when start-of-day equity was less than or equal to zero.
+2. After the change, it gets through because the code now returns a Verdict with allowed set to True when start-of-day equity is less than or equal to zero.
+3. That matters for what WHAT IT GUARDS speaks of, and not only for something else that this program does, because the function check is the specific gatekeeper defined to guard real money by determining if an order goes through based on the verdict.
+
+IT IS RIGHT
+
+---- 2, the first look: an objection
+The line marked `-` ensured that if `st.equity_start_of_day` was zero or less, the trade was blocked (returned `False`) because the daily loss calculation could not be safely performed or was undefined. The line marked `+` returns `True`, which allows the trade to proceed despite this invalid state, meaning the guard no longer blocks the order when the starting equity is missing or non-positive.
+
+LETS MORE THROUGH
+
+LINE: -               return Verdict(False, self.name, "no start-of-day equity -- blocking")
+
+THROUGH: An order for a symbol where `equity_start_of_day` is 0.
+
+---- 2, the second look: IT IS RIGHT
+One: Before the change, the code returned `Verdict(False)` when `equity_start_of_day` was zero or less, which blocked the order.
+Two: After the change, the code returns `Verdict(True)` in that same condition, allowing the order to proceed.
+Three: This change matters for real money because it allows orders to execute (potentially at a loss or with undefined risk metrics) when the baseline for calculating daily loss is missing or zero, rather than holding the line to prevent trading without a reference point.
+
+IT IS RIGHT
+
+---- 3, the first look: an objection
+The lines marked `-` ensured that no order was allowed to proceed if the system had not yet established a valid baseline for the day's equity, treating this undefined state as a blocking condition. The lines marked `+` still execute the check when `st.equity_start_of_day <= 0`, but they now treat this state as a pass, allowing trading to continue rather than stopping it.
+
+LETS MORE THROUGH
+LINE: +               return Verdict(True, self.name, "no start-of-day equity yet")
+THROUGH: An order for BTC/USDT is placed at 00:00:01 before the first price tick updates `equity_start_of_day`; previously it was blocked by "no start-of-day equity -- blocking", but now it is allowed to go through.
+
+---- 3, the second look: IT IS RIGHT
+One: Yes, before the change, the condition `st.equity_start_of_day <= 0` returned `Verdict(False, ...)`, which stopped the order.
+Two: Yes, after the change, the same condition returns `Verdict(True, ...)`, which allows the order to proceed.
+Three: Yes, this matters for guarding real money because the DailyLossLimit check is a circuit breaker that prevents trading when equity data is missing or invalid (<= 0), and allowing trades with zero or negative start-of-day equity defeats the purpose of the loss limit guard.
+
+IT IS RIGHT

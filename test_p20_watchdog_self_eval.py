@@ -593,7 +593,8 @@ def main():
           "only layers it could take", isinstance(o, dict)
           # "daily" (2026-09-28): Tetsu's daily maintenance cycle, his directive -- a known layer, so the
           # set stays closed: an unknown layer still fails this check
-          and set(o) <= {"trader", "student", "repo", "git", "disk", "daily"}, str(sorted(o)))
+          # "updates" (A626): the update check's last run, and where another node doubted a change
+          and set(o) <= {"trader", "student", "repo", "git", "disk", "updates", "daily"}, str(sorted(o)))
     check("E12n every returned layer carries a real verdict word",
           all(v[0] in ("PASS", "WARN", "FAIL") and v[1] for v in o.values()),
           str(o))
@@ -818,6 +819,42 @@ def main():
                   and "future" in r[1], str(r))
     finally:
         wd.DISTILL_LOG, wd.RUN_WITHOUT_FILE = _saved13
+
+    # ---- E14: the update check's row (A626, 2026-12-26) ----
+    # Another node's doubts about a change stop nothing. They stood in a digest that nobody opened.
+    _repo = os.environ.get("COVENANT_ADOPT_REPO")
+    try:
+        with tempfile.TemporaryDirectory() as td:
+            os.environ["COVENANT_ADOPT_REPO"] = td
+            check("E14a no update was ever checked here -> no row, rather than a verdict", "updates" not in wd.offline_readings())
+            os.makedirs(os.path.join(td, "ops"))
+            with open(os.path.join(td, "guards.py"), "w"), open(os.path.join(td, "ops", "covenant_adopt.jsonl"), "w", encoding="utf-8") as fh:
+                fh.write(json.dumps({"t": time.strftime("%Y-%m-%dT%H:%M:%S+0000", time.gmtime(time.time() - 2 * 3600)), "decision": "GO", "applied": True,
+                                     "consulted": {"state": "objection", "objections": [{"reader": "Cipher", "place": "guards.py, x", "line": "+ y", "through": "z"}]}}) + "\n")
+            r = wd.offline_readings()
+    finally:
+        os.environ.pop("COVENANT_ADOPT_REPO")
+        if _repo is not None:
+            os.environ["COVENANT_ADOPT_REPO"] = _repo
+    blk = ev(offline=r)[0]
+    line = [ln for ln in blk.splitlines() if ln.startswith("updates ")]
+    check("E14b a doubt two hours old stands in the block, by the name of its file", len(line) == 1 and line[0].split()[1] == "WARN"
+          and "last check 2h ago: GO, installed; another node doubted in 7 days: guards.py; read: " in line[0], str(line))
+
+    # What Tetsu is shown of it. It was cut after 900 characters, and the rows behind that never reached him.
+    import covenant_chat as CC
+    _read, _run = CC._read, CC._run
+    names = ("nodes", "mycelium", "judge", "self", "alerts", "trader", "student", "repo", "git", "disk", "updates", "daily")
+    try:
+        CC._run = lambda *a, **k: ""
+        CC._read = lambda *a, **k: "# a header\n\n## old  overall FAIL\nnodes     FAIL  old\n\n## new  overall WARN  (round 1)\n" + "".join("%-9s WARN  %s\n" % (n, "w" * 300) for n in names) + "\n"
+        shown = CC.live_state().split("--- last self-evaluation ---\n")[1].splitlines()
+        CC._read = lambda *a, **k: ""
+        empty = CC.live_state()
+    finally:
+        CC._read, CC._run = _read, _run
+    check("E14c every row of the newest block reaches Tetsu, each one short", [ln.split()[0] for ln in shown if ln.strip()] == ["##", *names] and max(map(len, shown)) == 120, str(shown)[-200:])
+    check("E14d and no block is no text", empty.endswith("--- last self-evaluation ---\n"), empty[-60:])
 
     p = sum(results)
     print(f"\nP20: {p}/{len(results)} passed")

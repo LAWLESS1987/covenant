@@ -68,7 +68,7 @@ that touches .py, one of them minutes long; this adds one, of seconds. And a new
 covenant_one's TALLY does not know, which the sweep calls NO RESULT and CI red: that is said here now, by the same TALLY.
 
     python tools/stage_check.py                 # the staged (index) test files and documents
-    python tools/stage_check.py test_x.py       # named files
+    python tools/stage_check.py test_x.py       # named files; one that is no suite only chooses which readers run (A629)
     python tools/stage_check.py docs/X.md       # the suites that read a named document
 """
 import ast
@@ -385,11 +385,28 @@ def for_commit(tests_run=None, docs_run=None, readers=None, say=print, paths_run
                            staged_paths(paths_run), walkers), say=say, **kw)
 
 
+def by_hand(args, say=print, registered=None, readers=None, walkers=None, **kw):
+    """The path for files that are named by hand. Only suites are run: what a commit would run, and what the runner has a row
+    for. The other names choose which readers run, as they do in a commit. Until A629 every name was run as a suite, so
+    naming the changed files of a commit started covenant_one.py itself, the whole sweep, beside the live nodes."""
+    if registered is None:
+        try:
+            import covenant_one as C1
+            registered = {n for n, _, _ in list(C1.SUITES) + list(C1.IN_PLACE)}
+        except Exception:                                        # noqa: BLE001
+            registered = set()
+    tests = set(staged_tests(lambda: "\n".join(args))) | set(registered)
+    docs = [a for a in args if a.endswith(".md")]
+    rest = [a for a in args if a not in tests and a not in docs]
+    if rest:
+        say("stage-check: no suite, so not run; only what reads files of this kind is: %s" % ", ".join(rest))
+    return check(selection([a for a in args if a in tests], docs, readers, say, args, walkers), say=say, **kw)
+
+
 if __name__ == "__main__":
     args = sys.argv[1:]
     if args:
-        check(selection([a for a in args if not a.endswith(".md")], [a for a in args if a.endswith(".md")],
-                        paths=args))
+        by_hand(args)
     else:
         for_commit()
     sys.exit(0)

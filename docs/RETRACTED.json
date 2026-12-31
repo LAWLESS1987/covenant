@@ -5997,6 +5997,113 @@
    "note_on_branch": "As written on branch a41-fixed-claim-as-written-2026-12-24 (origin/main 89e5021b)."
   },
   {
+   "id": "A453-HOOKS-NOT-RUN-2026-12-25",
+   "date": "2026-12-25",
+   "by": "Claude, in A453 (2026-11-19). Found by Claude while building A618",
+   "claim": "A453, under NOT done: in the scratch worktree of the update check, hooks are not run.",
+   "verbatim": [
+    "the scratch worktree still reads the INCOMING tree's `.gitattributes` and hooks are not run"
+   ],
+   "patterns": [
+    "INCOMING tree's `\\.gitattributes` and hooks are not run"
+   ],
+   "refuted_by": "The check of main 07b71c2f run on throwaway repositories, with core.hooksPath set to a folder of the repository: five hooks of the incoming version ran in the scratch tree, six times in all, for an update that was held.",
+   "truth": "Where that path is not set, git looks in the node's own hooks folder. Since A618 git is told to run none for a scratch tree, and test_ca2_held_update.py holds it.",
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/KNOWN_ISSUES.md",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md"
+   ],
+   "note_on_branch": "As written on branch a453-hooks-claim-as-written-2026-12-25 (origin/main 07b71c2f)."
+  },
+  {
+   "id": "A618-LARGEST-PROGRAM-DRAFT-2026-12-25",
+   "date": "2026-12-25",
+   "by": "Claude",
+   "claim": "A draft of tools/held_sort.py (never committed) said that the largest program here is under a fifth of its limit of 4,000,000 bytes.",
+   "verbatim": [
+    "the largest program here is under a fifth of that"
+   ],
+   "patterns": [
+    "largest program here is under a fifth"
+   ],
+   "refuted_by": "covenant_unified_v8.py has 861,143 bytes; a fifth of the limit was 800,000.",
+   "truth": "It was under a quarter. The limit was also far too high: half a megabyte written for the purpose takes 488 MB to parse. The limits are now 300,000 words and signs, and 2,000,000 bytes.",
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/KNOWN_ISSUES.md",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md"
+   ],
+   "note_on_branch": "Never committed; kept verbatim here. Corrected in the working copy before the first commit."
+  },
+  {
+   "id": "A618-CA1-FINDS-DRAFT-2026-12-25",
+   "date": "2026-12-25",
+   "by": "Claude",
+   "claim": "A draft comment in tools/held_sort.py (never committed) said that CA1 fails when the watchdog, its guard or a timer starts something the reading order does not find.",
+   "verbatim": [
+    "CA1 fails when the watchdog, its guard or the timers start something this does not find"
+   ],
+   "patterns": [
+    "CA1 fails when the watchdog, its guard or the timers start"
+   ],
+   "refuted_by": "test_ca1_covenant_adopt.py has no such test, and at that moment nothing had.",
+   "truth": "test_ca2_held_update.py has it now (TheStartersFindWhatRuns).",
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/KNOWN_ISSUES.md",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md"
+   ],
+   "note_on_branch": "Never committed; kept verbatim here. Corrected in the working copy before the first commit."
+  },
+  {
+   "id": "A618-ENTRY-DRAFT-2026-12-25",
+   "date": "2026-12-25",
+   "by": "Claude",
+   "claim": "The first draft of the A618 entry (never committed) said that the update's hooks ran although the commands said --no-verify, and that CA1 got two more tests.",
+   "verbatim": [
+    "although the commands said `--no-verify`",
+    "Two more tests in `test_ca1_covenant_adopt.py`"
+   ],
+   "patterns": [
+    "although the commands said `--no-verify`",
+    "Two more tests in `test_ca1_covenant_adopt"
+   ],
+   "refuted_by": "tools/covenant_adopt.py on main 07b71c2f: only its commits have --no-verify, its merge has not. git diff: one test of CA1 was split in two, 104 before and 105 after.",
+   "truth": "It would not have been enough either. Measured with git 2.55: a merge with --no-verify still runs prepare-commit-msg and post-merge.",
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/KNOWN_ISSUES.md",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md"
+   ],
+   "note_on_branch": "Never committed; kept verbatim here. Corrected in the working copy before the first commit."
+  },
+  {
+   "id": "A618-RUNNER-CHECK-DRAFT-2026-12-25",
+   "date": "2026-12-25",
+   "by": "Claude",
+   "claim": "A draft of tools/held_sort.py (never committed) said that its check of the test runner is true only when tests were added to the runner's list.",
+   "verbatim": [
+    "True when the runner differs only by tests ADDED to SUITES. A test taken out is a change, and so is an added entry that is not a test file: the runner would start it."
+   ],
+   "patterns": [
+    "runner differs only by tests ADDED to SUITES"
+   ],
+   "refuted_by": "Four changed runners for which it was true: a call in the other fields of an added entry, a second and empty list after the first, a second name before the `=` that holds a call, and the list moved below its use. It compared the entries of the list and, of the rest, only what stood outside of any statement that sets SUITES.",
+   "truth": "The runner with the added tests taken out again has to be the same program, and an added entry may hold plain values only.",
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/KNOWN_ISSUES.md",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md"
+   ],
+   "note_on_branch": "Never committed; kept verbatim here. Corrected in the working copy before the first commit."
+  },
+  {
    "id": "A612-A617-DRAFT-NUMBERS-2026-12-25",
    "claim": "Numbers in the first drafts of the repairs A612 to A617, corrected by second readers before anything was committed: how long a red sweep stood untold, what the time limits of a round add up to, why the nightly was not green, how often the commit check cried wolf, how often the daily met the nightly, and how fast an expired certificate would be told.",
    "verbatim": [
@@ -6229,6 +6336,95 @@
     "docs/LOOKBACK_INDEX.md"
    ],
    "note_on_branch": "No branch of its own: as written it stands at 786f2a77."
+  },
+  {
+   "id": "A626-CANNOT-SEE-DRAFT-2026-12-26",
+   "date": "2026-12-26",
+   "by": "Claude",
+   "claim": "Drafts of tools/node_consult.py (never committed) listed what the consult cannot see, and left out two ways to change a judge that they did not see either: a start file that gives it another setting, and a file that is taken in place of a program on the list.",
+   "verbatim": [
+    "a program that acts on its own docstring; a weakening its reader does not notice"
+   ],
+   "patterns": [
+    "acts on its own docstring; a weakening its\\s+reader"
+   ],
+   "refuted_by": "Looking for every file that has a say in what a judge does, shortly after midnight: linux/covenant_tower.sh and linux/covenant_prod.sh name the judges by settings, and Python loads a folder or a compiled file of a judge's name before the judge. No rule held them, and nobody was asked about them.",
+   "truth": "The first is asked about since then, with the code that goes by the setting. The second goes to a person. test_nc1_node_consult.py drives both.",
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/KNOWN_ISSUES.md",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md"
+   ],
+   "note_on_branch": "Never committed; kept verbatim here. Corrected in the working copy before the first commit."
+  },
+  {
+   "id": "A626-LARGEST-STEP-DRAFT-2026-12-26",
+   "date": "2026-12-26",
+   "by": "Claude",
+   "claim": "A draft comment in tools/node_consult.py (never committed) said that the largest single merge so far had 25 questions.",
+   "verbatim": [
+    "the largest single merge so far had 25"
+   ],
+   "patterns": [
+    "largest single merge so far had 25"
+   ],
+   "refuted_by": "All 160 steps of main since 2026-11-18, cut with the program itself: 536cf4a2 has 28, and had 27 before settings were asked about.",
+   "truth": "28. The limit of 150 questions was set far above either number and stays.",
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/KNOWN_ISSUES.md",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md"
+   ],
+   "note_on_branch": "Never committed; kept verbatim here. Corrected in the working copy before the first commit."
+  },
+  {
+   "id": "A626-NUMBERS-DRAFT-2026-12-26",
+   "date": "2026-12-26",
+   "by": "Claude",
+   "claim": "Drafts of the plan and of the A626 entry (never committed) said that 2 of 159 steps of main give a judge's setting elsewhere, and that CA1 got one more test.",
+   "verbatim": [
+    "2 of the 159 steps hold such a change",
+    "and one more in `test_ca1_covenant_adopt.py`"
+   ],
+   "patterns": [
+    "2 of the 159 steps hold",
+    "and one more in `test_ca1_covenant_adopt"
+   ],
+   "refuted_by": "The first was counted with a narrower reading of what gives a setting; with the finished program it is 3 of 160. git diff, when the draft said the second: CA1 had 105 tests before and after, and only a stand-in for the consult had been added.",
+   "truth": "3 of 160. CA1 had no new test when the draft said so. It got one later that night, for another reason: the daily limit.",
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/KNOWN_ISSUES.md",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md"
+   ],
+   "note_on_branch": "Never committed; kept verbatim here. Corrected in the working copy before the first commit."
+  },
+  {
+   "id": "A626-STOPS-DRAFT-2026-12-26",
+   "date": "2026-12-26",
+   "by": "Claude",
+   "claim": "The draft of the A626 entry, the words of tools/node_consult.py and its tests said that a confirmed objection of the other node, or no answer, keeps an update out.",
+   "verbatim": [
+    "its objection, or no answer, keeps the update out",
+    "An objection, or no answer, stops the update.",
+    "When the reader stands by it, the update is not installed, and the line stands in the report."
+   ],
+   "patterns": [
+    "objection, or no answer, (?:keeps|stops) the update",
+    "reader stands by it, the update is\\s+not installed"
+   ],
+   "refuted_by": "The test of the held-back half, 2026-12-26 at 03:22: 9 of 88 harmless changes did not end in \"no objection\", where at most 3 were allowed, and that would have stopped 7 of 12 merges, where at most 2 were allowed. The plan had said before the first question what follows then: it does not stop anything.",
+   "truth": "What the reader doubts is written into the report, the ledger and the digest, and stops nothing. Only a change that no reader can be shown holds an update.",
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/KNOWN_ISSUES.md",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md"
+   ],
+   "note_on_branch": "The version that was tested is kept, still runnable, on branch a626-stops-as-tested-2026-12-26."
   },
   {
    "id": "A625-DRAFT-2026-12-25",

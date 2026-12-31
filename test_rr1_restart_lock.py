@@ -9,9 +9,16 @@ left a lock behind (tombstone A459-STALE-TAKEOVER). The lock is now an OS lock t
 dies, so there is no takeover. RR1.6 is that case; RR1.7 to RR1.9 use a real second process.
 
 Every check runs against a temp lock file. Nothing reaches a node: probe, restart_one and status are replaced in
-the module before main() is called, and the replacement records any call so the test can see it."""
+the module before main() is called, and the replacement records any call so the test can see it.
+
+RR1.16 on (A618, 2026-12-25; his "Build them", to "A node restart no longer takes a failed list of running programs to
+mean that nothing is running."): what stop() does with a list of running programs that could not be read, one that is
+read and does not show the node, and an empty one. The programs it starts are replaced and recorded; RR1.24 and 25 use
+the real list and stop one program of their own."""
+import atexit
 import json
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -29,8 +36,12 @@ def check(name, ok, detail=""):
     print("%s  %s%s" % ("ok  " if ok else "FAIL", name, "" if ok else "  -- %s" % (detail,)))
 
 
+TOP = tempfile.mkdtemp(prefix="rr1_")
+atexit.register(shutil.rmtree, TOP, True)            # every lock had a folder of its own that stayed behind
+
+
 def tmp_lock():
-    return os.path.join(tempfile.mkdtemp(prefix="rr1_"), "rolling_restart.lock")
+    return os.path.join(tempfile.mkdtemp(dir=TOP), "rolling_restart.lock")
 
 
 def note_pid(path):
@@ -145,6 +156,114 @@ import inspect  # noqa: E402
 src = inspect.getsource(H.remedy_restart_nodes)
 check("RR1.15 the highway's remedy_restart_nodes starts rolling_restart.py, the script that holds the lock "
       "[source text only]", src.count('"rolling_restart.py"') >= 2, src[:120])
+
+# 7. "I could not see it" is not "it is not running" (A618)
+import types  # noqa: E402
+
+
+def outcome(lists, state="down", stop_program=None):
+    """What stop("Z", port 1) returns and says when reading the list gives `lists` in turn (the last one again and
+    again): (stdout, exit code) or an exception. Also: how often the list was read, what was stopped, what was waited."""
+    said, reads, stopped, waited = [], [], [], []
+
+    def run(cmd, **_k):
+        if "Stop-Process" in cmd[-1]:
+            stopped.append(cmd[-1])
+            if stop_program:
+                raise stop_program
+            return types.SimpleNamespace(stdout="", stderr="", returncode=0)
+        got = lists[min(len(reads), len(lists) - 1)]
+        reads.append(cmd[-1])
+        if isinstance(got, Exception):
+            raise got
+        return types.SimpleNamespace(stdout=got[0], stderr="", returncode=got[1])
+    keep = RR.subprocess, RR.probe, RR.time
+    RR.subprocess = types.SimpleNamespace(run=run, TimeoutExpired=subprocess.TimeoutExpired)
+    RR.probe = lambda port, timeout=4: (state, "replaced")
+    RR.time = types.SimpleNamespace(sleep=waited.append, time=time.time, strftime=time.strftime)
+    try:
+        ok = RR.stop("Z", said.append, 1)
+    except Exception as e:                                        # noqa: BLE001
+        ok = "raised %s" % type(e).__name__
+    finally:
+        RR.subprocess, RR.probe, RR.time = keep
+    return types.SimpleNamespace(ok=ok, said=" / ".join(said), reads=len(reads), stopped=stopped, waited=sum(waited))
+
+
+FULL, EMPTY, BLIND = ("11\n12\nhidden\n0\nend\n", 0), ("hidden\n0\nend\n", 0), ("hidden\n23\nend\n", 0)
+late = subprocess.TimeoutExpired("powershell", 60)
+for what, bad in (("a list that took too long", late), ("a list that could not be started", OSError("no")),
+                  ("a list that ended with an error", ("", 1)), ("an error after some of it", ("11\n", 1)),
+                  ("a list cut short", ("11\n12\n", 0)), ("a list that says nothing at all", ("", 0)),
+                  ("a list with something else in it", ("11\nWARNING\nhidden\n0\nend\n", 0)),
+                  ("a whole list and an error with it", ("11\nhidden\n0\nend\n", 1))):
+    o = outcome([bad])
+    check("RR1.16 %s is tried again, then said to be unread; nothing is stopped and nothing is called absent" % what,
+          o.ok is False and o.reads == 3 and not o.stopped and "NOT stopped" in o.said and "could not be read" in o.said
+          and "nothing is running" not in o.said, vars(o))
+o = outcome([late, FULL])
+check("RR1.17 a list that is read at the second try is used, and both programs of the node are stopped",
+      o.ok is True and o.reads == 2 and len(o.stopped) == 1 and "11,12" in o.stopped[0], vars(o))
+for state in ("up", "rate_limited", "slow", "http_error"):
+    o = outcome([BLIND], state)
+    check("RR1.18 a port that answers (%s) and no such program in sight: nothing stopped, and the reason is said" % state,
+          o.ok is False and o.reads == 1 and not o.stopped and o.waited == 0 and "answers on port 1" in o.said
+          and "23 python program(s) hide" in o.said and "nothing is running" not in o.said, vars(o))
+o = outcome([EMPTY], "up")
+check("RR1.19 ...and with no hidden program it does not speak of hidden ones", o.ok is False and "hide" not in o.said, vars(o))
+o = outcome([EMPTY])
+check("RR1.20 the control: an empty list and a silent port is a node that is not running",
+      o.ok is True and not o.stopped and o.waited == 0 and o.said.strip() == "nothing is running as node Z on port 1", vars(o))
+o = outcome([FULL], stop_program=late)
+check("RR1.21 a stop that does not report back leaves it to the port, instead of ending the run with the node down",
+      o.ok is True and "whether the port falls silent decides" in o.said, vars(o))
+
+import covenant_watchdog as W  # noqa: E402
+started, freed = [], []
+keep = RR.stop, RR.health, RR.port_free, RR.wait_up, W.relaunch_missing, W.start_node
+RR.health, W.relaunch_missing = (lambda port: None), (lambda node: [])
+RR.port_free = lambda *a: (freed.append(a), True)[1]
+RR.wait_up = lambda *a: (True, [])
+W.start_node = lambda node: started.append(node["id"])
+try:
+    RR.stop = lambda *a: False
+    no = RR.restart_one({"id": "Z", "port": 1}, "x", lambda s: None)
+    check("RR1.22 a node that was not stopped is not started a second time, and the run ends there",
+          no is False and not started and not freed, (no, started, freed))
+    RR.stop = lambda *a: True
+    yes = RR.restart_one({"id": "Z", "port": 1}, "x", lambda s: None)
+    check("RR1.23 the control: a node that was stopped is started again", yes is True and started == ["Z"], (yes, started))
+finally:
+    RR.stop, RR.health, RR.port_free, RR.wait_up, W.relaunch_missing, W.start_node = keep
+
+if os.name == "nt":
+    # the real list and the real stop, on two programs of this test's own: the same id on two ports (A164)
+    me = "RR1x%d" % os.getpid()
+    mine = [subprocess.Popen([sys.executable, "-c", "import time; time.sleep(120)", "--port", port, "--node-id", me])
+            for port in ("65001", "65002")]
+    try:
+        seen, _hidden = RR.pids_for(me, 65001)
+        said = []
+        ok = RR.stop(me, said.append, 65001)
+        try:
+            mine[0].wait(20)
+        except subprocess.TimeoutExpired:
+            pass
+        check("RR1.24 the real list finds the program on that port, and stop() ends it",
+              mine[0].pid in seen and mine[1].pid not in seen and ok is True and mine[0].poll() is not None,
+              (seen, [p.pid for p in mine], ok, said))
+        check("RR1.25 ...and leaves the one with the same id on another port alone", mine[1].poll() is None)
+    finally:
+        for p in mine:
+            p.kill()
+            p.wait(20)
+else:
+    try:
+        got = RR.pids_for("Z", 1)
+    except RR.ListUnread as e:
+        got = "unread: %s" % e
+    check("RR1.24 where the list cannot be made at all, that is what is said, not an empty list",
+          str(got).startswith("unread"), got)
 
 passed = sum(1 for _, o in RESULTS if o)
 print("RR1: %d/%d passed" % (passed, len(RESULTS)))

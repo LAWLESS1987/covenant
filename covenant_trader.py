@@ -197,9 +197,11 @@ def roll_day(st):
         st["day"] = today
         st["orders_today"] = []
         st["equity_start_of_day"] = 0.0     # set once equity is known this run
-    # The trailing-week record of fiat-funded buys (R6 / guards.WeeklyBudget).
-    cutoff = time.time() - 7 * 86400
-    st["fiat_buys"] = [r for r in st.get("fiat_buys", []) if float(r.get("at", 0)) >= cutoff]
+    # The trailing-week record of fiat-funded buys (R6 / guards.WeeklyBudget). When one row cannot be dated or added up,
+    # every row stays where it is (A629): such a row was dropped here, and with it the only sign that dollars were spent.
+    kept = _guards.week_rows(st.get("fiat_buys", [])) if _guards else None
+    if kept is not None:
+        st["fiat_buys"] = kept
     # BACKFILL THE LIFETIME BUY TOTAL, BUT ONLY ON EVIDENCE.
     #
     # guards.BuyBudget measures cumulative buying against half the starting
@@ -773,7 +775,10 @@ def plan(cfg, pf, week_spent=0.0, unsure=0.0):
     # Shipped OFF (allow_fiat_buys false, budget 0). Every buy it emits is
     # fiat-funded, so FiatBuyPermission and BuyBudget apply to it unchanged.
     weekly = float(cfg.get("weekly_fiat_budget_usd") or 0.0)
-    if cfg.get("allow_fiat_buys") and weekly > 0:
+    if cfg.get("allow_fiat_buys") and weekly > 0 and week_spent is None:
+        notes.append("R6 contribution: this week's dollar buys cannot be told from the trader's state -- nothing is put "
+                     "to work until they can (A629)")
+    elif cfg.get("allow_fiat_buys") and weekly > 0:
         floor_pct = float(cfg.get("contribution_min_cash_pct", cfg.get("min_cash_pct", 0.10)))
         cash_after = pf["cash"] + sum(o["usd"] for o in orders)   # today's trims raise cash first
         spare = cash_after - floor_pct * total
@@ -1100,9 +1105,9 @@ def _cycle(cfg, plan_only):
             if not vd.allowed and vd.guard not in ("per_trade_cap", "per_day_cap"):
                 guard_blocks.append(vd.guard)
 
-    week_cut = time.time() - 7 * 86400
-    week_spent = sum(float(r.get("usd", 0)) for r in st.get("fiat_buys", []) if float(r.get("at", 0)) >= week_cut)
-    unsure = sum(float(r.get("unsure", 0)) for r in st.get("fiat_buys", []) if float(r.get("at", 0)) >= week_cut)
+    week = _guards.week_rows(st.get("fiat_buys", [])) if _guards else None
+    week_spent = None if week is None else sum(float(r["usd"]) for r in week)
+    unsure = sum(_guards._number(r.get("unsure", 0)) or 0.0 for r in week or [])
     orders, notes = plan(cfg, pf, week_spent=week_spent, **({"unsure": unsure} if unsure else {}))
     print("\n  PLAN")
     for n in notes:
@@ -1255,10 +1260,10 @@ def cmd_status(cfg):
     r5 = signal_ledger.summary(min_signals=cfg.get("min_sealed_signals", 30))
     print(f"  Rule 5 record      : {'CLEARS' if r5['clears'] else 'not yet'} -- {r5['why']}")
     print(f"  orders placed today: {len(st.get('orders_today', []))}")
-    wk = sum(float(r.get("usd", 0)) for r in st.get("fiat_buys", [])
-             if float(r.get("at", 0)) >= time.time() - 7 * 86400)
+    week = _guards.week_rows(st.get("fiat_buys", [])) if _guards else None
+    wk = "an amount that cannot be told" if week is None else "$%s" % format(sum(float(r["usd"]) for r in week), ",.2f")
     print(f"  R6 contribution    : {'ON' if cfg.get('allow_fiat_buys') and float(cfg.get('weekly_fiat_budget_usd') or 0) > 0 else 'off'}"
-          f" -- ${wk:,.2f} of ${float(cfg.get('weekly_fiat_budget_usd') or 0):,.2f} used this week")
+          f" -- {wk} of ${float(cfg.get('weekly_fiat_budget_usd') or 0):,.2f} used this week")
     print(f"  XRPL record        : {'on (' + str(cfg.get('xrpl_network')) + ')' if cfg.get('xrpl_record') else 'off'}")
     print(f"  state file         : {STATE}")
     for v in V.all_venues():
