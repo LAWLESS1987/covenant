@@ -25087,6 +25087,20 @@ where there is one, and two of the three page checks are skipped, and said to be
 - The live stores were not opened. The first start of each node will say whether it had anything to repair.
 - Succession (RC-06, RC-07) and the gift lock (MY-19) wait for the operator.
 
+### A649. [the gateway check] One small model was reported as swapped for weeks, over a coin toss at the last word of one question -- A NEAR TIE NOW ASKS FOR MORE EVIDENCE, 2026-12-31
+
+**What happened.** `gateway_impostor` held PHI on and off since November; A504 left it undetermined which question flips. Measured on 2026-12-31: its 11 recorded questions asked four times each. Ten matched every time. One differed every time, only at its last of 8 words: recorded at log probability -2.01, answered at -2.06, each word among the other's top 3. In A475's measurement a different model failed 11 of 11.
+**Repair.** The same words before it, both words among each other's alternatives, and a difference within the pin's own tolerance make a near tie. It neither convicts nor clears: two other questions must match in full. A second near tie, or any real difference, holds the model. A model already held owes every other question. Near ties are counted in the state file. No recording was changed.
+**What it cannot see.** A swapped model so close to the pinned one that it differs only at one near tie.
+
+### A648. [the public ledger we watch] One known fork ended the reading, and nothing after it was watched for 57 days -- THE FORK IS NAMED BY CONTENT, THE REST IS READ AGAIN, 2026-12-31
+
+**What happened.** A419 found the fork: on 2026-11-04 two writers appended to threefold-memory at once, so lines 1007 and 1008 both link to line 1006. `threefold_witness` rang from then on. Worse, it stopped reading there, and its mark against rewritten history stayed at line 1007. A new break or a rewrite after it would have looked the same as the day before.
+**Repair.** The source names this fork by the hashes of its three lines. Only that one is stepped over, and every reading reports it. All 1,477 lines were read on 2026-12-31: no other break, and the mark stands at the end. Any other break, a change in one of the three lines, or a ledger in which the fork is gone rings.
+**What it cannot see.** What happened between 2026-11-04 and today: a rewrite of those lines in that time left no trace here. The ledger itself belongs to others and was not touched; A419 stays open for its writer.
+**Votes on both.** Gemini and GPT-6 Sol MERGE; Grok gave no answer in time. Coder MERGE and REWORK, Cipher HOLD and REWORK: what if the fork is mended, and what if the coin toss comes back. Hence the rule for a vanished fork, and the two further questions each time.
+**Checked.** `test_sa1_stuck_alarms.py` 27/27; five safeguards taken out one at a time, each noticed (the first only after a case was added).
+
 ### A647. [free and Tetsu on Moltbook] A post that got no answer was written down as "not sent" -- NOW "NOBODY KNOWS", AND NOT WRITTEN TWICE, 2026-12-31
 
 **What happened.** `covenant_ambassador.emit` raised when no answer came back in time, and its callers recorded `sent: False`. The post may have arrived. 5 of 15,285 live tries in the record ended like that; no double reply was found. The idea came from two agents' posts on Moltbook, read by our own weekly sorting.

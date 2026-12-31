@@ -1453,6 +1453,41 @@ def _verify_chain_text(text):
         covenant_scratch.remove(d)                               # A610: a copy per reading, and none was ever removed
 
 
+# A648 (2026-12-31): the one fork that is known, by exact content. On 2026-11-04 two writers appended at once, so lines
+# 1007 and 1008 both link to line 1006. The first break ended the walk, and nothing after it was watched for 57 days.
+THREEFOLD_FORKS = ({"line": 1008,
+                    "parent": "712358c8a33a8b81f6b52dc2551d86e153411ccfd3389d67950ea67d4d07659b",
+                    "skipped": "953ea1110aafacf8215e1a8646ccbaef1be560181bd8ffb47367850db3792be1",
+                    "child": "dc4ff99ea44ced58debe98994fe1ce930deac0b22962dbe59490d318f38c5fbe"},)
+
+
+def _past_known_forks(text, chain, forks=None):
+    """verify_chain()'s answer, carried past a fork named above. Only that fork, at that line, with those three lines
+    unchanged, is stepped over, and it is named in `known_forks`. Every other break comes back as it was found, and a
+    ledger long enough to hold the fork that no longer does is `fork_gone`: somebody rewrote it, for good or ill."""
+    import hashlib as _h
+    sha = lambda s: _h.sha256(s.encode("utf-8")).hexdigest()     # noqa: E731 -- the ledger's own rule (memory_store._sha)
+    lines = text.split("\n")
+    if lines and not lines[-1]:
+        lines.pop()
+    todo = {f["line"]: f for f in (THREEFOLD_FORKS if forks is None else forks)}
+    if chain.get("ok"):
+        gone = sorted(n for n in todo if len(lines) >= n)
+        return dict(chain, fork_gone=gone) if gone else chain
+    f = todo.get(chain.get("broken_at"))
+    n = chain.get("broken_at") or 0
+    if (not f or n < 3 or any(not ln.strip() for ln in lines) or chain.get("found") != f["parent"]
+            or [sha(ln) for ln in lines[n - 3:n]] != [f["parent"], f["skipped"], f["child"]]):
+        return chain
+    prev = f["child"]
+    for i, ln in enumerate(lines[n:], n + 1):
+        found = json.loads(ln).get("prev")
+        if found != prev:
+            return {"ok": False, "entries": i - 1, "broken_at": i, "expected": prev, "found": found, "known_forks": [n]}
+        prev = sha(ln)
+    return {"ok": True, "entries": len(lines), "head": prev, "known_forks": [n]}
+
+
 def detect_threefold_witness(health=None, read=None, now=None, cache=None):
     """The covenant witnesses threefold: its memory ledger still verifies, and every new task fired all three legs.
 
@@ -1487,7 +1522,7 @@ def detect_threefold_witness(health=None, read=None, now=None, cache=None):
         return st["last"]
     try:
         text, files = (read or _threefold_read)(THREEFOLD_REPO)
-        chain = _verify_chain_text(text)
+        chain = _past_known_forks(text, _verify_chain_text(text))     # A648
     except Exception as e:                                       # noqa: BLE001
         return {"state": UNKNOWN, "measured": {"repo": THREEFOLD_REPO, "error": "%s: %s" % (type(e).__name__, str(e)[:160])}}
     live = [f for f in files if not f.startswith(".trash/")]
@@ -1510,6 +1545,10 @@ def detect_threefold_witness(health=None, read=None, now=None, cache=None):
     measured = {"repo": THREEFOLD_REPO, "chain_ok": bool(chain.get("ok")), "entries": chain.get("entries"),
                 "tasks": len(tasks), "third_leg": len(lens), "legs": {p: len(i) for p, i in sorted(by_prefix.items()) if p != "task"},
                 "known_gaps": known, "new_gaps": new_gaps[:10]}
+    if chain.get("known_forks"):
+        measured["known_forks"] = chain["known_forks"]
+    if chain.get("fork_gone"):
+        measured["fork_gone"] = chain["fork_gone"]
     if not chain.get("ok"):
         measured["broken_at"] = chain.get("broken_at")
     # A WITNESSED HEAD (A304, 2026-10-07; the collective's review, finding A, admitted with Tetsu). verify_chain()
@@ -1533,7 +1572,7 @@ def detect_threefold_witness(health=None, read=None, now=None, cache=None):
         new_witness = witness
     else:
         new_witness = {"entries": chain.get("entries"), "head": chain.get("head")} if chain.get("ok") else witness
-    state = PRESENT if (not chain.get("ok") or new_gaps or rewritten) else ABSENT
+    state = PRESENT if (not chain.get("ok") or new_gaps or rewritten or chain.get("fork_gone")) else ABSENT
     out = {"state": state, "measured": measured}
     import sys as _sys
     _test = os.path.basename(str(_sys.argv[0] if _sys.argv else "")).startswith("test_")

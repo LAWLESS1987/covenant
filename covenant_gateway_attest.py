@@ -54,6 +54,7 @@ CANARIES = os.path.join(HERE, "private", "gateway_canaries.json")
 STATE = LEG.ATTEST_STATE
 TOL = 0.05                  # the floor; each pin's own tolerance is calibrated at record time (below)
 TOL_CAP = 0.3               # over this a pin's noise is too large for logprobs to say much; tokens still decide
+TIE_ASKS = 2                # A649: other questions that must match in full after one near tie
 NOISE_FACTOR = 4            # tolerance = max(TOL, NOISE_FACTOR x the largest run-to-run drift seen at record time)
 RECORD_RUNS = 3             # each canary asked this many times at record time; one whose tokens wobble is dropped
 CONFIRM = 2                 # a mismatch is re-asked this many times; held only if every re-ask mismatches too
@@ -203,6 +204,18 @@ def record(names=None, opener=None, path=None, pool=None):
     return report
 
 
+def near_tie(want, got, tol=TOL):
+    """A649: do two replies part at a coin toss? The same words up to there within tolerance, at least one of them; then
+    two words that are each among the other's top alternatives, with probabilities within the same tolerance. It proves
+    nothing by itself: check() then wants two other questions answered without any difference."""
+    k = next((i for i, (w, g) in enumerate(zip(want or [], got or [])) if w[0] != g[0]), 0)
+    if k < 1 or any(abs(w[1] - g[1]) > tol for w, g in zip(want[:k + 1], got[:k + 1])):
+        return False
+    if len(set(want[0][2]) & set(got[0][2])) < min(2, len(want[0][2])):
+        return False
+    return want[k][0] in got[k][2] and got[k][0] in want[k][2]
+
+
 def _challenge(pin, digest):
     # Opaque, pin-scoped identity. Never put prompt text, tokens or a raw prompt hash into runtime state.
     return _sha("challenge-v1:" + pin + ":" + digest)
@@ -219,7 +232,9 @@ def _measure(url, pin, model, prompt, opener, want, tol, attempt):
             outcome, why = "not_named", "the gateway did not name the pin"
         else:
             ok, why = compare(want, got, tol)
-            outcome = "match" if ok else "mismatch"
+            outcome = "match" if ok else "near_tie" if near_tie(want, got, tol) else "mismatch"
+            if outcome == "near_tie":
+                why = "a near tie at one word"
     except Exception:                                    # a transport failure is not a comparison
         outcome, why = "unreachable", "probe unavailable"
     attempt["outcomes"].append(outcome)
@@ -308,18 +323,30 @@ def _check_locked(opener, rng, now, force, pool, fp_path, state_path):
         if len(selected) < PER_PASS and rest:
             selected.extend(rng.sample(rest, min(PER_PASS - len(selected), len(rest))))
         res = {"pin": pin, "status": "ok", "why": "", "attempts": [], "reference": reference}
-        for h in selected:
+        ties = 0
+        for h in selected:                                       # grows once, by the questions a near tie asks for
             challenge = _challenge(pin, h)
             attempt = {"challenge": challenge, "outcomes": [], "reasons": []}
             res["attempts"].append(attempt)
             args = (url, pin, model, by_sha[h], opener, fp[h], tol, attempt)
             outcome, why = _measure(*args)
             res["why"] = why
-            if outcome == "mismatch":
-                again = [_measure(*args)[0] == "mismatch" for _ in range(CONFIRM)]
+            if outcome == "near_tie":
+                # A649: PHI was held on and off for weeks over the last word of one question, recorded at log
+                # probability -2.01 and answered at -2.06, while its ten others matched every time. One near tie asks
+                # for TIE_ASKS other questions; a pin already held owes every other question. All must match in full.
+                ties += 1
+                left = [x for x in usable if x not in selected]
+                need = len(left) if prior else TIE_ASKS
+                if ties == 1 and len(left) >= need and len(usable) > TIE_ASKS:
+                    selected.extend(rng.sample(left, need))
+                    continue
+            if outcome in ("mismatch", "near_tie"):
+                again = [outcome == "near_tie" or _measure(*args)[0] in ("mismatch", "near_tie") for _ in range(CONFIRM)]
                 if all(again):
                     res["status"] = "mismatch"
-                    res["why"] = "%s, and on %d re-asks" % (why, CONFIRM)
+                    res["why"] = ("a second near tie, or too few other questions to settle the first" if outcome == "near_tie"
+                                  else "%s, and on %d re-asks" % (why, CONFIRM))
                     pending.add(challenge)
                     entry = recovery.setdefault(name, {"reference": reference})
                     entry["pending"] = sorted(pending)
@@ -336,6 +363,12 @@ def _check_locked(opener, rng, now, force, pool, fp_path, state_path):
             if outcome != "match":
                 res["status"] = outcome
                 break
+        if ties:
+            res["near_ties"] = ties
+            seen = st.setdefault("near_ties", {})
+            seen[pin] = int(seen.get(pin) or 0) + ties
+            if res["status"] == "ok":
+                res["why"] = "a near tie at one word; the other questions matched in full"
         # Only a wholly clean batch earns recovery credit. Never transfer it between targets.
         if res["status"] == "ok" and prior:
             pending.difference_update(a["challenge"] for a in res["attempts"])
@@ -351,7 +384,7 @@ def _check_locked(opener, rng, now, force, pool, fp_path, state_path):
     for res in results.values():
         if res["status"] == "ok" and res["pin"] in holds:
             res.update(status="pending", why="pin still held; recovery checks incomplete")
-    st = {"at": stamp, "at_epoch": now, "results": results, "holds": holds}
+    st = {"at": stamp, "at_epoch": now, "results": results, "holds": holds, "near_ties": st.get("near_ties") or {}}
     # Respect the smaller limit of the permission reader. Never replace a readable hold with oversized state.
     if len((json.dumps(st, indent=1, sort_keys=True) + "\n").replace("\n", os.linesep).encode()) > 262144:
         raise ValueError("gateway attestation exceeds the permission reader's size limit")
