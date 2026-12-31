@@ -25115,9 +25115,13 @@ reads `COVENANT_ADOPT_AFTER`, which means that it can take the update back over 
 **After the install.** The updater (`update_abc.py`, outside this repository) already went back when a node was not healthy. A healthy node that stayed on the old core was only a remark. With G9 handed over, a node that does not switch, or does not say what it runs, now takes the update back too. Then the gate runs
 G9 itself once more; anything but PASS ends with exit 2 and a message.
 
-**Checks.** Nine new tests in CA1; three in the updater's own tests. Thirteen safeguards were removed one at a time and a test turned red for each.
+**The data** (added the same day; the draft without it is kept as the branch `a645-as-first-written-2026-12-31`). Before a new core goes in, `stores_open.py` copies every node's store and opens a second copy with that core. It must name every store as open, with its rows and chain unchanged and every table and column the core writes to in place. After going back, a node that is still ill gets the same question with the old core, on a copy of its data as it is now. If that opens, the data stays. If it does not, and the copy from before does, that copy goes in by itself; what was there is moved aside, not deleted, and the records found only there are counted and told. If neither opens, nothing is touched and a person is told.
 
-**What this does not cover.** A core that starts, answers healthy and is wrong in some other way passes here; that is what the suites before the install are for. The undo restores the files, not what a new core has already written to a node's store, and opening a copy of the store first is still a step done by hand.
+**Rehearsed with the real program on copies of the real stores.** The rehearsals found two holes that the tests had missed. A core that ended the process with "OK" while loading passed as "opens", because only the exit code was read. And a renamed column could still be read, by its place, but no longer be written, so "it opens" was not enough. Both are closed, each with a test.
+
+**Checks.** Nine new tests in CA1. The updater's own tests: 71 passed, 3 skipped on this machine; 43 safeguards were removed one at a time and a test turned red for each.
+
+**What this does not cover.** A core that starts, answers healthy and is wrong in some other way passes here; that is what the suites before the install are for. Writes are not frozen during an update, because that would mean stopping the nodes. Records written between the copy and a rescue are not put into the old store by a program: a node fetches the blocks it lacks from its peers, and the rest a person or a chat looks through. A store that another program holds open cannot be replaced on Windows; that is told and nothing is touched.
 A tower gets the change only when its own copy of `update_abc.py` is replaced; until then its gate blocks as before. All three nodes of one machine move together; machines do not wait for each other.
 
 ### A644. [judge one] The better version went in and stopped clearing "payment for groceries" -- TAKEN OUT THE SAME MORNING, the nightly now checks for it, 2026-12-28
