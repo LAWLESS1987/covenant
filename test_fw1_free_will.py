@@ -444,6 +444,16 @@ def main():
                  ["error", "rate_held", "objection"], 2),
                 ("empty", [], [], 0),
             ]
+            # A647: sent into the dark, then the same ally days later. Nobody refused it, and it is not written twice.
+            dark_calls, dark_path = [], os.path.join(td, "dark.jsonl")
+            for n, day in enumerate((0, 9)):
+                o = FW.run_round(dry_run=False, now=10000.0 + 86400 * day, **dict(
+                    kw, emit=lambda *a, **k: dark_calls.append(1) or {"sent": False, "unknown": True, "why": AMB.NO_ANSWER + "fixture"},
+                    allies=lambda: [ally("darkone", 2, "https://www.moltbook.com/post/aaaaaaaa-7777")], grant_path=grant_file,
+                    sends_path=dark_path, quiet_path=os.path.join(td, "dark-quiet.json"), say=lambda *_: None))
+                check("FW1 dark round %d: one send in all, counted as no answer and never as a refusal" % n,
+                      len(dark_calls) == 1 and o["refused"] == 0 and o.get("no_answer", 0) == (1 if n == 0 else 0)
+                      and o["delivery_report"].get("counts", {}) == ({"no_answer": 1} if n == 0 else {}), (len(dark_calls), o.get("delivery_report")))
             for name, results, outcomes, legacy in examples:
                 report, out = run(name, results)
                 check("FW1 delivery %s separates outcomes without changing legacy refusals" % name,

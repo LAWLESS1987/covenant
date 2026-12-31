@@ -98,6 +98,7 @@ from __future__ import annotations
 
 import argparse
 import calendar
+import http.client
 import json
 import os
 import re
@@ -845,6 +846,7 @@ def rate_check(kind, now=None, state=None, tier=None):
 RATE_HELD = "HELD by Moltbook's own rate limit -- "
 # A597 (2026-12-24): the words emit ends on when free's own words were neither passed nor refused, since Cipher, who is to read
 # them first, gave no answer. covenant_free_will counts it as no refusal and no try.
+NO_ANSWER = "NO ANSWER, so nobody knows whether it went out -- "      # A647
 NOT_REFUSED = "NOT SENT, and nobody refused it -- "
 
 
@@ -1499,6 +1501,17 @@ def introduce(post_id=None, submolt="agents", **kw):
                 submolt=submolt, post_id=post_id, **kw)
 
 
+def _no_answer(e):
+    """A647: did the request go out with no telling what became of it? A timeout, a line that broke, an answer cut
+    short, or a 5xx from a server in between. A 4xx is an answer; a line that was never made carried nothing."""
+    if isinstance(e, urllib.error.HTTPError):
+        return e.code >= 500
+    if isinstance(e, urllib.error.URLError):                      # urllib wraps what failed BEFORE the request was out
+        return False
+    return isinstance(e, (TimeoutError, ConnectionResetError, ConnectionAbortedError, BrokenPipeError,
+                          http.client.IncompleteRead, http.client.BadStatusLine))
+
+
 def emit(text, title=None, submolt="general", post_id=None, parent_id=None,
          dry_run=True, timeout=30, live_repo_check=True, override_a67=None, discourse_seat=False,
          author=None, whose=None):
@@ -1714,8 +1727,17 @@ def emit(text, title=None, submolt="general", post_id=None, parent_id=None,
     req = urllib.request.Request(
         MB.API + path, data=body.encode("utf-8"), method="POST",
         headers={"Content-Type": "application/json", "User-Agent": UA})
-    with MB.open_keyed(req, key, timeout) as r:
-        raw, status = r.read().decode("utf-8", "replace"), r.status
+    try:
+        with MB.open_keyed(req, key, timeout) as r:
+            raw, status = r.read().decode("utf-8", "replace"), r.status
+    except Exception as e:                                        # noqa: BLE001 -- only the no-answer kinds are kept, the rest is raised as before
+        if not _no_answer(e):
+            raise
+        # A647: the request left and nothing came back. It may stand on the forum, so this is not "not sent".
+        return {"sent": False, "unknown": True, "kind": kind, "judged": verdict, "repo_exposure": exposure,
+                "crypto_risk": crypto, "overrode": overrode, "tetsu": tetsu, "seat": seat, **read_by,
+                "rate": {"ok": True, "why": rate_why, "recorded": None},
+                "why": NO_ANSWER + "%s: %s" % (type(e).__name__, str(e)[:160])}
     try:
         created = json.loads(raw)
     except ValueError:

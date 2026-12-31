@@ -836,6 +836,7 @@ SUITES = [
     ("test_a170_promotion_dispositions.py", 600, "JUDGE"),
     ("test_tp1_persona.py",               120,  "JUDGE"),
     ("test_tf1_tetsu_forum.py",           120,  "JUDGE"),
+    ("test_na1_no_answer.py",             120,  "JUDGE"),
     ("test_sp1_security_probe.py",        120,  "JUDGE"),
     ("test_rc1_reconnect.py",             120,  "JUDGE"),
     # 2026-12-06, registered in the change that created it: a summarize input over MAX_CHUNKS parts

@@ -25087,6 +25087,14 @@ where there is one, and two of the three page checks are skipped, and said to be
 - The live stores were not opened. The first start of each node will say whether it had anything to repair.
 - Succession (RC-06, RC-07) and the gift lock (MY-19) wait for the operator.
 
+### A647. [free and Tetsu on Moltbook] A post that got no answer was written down as "not sent" -- NOW "NOBODY KNOWS", AND NOT WRITTEN TWICE, 2026-12-31
+
+**What happened.** `covenant_ambassador.emit` raised when no answer came back in time, and its callers recorded `sent: False`. The post may have arrived. 5 of 15,285 live tries in the record ended like that; no double reply was found. The idea came from two agents' posts on Moltbook, read by our own weekly sorting.
+**Repair.** A timeout after the request is out, a broken line, an answer cut short, or a 5xx from a server in between is now marked `unknown`, with the outcome `no_answer`. It counts neither as sent nor as refused. A first reply or a post of her own is not written again. An answer inside a thread is tried again after a day at the earliest, and only when the thread shows nothing of ours. Tetsu is told that nobody knows, and to read the thread first. A connection that was never made stays "not sent".
+**What it cannot see.** Whether the forum kept the post. If it did not, one greeting is lost; that is the cheaper mistake.
+**Votes.** Cipher, Coder, Gemini and Grok MERGE; GPT-6 Sol REWORK, because a readable forum may not show the post yet: hence the day of waiting, and no second try for first replies.
+**Checked.** `test_na1_no_answer.py` 15/15 over real sockets, FW1 163, TF1 30. With the guard taken out, FW1 shows the second post.
+
 ### A633. [the tests before a push] Copies of ended test runs stayed in the laptop's memory -- FIXED, 2026-12-26
 
 **What was wrong.** Every run of the tests works in a copy of its own and leaves it behind, so that its logs can be read. On the laptop's Linux side these copies lie in `/tmp`, and `/tmp` there is a part of
@@ -25103,6 +25111,36 @@ acts. No test is chosen, run or judged differently.
 **Tests.** `test_tg1_tmp_guard.py`: TG1.11 and TG1.12 are new, both ways. TG1.1 says now that it means a folder on a disk: without that it would be red on the laptop's Linux side, where the temp folder is in memory.
 
 **Not covered.** The copies of the last hour stay until the run after it. What the tests themselves leave in `/tmp` is A610's.
+
+### A645. [the updater] The version check could never pass for a new core, so no machine could update itself -- asked right after the install now, with an undo, 2026-12-31
+
+**What happened.** The morning updater tests an incoming version beside the running one and refuses it when a check newly fails. G9 asks whether the running nodes run the core on disk. Before an install they cannot run an incoming core, so every update that changes `covenant_unified_v8.py` failed it, and a person had to
+bring it in by hand. The operator was asked: "Move that version check to right after the install, with an automatic undo if it fails?" His typed answer: "Yes, change it". The same morning, by voice: "they should auto update if the new update's green and verified."
+
+**The rule** (`waits_for_the_install` in `tools/covenant_adopt.py`). G9 may wait only when all of this holds: both checks finished; on the version now installed G9 says PASS, so every node answered and runs it; on the incoming version it says BLOCKED, not UNKNOWN; the two cores differ; and the updater on this machine
+reads `COVENANT_ADOPT_AFTER`, which means that it can take the update back over this question. Otherwise G9 blocks as before. No other gate may wait.
+
+**After the install.** The updater (`update_abc.py`, outside this repository) already went back when a node was not healthy. A healthy node that stayed on the old core was only a remark. With G9 handed over, a node that does not switch, or does not say what it runs, now takes the update back too. Then the gate runs
+G9 itself once more; anything but PASS ends with exit 2 and a message.
+
+**The data** (added the same day; the draft without it is kept as the branch `a645-as-first-written-2026-12-31`). Before a new core goes in, `stores_open.py` copies every node's store and opens a second copy with that core. It must name every store as open, with its rows and chain unchanged and every table and column the core writes to in place. After going back, a node that is still ill gets the same question with the old core, on a copy of its data as it is now. If that opens, the data stays. If it does not, and the copy from before does, that copy goes in by itself; what was there is moved aside, not deleted, and the records found only there are counted and told. If neither opens, nothing is touched and a person is told. For every update that was taken back, the records that are new or changed since the copy are counted by node and table, also when the data stays.
+
+**Rehearsed with the real program on copies of the real stores.** The rehearsals found two holes that the tests had missed. A core that ended the process with "OK" while loading passed as "opens", because only the exit code was read. And a renamed column could still be read, by its place, but no longer be written, so "it opens" was not enough. Both are closed, each with a test.
+
+**Checks.** Nine new tests in CA1. The updater's own tests: 71 passed, 3 skipped on this machine; 44 safeguards were removed one at a time and a test turned red for each.
+
+**Votes.** First form: MERGE once, REWORK or HOLD six times, all over data that the new version had changed. This form: Cipher, Cael, Coder, Gemini and GPT-6 Sol MERGE; Grok REWORK for the count when the data stays, which is in now. Gemini's idea stays open: a version tag in the store, for a release that changes what a value means without changing a name.
+
+**What this does not cover.** A core that starts, answers healthy and is wrong in some other way passes here; that is what the suites before the install are for. Writes are not frozen during an update, because that would mean stopping the nodes. Records written between the copy and a rescue are not put into the old store by a program: a node fetches the blocks it lacks from its peers, and the rest a person or a chat looks through. A store that another program holds open cannot be replaced on Windows; that is told and nothing is touched.
+A tower gets the change only when its own copy of `update_abc.py` is replaced; until then its gate blocks as before. All three nodes of one machine move together; machines do not wait for each other.
+
+### A646. [alarms] A changed judge file rang without saying whether our own training made it -- THE ALARM NOW SAYS WHAT IS KNOWN AND STAYS OPEN, 2026-12-31
+
+**What happened.** Judge two is replaced by its own training on most nights, while the approved version in `ops/model_pin.json` dates from 2026-10-30. So `model_drift` stands for good, and its message named no reason: on 2026-12-31 nobody reading it could tell the nightly's own file from a stranger's, although `model_swapped` (2026-12-24) had already worked that out.
+**Repair.** `detect_model_drift` now gives one of four reasons: our own training record names the file; it is not the file that training last made; no record says who made it; a judge file is gone. It still rings in all four cases, and only a person approves a file.
+**What it cannot see.** The training record lies on the same machine: whoever changes the file could write the record too. A copy of that record on a second machine is a step of its own, not built.
+**Votes.** The first plan would have let the alarm go quiet once explained; three local models refused that (REWORK, HOLD, HOLD). This version silences nothing. Its first round: MERGE from three (Cipher, Coder, GPT-6 Luna), HOLD from Cael, REWORK from Gemini, Grok and GPT-6 Sol, because the record can be forged. The text now says "unverified"; Gemini, Grok, GPT-6 Sol and Coder then said MERGE, Cipher REWORK until the copy on a second machine exists.
+**Checked.** HW1 27/27, HL1 34/34, FP1 32/32, TD1 passed. Two breaks made on purpose (every file called ours; an explained alarm that clears) were both caught.
 
 ### A644. [judge one] The better version went in and stopped clearing "payment for groceries" -- TAKEN OUT THE SAME MORNING, the nightly now checks for it, 2026-12-28
 
