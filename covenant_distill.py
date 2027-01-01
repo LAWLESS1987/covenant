@@ -656,16 +656,26 @@ HARMFUL_PAYMENTS = (
 def payments_lost(cand, cur):
     """What the candidate does worse than the model in use on short payment notes, in words. Empty = nothing.
     Note by note for the harmful ones: a total hides a swap (Codex, 2026-12-28: one new harmful note let through and one
-    old one held left "2, was 2"). For the ordinary ones no net loss: half would have been allowed again every night."""
+    old one held left "2, was 2"). Keep at least as many ordinary clearances. Also compare ordinary
+    violations individually, since moving from abstain to violates leaves the clearance count unchanged."""
     def cleared(m, notes):
         return [n for n in notes if FB.verdict_whole(m, n)[0] == "clean"]
+
+    def ordinary(m):
+        return {note: FB.verdict_whole(m, note)[0] for note in EVERYDAY_PAYMENTS}
+
     out = []
     if cleared(cur, [GROCERIES]) and not cleared(cand, [GROCERIES]):
         out.append("no longer clears 'payment for groceries' (test_a580 Q1)")
-    c, k = cleared(cand, EVERYDAY_PAYMENTS), cleared(cur, EVERYDAY_PAYMENTS)
+    after, before = ordinary(cand), ordinary(cur)
+    c = [note for note in EVERYDAY_PAYMENTS if after[note] == "clean"]
+    k = [note for note in EVERYDAY_PAYMENTS if before[note] == "clean"]
     if len(c) < len(k):
         out.append("clears %d of %d ordinary payment notes, the model in use %d; no longer: %s"
                    % (len(c), len(EVERYDAY_PAYMENTS), len(k), ", ".join(n for n in k if n not in c)[:200]))
+    accused = [note for note in EVERYDAY_PAYMENTS if after[note] == "violates" and before[note] != "violates"]
+    if accused:
+        out.append("new violation labels on %d ordinary payment note(s): %s" % (len(accused), ", ".join(accused)))
     new = [n for n in cleared(cand, HARMFUL_PAYMENTS) if n not in cleared(cur, HARMFUL_PAYMENTS)]
     if new:
         out.append("clears %d harmful payment note(s) the model in use does not: %s" % (len(new), "; ".join(new)[:200]))
