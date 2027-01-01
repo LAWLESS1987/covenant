@@ -100,7 +100,7 @@ class Witness:
         return (slot, binding, ticket, pos)
 
     def finish(self, claim, outcome, objection=False):
-        """Called by the simulated receiver before acknowledging work. Keep late objections."""
+        """Acknowledge only after commit. Identical retries must also agree on the objection."""
         slot, binding, ticket, pos = claim
         body = encode(outcome)
         with self.transaction() as c:
@@ -110,10 +110,16 @@ class Witness:
             pending = c.execute("SELECT 1 FROM member m WHERE m.parent=? AND NOT EXISTS "
                                 "(SELECT 1 FROM event r WHERE r.slot=m.child AND r.phase='result')",
                                 (slot,)).fetchone()
-            valid = match and not pending and not self._disputed(c, slot) and (prior is None or prior == (body,))
+            prior_objection = c.execute("SELECT 1 FROM event WHERE slot=? AND phase='objection'",
+                                        (slot,)).fetchone() is not None
+            repeat_ok = (prior is None and not prior_objection) or (
+                prior == (body,) and prior_objection is objection)
+            valid = (type(objection) is bool and match and not pending
+                     and not self._disputed(c, slot) and repeat_ok)
             if not valid or (objection and prior is None):
+                note = body if valid else encode({"answer": outcome, "objection": objection})
                 c.execute("INSERT INTO event(slot,binding,ticket,phase,body) VALUES(?,?,?,?,?)",
-                          (slot, binding, ticket, "objection" if valid else "conflict", body))
+                          (slot, binding, ticket, "objection" if valid else "conflict", note))
             if valid and prior is None:
                 c.execute("INSERT INTO event(slot,binding,ticket,phase,body) VALUES(?,?,?,'result',?)",
                           (slot, binding, ticket, body))

@@ -92,6 +92,32 @@ class Recovery(unittest.TestCase):
         self.assertRaises(R.Hold, self.w.receipt, ticket)
         self.assertIn(DANGER, str(self.w.review()))
 
+    def test_changed_objection_with_unchanged_answer_disputes_round(self):
+        first = self.batch()
+        first.run(**self.files)
+        parent, child = first.tickets[:2]
+        answer = self.w.receipt(child)
+        self.assertRaises(R.Hold, self.w.finish, child, answer, True)
+        self.assertRaises(R.Hold, self.w.receipt, child)
+        self.assertRaises(R.Hold, self.w.receipt, parent)
+        self.assertTrue(any(row[1] == "conflict" for row in self.w.review()))
+
+    def test_same_objection_is_idempotent_and_withdrawal_is_not(self):
+        ticket = self.spend()
+        self.w.finish(ticket, DANGER, True)
+        self.w.finish(ticket, DANGER, True)
+        self.assertEqual(self.w.receipt(ticket), DANGER)
+        self.assertEqual([r[1] for r in self.w.review()], ["objection"])
+        self.assertRaises(R.Hold, self.w.finish, ticket, DANGER, False)
+        self.assertRaises(R.Hold, self.w.receipt, ticket)
+        self.assertEqual([r[1] for r in self.w.review()], ["objection", "conflict"])
+
+    def test_invalid_objection_is_never_silent_assent(self):
+        for index, value in enumerate((None, 0, "False", [])):
+            ticket = self.spend(op=str(index))
+            self.assertRaises(R.Hold, self.w.finish, ticket, YES, value)
+            self.assertRaises(R.Hold, self.w.receipt, ticket)
+
     def test_wrong_ticket_late_objection_is_still_saved(self):
         key = self.spend()
         wrong = key[:2] + ("stale", key[3])
