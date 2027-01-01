@@ -2413,6 +2413,7 @@ def main():
     _tr_dir = tempfile.mkdtemp(prefix="h1tr_")
     _art = os.path.join(_tr_dir, "ONE_RUN.txt")
     _heal = os.path.join(_tr_dir, "sweep_heal_last.txt")
+    _start_before = H.SWEEP_HEAL_START
     open(_art, "w").write("RESULT: FAIL")
     _real_tr = (H.SWEEP_HEAL, H._sweep_cmdlines, H._sweep_launch, sys.argv[0],
                 {k: os.environ.get(k) for k in ("COVENANT_ONE_TRANSCRIPT", "COVENANT_INSECURE_MOCK_JUDGE")})
@@ -2420,6 +2421,10 @@ def main():
     _red = {"verdict": "FAIL", "artifact": _art, "unclean": ["test_wb1_web.py"]}
     try:
         H.SWEEP_HEAL = _heal
+        H.SWEEP_HEAL_START = os.path.join(_tr_dir, "retry-start.json")
+        os.utime(_art, (time.time() - 90,) * 2)
+        with open(H.SWEEP_HEAL_START, "w", encoding="utf-8") as _start:
+            json.dump(dict(at=time.time() - 30, suites=_red["unclean"]), _start)
         H._sweep_cmdlines = lambda: []
         H._sweep_launch = lambda cmd, log: (_launched_tr.append(cmd), type("P", (), {"pid": 77})())[1]
         sys.argv[0] = "covenant_watchdog.py"
@@ -2429,12 +2434,22 @@ def main():
         open(_heal, "w").write("  suites not clean    1  -> test_wb1_web.py" + chr(10))
         os.utime(_heal, (os.path.getmtime(_art) + 60,) * 2)
         unclean = H.remedy_run_full_sweep(_red, dry_run=False)
+        # WATCHDOG-RETRY-EVIDENCE-2027-01-01: keep the old fixture as a refusal.
         open(_heal, "w").write("  suites not clean    0" + chr(10))
         os.utime(_heal, (os.path.getmtime(_art) + 60,) * 2)
+        cut = H.remedy_run_full_sweep(_red, dry_run=False)
+        check("H1tr the tally alone cannot start a full sweep", not cut[0] and not _launched_tr, cut)
+        from test_p25_sweep_red import retry_pair
+        _body, _raw = retry_pair(_red["unclean"][0])
+        with open(_heal, "w", encoding="utf-8") as _finished:
+            _finished.write(_body)
+        with open(os.path.splitext(_heal)[0] + ".results.json", "w", encoding="utf-8") as _measures:
+            json.dump(_raw, _measures)
         clean = H.remedy_run_full_sweep(_red, dry_run=False)
         os.utime(_heal, (os.path.getmtime(_art) - 60,) * 2)
         stale = H.remedy_run_full_sweep(_red, dry_run=False)
     finally:
+        H.SWEEP_HEAL_START = _start_before
         H.SWEEP_HEAL, H._sweep_cmdlines, H._sweep_launch, sys.argv[0] = _real_tr[0], _real_tr[1], _real_tr[2], _real_tr[3]
         for k, v in _real_tr[4].items():
             if v is not None:
