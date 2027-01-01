@@ -841,6 +841,7 @@ SUITES = [
     ("test_iv1_idea_vote.py",             60,   "SECURITY"),
     ("test_iv2_vote_participation.py",    60,   "SECURITY"),
     ("test_iv3_item_votes.py",           120,   "SECURITY"),
+    ("test_iv4_vote_recovery.py",        120,   "SECURITY"),
     ("test_sp1_security_probe.py",        120,  "JUDGE"),
     ("test_rc1_reconnect.py",             120,  "JUDGE"),
     # 2026-12-06, registered in the change that created it: a summarize input over MAX_CHUNKS parts
