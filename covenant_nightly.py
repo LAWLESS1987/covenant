@@ -892,6 +892,14 @@ def main():
     except Exception as e:                                       # noqa: BLE001
         say("improve FAILED (not fatal): %s: %s" % (type(e).__name__, str(e)[:200]))
 
+    # THE WEEKLY IDEA VOTE (A651, 2026-12-31). Three of our own models vote on ten of those ideas once in seven days.
+    # It writes a list and tells him; it changes nothing else. Off: ops/idea_vote.disabled.
+    try:
+        import covenant_idea_vote as IV
+        IV.weekly(say=say)
+    except Exception as e:                                       # noqa: BLE001
+        say("idea vote FAILED (not fatal): %s: %s" % (type(e).__name__, str(e)[:200]))
+
     # TETSU REFINES HIMSELF (2026-09-21, his words: "Allow [Tetsu] to refine
     # himself including his voice"). Once a day: his register and his voice,
     # from the operator's side of the day's conversations, bounded, judged by

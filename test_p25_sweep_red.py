@@ -31,6 +31,7 @@ Pure: no network, no node, no database.
 """
 from __future__ import annotations
 
+import json
 import os
 import shutil
 import sys
@@ -63,6 +64,20 @@ SWEEP_TEMPLATE = """\
 
   RESULT: %(verdict)s. %(tail)s
 """
+
+
+def retry_pair(name):
+    """A measured --only run as written by covenant_one, beside its machine-readable result."""
+    text = ("#  scope: PARTIAL -- --only 1 suite(s); not the sweep, and its verdict speaks for them alone\n"
+            "  suites run          1\n  checks passed       3\n  checks failed       0\n"
+            "  suites not clean    0\n  suites unmeasured   0\n  ran, measured 0     0\n"
+            "  RESULT: PASS. Everything this runner names was measured and correct.\n")
+    raw = dict(schema="covenant-one-results-v1", mode=dict(only=[name], repeat=1, quick=False, ci=False),
+               suites=[dict(suite=name, state="ok", passed=3, failed=0, returncode=0,
+                            invalid_count=False, uncounted_pass=False)],
+               totals=dict(checks_passed=3, checks_failed=0, suites_not_clean=0, suites_unmeasured=0),
+               measured_nothing=[], interrupted=False, gates=0, exit_code=0, in_place=[])
+    return text, raw
 
 
 def write_sweep(d, name, verdict="FAIL", unclean=(), failed=0, age_s=0):
@@ -225,21 +240,36 @@ def main():
               ok is True and "would re-run" in why, why)
 
         # ---- S: the line that must not move --------------------------------
-        # Drive the real remedy with subprocess captured. Behavioural: we read
+        # Drive the real remedy with its launcher captured. Behavioural: we read
         # the argv it actually builds, not the source that builds it.
-        seen = {}
+        # A652 (2026-12-31): the re-run is started and not waited for, so the old
+        # stand-in for subprocess.run became one for the launcher, and its result
+        # arrives as the file a later pass reads. The five claims are the same.
+        seen = {"n": 0}
+        heal = os.path.join(tmp, "ops", "sweep_heal_last.txt")
+        os.makedirs(os.path.join(tmp, "ops"), exist_ok=True)
+        kept = {k: getattr(H, k) for k in ("_sweep_launch", "_sweep_cmdlines", "SWEEP_HEAL", "SWEEP_HEAL_START")}
+        write_sweep(tmp, "ONE_RUN.txt", "FAIL", unclean=["test_a1a_a2.py"], age_s=60)
 
         class _P:
-            returncode = 0
-            stdout = "  suites not clean    0\n  RESULT: PASS.\n"
-            stderr = ""
+            pid = 4242
 
-        import subprocess as _sp
-        real_run = _sp.run
-
-        def fake_run(argv, **kw):
-            seen["argv"] = list(argv)
+        def fake_launch(argv, log_path):
+            seen["argv"], seen["n"] = list(argv), seen["n"] + 1
             return _P()
+
+        target = "test_a1a_a2.py"
+        report_path = os.path.splitext(heal)[0] + ".results.json"
+
+        def heal_says(text, report=None):
+            with open(heal, "w", encoding="utf-8") as fh:
+                fh.write(text)
+            if report is not None:
+                with open(report_path, "w", encoding="utf-8") as fh:
+                    json.dump(report, fh)
+
+        def go(names=("test_a1a_a2.py",)):
+            return H.remedy_rerun_unclean({"unclean": list(names), "artifact": "ONE_RUN.txt"}, dry_run=False)
 
         before = {}
         for f in ("test_a1a_a2.py", "test_p25_sweep_red.py"):
@@ -247,52 +277,194 @@ def main():
             if os.path.exists(p):
                 before[f] = (os.path.getmtime(p), os.path.getsize(p))
 
-        _sp.run = fake_run
+        H._sweep_launch, H._sweep_cmdlines = fake_launch, lambda: []
+        H.SWEEP_HEAL, H.SWEEP_HEAL_START = heal, os.path.join(tmp, "ops", "sweep_heal_started.json")
+        import subprocess as _sp
+        real_run = _sp.run
+        limit_ok = None
         try:
-            ok, why = H.remedy_rerun_unclean({"unclean": ["test_a1a_a2.py"]},
-                                             dry_run=False)
+            _sp.run([sys.executable, "-c", H._WITH_LIMIT, "0.5", sys.executable, "-c",
+                     "import time; time.sleep(20)"], capture_output=True, timeout=15, check=True)
+        except _sp.CalledProcessError as e:
+            limit_ok = b"TimeoutExpired" in (e.stderr or b"")
+        except _sp.TimeoutExpired:
+            limit_ok = False
+        check("P25.S10 a re-run that hangs is ended by its own small parent, not by a person", limit_ok is True, limit_ok)
+
+        def no_wait(*a, **kw):
+            raise AssertionError("the remedy waited for a child")
+
+        _sp.run = no_wait
+        try:
+            ok0, why0 = go()
+            argv = seen.get("argv") or []
+            check("P25.S1 it runs the RUNNER on ONLY the named suite -- never the "
+                  "whole ~14-minute sweep, which is the token cost the operator "
+                  "named",
+                  any("covenant_one.py" in str(a) for a in argv) and "--only" in argv
+                  and "test_a1a_a2.py" in argv, argv)
+            out_val = argv[argv.index("--out") + 1] if "--out" in argv else ""
+            check("P25.S2 it NEVER writes ONE_RUN.txt or ONE_SWEEP.txt -- those are "
+                  "G12's evidence of when the suites last ran, and a two-suite "
+                  "re-run is not that. Overwriting them destroyed that evidence once",
+                  os.path.basename(out_val) not in ("ONE_RUN.txt", "ONE_SWEEP.txt")
+                  and out_val != "", out_val)
+            check("P25.S11 the real command carries the old limit of 30 minutes", argv[1:4] == ["-c", H._WITH_LIMIT, "1800.0"], argv[1:4])
+            check("P25.S6 it is started and never waited for: the watchdog calls this "
+                  "from its own loop, and while it waited nothing looked at the nodes",
+                  ok0 is True and "started" in why0 and seen["n"] == 1, (ok0, why0))
+            H._sweep_cmdlines = lambda: ["python covenant_one.py --only x"]
+            ok_r, why_r = go()
+            H._sweep_cmdlines = lambda: None
+            ok_n, why_n = go()
+            H._sweep_cmdlines = lambda: []
+            check("P25.S7 no second one beside a run that is going, and none blind",
+                  ok_r is False and "already going" in why_r and ok_n is False and "blind" in why_n
+                  and seen["n"] == 1, (why_r, why_n))
+
+            after = {}
+            for f in before:
+                p = os.path.join(real_here, f)
+                after[f] = (os.path.getmtime(p), os.path.getsize(p))
+            check("P25.S3 THE LINE: not one test file was touched. It may restart "
+                  "the world; it may never edit a check",
+                  before == after, (before, after))
+
+            ok_c, why_c = go()
+            check("P25.S12 a re-run that ended without a result says so and is not started again "
+                  "on every pass", ok_c is False and "without a result" in why_c and seen["n"] == 1, why_c)
+
+            # WATCHDOG-RETRY-EVIDENCE-2027-01-01. The old two lines cannot establish which suite ran.
+            heal_says(*retry_pair(target))
+            ok, why = go()
+            check("P25.S4 a clean re-run is reported AND still carries what was "
+                  "red -- both readings, so the loop cannot look good by forgetting; "
+                  "it is not run again, and the full sweep is the next step",
+                  ok is False and "was unclean: test_a1a_a2.py" in why and "clean on a targeted re-run" in why
+                  and seen["n"] == 1, why)
+            red = {"verdict": "FAIL", "artifact": "ONE_RUN.txt", "unclean": [target]}
+            ran_f, why_f = H.remedy_run_full_sweep(red, dry_run=True)
+            check("P25.S8 ...and the full sweep reads that same file as its go-ahead",
+                  "sweep_red:" not in why_f, why_f)
+
+            # And the honest failure path: still unclean afterwards.
+            heal_says("  suites not clean    1  -> test_a1a_a2.py\n  RESULT: FAIL.\n")
+            ok2, why2 = go()
+            check("P25.S5 still unclean after the re-run REPORTS FAILURE -- a loop "
+                  "that cannot fail honestly launders red into green by repetition",
+                  ok2 is False and "not transient" in why2 and seen["n"] == 1, why2)
+            heal_says("  suites not clean    0\n")
+            found_cut = H._rerun_found(["test_a1a_a2.py"], "ONE_RUN.txt")
+            hour = [H._rerun_found(["test_a1a_a2.py"], "ONE_RUN.txt", now=time.time() + h * 3600) for h in (0.9, 1.1)]
+            os.remove(heal)
+            hour += [H._rerun_found(["test_a1a_a2.py"], "ONE_RUN.txt", now=time.time() + h * 3600) for h in (0.9, 1.1)]
+            check("P25.S13 without a result, a file cut off or none at all, it may be tried again after one hour",
+                  hour == [H.NO_RESULT, None] * 2, hour)
+            # WATCHDOG-RETRY-EVIDENCE-2027-01-01. Both readers must agree even with leftover raw data.
+            def held(label, text, report, age=False):
+                heal_says(text, report)
+                if age:
+                    os.utime(report_path, (time.time() - 600,) * 2)
+                now = time.time()
+                readings = [H._rerun_found([target], now=now + dt) for dt in (0, 3700)]
+                ok, reason = H.remedy_run_full_sweep(red, dry_run=True)
+                check("P25.retry " + label, readings == [H.NO_RESULT, None] and not ok
+                      and "sweep_red:" in reason and seen["n"] == 1, (readings, reason))
+
+            good, raw = retry_pair(target)
+            tally = good.split("  RESULT:")[0]
+            gate = tally + "  RESULT: FAIL. gates BLOCKED.\n"
+            blocked = dict(raw, gates=1, exit_code=1)
+            heal_says(gate, blocked)
+            check("P25.retry a blocked gate leaves the measured suites clean and the full verdict outstanding",
+                  H._rerun_found([target]) == [] and "sweep_red:" not in H.remedy_run_full_sweep(red)[1])
+            absent = tally.replace("run          1", "run          0").replace("unmeasured   0", "unmeasured   1")
+            held("cut after the colon", tally + "  RESULT:", raw)
+            held("cut before the result", tally, raw)
+            held("no requested suite ran", absent + "  RESULT: INCOMPLETE.\n", dict(raw, exit_code=2))
+            held("blocked gate with no measurement", absent + "  RESULT: FAIL. gates BLOCKED.\n", blocked)
+            held("a bare zero and pass do not identify the requested suite",
+                 "  suites not clean    0\n  RESULT: PASS.\n", raw)
+            held("duplicate verdicts", good + "  RESULT: PASS.\n", raw)
+            held("early verdict", "  RESULT: PASS.\n" + tally, raw)
+            held("one stale report", good, raw, age=True)
+            held("unreadable report", good, [])
+            held("same count, other selection", good, retry_pair("test_other.py")[1])
+            held("same selection, other measured suite", good, dict(raw, suites=retry_pair("test_other.py")[1]["suites"]))
+            held("only the selection names another suite", good, dict(raw, mode=dict(raw["mode"], only=["test_other.py"])))
+            held("only the exit code contradicts", good, dict(raw, exit_code=1))
+            held("duplicate row", good, dict(raw, suites=raw["suites"] * 2))
+            held("interrupted", good, dict(raw, interrupted=True))
+            held("unmeasured total", good, dict(raw, totals=dict(raw["totals"], suites_unmeasured=1)))
+            held("empty tally", good, dict(raw, suites=[dict(raw["suites"][0], passed=0)]))
+            held("boolean tally", good, dict(raw, suites=[dict(raw["suites"][0], passed=True)]))
+            held("nonzero exit in a suite row", good, dict(raw, suites=[dict(raw["suites"][0], returncode=1)]))
+            held("verdict contradicts report", good, blocked)
+            # Retry evidence must follow the runner's distinction between a positive
+            # named verdict, a missing count and a completed suite with no checks.
+            import covenant_one as runner
+            with open(H.SWEEP_HEAL_START, encoding="utf-8") as start_file:
+                original = json.load(start_file)
+
+            def without_count(name, kind, state, count, flag, expected):
+                with open(H.SWEEP_HEAL_START, "w", encoding="utf-8") as start_file:
+                    json.dump(dict(original, suites=[name]), start_file)
+                body, data = retry_pair(name)
+                body = body.replace("checks passed       3", "checks passed       0")
+                data["totals"]["checks_passed"] = 0
+                data["suites"][0].update(state=state, passed=count, failed=count, uncounted_pass=flag)
+                if count == 0:
+                    body = body.replace("measured 0     0", "measured 0     1  -> " + name)
+                    data["measured_nothing"] = [name]
+                heal_says(body, data)
+                evidence = [H._rerun_found([name], now=original["at"] + dt) for dt in (10, 3700, 21601)]
+                _, why_full = H.remedy_run_full_sweep(dict(red, unclean=[name]))
+                ok, reason = go([name])
+                check("P25.retry " + kind + " " + name, evidence == expected
+                      and ("sweep_red:" not in why_full) == (expected[0] == [])
+                      and not ok and seen["n"] == 1
+                      and ("no checks" in reason) == (expected[0] == "no checks"),
+                      (evidence, why_full, reason))
+
+            for name in runner.UNCOUNTED_VERDICTS:
+                without_count(name, "recognized verdict", "ok", None, True, [[], [], None])
+                without_count(name, "marker absent", "ok", None, False, [H.NO_RESULT, None, None])
+            without_count(target, "unregistered marker", "ok", None, True, [H.NO_RESULT, None, None])
+            without_count(target, "finished zero", "ok", 0, False, ["no checks", "no checks", None])
+            for name in runner.INFORMATIONAL:
+                without_count(name, "informational", "info", None, False, ["no checks", "no checks", None])
+            with open(H.SWEEP_HEAL_START, "w", encoding="utf-8") as start_file:
+                json.dump(original, start_file)
+            heal_says(good, raw)
+            for names in ([], ["test_other.py"], [target, "test_other.py"]):
+                ok, reason = H.remedy_run_full_sweep(dict(red, unclean=names))
+                check("P25.retry no full run on a different request %r" % names,
+                      not ok and "sweep_red:" in reason, reason)
+            sides = [H._rerun_found(["test_a1a_a2.py"], "ONE_RUN.txt", now=time.time() + h * 3600) for h in (5.9, 6.1)]
+            check("P25.S14 a finished result stands for the pause between two full sweeps, to the hour and not longer",
+                  sides == [[], None] and H.RERUN_HOLDS_S == H.REMEDIES["run_full_sweep"]["cooldown_s"] == 6 * 3600, sides)
+            check("P25.S9 a file cut off, another suite's re-run, one older than the sweep and one "
+                  "older than six hours each say nothing",
+                  found_cut == H.NO_RESULT and H._rerun_found(["test_a1a_a2.py"], "ONE_RUN.txt") == []
+                  and H._rerun_found(["test_b.py"], "ONE_RUN.txt") is None
+                  and H._rerun_found(["test_a1a_a2.py"], "ONE_RUN.txt", now=time.time() + 6.1 * 3600) is None
+                  and (os.utime(os.path.join(tmp, "ONE_RUN.txt")) or
+                       os.utime(os.path.join(tmp, "ONE_RUN.txt"), (time.time() + 5, time.time() + 5)) or
+                       H._rerun_found(["test_a1a_a2.py"], "ONE_RUN.txt")) is None, found_cut)
         finally:
             _sp.run = real_run
+            for k, v in kept.items():
+                setattr(H, k, v)
 
-        argv = seen.get("argv") or []
-        check("P25.S1 it runs the RUNNER on ONLY the named suite -- never the "
-              "whole ~14-minute sweep, which is the token cost the operator "
-              "named",
-              any("covenant_one.py" in str(a) for a in argv) and "--only" in argv
-              and "test_a1a_a2.py" in argv, argv)
-
-        out_val = argv[argv.index("--out") + 1] if "--out" in argv else ""
-        check("P25.S2 it NEVER writes ONE_RUN.txt or ONE_SWEEP.txt -- those are "
-              "G12's evidence of when the suites last ran, and a two-suite "
-              "re-run is not that. Overwriting them destroyed that evidence once",
-              os.path.basename(out_val) not in ("ONE_RUN.txt", "ONE_SWEEP.txt")
-              and out_val != "", out_val)
-
-        after = {}
-        for f in before:
-            p = os.path.join(real_here, f)
-            after[f] = (os.path.getmtime(p), os.path.getsize(p))
-        check("P25.S3 THE LINE: not one test file was touched. It may restart "
-              "the world; it may never edit a check",
-              before == after, (before, after))
-
-        check("P25.S4 a clean re-run reports success AND still carries what was "
-              "red -- both readings, so the loop cannot look good by forgetting",
-              ok is True and "was unclean" in why, why)
-
-        # And the honest failure path: still unclean afterwards.
-        class _Q(_P):
-            stdout = "  suites not clean    1  -> test_a1a_a2.py\n  RESULT: FAIL.\n"
-
-        _sp.run = lambda argv, **kw: _Q()
-        try:
-            ok2, why2 = H.remedy_rerun_unclean({"unclean": ["test_a1a_a2.py"]},
-                                               dry_run=False)
-        finally:
-            _sp.run = real_run
-        check("P25.S5 still unclean after the re-run REPORTS FAILURE -- a loop "
-              "that cannot fail honestly launders red into green by repetition",
-              ok2 is False and "not transient" in why2, why2)
+        # A652: every suite clean and one gate blocked -- the message names the gate.
+        gate_run = write_sweep(tmp, "ONE_RUN.txt", "FAIL")
+        with open(gate_run, "a", encoding="utf-8") as fh:
+            fh.write("   G9   PASS    x\n   G10  BLOCKED The watchdog is alive\n")
+        os.utime(gate_run, (time.time() + 9, time.time() + 9))
+        g = H.detect_sweep_red()
+        check("P25.G1 a run that is red only over a gate says which one",
+              g["state"] == H.PRESENT and g["measured"]["why"] == "red: gate G10" and g["measured"]["unclean"] == [], g)
+        os.remove(gate_run)
 
         # ---- M: mutual benefit rides EVERY row, not only the refusals ------
         # His correction, 2026-09-17: "Its only dangerous without mutual

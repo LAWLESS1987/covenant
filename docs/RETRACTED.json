@@ -7273,6 +7273,56 @@
     ".trash/predeploy_A434_A435_A436_20261116T162031Z/covenant_tetsu_practice.py"
    ],
    "note_on_branch": "practice-lesson-draft-as-written-2026-12-20 preserves d97cc585 locally as written."
+  },
+  {
+   "id": "WATCHDOG-RETRY-EVIDENCE-2027-01-01",
+   "date": "2027-01-01",
+   "by": "Codex",
+   "claim": "A zero unclean tally, alone or with a short PASS footer, established a measured retry of the requested suites. The incomplete-file guard was described too broadly.",
+   "verbatim": [
+    "open(_heal, \"w\").write(\"  suites not clean    0\" + chr(10))",
+    "heal_says(\"  suites not clean    0\\n  RESULT: PASS.\\n\")",
+    "ran_f, why_f = H.remedy_run_full_sweep({\"verdict\": \"FAIL\", \"artifact\": \"ONE_RUN.txt\"}, dry_run=True)",
+    "a file without its last line says nothing."
+   ],
+   "patterns": [
+    "open\\(_heal,\\ \"w\"\\)\\.write\\(\"\\ \\ suites\\ not\\ clean\\ \\ \\ \\ 0\"\\ \\+\\ chr\\(10\\)\\)",
+    "heal_says\\(\"\\ \\ suites\\ not\\ clean\\ \\ \\ \\ 0\\\\n\\ \\ RESULT:\\ PASS\\.\\\\n\"\\)",
+    "ran_f,\\ why_f\\ =\\ H\\.remedy_run_full_sweep\\(\\{\"verdict\":\\ \"FAIL\",\\ \"artifact\":\\ \"ONE_RUN\\.txt\"\\},\\ dry_run=True\\)",
+    "a\\ file\\ without\\ its\\ last\\ line\\ says\\ nothing\\."
+   ],
+   "refuted_by": "P25.retry and H1tr. A bare tally has no finished verdict. A zero unclean tally can coexist with missing suites. The earlier parser accepted a verdict cut at the colon.",
+   "truth": "Keep the old fragment as a refusal. Match the start, verdict, selected suite names and fresh measured rows before accepting a clean targeted retry or scheduling a full sweep. A gate can fail independently.",
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/KNOWN_ISSUES.md",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md"
+   ],
+   "note_on_branch": "watchdog-rerun-as-written-2027-01-01 retains aea41554 with the older H1tr and P25 fixtures."
+  },
+  {
+   "id": "WATCHDOG-NAMED-VERDICT-2027-01-01",
+   "date": "2027-01-01",
+   "by": "Codex",
+   "claim": "Every finished, measured, successful retry must report a positive numeric tally. A suite without a number must be missing evidence.",
+   "verbatim": [
+    "if (row[\"state\"] != \"ok\" or row[\"invalid_count\"] is not False or row[\"uncounted_pass\"] is not False",
+    "or type(row[\"passed\"]) is not int or row[\"passed\"] <= 0"
+   ],
+   "patterns": [
+    "if\\ \\(row\\[\"state\"\\]\\ !=\\ \"ok\"\\ or\\ row\\[\"invalid_count\"\\]\\ is\\ not\\ False\\ or\\ row\\[\"uncounted_pass\"\\]\\ is\\ not\\ False",
+    "or\\ type\\(row\\[\"passed\"\\]\\)\\ is\\ not\\ int\\ or\\ row\\[\"passed\"\\]\\ <=\\ 0"
+   ],
+   "refuted_by": "Claude cross-review and P25.retry. The runner recognizes explicit invariant verdicts for named suites. The first draft treated those and completed zero-check runs as missing results, producing needless hourly retries.",
+   "truth": "Accept the runner marker only for registered suites with null counts and a successful exit. Hold finished zero-check and informational runs for the full interval without authorizing a full sweep. Preserve incomplete-run backoff.",
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/KNOWN_ISSUES.md",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md"
+   ],
+   "note_on_branch": "watchdog-counted-only-as-written-2027-01-01 retains the first reviewed draft at 6900382a."
   }
  ]
 }

@@ -1104,7 +1104,9 @@ def detect_sweep_red(health=None):
     if verdict == "FAIL":
         # A629 (2026-12-26): what is red goes with the message, by name. One suite was red in every nightly sweep from 12-25 on; his phone
         # said "sweep_red is present", and which suite it was stood only in the transcript.
-        red = unclean + in_place
+        # A652: a blocked gate turns the run red as well; with every suite clean, nothing named it.
+        gates = re.findall(r"^\s*(G\d+)\s+BLOCKED\b", txt[txt.rfind("suites run"):], re.M)
+        red = unclean + in_place + ["gate " + g for g in dict.fromkeys(gates)]
         measured["why"] = ("red: %s%s" % (", ".join(red[:3]), " and %d more" % (len(red) - 3) if len(red) > 3 else "") if red else
                            "red, and no suite is named: read %s" % measured["artifact"])
         return {"state": PRESENT, "measured": measured}
@@ -4115,34 +4117,182 @@ def remedy_rerun_unclean(measured, dry_run=True):
     if dry_run:
         return True, "would re-run only: %s" % ", ".join(unclean)
 
-    import subprocess
-    out = os.path.join(HERE, "ops", "sweep_heal_last.txt")
-    try:
-        p = subprocess.run([sys.executable, os.path.join(HERE, "covenant_one.py"),
-                            "--only"] + unclean + ["--out", out],
-                           cwd=HERE, capture_output=True, text=True, timeout=1800, creationflags=_NOWIN)
-    except Exception as e:                                       # noqa: BLE001
-        return False, "the re-run could not be started: %s: %s" % (type(e).__name__, e)
-
-    import re
-    txt = (p.stdout or "") + (p.stderr or "")
-    still = []
-    m = re.search(r"^\s*suites not clean\s+\d+\s*->\s*(.+)$", txt, re.M)
-    if m:
-        still = [s.strip() for s in m.group(1).split(",") if s.strip()]
-    # BOTH readings, always. The red is recorded beside the green, so the loop
-    # can never make itself look good by forgetting what it found.
+    # A652 (2026-12-31): started beside the watchdog, never waited for. The re-run brings the gates and the integrity
+    # checks with it and takes 7 to 11 minutes; this call sat in the watchdog's own loop, so for that long, once an hour
+    # while the sweep was red, nothing looked at the nodes -- and a full run whose last gate fell into the silence read
+    # "the watchdog process is DEAD" and stayed red over it. The next pass reads what the re-run found.
     was = ", ".join(unclean)
-    if still:
+    running = _sweep_cmdlines()
+    if running is None:
+        return False, "could not list running processes; not starting a re-run blind"
+    if running:
+        return False, "a run is already going (%s); its result is read when it has ended" % running[0][:120]
+    found = _rerun_found(unclean, measured.get("artifact"))
+    if found == NO_RESULT:
+        return False, ("was unclean: %s | a targeted re-run was started and ended, or was ended after %d min, without a "
+                       "result -- tried again an hour after it began" % (was, RERUN_LIMIT_S / 60))
+    if found == RERUN_NO_CHECKS:
+        return False, ("was unclean: %s | targeted re-run finished but at least one suite measured no checks"
+                       " -- no clean result, held for the full sweep interval" % was)
+    if found is not None and found:
         return False, ("was unclean: %s | still unclean after a targeted "
                        "re-run: %s -- not transient, and not mine to fix"
-                       % (was, ", ".join(still)))
-    return True, ("was unclean: %s | clean on a targeted re-run -- the sweep's "
-                  "reading was transient. Full verdict still needs a full "
-                  "sweep; this only closes the gap." % was)
+                       % (was, ", ".join(found)))
+    if found is not None:
+        return False, ("was unclean: %s | clean on a targeted re-run -- the sweep's "
+                       "reading was transient. Full verdict still needs a full "
+                       "sweep; this only closes the gap." % was)
+    try:
+        with io.open(SWEEP_HEAL_START, "w", encoding="utf-8") as fh:
+            json.dump({"suites": sorted(unclean), "at": time.time()}, fh)
+        p = _sweep_launch([sys.executable, "-c", _WITH_LIMIT, str(RERUN_LIMIT_S), sys.executable,
+                           os.path.join(HERE, "covenant_one.py"), "--only"] + unclean +
+                          ["--out", SWEEP_HEAL], os.path.join(HERE, "logs", "sweep_remedy.log"))
+    except Exception as e:                                       # noqa: BLE001
+        return False, "the re-run could not be started: %s: %s" % (type(e).__name__, e)
+    return True, ("was unclean: %s | a targeted re-run of only these was started (pid %s); a later pass reads it"
+                  % (was, getattr(p, "pid", "?")))
 
 
 SWEEP_HEAL = os.path.join(HERE, "ops", "sweep_heal_last.txt")   # rerun_unclean's targeted re-run transcript
+SWEEP_HEAL_START = os.path.join(HERE, "ops", "sweep_heal_started.json")   # which suites, and when (A652)
+SWEEP_PAUSE_S = 6 * 3600       # between two full sweeps this road starts
+# A re-run's finding stands exactly that long. Within it the full sweep is the next step and asking the same suites again
+# tells nothing new; after it the full sweep was due and did not come, so the finding is asked for afresh (A652).
+RERUN_HOLDS_S = float(SWEEP_PAUSE_S)
+
+
+RERUN_RETRY_S = 3600.0         # one that left no result may be tried again after this: the rhythm it had before A652
+RERUN_LIMIT_S = 1800.0         # the limit the waiting call had; a small parent holds it now, so nothing hangs for good
+_WITH_LIMIT = ("import os, subprocess, sys; subprocess.run(sys.argv[2:], timeout=float(sys.argv[1]), "
+               "creationflags=0x08000000 if os.name == 'nt' else 0)")
+NO_RESULT = "no result"
+RERUN_NO_CHECKS = "no checks"
+
+
+def _measured_retry(text, requested, at, verdict):
+    """Accept a clean suite tally only with the runner's matching per-suite measurements.
+
+    The transcript and raw report are separate writes. An old report can survive an
+    interrupted run. Do not promote either file on its own, even with a passing footer.
+    """
+    import re
+    path = os.path.splitext(SWEEP_HEAL)[0] + ".results.json"
+    if os.path.getmtime(path) < at or not requested or len(set(requested)) != len(requested):
+        return False
+    with io.open(path, encoding="utf-8") as fh:
+        raw = json.load(fh)
+    mode, rows = raw["mode"], raw["suites"]
+    if (raw["schema"] != "covenant-one-results-v1" or raw["interrupted"] is not False
+            or mode["ci"] is not False or mode["quick"] is not False or type(mode["repeat"]) is not int
+            or mode["repeat"] != 1 or not isinstance(mode["only"], list) or sorted(mode["only"]) != requested
+            or not isinstance(rows, list) or sorted(r["suite"] for r in rows) != requested
+            or type(raw["exit_code"]) is not int
+            or raw["exit_code"] != {"PASS": 0, "FAIL": 1, "INCOMPLETE": 2}[verdict]):
+        return False
+    total, zeros, informational = 0, [], False
+    for row in rows:
+        if (row["invalid_count"] is not False or type(row["returncode"]) is not int or row["returncode"] != 0):
+            return False
+        passed, failed, name = row["passed"], row["failed"], row["suite"]
+        if passed is None and failed is None:
+            # TALLY-PREFIX-MARKER-2026-12-30: use the runner's exact final marker
+            # evidence, and only for names registered to use that verdict.
+            from covenant_one import INFORMATIONAL, UNCOUNTED_VERDICTS
+            if row.get("zero_reason") is not None:
+                return False
+            if name in INFORMATIONAL and row["state"] == "info" and row["uncounted_pass"] is False:
+                informational = True
+            elif name not in UNCOUNTED_VERDICTS or row["state"] != "ok" or row["uncounted_pass"] is not True:
+                return False
+        elif (row["state"] != "ok" or row["uncounted_pass"] is not False or type(passed) is not int
+              or passed < 0 or type(failed) is not int or failed != 0):
+            return False
+        elif passed == 0:
+            zeros.append(name)
+        elif row.get("zero_reason") is not None:
+            return False
+        else:
+            total += passed
+    if raw["measured_nothing"] != zeros:
+        return False
+    for key, value in (("checks_passed", total), ("checks_failed", 0), ("suites_not_clean", 0),
+                       ("suites_unmeasured", 0)):
+        field = raw["totals"][key]
+        if type(field) is not int or field != value:
+            return False
+    # The runner can fail a gate or an in-place check independently of these suites.
+    # A clean retry never clears that verdict. Only a full sweep can do that.
+    if verdict == "FAIL" and raw["gates"] != 1 and not any(
+            row["state"].startswith("FAIL") for row in raw["in_place"]):
+        return False
+    if verdict == "PASS" and raw["gates"] != 0:
+        return False
+    if re.search(r"(?m)^[ \t]*interrupted[ \t]+yes\b", text):
+        return False
+    zero_count = re.findall(r"(?m)^[ \t]*ran, measured 0[ \t]+(.*)$", text)
+    if len(zero_count) != 1:
+        return False
+    zero_line = zero_count[0].strip()
+    if zeros:
+        zero_expected = "%d  -> %s" % (len(zeros), ", ".join(zeros))
+        if zero_line != zero_expected and not zero_line.startswith(zero_expected + "  ("):
+            return False
+    elif zero_line != "0":
+        return False
+    for label, expected in (("suites run", len(rows)), ("checks passed", total), ("checks failed", 0),
+                            ("suites unmeasured", 0)):
+        values = re.findall(r"(?m)^[ \t]*" + re.escape(label) + r"[ \t]+(.*)$", text)
+        if [v.strip() for v in values] != [str(expected)]:
+            return False
+    return RERUN_NO_CHECKS if zeros or informational else True
+
+
+def _rerun_found(unclean, artifact=None, now=None):
+    """What the last targeted re-run of exactly these suites found: a list of what is still unclean ([] = all clean),
+    RERUN_NO_CHECKS when a finished suite measured nothing, NO_RESULT while incomplete (for RERUN_RETRY_S),
+    or None when there was none newer than
+    the sweep it answers and no older than RERUN_HOLDS_S. Asked only while no run is going."""
+    import re
+    now = time.time() if now is None else now
+    try:
+        with io.open(SWEEP_HEAL_START, encoding="utf-8") as fh:
+            start = json.load(fh)
+        at = float(start["at"])
+        if start["suites"] != sorted(unclean) or not 0 <= now - at <= RERUN_HOLDS_S:
+            return None
+        if at < os.path.getmtime(os.path.join(HERE, str(artifact or "ONE_RUN.txt"))):
+            return None
+        if not os.path.exists(SWEEP_HEAL) or os.path.getmtime(SWEEP_HEAL) < at:
+            return NO_RESULT if now - at <= RERUN_RETRY_S else None
+        with io.open(SWEEP_HEAL, encoding="utf-8", errors="replace") as fh:
+            txt = fh.read()
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
+    missing = NO_RESULT if now - at <= RERUN_RETRY_S else None
+    tallies = list(re.finditer(r"(?m)^[ \t]*suites not clean\b(.*)$", txt))
+    results = list(re.finditer(r"(?m)^[ \t]*RESULT:(.*)$", txt))
+    if len(tallies) != 1 or len(results) != 1 or results[0].start() <= tallies[0].end():
+        return missing
+    verdict = re.fullmatch(r"(PASS|FAIL|INCOMPLETE)\.(?:[ \t]+.*)?", results[0][1].strip())
+    tally = re.fullmatch(r"([0-9]+)(?:[ \t]*->[ \t]*(.+))?", tallies[0][1].strip())
+    if not verdict or not tally:
+        return missing
+    if tally[1] != "0":
+        names = [x.strip() for x in (tally[2] or "").split(",") if x.strip()]
+        if verdict[1] != "FAIL" or (names and (str(len(names)) != tally[1] or not set(names) <= set(unclean))):
+            return missing
+        return names or ["%s suite(s), not named" % tally[1]]
+    try:
+        if not tally[2]:
+            assessed = _measured_retry(txt, sorted(unclean), at, verdict[1])
+            if assessed is True:
+                return []
+            if assessed == RERUN_NO_CHECKS:
+                return RERUN_NO_CHECKS
+    except (OSError, ValueError, KeyError, TypeError, AttributeError, RecursionError, ImportError):
+        pass  # missing, torn or malformed per-suite evidence
+    return missing
 
 
 def _sweep_cmdlines():
@@ -4181,17 +4331,10 @@ def remedy_run_full_sweep(measured, dry_run=True):
         # A289 (2026-10-06): serving sweep_red -- ONLY a red a clean targeted re-run has already shown transient.
         # rerun_unclean proves it ("clean on a targeted re-run ... Full verdict still needs a full sweep") and
         # nothing started that sweep, so a 504 from a public website held the road red until the next morning.
-        import re as _re
-        art = os.path.join(HERE, str(m.get("artifact") or "ONE_RUN.txt"))
-        try:
-            fresh = os.path.getmtime(SWEEP_HEAL) > os.path.getmtime(art)
-            heal = io.open(SWEEP_HEAL, encoding="utf-8", errors="replace").read() if fresh else ""
-        except OSError:
-            fresh, heal = False, ""
-        if not fresh:
-            return False, "sweep_red: no targeted re-run since this sweep -- rerun_unclean speaks first"
-        if not _re.search(r"^\s*suites not clean\s+0\b", heal, _re.M):
-            return False, "sweep_red: the targeted re-run was not clean -- a real failure is not a full sweep's to paper over"
+        names = [s for s in (m.get("unclean") or []) if isinstance(s, str) and s.endswith(".py")]
+        if not names or _rerun_found(names, m.get("artifact")) != []:
+            return False, ("sweep_red: no matching measured clean retry since this sweep -- "
+                           "a real failure is not a full sweep's to paper over")
     if os.name != "nt":
         return False, "not on Windows: cannot see whether a sweep is already running, so none is started"
     prog = os.path.basename(str(_sys.argv[0] if _sys.argv else "") or "")
@@ -4429,10 +4572,10 @@ REMEDIES = {
                       # it now hands to run_full_sweep (A289) can. Graded at once, it read "did not fix" every time
                       # and was quarantined, which then blocked the chain. Graded after the full sweep has had time.
                       "async_for": ["sweep_red"], "grade_after_s": 5400.0,
-                      "touches": ["ops/sweep_heal_last.txt"],
+                      "touches": ["ops/sweep_heal_last.txt", "ops/sweep_heal_started.json"],
                       "benefit": {"gains": ["a suite that measured NOTHING is made to measure",
                                             "red that is transient clears; red that is real is named"],
-                                  "cost": ["the seconds those suites take, never the full ~14 min sweep"],
+                                  "cost": ["the minutes a run of only those suites takes, beside the watchdog (A652)"],
                                   "irreversible": []}},
     # A287 (2026-10-06): room for Tetsu, by trimming idle background apps; nothing closes (A252: closing is his).
     "trim_idle_apps": {"fn": remedy_trim_idle_apps, "klass": AUTO_REVERSIBLE,
@@ -4446,7 +4589,7 @@ REMEDIES = {
     # A278 (2026-10-06): a sweep of the core on disk, at most once in SWEEP_BUDGET_S, graded once it wrote.
     "run_full_sweep": {"fn": remedy_run_full_sweep, "klass": AUTO_REVERSIBLE,
                        "for": ["sweep_not_current", "sweep_red"], "kind": "stateless",
-                       "async": True, "cooldown_s": 6 * 3600, "grade_after_s": 3600.0,
+                       "async": True, "cooldown_s": SWEEP_PAUSE_S, "grade_after_s": 3600.0,
                        "touches": ["the sweep's transcript (ONE_RUN.txt)", "this PC's CPU for ~40 min"],
                        "benefit": {"gains": ["the road's verdict speaks for the code that is running",
                                              "a landing is measured the same hour, not the next morning"],
