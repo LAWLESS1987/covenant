@@ -25087,6 +25087,12 @@ where there is one, and two of the three page checks are skipped, and said to be
 - The live stores were not opened. The first start of each node will say whether it had anything to repair.
 - Succession (RC-06, RC-07) and the gift lock (MY-19) wait for the operator.
 
+### A653. [the earnings test] Red for the last five hours of the year, on a machine west of Greenwich -- THE TEST ASKS THE LEDGER FOR ITS YEAR, 2026-12-31
+
+**What happened.** From 19:00 in New York on 2026-12-31 the push check refused every push over EA1.24. The ledger writes its times in UTC, so its rows were from 2027; the test asked `tax_year` for the local year, 2026, and found no receipts. `covenant_earn.py` was right throughout.
+**Repair.** The test takes the year from the ledger row it has just written. Red at 19:25 before, 64/64 after, inside the same hours.
+**What stays.** `--tax-year` counts by UTC, so a payment in the last hours of 31 December, New York time, is counted in the next year. That is a question for whoever files taxes with it; nothing was changed.
+
 ### A652. [the watchdog] Once an hour it stopped looking for 7 to 11 minutes, because it waited for its own repair -- THE REPAIR NOW RUNS BESIDE IT, 2026-12-31
 
 **What happened.** The full run that began at 17:44 had all 450 suites clean (13,854 checks, none failed) and still ended `RESULT: FAIL`: its last gate, G10, found the watchdog's log six minutes old and said "The watchdog process is DEAD". It was alive. `rerun_unclean`, the highway's remedy for a red sweep, was called from the watchdog's own loop and waited there for its re-run to end. Its description promises "the seconds those suites take"; the re-run brings the gates and the integrity checks with it and takes 7 to 11 minutes.

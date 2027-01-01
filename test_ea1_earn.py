@@ -483,7 +483,7 @@ def main():
         E.cost(12.5, "a domain", ledger)
         stt = E.status(ledger, gpath)
         earned_rows = [r for r in E._rows(ledger) if r.get("kind") == "job" and r.get("state") == "earned"] + [prow]
-        ty = E.tax_year(time.strftime("%Y"), ledger)
+        ty = E.tax_year(earned_rows[0]["t"][:4], ledger)          # the ledger's own year, in UTC (A653)
         check("EA1.24 status counts as earned only delivered+checked+settled rows (pending only once reconciled); nets his recorded cost against the seed; prints break-even "
               "calls per offer; expected revenue UNDETERMINED; facilitator reached; rates per offer; the chain intact; --tax-year sums receipts and costs",
               stt["earned_jobs"] == len(earned_rows) and abs(stt["earned_usd"] - 0.02 * len(earned_rows)) < 1e-9 and stt["spent_usd"] == 12.5
