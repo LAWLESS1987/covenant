@@ -7323,6 +7323,31 @@
     "docs/LOOKBACK_INDEX.md"
    ],
    "note_on_branch": "watchdog-counted-only-as-written-2027-01-01 retains the first reviewed draft at 6900382a."
+  },
+  {
+   "id": "IV-ORDER-2027-01-01",
+   "date": "2027-01-01",
+   "by": "Codex",
+   "claim": "The first item alone determined quorum for every idea and all selected ids were then marked seen.",
+   "verbatim": [
+    "- fewer than two voters answering: no round, nothing recorded, the next night tries again",
+    "if n == 0 and sum(1 for x in item[\"votes\"] if x[\"vote\"]) < 2:",
+    "\"seen\": [x[\"id\"] for x in chosen] + [x[\"id\"] for x in person]}"
+   ],
+   "patterns": [
+    "\\-\\ fewer\\ than\\ two\\ voters\\ answering:\\ no\\ round,\\ nothing\\ recorded,\\ the\\ next\\ night\\ tries\\ again",
+    "if\\ n\\ ==\\ 0\\ and\\ sum\\(1\\ for\\ x\\ in\\ item\\[\"votes\"\\]\\ if\\ x\\[\"vote\"\\]\\)\\ <\\ 2:",
+    "\"seen\":\\ \\[x\\[\"id\"\\]\\ for\\ x\\ in\\ chosen\\]\\ \\+\\ \\[x\\[\"id\"\\]\\ for\\ x\\ in\\ person\\]\\}"
+   ],
+   "refuted_by": "A651 follow-up, test_iv3_item_votes.py. A safety objection with one missing reply disappeared in first position. Missing replies in later positions could become negative results.",
+   "truth": "Evaluate each item. Retain referrals and refusals even with no completed round. Incomplete responses alone do not count as votes or retire items.",
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/KNOWN_ISSUES.md",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md"
+   ],
+   "note_on_branch": "vote-item-as-written-2027-01-01 retains 6af50555 including the original first-item gate."
   }
  ]
 }

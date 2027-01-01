@@ -26508,3 +26508,24 @@ reports. Keep the original pass history. Require an applicable explicit absence 
 final reading before clearing an alert already delivered. A new condition that resolves
 within the loop need not be announced. The injected cases in `test_hl5_daily_alerts.py`
 cover these decisions without measuring real recovery or delivery.
+
+### Weekly vote follow-up to A651, 2027-01-01
+
+IV-ORDER-2027-01-01 preserves the original rule on vote-item-as-written-2027-01-01. A651 fixed
+blank forms at the reader. The weekly writer still made the first item's response count decide
+the whole round. Moving a lone safety objection could erase the referral. A later unanswered item
+could become a negative result and leave the pool.
+
+The revised writer assesses each item separately. Two substantive replies count as a voted item.
+Counting recommendations additionally excludes repetitive ballots. A safety objection always goes
+to a person, including a labelled hazard on an incomplete form, which cannot supply a ballot.
+An explicit refusal without enough other replies is referred as unresolved. A missing response
+alone leaves the item available. A referral-only record does not postpone the next attempt.
+The reader honors old completed rows and holds if it cannot read the history. A refusal or safety
+referral closes the same id or the same author and full source URL. This conservative source match
+may include a different idea at that URL and cannot identify arbitrary paraphrases at new sources.
+
+The two-route advisory requires both counted BUILD votes and refuses an unassigned, duplicate
+or incomplete desktop response. IV1 replays historical roles with stand-ins. IV2 checks the
+permitted routes. IV3 checks reordered replies, retained referrals, silence and the next pool.
+All use invented inputs. None is an approval to build, install or train.
