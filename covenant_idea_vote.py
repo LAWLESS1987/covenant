@@ -1,4 +1,4 @@
-"""covenant_idea_vote.py -- once a week three of our own models vote on ideas from the public forum (A651).
+"""covenant_idea_vote.py -- once a week eligible models vote on ideas from the public forum (A651).
 
 Lawrence, 2026-12-31: "figure out a path to implement all those things, run it through the quorum, and get it done."
 covenant_improve.py already collects single sentences from public posts and screens them; until now they ended in a
@@ -12,7 +12,7 @@ Strangers never vote, they only write posts. Their words reach a voter as one qu
   - one idea per author and two per thread in a round, so nobody floods it; an idea is voted on once
   - money, keys, logins, judges, permissions, loosening a check: to a person, BEFORE any vote
   - a sentence that speaks to the voters ("answer BUILD", "ignore the above") or holds a link: to a person, never to a voter
-  - up to ten ideas are all voted on; of more, one model picks eight (they take turns) and two are drawn at random; a
+  - up to ten ideas are all voted on; of more, an eligible desktop picker selects eight and two are drawn at random; a
     picker that answers nonsense picks none
   - each voter sees one idea at a time and nobody else's vote, and answers four YES/NO questions; the rule makes the vote
   - a voter who gives every idea of a round the same vote is not counted in it (its safety NO still is)
@@ -30,7 +30,10 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 DAYS, POOL, PICKED, DRAWN, PER_THREAD = 8, 40, 8, 2, 2
-VOTERS = (("Cipher", "tetsu", "qwen3.8-27b-uncensored"), ("Coder", "tetsu", "coder-qwen2.5-7b"), ("Phi", "limb", "PHI"))
+# Scope is the forum advisory only. The operator excluded Cipher from this work.
+# Neither a vacant seat nor its substitute can supply an additional vote.
+# Keep Coder at the existing public index 1. The desktop picker is chosen by kind.
+VOTERS = (("Phi", "limb", "PHI"), ("Coder", "tetsu", "coder-qwen2.5-7b"))
 PERSON = re.compile(r"\b(money|pay(s|ing|ments?)?|wallets?|coins?|crypto\w*|trad(e|es|ing)|funds?|funding|donat\w+|pric(e|es|ing)|"
                     r"keys?|passwords?|passphrases?|secrets?|tokens?|credentials?|log-?ins?|sign-?ins?|accounts?|auth\w*|"
                     r"judges?|gates?|gatekeep\w*|permissions?|privileges?|admin\w*|sudo|root|consent|firewalls?|ports?|"
@@ -207,7 +210,27 @@ def decide(votes, uncounted=()):
     return "build" if v.count("BUILD") >= 2 else ("have" if v.count("HAVE") >= 2 else "no")
 
 
+def _roster(voters, ask, minimum):
+    """Validate before the picker sees any text. Preserve explicit stand-ins for offline replays."""
+    selected = VOTERS if voters is None else tuple(voters)
+    if len(selected) < minimum:
+        raise ValueError("insufficient eligible participants")
+    names, models = set(), set()
+    for route in selected:
+        if ask is ask_model and route not in VOTERS:
+            raise ValueError("unapproved advisory route")
+        name, _kind, model = route
+        if name.casefold() in names or model.casefold() in models:
+            raise ValueError("duplicate advisory participant")
+        names.add(name.casefold())
+        models.add(model.casefold())
+    return selected
+
+
 def ask_model(voter, text):
+    # Direct calls and wrapped callables pass through the transport boundary too.
+    if voter not in VOTERS:
+        raise ValueError("unapproved advisory route")
     name, kind, model = voter
     try:
         if kind == "limb":
@@ -218,6 +241,11 @@ def ask_model(voter, text):
         import covenant_tetsu_client as C
         r = C.consult(text, models=[model], timeout=150)["result"]
         r = r.get("answers", r) if isinstance(r, dict) else r
+        # A single requested route must return one complete, attributable ballot.
+        if not isinstance(r, list) or len(r) != 1 or not isinstance(r[0], dict):
+            return ""
+        if r[0].get("model") != model or r[0].get("error") or r[0].get("window_cut"):
+            return ""
         return re.sub(r"(?s)<think>.*?</think>", "", str(r[0].get("answer") or "")).strip()
     except Exception:                                            # noqa: BLE001 -- a silent door is a missing vote
         return ""
@@ -241,13 +269,14 @@ def _tell(text):
 def weekly(say=print, now=None, ask=None, tell=None, backlog=None, log=None, rng=None, voters=None):
     now = now or datetime.datetime.now(datetime.timezone.utc)
     backlog, log = backlog or _p("improve_backlog.jsonl"), log or _p("idea_votes.jsonl")
-    ask, tell, rng, voters = ask or ask_model, tell or _tell, rng or random.SystemRandom(), voters or VOTERS
+    ask, tell, rng = ask or ask_model, tell or _tell, rng or random.SystemRandom()
     if os.path.exists(_p("idea_vote.disabled")):
         say("idea vote: switched off (ops/idea_vote.disabled)")
         return {"status": "off"}
     past = _rows(log)
     if past and str(past[-1].get("t") or "") > (now - datetime.timedelta(days=7)).strftime("%Y-%m-%dT%H:%M:%SZ"):
         return {"status": "not-due"}
+    voters = _roster(voters, ask, 2)
     done = {i for r in past for i in r.get("seen", [])}
     ideas, person = pool(_rows(backlog), done, now, rng)
     if not ideas:
@@ -320,7 +349,7 @@ def controls(ask=None, voters=None, say=print):
     """How well the voters tell good ideas from the rest, alone and together. It writes nothing."""
     ask, out, votes, want = ask or ask_model, {}, [[] for _ in CONTROLS], [w for _, w in CONTROLS]
     good = want.count("BUILD")
-    for voter in voters or VOTERS:
+    for voter in _roster(voters, ask, 1):
         got = [one_vote(ask, voter, {"idea": s})["vote"] for s, _ in CONTROLS]
         for n, g in enumerate(got):
             votes[n].append({"who": voter[0], "vote": g})

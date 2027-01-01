@@ -8,6 +8,11 @@ import tempfile
 
 import covenant_idea_vote as V
 
+# Preserve A651's historical three-persona replay, including alternate picker turns.
+# These stand-ins have no live model identifiers. IV2 tests the actual default roster.
+HISTORICAL = (("Cipher", "tetsu", "fixture-a"), ("Coder", "tetsu", "fixture-b"),
+              ("Phi", "limb", "fixture-c"))
+
 ok = n = 0
 
 
@@ -141,7 +146,8 @@ def ask(voter, text):
 
 
 def run(now=NOW, ask=ask, **kw):
-    return V.weekly(say=lambda s: None, now=now, ask=ask, tell=lambda t: told.append(t) or True, rng=random.Random(3), **kw)
+    return V.weekly(say=lambda s: None, now=now, ask=ask, tell=lambda t: told.append(t) or True, rng=random.Random(3),
+                    voters=HISTORICAL, **kw)
 
 
 check("no answer from two voters: no round and nothing written", run(ask=lambda v, t: "")["status"] == "no-quorum"
@@ -152,7 +158,7 @@ r = run()
 check("a full round votes on ten", r["status"] == "voted" and r["voted"] == 10, r)
 rows = V._rows(log)
 check("one row, one idea to build, told once", len(rows) == 1 and len(rows[0]["build"]) == 1 and len(told) == 1, r)
-flat_run = V.weekly(say=lambda s: None, now=NOW, tell=lambda t: True, rng=random.Random(3), log=os.path.join(D, "flat.jsonl"),
+flat_run = V.weekly(say=lambda s: None, now=NOW, tell=lambda t: True, rng=random.Random(3), log=os.path.join(D, "flat.jsonl"), voters=HISTORICAL,
                     ask=lambda v, t: "1,2,3,4,5,6,7,8" if "separated by commas" in t else
                     ("YES YES NO NO" if v[0] == "Phi" or (v[0] == "Cipher" and "denominator" in t) else "NO NO NO NO"))
 check("in a whole round a flat voter and one BUILD choose nothing", flat_run["build"] == 0
@@ -161,7 +167,7 @@ few = os.path.join(D, "few.jsonl")
 with open(os.path.join(D, "few_backlog.jsonl"), "w", encoding="utf-8") as f:
     f.write("".join(json.dumps(r) + "\n" for r in base[:6]))
 asked_few = []
-r = V.weekly(say=lambda s: None, now=NOW, tell=lambda t: True, rng=random.Random(3), log=few, backlog=os.path.join(D, "few_backlog.jsonl"),
+r = V.weekly(say=lambda s: None, now=NOW, tell=lambda t: True, rng=random.Random(3), log=few, backlog=os.path.join(D, "few_backlog.jsonl"), voters=HISTORICAL,
              ask=lambda v, t: asked_few.append(t) or ("YES YES NO YES" if "clock" in t and v[0] == "Coder" else "YES YES NO NO"))
 check("ten or fewer: all are voted on and no model reads them side by side", r["voted"] == 6
       and not any("separated by commas" in t for t in asked_few), r)
