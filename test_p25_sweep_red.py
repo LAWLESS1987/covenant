@@ -332,6 +332,11 @@ def main():
                   ok2 is False and "not transient" in why2 and seen["n"] == 1, why2)
             heal_says("  suites not clean    0\n")
             found_cut = H._rerun_found(["test_a1a_a2.py"], "ONE_RUN.txt")
+            hour = [H._rerun_found(["test_a1a_a2.py"], "ONE_RUN.txt", now=time.time() + h * 3600) for h in (0.9, 1.1)]
+            os.remove(heal)
+            hour += [H._rerun_found(["test_a1a_a2.py"], "ONE_RUN.txt", now=time.time() + h * 3600) for h in (0.9, 1.1)]
+            check("P25.S13 without a result, a file cut off or none at all, it may be tried again after one hour",
+                  hour == [H.NO_RESULT, None] * 2, hour)
             heal_says("  suites not clean    0\n  RESULT: PASS.\n")
             check("P25.S9 a file cut off, another suite's re-run, one older than the sweep and one "
                   "older than six hours each say nothing",

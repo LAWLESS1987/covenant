@@ -4130,7 +4130,7 @@ def remedy_rerun_unclean(measured, dry_run=True):
     found = _rerun_found(unclean, measured.get("artifact"))
     if found == NO_RESULT:
         return False, ("was unclean: %s | a targeted re-run was started and ended, or was ended after %d min, without a "
-                       "result -- not tried again for six hours" % (was, RERUN_LIMIT_S / 60))
+                       "result -- tried again an hour after it began" % (was, RERUN_LIMIT_S / 60))
     if found is not None and found:
         return False, ("was unclean: %s | still unclean after a targeted "
                        "re-run: %s -- not transient, and not mine to fix"
@@ -4156,6 +4156,7 @@ SWEEP_HEAL_START = os.path.join(HERE, "ops", "sweep_heal_started.json")   # whic
 RERUN_HOLDS_S = 6 * 3600.0     # a re-run's finding stands this long; after that the same suites may be tried again
 
 
+RERUN_RETRY_S = 3600.0         # one that left no result may be tried again after this: the rhythm it had before A652
 RERUN_LIMIT_S = 1800.0         # the limit the waiting call had; a small parent holds it now, so nothing hangs for good
 _WITH_LIMIT = ("import os, subprocess, sys; subprocess.run(sys.argv[2:], timeout=float(sys.argv[1]), "
                "creationflags=0x08000000 if os.name == 'nt' else 0)")
@@ -4164,8 +4165,8 @@ NO_RESULT = "no result"
 
 def _rerun_found(unclean, artifact=None, now=None):
     """What the last targeted re-run of exactly these suites found: a list of what is still unclean ([] = all clean),
-    NO_RESULT when it was started and left no finished file, or None when there was none newer than the sweep it
-    answers and no older than RERUN_HOLDS_S. Asked only while no run is going."""
+    NO_RESULT when it was started and left no finished file (for RERUN_RETRY_S), or None when there was none newer than
+    the sweep it answers and no older than RERUN_HOLDS_S. Asked only while no run is going."""
     import re
     now = time.time() if now is None else now
     try:
@@ -4177,14 +4178,14 @@ def _rerun_found(unclean, artifact=None, now=None):
         if at < os.path.getmtime(os.path.join(HERE, str(artifact or "ONE_RUN.txt"))):
             return None
         if not os.path.exists(SWEEP_HEAL) or os.path.getmtime(SWEEP_HEAL) < at:
-            return NO_RESULT
+            return NO_RESULT if now - at <= RERUN_RETRY_S else None
         with io.open(SWEEP_HEAL, encoding="utf-8", errors="replace") as fh:
             txt = fh.read()
     except (OSError, ValueError, KeyError, TypeError):
         return None
     m = re.search(r"^\s*suites not clean\s+(\d+)(?:\s*->\s*(.+))?$", txt, re.M)
     if not m or not re.search(r"^\s*RESULT:", txt, re.M):
-        return NO_RESULT                                         # cut off: it said nothing about the suites
+        return NO_RESULT if now - at <= RERUN_RETRY_S else None  # cut off: it said nothing about the suites
     if m.group(1) == "0":
         return []
     return [x.strip() for x in (m.group(2) or "").split(",") if x.strip()] or ["%s suite(s), not named" % m.group(1)]
