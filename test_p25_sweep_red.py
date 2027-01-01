@@ -338,6 +338,9 @@ def main():
             check("P25.S13 without a result, a file cut off or none at all, it may be tried again after one hour",
                   hour == [H.NO_RESULT, None] * 2, hour)
             heal_says("  suites not clean    0\n  RESULT: PASS.\n")
+            sides = [H._rerun_found(["test_a1a_a2.py"], "ONE_RUN.txt", now=time.time() + h * 3600) for h in (5.9, 6.1)]
+            check("P25.S14 a finished result stands for the pause between two full sweeps, to the hour and not longer",
+                  sides == [[], None] and H.RERUN_HOLDS_S == H.REMEDIES["run_full_sweep"]["cooldown_s"] == 6 * 3600, sides)
             check("P25.S9 a file cut off, another suite's re-run, one older than the sweep and one "
                   "older than six hours each say nothing",
                   found_cut == H.NO_RESULT and H._rerun_found(["test_a1a_a2.py"], "ONE_RUN.txt") == []

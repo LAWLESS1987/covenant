@@ -4153,7 +4153,10 @@ def remedy_rerun_unclean(measured, dry_run=True):
 
 SWEEP_HEAL = os.path.join(HERE, "ops", "sweep_heal_last.txt")   # rerun_unclean's targeted re-run transcript
 SWEEP_HEAL_START = os.path.join(HERE, "ops", "sweep_heal_started.json")   # which suites, and when (A652)
-RERUN_HOLDS_S = 6 * 3600.0     # a re-run's finding stands this long; after that the same suites may be tried again
+SWEEP_PAUSE_S = 6 * 3600       # between two full sweeps this road starts
+# A re-run's finding stands exactly that long. Within it the full sweep is the next step and asking the same suites again
+# tells nothing new; after it the full sweep was due and did not come, so the finding is asked for afresh (A652).
+RERUN_HOLDS_S = float(SWEEP_PAUSE_S)
 
 
 RERUN_RETRY_S = 3600.0         # one that left no result may be tried again after this: the rhythm it had before A652
@@ -4492,7 +4495,7 @@ REMEDIES = {
     # A278 (2026-10-06): a sweep of the core on disk, at most once in SWEEP_BUDGET_S, graded once it wrote.
     "run_full_sweep": {"fn": remedy_run_full_sweep, "klass": AUTO_REVERSIBLE,
                        "for": ["sweep_not_current", "sweep_red"], "kind": "stateless",
-                       "async": True, "cooldown_s": 6 * 3600, "grade_after_s": 3600.0,
+                       "async": True, "cooldown_s": SWEEP_PAUSE_S, "grade_after_s": 3600.0,
                        "touches": ["the sweep's transcript (ONE_RUN.txt)", "this PC's CPU for ~40 min"],
                        "benefit": {"gains": ["the road's verdict speaks for the code that is running",
                                              "a landing is measured the same hour, not the next morning"],
