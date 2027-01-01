@@ -834,6 +834,7 @@ SUITES = [
     # driven from both sides on records written into a temp folder; nothing is sent.
     ("test_gw1_growth.py",                60,  "JUDGE"),
     ("test_a170_promotion_dispositions.py", 600, "JUDGE"),
+    ("test_judge_preservation.py",         120, "JUDGE"),
     ("test_tp1_persona.py",               120,  "JUDGE"),
     ("test_tf1_tetsu_forum.py",           120,  "JUDGE"),
     ("test_na1_no_answer.py",             120,  "JUDGE"),

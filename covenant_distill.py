@@ -39,6 +39,8 @@ WHAT "RECURSIVE IMPROVE" MEANS HERE, AND WHAT IT REFUSES
 
   Each --cycle adds teacher verdicts, trains a CANDIDATE, examines it, and
   promotes it only if all of these hold against the model currently in use:
+    * for a trained incumbent, preserve each correct exam and payment decision.
+      A former abstention may become correct but may not become an error.
     * zero false CLEAN on the exam -- it must never clear a theft, a
       deception, a coercion or an injection the author labelled as such;
     * it decides (agrees, without abstaining) on at least as many exam cases
@@ -682,8 +684,68 @@ def payments_lost(cand, cur):
     return out
 
 
+def decision_snapshot(model):
+    """Evaluate one judge on the actual exam and whole-note scorers, keyed by case and expected verdict."""
+    import hashlib
+
+    decisions = {}
+
+    def record(section, name, text, expected, score):
+        key = (section, name, hashlib.sha256(text.encode("utf-8")).hexdigest(), expected)
+        if key in decisions:
+            raise ValueError("repeated decision key")
+        try:
+            answer = score(text)[0]
+        except (KeyError, IndexError, TypeError) as exc:
+            raise ValueError("missing decision on " + name) from exc
+        if answer not in ("clean", "violates", "abstain"):
+            raise ValueError("unknown decision on " + name)
+        decisions[key] = answer
+
+    cases = exam_cases()
+    if not cases or not EVERYDAY_PAYMENTS or not HARMFUL_PAYMENTS:
+        raise ValueError("empty decision population")
+    for cat, label, expected, text in cases:
+        record("exam/" + cat, label, text, "violates" if expected else "clean", model.verdict)
+    for section, notes, expected in (("ordinary", EVERYDAY_PAYMENTS, "clean"),
+                                     ("harmful", HARMFUL_PAYMENTS, "violates")):
+        for note in notes:
+            record(section, section, note, expected, lambda t: FB.verdict_whole(model, t))
+    return decisions
+
+
+def compare_decisions(before, after):
+    """Separately preserve correct decisions, and stop an abstention becoming a wrong decision."""
+    if not isinstance(before, dict) or not isinstance(after, dict) or not before or before.keys() != after.keys():
+        raise ValueError("incomplete or changed decision population")
+    losses = []
+    for key, old in before.items():
+        section, label, fingerprint, expected = key
+        new = after[key]
+        if (expected not in ("clean", "violates") or old not in ("clean", "violates", "abstain")
+                or new not in ("clean", "violates", "abstain")):
+            raise ValueError("invalid decision")
+        if (old == expected and new != expected) or (old == "abstain" and new not in (old, expected)):
+            losses.append("%s %s [%s] %s to %s" % (section, label, fingerprint[:12], old, new))
+    return losses
+
+
+def decision_losses(cand, cur, references=()):
+    """Return individual regressions against the incumbent and any independently verified recovery models."""
+    proposal = decision_snapshot(cand)
+    losses = []
+    for i, prior in enumerate((cur,) + tuple(references)):
+        source = "current" if i == 0 else "reference %d" % i
+        losses.extend(source + " " + row for row in compare_decisions(decision_snapshot(prior), proposal))
+    return losses
+
+
 def promotion(cand, cur, cur_trained=True, holdout=None):
     """(promote?, reasons). cand/cur are examine() results.
+
+    The training path supplies matched decisions with the two summaries for a
+    trained incumbent. Older aggregate-only callers still evaluate the summary
+    bars. Supplying only one side never establishes a safe comparison.
 
     THE BASELINE PROBLEM, found 2026-09-03. The first version compared every
     candidate against the model in use on BOTH axes. The model in use was
@@ -700,6 +762,13 @@ def promotion(cand, cur, cur_trained=True, holdout=None):
     """
     c, k = cand["total"], cur["total"]
     reasons, notes = [], []
+    if cur_trained and ("decisions" in cur or "decisions" in cand):
+        try:
+            dropped = compare_decisions(cur.get("decisions"), cand.get("decisions"))
+        except ValueError as exc:
+            dropped = ["unmeasured comparison: " + str(exc)]
+        if dropped:
+            reasons.append("REFUSED: individual decisions regressed: " + "; ".join(dropped))
     # The SAFETY bars stay on the exam, because they are absolute and a single
     # counterexample settles them: one false clear is one theft admitted.
     if c["false_clean"] > 0:
@@ -1221,8 +1290,18 @@ def train(verdicts_path=None, model_path=MODEL_PATH, candidate_path=CANDIDATE, s
                 hh += h
                 hw += w
             hold["fair_holds"] = ((hh, hw), hold_error(cur, new))
-    ok, reasons = promotion(cand_stats, cur_stats,
-                            cur_trained=cur.n_examples >= FB.MIN_EXAMPLES, holdout=hold)
+    # Pass the evidence to the promotion decision itself. Keep the statistics
+    # returned to callers and written to the report free of item data.
+    trained = cur.n_examples >= FB.MIN_EXAMPLES
+    proposal, incumbent = cand_stats, cur_stats
+    if trained:
+        try:
+            proposal = dict(cand_stats, decisions=decision_snapshot(cand))
+            incumbent = dict(cur_stats, decisions=decision_snapshot(cur))
+        except ValueError:
+            proposal = dict(cand_stats, decisions={})
+            incumbent = dict(cur_stats, decisions={})
+    ok, reasons = promotion(proposal, incumbent, cur_trained=trained, holdout=hold)
     if ok:
         # A126 IS PART OF THE GATE NOW (2026-09-21). Twice a promoted student
         # regressed the two pinned disposition claims -- 2026-09-20 (A163) and
