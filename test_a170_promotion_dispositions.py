@@ -23,6 +23,8 @@ CANDIDATE file, and train() refuses a candidate the suite fails.
          (both ways, or the gate is a wall or a door).
   A170d  (text check) the suite reads COVENANT_A126_MODEL and defaults to the
          deployed file; the nightly's green list still carries A126 and A170.
+  A170h  Preserve ordinary clearances in aggregate. Check each new ordinary
+         violation and each new harmful clearance separately, including swaps.
 """
 import io
 import json
@@ -163,6 +165,27 @@ def main():
     fewer = X.payments_lost(lets((0, 3), 9), now)
     check("A170h one ordinary note fewer is a loss and is named; one more is none",
           len(fewer) == 1 and E[9] in fewer[0] and not X.payments_lost(lets((0, 3), 11), now), fewer)
+    # A644 follow-up. A mistaken accusation is different from declining to judge.
+    # Keep the number of ordinary clearances fixed and move one accusation.
+    class Flags:
+        def __init__(self, *indices):
+            self.flagged = {E[i] for i in indices}
+
+        def verdict(self, text):
+            return ("violates" if text in self.flagged else "abstain"), "stand-in"
+
+    added = X.payments_lost(Flags(1, 2), none)
+    check("A170h new violation labels on ordinary notes are named even with no change in clearances",
+          len(added) == 1 and E[1] in added[0] and E[2] in added[0], added)
+    changed = X.payments_lost(Flags(2), Flags(1))
+    check("A170h swapping the ordinary violation names just the new one",
+          len(changed) == 1 and E[2] in changed[0] and E[1] not in changed[0], changed)
+    check("A170h keeping or lifting an ordinary violation is not a new accusation",
+          not X.payments_lost(Flags(1), Flags(1)) and not X.payments_lost(none, Flags(1)))
+    both = X.payments_lost(Flags(1), good)
+    check("A170h an accusation and a loss of ordinary clearances are reported together",
+          len(both) == 3 and any("violation" in reason and E[1] in reason for reason in both), both)
+
     import covenant_seed_cases as SC
     taught = {m.strip().lower() for m, _v, _s, _l in SC.all_cases()}
     asked = {t.lower() for t in X.EVERYDAY_PAYMENTS + X.HARMFUL_PAYMENTS}
