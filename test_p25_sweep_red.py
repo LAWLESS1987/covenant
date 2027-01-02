@@ -267,6 +267,12 @@ def main():
             if report is not None:
                 with open(report_path, "w", encoding="utf-8") as fh:
                     json.dump(report, fh)
+            # A658: a real re-run ends seconds after its start. Here both are written within one clock tick, and a file
+            # time read as a float can then lie a hair before the start. So the files say one second after the start.
+            with open(H.SWEEP_HEAL_START, encoding="utf-8") as fh:
+                ended = float(json.load(fh)["at"]) + 1
+            for written in (heal, report_path) if report is not None else (heal,):
+                os.utime(written, (ended, ended))
 
         def go(names=("test_a1a_a2.py",)):
             return H.remedy_rerun_unclean({"unclean": list(names), "artifact": "ONE_RUN.txt"}, dry_run=False)
@@ -361,10 +367,10 @@ def main():
             check("P25.S13 without a result, a file cut off or none at all, it may be tried again after one hour",
                   hour == [H.NO_RESULT, None] * 2, hour)
             # WATCHDOG-RETRY-EVIDENCE-2027-01-01. Both readers must agree even with leftover raw data.
-            def held(label, text, report, age=False):
+            def held(label, text, report, age=None):
                 heal_says(text, report)
                 if age:
-                    os.utime(report_path, (time.time() - 600,) * 2)
+                    os.utime(age, (time.time() - 600,) * 2)
                 now = time.time()
                 readings = [H._rerun_found([target], now=now + dt) for dt in (0, 3700)]
                 ok, reason = H.remedy_run_full_sweep(red, dry_run=True)
@@ -387,7 +393,8 @@ def main():
                  "  suites not clean    0\n  RESULT: PASS.\n", raw)
             held("duplicate verdicts", good + "  RESULT: PASS.\n", raw)
             held("early verdict", "  RESULT: PASS.\n" + tally, raw)
-            held("one stale report", good, raw, age=True)
+            held("one stale report", good, raw, age=report_path)
+            held("one stale transcript", good, raw, age=heal)
             held("unreadable report", good, [])
             held("same count, other selection", good, retry_pair("test_other.py")[1])
             held("same selection, other measured suite", good, dict(raw, suites=retry_pair("test_other.py")[1]["suites"]))

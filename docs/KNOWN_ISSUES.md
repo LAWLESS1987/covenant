@@ -25087,6 +25087,19 @@ where there is one, and two of the three page checks are skipped, and said to be
 - The live stores were not opened. The first start of each node will say whether it had anything to repair.
 - Succession (RC-06, RC-07) and the gift lock (MY-19) wait for the operator.
 
+### A658. [the watchdog's re-run / its test] P25 could go red although nothing was wrong, when two files were written within one clock tick -- THE TEST NOW WRITES TIMES A REAL RUN WOULD HAVE, 2027-01-02
+
+**What happened.** The Windows check of pull request 324 went red on P25.S4 and P25.S8 (74 of 76). The same file had passed
+on Windows on main, and three times on the operating machine. The same commit passed when that job ran again.
+**Cause.** The program refuses a result file that is older than the start of its re-run. In use, seconds to minutes lie
+between the two. The test writes both at once. A file time read as a float can then lie about 0.0000002 seconds before the
+clock: measured with Python 3.12 on Windows, 1,962 of 18,068 writes. The program then says "no result" and never a false "clean".
+**Repair, in the test only.** Its files carry a time one second after the start. The program is unchanged and no check is
+loosened. With the bad tick forced, the old test fails (65 of 76). The new one passes 77 of 77.
+**One check more.** Nothing noticed when the rule about an old transcript was taken out; only the rule about an old report
+was covered. Both are now: each was taken out of the program once, and P25 went red each time.
+**Not searched.** Other tests that compare a file time with the clock were not looked through for the same flaw.
+
 ### A657. [the full check / the coverage phase] Six files in the operating folder kept every full run INCOMPLETE -- FOUR ARCHIVED COPIES AND TWO PRIVATE STUDY PROGRAMS ARE ON THE OFF-RECORD, EACH PINNED BY ITS HASH, 2027-01-01
 
 **Found.** The full run of 2027-01-01 20:26 UTC on 13b3132f had no failing check and ended INCOMPLETE (exit 2). Six
