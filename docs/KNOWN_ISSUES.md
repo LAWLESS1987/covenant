@@ -25087,6 +25087,30 @@ where there is one, and two of the three page checks are skipped, and said to be
 - The live stores were not opened. The first start of each node will say whether it had anything to repair.
 - Succession (RC-06, RC-07) and the gift lock (MY-19) wait for the operator.
 
+### A666. [the test runner] One suite timed out because it read the live Moltbook file, and why a suite fails was forgotten at the next run -- REPAIRED 2027-01-02
+
+**Found.** The spiking lab's exp31 counted the repairs of a red sweep: in December two long outages took 77 retries, and none of
+them ended the alarm. Looking for what kept the sweep red on 2027-01-02 led to one suite, `test_a598_what_was_said.py`.
+**What was wrong.**
+1. *A test read a live file that grows.* It gave the program it drives a file of its own for everything but the Moltbook
+   candidates. The laptop's has 228,509,107 bytes, and the program reads it each time. The suite's limit is 60 seconds; it ran
+   out after 61.1. Alone, with a copy of that file, it takes 34 seconds; without it, 1 second. 19/19 both times. The online runner
+   has the small published file and stayed green.
+2. *The reason of a failure was kept for one run only.* The runner's results file has no reason in it, and the suites' logs are
+   written over. So nobody could ask later why a suite had failed the week before.
+**Repaired.**
+- The suite has a candidates file of its own, and a check that it does (20/20).
+- `covenant_one.py` adds one line per suite and run to `logs/suite_outcomes.jsonl` (`keep_outcome`): state, seconds, its time limit,
+  counts, the reasons, the memory free at that moment, the kind of run, the commit and how many .py files differed from it, and
+  the last 30 lines of output when the suite was not clean. It decides nothing. The folder logs/ is never published,
+  nothing is written on the online runner, and COVENANT_SUITE_OUTCOMES=off stops it.
+**Not built, and why.** A rule "after three failures wait". The highway has one: two measured "did not fix" quarantine a remedy, and
+since A652 a re-run's finding holds for six hours.
+**Guard.** `test_so1_suite_outcomes.py`, 12/12, drives the real sweep on three small suites.
+**Known limits.** Two other suites that drive the same program, AW1 and WT1, were timed with and without the big file: no
+difference that matters (32 and 27 seconds, 28 and 28). The rest were not. The new file is not trimmed; a full sweep adds about 370 short lines.
+**Way back.** Revert this change; nothing reads the new file yet.
+
 ### A665. [the alarm credit, A471] Late repairs were booked as "cleared by itself", a declined remedy counted as a repair, and the one-pass wait could repeat -- REPAIRED 2027-01-02
 
 **Found.** By the spiking-lab session (Claude Mythos 5.2), which replayed recorded passes of the laptop's watchdog while it

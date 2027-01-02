@@ -23,6 +23,7 @@ os.environ["COVENANT_MODEL_STUB"] = "1"
 os.environ["COVENANT_NOTIFY_CONFIG"] = os.path.join(T0, "notify.json")
 os.environ["COVENANT_TETSU_UPDATES"] = os.path.join(T0, "updates.jsonl")
 os.environ["COVENANT_MAIL_QUEUE"] = os.path.join(T0, "mail.jsonl")
+os.environ["COVENANT_MOLTBOOK_QUARANTINE"] = os.path.join(T0, "candidates.jsonl")   # A666: never the live file, which grows
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import covenant_ambassador as AMB  # noqa: E402
@@ -148,6 +149,7 @@ finally:
     AMB.MB.append, AMB.replies_to_ours = real_append, real_read
 
 # ------------------------------------------------------------------------------------------------------------ A598d
+check("A666 the candidates file this test reads is its own, not the live one", AMB.MB.QUARANTINE.startswith(T0), AMB.MB.QUARANTINE)
 many = [{"kind": "reply", "sent": True, "author": "k", "post_id": "z%03d" % i, "at": i} for i in range(200)]
 state = {"z%03d" % i: {"read": 1000.0, "waiting": 0} for i in range(200)}
 seen, now = set(), 2000.0
