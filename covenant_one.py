@@ -1023,8 +1023,11 @@ SUITES = [
     # CX1 (2026-11-02, the security-hunt): the loopback console refuses cross-site state-changing POSTs
     # (CSRF). A loopback bind + client-IP _guard is not an origin check; do_POST now refuses a mismatched
     # Origin or Sec-Fetch-Site: cross-site. Drives the REAL Handler on an ephemeral port (no prod ports),
-    # both ways: cross-site -> 403, same-origin/headless -> allowed.
+    # both ways: cross-site -> 403, same-origin/headless -> allowed. Since A656 reads under another Host as well.
     ("test_cx1_app_csrf.py", 120, "DAILY + GUARDS"),
+    # PL3 (A656, 2027-01-01): the read-only public ledger page fetches from its own node only, asks it once for many
+    # readers, and bounds connections, threads and waiting -- without cutting off a slow but honest reader.
+    ("test_pl3_public_ledger.py", 120, "SECURITY"),
     # PB1 (2026-09-26, A231): the highway's two phone-build signals measure what they name -- a look that finds
     # nothing newer counts as a look (fetch_build was quarantined for it), and "behind" means behind in the
     # files the APK ships, not in every docs commit.

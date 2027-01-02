@@ -54,6 +54,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import re
 import socket
 import subprocess
 import sys
@@ -441,6 +442,16 @@ def _post(port, path, body, timeout=60):
 PAGE = None   # filled at import from covenant_app_page.html if present
 
 
+def _host_allowed(host_header):
+    """True when the request's Host names this console: a loopback name, with or without a port (A656).
+
+    The console is only ever opened as 127.0.0.1, localhost or [::1]. A request that arrives under any other name was
+    sent by a page that is not the console's own. The whole value is compared, so a longer name that merely starts like
+    a loopback one is refused, and so is a missing Host."""
+    return re.fullmatch(r"(127\.0\.0\.1|localhost|\[::1\]|::1)(:\d{1,5})?",
+                        (host_header or "").strip().lower()) is not None
+
+
 class Handler(BaseHTTPRequestHandler):
     server_version = "covenant-app"
 
@@ -467,6 +478,10 @@ class Handler(BaseHTTPRequestHandler):
         if host not in ("127.0.0.1", "::1"):
             self._send(403, json.dumps({"error": "loopback only"}))
             return False
+        # Every method, reading included: _not_cross_site below looks at state-changing requests only (A656).
+        if not _host_allowed(self.headers.get("Host")):
+            self._refuse_cross_site("the Host header does not name this console")
+            return False
         return True
 
     def _not_cross_site(self):
@@ -492,7 +507,7 @@ class Handler(BaseHTTPRequestHandler):
 
     DRAIN_MAX = 64 * 1024
 
-    def _refuse_cross_site(self):
+    def _refuse_cross_site(self, why="cross-site request refused"):
         """A490 (2026-11-26): read the request's body (up to DRAIN_MAX) before answering 403. Answering and closing
         with the body unread makes Windows reset the connection, so the caller saw ConnectionAbortedError instead of
         the refusal: CX1.2 went red once in a full sweep on TETSU, then passed 9 of 9 alone. The request was refused
@@ -506,7 +521,7 @@ class Handler(BaseHTTPRequestHandler):
                 self.rfile.read(n)
             except OSError:
                 pass
-        self._send(403, json.dumps({"error": "cross-site request refused"}))
+        self._send(403, json.dumps({"error": why}))
 
     def do_GET(self):
         if not self._guard():
