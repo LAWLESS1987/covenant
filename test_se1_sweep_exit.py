@@ -22,7 +22,7 @@ def child(line, code):
 
 
 class SweepExit(unittest.TestCase):
-    def report(self, scripts, expected, exit_code, *, repeat=1, info=False, budget=60, timeout=15, stop_at=None):
+    def report(self, scripts, expected, exit_code, *, repeat=1, info=False, budget=60, timeout=15, stop_at=None, stop_in=None):
         """Expected rows are (suite, state, passed, failed, returncode) in run order."""
         names = list(scripts)
         seen = []
@@ -41,6 +41,13 @@ class SweepExit(unittest.TestCase):
             if len(started) == stop_at:
                 raise KeyboardInterrupt                       # ctrl-c, or a runner that is cancelled from outside
 
+        real_env = runner.staged_env
+
+        def reach(step, answer):
+            if step == stop_in:
+                raise KeyboardInterrupt
+            return answer()
+
         # Isolate everything unrelated to the sweep. Never stage or query a real node.
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
@@ -50,7 +57,8 @@ class SweepExit(unittest.TestCase):
             argv = ["covenant_one.py", "--ci", "--only", *names,
                     "--repeat", str(repeat), "--out", "trial.txt"]
             stdout = io.StringIO()
-            with patch.multiple(runner, HERE=tmp, stage=lambda say: tmp,
+            with patch.multiple(runner, HERE=tmp, stage=lambda say: reach("stage", lambda: tmp),
+                                staged_env=lambda: reach("env", real_env),
                                 SUITES=[(n, timeout, "SE1") for n in names],
                                 INFORMATIONAL={names[0]: "notes"} if info else {},
                                 BUDGET_TOTAL_S=budget, phase_sweep=observe, clean_dbs=clean,
@@ -170,6 +178,9 @@ class SweepExit(unittest.TestCase):
         self.assertIn("  also not measured: b.py.", text)
         text = self.report({"a.py": None, "b.py": ok}, [("a.py", "ABSENT", None, None, None), ("b.py", "ok", 1, 0, 0)], 2)
         self.assertNotIn("suites not finished", text)
+        for step in ("stage", "env"):                          # stopped while the folder is still being copied
+            text = self.report({"a.py": ok, "b.py": ok}, [], 2, stop_in=step)
+            self.assertEqual(line(text), "  suites not finished 2 of 2 planned  -> a.py, b.py")
 
     def test_failure_precedes_exit(self):
         self.one(child("1/2 passed", 3), "FAIL", 1, 1, 3, 1)

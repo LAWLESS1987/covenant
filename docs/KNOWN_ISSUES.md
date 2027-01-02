@@ -25111,7 +25111,10 @@ as a variable, and A24 wants every kind written out in the source. Now it is. No
 (INCOMPLETE, A629); the sentence that every unmeasured item is named was not. Found by Codex, 2027-01-02.
 **Now.** A line "suites not finished N of M planned" names them, also in the raw results file. The suite that was running when the
 run ended is among them. Repeats are counted one by one. Skipped, absent and failed suites are counted as before.
-**Checked.** `test_se1_sweep_exit.py`, 17 of 17, with a run that is cut short; three breaks on purpose turn it red.
+The list is written down before the folder is copied. In the first form it was written after that, so a run stopped during the
+copying named nothing. Found by Codex before the upload.
+**Checked.** `test_se1_sweep_exit.py`, 17 of 17, with a run that is cut short between two suites and in each of the two steps of
+the copying; three breaks on purpose turn it red, and so does the first form.
 **Way back.** Revert this merge.
 
 ### A664. [Tetsu's live orders, the chat doors] A yes to an order counts only from a line the phone signed -- BUILT 2027-01-02, NOT YET RUNNING

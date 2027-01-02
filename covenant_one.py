@@ -2810,13 +2810,7 @@ def not_finished(planned, rows):
 
 def phase_sweep(say, only=None, repeat=1, verbose=False):
     """Keep tally evidence even when the process failed (SWEEP-EXIT-2026-12-15)."""
-    rule(say, "4. SWEEP -- every suite, in a scratch copy, live")
-    say("  The live folder is never the working directory: a suite that binds a")
-    say("  port, deletes a db or kills a tree must not be able to reach the")
-    say("  production nodes or the node identity keys.")
-    work = stage(say)
-    env = staged_env()                    # A338: the one definition; stage_check imports it
-
+    # First of all: copying the folder takes a while, and a run stopped there must name its suites too (A668).
     plan = [(s, t, sec) for (s, t, sec) in SUITES if not only or s in only]
     if only:
         known = {s for s, _, _ in SUITES}
@@ -2825,6 +2819,14 @@ def phase_sweep(say, only=None, repeat=1, verbose=False):
 
     del SWEPT[:]
     PLANNED[:] = [s for s, _, _ in plan]
+
+    rule(say, "4. SWEEP -- every suite, in a scratch copy, live")
+    say("  The live folder is never the working directory: a suite that binds a")
+    say("  port, deletes a db or kills a tree must not be able to reach the")
+    say("  production nodes or the node identity keys.")
+    work = stage(say)
+    env = staged_env()                    # A338: the one definition; stage_check imports it
+
     results, section, t_start = SWEPT, None, time.time()
     say("")
     for suite, tmo, sec in plan:
