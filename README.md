@@ -24,12 +24,15 @@ transaction for one thing: does it break one of ten listed principles (`DIVINE_P
 `covenant_unified_v8.py`)? They do this whoever the parties are. Mutual benefit is what the project
 is for; no code measures it for a ledger transaction.]*
 
+**Build verification, 2 January 2027 (UTC).** [GitHub Actions on `f06456fb`](https://github.com/LAWLESS1987/covenant/actions/runs/53250648067)
+passed on Windows and Linux.
+
 **Build verification, 29 December 2026.** [GitHub Actions on `a7c2a1bf`](https://github.com/LAWLESS1987/covenant/actions/runs/52554805750)
 passed on Windows and Linux. The [coverage comparison](#comparing-the-build-with-a-running-node)
 shows what each environment actually tested. The dated local sweep below
 measured a different revision. Its totals describe that run alone.
 
-**v8.40** (label since 2026-08-29, 109 core changes ago) · source `b98df1c090d4` · 14,337 lines · **386 suites, 10,153 checks, 0 failed** on win32, 2026-12-22 <!--TOTALS-->
+**v8.40** (label since 2026-08-29, 114 core changes ago) · source `d18b9147664a` · 14,764 lines · **457 suites, 14,439 checks, 0 failed** on win32, 2027-01-02 <!--TOTALS-->
 Every field above is re-measured together by `python readme_totals.py --write`:
 *[A262-VERSION: not the version -- it is copied; see the note under this paragraph]*
 the version, hash and line count from the core module itself, the suite and
@@ -760,6 +763,29 @@ does not mean running on every machine. Among them:
 - A reading by Cipher, a larger local model, of what free's own model writes is **built and switched off**. Cipher and
   Tetsu were both asked, and both said no to its use (A597).
 
+**Added 2027-01-02: merged since that list.** The entries A625 to A633 and A635 to A657 in `docs/KNOWN_ISSUES.md`.
+A634 is not merged: it waits in pull request 298. As above, merged here does not mean running on every machine. Among them:
+
+- This page said the gate judges benefit. It reads text against ten principles (A635).
+- A check whether both sides of an exchange benefit, or one accepts, watches and stops nothing (A636).
+- A newer first judge went in and stopped clearing "payment for groceries". It was taken out the same morning, and the
+  nightly training now checks for that before a judge can go in (A644).
+- An update that changed the core could never pass the updater's own version check, so a person had to bring it in by
+  hand. The check now comes right after the install, with an undo (A645).
+- The key of the encrypted copies can be split into six pieces, of which any three open it. No real key exists yet (A638).
+- The watchdog stopped looking for 7 to 11 minutes an hour while it waited for its own repair. The repair now runs beside
+  it (A652).
+- Ideas collected from a forum for AI agents are voted on once a week by two local models. The vote writes a record, names
+  at most one idea and builds nothing (A651). A model that refused is not asked again, also after a crash (A654).
+- Three repairs of November, to the record of the power-grid guard and to the restart of our git host, had never reached
+  main. They have now. The guard drives a simulated effector and is connected to no real grid (A655).
+- The local console and the read-only ledger page are stricter about whom and what they answer (A656).
+- Six files that no list named kept every full run on the operating machine INCOMPLETE. Each is now on record by name and
+  hash, and not counted as coverage (A657).
+- **The totals at the top are from the full run of 2027-01-02 on the operating machine.** Three of its suites ran no check
+  there and prove nothing: `test_a124_chain_syncable.py`, `test_a129_bystanders.py` and `test_a510_tower_service.py`.
+  The XRP test that needs a funded account did not run.
+
 ## On a phone
 
 An Android phone runs the same node with the same judge -- the distilled students and
@@ -904,7 +930,7 @@ The same work, and the person behind it, in the other places it lives:
 
 ## Suite coverage
 
-**386 suites · 10,153 checks · 0 failed**, win32, 2026-12-22 <!--TOTALS-->
+**457 suites · 14,439 checks · 0 failed**, win32, 2027-01-02 <!--TOTALS-->
 `python covenant_one.py --all` reproduces it and writes a transcript;
 `python readme_totals.py --write` copies that transcript's numbers onto the marked
 lines above, so the published totals come from a measurement, not from typing.
