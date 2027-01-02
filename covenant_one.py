@@ -860,6 +860,8 @@ SUITES = [
     ("test_tl1_tetsu_live.py",            120,  "JUDGE"),
     # A579 (2026-12-23): a stop, a veto or a block holds, and a file that cannot be read counts as held.
     ("test_a579_stops_hold.py",           120,  "SECURITY"),
+    # SY1 (A664, 2027-01-02): a yes and a resume count only from a line the phone signed; a stop from everywhere, as before.
+    ("test_sy1_signed_yes.py",            180,  "SECURITY"),
     # A603 (2026-12-24): ten small findings of the December 22 scan, each driven both ways on stand-ins.
     ("test_a603_small_fixes.py",          180,  "SECURITY"),
     # A600 (2026-12-24): a record or a check that could not be read is not a clean one. Runs the deferring judge's selftest.

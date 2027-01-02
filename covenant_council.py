@@ -292,14 +292,12 @@ def register(api):
     cov = importlib.import_module("covenant_unified_v8")
 
     def caller():
-        addr = (request.remote_addr or "").strip()
-        if cov.tailnet_ok(addr):
-            return True, addr
-        try:                                                      # A200: a signed request off the tailnet is the same caller
-            ok, addr2, _who, _how = importlib.import_module("covenant_mycelium").admit(request, request.get_data() or b"", cov.tailnet_ok)
-            return bool(ok), addr2 or addr
-        except Exception:                                         # noqa: BLE001
-            return False, addr
+        return cov.request_admission(request)[:2]                 # A200: a signed request off the tailnet is the same caller
+
+    def came_in(row):
+        """The row with this server's own word on how it came in and whose key signed it, never the caller's (A664)."""
+        _ok, _addr, who, how = cov.request_admission(request)
+        return {"how": "", "who": "", **row, "how": how, "who": who}
 
     def refused(addr):
         try:
@@ -327,7 +325,7 @@ def register(api):
                     row["page"] = True
                 if cov.private_ask(body):
                     row["private"] = True
-                _log_row(row)
+                _log_row(came_in(row))
         except Exception as e:                                    # noqa: BLE001 -- a memory row never blocks his line
             print("council: his stop was not recorded first: %s" % type(e).__name__, flush=True)
         return None
@@ -465,7 +463,7 @@ def register(api):
             _row.update(private=True, teacher=cov.PRIVATE_TEACHER_NOTE, web_held=web_held)
             _out.update(private=True, teacher=cov.PRIVATE_TEACHER_NOTE, web_held=web_held)
         try:
-            _log_row(_row)
+            _log_row(came_in(_row))
         except Exception as _e:                                   # noqa: BLE001
             print("council log row not written: %s: %s" % (type(_e).__name__, str(_e)[:200]), flush=True)
         return jsonify(_out)

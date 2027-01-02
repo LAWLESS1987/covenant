@@ -25099,7 +25099,8 @@ them ended the alarm. Looking for what kept the sweep red on 2027-01-02 led to o
 2. *The reason of a failure was kept for one run only.* The runner's results file has no reason in it, and the suites' logs are
    written over. So nobody could ask later why a suite had failed the week before.
 **Repaired.**
-- The suite has a candidates file of its own, and a check that it does (20/20).
+- The suite has a candidates file of its own, and a check that it does (20/20). The chat that made A664 found and repaired the same
+  thing on the same morning; its lines came to main first and are the ones kept.
 - `covenant_one.py` adds one line per suite and run to `logs/suite_outcomes.jsonl` (`keep_outcome`): state, seconds, its time limit,
   counts, the reasons, the memory free at that moment, the kind of run, the commit and how many .py files differed from it, and
   the last 30 lines of output when the suite was not clean. It decides nothing. The folder logs/ is never published,
@@ -25174,6 +25175,19 @@ wait in ten minutes and not a row of them. Not exact, and left so because this i
 detector, a clock moved by more than ten minutes allows a second wait, and two endings within one overlap of two watchdogs can
 be counted as one. The 3D page's reading of the same file is untouched.
 **Way back.** Revert this change, or set COVENANT_ELIGIBILITY_OFF=1, which stops every hold.
+
+### A664. [Tetsu's live orders, the chat doors] A yes to an order counts only from a line the phone signed -- BUILT 2027-01-02, NOT YET RUNNING
+
+**Changed.** The server works out once per request how it came in and whose key signed it, and writes both into the chat row
+(`how`, `who`); what a caller sends under those names is not read. A yes, and a resume after a stop, count only from a row the
+phone's own key signed. A stop, a no and a wait count from everywhere they did, and from any line signed by the owner's keys.
+A yes that was not counted is said, in the outcome and in the nightly report. No key, key id or signature is kept in a row.
+**Checked.** `test_sy1_signed_yes.py` drives the real doors of a real node: 27 of 27. Each of 34 safeguards was broken once and
+the suite went red each time.
+**Costs.** A yes typed in a browser page does not count, only the app's chat does. A rule approved before is asked about once
+more. A line that comes by the sealed relay is not read as the owner's, as before.
+**Order.** The PC first, the phone right after it. Between the two a yes from the phone does not count and says so. Way back:
+revert the phone's merge first, then this one. The full entry, with what was found and how, follows here when every machine runs this.
 
 ### A660. [the updater] A security-sensitive update waited for a person on every machine, every time -- REVIEWED AND GREEN NOW MAY RELEASE THAT ONE HOLD, BUILT 2027-01-02, SWITCHED ON NOWHERE YET
 

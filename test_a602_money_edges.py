@@ -118,7 +118,7 @@ class Live(Tmp):
         TL._append({"kind": "request", "id": "aaaa1111", "scope": "strategy", "strategy": RULE, "state": "asked", "question_id": "q1"}, self.led)
         TL._append({"kind": "strategy_yes", "request": "aaaa1111", "strategy": RULE}, self.led)
         with open(self.log, "a", encoding="utf-8") as fh:
-            fh.write(json.dumps({"t": time.strftime("%Y-%m-%dT%H:%M:%S", time.localtime(NOW - 3600)), "from": "100.64.0.9", "kind": "agent", "text": "yes"}) + "\n")
+            fh.write(json.dumps({"t": time.strftime("%Y-%m-%dT%H:%M:%S", time.localtime(NOW - 3600)), "from": "100.64.0.9", "how": "signed:operator", "who": "phone", "kind": "agent", "text": "yes"}) + "\n")
         for name, fake in (("paused", lambda: (False, "")), ("max_order_usd", lambda: 25.0), ("GRANT", self.g),
                            ("approved_strategies", lambda *a, **k: {RULE: "aaaa1111"})):       # his yes, renewed each night (A579 tests the rest)
             p = mock.patch.object(TL, name, fake)

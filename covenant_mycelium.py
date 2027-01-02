@@ -132,13 +132,18 @@ def _record(row, path=None):
         pass
 
 
-def admit(req, body, tailnet_ok, signers_path=None, peers_path=None, ledger_path=None, now=None, seen=None):
+def admit(req, body, tailnet_ok, signers_path=None, peers_path=None, ledger_path=None, now=None, seen=None,
+          near=False):
     """(ok, addr, who, how). The tailnet first; then a registered signer over any road; then an ally on its doors.
 
     Clients can use covenant_daily_plan.sign_json_request(..., run_sha256=...)
     to bind a hands RUN to approved bytes. This verifier consumes the returned
     body unchanged; it must never add a hash after the caller has signed it.
+    near: the caller's address already opens the door and only the signature is asked about (A664). Its row says so: a
+    refused signature there is not a refused request.
     """
+    def note(row):
+        _record(dict(row, near=True) if near else row, ledger_path)
     addr = (getattr(req, "remote_addr", "") or "").strip()
     if tailnet_ok(addr):
         return True, addr, "tailnet", "tailnet"
@@ -149,7 +154,7 @@ def admit(req, body, tailnet_ok, signers_path=None, peers_path=None, ledger_path
     try:
         pem = base64.b64decode(headers.get("X-Operator-Pubkey", "")).decode()
     except Exception:                                             # noqa: BLE001
-        _record({"kind": "refused", "addr": addr, "path": getattr(req, "path", ""), "why": "bad pubkey header"}, ledger_path)
+        note({"kind": "refused", "addr": addr, "path": getattr(req, "path", ""), "why": "bad pubkey header"})
         return False, addr, "", "bad X-Operator-Pubkey"
     method, path = getattr(req, "method", "GET"), getattr(req, "path", "")
     nonce, ts = headers.get("X-Operator-Nonce", ""), headers.get("X-Operator-Timestamp", "")
@@ -159,14 +164,14 @@ def admit(req, body, tailnet_ok, signers_path=None, peers_path=None, ledger_path
     except Exception as e:                                        # noqa: BLE001
         ok, who = False, "verification unavailable: %s" % type(e).__name__
     if ok:
-        _record({"kind": "admitted", "addr": addr, "path": path, "who": who, "how": "signed:operator"}, ledger_path)
+        note({"kind": "admitted", "addr": addr, "path": path, "who": who, "how": "signed:operator"})
         return True, addr, who, "signed:operator"
     name = ally_name(pem, peers_path)
     if name:
         row = allies(peers_path).get(name) or {}
         doors = tuple(row.get("scope") or ALLY_DOORS)
         if path not in doors:
-            _record({"kind": "refused", "addr": addr, "path": path, "who": name, "why": "an ally, but not an ally door"}, ledger_path)
+            note({"kind": "refused", "addr": addr, "path": path, "who": name, "why": "an ally, but not an ally door"})
             return False, addr, name, "ally: %s is not an ally door" % path
         try:
             import covenant_unified_v8 as cov
@@ -180,11 +185,11 @@ def admit(req, body, tailnet_ok, signers_path=None, peers_path=None, ledger_path
         except Exception:                                         # noqa: BLE001
             good = False
         if good:
-            _record({"kind": "admitted", "addr": addr, "path": path, "who": name, "how": "signed:ally"}, ledger_path)
+            note({"kind": "admitted", "addr": addr, "path": path, "who": name, "how": "signed:ally"})
             return True, addr, name, "signed:ally"
-        _record({"kind": "refused", "addr": addr, "path": path, "who": name, "why": "ally signature did not verify (window, nonce or bytes)"}, ledger_path)
+        note({"kind": "refused", "addr": addr, "path": path, "who": name, "why": "ally signature did not verify (window, nonce or bytes)"})
         return False, addr, name, "ally signature did not verify"
-    _record({"kind": "refused", "addr": addr, "path": path, "why": str(who)[:120]}, ledger_path)
+    note({"kind": "refused", "addr": addr, "path": path, "why": str(who)[:120]})
     return False, addr, "", str(who)[:120]
 
 
@@ -196,8 +201,8 @@ def status(path=None, ledger_path=None):
     except (OSError, ValueError):
         rows = []
     return {"lan": lan_address(), "allies": sorted(allies(path)), "ally_doors": list(ALLY_DOORS),
-            "admitted_off_tailnet": sum(1 for r in rows if r.get("kind") == "admitted"),
-            "refused_off_tailnet": sum(1 for r in rows if r.get("kind") == "refused")}
+            "admitted_off_tailnet": sum(1 for r in rows if r.get("kind") == "admitted" and not r.get("near")),
+            "refused_off_tailnet": sum(1 for r in rows if r.get("kind") == "refused" and not r.get("near"))}
 
 
 if __name__ == "__main__":
