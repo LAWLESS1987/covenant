@@ -7369,6 +7369,71 @@
     "docs/LOOKBACK_INDEX.md"
    ],
    "note_on_branch": "idea-vote-restore-step-as-written-2027-01-01 keeps 15ee3789."
+  },
+  {
+   "id": "A654-TOLD-ARRIVED-2027-01-01",
+   "date": "2027-01-01",
+   "by": "Claude Opus 5.6, found by Codex",
+   "claim": "The result of a vote round says whether the message about an objection arrived.",
+   "verbatim": [
+    "the result says whether it arrived",
+    "whether the message arrived is said beside it"
+   ],
+   "patterns": [
+    "the\\ result\\ says\\ whether\\ it\\ arrived",
+    "whether\\ the\\ message\\ arrived\\ is\\ said\\ beside\\ it"
+   ],
+   "refuted_by": "Codex's second reading of c7e62731. _tell checks only that covenant_contact.say returned a row with an id. That row can be an older identical one, and neither kind shows that a person received anything.",
+   "truth": "told=True means the message line holds the message: a new row, or the same words already there. It does not show delivery. The objection itself is on the vote record either way.",
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/KNOWN_ISSUES.md",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md"
+   ],
+   "note_on_branch": "idea-vote-told-as-written-2027-01-01 holds c7e62731 with both sentences."
+  },
+  {
+   "id": "A655-BOUNDS-NEVER-CHANGE",
+   "date": "2027-01-01",
+   "by": "Claude Opus 5.6",
+   "claim": "A recorded PERMIT that fails C3 or C5 when it is decided again always proves that the record contradicts itself.",
+   "verbatim": [
+    "recorded PERMIT that re-decides to FAIL a REPRODUCIBLE check (C0/C3/C4/C5)"
+   ],
+   "patterns": [
+    "re-decides to FAIL a REPRODUCIBLE check \\(C0/C3/C4/C5\\)"
+   ],
+   "refuted_by": "GS3 on 2027-01-01 with the November code: three honest PERMITs, then a lower breaker cap. All over the new cap were reported as a contradiction.",
+   "truth": "C5 and C3's lifetime cap read the interlocks, which a person may tighten. They count against the record only while the interlocks are the ones the row was decided under. An expired command counts always.",
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/KNOWN_ISSUES.md",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md"
+   ],
+   "note_on_branch": "origin/claude/unruffled-joliot-19015a keeps it as written (32a2f70e, 50896ee8)."
+  },
+  {
+   "id": "A655-ANCHOR-ONE-ROW",
+   "date": "2027-01-01",
+   "by": "Claude Opus 5.6",
+   "claim": "Comparing the one row at the checkpoint catches any rewrite below it.",
+   "verbatim": [
+    "it has at least checkpoint['rows'] rows AND the canonical hash of the row at index rows-1 equals checkpoint['head_sha256']"
+   ],
+   "patterns": [
+    "it has at least checkpoint\\['rows'\\] rows AND the"
+   ],
+   "refuted_by": "GS4 on 2027-01-01 with the November code: the first of three rows was rewritten, the third left alone, and the anchor said honored.",
+   "truth": "The checkpoint row's hash covers the rows below it only through the links, so the links have to be followed too.",
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/KNOWN_ISSUES.md",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md"
+   ],
+   "note_on_branch": "origin/claude/unruffled-joliot-19015a keeps it as written (403b5b92)."
   }
  ]
 }

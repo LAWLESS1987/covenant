@@ -354,7 +354,8 @@ def _tell(text):
 
 def _refer(log, waiting, now, tell, say):
     """Objections kept from a round that did not finish go on the record even when no vote happens tonight. On the record
-    means listed for a person; whether the message arrived is said beside it, and it is not sent a second time."""
+    means listed for a person. `told` says whether the message line took the message (a new row, or the same words already
+    there), not that anybody received it; it is not sent a second time."""
     if not waiting:
         return {}
     row = {"t": now.strftime("%Y-%m-%dT%H:%M:%SZ"), "completed": False, "voted": 0, "ideas": [], "build": [],

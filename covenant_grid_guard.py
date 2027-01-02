@@ -35,6 +35,8 @@ stranger check that the command record was not rewritten (the raw-bytes hash
 chain) and, given the gateway public key, that every row carries a valid gateway
 signature. It does NOT re-run C1..C7 over each honored command; re-checking that
 each one was authentic, authorized and in-bounds is an open item, not a claim.
+Since A655 (2027-01-01) reverify_ledger_decisions() here does that, inside this
+tree and with the policy in force now. It is not something a stranger can run.
 """
 import base64
 import hashlib
@@ -227,6 +229,26 @@ def sign_command(payload, priv_pem):
 def cmd_digest(payload):
     core = {k: v for k, v in payload.items() if k != "authz_tokens"}
     return _sha_hex(_canon(core))
+
+
+def _policy_fingerprint(signers=None, interlocks=None, policy=None):
+    """sha256 of the canonical signer allowlist / interlocks / authorization policy the gate
+    decides under. Recorded on every honored row so a later audit can tell whether a row's
+    policy is still the one in force. None for an entry that is unreadable. Passing a value
+    fingerprints THAT value (so a reverify can match what it hands authorize); passing None
+    reads the live file. (2026-11-02: lets reverify_ledger_decisions separate a gate that
+    contradicted its OWN policy -- integrity -- from a policy that legitimately changed since.)"""
+    def _h(val, path):
+        if val is None:
+            val, ok = _load_json(path)
+            if not ok:
+                return None
+        try:
+            return _sha_hex(_canon(val))
+        except Exception:  # noqa: BLE001
+            return None
+    return {"signers": _h(signers, SIGNERS), "interlocks": _h(interlocks, INTERLOCKS),
+            "policy": _h(policy, POLICY)}
 
 
 def make_authz_token(payload, issuer_fpr, priv_pem, ttl_s=300, now=None):
@@ -486,6 +508,126 @@ def authorize(envelope, now=None, signers=None, signers_ok=None,
     return _dec(PERMIT, None, "all checks passed", **{"class": cls, "action": action})
 
 
+def reverify_ledger_decisions(ledger=None, signers=None, signers_ok=None,
+                              interlocks=None, interlocks_ok=None, policy=None,
+                              _tmp_dir=None):
+    """IN-TREE AUDIT that re-runs C1..C7 over the honored ledger IN ORDER (closes the
+    A392 open item). This is NOT verify_grid_ledger.py: that stays chain+signature
+    only, on purpose -- it imports no covenant code, so a stranger can run it. This one
+    imports the guard and REPLAYS: for every row that went through authorize(), it
+    re-decides with now = that row's honored_utc and the ledger state = the rows
+    BEFORE it (a growing prefix of the real bytes), exactly as the gateway saw it.
+
+    Two kinds of finding, kept apart (rule 9 -- report what was measured, name what
+    was not):
+      * integrity (HARD -> ok=False): faults pure to the record, needing no external
+        policy -- seq != row index, honored_utc going backwards, a repeated PERMIT
+        nonce, a PERMIT naming an unknown action, an unparseable row -- AND any row
+        recorded PERMIT that re-decides to fail C0 or C4, or was expired or
+        future-dated when honored: the record contradicts itself, which no policy
+        change can explain. C3's lifetime cap and C5 read the INTERLOCKS, so they
+        count as integrity only while the interlocks are the ones the row was
+        decided under (its policy_sha). Any other check counts while the whole
+        policy_sha is unchanged.
+      * policy (reported, NOT a verdict): a row that re-decides differently because
+        the signers, interlocks or together-vote policy changed SINCE it was
+        honored, or a row written before policy_sha existed, where nobody can tell.
+        A changed policy cannot be re-run from its hash; that stays open.
+    A655 (2027-01-01): as written in November every C3 and C5 difference was integrity,
+    so lowering a cap afterwards accused every older, honest PERMIT.
+
+    Returns {"ok", "integrity": [(i, why)], "policy": [(i, why)], "checked", "replayed"}.
+    ok is True iff there are no integrity findings; policy divergences never set it."""
+    import shutil
+    import tempfile
+    path = LEDGER if ledger is None else ledger
+    raw = cc.read_ledger_lines(path)
+    rows = []
+    for b in raw:
+        try:
+            rows.append(json.loads(b))
+        except Exception:  # noqa: BLE001
+            rows.append(None)
+
+    integrity, policy_div = [], []
+    last_t, seen = None, set()
+    for i, r in enumerate(rows):
+        if r is None:
+            integrity.append((i, "row is not valid JSON on disk")); continue
+        if r.get("seq") != i:
+            integrity.append((i, "seq %r != row index %d" % (r.get("seq"), i)))
+        t = _int(r.get("honored_utc"))
+        if t is not None:
+            if last_t is not None and t < last_t:
+                integrity.append((i, "honored_utc goes backwards (%s < %s)" % (t, last_t)))
+            last_t = t if last_t is None else max(last_t, t)
+        if r.get("decision") == PERMIT:
+            p = ((r.get("command") or {}).get("payload") or {})
+            n = p.get("nonce")
+            if n is not None and n in seen:
+                integrity.append((i, "a PERMIT nonce repeats -- a replay slipped into the record"))
+            if n is not None:
+                seen.add(n)
+            if p.get("action") not in ACTION_CLASS:
+                integrity.append((i, "PERMIT names action %r not in the guard allowlist" % p.get("action")))
+
+    # Replay against a growing prefix of the REAL row bytes, so each row is re-decided
+    # with the same C4/C5 state the gateway had. Only rows that actually reached
+    # authorize() are replayed (halt is honored before it; LATCHED / C6-deadman short
+    # out before it) -- re-deciding those would be a false divergence.
+    tmpd = _tmp_dir or tempfile.mkdtemp(prefix="gridreverify_")
+    prefix = os.path.join(tmpd, "prefix.jsonl")
+    open(prefix, "wb").close()
+    _SKIP = {"HALT", "LATCHED", "C6-deadman"}
+    # The policy reverify decides under, fingerprinted the same way the gate recorded it, so a
+    # divergence can be read against the row's own policy_sha: equal -> policy UNCHANGED since
+    # the row was honored, so a divergence is the gate contradicting its own policy (integrity);
+    # different -> the mutable policy changed since (reported, not convicted).
+    cur_pf = _policy_fingerprint(signers if signers_ok is not False else None,
+                                 interlocks if interlocks_ok is not False else None, policy)
+    replayed, fingerprinted = 0, False
+    for i, r in enumerate(rows):
+        if r is not None:
+            # A row without the fingerprint is an OLD row only before the first one that carries
+            # it; after that, a missing fingerprint earns no benefit of the doubt.
+            fingerprinted = fingerprinted or isinstance(r.get("policy_sha"), dict)
+            env = r.get("command")
+            rec_dec, rec_chk = r.get("decision"), r.get("failed_check")
+            action = ((env or {}).get("payload") or {}).get("action")
+            if action != "halt" and rec_chk not in _SKIP and isinstance(env, dict):
+                d = authorize(env, now=_int(r.get("honored_utc")),
+                              signers=signers, signers_ok=signers_ok,
+                              interlocks=interlocks, interlocks_ok=interlocks_ok,
+                              policy=policy, ledger=prefix)
+                replayed += 1
+                if d["decision"] != rec_dec or d["failed_check"] != rec_chk:
+                    why = ("recorded %s/%s, re-decided %s/%s -- %s"
+                           % (rec_dec, rec_chk, d["decision"], d["failed_check"], d["reason"]))
+                    row_pf, pay = r.get("policy_sha"), _payload_of(env)
+                    t_h, t_i, t_e = (_int(r.get("honored_utc")), _int(pay.get("issued_utc")),
+                                     _int(pay.get("expires_utc")))
+                    out_of_time = (None not in (t_h, t_i, t_e)
+                                   and (t_h > t_e or t_h < t_i - CLOCK_SKEW_S))
+                    same_bounds = (row_pf.get("interlocks") == cur_pf["interlocks"]
+                                   if isinstance(row_pf, dict) else fingerprinted)
+                    chk = d["failed_check"]
+                    reproducible = (chk in ("C0", "C4") or (chk == "C3" and out_of_time)
+                                    or (chk in ("C3", "C5") and same_bounds))
+                    policy_same = row_pf is not None and row_pf == cur_pf
+                    if rec_dec == PERMIT and (reproducible or policy_same):
+                        tag = ("fails a reproducible check (%s)" % chk if reproducible
+                               else "contradicts the gate's OWN policy, unchanged since (policy_sha matches)")
+                        integrity.append((i, "recorded PERMIT %s on replay: %s" % (tag, why)))
+                    else:
+                        policy_div.append((i, why))
+        with open(prefix, "ab") as fh:        # append even an unparseable row (skipped on read)
+            fh.write(raw[i] + b"\n")
+    if _tmp_dir is None:
+        shutil.rmtree(tmpd, ignore_errors=True)
+    return {"ok": not integrity, "integrity": integrity, "policy": policy_div,
+            "checked": len(rows), "replayed": replayed}
+
+
 # --------------------------------------------------------------- the gateway
 class SimulatedEffector:
     """The pluggable boundary. apply() RECORDS an intended action and touches no
@@ -589,6 +731,9 @@ class GridEffectorGateway:
             "failed_check": decision["failed_check"],
             "reason": decision["reason"],
             "detector_snapshot": detector_snapshot,
+            # The policy the gate decided under, by hash (A392 residual, 2026-11-02): lets an
+            # audit tell a gate that contradicted its OWN policy from a policy changed since.
+            "policy_sha": _policy_fingerprint(),
         }
         if self.gateway_priv_pem:
             row["gateway_sig"] = _sign(CMD_DOMAIN, row, self.gateway_priv_pem)

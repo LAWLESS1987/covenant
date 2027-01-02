@@ -1250,6 +1250,10 @@ SUITES = [
     # ways -- cumulative-window premise, matched-marginal EXACT, Holm correction, sealed-baseline
     # set -- and a re-affirmation that a screaming witness never flips a gateway decision.
     ("test_gs2_grid_snn_v2.py", 120, "SECURITY"),
+    # GS3/GS4 (built 2026-11-02, landed with A655): the audit that decides every recorded command again, and the
+    # checkpoint of the command chain inside each head commitment. Two months on an unmerged branch.
+    ("test_gs3_ledger_reverify.py", 120, "SECURITY"),
+    ("test_gs4_grid_ledger_anchor.py", 120, "SECURITY"),
     # CC1/HC1/HC2/HW1 (2026-10-31): the consent chain, the signed HEAD-commitment ledger and its verifier,
     # stale-vs-tamper, and the two takeover detectors. They shipped unregistered, so public CI on 943b809 read
     # "orphaned on disk" and INCOMPLETE. Measured before adding, clean Linux copy and this PC: 7/7, 7/7, 10/10, 12/12.
