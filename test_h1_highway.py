@@ -2919,10 +2919,15 @@ def main():
                                "outcome": "started", "before_unclean": list(targeted)}, led_)
 
     def sweep_now(unclean):
-        return {"sweep_red": {"state": (H.ABSENT if not unclean else H.PRESENT),
-                              "measured": {"verdict": ("PASS" if not unclean else "FAIL"),
-                                           "unclean": list(unclean)}}}
+        """The sweep as it stands. A667 reads a standing alarm again before "did not fix" and asks whether a run is going:
+        both answers are this fixture's, never the machine's (inside a full run one IS going)."""
+        reading = {"state": (H.ABSENT if not unclean else H.PRESENT),
+                   "measured": {"verdict": ("PASS" if not unclean else "FAIL"), "unclean": list(unclean)}}
+        H.DETECTORS["sweep_red"] = lambda **k: reading
+        return {"sweep_red": reading}
 
+    _ru_real = (H.DETECTORS["sweep_red"], H._sweep_going)
+    H._sweep_going = lambda: False
     led = tmp_ledger()
     ru_started(led, NOW - RUWIN - 60, ["test_ci1.py", "test_li1.py"])
     got = H.grade_started(sweep_now(["test_other.py"]), ledger=led, now=NOW, dry_run=True)
@@ -2948,6 +2953,10 @@ def main():
     got = H.grade_started(sweep_now(["test_x.py"]), ledger=led, now=NOW, dry_run=True)
     check("H1ru with NO targeted set recorded the old whole-condition rule stands -> did not fix",
           len(got) == 1 and got[0]["outcome"] == "did not fix", str(got))
+    H._sweep_going = lambda: True
+    got = H.grade_started(sweep_now(["test_x.py"]), ledger=led, now=NOW, dry_run=True)
+    check("H1ru while a run is still going the same start is not judged (A667)", got == [], str(got))
+    H.DETECTORS["sweep_red"], H._sweep_going = _ru_real
 
     # A259-GRADE (2026-10-05). schedule_watchdog_restart restarted the watchdog twice
     # that night, a watched file was written inside each grading window, the condition

@@ -25113,6 +25113,8 @@ recorded passes.
 **Review.** Gemini, ChatGPT and Grok, by hand on their sites. ChatGPT asked for changes twice: the process list that fails, and the
   reading from before the end. It also saw that the second reading would have run a detector that is switched off on a machine.
   Grok saw that an earned "fixed" could be lost by waiting. All worked in, and all three read the final text.
+**Found by the Linux check before the upload.** Three checks of H1 handed the grading one reading of the sweep and let the second
+  one come from the machine. They now give both, with the same expectations as before, and one check was added.
 **Guard.** `test_hg2_late_grades.py` (58), among them the real process query broken on purpose; `test_a471_eligibility.py` (54).
 **Known limits.** "A run is going" means any run on this PC. A run that hangs, or is slower than three hours, is graded "did not
 fix". A run that rightly finds a red suite leaves `sweep_red` standing and is graded "did not fix", as before. The ten wrong grades stay in
