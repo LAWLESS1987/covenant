@@ -25103,9 +25103,10 @@ looked for a place for a learning net. Checked here in the code, in the repair l
    watchdog's own process: present in the old one, absent in the new one. That a second one wrote the file then is inferred,
    not recorded.
 **Repaired.**
-- An ending is a repair's when one since the last pass was graded "fixed" or found the condition present before it and gone
-  after it, or when one is started and not graded yet, for at most three hours (`_own_repair`). One repair
-  answers for one ending, by its start or by its grade, and only the grade that names a start closes it. A "held" that left the condition standing explains nothing.
+- An ending is a repair's when a row since the last pass was graded "fixed", or "held" with the condition present before the look
+  and gone after it, or when a repair is under way: started, not graded, and at most 15 minutes past the time at which that
+  remedy is graded (`_own_repairs`). One ending uses up every repair that explains it, by start or by grade, and only the grade
+  that names a start closes it. A "held" that left the condition standing explains nothing.
 - A detector waits at most once in ten minutes. Deciding on a wait and writing it down are one step under the lock that the
   repair ledger uses; a wait that cannot be written down is not taken (`mark_held`). Credit is saved under the same lock.
 - Unchanged: the amounts of credit, the -0.5 line, the detectors that are never held, and the switch COVENANT_ELIGIBILITY_OFF.
@@ -25127,11 +25128,21 @@ K20). Two watchdogs could count one ending twice (K21). Third round: the lock mu
 up after two seconds and the pass goes on without credit, so without a hold (K25). Not taken: a second new alarm inside the ten minutes
 does not wait again. That is meant: in doubt the repairs run, as they did before A471. Credit given to a start is not taken
 back when its grade is "did not fix"; it is one ending at most.
-**Measured.** The recorded passes of 14 days, 14,411 of them, old and new label side by side: 92 endings change from "by itself"
-to "repaired" (mirror_lag 34, source_drift 23, watchdog_stale 15, phone_build_behind_core 9, sweep_not_current 6, node_down 5)
-and two change back (road_stalled and manifest_stale, one each). All 45 alarms of `build_stale_on_pc` in that time have a row of
-the look that cleared them.
-**Guard.** `test_a471_eligibility.py`, 49/49, with K1 to K25 and M3 new. K1 and K2 fail on the code as it was, K2b fails on the
+**Grok, the same day: rework, then merge.** A second repair under way was left over and could claim a later ending (K20 now says the
+opposite of what it said for ChatGPT's second round). An ending stamped in the future stopped the counting (K26). One flat time
+of three hours was too long for a remedy graded after three minutes (K27). And it asked how the credited repairs were graded in
+the end, which found the wrong count below. The form with the flat time is kept on
+`a665-flat-three-hours-as-written-2027-01-02`. ChatGPT, Gemini and Grok then each answered "merge" to the final version.
+**Measured.** The recorded passes of 14 days, 14,411 of them with 2,772 endings, old and new label side by side: 50 endings change
+from "by itself" to "repaired" (mirror_lag 34, source_drift 8, sweep_not_current 6, phone_build_behind_core 2), and the repair
+that got the credit was graded "fixed" in the end in all 50. Four change back (manifest_stale 2, road_stalled 1,
+phone_build_behind_core 1). That a repair was graded "fixed" does not prove that it ended the alarm.
+**A count that was wrong, corrected before upload.** An earlier draft of this entry (c3f6d727) said 92. My recount took the recorded
+time of a pass for its beginning, but it is the stamp of the log line written at its end, so rows that the pass itself had
+written looked older than it. With 10 to 30 seconds allowed the count is 50 each time; with 60 it is 42.
+All 45 alarms of `build_stale_on_pc` in that time have
+a row of the look that cleared them.
+**Guard.** `test_a471_eligibility.py`, 52/52, with K1 to K28 and M3 new. K1 and K2 fail on the code as it was, K2b fails on the
 first form of this repair; M3 takes the new note away and gets a hold on every pass.
 **Known limits.** A repair under way gets the credit even when the alarm would have ended without it. The credit gathered so far
 is kept and corrects itself with new endings. Two watchdogs at once still overwrite each other's last pass; that now costs one

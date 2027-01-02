@@ -44,8 +44,10 @@ HOLD_BELOW = -0.5
 OUTCOME_REAL, OUTCOME_PERSISTED, OUTCOME_SELF_CLEARED = 1.0, 0.5, -1.0
 # A665 (2027-01-02): "held" stood here too, read as "ran and the condition stayed". In the ledger it means the remedy
 # reported ran=False. Mostly nothing happened then; but a look for a new app build that finds none is "held" as well, and
-# the look is what clears the alarm. So the word decides nothing: what was measured after it does, see _own_repair.
-START_OPEN_S = 3 * 3600.0                       # longer than the longest grading window (2 h): later, a start explains nothing
+# the look is what clears the alarm. So a "held" row counts only when
+# it measured the alarm present before the look and gone after it, see _own_repairs.
+GRADE_AFTER_S = 1800.0                          # when a remedy that names no time of its own is graded
+GRADE_LATE_S = 900.0                            # a start not graded this long after its time explains nothing any more
 HOLD_ONCE_S = 600.0                             # after one hold, no second one for about eight passes: it is one wait, not a row
 GRADED = ("fixed", "did not fix")
 KEEP_CREDITED = 16                              # repairs already credited, remembered per detector
@@ -159,17 +161,18 @@ def recent_rows(path, tail_bytes=262144):
     return out
 
 
-def _own_repair(ledger_rows, detector, since, now, credited=()):
-    """Did a repair of the detector's own end this alarm? -> None, or the identity (remedy and start) of that repair.
+def _own_repairs(ledger_rows, detector, since, now, credited=(), windows=None):
+    """The detector's own repairs that explain this ending -> their identities (remedy and start); empty: none did.
 
-    Yes when a row since the last pass was graded "fixed" or found the condition PRESENT before it and ABSENT after it,
-    whatever its outcome is called; or when a repair is still under way: started, and not graded yet. One repair answers
-    for ONE ending, by its start or by its grade (`credited`: those that did). Only the grade that names a start closes
-    it: "refused" and "held" rows of the same remedy are written while it is under way.
+    One counts when a row since the last pass was graded "fixed", or "held" with the condition PRESENT before it and
+    ABSENT after it; or when it is under way: started, not graded, and not past the time at which it is graded
+    (`windows`, per remedy) by more than GRADE_LATE_S. ALL of them answer for this one ending, by start or by grade, so
+    none is left over for a later one (`credited`: those that did). Only the grade that names a start closes it:
+    "refused" and "held" rows of the same remedy are written while it is under way.
 
     A665: until then only a row written since the LAST PASS counted. A repair that takes half an hour (the mirror sync,
     the full sweep) had its start many passes back, so the alarm it cleared was booked as "cleared by itself"."""
-    started, done = {}, None
+    started, done = {}, []
     for r in ledger_rows:
         if r.get("detector") != detector or r.get("dry_run"):
             continue
@@ -178,19 +181,16 @@ def _own_repair(ledger_rows, detector, since, now, credited=()):
             continue
         one = "%s|%s" % (r.get("remedy"), r.get("started_t") or r.get("t") or at)       # a grade carries its start's stamp
         if what == "started":
-            started[one] = at
+            started[one] = at + float((windows or {}).get(r.get("remedy")) or GRADE_AFTER_S) + GRADE_LATE_S
         elif what in GRADED and r.get("started_t"):
             started.pop(one, None)
         if at >= since and one not in credited and (
-                what == "fixed" or (r.get("before") == PRESENT and r.get("after") == ABSENT)):
-            done = one
-    if done:
-        return done
-    live = [one for one, at in started.items() if now - at <= START_OPEN_S and one not in credited]
-    return live[-1] if live else None
+                what == "fixed" or (what == "held" and r.get("before") == PRESENT and r.get("after") == ABSENT)):
+            done.append(one)
+    return done + [one for one, until in started.items() if now <= until and one not in credited]
 
 
-def observe(prev, conditions, ledger_rows, state, now=None, prev_at=None):
+def observe(prev, conditions, ledger_rows, state, now=None, prev_at=None, windows=None):
     """Update credit from one pass. prev: {detector: state} of the last pass (None if unknown); conditions: this
     pass's {detector: {"state": ...}}. Returns the list of (detector, outcome) credited. Never raises."""
     if off() or not prev:
@@ -205,13 +205,13 @@ def observe(prev, conditions, ledger_rows, state, now=None, prev_at=None):
         was = prev.get(name)
         outcome = None
         if was == PRESENT and st == ABSENT:
-            if d.get("ended_at") is not None and d["ended_at"] > since:
+            if d.get("ended_at") is not None and since < d["ended_at"] <= now + CLOCK_S:
                 continue                             # A665: another watchdog has counted this very ending
-            own = _own_repair(ledger_rows, name, since, now, d.get("credited") or ())
-            outcome = OUTCOME_SELF_CLEARED if own is None else OUTCOME_REAL
+            own = _own_repairs(ledger_rows, name, since, now, d.get("credited") or (), windows)
+            outcome = OUTCOME_REAL if own else OUTCOME_SELF_CLEARED
             d["ended_at"] = now
-            if own is not None:
-                d["credited"] = ((d.get("credited") or []) + [own])[-KEEP_CREDITED:]
+            if own:
+                d["credited"] = ((d.get("credited") or []) + own)[-KEEP_CREDITED:]
         elif was == PRESENT and st == PRESENT:
             outcome = OUTCOME_PERSISTED
         if outcome is not None:

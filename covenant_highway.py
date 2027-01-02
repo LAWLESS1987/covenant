@@ -5655,7 +5655,8 @@ def run_once(dry_run=False, exclude=("restart_watchdog",), ledger=None, health=N
         with _elig.writing(_elig_path):                          # A665: read, credit and save as one step
             _st = _elig.load(_elig_path)
             if prev is not None:
-                _elig.observe(prev, conditions, _rows, _st, prev_at=prev_at)
+                _elig.observe(prev, conditions, _rows, _st, prev_at=prev_at,
+                              windows={k: v.get("grade_after_s") or GRADE_AFTER_S for k, v in REMEDIES.items()})
                 _elig.save(_st, _elig_path)
         elig_state = _st
     except Exception:                                            # noqa: BLE001 -- credit never blocks a pass

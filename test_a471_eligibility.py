@@ -251,10 +251,10 @@ check("K2b held, but measured gone right after it (the look for a new app build 
 check("K2c the same from before the last pass does not explain a later ending",
       cleared({"outcome": "held", "ran": False, "before": P, "after": A, "at": now - 3600}) == ALONE)
 check("K3 a start already graded did not fix no longer explains it",
-      cleared({"outcome": "started", "t": "s1", "at": now - 7200},
-              {"outcome": "did not fix", "started_t": "s1", "at": now - 3600}) == ALONE)
+      cleared({"outcome": "started", "t": "s1", "at": now - 1700},
+              {"outcome": "did not fix", "started_t": "s1", "at": now - 300}) == ALONE)
 check("K4 a start nobody graded for longer than the window explains nothing",
-      cleared({"outcome": "started", "at": now - E.START_OPEN_S - 1}) == ALONE)
+      cleared({"outcome": "started", "at": now - (E.GRADE_AFTER_S + E.GRADE_LATE_S) - 1}) == ALONE)
 check("K5 a dry run, and a start for another detector, count for nothing",
       cleared({"outcome": "started", "at": now - 60, "dry_run": True},
               {"outcome": "started", "at": now - 60, "detector": "other"}) == ALONE)
@@ -290,7 +290,7 @@ check("K13 a refused or a held row of the same remedy does not close a start tha
               {"outcome": "held", "before": P, "after": P, "at": now - 600}) == REAL)
 
 check("K14 the verdict on an older start does not close a newer one of the same remedy",
-      cleared({"outcome": "started", "t": "s1", "at": now - 5000}, {"outcome": "started", "t": "s2", "at": now - 900},
+      cleared({"outcome": "started", "t": "s1", "at": now - 2400}, {"outcome": "started", "t": "s2", "at": now - 900},
               {"outcome": "did not fix", "started_t": "s1", "at": now - 800}) == REAL)
 check("K15 a row from the future proves nothing",
       cleared({"outcome": "fixed", "at": now + 3600}) == ALONE and cleared({"outcome": "started", "at": now + 3600}) == ALONE)
@@ -316,7 +316,18 @@ check("K19 one repair is not credited twice, by its start and then by its grade"
 _two = [dict(_r[0], remedy="a", t="s1", at=now - 900), dict(_r[0], remedy="b", t="s2", at=now - 300)]
 _s = {"detectors": {}}
 _got = [E.observe({"m": P}, {"m": {"state": A}}, _two, _s, now=now + k, prev_at=now + k - 60)[0][1] for k in (0, 300, 600)]
-check("K20 two repairs under way answer for one ending each, whichever is used first", _got == [REAL, REAL, ALONE], _got)
+check("K20 every repair under way answers for the same ending; none is left over for the next", _got == [REAL, ALONE, ALONE], _got)
+_s = {"detectors": {}}
+E.observe({"m": P}, {"m": {"state": A}}, [], _s, now=now - 300, prev_at=now - 360)
+_s["detectors"]["m"]["ended_at"] = now + 86400
+check("K26 an ending stamped in the future (a clock since corrected) does not stop the counting",
+      len(E.observe({"m": P}, {"m": {"state": A}}, [], _s, now=now, prev_at=now - 60)) == 1)
+_s = {"detectors": {}}
+_got = [E.observe({"m": P}, {"m": {"state": A}}, [dict(_r[0], remedy="slow", t="w1", at=now - 4000)], {"detectors": {}},
+                  now=now, prev_at=now - 60, windows=w)[0][1] for w in (None, {"slow": 3600.0})]
+check("K27 a repair counts as under way for its own grading time, not for a flat one", _got == [ALONE, REAL], _got)
+_got = [cleared({"outcome": o, "before": P, "after": A, "at": now - 5}) for o in ("held", "refused")]
+check("K28 only a remedy that looked and found it gone counts without a grade, not one that was refused", _got == [REAL, ALONE], _got)
 _s = {"detectors": {}}
 _one = E.observe({"m": P}, {"m": {"state": A}}, [], _s, now=now, prev_at=now - 60)
 _two = E.observe({"m": P}, {"m": {"state": A}}, [], _s, now=now + 3, prev_at=now - 60)
@@ -349,7 +360,7 @@ _go = time.time() + 2.0
 _p = [subprocess.Popen([sys.executable, "-c", "import sys,time;sys.path.insert(0,sys.argv[1])\n"
                         "import covenant_eligibility as E\ntime.sleep(max(0,float(sys.argv[3])-time.time()))\n"
                         "print(E.mark_held('x',sys.argv[2]))", HERE, _race, repr(_go)],
-                       stdout=subprocess.PIPE, text=True) for _ in range(4)]
+                       stdout=subprocess.PIPE, text=True, encoding="utf-8") for _ in range(4)]
 _won = [q.communicate(timeout=60)[0].strip() for q in _p]
 check("K18 four processes at the same moment: exactly one may hold", sorted(_won) == ["False"] * 3 + ["True"], _won)
 
