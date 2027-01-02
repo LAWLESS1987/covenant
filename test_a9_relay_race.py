@@ -163,9 +163,11 @@ class Net:
         raise, in a finally, replaced the failure it was meant to explain (A663)."""
         for nid in ("A", "B", "C"):
             try:
-                said = " | ".join(self.log_lines(nid)[-4:])
+                got = self.log_lines(nid)
+                refused = [l for l in got[:-4] if "PREFLIGHT FAILED" in l][:1]      # a longer tail must not push the reason out
+                said = " | ".join(refused + got[-4:])
             except FileNotFoundError:
-                said = "(no log: it was never started)"
+                said = "(its log is missing)"                                       # not why: it may have started
             except OSError as e:
                 said = f"(log not read: {e})"
             print(f"  -- {nid} log:", said)
