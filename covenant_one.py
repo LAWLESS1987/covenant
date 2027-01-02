@@ -397,6 +397,9 @@ SUITES = [
     # parallel, roads tried in order with fall-through, any HTTP reply counts as answering (A115), an
     # absent/malformed roads file yields no legs. Stdlib only, no addresses in source; driven both ways.
     ("test_lp1_legpaths.py",             120,  "P2P"),
+    # A661 (2027-01-02): each machine finds and keeps its own roads to the other nodes (covenant_roads.py). Loopback
+    # sockets, fake networks, fake nodes; no live node, no operator key. About half a minute.
+    ("test_roads_finder.py",             240,  "P2P"),
     # A114 (2026-09-14), registered in the change that created it -- the A91/A98
     # lesson, and the one covenant_one already calls INCOMPLETE rather than a
     # pass. Drives the real /health route in-process (no boot, no socket), so
