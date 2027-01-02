@@ -25102,6 +25102,16 @@ sent it back: one honest race would have rung, and peers would have been named i
 **Costs.** Anyone who can reach the peer port can make it ring; the words stay ours and the log gets one line per name in ten minutes.
 **Way back.** Revert this merge. Number taken by Hugging Face chat 2; the other parts follow under this entry.
 
+### A668. [the full test run] A run that is cut short names the planned suites that have no result -- BUILT 2027-01-02, NOT YET RUNNING
+
+**What was wrong.** Main's Windows job after #329 was cancelled. Its summary had rows for 303 of 458 planned suites and said that
+0 were unmeasured: the count read only rows that exist, and a suite the run never finished has none. The verdict was right
+(INCOMPLETE, A629); the sentence that every unmeasured item is named was not. Found by Codex, 2027-01-02.
+**Now.** A line "suites not finished N of M planned" names them, also in the raw results file. The suite that was running when the
+run ended is among them. Repeats are counted one by one. Skipped, absent and failed suites are counted as before.
+**Checked.** `test_se1_sweep_exit.py`, 17 of 17, with a run that is cut short; three breaks on purpose turn it red.
+**Way back.** Revert this merge.
+
 ### A664. [Tetsu's live orders, the chat doors] A yes to an order counts only from a line the phone signed -- BUILT 2027-01-02, NOT YET RUNNING
 
 **Changed.** The server works out once per request how it came in and whose key signed it, and writes both into the chat row

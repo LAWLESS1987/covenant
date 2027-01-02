@@ -22,16 +22,24 @@ def child(line, code):
 
 
 class SweepExit(unittest.TestCase):
-    def report(self, scripts, expected, exit_code, *, repeat=1, info=False, budget=60, timeout=15):
+    def report(self, scripts, expected, exit_code, *, repeat=1, info=False, budget=60, timeout=15, stop_at=None):
         """Expected rows are (suite, state, passed, failed, returncode) in run order."""
         names = list(scripts)
         seen = []
         sweep = runner.phase_sweep
 
         def observe(say, only=None, repeat=1, verbose=False):
-            rows = sweep(say, only=only, repeat=repeat, verbose=verbose)
-            seen.extend(rows)
-            return rows
+            try:
+                return sweep(say, only=only, repeat=repeat, verbose=verbose)
+            finally:
+                seen.extend(runner.SWEPT)
+
+        started = []
+
+        def clean(work):
+            started.append(work)
+            if len(started) == stop_at:
+                raise KeyboardInterrupt                       # ctrl-c, or a runner that is cancelled from outside
 
         # Isolate everything unrelated to the sweep. Never stage or query a real node.
         with tempfile.TemporaryDirectory() as tmp:
@@ -45,7 +53,7 @@ class SweepExit(unittest.TestCase):
             with patch.multiple(runner, HERE=tmp, stage=lambda say: tmp,
                                 SUITES=[(n, timeout, "SE1") for n in names],
                                 INFORMATIONAL={names[0]: "notes"} if info else {},
-                                BUDGET_TOTAL_S=budget, phase_sweep=observe,
+                                BUDGET_TOTAL_S=budget, phase_sweep=observe, clean_dbs=clean,
                                 phase_identity=lambda say: None,
                                 phase_coverage=lambda say: ([], [], 0, []),
                                 phase_integrity=lambda say, transported: [],
@@ -84,7 +92,8 @@ class SweepExit(unittest.TestCase):
         self.assertEqual(data["totals"], {
             "checks_passed": sum(r[2] or 0 for r in expected),
             "checks_failed": sum(r[3] or 0 for r in expected),
-            "suites_not_clean": bad, "suites_unmeasured": unmeasured})
+            "suites_not_clean": bad, "suites_unmeasured": unmeasured,
+            "suites_not_finished": len(names) * repeat - len(expected)})
         legacy = dict(data, suites=[{k: v for k, v in r.items() if k != "returncode"}
                                     for r in data["suites"]])
         verdict = prepush_linux.verdict(text, data)
@@ -147,6 +156,20 @@ class SweepExit(unittest.TestCase):
                   "flag.touch()\nprint('1/1 passed')\nraise SystemExit(7 if again else 0)\n")
         self.report({"same.py": script},
                     [("same.py", "ok", 1, 0, 0), ("same.py", "ERROR rc=7", 1, 0, 7)], 1, repeat=2)
+
+    def test_cut_short_names_what_has_no_result(self):
+        """A668: a cancelled run had 303 rows for 458 planned suites and said that 0 were unmeasured."""
+        ok = child("1/1 passed", 0)
+        line = lambda text: next(x for x in text.splitlines() if x.startswith("  suites not finished"))
+        text = self.report({"a.py": ok, "b.py": ok, "c.py": ok}, [("a.py", "ok", 1, 0, 0)], 2, stop_at=2)
+        self.assertEqual(line(text), "  suites not finished 2 of 3 planned  -> b.py, c.py")
+        self.assertIn("  suites unmeasured   0", text)
+        text = self.report({"a.py": ok, "b.py": ok}, [("a.py", "ok", 1, 0, 0)], 2, stop_at=2, repeat=2)
+        self.assertEqual(line(text), "  suites not finished 3 of 4 planned  -> a.py, b.py, b.py")
+        text = self.report({"a.py": child("0/1 passed", 1), "b.py": ok}, [("a.py", "FAIL", 0, 1, 1)], 1, stop_at=2)
+        self.assertIn("  also not measured: b.py.", text)
+        text = self.report({"a.py": None, "b.py": ok}, [("a.py", "ABSENT", None, None, None), ("b.py", "ok", 1, 0, 0)], 2)
+        self.assertNotIn("suites not finished", text)
 
     def test_failure_precedes_exit(self):
         self.one(child("1/2 passed", 3), "FAIL", 1, 1, 3, 1)

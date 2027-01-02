@@ -51,6 +51,7 @@ EXIT CODES
     2   nothing failed, something could not be measured -- NOT a pass
 """
 import argparse
+import collections
 import fnmatch
 import glob
 import hashlib
@@ -2791,6 +2792,20 @@ def _suite_json(row):
 
 # The rows of the sweep that is running, so that ctrl-c does not lose what had been measured by then (A629).
 SWEPT = []
+# What that sweep set out to run, in order, a repeated suite as often as it was planned (A668).
+PLANNED = []
+
+
+def not_finished(planned, rows):
+    """The planned runs that left no row: the sweep ended in or before them. A run skipped on purpose HAS a row."""
+    left = collections.Counter(r[0] for r in rows)
+    out = []
+    for name in planned:
+        if left[name]:
+            left[name] -= 1
+        else:
+            out.append(name)
+    return out
 
 
 def phase_sweep(say, only=None, repeat=1, verbose=False):
@@ -2809,6 +2824,7 @@ def phase_sweep(say, only=None, repeat=1, verbose=False):
     plan = [x for x in plan for _ in range(max(1, repeat))]
 
     del SWEPT[:]
+    PLANNED[:] = [s for s, _, _ in plan]
     results, section, t_start = SWEPT, None, time.time()
     say("")
     for suite, tmo, sec in plan:
@@ -3050,6 +3066,7 @@ def main():
     ignored = []
     interrupted = False
     del SWEPT[:]
+    del PLANNED[:]
     try:
         phase_identity(say)
         absent, orphans, missing_deps, ignored = phase_coverage(say)
@@ -3095,6 +3112,9 @@ def main():
             ("  -> " + ", ".join(r[0] for r in bad)) if bad else ""))
         say("  suites unmeasured   %d%s" % (len(unmeasured),
             ("  -> " + ", ".join(r[0] for r in unmeasured)) if unmeasured else ""))
+        unfinished = not_finished(PLANNED, results)               # A668: no row, so the line above cannot name them
+        if unfinished:
+            say("  suites not finished %d of %d planned  -> %s" % (len(unfinished), len(PLANNED), ", ".join(unfinished)))
         # A SUITE THAT PASSED AND COUNTED NOTHING, NAMED.
         #
         # The operator, 2026-09-17: "should be auto repairing i don't
@@ -3206,11 +3226,11 @@ def main():
             if gate_blocks:
                 causes.append("gates BLOCKED")
             say("  RESULT: FAIL. %s." % "; ".join(causes))
-            not_run = [r[0] for r in unmeasured] + list(absent)
+            not_run = [r[0] for r in unmeasured] + list(absent) + unfinished
             if not_run:
                 say("  also not measured: %s." % ", ".join(not_run))
             code = 1
-        elif (unmeasured or absent or orphans or args.quick or missing_deps
+        elif (unmeasured or unfinished or absent or orphans or args.quick or missing_deps
               or ignored or interrupted or missing_deps is None          # A629: both could end in PASS
               or (gates in (2, None) and not args.ci)
               or [n for n, st in inplace
@@ -3258,7 +3278,8 @@ def main():
                 "suites": [_suite_json(row) for row in results],
                 "in_place": [{"name": n, "state": st} for n, st in inplace],
                 "totals": {"checks_passed": checks, "checks_failed": fails, "suites_not_clean": len(bad),
-                           "suites_unmeasured": len(unmeasured)},
+                           "suites_unmeasured": len(unmeasured), "suites_not_finished": len(unfinished)},
+                "not_finished": unfinished,
                 "measured_nothing": [r[0] for r in nothing],
                 "gates": gates, "interrupted": interrupted, "exit_code": code,
             }
