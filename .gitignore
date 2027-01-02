@@ -311,6 +311,14 @@ ops/coordination_log.jsonl
 # so the real file is gitignored and ops/leg_roads.example.json ships placeholders.
 ops/leg_roads.json
 ops/local_relays.txt
+# A661 (2027-01-02): covenant_roads.py's private files -- which networks are ours, which loopback port is which road, its
+# last report and lock -- and the older copies it keeps of the two files above. ops/roads.example.json is committed.
+ops/roads.json
+ops/roads_state.json*
+ops/roads_report.txt*
+ops/roads.lock
+ops/local_peers.txt.*
+ops/local_relays.txt.*
 # the AUTO_GATED auto-onboard lane's LOCAL state (covenant_onboard.py): the operator's
 # arm/trust-root switch, the tasks the lane has armed, and -- on the chosen SIGNATURE
 # trust root -- the signed node roster. All machine-local decisions, not repo content:
