@@ -155,7 +155,7 @@ def entry(k, key=None, text=None):
 def child(root, mode, first, days=0):
     env = dict(os.environ, PYTHONPATH=str(Path(V.__file__).parent), PYTHONDONTWRITEBYTECODE="1", PYTHONUTF8="1")
     p = subprocess.run([sys.executable, "-c", CHILD, str(root), mode, first, str(days)], env=env, cwd=str(root),
-                       capture_output=True, text=True, timeout=60)
+                       capture_output=True, text=True, encoding="utf-8", timeout=60)
     return p.returncode, (json.loads(p.stdout) if p.stdout.strip() else {}), p.stderr
 
 
