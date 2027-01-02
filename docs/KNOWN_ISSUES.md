@@ -25111,6 +25111,8 @@ known limit: the reviewers answer on web pages and cannot sign. Their answers ar
 **Checked.** `test_a660_reviewed_update.py`, 22 tests. Each of 21 safeguards was taken out in a copy, and a test went red each
 time; for two of them only after the test had been sharpened. With the first version in, CA1 was 115 of 115, CA2 37 of 37 and
 NC1 81 of 81; the repair changes only a comment in the updater itself.
+The first online run was red, 21 of 22, on Python 3.11 only: the command that writes a record refused votes given after the options.
+No safeguard was touched by it. Repeated on Linux with 3.11, one call changed (`parse_intermixed_args`), 22 of 22 there and on 3.14.
 **Known limits.**
 - The signature says that the owner's machine vouches for the votes, not that the reviewers were asked. Whoever controls that
   machine can sign. The answers stand on the pull request, where a person can compare them.

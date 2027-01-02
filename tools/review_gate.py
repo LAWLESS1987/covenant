@@ -229,7 +229,7 @@ def main(argv=None):
     for name in ("--base", "--head", "--change"):
         ap.add_argument(name)
     ap.add_argument("votes", nargs="*", metavar="SEAT=VOTE")
-    a = ap.parse_args(argv)
+    a = ap.parse_intermixed_args(argv)                            # parse_args of Python 3.11 refuses votes after the options
     with open(a.key, "rb") as fh:
         key = load_pem_private_key(fh.read(), password=None)
     if a.what == "fingerprint":
