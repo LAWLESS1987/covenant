@@ -5651,10 +5651,13 @@ def run_once(dry_run=False, exclude=("restart_watchdog",), ledger=None, health=N
         # the ledger actually in use against the real one, not whether an argument was given.)
         _eff = os.path.abspath(ledger or LEDGER)
         _elig_path = None if _eff == os.path.abspath(os.path.join(HERE, "ops", "highway.jsonl")) else _eff + ".eligibility.json"
-        elig_state = _elig.load(_elig_path)
-        if prev is not None:
-            _elig.observe(prev, conditions, _elig.recent_rows(ledger or LEDGER), elig_state, prev_at=prev_at)
-            _elig.save(elig_state, _elig_path)
+        _rows = _elig.recent_rows(ledger or LEDGER) if prev is not None else []
+        with _elig.writing(_elig_path):                          # A665: read, credit and save as one step
+            _st = _elig.load(_elig_path)
+            if prev is not None:
+                _elig.observe(prev, conditions, _rows, _st, prev_at=prev_at)
+                _elig.save(_st, _elig_path)
+        elig_state = _st
     except Exception:                                            # noqa: BLE001 -- credit never blocks a pass
         pass
     save_last_sense(conditions)
@@ -5726,13 +5729,12 @@ def run_once(dry_run=False, exclude=("restart_watchdog",), ledger=None, health=N
         try:
             _why = (_elig.hold(name, prev, elig_state, exempt=ALWAYS_APPLIES)
                     if (elig_state is not None and _has_remedy) else None)
+            if _why and not dry_run and not _elig.mark_held(name, _elig_path):
+                _why = None                                      # A665: it had its one pass, or the wait was not saved
         except Exception:                                        # noqa: BLE001
             _why = None
         if _why:
             infos.append("highway: %s is present; %s -- %s" % (name, _why, json.dumps(c.get("measured"))[:200]))
-            if not dry_run:                                      # A665: one pass, not one after another
-                _elig.mark_held(name, elig_state)
-                _elig.save(elig_state, _elig_path)
             continue
         acted = False
         for rname, r in REMEDIES.items():

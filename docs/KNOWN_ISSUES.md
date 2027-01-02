@@ -25104,24 +25104,40 @@ looked for a place for a learning net. Checked here in the code, in the repair l
    not recorded.
 **Repaired.**
 - An ending is a repair's when one since the last pass was graded "fixed" or found the condition present before it and gone
-  after it, or when one is started and not graded yet, for at most six hours (`_own_repair`). A start that was graded "did
-  not fix" explains nothing afterwards, nor does a "held" that left the condition standing.
-- A hold is written into the credit state, and the same detector is not held again for 30 minutes (`mark_held`).
+  after it, or when one is started and not graded yet, for at most three hours (`_own_repair`). One repair
+  answers for one ending, by its start or by its grade, and only the grade that names a start closes it. A "held" that left the condition standing explains nothing.
+- A detector waits at most once in ten minutes. Deciding on a wait and writing it down are one step under the lock that the
+  repair ledger uses; a wait that cannot be written down is not taken (`mark_held`). Credit is saved under the same lock.
 - Unchanged: the amounts of credit, the -0.5 line, the detectors that are never held, and the switch COVENANT_ELIGIBILITY_OFF.
 **A mistake of this repair, corrected before it was uploaded.** Its first form (8ac436cd, kept on
 `a665-held-counts-nothing-as-written-2027-01-02`) counted no "held" at all. But `build_stale_on_pc` says only that nobody has
 looked for a new app build for three hours. The look clears it, and a look that finds nothing newer is "held": 61 such rows,
 each present before and absent after. The first form would have booked them as "cleared by itself" and then made every look
 wait. Found while checking the lab's exp30, which had read the same alarm as flapping.
-**Measured.** The recorded passes of 14 days, 14,411 of them, old and new label side by side: 93 endings change from "by itself"
-to "repaired" (mirror_lag 34, source_drift 23, watchdog_stale 15, phone_build_behind_core 10, sweep_not_current 6, node_down 5)
+**Outside review, Gemini, 2027-01-02: rework, and it was right twice.** The two times were six hours and 30 minutes. The longest
+grading window is 2 h, and 936 of 972 grades came within 3 h. And a hold was written from the pass's own copy of the state, which
+could undo what a second watchdog had saved; the file is now read again first (K12). Not taken: closing a start at any later row
+of the same remedy. "refused" and "held" rows are written while a repair is under way (17 and 8 in the ledger), so that would
+bring fault 1 back (K13).
+**ChatGPT, the same day: rework twice.** First round: one start could earn credit for several endings (K16). A verdict closed every
+start of its remedy and not only its own (K14). Two watchdogs could both decide on a wait (K12, and K18 with four processes at
+one moment). A row dated in the future was accepted (K15). Second round, on the code that answered the first: the clock was read
+before the lock, so two could still both wait (K22, K23). A repair could be credited by its start and again by its grade (K19,
+K20). Two watchdogs could count one ending twice (K21). Third round: the lock must never keep the watchdog itself waiting. It gives
+up after two seconds and the pass goes on without credit, so without a hold (K25). Not taken: a second new alarm inside the ten minutes
+does not wait again. That is meant: in doubt the repairs run, as they did before A471. Credit given to a start is not taken
+back when its grade is "did not fix"; it is one ending at most.
+**Measured.** The recorded passes of 14 days, 14,411 of them, old and new label side by side: 92 endings change from "by itself"
+to "repaired" (mirror_lag 34, source_drift 23, watchdog_stale 15, phone_build_behind_core 9, sweep_not_current 6, node_down 5)
 and two change back (road_stalled and manifest_stale, one each). All 45 alarms of `build_stale_on_pc` in that time have a row of
 the look that cleared them.
-**Guard.** `test_a471_eligibility.py`, 35/35, with K1 to K11 and M3 new. K1 and K2 fail on the code as it was, K2b fails on the
+**Guard.** `test_a471_eligibility.py`, 49/49, with K1 to K25 and M3 new. K1 and K2 fail on the code as it was, K2b fails on the
 first form of this repair; M3 takes the new note away and gets a hold on every pass.
 **Known limits.** A repair under way gets the credit even when the alarm would have ended without it. The credit gathered so far
-is kept and corrects itself with new endings. Two watchdogs at once still overwrite each other's last pass; now that costs one
-wait and not a row of them. The 3D page's reading of the same file is untouched.
+is kept and corrects itself with new endings. Two watchdogs at once still overwrite each other's last pass; that now costs one
+wait in ten minutes and not a row of them. Not exact, and left so because this is advice: 16 credited repairs are remembered per
+detector, a clock moved by more than ten minutes allows a second wait, and two endings within one overlap of two watchdogs can
+be counted as one. The 3D page's reading of the same file is untouched.
 **Way back.** Revert this change, or set COVENANT_ELIGIBILITY_OFF=1, which stops every hold.
 
 ### A663. [the relay test] Hand-made network roads took two ports that a test needs, and the test hid its own cause -- REPAIRED 2027-01-02
