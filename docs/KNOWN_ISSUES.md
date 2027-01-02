@@ -25087,6 +25087,25 @@ where there is one, and two of the three page checks are skipped, and said to be
 - The live stores were not opened. The first start of each node will say whether it had anything to repair.
 - Succession (RC-06, RC-07) and the gift lock (MY-19) wait for the operator.
 
+### A659. [both trained judges / the nightly promotion] A new version could lose single answers that were right, as long as the total held -- EVERY ANSWER IS NOW COMPARED ONE BY ONE, 2027-01-02
+
+**What was open.** The nightly puts a new judge in place when its totals on the exam are no worse. A total hides a swap: one
+right answer lost and another gained leaves the number as it was. A644 closed this for harmful payment notes only. Codex also
+found that an ordinary payment note could go from "no opinion" to "violates" without any count moving.
+**Repair, by Codex** (two commits, 0673e90a and fb71808a). Before a trained judge is replaced, old and new answer the same
+exam cases and the same 84 payment notes. The new one is refused when an answer that was right is no longer right, or when "no
+opinion" turned into a wrong answer. A gain elsewhere does not pay for a loss. An empty, repeated, missing or unknown answer
+counts as not measured, and then nothing is replaced. The older bars all stay.
+**Checked.** `test_judge_preservation.py` (new) drives each rule both ways, and once through the real training function with a
+stand-in judge. A170h has four more checks for the payment notes. Replayed on nine past replacements of judge two: seven
+would have passed, two would have been refused.
+**What it costs.** It can keep a judge out that is better on the whole, over one lost answer; the report names that answer.
+**What it does not do.** It compares with the judge in use only, so an answer lost earlier is not won back: the function takes
+older versions for comparison too, but the nightly does not hand it any. The exam and the 84 notes are fixed lists; what lies
+outside them is not seen here. No judge was trained or replaced for this change.
+**Votes.** MERGE: Coder, Cael, GPT-6 Sol, Grok 4.5, Gemini 4 Argon. Cipher was not asked.
+**Way back.** `git revert -m 1` of the merge.
+
 ### A658. [the watchdog's re-run / its test] P25 could go red although nothing was wrong, when two files were written within one clock tick -- THE TEST NOW WRITES TIMES A REAL RUN WOULD HAVE, 2027-01-02
 
 **What happened.** The Windows check of pull request 324 went red on P25.S4 and P25.S8 (74 of 76). The same file had passed
