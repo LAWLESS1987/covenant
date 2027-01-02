@@ -631,6 +631,7 @@ ops/head_commitments.jsonl
 ops/improve_backlog.jsonl
 # A651: the weekly vote's own record names authors of public posts; it stays on this machine.
 ops/idea_votes.jsonl
+ops/idea_votes_objections.jsonl
 ops/idea_vote.disabled
 ops/pc3d_slow.jsonl
 ops/security_probes_retired.jsonl

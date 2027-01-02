@@ -2,7 +2,9 @@
 import datetime
 import itertools
 import json
+import os
 import random
+import subprocess
 import sys
 import tempfile
 from pathlib import Path
@@ -118,6 +120,98 @@ with tempfile.TemporaryDirectory() as d:
     (root / "votes").write_text('{"partial":', encoding="utf-8")
     r, row, item, calls, notes = fixture(root, ("build", "build"))
     check("unreadable refusal history blocks contact", r["status"] == "history-error" and not calls and not notes)
+
+
+# A654: a round that dies half way. The real process is killed in the middle of the second idea.
+CHILD = """
+import datetime, json, os, random, sys
+import covenant_idea_vote as V
+root, die, first = sys.argv[1], sys.argv[2] == "die", sys.argv[3]
+V.HERE = root
+def ask(voter, prompt):
+    idea = "alpha" if "alpha" in prompt else "beta"
+    with open(os.path.join(root, "asked"), "a") as f:
+        f.write(voter[0] + idea + "\\n")
+    if idea == "beta" and die:
+        os._exit(9)
+    return first if (idea, voter[0]) == ("alpha", "0") else "YES YES NO NO"
+def tell(text):
+    with open(os.path.join(root, "told"), "a") as f:
+        f.write(text + "\\n")
+rng = random.Random(1)
+rng.shuffle = lambda xs: None
+day = datetime.timedelta(days=int(sys.argv[4]))
+print(json.dumps(V.weekly(say=lambda s: None, now=datetime.datetime(2027, 1, 4, tzinfo=datetime.timezone.utc) + day,
+    ask=ask, tell=tell, backlog=os.path.join(root, "inbox"), log=os.path.join(root, "votes.jsonl"), rng=rng,
+    voters=(("0", "mock", "m0"), ("1", "mock", "m1")))))
+"""
+
+
+def entry(k, key=None, text=None):
+    return dict(id=key or k, author=k, vet="backlog", grounded=True, t="2027-01-03T01:00:00Z",
+                url="https://example.invalid/ideas/" + k, idea=text or "Measure the response delay for " + k)
+
+
+def child(root, mode, first, days=0):
+    env = dict(os.environ, PYTHONPATH=str(Path(V.__file__).parent), PYTHONDONTWRITEBYTECODE="1", PYTHONUTF8="1")
+    p = subprocess.run([sys.executable, "-c", CHILD, str(root), mode, first, str(days)], env=env, cwd=str(root),
+                       capture_output=True, text=True, timeout=60)
+    return p.returncode, (json.loads(p.stdout) if p.stdout.strip() else {}), p.stderr
+
+
+for key, first in (("refusal", "DECLINE"), ("safety", "YES YES NO YES"), ("half a form", "ACTION YES\nHARM YES")):
+    with tempfile.TemporaryDirectory() as d:
+        root = Path(d)
+        (root / "ops").mkdir()
+        (root / "inbox").write_text("".join(json.dumps(entry(k)) + "\n" for k in ("alpha", "beta")), encoding="utf-8")
+        code, _, err = child(root, "die", first)
+        check(key + ": the round really died before its record", code == 9 and not (root / "votes.jsonl").exists())
+        # the same post comes back reworded, under a new id
+        (root / "inbox").write_text("".join(json.dumps(x) + "\n" for x in (
+            entry("alpha", "alpha2", "Measure the response delay for alpha twice"), entry("beta"))), encoding="utf-8")
+        code, r, err = child(root, "go", first)
+        asked = (root / "asked").read_text().split()
+        row = V._rows(str(root / "votes.jsonl"))[-1]
+        check(key + ": nobody is asked about that idea again", code == 0 and asked.count("0alpha") == 1
+              and asked.count("0beta") == 2)
+        check(key + ": the objection reaches a person, with who gave it", [x["id"] for x in row["person"]] == ["alpha"]
+              and row["person"][0]["votes"][0]["who"] == "0" and "did not finish" in row["person"][0]["why"])
+        check(key + ": the other idea is still voted on", r.get("voted") == 1 and row["ideas"][0]["id"] == "beta")
+        (root / "inbox").write_text(json.dumps(dict(entry("gamma"), t="2027-01-10T01:00:00Z")) + "\n", encoding="utf-8")
+        child(root, "go", first, 8)
+        check(key + ": it is reported once, not every week", not V._rows(str(root / "votes.jsonl"))[-1]["person"])
+
+with tempfile.TemporaryDirectory() as d:
+    root = Path(d)
+    (root / "ops").mkdir()
+    (root / "inbox").write_text("".join(json.dumps(dict(entry(k), url="")) + "\n" for k in ("alpha", "beta")), encoding="utf-8")
+    died, _, _ = child(root, "die", "DECLINE")
+    child(root, "go", "DECLINE")
+    check("without an address the idea's own id keeps it closed", died == 9
+          and (root / "asked").read_text().split().count("0alpha") == 1)
+with tempfile.TemporaryDirectory() as d:
+    root = Path(d)
+    (root / "votes_objections.jsonl").write_text('{"id": "x", "vo', encoding="utf-8")
+    r, row, item, calls, notes = fixture(root, ("build", "build"))
+    check("a torn objection note blocks contact", r["status"] == "history-error" and not calls and not notes)
+with tempfile.TemporaryDirectory() as d:
+    root = Path(d)
+    (root / "votes_objections.jsonl").write_text('{"id": "x", "votes": []}\n', encoding="utf-8")
+    r, row, item, calls, notes = fixture(root, ("build", "build"))
+    check("a note without its vote blocks contact", r["status"] == "history-error" and not calls)
+with tempfile.TemporaryDirectory() as d:
+    root = Path(d)
+
+    def full(*a):
+        raise OSError("disk full")
+    with patch.object(V, "_note", full):
+        r, row, item, calls, notes = fixture(root, ("decline", "build"))
+    check("an objection that cannot be saved ends the round at once", r["status"] == "note-error" and calls == [0]
+          and not notes and not (root / "votes").exists())
+with tempfile.TemporaryDirectory() as d:
+    root = Path(d)
+    fixture(root, ("build", "no"))
+    check("without an objection no note is written", not (root / "votes_objections.jsonl").exists())
 
 print("IV3: %d/%d passed" % (passed, count))
 sys.exit(0 if passed == count else 1)

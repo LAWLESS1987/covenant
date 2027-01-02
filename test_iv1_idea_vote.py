@@ -192,7 +192,9 @@ open(os.path.join(D, "idea_vote.disabled"), "w").close()
 check("the off switch stops it", run(now=NOW + datetime.timedelta(days=30))["status"] == "off")
 V._p = real_p
 src = open(V.__file__, encoding="utf-8").read()
-check("it opens exactly one file for writing, its own record", src.count('open(') == 2 and src.count('"a"') == 1
+check("it only appends, to two files of its own: its record and the objections beside it (A654; one file before that)",
+      src.count('open(') == 3 and src.count('"a"') == 2 and '"w"' not in src and "'w'" not in src
+      and "with open(log, " in src and src.count("_note(notes, ") == 1
       and "subprocess" not in src and "eval(" not in src and "exec(" not in src, src.count("open("))
 nt = open(os.path.join(V.HERE, "covenant_nightly.py"), encoding="utf-8").read()
 check("the nightly pass calls it after the harvest", 0 < nt.find("IMP.nightly(say=say)") < nt.find("IV.weekly(say=say)"))

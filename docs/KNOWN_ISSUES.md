@@ -25087,6 +25087,14 @@ where there is one, and two of the three page checks are skipped, and said to be
 - The live stores were not opened. The first start of each node will say whether it had anything to repair.
 - Succession (RC-06, RC-07) and the gift lock (MY-19) wait for the operator.
 
+### A654. [the weekly idea vote] A model that had refused could be asked again after a crash -- EACH OBJECTION IS ON DISK BEFORE THE NEXT QUESTION, 2027-01-01
+
+**What was wrong.** Codex's follow-up to A651 (the entry without a number, below: two eligible voters, Cipher not among them at the operator's word, every refusal and safety warning kept) still wrote its record once, when the whole round was over. A round takes minutes. A process killed in the middle of it lost every answer, the refusals too. Measured at f918139f by killing a real process in the second idea: the voter that had declined the first idea was asked about it a second time, and so was the one that had warned. A refusal is not to be asked again, so this was a broken promise and not a missing nicety.
+**Repair.** A refusal, a safety NO or a half-filled form that says HARM YES goes at once as one line into `ops/idea_votes_objections.jsonl`, beside the round's record, and is forced to disk. The next round reads it, closes the idea by its id and by its author and address, and hands it to a person once. If the line cannot be written, the round ends there and nobody else is asked. If the file cannot be read, nobody is asked at all. The round's own record stays one row per round and none on total silence.
+**Tests.** IV3 285/285: a child process killed for real in three cases, the post coming back reworded under a new id, a note reported once and not every week, a torn note, a full disk. IV1 68/68; its check that the module writes one file now says two, by name, and that neither is ever overwritten. Thirteen safeguards taken out one at a time: eleven noticed, one of them by stopping the test. The twelfth, closing by id alone, was noticed by nothing and has a check now. The thirteenth, forcing the line to disk, matters only when the power goes, and no test here can show it.
+**What stays.** A process that dies while a model is still answering has no answer to keep, so that question is asked again. Both files lie on one machine: whoever restores an older copy of the folder restores the older memory with it. Nothing here was run against a real model.
+**As it was.** Branch `idea-vote-note-at-end-as-written-2027-01-01`.
+
 ### A653. [the earnings test] Red for the last five hours of the year, on a machine west of Greenwich -- THE TEST ASKS THE LEDGER FOR ITS YEAR, 2026-12-31
 
 **What happened.** From 19:00 in New York on 2026-12-31 the push check refused every push over EA1.24. The ledger writes its times in UTC, so its rows were from 2027; the test asked `tax_year` for the local year, 2026, and found no receipts. `covenant_earn.py` was right throughout.

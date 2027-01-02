@@ -18,6 +18,7 @@ Strangers never vote, they only write posts. Their words reach a voter as one qu
   - a voter who gives every idea of a round the same vote is not counted in it (its safety NO still is)
   - one NO for safety sends the idea to a person; BUILD needs two BUILD votes; one idea a week is named
   - record a referral or refusal even without a completed round (IV-ORDER-2027-01-01)
+  - a refusal or a safety warning is on disk before the next question is asked, so a crash cannot lose it (A654)
   - each idea needs two substantive replies to count as voted; a missing reply is never a NO
 `--controls` asks the same voters about 24 fixed sentences with a known right answer (judged by Claude, not by a
 person) and prints how often each was right; it writes nothing. Off switch: ops/idea_vote.disabled (covenant_off_board.py lists it).
@@ -254,12 +255,41 @@ def _history(rows):
             if not isinstance(x, dict) or not x.get("id"):
                 raise ValueError("invalid idea history")
             if (x.get("result") in ("person", "declined") or
-                    any(v["vote"] in ("NO-SAFETY", "DECLINE") or v.get("safety_signal")
-                        for v in x.get("votes", []))):
+                    any(_objects(v) for v in x.get("votes", []))):
                 closed.add(x["id"])
                 if x.get("url") and x.get("author"):
                     sources.add((x["url"], x["author"]))
     return closed, sources, completed
+
+
+def _objects(v):
+    return v["vote"] in ("NO-SAFETY", "DECLINE") or bool(v.get("safety_signal"))
+
+
+def _note(path, item, v, now):
+    """One line per objection, forced to disk. It raises if it cannot be written: then nobody else is asked."""
+    row = {"t": now.strftime("%Y-%m-%dT%H:%M:%SZ"), "id": item["id"], "author": item.get("author"), "url": item.get("url"),
+           "idea": item.get("idea"), "votes": [v]}
+    with open(path, "a", encoding="utf-8", newline="\n") as f:
+        f.write(json.dumps(row, ensure_ascii=False) + "\n")
+        f.flush()
+        os.fsync(f.fileno())
+
+
+def _noted(path, rows):
+    """-> (ids, (url, author) pairs, objections that no round has reported yet). A torn or strange line raises."""
+    reported = {x["id"] for r in rows for x in r["person"]}
+    ids, sources, waiting = set(), set(), {}
+    for n in _rows(path, strict=True):
+        if not (n.get("id") and isinstance(n.get("votes"), list) and n["votes"]):
+            raise ValueError("invalid objection note")
+        ids.add(n["id"])
+        if n.get("url") and n.get("author"):
+            sources.add((n["url"], n["author"]))
+        if n["id"] not in reported:
+            waiting.setdefault(n["id"], dict(n, votes=[], why="an objection kept from a round that did not finish"))
+            waiting[n["id"]]["votes"] += n["votes"]
+    return ids, sources, list(waiting.values())
 
 
 def _roster(voters, ask, minimum):
@@ -329,8 +359,13 @@ def weekly(say=print, now=None, ask=None, tell=None, backlog=None, log=None, rng
     if os.path.exists(_p("idea_vote.disabled")):
         say("idea vote: switched off (ops/idea_vote.disabled)")
         return {"status": "off"}
+    notes = os.path.splitext(log)[0] + "_objections.jsonl"
     try:
-        done, referred, past = _history(_rows(log, strict=True))
+        logged = _rows(log, strict=True)
+        done, referred, past = _history(logged)
+        ids, sources, waiting = _noted(notes, logged)
+        done |= ids
+        referred |= sources
     except (OSError, ValueError, TypeError, KeyError, AttributeError):
         say("idea vote: history unreadable, no contact until reviewed")
         return {"status": "history-error"}
@@ -339,6 +374,7 @@ def weekly(say=print, now=None, ask=None, tell=None, backlog=None, log=None, rng
     voters = _roster(voters, ask, 2)
     candidates = [r for r in _rows(backlog) if (str(r.get("url")), str(r.get("author"))) not in referred]
     ideas, person = pool(candidates, done, now, rng)
+    person += waiting
     if not ideas:
         say("idea vote: no fresh idea to vote on (%d for a person)" % len(person))
         return {"status": "empty", "person": len(person)}
@@ -351,7 +387,14 @@ def weekly(say=print, now=None, ask=None, tell=None, backlog=None, log=None, rng
     for item in chosen:
         item["votes"] = []
         for voter in voters:
-            item["votes"].append(one_vote(ask, voter, item))
+            v = one_vote(ask, voter, item)
+            item["votes"].append(v)
+            if _objects(v):
+                try:
+                    _note(notes, item, v, now)
+                except OSError:
+                    say("idea vote: an objection could not be saved, so nobody else is asked")
+                    return {"status": "note-error", "who": v["who"], "id": item["id"]}
     same = flat(chosen)
     counts = {}
     for item in chosen:
