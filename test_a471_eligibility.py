@@ -232,11 +232,11 @@ check("J7 save leaves no temp file behind and the state reads back", sorted(os.l
       and E.load(_p)["detectors"]["x"]["credit"] == 0.1, os.listdir(_d))
 
 # ---- A665: what counts as a repair of the detector's own, and "one pass" means one
-def cleared(*rows):
+def cleared(*rows, looks=()):
     """The label of an alarm that ends now, one minute after the last pass, with these ledger rows before it."""
     s = {"detectors": {}}
     got = E.observe({"m": P}, {"m": {"state": A}}, [dict({"detector": "m", "remedy": "sync"}, **r) for r in rows], s,
-                    now=now, prev_at=now - 60)
+                    now=now, prev_at=now - 60, looks=looks)
     return got[0][1]
 
 
@@ -247,9 +247,14 @@ check("K2 a remedy that only declined (held, the condition still there after it)
       cleared({"outcome": "held", "ran": False, "before": P, "after": P, "at": now - 10}) == ALONE
       and cleared({"outcome": "held", "ran": False, "at": now - 10}) == ALONE)
 check("K2b held, but measured gone right after it (the look for a new app build clears its own alarm): real",
-      cleared({"outcome": "held", "ran": False, "before": P, "after": A, "at": now - 10}) == REAL)
+      cleared({"outcome": "held", "ran": False, "before": P, "after": A, "at": now - 10}, looks={("sync", "m")}) == REAL)
+check("K29 (A667) the same row of a remedy that could not run, or only refused: by itself",
+      cleared({"outcome": "held", "ran": False, "before": P, "after": A, "at": now - 10}, looks={("fetch", "m"), ("sync", "other")}) == ALONE
+      and cleared({"outcome": "held", "ran": False, "before": P, "after": A, "at": now - 10}) == ALONE)
+check("K29 in the highway only the look for a new app build is such a look",
+      {k: v["looking_clears"] for k, v in H.REMEDIES.items() if "looking_clears" in v} == {"fetch_build": ["build_stale_on_pc"]})
 check("K2c the same from before the last pass does not explain a later ending",
-      cleared({"outcome": "held", "ran": False, "before": P, "after": A, "at": now - 3600}) == ALONE)
+      cleared({"outcome": "held", "ran": False, "before": P, "after": A, "at": now - 3600}, looks={("sync", "m")}) == ALONE)
 check("K3 a start already graded did not fix no longer explains it",
       cleared({"outcome": "started", "t": "s1", "at": now - 1700},
               {"outcome": "did not fix", "started_t": "s1", "at": now - 300}) == ALONE)
@@ -326,7 +331,7 @@ _s = {"detectors": {}}
 _got = [E.observe({"m": P}, {"m": {"state": A}}, [dict(_r[0], remedy="slow", t="w1", at=now - 4000)], {"detectors": {}},
                   now=now, prev_at=now - 60, windows=w)[0][1] for w in (None, {"slow": 3600.0})]
 check("K27 a repair counts as under way for its own grading time, not for a flat one", _got == [ALONE, REAL], _got)
-_got = [cleared({"outcome": o, "before": P, "after": A, "at": now - 5}) for o in ("held", "refused")]
+_got = [cleared({"outcome": o, "before": P, "after": A, "at": now - 5}, looks={("sync", "m")}) for o in ("held", "refused")]
 check("K28 only a remedy that looked and found it gone counts without a grade, not one that was refused", _got == [REAL, ALONE], _got)
 _s = {"detectors": {}}
 _one = E.observe({"m": P}, {"m": {"state": A}}, [], _s, now=now, prev_at=now - 60)

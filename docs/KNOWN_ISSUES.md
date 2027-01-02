@@ -25087,6 +25087,38 @@ where there is one, and two of the three page checks are skipped, and said to be
 - The live stores were not opened. The first start of each node will say whether it had anything to repair.
 - Succession (RC-06, RC-07) and the gift lock (MY-19) wait for the operator.
 
+### A667. [the highway] A full run was judged while it was still going, and a repair that only looked was credited -- REPAIRED 2027-01-02
+
+**Found.** By Codex, twice, in the shared ledger on 2027-01-02, while A665 was being reviewed: a run that ends 5051 seconds after its
+start falls outside A665's window, and "held" rows of repairs that did nothing earn credit. Measured here against the
+recorded passes.
+**What was wrong.**
+1. *The full run was judged at 60 minutes and takes about 85.* `run_full_sweep` was given an hour when a run took about 40 minutes.
+   From 2026-12-22 to 2027-01-02 ten runs did end the alarm `sweep_not_current`, 62 to 84 minutes after they began, and each had been
+   graded "did not fix" at 60 or 61 minutes. Two such grades are a quarantine: the last "fixed" was on 2026-12-24, and 281 attempts were
+   refused since 2026-12-22 as "measured not fixing it". The early grade also closed the start, so that A665 would have booked the real end of the
+   alarm as "by itself".
+2. *A665 credited every "held" row with the alarm there before and gone after.* Right for one pair, the look for a new app build
+   (`fetch_build` for `build_stale_on_pc`, whose alarm says only that nobody has looked). 46 other rows were of repairs that did
+   nothing or could not run.
+**Repaired.**
+- The two repairs that start a run name a question, "is a run still going" (`still_going`), and a latest time of three hours
+  (`grade_by_s`). While the alarm stands, neither is graded before the run has ended; when that cannot be told it waits, and after the
+  latest time it is graded whatever is going. An alarm that is gone is graded at once. An alarm that read PRESENT at the
+  beginning of the pass is read again just before the grade, because the run may have ended in between.
+- `covenant_daily._processes(..., strict=True)` answers None when the process list could not be read. Until now a failure looked
+  like an empty list. Only the highway's question uses it; the two other callers are as they were.
+- A "held" row is credited only for a pair of repair and alarm that says so (`looking_clears`), and A665's window for these two
+  repairs is their latest time. Over 14 recorded days five labels change, all of `road_stalled`, from "repaired" to "by itself".
+**Review.** Gemini, ChatGPT and Grok, by hand on their sites. ChatGPT asked for changes twice: the process list that fails, and the
+  reading from before the end. It also saw that the second reading would have run a detector that is switched off on a machine.
+  Grok saw that an earned "fixed" could be lost by waiting. All worked in, and all three read the final text.
+**Guard.** `test_hg2_late_grades.py` (58), among them the real process query broken on purpose; `test_a471_eligibility.py` (54).
+**Known limits.** "A run is going" means any run on this PC. A run that hangs, or is slower than three hours, is graded "did not
+fix". A run that rightly finds a red suite leaves `sweep_red` standing and is graded "did not fix", as before. The ten wrong grades stay in
+the ledger; the quarantine ends with the first "fixed".
+**Way back.** Revert this change. The form before it is kept on `a665-every-held-row-as-written-2027-01-02`.
+
 ### A666. [the test runner] One suite timed out because it read the live Moltbook file, and why a suite fails was forgotten at the next run -- REPAIRED 2027-01-02
 
 **Found.** The spiking lab's exp31 counted the repairs of a red sweep: in December two long outages took 77 retries, and none of
@@ -25130,7 +25162,7 @@ looked for a place for a learning net. Checked here in the code, in the repair l
 **Repaired.**
 - An ending is a repair's when a row since the last pass was graded "fixed", or "held" with the condition present before the look
   and gone after it, or when a repair is under way: started, not graded, and at most 15 minutes past the time at which that
-  remedy is graded (`_own_repairs`). One ending uses up every repair that explains it, by start or by grade, and only the grade
+  remedy is graded (`_own_repairs`). [A667, the same day: a "held" row only for a pair of repair and alarm that says so.] One ending uses up every repair that explains it, by start or by grade, and only the grade
   that names a start closes it. A "held" that left the condition standing explains nothing.
 - A detector waits at most once in ten minutes. Deciding on a wait and writing it down are one step under the lock that the
   repair ledger uses; a wait that cannot be written down is not taken (`mark_held`). Credit is saved under the same lock.

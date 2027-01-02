@@ -187,13 +187,19 @@ def _mask(text):
     return re.sub(r"\b\d{1,3}(\.\d{1,3}){3}\b", "<addr>", str(text))
 
 
-def _processes(pattern):
-    """Command lines of running processes that contain `pattern` (Windows, via CIM)."""
+def _processes(pattern, strict=False):
+    """Command lines of running processes that contain `pattern` (Windows, via CIM).
+
+    strict (A667): None when the list could not be read, which is not the same as no such process."""
     if os.name != "nt":
         return []
     ps = ("Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -like '*%s*' } | "
           "ForEach-Object { $_.ProcessId.ToString() + ' ' + $_.CommandLine }" % pattern.replace("'", ""))
+    if strict:
+        ps = "$ErrorActionPreference = 'Stop'; " + ps             # an error ends it with a code, and not with an empty list
     rc, out = _run(["powershell", "-NoProfile", "-Command", ps], timeout=60)
+    if strict and rc != 0:
+        return None
     me = str(os.getpid())
     return [l.strip() for l in (out or "").splitlines()
             if l.strip() and "Get-CimInstance" not in l and not l.startswith(me + " ")]
