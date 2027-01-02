@@ -25087,6 +25087,50 @@ where there is one, and two of the three page checks are skipped, and said to be
 - The live stores were not opened. The first start of each node will say whether it had anything to repair.
 - Succession (RC-06, RC-07) and the gift lock (MY-19) wait for the operator.
 
+### A661. [the nodes' network roads] Roads between our machines were listed by hand -- EACH MACHINE CAN NOW FIND AND KEEP ITS OWN, BUILT 2027-01-02, NOT YET RUNNING
+
+**Asked.** Lawrence, 2027-01-02: "every individual node should be able to communicate with every other individual node",
+"Directly as well as through a chain", "Multiple chains", "That should all just be auto."
+**Before.** The laptop's extra roads were a list a person wrote that night, one line for each road. A new machine, a new
+network or a changed port meant editing that list, the two private peer files and the node's peer table.
+**Measured first.**
+- Over P2P a node says its height, its version and a hash of its core (`_reply` in `covenant_unified_v8.py`). It does not
+  say which node it is, so the report says "unknown".
+- One thing can be told. A node takes one nonce once and lets a second message with it drop without a word. Asking our own
+  node and then the road with the same nonce therefore shows whether the road leads back to this machine.
+- `p2p_port` in a BLOCK_REQUEST is not harmless: the receiver clears that peer's backoff. The program leaves it out.
+- `covenant_prod.bat` reads `ops/local_peers.txt` with `set /p`, which stopped at 1023 characters in a try on the laptop and
+  says nothing about the rest. A long list would have lost its end, perhaps in the middle of an address.
+**Built.** `covenant_roads.py`, standard library only; the one signing step uses the core, in a child process of its own. It
+does nothing without the private `ops/roads.json` (`ops/roads.example.json` shows the form). Every ten minutes it reads the
+member list of each network named there from the local tailscale client and asks the candidate ports of those machines, and
+nobody else, for one block. Where the last block that both sides have is the same, it opens a loopback port for that road,
+declares it in the two private files and then tells the node by a signed POST /peers, four at a time. A road keeps its port
+after a restart, is dropped after three failed checks in a row and comes back when it answers. A machine that is taken off the
+network loses its road at the next round. At most four roads to one far port and 32 in all.
+**What it leaves alone.** Entries a person wrote are never changed or removed, and the files as they stood before are kept
+beside them. It opens no port to the outside and changes no firewall, router, shields-up setting or key.
+**Checked.** `test_roads_finder.py`: loopback sockets, fake networks, fake nodes, and the core's own P2P handler and
+signature check with a throwaway key. Each of 40 safeguards was taken out in a copy, and the test for it went red each time.
+One dry run on the laptop's real networks, 2027-01-02 04:40: 16 seconds, 20 open roads found (to TETSU's PC and to tower F
+over three networks), towers G and H refused on every port, and the two private files unchanged by checksum. Not checked: a
+real round that opens roads on the live networks, Linux and the phone.
+**Known limits.**
+- It cannot open a door that the other machine keeps closed. Two machines without an open way between them still need a
+  third that passes the traffic on.
+- The chain check is not a login. A hacked machine of ours with a valid chain passes it, and so would one that only copies
+  the right hash. Membership of a listed network is what keeps strangers out. Names come from the machines themselves, so
+  one of them can use up the four places of another by taking its name.
+- A node cannot forget a peer before it restarts, and the watchdog reports a held peer that no file names. So the entry of a
+  dropped road stays in the files while the node holds it, with its port closed. When all 32 places are used, a new road
+  takes over the port that has been down longest.
+- Whether a road leads back to this machine is asked when it opens, not at every check.
+- `covenant_onboard.py` writes the same peer file. The program looks again just before it writes, which leaves a gap of a
+  moment in which one of the two changes could be lost.
+- The watchdog reads the private peer file for node A only, so only node A should be fed on a machine that runs it.
+**Way back.** Stop the program, move `ops/roads.json` aside, take the lines ending in "(written by covenant_roads.py)" out of
+`ops/local_relays.txt` and their entries out of `ops/local_peers.txt`, and restart the node.
+
 ### A659. [both trained judges / the nightly promotion] A new version could lose single answers that were right, as long as the total held -- EVERY ANSWER IS NOW COMPARED ONE BY ONE, 2027-01-02
 
 **What was open.** The nightly puts a new judge in place when its totals on the exam are no worse. A total hides a swap: one
