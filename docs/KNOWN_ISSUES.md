@@ -25097,7 +25097,9 @@ on, a number only, because a machine that reaches us through a relay arrives fro
 An address can be borrowed to make somebody else look guilty, so each line says itself that the address proves nothing.
 **What it does not say.** Through, not by: an honest peer can pass on what it holds. A signal to look at; nobody is cut off by it.
 **Review.** The first draft rang on the first event and listed the peers on the open `/anomalies` page. Two outside reviewers
-sent it back: one honest race would have rung, and peers would have been named in public. Both are gone.
+sent it back: one honest race would have rung, and peers would have been named in public. Both are gone. The second version
+passed five reviewers and was then stopped by `test_a24_anomaly_eviction.py` before the upload: the kind of event was handed on
+as a variable, and A24 wants every kind written out in the source. Now it is. No reviewer had seen it.
 **Checked.** `test_cn1_conflict_named.py`, 23 of 23 on a live node's real listener; with each part taken out in turn it goes red.
 **Costs.** Anyone who can reach the peer port can make it ring; the words stay ours and the log gets one line per name in ten minutes.
 **Way back.** Revert this merge. Number taken by Hugging Face chat 2; the other parts follow under this entry.

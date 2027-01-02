@@ -12188,8 +12188,9 @@ class CovenantUnifiedMaster:
 
     NOT_A_PEER = "a caller that is not in our peer table"
 
-    def _conflict_through(self, kind: str, what: str, sender_id: Optional[str], says_port=None):
-        """A662: something that contradicts our chain arrived; record it with the peer it came THROUGH.
+    def _conflict_through(self, what: str, sender_id: Optional[str], says_port=None) -> str:
+        """A662: something that contradicts our chain arrived; the text to record, with the peer it came THROUGH. The caller
+        records it, so that each kind stands in the source as a word (A24: nobody outside may make up a kind).
 
         Through, not by: an honest peer passes on what it holds. Who it was goes into this node's own record and log,
         never into /anomalies, which anybody may read. The name is the one in our own peer table; for everybody else
@@ -12200,14 +12201,14 @@ class CovenantUnifiedMaster:
         port = says_port if type(says_port) is int and 0 < says_port < 65536 else None
         who = f"{str(sender_id)[:80]} by its address, which proves nothing" if sender_id else self.NOT_A_PEER + (
             f", it says it listens on port {port}" if port else "")
-        self.node.anomaly_monitor.record(kind, f"{what}; came through {who}")
         key, now = (str(sender_id)[:80] if sender_id else self.NOT_A_PEER), time.time()
         with self._conflict_lock:
             if now - self._conflict_said.get(key, 0.0) < 600.0:
-                return
+                return f"{what}; came through {who}"
             self._conflict_said = {k: t for k, t in self._conflict_said.items() if now - t < 600.0}
             self._conflict_said[key] = now
         print(f"CONFLICT: {what}; came through {who}", file=sys.stderr, flush=True)
+        return f"{what}; came through {who}"
 
     def _accept_block_common(self, block: Block, catching_up: bool = False,
                              sender_id: Optional[str] = None, says_port=None) -> bool:
@@ -12290,9 +12291,8 @@ class CovenantUnifiedMaster:
                     f"block index {block.index} is beyond local height "
                     f"{len(self.node.chain)} -- ancestors missing, not a fork")
             else:
-                self._conflict_through(
-                    "block_rejected_index",
-                    f"block index {block.index} != local height {len(self.node.chain)}", sender_id, says_port)
+                self.node.anomaly_monitor.record("block_rejected_index", self._conflict_through(
+                    f"block index {block.index} != local height {len(self.node.chain)}", sender_id, says_port))
             return False
         # NEW (merge, security audit) -- item U on the P2P path. The HTTP
         # before_request guard cannot cover this: blocks arriving over the raw
@@ -12307,10 +12307,9 @@ class CovenantUnifiedMaster:
             print(f"Rejected block with invalid shape: {str(e)[:300]}")
             return False
         if self.node.chain and block.previous_hash != self.node.chain[-1].hash:
-            self._conflict_through(
-                "block_rejected_prev_hash",
+            self.node.anomaly_monitor.record("block_rejected_prev_hash", self._conflict_through(
                 f"previous_hash {str(block.previous_hash)[:16]!r} != local tip "
-                f"{self.node.chain[-1].hash[:16]} (rival genesis or fork)", sender_id, says_port)
+                f"{self.node.chain[-1].hash[:16]} (rival genesis or fork)", sender_id, says_port))
             return False
         # NOTE: all([]) is True, so an EMPTY transaction list passes this check
         # vacuously. Harmless today because a block with no transactions fails
@@ -12890,8 +12889,8 @@ class CovenantUnifiedMaster:
                 elif idx >= 0:
                     if idx < len(self.node.chain) and h:
                         # A662: it announces ANOTHER block at a height we hold.
-                        self._conflict_through("announce_conflict", f"index {idx} announced with another hash "
-                                               f"{h[:16]!r} than ours", sender_id, msg.get("p2p_port"))
+                        self.node.anomaly_monitor.record("announce_conflict", self._conflict_through(
+                            f"index {idx} announced with another hash {h[:16]!r} than ours", sender_id, msg.get("p2p_port")))
                     _FETCH_POOL.submit(self._fetch_announced, addr[0],
                                        msg.get("p2p_port"), idx, sender_id, h)
 
