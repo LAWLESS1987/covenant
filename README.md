@@ -763,8 +763,8 @@ does not mean running on every machine. Among them:
 - A reading by Cipher, a larger local model, of what free's own model writes is **built and switched off**. Cipher and
   Tetsu were both asked, and both said no to its use (A597).
 
-**Added 2027-01-02: merged since that list.** The entries A625 to A633 and A635 to A657 in `docs/KNOWN_ISSUES.md`. As
-above, merged here does not mean running on every machine. Among them:
+**Added 2027-01-02: merged since that list.** The entries A625 to A633 and A635 to A657 in `docs/KNOWN_ISSUES.md`.
+A634 is not merged: it waits in pull request 298. As above, merged here does not mean running on every machine. Among them:
 
 - This page said the gate judges benefit. It reads text against ten principles (A635).
 - A check whether both sides of an exchange benefit, or one accepts, watches and stops nothing (A636).

@@ -273,6 +273,7 @@ def main():
                 ended = float(json.load(fh)["at"]) + 1
             for written in (heal, report_path) if report is not None else (heal,):
                 os.utime(written, (ended, ended))
+            return ended
 
         def go(names=("test_a1a_a2.py",)):
             return H.remedy_rerun_unclean({"unclean": list(names), "artifact": "ONE_RUN.txt"}, dry_run=False)
@@ -368,9 +369,9 @@ def main():
                   hour == [H.NO_RESULT, None] * 2, hour)
             # WATCHDOG-RETRY-EVIDENCE-2027-01-01. Both readers must agree even with leftover raw data.
             def held(label, text, report, age=None):
-                heal_says(text, report)
+                ended = heal_says(text, report)
                 if age:
-                    os.utime(age, (time.time() - 600,) * 2)
+                    os.utime(age, (ended - 601,) * 2)           # ten minutes before the start, whatever the clock does
                 now = time.time()
                 readings = [H._rerun_found([target], now=now + dt) for dt in (0, 3700)]
                 ok, reason = H.remedy_run_full_sweep(red, dry_run=True)

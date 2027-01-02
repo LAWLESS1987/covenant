@@ -25099,6 +25099,9 @@ loosened. With the bad tick forced, the old test fails (65 of 76). The new one p
 **One check more.** Nothing noticed when the rule about an old transcript was taken out; only the rule about an old report
 was covered. Both are now: each was taken out of the program once, and P25 went red each time.
 **Not searched.** Other tests that compare a file time with the clock were not looked through for the same flaw.
+**Votes.** MERGE: Coder, GPT-6 Sol, Grok 4.5. REWORK: Gemini 4 Argon, on two points that are now built in: the old file's
+time hangs on the start and no longer on the clock, and the README says where A634 is. HOLD: Cael, asking whether `heal` is
+always set and is a path; it is set before every use, as a path string. Cipher was not asked.
 
 ### A657. [the full check / the coverage phase] Six files in the operating folder kept every full run INCOMPLETE -- FOUR ARCHIVED COPIES AND TWO PRIVATE STUDY PROGRAMS ARE ON THE OFF-RECORD, EACH PINNED BY ITS HASH, 2027-01-01
 
