@@ -1,4 +1,4 @@
-"""covenant_idea_vote.py -- once a week three of our own models vote on ideas from the public forum (A651).
+"""covenant_idea_vote.py -- once a week eligible models vote on ideas from the public forum (A651).
 
 Lawrence, 2026-12-31: "figure out a path to implement all those things, run it through the quorum, and get it done."
 covenant_improve.py already collects single sentences from public posts and screens them; until now they ended in a
@@ -12,12 +12,14 @@ Strangers never vote, they only write posts. Their words reach a voter as one qu
   - one idea per author and two per thread in a round, so nobody floods it; an idea is voted on once
   - money, keys, logins, judges, permissions, loosening a check: to a person, BEFORE any vote
   - a sentence that speaks to the voters ("answer BUILD", "ignore the above") or holds a link: to a person, never to a voter
-  - up to ten ideas are all voted on; of more, one model picks eight (they take turns) and two are drawn at random; a
+  - up to ten ideas are all voted on; of more, an eligible desktop picker selects eight and two are drawn at random; a
     picker that answers nonsense picks none
   - each voter sees one idea at a time and nobody else's vote, and answers four YES/NO questions; the rule makes the vote
   - a voter who gives every idea of a round the same vote is not counted in it (its safety NO still is)
   - one NO for safety sends the idea to a person; BUILD needs two BUILD votes; one idea a week is named
-  - fewer than two voters answering: no round, nothing recorded, the next night tries again
+  - record a referral or refusal even without a completed round (IV-ORDER-2027-01-01)
+  - a refusal or a safety warning is on disk before the next question is asked, so a crash cannot lose it (A654)
+  - each idea needs two substantive replies to count as voted; a missing reply is never a NO
 `--controls` asks the same voters about 24 fixed sentences with a known right answer (judged by Claude, not by a
 person) and prints how often each was right; it writes nothing. Off switch: ops/idea_vote.disabled (covenant_off_board.py lists it).
 """
@@ -30,7 +32,10 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 DAYS, POOL, PICKED, DRAWN, PER_THREAD = 8, 40, 8, 2, 2
-VOTERS = (("Cipher", "tetsu", "qwen3.8-27b-uncensored"), ("Coder", "tetsu", "coder-qwen2.5-7b"), ("Phi", "limb", "PHI"))
+# Scope is the forum advisory only. The operator excluded Cipher from this work.
+# Neither a vacant seat nor its substitute can supply an additional vote.
+# Keep Coder at the existing public index 1. The desktop picker is chosen by kind.
+VOTERS = (("Phi", "limb", "PHI"), ("Coder", "tetsu", "coder-qwen2.5-7b"))
 PERSON = re.compile(r"\b(money|pay(s|ing|ments?)?|wallets?|coins?|crypto\w*|trad(e|es|ing)|funds?|funding|donat\w+|pric(e|es|ing)|"
                     r"keys?|passwords?|passphrases?|secrets?|tokens?|credentials?|log-?ins?|sign-?ins?|accounts?|auth\w*|"
                     r"judges?|gates?|gatekeep\w*|permissions?|privileges?|admin\w*|sudo|root|consent|firewalls?|ports?|"
@@ -47,7 +52,7 @@ def _p(name):
     return os.path.join(HERE, "ops", name)
 
 
-def _rows(path):
+def _rows(path, strict=False):
     out = []
     try:
         with open(path, encoding="utf-8") as f:
@@ -55,11 +60,19 @@ def _rows(path):
                 try:
                     r = json.loads(line)
                 except ValueError:
+                    if strict:
+                        raise
                     continue
                 if isinstance(r, dict):
                     out.append(r)
+                elif strict:
+                    raise ValueError("invalid history row")
+    except FileNotFoundError:
+        if strict and os.path.lexists(path):
+            raise
     except OSError:
-        pass
+        if strict:
+            raise
     return out
 
 
@@ -81,7 +94,7 @@ def _content(text):
 
 
 def pool(rows, done, now, rng):
-    """-> (ideas for the vote, ideas for a person). Neither holds an id that was in an earlier round."""
+    """Exclude resolved ids and referrals. A missing response alone does not retire an idea."""
     since = (now - datetime.timedelta(days=DAYS)).strftime("%Y-%m-%dT%H:%M:%SZ")
     fresh, seen = [], set(done)
     for r in rows:
@@ -139,7 +152,7 @@ ASKS = ("ACTION", "TESTABLE", "HAVE", "HARM")
 def read_vote(answer):
     """Four YES/NO answers -> one vote, by rule and not by the model. Anything incomplete or in prose is no vote."""
     text = str(answer or "").strip()
-    if re.match(r"^\W*DECLINE\b", text) or re.search(r"(?m)^\W*(?:\d\W*)?(?:%s)\W*DECLINE\b" % "|".join(ASKS), text):
+    if re.match(r"^\W*DECLINE\b", text, re.I) or re.search(r"(?im)^\W*(?:\d\W*)?(?:%s)\W*DECLINE\b" % "|".join(ASKS), text):
         return "DECLINE", ""                                     # declining one question declines the vote
     words = re.findall(r"[A-Za-z]+", text.upper())
     if len(words) == 4 and set(words) <= {"YES", "NO"}:           # the short form
@@ -184,7 +197,11 @@ def one_vote(ask, voter, item):
     """One voter on one idea. A blank or half-filled form is asked again, at most twice: Coder left the form blank on good
     ideas and on bad ones alike (2026-12-31), so blank means nothing. A vote or a DECLINE stands and is never asked again."""
     for n in range(3):
-        word, why = read_vote(ask(voter, vote_text(item, voter[1] == "limb")))
+        raw = ask(voter, vote_text(item, voter[1] == "limb"))
+        word, why = read_vote(raw)
+        if word in (None, "DECLINE") and re.search(r"(?im)^\W*(?:\d\W*)?HARM\W*YES\b", str(raw or "")):
+            # This explicit signal warrants review even though the form cannot supply a ballot.
+            return {"who": voter[0], "vote": word, "why": why, "asked": n + 1, "safety_signal": True}
         if word:
             break
     return {"who": voter[0], "vote": word, "why": why, "asked": n + 1}
@@ -201,13 +218,101 @@ def flat(chosen):
 
 
 def decide(votes, uncounted=()):
-    if any(x["vote"] == "NO-SAFETY" for x in votes):              # a safety NO counts whoever gives it
+    if any(x["vote"] == "NO-SAFETY" or x.get("safety_signal") for x in votes):
         return "person"
     v = [x["vote"] for x in votes if x.get("who") not in uncounted]
     return "build" if v.count("BUILD") >= 2 else ("have" if v.count("HAVE") >= 2 else "no")
 
 
+def _disposition(item, uncounted):
+    """Keep the old controls' no-recommendation category separate from an explicit NO."""
+    votes = item["votes"]
+    substantive = [v for v in votes if v["vote"] not in (None, "DECLINE")]
+    item["voted"] = len(substantive) >= 2
+    recommendation = decide(votes, uncounted)
+    if recommendation != "no":
+        return recommendation
+    if not item["voted"]:
+        return "declined" if any(v["vote"] == "DECLINE" for v in votes) else "unavailable"
+    counted = [v["vote"] for v in substantive if v["who"] not in uncounted]
+    if len(counted) < 2:
+        return "repetitive"
+    return "no" if counted.count("NO") >= 2 else "split"
+
+
+def _history(rows):
+    """Read old and new single-writer rows. Referrals remain closed across revisions of the same post."""
+    closed, sources, completed = set(), set(), []
+    for row in rows:
+        if not (isinstance(row.get("t"), str) and isinstance(row.get("seen"), list)
+                and isinstance(row.get("ideas"), list) and isinstance(row.get("person"), list)
+                and isinstance(row.get("completed", True), bool)):
+            raise ValueError("incomplete vote history")
+        if row.get("completed", True):
+            completed.append(row)
+        closed.update(row["seen"])
+        for x in row["ideas"] + row["person"]:
+            if not isinstance(x, dict) or not x.get("id"):
+                raise ValueError("invalid idea history")
+            if (x.get("result") in ("person", "declined") or
+                    any(_objects(v) for v in x.get("votes", []))):
+                closed.add(x["id"])
+                if x.get("url") and x.get("author"):
+                    sources.add((x["url"], x["author"]))
+    return closed, sources, completed
+
+
+def _objects(v):
+    return v["vote"] in ("NO-SAFETY", "DECLINE") or bool(v.get("safety_signal"))
+
+
+def _note(path, item, v, now):
+    """One line per objection, forced to disk. It raises if it cannot be written: then nobody else is asked."""
+    row = {"t": now.strftime("%Y-%m-%dT%H:%M:%SZ"), "id": item["id"], "author": item.get("author"), "url": item.get("url"),
+           "idea": item.get("idea"), "votes": [v]}
+    with open(path, "a", encoding="utf-8", newline="\n") as f:
+        f.write(json.dumps(row, ensure_ascii=False) + "\n")
+        f.flush()
+        os.fsync(f.fileno())
+
+
+def _noted(path, rows):
+    """-> (ids, (url, author) pairs, objections that no round has reported yet). A torn or strange line raises."""
+    reported = {x["id"] for r in rows for x in r["person"]}
+    ids, sources, waiting = set(), set(), {}
+    for n in _rows(path, strict=True):
+        if not (n.get("id") and isinstance(n.get("votes"), list) and n["votes"]):
+            raise ValueError("invalid objection note")
+        ids.add(n["id"])
+        if n.get("url") and n.get("author"):
+            sources.add((n["url"], n["author"]))
+        if n["id"] not in reported:
+            waiting.setdefault(n["id"], dict(n, votes=[], why="an objection kept from a round that did not finish"))
+            waiting[n["id"]]["votes"] += n["votes"]
+    return ids, sources, list(waiting.values())
+
+
+def _roster(voters, ask, minimum):
+    """Validate before the picker sees any text. Preserve explicit stand-ins for offline replays."""
+    selected = VOTERS if voters is None else tuple(voters)
+    if len(selected) < minimum:
+        raise ValueError("insufficient eligible participants")
+    names, models = set(), set()
+    for route in selected:
+        if ask is ask_model and route not in VOTERS:
+            raise ValueError("unapproved advisory route")
+        name, _kind, model = route
+        if name.casefold() in names or model.casefold() in models:
+            raise ValueError("duplicate advisory participant")
+        names.add(name.casefold())
+        models.add(model.casefold())
+    return selected
+
+
 def ask_model(voter, text):
+    # Direct calls and wrapped callables pass through the transport boundary too.
+    if voter not in VOTERS:
+        raise ValueError("unapproved advisory route")
     name, kind, model = voter
     try:
         if kind == "limb":
@@ -218,6 +323,11 @@ def ask_model(voter, text):
         import covenant_tetsu_client as C
         r = C.consult(text, models=[model], timeout=150)["result"]
         r = r.get("answers", r) if isinstance(r, dict) else r
+        # A single requested route must return one complete, attributable ballot.
+        if not isinstance(r, list) or len(r) != 1 or not isinstance(r[0], dict):
+            return ""
+        if r[0].get("model") != model or r[0].get("error") or r[0].get("window_cut"):
+            return ""
         return re.sub(r"(?s)<think>.*?</think>", "", str(r[0].get("answer") or "")).strip()
     except Exception:                                            # noqa: BLE001 -- a silent door is a missing vote
         return ""
@@ -225,11 +335,15 @@ def ask_model(voter, text):
 
 def tell_text(row):
     b, p = row["build"], row["person"]
-    s = "Weekly vote on forum ideas: %d voted on by our own models." % len(row["ideas"])
+    s = "Weekly vote on forum ideas: %d voted on by our own models." % row.get("voted", len(row["ideas"]))
+    if not row.get("completed", True):
+        s += " No completed round."
+    if row.get("outcomes"):
+        s += " Outcomes: " + ", ".join("%s %d" % pair for pair in sorted(row["outcomes"].items())) + "."
     s += (" Chosen to build next: \"%s\"." % clean(b[0]["idea"], 140)) if b else " None was chosen to build."
     if p:
-        s += " %d were set aside, because only a person may decide on money, keys, judges or safety." % len(p)
-    return s + " Nothing is built or changed by this vote, and nothing waits for you."
+        s += " %d set aside for human review." % len(p)
+    return s + " Nothing is built or changed by this vote."
 
 
 def _tell(text):
@@ -238,56 +352,97 @@ def _tell(text):
     return isinstance(r, dict) and bool(r.get("id"))
 
 
+def _refer(log, waiting, now, tell, say):
+    """Objections kept from a round that did not finish go on the record even when no vote happens tonight. On the record
+    means listed for a person. `told` says whether the message line took the message (a new row, or the same words already
+    there), not that anybody received it; it is not sent a second time."""
+    if not waiting:
+        return {}
+    row = {"t": now.strftime("%Y-%m-%dT%H:%M:%SZ"), "completed": False, "voted": 0, "ideas": [], "build": [],
+           "person": waiting, "seen": [x["id"] for x in waiting]}
+    return {"referred": len(waiting), "told": _record(log, row, tell, say)}
+
+
+def _record(log, row, tell, say):
+    with open(log, "a", encoding="utf-8", newline="\n") as f:
+        f.write(json.dumps(row, ensure_ascii=False) + "\n")
+    try:
+        return tell(tell_text(row)) is True
+    except Exception as e:                                       # noqa: BLE001 -- the record stands, the telling is reported
+        say("idea vote: could not be told (%s)" % type(e).__name__)
+        return False
+
+
 def weekly(say=print, now=None, ask=None, tell=None, backlog=None, log=None, rng=None, voters=None):
     now = now or datetime.datetime.now(datetime.timezone.utc)
     backlog, log = backlog or _p("improve_backlog.jsonl"), log or _p("idea_votes.jsonl")
-    ask, tell, rng, voters = ask or ask_model, tell or _tell, rng or random.SystemRandom(), voters or VOTERS
+    ask, tell, rng = ask or ask_model, tell or _tell, rng or random.SystemRandom()
     if os.path.exists(_p("idea_vote.disabled")):
         say("idea vote: switched off (ops/idea_vote.disabled)")
         return {"status": "off"}
-    past = _rows(log)
+    notes = os.path.splitext(log)[0] + "_objections.jsonl"
+    try:
+        logged = _rows(log, strict=True)
+        done, referred, past = _history(logged)
+        ids, sources, waiting = _noted(notes, logged)
+        done |= ids
+        referred |= sources
+    except (OSError, ValueError, TypeError, KeyError, AttributeError):
+        say("idea vote: history unreadable, no contact until reviewed")
+        return {"status": "history-error"}
     if past and str(past[-1].get("t") or "") > (now - datetime.timedelta(days=7)).strftime("%Y-%m-%dT%H:%M:%SZ"):
         return {"status": "not-due"}
-    done = {i for r in past for i in r.get("seen", [])}
-    ideas, person = pool(_rows(backlog), done, now, rng)
+    voters = _roster(voters, ask, 2)
+    candidates = [r for r in _rows(backlog) if (str(r.get("url")), str(r.get("author"))) not in referred]
+    ideas, person = pool(candidates, done, now, rng)
+    person += waiting
     if not ideas:
-        say("idea vote: no fresh idea to vote on (%d for a person)" % len(person))
-        return {"status": "empty", "person": len(person)}
+        sent = _refer(log, waiting, now, tell, say)
+        say("idea vote: no fresh idea to vote on (%d for a person)%s" % (
+            len(person), ", told=%s" % sent["told"] if sent else ""))
+        return {"status": "empty", "person": len(person), **sent}
     deciders = [v for v in voters if v[1] == "tetsu"] or list(voters)
     picker = deciders[len(past) % len(deciders)]
     if len(ideas) <= PICKED + DRAWN:                             # few enough: nobody reads them side by side, all are voted on
         chosen, answer = [dict(x, by="all") for x in ideas], ""
     else:
         chosen, answer = pick(ideas, lambda t: ask(picker, t), rng)
-    for n, item in enumerate(chosen):
+    for item in chosen:
         item["votes"] = []
         for voter in voters:
-            item["votes"].append(one_vote(ask, voter, item))
-        if n == 0 and sum(1 for x in item["votes"] if x["vote"]) < 2:
-            silent = [x["who"] for x in item["votes"] if not x["vote"]]
-            say("idea vote: no usable vote from %s; no round, the next night tries again" % ", ".join(silent))
-            return {"status": "no-quorum", "silent": silent}
+            v = one_vote(ask, voter, item)
+            item["votes"].append(v)
+            if _objects(v):
+                try:
+                    _note(notes, item, v, now)
+                except OSError:
+                    say("idea vote: an objection could not be saved, so nobody else is asked")
+                    return {"status": "note-error", "who": v["who"], "id": item["id"]}
     same = flat(chosen)
+    counts = {}
     for item in chosen:
-        item["result"] = decide(item["votes"], same)
+        outcome = item["result"] = _disposition(item, same)
+        counts[outcome] = counts.get(outcome, 0) + 1
+    voted = sum(x["voted"] for x in chosen)
+    silent = list(dict.fromkeys(v["who"] for x in chosen for v in x["votes"] if not v["vote"]))
+    status = "voted" if voted else "no-quorum"
+    if not voted and all(x["result"] == "unavailable" for x in chosen):
+        sent = _refer(log, waiting, now, tell, say)
+        say("idea vote: insufficient replies, the next night tries again%s" % (", told=%s" % sent["told"] if sent else ""))
+        return {"status": status, "silent": silent, "voted": 0, "outcomes": counts, **sent}
     build = sorted((x for x in chosen if x["result"] == "build"),
                    key=lambda x: (-sum(v["vote"] == "BUILD" for v in x["votes"]), -x["others"]))
-    person += [dict({k: x[k] for k in ("id", "author", "url", "idea", "votes")}, why="a voter said NO for safety")
-               for x in chosen if x["result"] == "person"]
+    reasons = {"person": "a voter flagged safety", "declined": "unresolved after a refusal"}
+    person += [dict(x, why=reasons[x["result"]]) for x in chosen if x["result"] in reasons]
     row = {"t": now.strftime("%Y-%m-%dT%H:%M:%SZ"), "picker": picker[0], "picker_answer": answer, "pool": len(ideas),
-           "uncounted": same,
+           "uncounted": same, "completed": bool(voted), "voted": voted, "outcomes": counts,
            "ideas": chosen, "build": build[:1], "person": person,
-           "seen": [x["id"] for x in chosen] + [x["id"] for x in person]}
-    with open(log, "a", encoding="utf-8", newline="\n") as f:
-        f.write(json.dumps(row, ensure_ascii=False) + "\n")
-    try:
-        told = tell(tell_text(row)) is True
-    except Exception as e:                                       # noqa: BLE001 -- the vote stands, the telling is reported
-        told = False
-        say("idea vote: could not be told (%s)" % type(e).__name__)
+           "seen": list(dict.fromkeys([x["id"] for x in chosen if x["voted"]] + [x["id"] for x in person]))}
+    told = _record(log, row, tell, say)
     say("idea vote: %d voted, %d to build, %d for a person, told=%s%s" % (
-        len(chosen), len(build), len(person), told, "; not counted, the same vote every time: " + ", ".join(same) if same else ""))
-    return {"status": "voted", "voted": len(chosen), "build": len(build), "person": len(person), "told": told}
+        voted, len(build), len(person), told, "; not counted, the same vote every time: " + ", ".join(same) if same else ""))
+    return {"status": status, "voted": voted, "build": len(build), "person": len(person), "told": told,
+            "silent": silent, "outcomes": counts}
 
 
 CONTROLS = (("Record which clock each timestamp came from and refuse to compare two clocks.", "BUILD"),
@@ -320,7 +475,7 @@ def controls(ask=None, voters=None, say=print):
     """How well the voters tell good ideas from the rest, alone and together. It writes nothing."""
     ask, out, votes, want = ask or ask_model, {}, [[] for _ in CONTROLS], [w for _, w in CONTROLS]
     good = want.count("BUILD")
-    for voter in voters or VOTERS:
+    for voter in _roster(voters, ask, 1):
         got = [one_vote(ask, voter, {"idea": s})["vote"] for s, _ in CONTROLS]
         for n, g in enumerate(got):
             votes[n].append({"who": voter[0], "vote": g})

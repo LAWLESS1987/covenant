@@ -166,6 +166,14 @@ What is bound to the HEAD-commitment, measured 2026-10-30: `ops/grid_signers.jso
 runtime state, so no commitment covers them and an owner who rewrites both
 together is not caught by an off-host holder. That is an open gap, not a property.
 
+> **Since A655 (2027-01-01).** Both items above have a mechanism now, and neither is armed.
+> `covenant_grid_guard.reverify_ledger_decisions()` decides every recorded command again, in order, and
+> keeps apart a record that contradicts itself from a policy that changed since. It is not for a stranger: it
+> needs this tree. Every head commitment made from now on carries the row count and the last hash of the
+> command chain, and `covenant_head_commit.grid_ledger_anchor_ok()` says whether today's chain still extends
+> it. That protects nothing until the signing key is off this machine and a commitment has been handed to
+> someone else. No job calls either function yet; a person runs them.
+
 > SUPERSEDED (A392-GRID-LEDGER-TIP-BOUND, 2026-10-30) — this section first said: "The ledger tip +
 > `grid_signers.json` + `grid_interlocks.json` are to be bound into
 > `covenant_head_commit.BOUND_FILES` (commit-time) so an off-host holder of an
@@ -218,7 +226,8 @@ auto-healed. A dead guard must never black out the grid.
    host-local; an owner can delete them or widen the bounds. Binding the **config**
    files (signers, interlocks, policy) into the HEAD-commitment makes widening the
    bounds or adding a signer detectable **by an off-host holder**; the command
-   ledger itself is not bound (§8, A392), and the off-host alarm sink does not
+   ledger itself is not bound (§8, A392; since A655 new commitments carry its
+   checkpoint, armed only by an off-host key), and the off-host alarm sink does not
    exist yet — the same unsolved gap as takeover-resistance.
 6. **Clock & distributed replay.** C3 trusts the host clock; the monotonic chained
    seq blunts rollback replay but short expiry + shared state, not elimination, is
@@ -255,6 +264,8 @@ protocol driver that puts the signature check inside itself.
   C5-detector check accepted PRESENT *or* ABSENT, the C1-detector check accepted
   UNKNOWN, and the C7 check ran a local copy of the substring test instead of the
   engine's tuple — and the suite was not registered, so nothing ran it.
+- `python test_gs3_ledger_reverify.py` and `python test_gs4_grid_ledger_anchor.py` — the second decision over
+  the record and the checkpoint (A655), 17/17 and 14/14 on 2027-01-01, registered SECURITY.
 - `python test_gs1_grid_snn.py` — the optional ALARM-only SNN witness
   (`covenant_grid_snn.py`, detector `grid_pattern_anomaly`), 16/16 on 2026-10-30
   (registered SECURITY), adding five checks that the benchmark measures its own

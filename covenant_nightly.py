@@ -892,7 +892,7 @@ def main():
     except Exception as e:                                       # noqa: BLE001
         say("improve FAILED (not fatal): %s: %s" % (type(e).__name__, str(e)[:200]))
 
-    # THE WEEKLY IDEA VOTE (A651, 2026-12-31). Three of our own models vote on ten of those ideas once in seven days.
+    # THE WEEKLY IDEA VOTE (A651, 2026-12-31). Eligible models vote on up to ten ideas once in seven days.
     # It writes a list and tells him; it changes nothing else. Off: ops/idea_vote.disabled.
     try:
         import covenant_idea_vote as IV
