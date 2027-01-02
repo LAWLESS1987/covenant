@@ -26,8 +26,9 @@ THE PIPELINE, on a throwaway worktree so the live node is untouched until the ve
   test     -> covenant_one.py --check, DIFFERENTIALLY: only a gate the merge NEWLY breaks blocks (for a new core, whether
               the nodes run it is asked right after the install, and the updater goes back when they do not: A645)
   decide   -> GO only if every check is clean and the change is NORMAL, or HIGH and released: where the machine has
-              COVENANT_ADOPT_REVIEWED=1, a HIGH change passes when the outside reviewers' record names its exact contents
-              and every online test of that commit succeeded (tools/review_gate.py, A660). Else HIGH HOLDS for review
+              COVENANT_ADOPT_REVIEWED naming a key, a HIGH change passes when a record signed by that key says the outside
+              reviewers agreed to its exact contents, and every online test of that commit succeeded
+              (tools/review_gate.py, A660). Else HIGH HOLDS for review
   apply    -> (only when ARMED: COVENANT_ADOPT_AUTO=1, GO, not kill-switched, under the daily cap)
               hand off to COVENANT_ADOPT_UPDATER, then health-check; rollback is the updater's job; then what the
               node holds is compared, file by file, with what was tested

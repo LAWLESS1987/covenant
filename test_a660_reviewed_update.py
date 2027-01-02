@@ -2,11 +2,17 @@
 
 Driven both ways on throwaway repositories (the origin / sender / node trio of CA1 and CA2). No network: GitHub's answer is
 a function of the test. Each way round the rule is tried, and the same update without the trick is GO, so a hold is seen to
-come from the trick."""
+come from the trick. The keys are made for the test and never saved."""
+import base64
 import json
 import os
 import sys
+import tempfile
 import unittest
+from unittest import mock
+
+from cryptography.hazmat.primitives import serialization
+from cryptography.hazmat.primitives.asymmetric import rsa
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -18,6 +24,8 @@ from test_ca1_covenant_adopt import EVIL, GATE_FILE, _g  # noqa: E402
 
 SENS = "covenant_act_gate.py"
 MERGE = {s: "MERGE" for s in RG.SEATS}
+KEY, OTHER = (rsa.generate_private_key(public_exponent=65537, key_size=2048) for _ in range(2))
+TRUST = RG.fingerprint(KEY.public_key())
 
 
 def green(commit, **change):
@@ -38,16 +46,14 @@ class Reviewed(CA2.Trio):
         old = os.environ.get("COVENANT_ADOPT_REVIEWED")
         self.addCleanup(lambda: os.environ.pop("COVENANT_ADOPT_REVIEWED", None) if old is None
                         else os.environ.__setitem__("COVENANT_ADOPT_REVIEWED", old))
-        os.environ["COVENANT_ADOPT_REVIEWED"] = "1"
+        os.environ["COVENANT_ADOPT_REVIEWED"] = TRUST
 
-    def send(self, files, votes=MERGE, record="A1", edit=None, after=None):
+    def send(self, files, votes=MERGE, record="A1", after=None, sign=lambda r: RG.sign(r, KEY)):
         """Push `files`, then a record of them as a reviewer's helper writes it, then `after` unreviewed."""
         tip = self.push(files)
         if votes is not None:
             rec = RG.write(self.sender, self.base, tip, record, dict(votes), A.SENSITIVE.search)
-            if edit:
-                edit(rec)
-            tip = self.push({"docs/reviews/%s.json" % record: json.dumps(rec)}, "its record")
+            tip = self.push({"docs/reviews/%s.json" % record: json.dumps(sign(rec))}, "its record")
         return self.push(after, "one more") if after else tip
 
     def go(self):
@@ -80,9 +86,9 @@ class BothConditions(Reviewed):
 
     def test_switched_off_it_holds_as_before_and_asks_nobody(self):
         self.send(self.change())
-        for v in ("0", "", "true", "yes"):
+        for v in ("0", "1", "", "true", TRUST[:-1], TRUST + "0", TRUST.upper(), TRUST + "\n"):
             os.environ["COVENANT_ADOPT_REVIEWED"] = v
-            self.held("holds for review")
+            self.assertEqual(self.held("holds for review")["review"]["state"], "off", v)
         del os.environ["COVENANT_ADOPT_REVIEWED"]
         self.assertEqual(self.held("holds for review")["review"]["state"], "off")
         self.assertEqual(self.asked, [])
@@ -110,7 +116,7 @@ class BothConditions(Reviewed):
         self.held("no review record names this version of " + SENS)
         rec = RG.write(self.sender, self.base, tip, "A2", MERGE, A.SENSITIVE.search)
         self.assertEqual(rec["files"], {SENS: "gone"})
-        self.push({"docs/reviews/A2.json": json.dumps(rec)})
+        self.push({"docs/reviews/A2.json": json.dumps(RG.sign(rec, KEY))})
         self.go()
 
     def test_what_decides_the_online_tests_must_be_reviewed_too(self):
@@ -139,7 +145,7 @@ class Votes(Reviewed):
         with open(os.path.join(self.sender, "docs", "reviews", "A1.json"), encoding="utf-8") as fh:
             rec = json.load(fh)
         rec["votes"]["grok-4.5"] = "HOLD"
-        self.push({"docs/reviews/A0.json": json.dumps(rec)})
+        self.push({"docs/reviews/A0.json": json.dumps(RG.sign(rec, KEY))})
         self.held("a reviewer did not say MERGE")
 
     def test_a_record_that_cannot_be_read_holds(self):
@@ -150,6 +156,69 @@ class Votes(Reviewed):
             with self.subTest(text[:40]):
                 self.push({"docs/reviews/ZZ.json": text})
                 self.held("the review record docs/reviews/ZZ.json cannot be read")
+
+
+class OnlyTheTrustedKey(Reviewed):
+    """Writing to main is not enough: the repair after two outside reviewers refused the first version."""
+
+    def test_a_record_that_anybody_could_have_written_holds(self):
+        def borrowed(r):                                        # a real signature of the key, made for another record
+            return dict(r, **{k: v for k, v in RG.sign(dict(r, change="other"), KEY).items() if k in ("by", "signature")})
+        ways = {"unsigned": lambda r: r,
+                "signed by another key": lambda r: RG.sign(r, OTHER),
+                "another key's signature under the trusted name":
+                    lambda r: dict(RG.sign(r, OTHER), by=RG.sign(r, KEY)["by"]),
+                "a signature for another record": borrowed}
+        for i, (name, sign) in enumerate(ways.items()):
+            with self.subTest(name):
+                self.send({SENS: GATE_FILE + "x = %d\n" % i}, sign=sign)
+                self.held("is not signed by the key this machine trusts")
+        self.assertEqual(self.asked, [], "GitHub is not asked when nobody vouches")
+        self.send({SENS: GATE_FILE + "x = 99\n"}, record="A3")
+        self.go()
+
+    def test_nothing_in_a_signed_record_can_be_changed(self):
+        rec = RG.sign({"change": "A1", "files": {SENS: "gone"}, "votes": dict(MERGE)}, KEY)
+        self.assertTrue(RG.vouched(rec, TRUST))
+        for change in ({"files": {"b.py": "gone"}}, {"votes": dict(MERGE, x="MERGE")}, {"change": "A2"}, {"more": 1},
+                       {"signature": ""}, {"signature": None}, {"by": ""}, {"by": 5}):
+            self.assertFalse(RG.vouched(dict(rec, **change), TRUST), change)
+        self.assertFalse(RG.vouched(rec, ""))
+        self.assertFalse(RG.vouched(rec, RG.fingerprint(OTHER.public_key())))
+
+    def test_a_signature_of_the_same_key_for_something_else_does_not_count(self):
+        rec = dict({"change": "A1", "files": {SENS: "gone"}, "votes": dict(MERGE)},
+                   by=base64.b64encode(RG._public(KEY.public_key())).decode())
+        # The bytes are put together here, not with _said(): cut out of _said(), they would follow any change to it.
+        bare = json.dumps(rec, sort_keys=True, separators=(",", ":"), ensure_ascii=True).encode("ascii")
+        for said, good in ((bare, False), (b"COVENANT_REVIEW_RECORD_V1\n" + bare, True)):
+            signed = dict(rec, signature=base64.b64encode(KEY.sign(said, *RG._how())).decode())
+            self.assertIs(RG.vouched(signed, TRUST), good)
+
+    def test_an_unsigned_no_still_holds(self):
+        self.send(self.change())
+        with open(os.path.join(self.sender, "docs", "reviews", "A1.json"), encoding="utf-8") as fh:
+            rec = json.load(fh)
+        self.push({"docs/reviews/A0.json": json.dumps({"files": rec["files"], "votes": {"anyone": "HOLD"}})})
+        self.held("a reviewer did not say MERGE")
+
+    def test_the_command_writes_a_record_that_releases_and_never_writes_over_one(self):
+        tip = self.push(self.change())
+        with tempfile.TemporaryDirectory() as d:
+            key = os.path.join(d, "k.pem")
+            with open(key, "wb") as fh:
+                fh.write(KEY.private_bytes(serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8,
+                                           serialization.NoEncryption()))
+            args = ["record", "--key", key, "--base", self.base, "--head", tip, "--change", "A9"] + [
+                "%s=MERGE" % seat for seat in RG.SEATS]
+            with mock.patch.object(RG, "__file__", os.path.join(self.sender, "tools", "review_gate.py")):
+                self.assertEqual(RG.main(args), 0)
+                self.assertRaises(FileExistsError, RG.main, args)
+        with open(os.path.join(self.sender, "docs", "reviews", "A9.json"), encoding="utf-8") as fh:
+            text = fh.read()
+        self.assertNotIn("PRIVATE", text)
+        self.push({"docs/reviews/A9.json": text})
+        self.go()
 
 
 class OnlineTests(Reviewed):
@@ -210,5 +279,16 @@ class NothingElseIsReleased(Reviewed):
         self.assertIs(A.RG, RG)
 
 
+def main(names):
+    """One line that covenant_one.py can count."""
+    load = unittest.defaultTestLoader
+    me = sys.modules[__name__]
+    suite = load.loadTestsFromNames(names, me) if names else load.loadTestsFromModule(me)
+    r = unittest.TextTestRunner(verbosity=1).run(suite)
+    bad = len({str(t[0]).split(" [")[0] for t in r.failures + r.errors + r.unexpectedSuccesses if isinstance(t, tuple)})
+    print("A660: %d/%d passed" % (r.testsRun - bad, r.testsRun))
+    return 0 if r.wasSuccessful() and r.testsRun else 1
+
+
 if __name__ == "__main__":
-    unittest.main(verbosity=1)
+    sys.exit(main(sys.argv[1:]))

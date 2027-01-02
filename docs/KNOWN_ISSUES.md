@@ -25093,19 +25093,25 @@ where there is one, and two of the three page checks are skipped, and said to be
 security updates install on towers F and H without asking you?", with both conditions below named, was answered yes.
 **Before.** `tools/covenant_adopt.py` holds any change whose file name looks security-shaped, until a person releases it. That
 hold does not look at whether anybody reviewed the change, so a reviewed and green one waited as long as an unread one.
-**Built.** `tools/review_gate.py`, used only where a machine has `COVENANT_ADOPT_REVIEWED=1`. The hold by file name falls away
-when both are true:
+**Built.** `tools/review_gate.py`, used only where `COVENANT_ADOPT_REVIEWED` on that machine holds the fingerprint of the key it
+trusts. The hold by file name falls away when both are true:
 1. a record in `docs/reviews/` names every sensitive file by mode and git content id, as it lies in the merged result, and every
    outside reviewer (Gemini, GPT, Grok) said MERGE in it. A record with any other vote on the same contents wins. The files that
-   decide what the online tests are have to be named too;
+   decide what the online tests are have to be named too. The record counts only with a good signature of the trusted key;
 2. GitHub's own test runs for exactly the incoming commit are all there and all succeeded.
 Anything missing, unreadable or unreachable keeps the hold, and the reason says which. All other reasons to hold stand as before:
 an unclean merge, a scan hit, a failing gate, the off switch, the daily cap. System updates, keys and firewalls are not in it.
-**Checked.** `test_a660_reviewed_update.py`, 17 tests. Each of 14 safeguards was taken out in a copy, and a test went red each
-time. CA1 115 of 115, CA2 37 of 37, NC1 81 of 81 with the change in.
+**Refused once, and repaired.** In the first version any record in the repository counted, so whoever could write to main could
+make one. GPT, Grok and the local coder model said REWORK for that. It is kept as written in the branch
+`a660-as-first-written-2027-01-02`. Now the record is signed on the owner's own machine, with a key that is never on GitHub, and
+each tower is told on the machine itself which key to trust.
+**Checked.** `test_a660_reviewed_update.py`, 22 tests. Each of 21 safeguards was taken out in a copy, and a test went red each
+time; for two of them only after the test had been sharpened. With the first version in, CA1 was 115 of 115, CA2 37 of 37 and
+NC1 81 of 81; the repair changes only a comment in the updater itself.
 **Known limits.**
-- Whoever can write to main can write a record as well. The record proves which contents it names, not that the reviewers were
-  asked. The votes stand on the pull request, where a person can compare them.
+- The signature says that the owner's machine vouches for the votes, not that the reviewers were asked. Whoever controls that
+  machine can sign. The answers stand on the pull request, where a person can compare them.
+- A record names contents, not one commit. Contents that were approved once stay approved if a later change brings them back.
 - The three reviewers are models that read a text they are given. They can all miss the same fault.
 - An older sensitive change without a record still holds, so the first catch-up of a machine may need one record written for it.
 - Tower F has an updater of its own that does not use this file.
