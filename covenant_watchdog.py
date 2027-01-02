@@ -514,6 +514,12 @@ def anomalies(port, timeout=8):
         return None, f"{type(e).__name__}: {e}"
 
 
+# A662: the three ways a node records that another chain is being shown to it, and how many within the node's own
+# baseline window (ten minutes) make an alert. One or two can be two honest miners at the same moment.
+CONFLICT_KINDS = ("block_rejected_index", "block_rejected_prev_hash", "announce_conflict")
+CONFLICTS_RING_AT = 3
+
+
 def anomaly_report(node_id, rep, seen_kinds):
     """(alerts, infos) from one node's /anomalies. Pure, so it is testable.
 
@@ -538,6 +544,11 @@ def anomaly_report(node_id, rep, seen_kinds):
             detail.append(f"{k} (recent {st.get('recent')} vs expected "
                           f"{st.get('expected_recent')})")
         alerts.append(f"node {node_id}: anomaly SPIKE -- " + ", ".join(detail))
+    # A662: a spike is a burst; a peer on another chain comes at a steady pace. A signal to look at, never a verdict.
+    shown = [(kinds.get(k) or {}).get("baseline") for k in CONFLICT_KINDS]
+    if sum(n for n in shown if type(n) is int) >= CONFLICTS_RING_AT:
+        alerts.append(f"node {node_id}: another chain is being shown to this node, again and again -- its log names "
+                      f"who it came through (lines that begin with CONFLICT)")
     fresh = sorted(k for k in kinds if k not in seen_kinds)
     if fresh:
         infos.append(f"node {node_id} recorded a new anomaly kind: "

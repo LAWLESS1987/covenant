@@ -382,6 +382,7 @@ SUITES = [
     ("test_a5_size_coherence.py",        180,  "ROUTES + BOUNDS"),
     ("test_a3s_send_bounds.py",          240,  "ROUTES + BOUNDS"),
     ("test_a4_block_injection.py",       600,  "P2P"),
+    ("test_cn1_conflict_named.py",       120,  "P2P"),
     ("test_a9_relay_race.py",            420,  "P2P"),
     ("test_a1_kill_matrix.py",           560,  "P2P"),
     ("test_a11_gossip_scale.py",         120,  "P2P"),

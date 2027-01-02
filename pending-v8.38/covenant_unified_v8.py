@@ -11728,6 +11728,8 @@ class CovenantUnifiedMaster:
         # master (it owns _accept_block_common). Set after construction rather
         # than passed in, to avoid a circular reference in the constructor.
         self.api.master = self
+        self._conflict_said: Dict[str, float] = {}      # A662: when each name was last printed
+        self._conflict_lock = threading.Lock()
         # A13 (v8.25): the node sees a peer's height in announce replies; only
         # the master owns the acceptance gate, so the pull lives here.
         self.node.on_peer_ahead = self._pull_from_peer_ahead
@@ -11778,7 +11780,7 @@ class CovenantUnifiedMaster:
                 self.node.anomaly_monitor.record(
                     "bootstrap_decode_failed", f"{type(e).__name__}: {e}")
                 break
-            if not self._accept_block_common(b, catching_up=True):
+            if not self._accept_block_common(b, catching_up=True, sender_id=source_peer):
                 break
             applied += 1
             last = b
@@ -12184,7 +12186,31 @@ class CovenantUnifiedMaster:
             self._accept_loop(s, handler, label)
             return
 
-    def _accept_block_common(self, block: Block, catching_up: bool = False) -> bool:
+    NOT_A_PEER = "a caller that is not in our peer table"
+
+    def _conflict_through(self, kind: str, what: str, sender_id: Optional[str], says_port=None):
+        """A662: something that contradicts our chain arrived; record it with the peer it came THROUGH.
+
+        Through, not by: an honest peer passes on what it holds. Who it was goes into this node's own record and log,
+        never into /anomalies, which anybody may read. The name is the one in our own peer table; for everybody else
+        it is one fixed phrase and the port the caller says it listens on, a number and nothing more, because a peer
+        that reaches us through a relay arrives from 127.0.0.1 and only that port tells our machines apart.
+        An address and a port can be borrowed to make somebody else look guilty, so the line itself says it is no proof.
+        One log line per name per ten minutes, all strangers sharing one, so no caller can fill the log."""
+        port = says_port if type(says_port) is int and 0 < says_port < 65536 else None
+        who = f"{str(sender_id)[:80]} by its address, which proves nothing" if sender_id else self.NOT_A_PEER + (
+            f", it says it listens on port {port}" if port else "")
+        self.node.anomaly_monitor.record(kind, f"{what}; came through {who}")
+        key, now = (str(sender_id)[:80] if sender_id else self.NOT_A_PEER), time.time()
+        with self._conflict_lock:
+            if now - self._conflict_said.get(key, 0.0) < 600.0:
+                return
+            self._conflict_said = {k: t for k, t in self._conflict_said.items() if now - t < 600.0}
+            self._conflict_said[key] = now
+        print(f"CONFLICT: {what}; came through {who}", file=sys.stderr, flush=True)
+
+    def _accept_block_common(self, block: Block, catching_up: bool = False,
+                             sender_id: Optional[str] = None, says_port=None) -> bool:
         """
         Shared verify+accept path used by both peer and bridge handlers.
 
@@ -12264,9 +12290,9 @@ class CovenantUnifiedMaster:
                     f"block index {block.index} is beyond local height "
                     f"{len(self.node.chain)} -- ancestors missing, not a fork")
             else:
-                self.node.anomaly_monitor.record(
+                self._conflict_through(
                     "block_rejected_index",
-                    f"block index {block.index} != local height {len(self.node.chain)}")
+                    f"block index {block.index} != local height {len(self.node.chain)}", sender_id, says_port)
             return False
         # NEW (merge, security audit) -- item U on the P2P path. The HTTP
         # before_request guard cannot cover this: blocks arriving over the raw
@@ -12281,10 +12307,10 @@ class CovenantUnifiedMaster:
             print(f"Rejected block with invalid shape: {str(e)[:300]}")
             return False
         if self.node.chain and block.previous_hash != self.node.chain[-1].hash:
-            self.node.anomaly_monitor.record(
+            self._conflict_through(
                 "block_rejected_prev_hash",
-                f"previous_hash {block.previous_hash[:16]} != local tip "
-                f"{self.node.chain[-1].hash[:16]} (rival genesis or fork)")
+                f"previous_hash {str(block.previous_hash)[:16]!r} != local tip "
+                f"{self.node.chain[-1].hash[:16]} (rival genesis or fork)", sender_id, says_port)
             return False
         # NOTE: all([]) is True, so an EMPTY transaction list passes this check
         # vacuously. Harmless today because a block with no transactions fails
@@ -12605,7 +12631,7 @@ class CovenantUnifiedMaster:
                 b.stake_rewards = raw.get("stake_rewards", 0.0)
             except Exception:
                 return
-            if not self._accept_block_common(b):
+            if not self._accept_block_common(b, sender_id=sender_id, says_port=advertised_port):
                 break
             applied = b
         if applied is not None:
@@ -12742,7 +12768,7 @@ class CovenantUnifiedMaster:
                 # useful response.
                 sender_id = self.node.resolve_peer_id(addr[0], msg.get("p2p_port"))
                 behind = block.index > len(self.node.chain)
-                if self._accept_block_common(block):
+                if self._accept_block_common(block, sender_id=sender_id, says_port=msg.get("p2p_port")):
                     if sender_id:
                         self.node.link_conductance.reinforce(sender_id)
                     # Forward as an ADDRESS EVENT, not another full payload.
@@ -12769,13 +12795,13 @@ class CovenantUnifiedMaster:
                                 b.stake_rewards = raw.get("stake_rewards", 0.0)
                             except Exception:
                                 break
-                            if not self._accept_block_common(b):
+                            if not self._accept_block_common(b, sender_id=sender_id, says_port=msg.get("p2p_port")):
                                 break
                             applied += 1
                         if applied:
                             self.node.anomaly_monitor.record(
                                 "catchup_applied", f"filled {applied} block(s) from {addr[0]}")
-                            if self._accept_block_common(block):
+                            if self._accept_block_common(block, sender_id=sender_id, says_port=msg.get("p2p_port")):
                                 self.node.announce_block(block, exclude_peer=sender_id)
                                 outcome = "accepted"
                 elif block.index < len(self.node.chain):
@@ -12862,6 +12888,10 @@ class CovenantUnifiedMaster:
                         if sender_id:
                             self.node.link_conductance.attenuate(sender_id)
                 elif idx >= 0:
+                    if idx < len(self.node.chain) and h:
+                        # A662: it announces ANOTHER block at a height we hold.
+                        self._conflict_through("announce_conflict", f"index {idx} announced with another hash "
+                                               f"{h[:16]!r} than ours", sender_id, msg.get("p2p_port"))
                     _FETCH_POOL.submit(self._fetch_announced, addr[0],
                                        msg.get("p2p_port"), idx, sender_id, h)
 

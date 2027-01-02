@@ -25087,6 +25087,21 @@ where there is one, and two of the three page checks are skipped, and said to be
 - The live stores were not opened. The first start of each node will say whether it had anything to repair.
 - Succession (RC-06, RC-07) and the gift lock (MY-19) wait for the operator.
 
+### A662. [the nodes, the watchdog] A node that is shown another chain now says through whom, and the watchdog rings -- FIRST PART BUILT 2027-01-02, NOT YET RUNNING
+
+**Changed.** Another block at a height the node holds, a block on a rival history, a pulled run that does not fit and a bare
+announcement with another hash are each recorded with the peer they came through, in the node's own record and its log (lines
+that begin with CONFLICT). The watchdog raises an alert from the third within ten minutes. What is accepted and refused is as before.
+**Whose name.** The one in the node's own peer table. Everybody else is one fixed phrase and the port the caller says it listens
+on, a number only, because a machine that reaches us through a relay arrives from 127.0.0.1. What a sender calls itself is not used.
+An address can be borrowed to make somebody else look guilty, so each line says itself that the address proves nothing.
+**What it does not say.** Through, not by: an honest peer can pass on what it holds. A signal to look at; nobody is cut off by it.
+**Review.** The first draft rang on the first event and listed the peers on the open `/anomalies` page. Two outside reviewers
+sent it back: one honest race would have rung, and peers would have been named in public. Both are gone.
+**Checked.** `test_cn1_conflict_named.py`, 23 of 23 on a live node's real listener; with each part taken out in turn it goes red.
+**Costs.** Anyone who can reach the peer port can make it ring; the words stay ours and the log gets one line per name in ten minutes.
+**Way back.** Revert this merge. Number taken by Hugging Face chat 2; the other parts follow under this entry.
+
 ### A664. [Tetsu's live orders, the chat doors] A yes to an order counts only from a line the phone signed -- BUILT 2027-01-02, NOT YET RUNNING
 
 **Changed.** The server works out once per request how it came in and whose key signed it, and writes both into the chat row

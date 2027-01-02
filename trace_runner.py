@@ -31,8 +31,8 @@ if _rec:
         return _rec(self, kind, detail)
     cov.AnomalyMonitor.record = record
 _acc = M._accept_block_common
-def _accept_block_common(self, block):
-    r = _acc(self, block)
+def _accept_block_common(self, block, *args, **kw):
+    r = _acc(self, block, *args, **kw)
     log(f"_accept_block_common idx={block.index} -> {r} height={len(self.node.chain)}")
     return r
 M._accept_block_common = _accept_block_common
