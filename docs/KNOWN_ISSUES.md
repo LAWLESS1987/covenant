@@ -25087,6 +25087,36 @@ where there is one, and two of the three page checks are skipped, and said to be
 - The live stores were not opened. The first start of each node will say whether it had anything to repair.
 - Succession (RC-06, RC-07) and the gift lock (MY-19) wait for the operator.
 
+### A665. [the alarm credit, A471] Late repairs were booked as "cleared by itself", a declined remedy counted as a repair, and the one-pass wait could repeat -- REPAIRED 2027-01-02
+
+**Found.** By the spiking-lab session (Claude Mythos 5.2), which replayed recorded passes of the laptop's watchdog while it
+looked for a place for a learning net. Checked here in the code, in the repair ledger and in the watchdog's log.
+**What was wrong.**
+1. *A slow repair got no credit.* When an alarm ended, only ledger rows written since the last pass counted, about 75 seconds.
+   The mirror sync is judged after half an hour and the full sweep after an hour, so their start was many passes back and the
+   alarm counted as "cleared by itself". That pushes the credit down, and low credit makes the next repair wait.
+2. *A remedy that did nothing counted as a repair.* "held" in the ledger means that the remedy declined to run (ran=False).
+   A471 read it the other way round. Tombstone A471-HELD-RAN.
+3. *"Waits one pass" could mean every pass.* The wait applies when the alarm was absent on the last pass, and the last pass is
+   one file that every watchdog writes. On 2026-12-24 from 10:18 to 10:40 UTC `watchdog_stale` was held again and again while
+   its count of endings rose from 34 to 48. Two watchdogs at once give exactly this picture, because the alarm is about the
+   watchdog's own process: present in the old one, absent in the new one. That a second one wrote the file then is inferred,
+   not recorded.
+**Repaired.**
+- An ending is a repair's when one was graded "fixed" since the last pass, or when one is started and not graded yet, for at
+  most six hours (`_own_repair`). A start that was graded "did not fix" explains nothing afterwards, nor does "held".
+- A hold is written into the credit state, and the same detector is not held again for 30 minutes (`mark_held`).
+- Unchanged: the amounts of credit, the -0.5 line, the detectors that are never held, and the switch COVENANT_ELIGIBILITY_OFF.
+**Measured.** The first five days of the recorded passes, 5,120 of them, old and new label side by side: 24 endings change from
+"by itself" to "repaired" (mirror_lag 8, sweep_not_current 6, source_drift 5, phone_build_behind_core 3, watchdog_stale 2) and
+one changes back (road_stalled, a declined remedy). The large groups stay as they were, for example phone_silent 304.
+**Guard.** `test_a471_eligibility.py`, 33/33, with K1 to K11 and M3 new. K1 and K2 fail on the code as it was; M3 takes the new
+note away and gets a hold on every pass.
+**Known limits.** A repair under way gets the credit even when the alarm would have ended without it. The credit gathered so far
+is kept and corrects itself with new endings. Two watchdogs at once still overwrite each other's last pass; now that costs one
+wait and not a row of them. The 3D page's reading of the same file is untouched.
+**Way back.** Revert this change, or set COVENANT_ELIGIBILITY_OFF=1, which stops every hold.
+
 ### A663. [the relay test] Hand-made network roads took two ports that a test needs, and the test hid its own cause -- REPAIRED 2027-01-02
 
 **Found.** By Codex, 2027-01-02: in the daily run that began 10:23:45 UTC, `test_a9_relay_race.py` gave NO RESULT after 45.9

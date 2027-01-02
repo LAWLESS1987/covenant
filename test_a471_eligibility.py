@@ -231,6 +231,83 @@ E.save({"detectors": {"x": {"credit": 0.1}}}, _p)
 check("J7 save leaves no temp file behind and the state reads back", sorted(os.listdir(_d)) == ["s.json"]
       and E.load(_p)["detectors"]["x"]["credit"] == 0.1, os.listdir(_d))
 
+# ---- A665: what counts as a repair of the detector's own, and "one pass" means one
+def cleared(*rows):
+    """The label of an alarm that ends now, one minute after the last pass, with these ledger rows before it."""
+    s = {"detectors": {}}
+    got = E.observe({"m": P}, {"m": {"state": A}}, [dict({"detector": "m", "remedy": "sync"}, **r) for r in rows], s,
+                    now=now, prev_at=now - 60)
+    return got[0][1]
+
+
+REAL, ALONE = E.OUTCOME_REAL, E.OUTCOME_SELF_CLEARED
+check("K1 a repair started half an hour ago and not graded yet ended it: real, not cleared by itself",
+      cleared({"outcome": "started", "at": now - 1800}) == REAL)
+check("K2 a remedy that only declined (held) repaired nothing: cleared by itself",
+      cleared({"outcome": "held", "ran": False, "at": now - 10}) == ALONE)
+check("K3 a start already graded did not fix no longer explains it",
+      cleared({"outcome": "started", "at": now - 7200}, {"outcome": "did not fix", "at": now - 3600}) == ALONE)
+check("K4 a start nobody graded for longer than the window explains nothing",
+      cleared({"outcome": "started", "at": now - E.START_OPEN_S - 1}) == ALONE)
+check("K5 a dry run, and a start for another detector, count for nothing",
+      cleared({"outcome": "started", "at": now - 60, "dry_run": True},
+              {"outcome": "started", "at": now - 60, "detector": "other"}) == ALONE)
+check("K6 one remedy's verdict does not close another remedy's start",
+      cleared({"outcome": "started", "at": now - 900}, {"outcome": "did not fix", "at": now - 60, "remedy": "b"}) == REAL)
+check("K7 no row at all: cleared by itself, as before", cleared() == ALONE)
+low = {"detectors": {"x": {"credit": -0.9, "self_cleared": 5}}}
+first = E.hold("x", {"x": A}, low, now=now)
+E.mark_held("x", low, now=now)
+check("K8 held once, then not again inside the window, and again after it",
+      bool(first) and E.hold("x", {"x": A}, low, now=now + 75) is None
+      and E.hold("x", {"x": A}, low, now=now + E.HOLD_ONCE_S) is None
+      and bool(E.hold("x", {"x": A}, low, now=now + E.HOLD_ONCE_S + 1)))
+_k = os.path.join(tempfile.mkdtemp(prefix="a665_"), "s.json")
+E.save(low, _k)
+check("K9 the hold survives the state file, and a malformed one is dropped",
+      E.load(_k)["detectors"]["x"]["held_at"] == now
+      and "held_at" not in E._clean({"detectors": {"x": {"credit": 0, "held_at": "soon"}}})["detectors"]["x"])
+
+
+def two_watchdogs(passes, dry_run=False):
+    """`passes` real run_once passes, each finding that ANOTHER watchdog wrote ABSENT last. -> remedies called per pass."""
+    d = tempfile.mkdtemp(prefix="a665_two_"); led = os.path.join(d, "highway.jsonl"); open(led, "w").close()
+    ls = os.path.join(d, "last_sense.json")
+    with open(led + ".eligibility.json", "w", encoding="utf-8") as fh:
+        json.dump({"detectors": {DET: {"credit": -1.0, "self_cleared": 34}}}, fh)
+    saved = os.environ.get("COVENANT_HIGHWAY_LAST_SENSE")
+    os.environ["COVENANT_HIGHWAY_LAST_SENSE"] = ls
+    out, o = [], (H.sense, H.apply_remedy, H.grade_started, covenant_pause.paused)
+    try:
+        H.sense = lambda **k: {DET: {"state": H.PRESENT, "measured": {}}}
+        H.grade_started = lambda *a, **k: []
+        covenant_pause.paused = lambda *a, **k: (False, "")
+        for _ in range(passes):
+            called = []
+            H.apply_remedy = lambda rname, c, name, **k: called.append(rname) or {"outcome": "started"}
+            with open(ls, "w", encoding="utf-8") as fh:
+                json.dump({"at": round(time.time() - 40, 1), "conditions": {DET: "ABSENT"}}, fh)
+            H.run_once(dry_run=dry_run, exclude=(), ledger=led)
+            out.append(len(called))
+    finally:
+        H.sense, H.apply_remedy, H.grade_started, covenant_pause.paused = o
+        os.environ.pop("COVENANT_HIGHWAY_LAST_SENSE", None)
+        if saved is not None:
+            os.environ["COVENANT_HIGHWAY_LAST_SENSE"] = saved
+    return out
+
+
+got = two_watchdogs(3)
+check("K10 two watchdogs at once: the first pass waits, the second acts", got[0] == 0 and got[1] >= 1 and got[2] >= 1, got)
+check("K11 a dry run writes no hold down", two_watchdogs(2, dry_run=True) == [0, 0])
+_m = E.mark_held
+E.mark_held = lambda *a, **k: None
+try:
+    got = two_watchdogs(3)
+finally:
+    E.mark_held = _m
+check("M3 the hold not written down -> held on every pass, as on 2026-12-24", got == [0, 0, 0], got)
+
 # ---- mutations of the real behaviour
 calls, _ = run_pass(H.ABSENT, mutate=lambda: setattr(E, "hold", lambda *a, **k: None))
 check("M1 the hold removed -> I1's remedies are called (the hold is what stops them)", len(calls) >= 1, calls)

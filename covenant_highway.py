@@ -5730,6 +5730,9 @@ def run_once(dry_run=False, exclude=("restart_watchdog",), ledger=None, health=N
             _why = None
         if _why:
             infos.append("highway: %s is present; %s -- %s" % (name, _why, json.dumps(c.get("measured"))[:200]))
+            if not dry_run:                                      # A665: one pass, not one after another
+                _elig.mark_held(name, elig_state)
+                _elig.save(elig_state, _elig_path)
             continue
         acted = False
         for rname, r in REMEDIES.items():

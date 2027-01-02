@@ -42,7 +42,11 @@ ETA = 0.25
 FORGET = 0.99
 HOLD_BELOW = -0.5
 OUTCOME_REAL, OUTCOME_PERSISTED, OUTCOME_SELF_CLEARED = 1.0, 0.5, -1.0
-ACTED = ("fixed", "started", "held")            # a remedy of its own ran (held = ran and the condition stayed)
+# A665 (2027-01-02): "held" stood here too, read as "ran and the condition stayed". In the ledger it means the remedy
+# DECLINED (ran=False), so it is no repair. "started" counts for as long as nobody has graded it, see _own_repair.
+GRADED = ("fixed", "did not fix")
+START_OPEN_S = 6 * 3600.0                       # a start nobody graded for this long explains nothing any more
+HOLD_ONCE_S = 1800.0                            # after one hold, this long without a second: "one pass" is one pass
 PRESENT, ABSENT = "PRESENT", "ABSENT"
 # A472 (2026-11-22, Codex's audit, verified here): detectors that guard security are never held, whatever their credit,
 # for the same reason the takeover guards are not: Defender, the integrity manifest and the core's pin.
@@ -71,6 +75,9 @@ def _clean(d):
         lp = e.get("last_present_at")
         out[name] = {"credit": max(-1.0, min(1.0, float(c))),
                      "last_present_at": float(lp) if isinstance(lp, (int, float)) and not isinstance(lp, bool) and math.isfinite(lp) else None}
+        ha = e.get("held_at")
+        if isinstance(ha, (int, float)) and not isinstance(ha, bool) and math.isfinite(ha):
+            out[name]["held_at"] = float(ha)
         for k in ("real", "persisted", "self_cleared"):
             v = e.get(k, 0)
             out[name][k] = v if isinstance(v, int) and not isinstance(v, bool) and v >= 0 else 0
@@ -135,9 +142,24 @@ def recent_rows(path, tail_bytes=262144):
     return out
 
 
-def _acted_since(ledger_rows, detector, since):
-    return any(r.get("detector") == detector and r.get("outcome") in ACTED and not r.get("dry_run")
-               and float(r.get("at") or 0) >= since for r in ledger_rows)
+def _own_repair(ledger_rows, detector, since, now):
+    """Did a repair of the detector's own end this alarm? Yes when one was graded "fixed" since the last pass, or when
+    one is still under way: started, and not graded yet.
+
+    A665: until then only a row written since the LAST PASS counted. A repair that takes half an hour (the mirror sync,
+    the full sweep) had its start many passes back, so the alarm it cleared was booked as "cleared by itself"."""
+    started = {}
+    for r in ledger_rows:
+        if r.get("detector") != detector or r.get("dry_run"):
+            continue
+        at, what = float(r.get("at") or 0), r.get("outcome")
+        if what == "fixed" and at >= since:
+            return True
+        if what == "started":
+            started[r.get("remedy")] = at
+        elif what in GRADED:
+            started.pop(r.get("remedy"), None)
+    return any(0 <= now - at <= START_OPEN_S for at in started.values())
 
 
 def observe(prev, conditions, ledger_rows, state, now=None, prev_at=None):
@@ -155,7 +177,7 @@ def observe(prev, conditions, ledger_rows, state, now=None, prev_at=None):
         was = prev.get(name)
         outcome = None
         if was == PRESENT and st == ABSENT:
-            outcome = OUTCOME_REAL if _acted_since(ledger_rows, name, since) else OUTCOME_SELF_CLEARED
+            outcome = OUTCOME_REAL if _own_repair(ledger_rows, name, since, now) else OUTCOME_SELF_CLEARED
         elif was == PRESENT and st == PRESENT:
             outcome = OUTCOME_PERSISTED
         if outcome is not None:
@@ -169,12 +191,16 @@ def observe(prev, conditions, ledger_rows, state, now=None, prev_at=None):
     return out
 
 
-def hold(name, prev, state, exempt=()):
+def hold(name, prev, state, exempt=(), now=None):
     """None, or the reason this detector's remedies wait one pass. Caution only; never raises.
 
     A472 (Codex's audit, verified): with NO known previous pass (none recorded, or older than the window) there is
     nothing to say "this is new", and the old form held on every such pass -- a hold that repeats instead of one
-    pass. Now an unknown previous pass means no hold: act as before."""
+    pass. Now an unknown previous pass means no hold: act as before.
+
+    A665: nor is a detector held again within HOLD_ONCE_S of its last hold (mark_held). Two watchdogs at once overwrite
+    each other's last pass, and an alarm about the watchdog's own process is PRESENT in one and ABSENT in the other: it
+    looked new on every pass, and on 2026-12-24 the restart that would have ended it waited 24 minutes."""
     if off() or name in exempt or name in NEVER_HOLD:
         return None
     if not isinstance(prev, dict):
@@ -184,8 +210,17 @@ def hold(name, prev, state, exempt=()):
         return None
     if prev.get(name) == PRESENT:
         return None                                  # it persisted: act now, as before
+    if d.get("held_at") is not None and 0 <= (time.time() if now is None else now) - d["held_at"] <= HOLD_ONCE_S:
+        return None                                  # A665: it has had its one pass
     return ("its alarms have cleared by themselves %d times (credit %.2f, A471): remedies wait one pass and run "
             "if it is still present then" % (d.get("self_cleared", 0), d["credit"]))
+
+
+def mark_held(name, state, now=None):
+    """Write down that this detector's remedies waited this pass, so that they do not wait again (A665)."""
+    d = state.get("detectors", {}).get(name)
+    if d is not None:
+        d["held_at"] = time.time() if now is None else now
 
 
 def report(path=None):
