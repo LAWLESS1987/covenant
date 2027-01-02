@@ -38,6 +38,7 @@ def run_sweep(scripts, *, inplace=None, gates=0, ci=True, timeout=15, extra_abse
         root = Path(tmp)
         for name, script in scripts.items():
             if script is not None:
+                (root / name).parent.mkdir(parents=True, exist_ok=True)
                 (root / name).write_text(script, encoding="utf8")
         argv = ["covenant_one.py"] + (["--ci"] if ci else []) + ["--only", *names, "--out", "trial.txt"]
         stdout = io.StringIO()
@@ -719,6 +720,105 @@ fi
         for (raw, p, f, unscored), row in zip(cases, readings):
             with self.subTest(raw=raw):
                 self.assertEqual(tuple(map(int, row)), (p, f, unscored))
+
+    # NATIVE SUMMARIES, 2027-01-01. Two study programs end "N checks, K failed" or "N cases, K failed". Real children
+    # print what the studies print, and the real main() gives the verdict. The studies themselves are not in this tree.
+    CASESET = "ops/caseset_2026-12-17/test_caseset_guards.py"
+    SCORER = "ops/recognition_test/test_score_both_ways.py"
+
+    @staticmethod
+    def native(study, failed=()):
+        """What a run of that study prints, as rows, then its summary. `failed` are the rows that fail."""
+        if study.endswith("test_caseset_guards.py"):
+            rows = ["%s guard %d holds" % ("FAIL" if i in failed else "ok  ", i) for i in range(6)]
+            return rows + ["6 checks, %d failed" % len(failed)]
+        rows = []
+        for i in range(9):
+            want = "H1" if i in (1, 6) else "H0"
+            got = want if i not in failed else {"H0": "H1", "H1": "H0"}[want]
+            rows.append("%s  case %d -> %s%s  (got %s)" % ("FAIL" if i in failed else "ok  ", i, want,
+                                                           " (p = 1/8, not < 0.01)" if i == 8 else "", got))
+        return rows + ["9 cases, %d failed" % len(failed)]
+
+    def native_run(self, study, rows, code=0):
+        exit_code, text, data = run_sweep({study: child("\n".join(rows), code)})
+        row, = data["suites"]
+        return exit_code, text, row
+
+    def test_n1_a_clean_study_is_counted_by_its_rows(self):
+        for study, n in ((self.CASESET, 6), (self.SCORER, 9)):
+            with self.subTest(study=study):
+                code, text, row = self.native_run(study, self.native(study))
+                self.assertEqual((code, row["state"], row["passed"], row["failed"], row["returncode"],
+                                  row["invalid_count"]), (0, "ok", n, 0, 0, False), text[-1500:])
+                self.assertIn("%d/%d passed, 0 failed [" % (n, n), text)
+
+    def test_n2_a_failed_control_is_a_failure_whatever_the_exit_code(self):
+        for study, n in ((self.CASESET, 6), (self.SCORER, 9)):
+            for exit_code in (0, 1):
+                with self.subTest(study=study, exit_code=exit_code):
+                    code, text, row = self.native_run(study, self.native(study, failed=(0,)), exit_code)
+                    self.assertEqual((code, row["state"], row["passed"], row["failed"], row["invalid_count"]),
+                                     (1, "FAIL", n - 1, 1, False), text[-1500:])
+
+    def test_n3_a_nonzero_exit_after_a_clean_summary_is_not_a_pass(self):
+        for study in (self.CASESET, self.SCORER):
+            with self.subTest(study=study):
+                code, _, row = self.native_run(study, self.native(study), 3)
+                self.assertEqual((code, row["state"], row["returncode"]), (1, "ERROR rc=3", 3))
+
+    def test_n4_a_summary_its_rows_do_not_bear_out_is_refused(self):
+        for study, unit, n in ((self.CASESET, "checks", 6), (self.SCORER, "cases", 9)):
+            good = self.native(study)
+            one_bad = self.native(study, failed=(2,))
+            broken = {
+                "a row missing": good[:2] + good[3:],
+                "a row missing and the summary lowered": good[:2] + good[3:-1] + ["%d %s, 0 failed" % (n - 1, unit)],
+                "a row given twice": good[:2] + good[1:2] + good[3:],
+                "a row too many": good[:-1] + [good[0].replace("0", "z", 1)] + good[-1:],
+                "a failed row, summary says 0": one_bad[:-1] + good[-1:],
+                "no failed row, summary says 1": good[:-1] + ["%d %s, 1 failed" % (n, unit)],
+                "no rows": good[-1:],
+                "zero work": ["0 %s, 0 failed" % unit],
+                "a line that is not a row": good[:1] + ["Traceback (most recent call last):"] + good[1:],
+                "a mark nobody uses": ["okay" + good[0][4:]] + good[1:],
+            }
+            for name, rows in broken.items():
+                with self.subTest(study=study, name=name):
+                    line, passed, failed, invalid = runner._read_native_summary(study, "\n".join(rows))
+                    self.assertEqual((passed, invalid), (0, True), line)
+                    self.assertGreaterEqual(failed, 1)
+                    self.assertIn("[refused: ", line)
+            # One of them through a real child and the real verdict. The rest are the same four values.
+            code, text, row = self.native_run(study, broken["a row missing and the summary lowered"])
+            self.assertEqual((code, row["state"], row["passed"], row["invalid_count"]), (1, "FAIL", 0, True), text[-1500:])
+
+    def test_n5_no_summary_at_the_end_is_no_result(self):
+        for study, unit, n in ((self.CASESET, "checks", 6), (self.SCORER, "cases", 9)):
+            good = self.native(study)
+            for name, rows in {"nothing printed": [""], "rows only": good[:-1],
+                               "something after it": good + ["Exception ignored in: x"],
+                               "the other study's word": good[:-1] + [good[-1].replace(unit, "tests")],
+                               "a padded count": good[:-1] + ["0" + good[-1]]}.items():
+                with self.subTest(study=study, name=name):
+                    self.assertEqual(runner._read_native_summary(study, "\n".join(rows)), ("", None, None, False))
+            code, _, row = self.native_run(study, good[:-1])
+            self.assertEqual((code, row["state"], row["passed"]), (1, "NO RESULT", None))
+
+    def test_n6_the_scorer_row_must_say_what_its_mark_says(self):
+        good = self.native(self.SCORER)
+        for name, row0 in {"ok on a wrong verdict": good[0].replace("(got H0)", "(got H1)"),
+                           "no verdict given": good[0].replace("  (got H0)", "")}.items():
+            with self.subTest(name=name):
+                code, _, row = self.native_run(self.SCORER, [row0] + good[1:])
+                self.assertEqual((code, row["state"], row["passed"], row["invalid_count"]), (1, "FAIL", 0, True))
+
+    def test_n7_the_native_form_is_read_for_these_two_paths_only(self):
+        self.assertEqual(set(runner.NATIVE_SUMMARIES), {self.CASESET, self.SCORER})
+        for name in ("another.py", "test_caseset_guards.py"):
+            with self.subTest(name=name):
+                code, _, row = self.native_run(name, self.native(self.CASESET))
+                self.assertEqual((code, row["state"], row["passed"]), (1, "NO RESULT", None))
 
 if __name__ == "__main__":
     result, passed, ran = run_accounted(TestHonestSweep, sys.stderr)
