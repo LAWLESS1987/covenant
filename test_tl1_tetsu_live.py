@@ -77,7 +77,7 @@ def chat(text, at):
     # the real ask log writes LOCAL time with its offset, and the direct line reads it back with mktime
     t = time.strftime("%Y-%m-%dT%H:%M:%S%z", time.localtime(at))
     with open(os.environ["COVENANT_ASK_LOG"], "a", encoding="utf-8") as fh:
-        fh.write(json.dumps({"t": t, "kind": "agent", "from": "100.72.0.10", "text": text}) + "\n")
+        fh.write(json.dumps({"t": t, "kind": "agent", "from": "100.72.0.10", "how": "signed:operator", "who": "phone", "text": text}) + "\n")
 
 
 class Venue:
@@ -156,7 +156,7 @@ def main():
           [CT._at({"t": "2027-11-07T01:10:00-0%d00" % h}) - said for h in (4, 5)] == [0, 3600])
     alog, cst = os.path.join(TMP, "night_ask.jsonl"), os.path.join(TMP, "night_contact.json")
     with open(alog, "w", encoding="utf-8") as fh:
-        fh.write(json.dumps({"t": "2027-11-07T01:10:00-0400", "kind": "agent", "from": "100.72.0.10", "text": "yes"}) + "\n")
+        fh.write(json.dumps({"t": "2027-11-07T01:10:00-0400", "kind": "agent", "from": "100.72.0.10", "how": "signed:operator", "who": "phone", "text": "yes"}) + "\n")
     with open(cst, "w", encoding="utf-8") as fh:
         json.dump({"seen": {"q1": shown}}, fh)
     check("TL1c a yes said half an hour before the question was shown is no answer to it, that night too",
@@ -219,7 +219,7 @@ def main():
             json.dump({"seen": {r_["question_id"]: t0 for r_ in reqs}}, fh)
         with open(alog, "w", encoding="utf-8") as fh:
             for k, text in enumerate(lines):
-                fh.write(json.dumps({"t": time.strftime("%Y-%m-%dT%H:%M:%S%z", time.localtime(t0 + 10 + k)), "kind": "agent", "from": "100.72.0.10", "text": text}) + "\n")
+                fh.write(json.dumps({"t": time.strftime("%Y-%m-%dT%H:%M:%S%z", time.localtime(t0 + 10 + k)), "kind": "agent", "from": "100.72.0.10", "how": "signed:operator", "who": "phone", "text": text}) + "\n")
         return tuple(TL.his_answer(r_, alog, cst, led)[0] for r_ in reqs)
 
     cases = [(["yes"], 1, ("yes",)), (["Yes, go ahead."], 1, ("yes",)), (["ok thanks"], 1, (None,)),

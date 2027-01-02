@@ -25087,6 +25087,19 @@ where there is one, and two of the three page checks are skipped, and said to be
 - The live stores were not opened. The first start of each node will say whether it had anything to repair.
 - Succession (RC-06, RC-07) and the gift lock (MY-19) wait for the operator.
 
+### A664. [Tetsu's live orders, the chat doors] A yes to an order counts only from a line the phone signed -- BUILT 2027-01-02, NOT YET RUNNING
+
+**Changed.** The server works out once per request how it came in and whose key signed it, and writes both into the chat row
+(`how`, `who`); what a caller sends under those names is not read. A yes, and a resume after a stop, count only from a row the
+phone's own key signed. A stop, a no and a wait count from everywhere they did, and from any line signed by the owner's keys.
+A yes that was not counted is said, in the outcome and in the nightly report. No key, key id or signature is kept in a row.
+**Checked.** `test_sy1_signed_yes.py` drives the real doors of a real node: 27 of 27. Each of 34 safeguards was broken once and
+the suite went red each time.
+**Costs.** A yes typed in a browser page does not count, only the app's chat does. A rule approved before is asked about once
+more. A line that comes by the sealed relay is not read as the owner's, as before.
+**Order.** The PC first, the phone right after it. Between the two a yes from the phone does not count and says so. Way back:
+revert the phone's merge first, then this one. The full entry, with what was found and how, follows here when every machine runs this.
+
 ### A660. [the updater] A security-sensitive update waited for a person on every machine, every time -- REVIEWED AND GREEN NOW MAY RELEASE THAT ONE HOLD, BUILT 2027-01-02, SWITCHED ON NOWHERE YET
 
 **Asked.** Lawrence, 2027-01-02: "I don't want to approve things every time." Then the question "Should tested and reviewed

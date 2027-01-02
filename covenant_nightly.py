@@ -992,7 +992,8 @@ def main():
                 _need = TLV.needs_verification()
                 for _rule, _st in _need.items():
                     say("live: %s needs his daily verification -- %s" % (_rule, _st["state"]))
-                    TLV.request_strategy(_rule, "daily verification you asked for: this rule traded under your yes and the day has run out",
+                    TLV.request_strategy(_rule, _st["state"] if TLV.NOT_SIGNED in _st["state"] else
+                                         "daily verification you asked for: this rule traded under your yes and the day has run out",
                                          consequence="until you answer, this rule places nothing")
                 if not _need:
                     say("live: every approved rule is verified within the day")
