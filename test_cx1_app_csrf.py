@@ -16,6 +16,7 @@ same-origin and headless (no Origin) -> not 403 (the real page and curl must kee
 
 Run: python3 test_cx1_app_csrf.py
 """
+import http.client
 import os
 import socket
 import sys
@@ -102,8 +103,51 @@ def main():
             seen[got] = seen.get(got, 0) + 1
         check("CX1.5 120 cross-site POSTs with a 32 KiB body all get the 403 (none reset or aborted)",
               seen == {403: 120}, "outcomes=%r" % seen)
-        # GET must stay open to the same-origin page regardless (read-only); a cross-site GET is harmless
-        # and not gated, so we only assert the POST gate above.
+        # Reading is judged by the Host, for every method. The line that stood here called such reads harmless and left
+        # them unchecked; it is withdrawn (A656-CX1-GET-HARMLESS).
+        def raw(method, host, body=b""):
+            c = http.client.HTTPConnection("127.0.0.1", port, timeout=10)
+            try:
+                c.putrequest(method, "/api/identity" if method == "GET" else "/no-such-route", skip_host=True)
+                if host is not None:
+                    c.putheader("Host", host)
+                if method == "POST":
+                    c.putheader("Content-Length", str(len(body)))
+                c.endheaders()
+                if body:
+                    c.send(body)
+                r = c.getresponse()
+                r.read()
+                return r.status
+            except OSError as e:
+                return "ERR:%s" % type(e).__name__
+            finally:
+                c.close()
+        own = {h: raw("GET", h) for h in ("127.0.0.1:%d" % port, "localhost:%d" % port, "[::1]:%d" % port,
+                                          "127.0.0.1", "LOCALHOST")}
+        check("CX1.6 the console answers a read under each of its own names", set(own.values()) == {200}, own)
+        other = {str(h): raw("GET", h) for h in ("name.example", "name.example:%d" % port, None, "",
+                                                 "127.0.0.1.name.example", "localhost.name.example",
+                                                 "[::1].name.example", "127.0.0.1:%d.name.example" % port)}
+        check("CX1.7 a read under any other name, or under none, is refused (403)", set(other.values()) == {403}, other)
+        check("CX1.8 a POST under its own name passes the Host check (404: no such route)",
+              raw("POST", "127.0.0.1:%d" % port, b"{}") == 404)
+        posts = [raw("POST", "name.example", b"x" * 32768) for _ in range(120)]
+        check("CX1.9 120 POSTs under another name with a 32 KiB body all get the 403 (none reset)",
+              set(posts) == {403}, sorted(set(map(str, posts))))
+        # A490's rule for this refusal too, measured without luck: the answer comes after the body, not before it.
+        with socket.create_connection(("127.0.0.1", port), timeout=10) as s:
+            s.sendall(b"POST /no-such-route HTTP/1.0\r\nHost: name.example\r\nContent-Length: 5\r\n\r\n")
+            s.settimeout(0.5)
+            try:
+                early = s.recv(64)
+            except socket.timeout:
+                early = None
+            s.settimeout(10)
+            s.sendall(b"12345")
+            late = early or s.recv(64)
+        check("CX1.10 that refusal is sent after the body has been read", early is None and b" 403 " in late,
+              "before the body: %r, after: %r" % (early, late))
     finally:
         srv.shutdown()
 

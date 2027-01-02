@@ -1023,8 +1023,11 @@ SUITES = [
     # CX1 (2026-11-02, the security-hunt): the loopback console refuses cross-site state-changing POSTs
     # (CSRF). A loopback bind + client-IP _guard is not an origin check; do_POST now refuses a mismatched
     # Origin or Sec-Fetch-Site: cross-site. Drives the REAL Handler on an ephemeral port (no prod ports),
-    # both ways: cross-site -> 403, same-origin/headless -> allowed.
+    # both ways: cross-site -> 403, same-origin/headless -> allowed. Since A656 reads under another Host as well.
     ("test_cx1_app_csrf.py", 120, "DAILY + GUARDS"),
+    # PL3 (A656, 2027-01-01): the read-only public ledger page fetches from its own node only, asks it once for many
+    # readers, and bounds connections, threads and waiting -- without cutting off a slow but honest reader.
+    ("test_pl3_public_ledger.py", 120, "SECURITY"),
     # PB1 (2026-09-26, A231): the highway's two phone-build signals measure what they name -- a look that finds
     # nothing newer counts as a look (fetch_build was quarantined for it), and "behind" means behind in the
     # files the APK ships, not in every docs commit.
@@ -1516,6 +1519,37 @@ DELIBERATELY_OFF = {
     "sentinel_witness/verify_record.py":
         "a STANDALONE verifier that reads a record back from a RUNNING node's /chain (--node URL), not a "
         "suite. test_e3_witness_loop.py imports it, and that suite is itself on this record.",
+    # A657 (2027-01-01). Four copies kept from before a repair. They are gitignored (*.PRE-*), so
+    # a clone has none of them; the operating folder does. Each is pinned by sha256 in ARCHIVED_COPIES below: one
+    # whose bytes changed is called an orphan again whatever is written here. A passing successor is not evidence
+    # that it checks the same things, so each reason says what was compared.
+    "test_a12_dead_peers.PRE-A12FIX.py":
+        "ARCHIVED COPY, the record from before the v8.23 backoff. Its own header says it is not a suite and is not "
+        "to be wired: its checks assert that the fix is ABSENT, so its reds are the fix working. The sweep runs its "
+        "successor test_a12_dead_peer_backoff.py, whose checks are worded differently throughout; equal coverage is "
+        "not claimed.",
+    "test_a1_kill_matrix.PRE-P7.py":
+        "ARCHIVED COPY from 2026-08-22. The sweep runs test_a1_kill_matrix.py, which holds a check of the same "
+        "wording for each of this copy's 30 (read from the source of both, 2027-01-01). Same wording is not proof "
+        "of equal coverage.",
+    "test_b5_mine_latency.PRE-P8.py":
+        "ARCHIVED COPY from 2026-08-22. The sweep runs test_b5_mine_latency.py: 31 checks in each, and two of this "
+        "copy's (both L2, what a judge timeout costs: '>= 3 x timeout + backoff') are not there in the same words. "
+        "Equal coverage is not claimed.",
+    "test_security_audit.PRE-P10.py":
+        "ARCHIVED COPY from 2026-08-19. The sweep runs test_security_audit.py, which holds a check of the same "
+        "wording for each of this copy's and more (read from the source of both, 2027-01-01). Same wording is not "
+        "proof of equal coverage.",
+    # A657, the other two: private studies. Their programs are on the operating machine and not in the repository. Pinned
+    # by sha256 in PRIVATE_STUDIES below, in a table of their own: they are in use, not archived.
+    "ops/caseset_2026-12-17/test_caseset_guards.py":
+        "A PRIVATE STUDY, not in the repository. NOT run by a full sweep, so no sweep says anything about it. It "
+        "checks a case set's own files. By hand: python covenant_one.py --only "
+        "ops/caseset_2026-12-17/test_caseset_guards.py (its summary is read by NATIVE_SUMMARIES; expects 6/6).",
+    "ops/recognition_test/test_score_both_ways.py":
+        "A PRIVATE STUDY, not in the repository. NOT run by a full sweep, so no sweep says anything about it. It "
+        "checks a scoring program. By hand: python covenant_one.py --only "
+        "ops/recognition_test/test_score_both_ways.py (its summary is read by NATIVE_SUMMARIES; expects 9/9).",
     # NOT a wiring oversight. run_all_tests.sh names this suite; it exists
     # NOWHERE on the production PC, and the fix it tests exists nowhere either:
     # grep for _fair_share / _compact_locked / last_eviction_age_seconds in the
@@ -1524,6 +1558,26 @@ DELIBERATELY_OFF = {
     # it here would make the sweep permanently red for a reason that is not a
     # defect in the sweep, and a permanent red is not one cost but two (M34).
     # It is on the record instead, with its remedy.
+}
+
+# The archived copies above, by exact name, with the sha256 of the bytes that were kept (2027-01-01). No pattern: a
+# fifth ".PRE-" file is an orphan like any other (A425). phase_coverage holds each to its pin: changed or unreadable,
+# it is an orphan; missing while another of them is here, it is ABSENT. Where none is here it says so and decides
+# nothing, because a clone never has them.
+ARCHIVED_COPIES = {
+    "test_a12_dead_peers.PRE-A12FIX.py": "d8a6df7b55814d038905f44504b8139af13f00c4739d56dc8735084682efdc09",
+    "test_a1_kill_matrix.PRE-P7.py": "9275e84b558b7208a1ddfa71872d43948346a162c990eb450b2d1bb87462d724",
+    "test_b5_mine_latency.PRE-P8.py": "6305310dd34b677bf71ae56a232353b2e248e7ec0307c07dd36c467d24ebfb91",
+    "test_security_audit.PRE-P10.py": "01652d1612b4123172428bb7e4ba4dc07cc94dc99a7ed37b6407dc32298a0c4c",
+}
+
+# The two private study programs, held to their bytes by the same rule. The pin is of the program named here only, not
+# of the files it reads.
+PRIVATE_STUDIES = {
+    "ops/caseset_2026-12-17/test_caseset_guards.py":
+        "13b90977582e65ed6278c9dd200e70e251f207336b76a9da3aaaec1452f08321",
+    "ops/recognition_test/test_score_both_ways.py":
+        "29d6f9230fb63871fe5d744acbd9059c67793abc666a7491ea6e3973a9c56c42",
 }
 
 # PR 259: the text after "A/B passed" is kept, so the ", 2 failed" of "10/10 passed, 2 failed" is read, not cut off.
@@ -1640,6 +1694,50 @@ def _read_sweep_summary(body):
         # the largest established loss once and keep the last line visible.
         return last[0] + " [earlier failure retained]", 0, max(worst, last[2] or 0), True
     return last
+
+
+# TWO STUDY PROGRAMS WITH THEIR OWN SUMMARY (A657). Each prints one row per check and ends "N checks, K failed" or
+# "N cases, K failed", which the reader above does not know: it called a clean run NO RESULT. Their files are frozen
+# with their studies, so they are read as they are. By exact path: the last words of the summary, how many rows the
+# study has, and what a row looks like. This does NOT register them: they are private studies on the off-record, and a
+# full sweep does not run them. By hand:
+#     python covenant_one.py --only ops/recognition_test/test_score_both_ways.py ops/caseset_2026-12-17/test_caseset_guards.py
+NATIVE_SUMMARIES = {
+    "ops/caseset_2026-12-17/test_caseset_guards.py":
+        ("checks", 6, re.compile(r"(?P<mark>ok  |FAIL) (?P<name>\S.*)")),
+    "ops/recognition_test/test_score_both_ways.py":
+        ("cases", 9, re.compile(r"(?P<mark>ok  |FAIL)  (?P<name>\S.* -> (?P<want>H[01])(?: \(.+\))?)"
+                                r"  \(got (?P<got>H[01])\)")),
+}
+
+
+def _read_native_summary(suite, body):
+    """(line, passed, failed, invalid), as _read_sweep_summary gives it. The rows are counted and the summary must
+    agree with them. Anything else in the output, a row missing, repeated or contradicting itself, or a count that is
+    not the study's, is refused as an invalid tally. No summary as the last line is no result."""
+    unit, want, shape = NATIVE_SUMMARIES[suite]
+    lines = [x.rstrip() for x in body.splitlines() if x.strip()]
+    end = re.fullmatch(r"(0|[1-9][0-9]{0,8}) %s, (0|[1-9][0-9]{0,8}) failed" % unit, lines[-1]) if lines else None
+    if not end:
+        return "", None, None, False
+    total, failed = int(end[1]), int(end[2])
+    rows = [shape.fullmatch(x) for x in lines[:-1]]
+    read = [r.groupdict() for r in rows if r]
+    bad = sum(r["mark"] == "FAIL" for r in read)
+    why = []
+    if len(read) != len(rows):
+        why.append("%d line(s) that are not a row" % (len(rows) - len(read)))
+    if len({r["name"] for r in read}) != len(read):
+        why.append("a row given twice")
+    if [r for r in read if "got" in r and (r["got"] == r["want"]) != (r["mark"] != "FAIL")]:
+        why.append("a row whose mark is not what it got")
+    if (len(read), bad) != (total, failed):
+        why.append("%d row(s), %d of them FAIL" % (len(read), bad))
+    if total != want:
+        why.append("the study has %d" % want)
+    if why:
+        return "%s [refused: %s]" % (lines[-1], "; ".join(why)), 0, max(1, failed, bad), True
+    return "%d/%d passed, %d failed [%s]" % (total - failed, total, failed, lines[-1]), total - failed, failed, False
 
 
 # INFORMATIONAL by design: these print curves/notes, not a pass/fail tally.
@@ -2228,6 +2326,16 @@ def phase_coverage(say):
                 if any(fnmatch.fnmatch(n, pat) for pat in pats):
                     on_disk.add(os.path.relpath(os.path.join(dp, n), HERE).replace(os.sep, "/"))
     unlisted = on_disk - set(listed) - set(DELIBERATELY_OFF)
+    # An archived copy or a private study is on the off-record only as the bytes that were pinned (A657).
+    pinned = []
+    for word, what, why_none, table in (
+            ("ARCHIVE", "archived copies", "gitignored", ARCHIVED_COPIES),
+            ("STUDY", "private study programs", "not in the repository", PRIVATE_STUDIES)):
+        kept = {n: sha256_file(os.path.join(HERE, n)) for n in sorted(table) if os.path.isfile(os.path.join(HERE, n))}
+        changed = [n for n in kept if kept[n] != table[n]]
+        lost = sorted(set(table) - set(kept)) if kept else []
+        pinned.append((word, what, why_none, table, kept, changed, lost))
+        unlisted |= set(changed)
     # A577 (2026-12-22): A532 staged .trash/, so this search began calling every retired copy a suite nobody runs.
     # The top-level .trash/ is retired evidence (rule 10): counted on its own line, never an orphan. A suite still
     # on the list but moved there is ABSENT above. A .trash/ inside any other folder is searched as before.
@@ -2239,6 +2347,8 @@ def phase_coverage(say):
     say("  present on disk         %d" % (len(listed) - len(absent)))
     say("  switched off, on record %d" % len(DELIBERATELY_OFF))
     say("")
+    for row in pinned:                           # after the count above, which is of the suites this runner runs
+        absent += row[-1]
     if absent:
         say("  ABSENT -- named by the runner, NOT ON DISK. These contribute")
         say("  nothing and must never be read as coverage:")
@@ -2256,6 +2366,18 @@ def phase_coverage(say):
         say("  ORPHAN   none. Every suite on disk is either run or on record.")
     if retired:
         say("  RETIRED  %d under .trash/, kept as evidence. Not run, and not counted as coverage." % len(retired))
+    for word, what, why_none, table, kept, changed, lost in pinned:
+        if kept:
+            say("  %-8s %d of %d %s are here byte for byte as pinned. Not run, and not counted as coverage."
+                % (word, len(kept) - len(changed), len(table), what))
+            for n in changed:
+                say("      CHANGED  %s -- sha256 %s, pinned %s" % (n, kept[n] or "UNREADABLE", table[n]))
+            for n in lost:
+                say("      MISSING  %s -- others are here and it is not" % n)
+        elif table:
+            say("  %-8s none of the %d %s is on this disk. They are %s, so a clone has none; in"
+                % (word, len(table), what, why_none))
+            say("           the folder that kept them this would be a loss, and nothing here can tell the two apart.")
     say("")
     say("  SWITCHED OFF ON PURPOSE (reason on record, never silent):")
     for s, why in sorted(DELIBERATELY_OFF.items()):
@@ -2714,7 +2836,8 @@ def phase_sweep(say, only=None, repeat=1, verbose=False):
                 body = lf.read()
         except OSError:
             body = ""
-        line, passed, failed, invalid = _read_sweep_summary(body)
+        line, passed, failed, invalid = (_read_native_summary(suite, body) if suite in NATIVE_SUMMARIES
+                                         else _read_sweep_summary(body))
 
         # PR 259: one suite can be red for two reasons, and the state names only the first of them.
         reasons = ["timeout"] if rc == 124 else []

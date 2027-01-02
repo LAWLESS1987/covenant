@@ -25087,6 +25087,61 @@ where there is one, and two of the three page checks are skipped, and said to be
 - The live stores were not opened. The first start of each node will say whether it had anything to repair.
 - Succession (RC-06, RC-07) and the gift lock (MY-19) wait for the operator.
 
+### A657. [the full check / the coverage phase] Six files in the operating folder kept every full run INCOMPLETE -- FOUR ARCHIVED COPIES AND TWO PRIVATE STUDY PROGRAMS ARE ON THE OFF-RECORD, EACH PINNED BY ITS HASH, 2027-01-01
+
+**Found.** The full run of 2027-01-01 20:26 UTC on 13b3132f had no failing check and ended INCOMPLETE (exit 2). Six
+files on disk were in no list: four ".PRE-" copies at the root and two study programs under `ops/`. They are the six
+that A577 named on 2026-12-22 under "Not covered", so this is the same finding as A425 and A577. The earlier
+fixes worked: they made the runner name the files. Nobody had then dealt with them.
+
+**The four archived copies: on the off-record, each held to its bytes.** They are `test_a12_dead_peers.PRE-A12FIX.py`,
+`test_a1_kill_matrix.PRE-P7.py`, `test_b5_mine_latency.PRE-P8.py` and `test_security_audit.PRE-P10.py`. They stay where
+they are, unchanged. Each has its reason in `DELIBERATELY_OFF` by exact name, and its sha256 in `ARCHIVED_COPIES`.
+- Changed by one byte, or unreadable: an orphan again, with both hashes printed.
+- Missing while another of the four is there: ABSENT.
+- Any further ".PRE-" copy: an orphan, as since A425. There is no name pattern.
+- None of the four there: said, and no finding. They are gitignored, so every clone and CI reads that way.
+
+What the reasons say about coverage was read from the source: for two copies the suite that replaced them holds a check
+of the same wording for every one of theirs, one lacks two wordings, and the A12 copy asserts the opposite of today's
+behaviour. Same wording is not proof of equal coverage and the reasons say so.
+
+**The two study programs: on the off-record, pinned in a table of their own, not run.**
+`ops/caseset_2026-12-17/test_caseset_guards.py` and `ops/recognition_test/test_score_both_ways.py` each belong to a
+private study that is not in the repository. Their reasons in `DELIBERATELY_OFF` say that, and that no full sweep runs
+them. A green run therefore says nothing about them. Their sha256 are in `PRIVATE_STUDIES`, under the same rules as the
+four copies: changed, an orphan; one missing while the other is there, ABSENT; neither there, said and no finding. The
+pin is of the program only, not of the files it reads.
+
+They can be run by hand with `python covenant_one.py --only` and the path. They end "6 checks, 0 failed" and "9 cases,
+0 failed", which the runner used to call NO RESULT. `NATIVE_SUMMARIES` reads that form for these two paths and no other.
+It counts the rows and refuses a row missing, repeated, added or contradicting itself, a summary the rows do not bear
+out, another number of checks than the study has, no work, and any other line in the output. A nonzero exit is an error
+as for every suite.
+
+**Guards.** CO1 (`test_co1_coverage_orphans.py`, O13 to O16) and `test_b_honest_sweep.py` (N1 to N7, real child
+programs through the real verdict). Twenty-seven single changes to the runner in two rounds (15 on the copies and the
+summaries, 12 on the studies), each red on the check meant for it. The coverage phase, pointed at the operating folder
+without writing there: 4 of 4 copies and 2 of 2 studies as pinned, none of the six an orphan. The two studies, copied to
+a scratch folder, through the real sweep: 6/6 and 9/9; altered there, both FAIL.
+
+**Not covered.** With this, a full run in the operating folder should name no orphan among the six. No full run has shown
+it yet. If a whole table vanishes from that folder at once, the runner says that none is there and cannot tell that from a
+clone. README's count of 20 entries on the off-record is dated 2026-12-22; there are 26 now.
+
+### A656. [the console, the public ledger page] Two repairs of November 2026 had never reached main -- BROUGHT OVER, WITH THREE FAULTS OF THEIR OWN REPAIRED, 2027-01-01
+
+**What was wrong.** A security review on 2 and 3 November 2026 repaired several things on a branch. Pull request 14 was closed unmerged on 24 November with only its sealed result taken over, and the rest was left for pull requests of its own that nobody opened (A489). Measured on ffa7de59 with test requests on ports of their own: `covenant_app.py` refused changes asked for by a page of another site (CX1), but answered reads under a name that is not its own. `public_ledger.py`, the read-only page of the ledger, was unchanged since before the review: nine of the twelve checks written for it then failed.
+**How far it reached.** Both programs listen on this machine only, unless somebody starts the ledger page with `--public`. Nothing in this repository starts either by itself. No use of either gap is known, and no log here could show one.
+**Repair.** The console answers only as 127.0.0.1, localhost or [::1], for every method, and the refusal is sent after the request's body has been read (the rule of A490). The ledger page asks only its own node, follows no redirect and no proxy setting, asks the node once for many simultaneous readers, parses the newest block once per refresh, does not pass on what status the node gave, and bounds waiting, requests and connections.
+**Three faults of the November version, found before it was taken over.** (1) Its time limit for a reader held for the whole answer: on Linux, with that limit set to 3 seconds for the test, a slow reader got 2,660,894 of 6,291,470 bytes. The limit now grows with the size of the answer, and the same reader gets everything. (2) A refresh at the wrong moment left the old newest block under the new time for up to five seconds. (3) A worker that could not start never gave its place back.
+**Withdrawn.** (A656-CX1-GET-HARMLESS) CX1 said that such reads were harmless and left them unchecked. Branch `cx1-get-claim-as-written-2026-11-02`.
+**Tests.** CX1 10/10. PL3 17/17 on Windows and Linux (its November name, PL1, belongs to the phone message line here). Sixteen safeguards taken out one at a time: thirteen were noticed, and the other three have checks of their own now and are noticed too.
+**Who still gets in.** Everything here that opens the console does so as 127.0.0.1 (`AP_CONSOLE.bat`, `covenant_one.py`). A tunnel that arrives as localhost keeps working; one that arrives under another name is refused, and none is set up.
+**What stays.** A reader slower than 32 KB a second is cut off. Many slow readers together can fill the ledger page, which then says it is busy: it is bounded, not immune, and a real public address still belongs behind a proper web server. The other parts of that branch: the review's own notes, an idea for a spiking witness that stopped at its first test, and a change to one of the operator's hooks, which is the operator's to decide.
+**Local readings of the summary, before the outside seats.** Cael: MERGE; the slow readers are the biggest hole left. Coder: REWORK, asking for more testing of the Host check and of many simultaneous readers in general, without naming a case. Neither read the code.
+**As it was.** Branch `public-ledger-limits-as-written-2026-11-03`.
+
 ### A655. [the command record of the grid guard, and the git host] Three repairs of November 2 were finished on a branch and never reached main -- LANDED, WITH TWO FAULTS IN THEM REPAIRED, 2027-01-01
 
 **What was missing.** A392 left three things open, in writing: the restart of our git host stopped it by a bare file name, nothing decided the recorded commands a second time, and the command record was in no commitment. All three were built on 2026-11-02 on `claude/unruffled-joliot-19015a`. Pull request 14 was closed without a merge on 2026-11-24, and its closing note says each part needs its own pull request. Nobody opened them. Main went on calling them open, which was true. A private working note called them closed, which was true of the branch only, and it was read that way for two months. Found when the operator asked how strong the grid protection is.

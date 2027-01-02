@@ -7434,6 +7434,27 @@
     "docs/LOOKBACK_INDEX.md"
    ],
    "note_on_branch": "origin/claude/unruffled-joliot-19015a keeps it as written (403b5b92)."
+  },
+  {
+   "id": "A656-CX1-GET-HARMLESS",
+   "date": "2027-01-01",
+   "by": "Claude Opus 5.6",
+   "claim": "Reading the local console from a page of another site needs no check.",
+   "verbatim": [
+    "a cross-site GET is harmless"
+   ],
+   "patterns": [
+    "a\\ cross\\-site\\ GET\\ is\\ harmless"
+   ],
+   "refuted_by": "Test requests against today's console on a port of its own: a read was answered under a name that is not the console's. A repair for that was written on 2026-11-02 and never reached main.",
+   "truth": "The console answers only under its own loopback names, for reading too (CX1.6 to CX1.10).",
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/KNOWN_ISSUES.md",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md"
+   ],
+   "note_on_branch": "cx1-get-claim-as-written-2026-11-02 keeps the test as it was."
   }
  ]
 }
