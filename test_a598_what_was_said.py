@@ -23,6 +23,7 @@ os.environ["COVENANT_MODEL_STUB"] = "1"
 os.environ["COVENANT_NOTIFY_CONFIG"] = os.path.join(T0, "notify.json")
 os.environ["COVENANT_TETSU_UPDATES"] = os.path.join(T0, "updates.jsonl")
 os.environ["COVENANT_MAIL_QUEUE"] = os.path.join(T0, "mail.jsonl")
+os.environ["COVENANT_MOLTBOOK_QUARANTINE"] = os.path.join(T0, "quarantine.jsonl")   # never the live one: 228 MB, read twice, and the suite ran out of its 60 s (2027-01-02)
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import covenant_ambassador as AMB  # noqa: E402
@@ -122,6 +123,7 @@ check("A598c the round keeps which post is unknown, and says so", st["unseen"].g
       and any("on 1 her own comment was not seen" in x for x in lines), (st, lines))
 
 # what they wrote is learned once a round, and nothing is lost when a read fails halfway
+check("A598c this suite reads its own quarantine, never the live one", AMB.MB.QUARANTINE.startswith(T0), AMB.MB.QUARANTINE)
 real_append, calls = AMB.MB.append, []
 real_read, boom = AMB.replies_to_ours, []
 
