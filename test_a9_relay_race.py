@@ -153,14 +153,22 @@ class Net:
         self.procs = {}
 
     def log_lines(self, nid):
-        """The node's own lines, for reading after a failure. A missing log is said in words and never raises: on
-        2027-01-02 that raise, in a finally, replaced the failure it was meant to explain (A663)."""
-        lp = os.path.join(self.work, f"{nid}.log")
-        try:
-            with open(lp, encoding="utf-8", errors="replace") as fh:
-                return [l.rstrip() for l in fh if '"GET /' not in l and '"POST /' not in l]
-        except OSError as e:
-            return [f"(no log for {nid}: {'it was never started' if isinstance(e, FileNotFoundError) else e})"]
+        """The node's own lines, without its request lines. A log that is not there raises: a check that looks for the
+        absence of a line must not pass because nothing was read."""
+        with open(os.path.join(self.work, f"{nid}.log"), encoding="utf-8", errors="replace") as fh:
+            return [l.rstrip() for l in fh if '"GET /' not in l and '"POST /' not in l]
+
+    def show_logs(self):
+        """For the cleanup, and only for reading. A missing log is said in words and never raises: on 2027-01-02 that
+        raise, in a finally, replaced the failure it was meant to explain (A663)."""
+        for nid in ("A", "B", "C"):
+            try:
+                said = " | ".join(self.log_lines(nid)[-4:])
+            except FileNotFoundError:
+                said = "(no log: it was never started)"
+            except OSError as e:
+                said = f"(log not read: {e})"
+            print(f"  -- {nid} log:", said)
 
 
 def run(name, scenario, base):
@@ -196,8 +204,7 @@ def scenario_1(base):
               not any(k.startswith("block_rejected") for k in anC), anC)
     finally:
         n.stop()
-        for nid in ("A", "B", "C"):
-            print(f"  -- {nid} log:", " | ".join(n.log_lines(nid)[-4:]))
+        n.show_logs()
 
 
 def scenario_2(base):
@@ -232,11 +239,22 @@ def scenario_2(base):
               f"spendable path is the loaded-genesis one")
     finally:
         n.stop()
-        for nid in ("A", "B", "C"):
-            print(f"  -- {nid} log:", " | ".join(n.log_lines(nid)[-4:]))
+        n.show_logs()
+
+
+def scenario_0():
+    """A check may not take a missing log for an empty one; the cleanup may not fall over it."""
+    n = Net.__new__(Net); n.work = os.path.join(tempfile.gettempdir(), "a9-this-folder-does-not-exist")
+    try:
+        n.log_lines("A"); strict = False
+    except FileNotFoundError:
+        strict = True
+    n.show_logs()
+    check("S0 a missing log raises for a check and is only said in the cleanup", strict)
 
 
 def main():
+    run("S0", lambda _: scenario_0(), None)
     run("S1", scenario_1, 18200)
     run("S2", scenario_2, 18300)
     p = sum(1 for _, ok in results if ok); f = len(results) - p

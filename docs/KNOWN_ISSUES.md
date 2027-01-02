@@ -25101,7 +25101,7 @@ in `ops/roads.example.json` for the roads of A661, 18400-18499, had the same fla
   now 28600-28699.
 - `test_roads_finder.py` fails when the example range comes near a number that our code names.
 - `test_a9_relay_race.py`: what stops a scenario is a failed check with its first cause, the second scenario still runs, and
-  the tally is always printed. A missing log is said in words. Node A's log is shown too; it held the reason, and only those
+  the tally is always printed. The cleanup says a missing log in words; a check that reads one still gets the error. Node A's log is shown too; it held the reason, and only those
   of B and C were shown. No waiting time and no check was changed.
 **Known limits.** The guard reads five-digit numbers in our own code, each with the 99 ports behind it. It does not see a port
 that is worked out from a smaller number, and it cannot see a private `ops/roads.json`. The laptop's node A keeps the eight old
