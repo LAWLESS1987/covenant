@@ -556,9 +556,37 @@ def _addr_is_loopback(addr):
     return ip.is_loopback
 
 
+def request_admission(req):
+    """(ok, addr, who, how): how this request came in, worked out ONCE and kept on the request (A664, 2027-01-02).
+
+    A signature works once, and one request was asked about it up to three times: the stop record, the door, then the
+    RUN or the lift. Off the tailnet the second asking read the request's own signature as a replay, so a signed stop was
+    written down and then refused, and a signed RUN never ran. Every check reads this one answer now; another request
+    with the same signature is still a replay.
+    how: "signed:operator", "signed:ally", "loopback", "tailnet" or "none". The address still opens the door by itself, and
+    a bad or missing signature never closes it; "how" says what was proved. who: the name this machine's own list gives the
+    key that signed, "" without a good signature. Lazy by name, as below (M5.2)."""
+    kept = getattr(req, "covenant_admission", None)
+    if kept is not None:
+        return kept
+    addr = (getattr(req, "remote_addr", "") or "").strip()
+    near, ok, who, how = tailnet_ok(addr), False, "", ""
+    try:
+        if req.headers.get("X-Operator-Signature"):
+            ok, _a, who, how = importlib.import_module("covenant_mycelium").admit(
+                req, req.get_data() or b"", lambda _addr: False, near=near)
+    except Exception:                                             # noqa: BLE001 -- no proof: the address alone
+        ok = False
+    if not ok:
+        who, how = "", ("loopback" if _addr_is_loopback(addr) else "tailnet") if near else "none"
+    kept = (bool(ok or near), addr, who, how)
+    req.covenant_admission = kept
+    return kept
+
+
 def _request_signed_by_registered(req):
     """True when the request carries a valid operator-request signature from a registered key, whatever the
-    caller's address (covenant_mycelium.admit with the address gate forced False). No module, no proof -> False.
+    caller's address (request_admission). No module, no proof -> False.
 
     A447 (2026-11-17, his choice "B2" after an 11-of-11 quorum, ops/ALLY_RUN_DECISION_2026-11-17.md): admit() is also
     ok for "signed:ally" -- a registered ALLY key on a door in its scope, and /m/agent is an ally door -- so until
@@ -566,8 +594,7 @@ def _request_signed_by_registered(req):
     isolation lift (heal_lift_authorized). Every caller here means an OPERATOR, so the label must be exactly
     "signed:operator". Ally admission in admit() is unchanged. Test: test_a447_ally_not_operator.py."""
     try:
-        _my = importlib.import_module("covenant_mycelium")          # lazy by name (as line ~8919): keeps the phone's
-        ok, _addr, _who, _how = _my.admit(req, req.get_data() or b"", lambda _a: False)  # AST closure off the fleet (M5.2)
+        ok, _addr, _who, _how = request_admission(req)
         return bool(ok) and _how == "signed:operator"
     except Exception:                                             # noqa: BLE001 -- no proof -> not authorized (fail closed)
         return False
@@ -577,8 +604,10 @@ def heal_lift_authorized(addr, req):
     """A370 secure heal (2026-10-21, "the ambassador need a heal mechanism that's secure"): un-isolating the
     ambassador is more sensitive than a reversible infra remedy, so it needs loopback (the real local model) OR a
     request signed by a registered key -- NOT mere tailnet membership. A bare tailnet HEAL still presses the infra
-    button; it just cannot lift free's isolation (covenant_free_will.lift_isolation fails closed without this)."""
-    return _addr_is_loopback(addr) or _request_signed_by_registered(req)
+    button; it just cannot lift free's isolation (covenant_free_will.lift_isolation fails closed without this).
+    A664 (2027-01-02): the phone now signs every chat line on the tailnet, and the HEAL is written by the model in its reply,
+    not by the owner. So on a tailnet address a signature lifts nothing; off the tailnet it does, as the A447 test holds."""
+    return _addr_is_loopback(addr) or (not tailnet_ok(addr) and _request_signed_by_registered(req))
 
 
 # THE AGENT'S BROWSER, ON A LEASH (2026-09-19, docs/AGENT.md). One GET per
@@ -9799,15 +9828,8 @@ class CovenantAPI:
             "create our own native tailnet like mycellium connection incase tail net goes down"):
             covenant_mycelium.admit joins the address gate to the operator-request signature the
             phone already carries, and admits a registered ally on the ally doors only. If that
-            module cannot be read, the address gate alone stands, as before."""
-            addr = (request.remote_addr or "").strip()
-            if tailnet_ok(addr):
-                return True, addr
-            try:
-                ok, addr2, _who, _how = importlib.import_module("covenant_mycelium").admit(request, request.get_data() or b"", tailnet_ok)
-                return bool(ok), addr2 or addr
-            except Exception:                                     # noqa: BLE001 -- the address gate alone
-                return False, addr
+            module cannot be read, the address gate alone stands, as before (request_admission)."""
+            return request_admission(request)[:2]
 
         @self.app.route("/m", methods=["GET"])
         def mobile_page():
@@ -9906,10 +9928,13 @@ class CovenantAPI:
                             "judge": getattr(result, "judge_id", "") if result is not None else ""})
 
         def _ask_log_row(row):
-            """One row into the chat memory. COVENANT_ASK_LOG redirects it (tests)."""
+            """One row into the chat memory. COVENANT_ASK_LOG redirects it (tests). "how" and "who" are this server's own word on
+            how the line came in and whose key signed it (request_admission), never the caller's: a yes to an order counts by
+            them (A664)."""
             p = os.environ.get("COVENANT_ASK_LOG") or os.path.join(os.path.dirname(os.path.abspath(__file__)), "ops", "chat", "ask_log.jsonl")
             os.makedirs(os.path.dirname(p), exist_ok=True)
-            row = dict(row); row.setdefault("t", time.strftime("%Y-%m-%dT%H:%M:%S%z"))
+            _ok, _addr, who, how = request_admission(request)
+            row = {"how": "", "who": "", **row, "how": how, "who": who}; row.setdefault("t", time.strftime("%Y-%m-%dT%H:%M:%S%z"))
             with open(p, "a", encoding="utf-8") as fh:
                 fh.write(json.dumps(row, ensure_ascii=False) + "\n")
 

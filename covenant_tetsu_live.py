@@ -218,11 +218,38 @@ def resumes(text, rule):
     return bool(m and rule and _plain(m.group(1)) == _plain(rule))
 
 
+# A664 (2027-01-02): a yes and a resume count only from a line the phone's key signed: the server writes "how" and "who"
+# with the line (covenant_unified_v8.request_admission), and a line without both proves nothing. A stop, a no and a wait
+# count from everywhere they did, and from a line signed by any key of the owner's on any other road.
+# THE_PHONE: the name of that key in ops/daily_plan_signers.json. The other one there, "pc", is at hand for programs on this PC.
+THE_PHONE = "phone"
+NOT_SIGNED = "came without the phone's signature and was not counted"
+
+
+def _signed(row):
+    return row.get("how") == "signed:operator"
+
+
+def _by_phone(row):
+    return _signed(row) and row.get("who") == THE_PHONE
+
+
+def _from_him(row):
+    return str(row.get("from", "")).startswith("100.") or _signed(row)
+
+
+def unsigned_yes(req, ask_log=None, contact_state=None, path=None):
+    """True when this request has no answer only because the yes to it was not signed by the phone."""
+    return _answer(req, ask_log, contact_state, path)[0] is None and \
+        _answer(req, ask_log, contact_state, path, signed=False)[0] == "yes"
+
+
 def _waiting(req, ask_log=None, contact_state=None, path=None):
     """A349 B9: True while an asked question has no yes or no from him yet. An unreadable answer counts as
-    waiting, so a doubt never puts a second question to him."""
+    waiting, so a doubt never puts a second question to him. A yes that was not counted is no longer waiting: the
+    owner believes it was answered, so the question may come again and say why (A664)."""
     try:
-        return his_answer(req, ask_log, contact_state, path)[0] is None
+        return his_answer(req, ask_log, contact_state, path)[0] is None and not unsigned_yes(req, ask_log, contact_state, path)
     except Exception:                                             # noqa: BLE001
         return True
 
@@ -310,21 +337,30 @@ def _strategy_states(path=None, ask_log=None, contact_state=None, now=None):
     picture, so the daily ask knows what to put to him and why."""
     now = time.time() if now is None else now
     out = {}
+
+    def halted(r):
+        lifted = not (stopped(r, ask_log, contact_state, signed=False) or took_back(r, ask_log, contact_state, path, signed=False))
+        return "stopped by him; resume %s, typed on his phone, lifts it%s" % (
+            r["strategy"], " (a resume %s)" % NOT_SIGNED if lifted else "")
     for r in _rows(path):
         if not (r.get("kind") == "request" and r.get("scope") == "strategy" and r.get("state", "").startswith("asked")):
             continue
         ans, _text = his_answer(r, ask_log, contact_state, path)
+        unsigned = ans is None and unsigned_yes(r, ask_log, contact_state, path)
         if ans == "no" and r["strategy"] in out:                  # A579: a no to the newer question ends the older yes
             halt = stopped(r, ask_log, contact_state)
             out[r["strategy"]] = {"id": r["id"], "approved": False, "answered_at": None, "age_s": None, "state":
-                                  "stopped by him; resume %s, typed on his phone, lifts it" % r["strategy"] if halt else
-                                  "he said no to the last question"}
+                                  halted(r) if halt else "he said no to the last question"}
+        if unsigned:                                              # A664: an older yes or stop keeps its place
+            old = out.get(r["strategy"]) or {}
+            if not old.get("approved") and "stopped" not in old.get("state", ""):
+                out[r["strategy"]] = {"id": r["id"], "approved": False, "answered_at": None, "age_s": None, "state": halted(r)
+                                      if stopped(r, ask_log, contact_state) else "your last yes %s" % NOT_SIGNED}
         if ans != "yes":
             continue
         t = answered_at(r, ask_log, contact_state, path)
         if stopped(r, ask_log, contact_state) or took_back(r, ask_log, contact_state, path):
-            out[r["strategy"]] = {"id": r["id"], "approved": False, "answered_at": t, "age_s": None,
-                                  "state": "stopped by him; resume %s, typed on his phone, lifts it" % r["strategy"]}
+            out[r["strategy"]] = {"id": r["id"], "approved": False, "answered_at": t, "age_s": None, "state": halted(r)}
             continue
         age = (now - float(t)) if t else None
         if age is None:
@@ -346,9 +382,9 @@ def needs_verification(path=None, ask_log=None, contact_state=None, now=None):
             if not v["approved"] and "stopped" not in v["state"]}
 
 
-def stopped(req, ask_log=None, contact_state=None):
+def stopped(req, ask_log=None, contact_state=None, signed=True):
     """True when a line of his, since this was put to him, reads as a stop (reads_as_stop) and no later line resumes this
-    rule by name. A stop counts from the phone and from a page on this PC; a resume, like a yes, from the tailnet only.
+    rule by name. A stop counts from the phone and from a page on this PC; a resume, like a yes, only when the phone signed it.
     A question never shown to him has no yes to stop. Anything else that cannot be read counts as stopped (A579)."""
     qid = req.get("question_id")
     if not qid:
@@ -372,17 +408,17 @@ def stopped(req, ask_log=None, contact_state=None):
                     r = None
                 if not isinstance(r, dict):                       # a torn line of his with a stop word in it holds
                     his = re.search(r'"text": "((?:[^"\\]|\\.)*)', line)
-                    if his and re.search(r'"from": "100\.|"page": true', line) and STOP_WORD.search(_his_text(his.group(1))):
+                    if his and re.search(r'"from": "100\.|"how": "signed:operator"|"page": true', line) and STOP_WORD.search(_his_text(his.group(1))):
                         torn = True
                     continue
                 at, text = CT._at(r), str(r.get("text", ""))
                 if at and at < since:
                     torn = False                                  # the torn line was older than the question
                     continue
-                phone = str(r.get("from", "")).startswith("100.")
+                phone = _from_him(r)
                 if not (phone or r.get("page") is True) or r.get("kind") not in ("agent", "ask", "council"):
                     continue
-                if phone and resumes(text, rule):
+                if phone and resumes(text, rule) and (_by_phone(r) or not signed):
                     halted = torn = False
                 elif reads_as_stop(text, rule, rid):
                     halted = True
@@ -394,11 +430,11 @@ def stopped(req, ask_log=None, contact_state=None):
 TAKE_BACK_S = 600
 
 
-def took_back(req, ask_log=None, contact_state=None, path=None):
+def took_back(req, ask_log=None, contact_state=None, path=None, signed=True):
     """True when he said yes and then, in a short line, no or wait (A579). For one order any later line counts until it is
     placed, unless it answers a question first shown to him after that yes. For a rule only his next line, within ten
     minutes: a "no" in tomorrow's chat is not about the rule."""
-    ans, said, at = _answer(req, ask_log, contact_state, path)
+    ans, said, at = _answer(req, ask_log, contact_state, path, signed=signed)
     if ans != "yes" or at is None:
         return False
     import covenant_contact as CT
@@ -413,7 +449,7 @@ def took_back(req, ask_log=None, contact_state=None, path=None):
             after = lines[i + 1:]
             break
     if req.get("scope") == "strategy":
-        if any(resumes(r["text"], str(req.get("strategy") or "")) for r in after):
+        if any(resumes(r["text"], str(req.get("strategy") or "")) and (_by_phone(r) or not signed) for r in after):
             return False                                          # taken back, then resumed by name
         after = [r for r in after[:1] if CT._at(r) - at <= TAKE_BACK_S]
     return any(len(_his_text(r["text"]).split()) <= SHORT_LINE and TAKE_BACK.match(_his_text(r["text"]))
@@ -507,7 +543,7 @@ def request(side, sym, usd, why, consequence="", ask_fn=None, judge=None, path=N
 
 
 def _his_lines(ask_log=None):
-    """His chat lines, as they stand in the ask log: tailnet only, in order."""
+    """His chat lines, as they stand in the ask log, in order: from the tailnet, or signed on any road."""
     lines = []
     try:
         with open(ask_log or ASK_LOG, encoding="utf-8", errors="replace") as fh:
@@ -516,7 +552,7 @@ def _his_lines(ask_log=None):
                     r = json.loads(line)
                 except ValueError:
                     continue
-                if str(r.get("from", "")).startswith("100.") and r.get("kind") in ("agent", "ask", "council") and r.get("text"):
+                if _from_him(r) and r.get("kind") in ("agent", "ask", "council") and r.get("text"):
                     lines.append(r)
     except OSError:
         return []
@@ -544,10 +580,12 @@ def _closed_at(rid, rows):
     return None
 
 
-def _answer(req, ask_log=None, contact_state=None, path=None):
+def _answer(req, ask_log=None, contact_state=None, path=None, signed=True):
     """('yes'|'no'|None, text, at). A line that names this request answers it: a clear no wins over a clear yes, so he
     can take a yes back until it is settled. With no such line, the first line after the question that names no OTHER
-    request may answer: a no as before, a yes only when it is a plain yes and this was the one request then waiting."""
+    request may answer: a no as before, a yes only when it is a plain yes and this was the one request then waiting.
+    A yes the phone did not sign is passed over as if it had not been said (A664); signed=False reads it the old way, which is
+    how unsigned_yes finds what to say."""
     qid, rid = req.get("question_id"), str(req.get("id") or "")
     if not qid:
         return None, "", None
@@ -563,6 +601,8 @@ def _answer(req, ask_log=None, contact_state=None, path=None):
     rows = _rows(path)
     others = [r for r in rows if r.get("kind") == "request" and r.get("question_id") and r.get("id") and r["id"] != rid]
     ids = [str(r["id"]) for r in others]
+    if signed:
+        later = [r for r in later if _by_phone(r) or _read_named(str(r["text"]), ids + [rid]) != "yes"]
     named = [r for r in later if rid and rid in str(r["text"])]
     if named:
         read = [(_read_named(str(r["text"]), ids + [rid]), r) for r in named]
@@ -583,8 +623,10 @@ def _answer(req, ask_log=None, contact_state=None, path=None):
         shown, closed = seen.get(o["question_id"]), _closed_at(o["id"], rows)
         if not shown or float(shown) > at or (closed is not None and closed < at):
             continue
+        if o.get("scope") == "strategy" == req.get("scope") and o.get("strategy") == req.get("strategy") and float(shown) <= float(seen_at):
+            continue                                              # the same rule, asked again (A664): the newer question is meant
         if any(o["id"] in str(r["text"]) and float(shown) <= CT._at(r) < at and _read_named(str(r["text"]), ids + [rid])
-               for r in later):
+               and (_by_phone(r) or not signed) for r in later):
             continue
         return None, text[:200], None
     return "yes", text[:200], at
@@ -663,7 +705,7 @@ def settle(dry_run=True, venue=None, path=None, grant_path=None, preconditions=N
         say("live: no grant; nothing settled")
         return out
     for name, st in _strategy_states(path, ask_log, contact_state, now).items():
-        if "stopped" in st["state"]:                              # A579: a stop read from a long line must not be silent
+        if "stopped" in st["state"] or NOT_SIGNED in st["state"]:  # A579: a stop read from a long line must not be silent
             say("live: strategy %s is %s" % (name, st["state"]))
     for rid, r in unsure(path).items():
         say("live: %s was sent at %s and its answer was lost; it may be booked and is never sent again. Look at the venue, then: "
@@ -674,7 +716,8 @@ def settle(dry_run=True, venue=None, path=None, grant_path=None, preconditions=N
         if req.get("scope") == "strategy":
             ans, text = his_answer(req, ask_log, contact_state, path)
             if ans is None:
-                out.append({"request": req["id"], "outcome": "waiting for his answer on strategy %s" % req.get("strategy")})
+                out.append({"request": req["id"], "outcome": "waiting for his answer on strategy %s%s" % (
+                    req.get("strategy"), ": a yes " + NOT_SIGNED if unsigned_yes(req, ask_log, contact_state, path) else "")})
             else:
                 _append({"kind": "strategy_yes" if ans == "yes" else "strategy_no", "request": req["id"], "strategy": req.get("strategy"), "his_words": text}, path)
                 out.append({"request": req["id"], "outcome": "he said %s to strategy %s" % (ans, req.get("strategy"))})
@@ -697,6 +740,11 @@ def settle(dry_run=True, venue=None, path=None, grant_path=None, preconditions=N
             ans, text = "yes", "covered by his yes to strategy %s" % req.get("strategy")
         else:
             ans, text = his_answer(req, ask_log, contact_state, path)
+        if ans is None and unsigned_yes(req, ask_log, contact_state, path):
+            out.append({"request": req["id"], "outcome": "waiting for his answer: a yes %s; 'yes %s' from the phone app, kept up to "
+                        "date, counts" % (NOT_SIGNED, req["id"])})
+            say("live: %s -- %s" % (req["id"], out[-1]["outcome"]))
+            continue
         if ans is None:
             out.append({"request": req["id"], "outcome": "waiting for his answer" + (
                 ": his line was not a plain yes or no to this request alone; it needs 'yes %s' or 'no %s'" % (req["id"], req["id"]) if text else "")})

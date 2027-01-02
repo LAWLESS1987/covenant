@@ -64,7 +64,9 @@ class Line(Tmp):
         self.say("yes", 10)
 
     def say(self, text, after, frm="100.64.0.9", **k):
-        row = dict({"t": time.strftime("%Y-%m-%dT%H:%M:%S", time.localtime(T0 + after)), "from": frm, "kind": "agent", "text": text}, **k)
+        row = dict({"t": time.strftime("%Y-%m-%dT%H:%M:%S", time.localtime(T0 + after)), "from": frm, "kind": "agent", "text": text,
+                    "how": "signed:operator" if frm.startswith("100.") else "loopback",            # A664: the phone signs
+                    "who": "phone" if frm.startswith("100.") else ""}, **k)
         with open(self.log, "a", encoding="utf-8") as fh:
             fh.write(json.dumps(row) + "\n")
 
