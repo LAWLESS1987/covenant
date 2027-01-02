@@ -352,6 +352,26 @@ def _tell(text):
     return isinstance(r, dict) and bool(r.get("id"))
 
 
+def _refer(log, waiting, now, tell, say):
+    """Objections kept from a round that did not finish go on the record even when no vote happens tonight. On the record
+    means listed for a person; whether the message arrived is said beside it, and it is not sent a second time."""
+    if not waiting:
+        return {}
+    row = {"t": now.strftime("%Y-%m-%dT%H:%M:%SZ"), "completed": False, "voted": 0, "ideas": [], "build": [],
+           "person": waiting, "seen": [x["id"] for x in waiting]}
+    return {"referred": len(waiting), "told": _record(log, row, tell, say)}
+
+
+def _record(log, row, tell, say):
+    with open(log, "a", encoding="utf-8", newline="\n") as f:
+        f.write(json.dumps(row, ensure_ascii=False) + "\n")
+    try:
+        return tell(tell_text(row)) is True
+    except Exception as e:                                       # noqa: BLE001 -- the record stands, the telling is reported
+        say("idea vote: could not be told (%s)" % type(e).__name__)
+        return False
+
+
 def weekly(say=print, now=None, ask=None, tell=None, backlog=None, log=None, rng=None, voters=None):
     now = now or datetime.datetime.now(datetime.timezone.utc)
     backlog, log = backlog or _p("improve_backlog.jsonl"), log or _p("idea_votes.jsonl")
@@ -376,8 +396,10 @@ def weekly(say=print, now=None, ask=None, tell=None, backlog=None, log=None, rng
     ideas, person = pool(candidates, done, now, rng)
     person += waiting
     if not ideas:
-        say("idea vote: no fresh idea to vote on (%d for a person)" % len(person))
-        return {"status": "empty", "person": len(person)}
+        sent = _refer(log, waiting, now, tell, say)
+        say("idea vote: no fresh idea to vote on (%d for a person)%s" % (
+            len(person), ", told=%s" % sent["told"] if sent else ""))
+        return {"status": "empty", "person": len(person), **sent}
     deciders = [v for v in voters if v[1] == "tetsu"] or list(voters)
     picker = deciders[len(past) % len(deciders)]
     if len(ideas) <= PICKED + DRAWN:                             # few enough: nobody reads them side by side, all are voted on
@@ -404,8 +426,9 @@ def weekly(say=print, now=None, ask=None, tell=None, backlog=None, log=None, rng
     silent = list(dict.fromkeys(v["who"] for x in chosen for v in x["votes"] if not v["vote"]))
     status = "voted" if voted else "no-quorum"
     if not voted and all(x["result"] == "unavailable" for x in chosen):
-        say("idea vote: insufficient replies, the next night tries again")
-        return {"status": status, "silent": silent, "voted": 0, "outcomes": counts}
+        sent = _refer(log, waiting, now, tell, say)
+        say("idea vote: insufficient replies, the next night tries again%s" % (", told=%s" % sent["told"] if sent else ""))
+        return {"status": status, "silent": silent, "voted": 0, "outcomes": counts, **sent}
     build = sorted((x for x in chosen if x["result"] == "build"),
                    key=lambda x: (-sum(v["vote"] == "BUILD" for v in x["votes"]), -x["others"]))
     reasons = {"person": "a voter flagged safety", "declined": "unresolved after a refusal"}
@@ -414,13 +437,7 @@ def weekly(say=print, now=None, ask=None, tell=None, backlog=None, log=None, rng
            "uncounted": same, "completed": bool(voted), "voted": voted, "outcomes": counts,
            "ideas": chosen, "build": build[:1], "person": person,
            "seen": list(dict.fromkeys([x["id"] for x in chosen if x["voted"]] + [x["id"] for x in person]))}
-    with open(log, "a", encoding="utf-8", newline="\n") as f:
-        f.write(json.dumps(row, ensure_ascii=False) + "\n")
-    try:
-        told = tell(tell_text(row)) is True
-    except Exception as e:                                       # noqa: BLE001 -- the vote stands, the telling is reported
-        told = False
-        say("idea vote: could not be told (%s)" % type(e).__name__)
+    told = _record(log, row, tell, say)
     say("idea vote: %d voted, %d to build, %d for a person, told=%s%s" % (
         voted, len(build), len(person), told, "; not counted, the same vote every time: " + ", ".join(same) if same else ""))
     return {"status": status, "voted": voted, "build": len(build), "person": len(person), "told": told,

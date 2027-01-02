@@ -213,5 +213,54 @@ with tempfile.TemporaryDirectory() as d:
     fixture(root, ("build", "no"))
     check("without an objection no note is written", not (root / "votes_objections.jsonl").exists())
 
+# A654, Codex's reading: an objection kept from a crashed round goes on the record even on a night without a vote.
+T0 = datetime.datetime(2027, 1, 4, tzinfo=datetime.timezone.utc)
+
+
+def after_crash(root, others=(), answer="YES YES NO NO", told=True):
+    """A note is left from a dead round. -> (result, rows on record, messages, questions asked)"""
+    log, sent, asked = str(root / "votes.jsonl"), [], []
+    if not (root / "votes_objections.jsonl").exists():
+        V._note(str(root / "votes_objections.jsonl"), entry("alpha"), {"who": "0", "vote": "DECLINE"}, T0)
+    (root / "inbox").write_text("".join(json.dumps(entry(k)) + "\n" for k in ("alpha",) + tuple(others)), encoding="utf-8")
+
+    def ask(voter, prompt):
+        asked.append(voter[0] + ("alpha" if "alpha" in prompt else "other"))
+        return answer
+
+    def tell(text):
+        sent.append(text)
+        if told == "raise":
+            raise RuntimeError("the line is down")
+        return told
+    with patch.object(V, "HERE", str(root)):
+        r = V.weekly(say=lambda s: None, now=T0, ask=ask, tell=tell, backlog=str(root / "inbox"), log=log,
+                     rng=random.Random(1), voters=(("0", "mock", "m0"), ("1", "mock", "m1")))
+    return r, V._rows(log), sent, asked
+
+
+for name, others, answer in (("nothing else to vote on", (), ""), ("nobody answers on the rest", ("beta",), "")):
+    for told in (True, False, None, "raise"):
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            r, rows, sent, asked = after_crash(root, others, answer, told)
+            label = "%s, the message says %s: " % (name, told)
+            check(label + "the objection is on the record once", len(rows) == 1 and not rows[0]["completed"]
+                  and [x["id"] for x in rows[0]["person"]] == ["alpha"] and not rows[0]["build"])
+            check(label + "the result says whether it was told", r.get("referred") == 1 and r.get("told") is (told is True))
+            check(label + "the refused idea is not asked about", "0alpha" not in asked and "1alpha" not in asked)
+            r, again, sent2, _ = after_crash(root, others, answer, told)
+            check(label + "the next night adds no second record and no second message", again == rows and len(sent) == 1
+                  and not sent2 and "referred" not in r)
+            (root / "inbox").write_text("", encoding="utf-8")
+            r, rows, sent, _ = after_crash(root, ("gamma",))
+            check(label + "a real vote is not put off by it", r["status"] == "voted" and len(rows) == 2)
+with tempfile.TemporaryDirectory() as d:
+    root = Path(d)
+    (root / "votes_objections.jsonl").write_text("", encoding="utf-8")
+    (root / "ops").mkdir()
+    r, rows, sent, _ = after_crash(root, (), "")
+    check("without a kept objection a silent night leaves no record", not rows and not sent and "referred" not in r)
+
 print("IV3: %d/%d passed" % (passed, count))
 sys.exit(0 if passed == count else 1)

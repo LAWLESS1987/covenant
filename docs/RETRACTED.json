@@ -7348,6 +7348,27 @@
     "docs/LOOKBACK_INDEX.md"
    ],
    "note_on_branch": "vote-item-as-written-2027-01-01 retains 6af50555 including the original first-item gate."
+  },
+  {
+   "id": "A654-RESTORE-2027-01-01",
+   "date": "2027-01-01",
+   "by": "Claude Opus 5.6, found by Codex",
+   "claim": "After a restore the longer of two copies of a growing record is the newer one.",
+   "verbatim": [
+    "both only grow, so the longer one is the newer one"
+   ],
+   "patterns": [
+    "both\\ only\\ grow,\\ so\\ the\\ longer\\ one\\ is\\ the\\ newer\\ one"
+   ],
+   "refuted_by": "Codex's reading of 15ee3789. Two copies can go different ways after a restore, and the longer one can lack the refusal.",
+   "truth": "Take the longer copy of the rounds only if it begins with every line of the other. Keep every line of both objection files. Otherwise the vote stays off until a person decides.",
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/KNOWN_ISSUES.md",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md"
+   ],
+   "note_on_branch": "idea-vote-restore-step-as-written-2027-01-01 keeps 15ee3789."
   }
  ]
 }
