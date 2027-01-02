@@ -742,6 +742,21 @@ class DryAndReport(World):
             self.assertNotIn(addr(11), text)
             self.assertNotIn(addr(222), text)
 
+    def test_the_shipped_range_takes_no_port_of_our_tests(self):
+        """A663: roads on 18101-18302 made test_a9_relay_race.py fail for hours. Read is every five-digit number in the
+        code, each taken with the 99 ports behind it, because a test counts up from the number it names. A port that is
+        worked out from a smaller number is not seen here."""
+        import glob
+        with open(os.path.join(HERE, "ops", "roads.example.json"), encoding="utf-8") as fh:
+            low, high = json.load(fh)["listen_range"]
+        named, files = {}, glob.glob(os.path.join(HERE, "*.py")) + glob.glob(os.path.join(HERE, "tools", "*.py"))
+        for path in files:
+            with open(path, encoding="utf-8", errors="replace") as fh:
+                for n in re.findall(r"(?<![\w.])\d{5}(?![\w.])", fh.read()):
+                    named.setdefault(int(n), os.path.basename(path))
+        self.assertIn(18200, named)                         # the reading works: test_a9 names this one
+        self.assertEqual({n: f for n, f in named.items() if low - 99 <= n <= high}, {})
+
     def test_the_shipped_files_hold_no_address(self):
         for name in ("covenant_roads.py", "test_roads_finder.py", os.path.join("ops", "roads.example.json")):
             with open(os.path.join(HERE, name), encoding="utf-8") as fh:

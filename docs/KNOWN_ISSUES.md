@@ -25087,6 +25087,27 @@ where there is one, and two of the three page checks are skipped, and said to be
 - The live stores were not opened. The first start of each node will say whether it had anything to repair.
 - Succession (RC-06, RC-07) and the gift lock (MY-19) wait for the operator.
 
+### A663. [the relay test] Hand-made network roads took two ports that a test needs, and the test hid its own cause -- REPAIRED 2027-01-02
+
+**Found.** By Codex, 2027-01-02: in the daily run that began 10:23:45 UTC, `test_a9_relay_race.py` gave NO RESULT after 45.9
+seconds. Its first node never became ready, the next request was refused (WinError 10061), and then reading a log that did
+not exist raised FileNotFoundError in the cleanup, so no tally was printed.
+**Cause, measured.** The laptop's hand-made roads had been listening on 18101-18103, 18201-18203, 18301 and 18302 since 04:10
+that night. The test starts its nodes at 18200 and 18300 and needs the port above each. One node started on 18200 ended at
+once with "PREFLIGHT FAILED: port 18201"; on a free port it was ready. The network code was not at fault. The range proposed
+in `ops/roads.example.json` for the roads of A661, 18400-18499, had the same flaw: `test_a1_kill_matrix.py` starts at 18400.
+**Repaired.**
+- The eight roads moved to 28501-28503, 28511-28513, 28521 and 28522, and all eight answered from there. The example range is
+  now 28600-28699.
+- `test_roads_finder.py` fails when the example range comes near a number that our code names.
+- `test_a9_relay_race.py`: what stops a scenario is a failed check with its first cause, the second scenario still runs, and
+  the tally is always printed. The cleanup says a missing log in words; a check that reads one still gets the error. Node A's log is shown too; it held the reason, and only those
+  of B and C were shown. No waiting time and no check was changed.
+**Known limits.** The guard reads five-digit numbers in our own code, each with the 99 ports behind it. It does not see a port
+that is worked out from a smaller number, and it cannot see a private `ops/roads.json`. The laptop's node A keeps the eight old
+addresses until its next restart, and the watchdog reports them as unreachable until then. The daily run has not been repeated.
+**Way back.** Revert this change. The roads' files as they stood before are beside them as `*.pre-move-2027-01-02`.
+
 ### A661. [the nodes' network roads] Roads between our machines were listed by hand -- EACH MACHINE CAN NOW FIND AND KEEP ITS OWN, BUILT 2027-01-02, NOT YET RUNNING
 
 **Asked.** Lawrence, 2027-01-02: "every individual node should be able to communicate with every other individual node",
