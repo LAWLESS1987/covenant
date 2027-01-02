@@ -1,11 +1,11 @@
 {
-  "_README": "Copy this to ops/roads.json (gitignored) and fill it in. This repository is public, so the real file is never committed -- the same rule as ops/local_peers.txt. covenant_roads.py reads it; without the real file it does nothing. networks: OUR private networks that this machine is on. Only machines on these networks are ever contacted. socket = the tailscale client's socket or pipe for that network (empty for the usual one). socks = the local SOCKS port of a userspace client, or null when the network has a real adapter. p2p_ports = the P2P ports (API + 1) that our nodes use. listen_range = loopback ports the roads may take. own_p2p_ports = the P2P ports of EVERY node on this machine, so that a road that only leads back here is left out. nodes = the node(s) that are told about the roads; peer_file is the file that node's launcher reads, and covenant_watchdog.py expects it for node A only. Try it first with: python covenant_roads.py --once --dry",
+  "_README": "Copy this to ops/roads.json (gitignored) and fill it in. This repository is public, so the real file is never committed -- the same rule as ops/local_peers.txt. covenant_roads.py reads it; without the real file it does nothing. networks: OUR private networks that this machine is on. Only machines on these networks are ever contacted. socket = the tailscale client's socket or pipe for that network (empty for the usual one). socks = the local SOCKS port of a userspace client, or null when the network has a real adapter. p2p_ports = the P2P ports (API + 1) that our nodes use. listen_range = loopback ports the roads may take; none of them may be a port that one of our tests uses, because a test that finds its port taken fails (A663). own_p2p_ports = the P2P ports of EVERY node on this machine, so that a road that only leads back here is left out. nodes = the node(s) that are told about the roads; peer_file is the file that node's launcher reads, and covenant_watchdog.py expects it for node A only. Try it first with: python covenant_roads.py --once --dry",
   "networks": [
     {"name": "our-first-network", "socket": "<socket or pipe of the local client>", "socks": 1055},
     {"name": "our-second-network", "socket": "<socket or pipe of the local client>", "socks": null}
   ],
   "p2p_ports": [5001, 5021, 5061],
-  "listen_range": [18400, 18499],
+  "listen_range": [28600, 28699],
   "own_p2p_ports": [5001, 5021, 5061],
   "nodes": [
     {"name": "A", "api": 5000, "p2p": 5001, "key": "<the node's key file, as its launcher names it>", "peer_file": "ops/local_peers.txt"}

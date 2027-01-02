@@ -25,7 +25,7 @@ Checks (each scenario uses fresh processes, fresh ports, a shared genesis):
 Env: both COVENANT_INSECURE_MOCK_JUDGE=1 and COVENANT_JUDGE_PROVIDERS=mock.
 Ports: --port N occupies N, N+1, N+11; --peers takes API+1.
 """
-import os, sys, json, time, shutil, signal, subprocess, tempfile, urllib.request, urllib.error
+import os, sys, json, time, shutil, signal, subprocess, tempfile, traceback, urllib.request, urllib.error
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import covenant_unified_v8 as cov
 from cryptography.hazmat.primitives import serialization
@@ -153,8 +153,24 @@ class Net:
         self.procs = {}
 
     def log_lines(self, nid):
+        """The node's own lines, for reading after a failure. A missing log is said in words and never raises: on
+        2027-01-02 that raise, in a finally, replaced the failure it was meant to explain (A663)."""
         lp = os.path.join(self.work, f"{nid}.log")
-        return [l.rstrip() for l in open(lp) if '"GET /' not in l and '"POST /' not in l]
+        try:
+            with open(lp, encoding="utf-8", errors="replace") as fh:
+                return [l.rstrip() for l in fh if '"GET /' not in l and '"POST /' not in l]
+        except OSError as e:
+            return [f"(no log for {nid}: {'it was never started' if isinstance(e, FileNotFoundError) else e})"]
+
+
+def run(name, scenario, base):
+    """One scenario. Whatever stops it is a failed check with its first cause, and the tally is still printed."""
+    try:
+        scenario(base)
+    except Exception as e:                                        # noqa: BLE001 -- recorded as a failure, never passed over
+        traceback.print_exc()
+        sys.stderr.flush()
+        check(f"{name} ran to its end", False, f"{type(e).__name__}: {e}")
 
 
 def scenario_1(base):
@@ -180,7 +196,7 @@ def scenario_1(base):
               not any(k.startswith("block_rejected") for k in anC), anC)
     finally:
         n.stop()
-        for nid in ("B", "C"):
+        for nid in ("A", "B", "C"):
             print(f"  -- {nid} log:", " | ".join(n.log_lines(nid)[-4:]))
 
 
@@ -216,11 +232,13 @@ def scenario_2(base):
               f"spendable path is the loaded-genesis one")
     finally:
         n.stop()
+        for nid in ("A", "B", "C"):
+            print(f"  -- {nid} log:", " | ".join(n.log_lines(nid)[-4:]))
 
 
 def main():
-    scenario_1(18200)
-    scenario_2(18300)
+    run("S1", scenario_1, 18200)
+    run("S2", scenario_2, 18300)
     p = sum(1 for _, ok in results if ok); f = len(results) - p
     print(f"\n{p}/{len(results)} passed" + (f", {f} FAILED" if f else ""))
     sys.exit(1 if f else 0)
