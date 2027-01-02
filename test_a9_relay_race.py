@@ -25,7 +25,7 @@ Checks (each scenario uses fresh processes, fresh ports, a shared genesis):
 Env: both COVENANT_INSECURE_MOCK_JUDGE=1 and COVENANT_JUDGE_PROVIDERS=mock.
 Ports: --port N occupies N, N+1, N+11; --peers takes API+1.
 """
-import os, sys, json, time, shutil, signal, subprocess, tempfile, urllib.request, urllib.error
+import os, sys, json, time, shutil, signal, subprocess, tempfile, traceback, urllib.request, urllib.error
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import covenant_unified_v8 as cov
 from cryptography.hazmat.primitives import serialization
@@ -153,8 +153,34 @@ class Net:
         self.procs = {}
 
     def log_lines(self, nid):
-        lp = os.path.join(self.work, f"{nid}.log")
-        return [l.rstrip() for l in open(lp) if '"GET /' not in l and '"POST /' not in l]
+        """The node's own lines, without its request lines. A log that is not there raises: a check that looks for the
+        absence of a line must not pass because nothing was read."""
+        with open(os.path.join(self.work, f"{nid}.log"), encoding="utf-8", errors="replace") as fh:
+            return [l.rstrip() for l in fh if '"GET /' not in l and '"POST /' not in l]
+
+    def show_logs(self):
+        """For the cleanup, and only for reading. A missing log is said in words and never raises: on 2027-01-02 that
+        raise, in a finally, replaced the failure it was meant to explain (A663)."""
+        for nid in ("A", "B", "C"):
+            try:
+                got = self.log_lines(nid)
+                refused = [l for l in got[:-4] if "PREFLIGHT FAILED" in l][:1]      # a longer tail must not push the reason out
+                said = " | ".join(refused + got[-4:])
+            except FileNotFoundError:
+                said = "(its log is missing)"                                       # not why: it may have started
+            except OSError as e:
+                said = f"(log not read: {e})"
+            print(f"  -- {nid} log:", said)
+
+
+def run(name, scenario, base):
+    """One scenario. Whatever stops it is a failed check with its first cause, and the tally is still printed."""
+    try:
+        scenario(base)
+    except Exception as e:                                        # noqa: BLE001 -- recorded as a failure, never passed over
+        traceback.print_exc()
+        sys.stderr.flush()
+        check(f"{name} ran to its end", False, f"{type(e).__name__}: {e}")
 
 
 def scenario_1(base):
@@ -180,8 +206,7 @@ def scenario_1(base):
               not any(k.startswith("block_rejected") for k in anC), anC)
     finally:
         n.stop()
-        for nid in ("B", "C"):
-            print(f"  -- {nid} log:", " | ".join(n.log_lines(nid)[-4:]))
+        n.show_logs()
 
 
 def scenario_2(base):
@@ -216,11 +241,24 @@ def scenario_2(base):
               f"spendable path is the loaded-genesis one")
     finally:
         n.stop()
+        n.show_logs()
+
+
+def scenario_0():
+    """A check may not take a missing log for an empty one; the cleanup may not fall over it."""
+    n = Net.__new__(Net); n.work = os.path.join(tempfile.gettempdir(), "a9-this-folder-does-not-exist")
+    try:
+        n.log_lines("A"); strict = False
+    except FileNotFoundError:
+        strict = True
+    n.show_logs()
+    check("S0 a missing log raises for a check and is only said in the cleanup", strict)
 
 
 def main():
-    scenario_1(18200)
-    scenario_2(18300)
+    run("S0", lambda _: scenario_0(), None)
+    run("S1", scenario_1, 18200)
+    run("S2", scenario_2, 18300)
     p = sum(1 for _, ok in results if ok); f = len(results) - p
     print(f"\n{p}/{len(results)} passed" + (f", {f} FAILED" if f else ""))
     sys.exit(1 if f else 0)
