@@ -25,7 +25,9 @@ THE PIPELINE, on a throwaway worktree so the live node is untouched until the ve
   rebuild  -> the generated files, with the incoming version's own tools, and the scan once more over the result
   test     -> covenant_one.py --check, DIFFERENTIALLY: only a gate the merge NEWLY breaks blocks (for a new core, whether
               the nodes run it is asked right after the install, and the updater goes back when they do not: A645)
-  decide   -> GO only if NORMAL sensitivity and every check is clean; HIGH always HOLDS for review
+  decide   -> GO only if every check is clean and the change is NORMAL, or HIGH and released: where the machine has
+              COVENANT_ADOPT_REVIEWED=1, a HIGH change passes when the outside reviewers' record names its exact contents
+              and every online test of that commit succeeded (tools/review_gate.py, A660). Else HIGH HOLDS for review
   apply    -> (only when ARMED: COVENANT_ADOPT_AUTO=1, GO, not kill-switched, under the daily cap)
               hand off to COVENANT_ADOPT_UPDATER, then health-check; rollback is the updater's job; then what the
               node holds is compared, file by file, with what was tested
@@ -92,6 +94,10 @@ try:
     import ledger_merge as LM                                     # A522: finishes record-adding merges
 except Exception:                                                 # noqa: BLE001 -- without it, the old rule
     LM = None
+try:
+    import review_gate as RG                                      # A660: reviewed and tested releases the hold by name
+except Exception:                                                 # noqa: BLE001 -- without it, the old rule
+    RG = None
 _NOWIN = 0x08000000 if os.name == "nt" else 0
 
 # A changed file whose path OR name matches this is security-shaped -> HIGH -> held for a human even when
@@ -575,15 +581,17 @@ def ask_another_node(head, wt):
         return {"state": "not read", "why": "%s: %s" % (type(e).__name__, str(e)[:160])}
 
 
-def reasons_to_hold(cls, sens_hits, scan_info, merge_ok, shadowed="", consulted=None):
-    """Every reason to hold that is known without running anything of the incoming version."""
+def reasons_to_hold(cls, sens_hits, scan_info, merge_ok, shadowed="", consulted=None, review=None):
+    """Every reason to hold that is known without running anything of the incoming version. `review` is what
+    tools/review_gate.py found (A660): "released" takes away the hold by file name and nothing else."""
     reasons = []
     if shadowed:
         reasons.append("tracked branch is shadowed: %s" % shadowed)
     if not merge_ok:
         reasons.append("merge not clean")
-    if cls == "HIGH":
-        reasons.append("security-sensitive diff (%s) -- holds for review" % ", ".join(sens_hits[:5]))
+    if cls == "HIGH" and (review or {}).get("state") != "released":
+        why = plain(review["why"]).encode("ascii", "backslashreplace").decode() if (review or {}).get("state") == "held" else ""
+        reasons.append("security-sensitive diff (%s) -- holds for review%s" % (", ".join(sens_hits[:5]), why and ": " + why))
     if scan_info.get("state") != "clean":
         reasons.append("backdoor scan: %s" % scan_info.get("state"))
     if consulted and consulted.get("state") not in CONSULT_NOTED:
@@ -594,8 +602,8 @@ def reasons_to_hold(cls, sens_hits, scan_info, merge_ok, shadowed="", consulted=
     return reasons
 
 
-def decide(cls, sens_hits, scan_info, test_info, merge_ok, shadowed="", consulted=None):
-    reasons = reasons_to_hold(cls, sens_hits, scan_info, merge_ok, shadowed, consulted)
+def decide(cls, sens_hits, scan_info, test_info, merge_ok, shadowed="", consulted=None, review=None):
+    reasons = reasons_to_hold(cls, sens_hits, scan_info, merge_ok, shadowed, consulted, review)
     if test_info.get("state") == NOT_RUN:
         if not reasons:                                      # tests that were not run never make a GO
             reasons.append("its tests were not run")
@@ -619,13 +627,16 @@ def try_out(info, cls, sens):
 
     What this does not change: an update that nothing holds runs its programs here, as it must to be tested."""
     def held(scan_info):
-        return reasons_to_hold(cls, sens, scan_info, True, info.get("tracked_shadowed") or "", info.get("consulted"))
+        return reasons_to_hold(cls, sens, scan_info, True, info.get("tracked_shadowed") or "", info.get("consulted"),
+                               info.get("review"))
     no_candidate = {"state": "skipped (conflict)"}, {"ok": False, "new_failures": ["conflict"]}
     unrun = "none of its own programs was run, its tests included: a person reads it first"
     wt, detail = build_candidate(info)
     if not wt:
         return (False, detail) + no_candidate
     try:
+        if cls == "HIGH" and RG is not None:                 # A660: git and this checkout's own code only, as the scan
+            info["review"] = RG.look(wt, info["incoming"], info["changed_files"], sens)
         scan_info = scan(wt, info["head"])
         if held(scan_info):
             return True, detail, scan_info, not_run(unrun)
@@ -1223,7 +1234,8 @@ def pipeline(do_apply, dry):
         return r, 3
     cls, sens = classify(info["changed_files"])
     merged, merge_detail, scan_info, test_info = try_out(info, cls, sens)
-    decision, reasons = decide(cls, sens, scan_info, test_info, merged, info.get("tracked_shadowed") or "", info.get("consulted"))
+    decision, reasons = decide(cls, sens, scan_info, test_info, merged, info.get("tracked_shadowed") or "", info.get("consulted"),
+                               info.get("review"))
     kill = os.path.isfile(KILL_SWITCH)
     done = _applied_today()
     no_record = done is None or not can_record()
@@ -1235,7 +1247,8 @@ def pipeline(do_apply, dry):
               "behind": info.get("behind"), "ahead": info.get("ahead"),
               "changed_files": info["changed_files"], "incoming_commits": info["incoming_commits"],
               "armed": AUTO, "kill_switch": kill, "over_daily_cap": over_cap, "head": info["head"],
-              "incoming": info["incoming"], "tested_tree": info.get("tested_tree"), "consulted": info.get("consulted")}
+              "incoming": info["incoming"], "tested_tree": info.get("tested_tree"), "consulted": info.get("consulted"),
+              "review": info.get("review")}
     if decision == "GO" and do_apply and AUTO and not waits:
         result["apply"] = apply(info, dry)
         result["applied"] = bool(result["apply"].get("applied"))

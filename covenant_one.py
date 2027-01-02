@@ -115,6 +115,9 @@ SUITES = [
     # A618 (2026-12-25): nothing of a HELD update runs here -- no program, no hook, no download; it comes with a reading
     # order, and what is installed is compared by content. Throwaway repositories; no network, no node.
     ("test_ca2_held_update.py",           300, "SECURITY"),
+    # A660 (2027-01-02): reviewed and tested releases the hold by file name, and nothing else. Throwaway repositories,
+    # no network.
+    ("test_a660_reviewed_update.py",      420, "SECURITY"),
     # A626 (2026-12-26): before an update that changes a judge or the update check installs itself, a model on another node reads the
     # change, and its doubts are noted. Throwaway repositories and answers made up here: no node, no model, no network. 150 s on the
     # laptop, 20 s on Linux.

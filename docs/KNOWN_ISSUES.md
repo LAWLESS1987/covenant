@@ -25087,6 +25087,30 @@ where there is one, and two of the three page checks are skipped, and said to be
 - The live stores were not opened. The first start of each node will say whether it had anything to repair.
 - Succession (RC-06, RC-07) and the gift lock (MY-19) wait for the operator.
 
+### A660. [the updater] A security-sensitive update waited for a person on every machine, every time -- REVIEWED AND GREEN NOW MAY RELEASE THAT ONE HOLD, BUILT 2027-01-02, SWITCHED ON NOWHERE YET
+
+**Asked.** Lawrence, 2027-01-02: "I don't want to approve things every time." Then the question "Should tested and reviewed
+security updates install on towers F and H without asking you?", with both conditions below named, was answered yes.
+**Before.** `tools/covenant_adopt.py` holds any change whose file name looks security-shaped, until a person releases it. That
+hold does not look at whether anybody reviewed the change, so a reviewed and green one waited as long as an unread one.
+**Built.** `tools/review_gate.py`, used only where a machine has `COVENANT_ADOPT_REVIEWED=1`. The hold by file name falls away
+when both are true:
+1. a record in `docs/reviews/` names every sensitive file by mode and git content id, as it lies in the merged result, and every
+   outside reviewer (Gemini, GPT, Grok) said MERGE in it. A record with any other vote on the same contents wins. The files that
+   decide what the online tests are have to be named too;
+2. GitHub's own test runs for exactly the incoming commit are all there and all succeeded.
+Anything missing, unreadable or unreachable keeps the hold, and the reason says which. All other reasons to hold stand as before:
+an unclean merge, a scan hit, a failing gate, the off switch, the daily cap. System updates, keys and firewalls are not in it.
+**Checked.** `test_a660_reviewed_update.py`, 17 tests. Each of 14 safeguards was taken out in a copy, and a test went red each
+time. CA1 115 of 115, CA2 37 of 37, NC1 81 of 81 with the change in.
+**Known limits.**
+- Whoever can write to main can write a record as well. The record proves which contents it names, not that the reviewers were
+  asked. The votes stand on the pull request, where a person can compare them.
+- The three reviewers are models that read a text they are given. They can all miss the same fault.
+- An older sensitive change without a record still holds, so the first catch-up of a machine may need one record written for it.
+- Tower F has an updater of its own that does not use this file.
+**Way back.** Take `COVENANT_ADOPT_REVIEWED` off the machine: the old rule is in force at the next run. Or revert the merge.
+
 ### A659. [both trained judges / the nightly promotion] A new version could lose single answers that were right, as long as the total held -- EVERY ANSWER IS NOW COMPARED ONE BY ONE, 2027-01-02
 
 **What was open.** The nightly puts a new judge in place when its totals on the exam are no worse. A total hides a swap: one
