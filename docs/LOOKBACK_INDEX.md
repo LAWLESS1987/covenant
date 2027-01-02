@@ -322,7 +322,7 @@ Counts: 638 record headers, 635 distinct ids, 313 tombstones.
 | A655-BOUNDS-NEVER-CHANGE | A655 | A recorded PERMIT that fails C3 or C5 when it is decided again always proves that the record contradicts itself. | C5 and C3's lifetime cap read the interlocks, which a person may tighten. They count against the record only while the interlocks are the ones the ro… |
 | A655-ANCHOR-ONE-ROW | A655 | Comparing the one row at the checkpoint catches any rewrite below it. | The checkpoint row's hash covers the rows below it only through the links, so the links have to be followed too. |
 | A656-CX1-GET-HARMLESS | A656 | Reading the local console from a page of another site needs no check. | The console answers only under its own loopback names, for reading too (CX1.6 to CX1.10). |
-| A471-HELD-RAN | A471 | In the repair ledger, held means that the remedy ran and the condition stayed. | held means that the remedy declined to run. It is no repair, and A665 no longer counts it as one. |
+| A471-HELD-RAN | A471 | In the repair ledger, held means that the remedy ran and the condition stayed. | held means that the remedy reported ran=False. Whether the condition was gone afterwards is in the row's own before and after, and A665 reads those. |
 
 ## Record entries (docs/KNOWN_ISSUES.md), highest number first
 

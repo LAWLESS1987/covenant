@@ -25095,23 +25095,30 @@ looked for a place for a learning net. Checked here in the code, in the repair l
 1. *A slow repair got no credit.* When an alarm ended, only ledger rows written since the last pass counted, about 75 seconds.
    The mirror sync is judged after half an hour and the full sweep after an hour, so their start was many passes back and the
    alarm counted as "cleared by itself". That pushes the credit down, and low credit makes the next repair wait.
-2. *A remedy that did nothing counted as a repair.* "held" in the ledger means that the remedy declined to run (ran=False).
-   A471 read it the other way round. Tombstone A471-HELD-RAN.
+2. *A remedy that did nothing counted as a repair.* "held" in the ledger means that the remedy reported ran=False. A471 read
+   it as "ran and the condition stayed". Tombstone A471-HELD-RAN.
 3. *"Waits one pass" could mean every pass.* The wait applies when the alarm was absent on the last pass, and the last pass is
    one file that every watchdog writes. On 2026-12-24 from 10:18 to 10:40 UTC `watchdog_stale` was held again and again while
    its count of endings rose from 34 to 48. Two watchdogs at once give exactly this picture, because the alarm is about the
    watchdog's own process: present in the old one, absent in the new one. That a second one wrote the file then is inferred,
    not recorded.
 **Repaired.**
-- An ending is a repair's when one was graded "fixed" since the last pass, or when one is started and not graded yet, for at
-  most six hours (`_own_repair`). A start that was graded "did not fix" explains nothing afterwards, nor does "held".
+- An ending is a repair's when one since the last pass was graded "fixed" or found the condition present before it and gone
+  after it, or when one is started and not graded yet, for at most six hours (`_own_repair`). A start that was graded "did
+  not fix" explains nothing afterwards, nor does a "held" that left the condition standing.
 - A hold is written into the credit state, and the same detector is not held again for 30 minutes (`mark_held`).
 - Unchanged: the amounts of credit, the -0.5 line, the detectors that are never held, and the switch COVENANT_ELIGIBILITY_OFF.
-**Measured.** The first five days of the recorded passes, 5,120 of them, old and new label side by side: 24 endings change from
-"by itself" to "repaired" (mirror_lag 8, sweep_not_current 6, source_drift 5, phone_build_behind_core 3, watchdog_stale 2) and
-one changes back (road_stalled, a declined remedy). The large groups stay as they were, for example phone_silent 304.
-**Guard.** `test_a471_eligibility.py`, 33/33, with K1 to K11 and M3 new. K1 and K2 fail on the code as it was; M3 takes the new
-note away and gets a hold on every pass.
+**A mistake of this repair, corrected before it was uploaded.** Its first form (8ac436cd, kept on
+`a665-held-counts-nothing-as-written-2027-01-02`) counted no "held" at all. But `build_stale_on_pc` says only that nobody has
+looked for a new app build for three hours. The look clears it, and a look that finds nothing newer is "held": 61 such rows,
+each present before and absent after. The first form would have booked them as "cleared by itself" and then made every look
+wait. Found while checking the lab's exp30, which had read the same alarm as flapping.
+**Measured.** The recorded passes of 14 days, 14,411 of them, old and new label side by side: 93 endings change from "by itself"
+to "repaired" (mirror_lag 34, source_drift 23, watchdog_stale 15, phone_build_behind_core 10, sweep_not_current 6, node_down 5)
+and two change back (road_stalled and manifest_stale, one each). All 45 alarms of `build_stale_on_pc` in that time have a row of
+the look that cleared them.
+**Guard.** `test_a471_eligibility.py`, 35/35, with K1 to K11 and M3 new. K1 and K2 fail on the code as it was, K2b fails on the
+first form of this repair; M3 takes the new note away and gets a hold on every pass.
 **Known limits.** A repair under way gets the credit even when the alarm would have ended without it. The credit gathered so far
 is kept and corrects itself with new endings. Two watchdogs at once still overwrite each other's last pass; now that costs one
 wait and not a row of them. The 3D page's reading of the same file is untouched.

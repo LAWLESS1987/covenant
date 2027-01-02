@@ -7468,7 +7468,7 @@
     "held\\ =\\ ran\\ and\\ the\\ condition\\ stayed"
    ],
    "refuted_by": "apply_remedy in covenant_highway.py writes held only when the remedy returned ran=False, that is when it declined.",
-   "truth": "held means that the remedy declined to run. It is no repair, and A665 no longer counts it as one.",
+   "truth": "held means that the remedy reported ran=False. Whether the condition was gone afterwards is in the row's own before and after, and A665 reads those.",
    "allow": [
     "docs/RETRACTED.json",
     "docs/KNOWN_ISSUES.md",

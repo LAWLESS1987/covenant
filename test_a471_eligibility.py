@@ -243,8 +243,13 @@ def cleared(*rows):
 REAL, ALONE = E.OUTCOME_REAL, E.OUTCOME_SELF_CLEARED
 check("K1 a repair started half an hour ago and not graded yet ended it: real, not cleared by itself",
       cleared({"outcome": "started", "at": now - 1800}) == REAL)
-check("K2 a remedy that only declined (held) repaired nothing: cleared by itself",
-      cleared({"outcome": "held", "ran": False, "at": now - 10}) == ALONE)
+check("K2 a remedy that only declined (held, the condition still there after it) repaired nothing: cleared by itself",
+      cleared({"outcome": "held", "ran": False, "before": P, "after": P, "at": now - 10}) == ALONE
+      and cleared({"outcome": "held", "ran": False, "at": now - 10}) == ALONE)
+check("K2b held, but measured gone right after it (the look for a new app build clears its own alarm): real",
+      cleared({"outcome": "held", "ran": False, "before": P, "after": A, "at": now - 10}) == REAL)
+check("K2c the same from before the last pass does not explain a later ending",
+      cleared({"outcome": "held", "ran": False, "before": P, "after": A, "at": now - 3600}) == ALONE)
 check("K3 a start already graded did not fix no longer explains it",
       cleared({"outcome": "started", "at": now - 7200}, {"outcome": "did not fix", "at": now - 3600}) == ALONE)
 check("K4 a start nobody graded for longer than the window explains nothing",

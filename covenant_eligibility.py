@@ -43,7 +43,8 @@ FORGET = 0.99
 HOLD_BELOW = -0.5
 OUTCOME_REAL, OUTCOME_PERSISTED, OUTCOME_SELF_CLEARED = 1.0, 0.5, -1.0
 # A665 (2027-01-02): "held" stood here too, read as "ran and the condition stayed". In the ledger it means the remedy
-# DECLINED (ran=False), so it is no repair. "started" counts for as long as nobody has graded it, see _own_repair.
+# reported ran=False. Mostly nothing happened then; but a look for a new app build that finds none is "held" as well, and
+# the look is what clears the alarm. So the word decides nothing: what was measured after it does, see _own_repair.
 GRADED = ("fixed", "did not fix")
 START_OPEN_S = 6 * 3600.0                       # a start nobody graded for this long explains nothing any more
 HOLD_ONCE_S = 1800.0                            # after one hold, this long without a second: "one pass" is one pass
@@ -143,8 +144,9 @@ def recent_rows(path, tail_bytes=262144):
 
 
 def _own_repair(ledger_rows, detector, since, now):
-    """Did a repair of the detector's own end this alarm? Yes when one was graded "fixed" since the last pass, or when
-    one is still under way: started, and not graded yet.
+    """Did a repair of the detector's own end this alarm? Yes when one since the last pass was graded "fixed" or found
+    the condition PRESENT before it and ABSENT after it, whatever its outcome is called, or when one is still under way:
+    started, and not graded yet.
 
     A665: until then only a row written since the LAST PASS counted. A repair that takes half an hour (the mirror sync,
     the full sweep) had its start many passes back, so the alarm it cleared was booked as "cleared by itself"."""
@@ -153,7 +155,7 @@ def _own_repair(ledger_rows, detector, since, now):
         if r.get("detector") != detector or r.get("dry_run"):
             continue
         at, what = float(r.get("at") or 0), r.get("outcome")
-        if what == "fixed" and at >= since:
+        if at >= since and (what == "fixed" or (r.get("before") == PRESENT and r.get("after") == ABSENT)):
             return True
         if what == "started":
             started[r.get("remedy")] = at
