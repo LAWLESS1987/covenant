@@ -4347,9 +4347,15 @@ def _sweep_cmdlines():
     this rename, it refused every eviction as though a sweep owned the test nodes. Its own name now."""
     try:
         import covenant_daily
-        return covenant_daily._processes("covenant_one.py")
+        return covenant_daily._processes("covenant_one.py", strict=True)
     except Exception:                                            # noqa: BLE001
         return None
+
+
+def _sweep_going():
+    """True while a run of covenant_one.py is going on this PC, False when none is, None when that cannot be told."""
+    found = _sweep_cmdlines()
+    return None if found is None else bool(found)
 
 
 def _sweep_launch(cmd, log_path):
@@ -4614,6 +4620,7 @@ REMEDIES = {
                       # it now hands to run_full_sweep (A289) can. Graded at once, it read "did not fix" every time
                       # and was quarantined, which then blocked the chain. Graded after the full sweep has had time.
                       "async_for": ["sweep_red"], "grade_after_s": 5400.0,
+                      "still_going": "_sweep_going", "grade_by_s": 10800.0,                # A667: see run_full_sweep
                       "touches": ["ops/sweep_heal_last.txt", "ops/sweep_heal_started.json"],
                       "benefit": {"gains": ["a suite that measured NOTHING is made to measure",
                                             "red that is transient clears; red that is real is named"],
@@ -4632,10 +4639,14 @@ REMEDIES = {
     "run_full_sweep": {"fn": remedy_run_full_sweep, "klass": AUTO_REVERSIBLE,
                        "for": ["sweep_not_current", "sweep_red"], "kind": "stateless",
                        "async": True, "cooldown_s": SWEEP_PAUSE_S, "grade_after_s": 3600.0,
-                       "touches": ["the sweep's transcript (ONE_RUN.txt)", "this PC's CPU for ~40 min"],
+                       # A667 (2027-01-02): a run takes about 85 minutes now. Judged at 60 it read "did not fix" while it
+                       # was still going, twice is a quarantine, and the repair that works was refused. So "did not
+                       # fix" waits until no run is going any more, for three hours at most.
+                       "still_going": "_sweep_going", "grade_by_s": 10800.0,
+                       "touches": ["the sweep's transcript (ONE_RUN.txt)", "this PC's CPU for ~85 min"],
                        "benefit": {"gains": ["the road's verdict speaks for the code that is running",
-                                             "a landing is measured the same hour, not the next morning"],
-                                   "cost": ["~40 min of CPU beside Tetsu and the nodes, at most once in 6 h"],
+                                             "a landing is measured within two hours, not the next morning"],
+                                   "cost": ["~85 min of CPU beside Tetsu and the nodes, at most once in 6 h"],
                                    "irreversible": []}},
     "restart_nodes": {"fn": remedy_restart_nodes, "klass": AUTO_REVERSIBLE,
                       "for": ["source_drift", "node_down"], "kind": "stateless",
@@ -4657,6 +4668,7 @@ REMEDIES = {
                     # exists to fetch. Judging it sooner grades the build runner,
                     # not the remedy.
                     "async_for": ["phone_build_behind_core"], "grade_after_s": 3600.0,
+                    "looking_clears": ["build_stale_on_pc"],       # A667: it says only that nobody has looked; a look ends it
                     "kind": "undoable",
                     "undo": "restore the previous ops/app/latest.json",
                     "touches": ["ops/app"],
@@ -5562,7 +5574,7 @@ def grade_started(conditions=None, ledger=None, now=None, dry_run=False):
     rows = _ledger_lines(ledger)
 
     # Measuring can be slow. Never hold the writer lock while calling detectors.
-    candidates = []
+    candidates, going = [], {}
     pending = _open_starts(rows)
     for number in sorted(pending):
         row = pending[number]
@@ -5573,10 +5585,22 @@ def grade_started(conditions=None, ledger=None, now=None, dry_run=False):
         waited = t_now - started_at
         if waited < wait:
             continue
+        seen = conditions
+        ask, at_first = r.get("still_going"), ((conditions or {}).get(detector) or {}).get("state")
+        if ask and at_first != ABSENT and waited < float(r.get("grade_by_s") or 0):      # A667: not "did not fix" before its work has ended
+            if ask not in going:
+                try:
+                    going[ask] = globals()[ask]()
+                except Exception:                                 # noqa: BLE001 -- not known: judged later, at the latest time
+                    going[ask] = None
+            if going[ask] is not False:
+                continue
+        if ask and detector in DETECTORS and at_first == PRESENT:
+            seen = None        # this pass read the alarm before the work was seen to have ended: read it anew
         after_m = None
-        if conditions is not None and detector in conditions:
-            after = (conditions[detector] or {}).get("state", UNKNOWN)
-            after_m = (conditions[detector] or {}).get("measured")
+        if seen is not None and detector in seen:
+            after = (seen[detector] or {}).get("state", UNKNOWN)
+            after_m = (seen[detector] or {}).get("measured")
         elif detector in DETECTORS:
             try:
                 res = DETECTORS[detector]()
@@ -5651,10 +5675,16 @@ def run_once(dry_run=False, exclude=("restart_watchdog",), ledger=None, health=N
         # the ledger actually in use against the real one, not whether an argument was given.)
         _eff = os.path.abspath(ledger or LEDGER)
         _elig_path = None if _eff == os.path.abspath(os.path.join(HERE, "ops", "highway.jsonl")) else _eff + ".eligibility.json"
-        elig_state = _elig.load(_elig_path)
-        if prev is not None:
-            _elig.observe(prev, conditions, _elig.recent_rows(ledger or LEDGER), elig_state, prev_at=prev_at)
-            _elig.save(elig_state, _elig_path)
+        _rows = _elig.recent_rows(ledger or LEDGER) if prev is not None else []
+        with _elig.writing(_elig_path):                          # A665: read, credit and save as one step
+            _st = _elig.load(_elig_path)
+            if prev is not None:
+                _elig.observe(prev, conditions, _rows, _st, prev_at=prev_at,
+                              windows={k: v.get("grade_by_s") or v.get("grade_after_s") or GRADE_AFTER_S
+                                       for k, v in REMEDIES.items()},
+                              looks={(k, d) for k, v in REMEDIES.items() for d in v.get("looking_clears", ())})
+                _elig.save(_st, _elig_path)
+        elig_state = _st
     except Exception:                                            # noqa: BLE001 -- credit never blocks a pass
         pass
     save_last_sense(conditions)
@@ -5726,6 +5756,8 @@ def run_once(dry_run=False, exclude=("restart_watchdog",), ledger=None, health=N
         try:
             _why = (_elig.hold(name, prev, elig_state, exempt=ALWAYS_APPLIES)
                     if (elig_state is not None and _has_remedy) else None)
+            if _why and not dry_run and not _elig.mark_held(name, _elig_path):
+                _why = None                                      # A665: it had its one pass, or the wait was not saved
         except Exception:                                        # noqa: BLE001
             _why = None
         if _why:

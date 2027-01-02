@@ -757,6 +757,7 @@ SUITES = [
     ("test_fw2_refusal_retire.py",       120,  "JUDGE"),
     # AW1 (2026-12-23, A582, his "Build it"): free answers the people who write back to her, the missed ones too, and says
     # only what is true of herself; the update says who wrote to whom.
+    ("test_so1_suite_outcomes.py",        60,  "JUDGE"),       # A666: why a suite was not clean is kept past the next run
     ("test_a598_what_was_said.py",        60,  "JUDGE"),       # A598: Tetsu's flag carries their words; a zero needs a control
     ("test_a599_one_stop_reason.py",      60,  "JUDGE"),       # A599: one kind of stop keeps back most replies: said once
     ("test_ob1_off_board.py",            120, "GUARD"),       # A641: the daily board of what is switched off
@@ -2788,6 +2789,59 @@ def _suite_json(row):
             "uncounted_pass": getattr(row, "uncounted_pass", False)}
 
 
+def free_mb():
+    """Memory free for programs now, in MB, or None where it cannot be read."""
+    try:
+        if WIN:
+            import ctypes
+            buf = (ctypes.c_ulonglong * 8)()
+            ctypes.cast(buf, ctypes.POINTER(ctypes.c_ulong))[0] = ctypes.sizeof(buf)
+            return int(buf[2] // 1048576) if ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(buf)) else None
+        with open("/proc/meminfo", encoding="ascii") as fh:
+            return int(next(x for x in fh if x.startswith("MemAvailable")).split()[1]) // 1024
+    except Exception:                                            # noqa: BLE001 -- unknown is None, never a guess
+        return None
+
+
+def run_facts(only, out):
+    """What is the same for every suite of one run: when, what kind, and which code it ran on."""
+    def git(*a):
+        try:
+            r = subprocess.run(["git"] + list(a), cwd=HERE, capture_output=True, text=True, encoding="utf-8",
+                               errors="replace", timeout=10, env=dict(os.environ, GIT_OPTIONAL_LOCKS="0"), creationflags=_NOWIN)
+            return r.stdout if r.returncode == 0 else None
+        except Exception:                                        # noqa: BLE001 -- no git is a fact, not an error
+            return None
+    changed = git("diff", "--name-only", "HEAD", "--", "*.py")
+    return {"run": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+            "kind": "full" if not only else "rerun" if os.path.basename(out or "").startswith("sweep_heal") else "named",
+            "head": (git("rev-parse", "HEAD") or "").strip() or None,
+            "changed_py": None if changed is None else len(changed.split())}
+
+
+def keep_outcome(row, body, reasons, facts, limit_s=None, path=None):
+    """One line per suite and run in logs/ (never published); what a suite printed last is kept only when it was not clean.
+
+    A666: the reason a suite was not clean lived in the log of the latest run, and the next run wrote over it, so nobody
+    could ask later why one had failed. It records and decides nothing; a write that fails changes nothing about the run.
+    COVENANT_SUITE_OUTCOMES names another file, or "off"."""
+    path = path or os.environ.get("COVENANT_SUITE_OUTCOMES") or os.path.join(HERE, "logs", "suite_outcomes.jsonl")
+    if path == "off" or os.environ.get("GITHUB_ACTIONS"):
+        return False
+    try:
+        import json as _json
+        out = dict(_suite_json(row), **facts, at=round(time.time(), 1), limit_s=limit_s, free_mb=free_mb(), reasons=list(reasons))
+        if row[1] not in ("ok", "info"):
+            out["tail"] = "\n".join([x[:200] for x in body.splitlines() if x.strip()][-30:])[-3000:]
+        text = _json.dumps(out, ensure_ascii=False) + "\n"
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "a", encoding="utf-8") as fh:
+            fh.write(text)
+        return True
+    except Exception:                                            # noqa: BLE001 -- a note never costs a run
+        return False
+
+
 # The rows of the sweep that is running, so that ctrl-c does not lose what had been measured by then (A629).
 SWEPT = []
 
@@ -2800,6 +2854,7 @@ def phase_sweep(say, only=None, repeat=1, verbose=False):
     say("  production nodes or the node identity keys.")
     work = stage(say)
     env = staged_env()                    # A338: the one definition; stage_check imports it
+    facts = run_facts(only, getattr(say, "path", None))     # A666
 
     plan = [(s, t, sec) for (s, t, sec) in SUITES if not only or s in only]
     if only:
@@ -2886,6 +2941,7 @@ def phase_sweep(say, only=None, repeat=1, verbose=False):
                                if TALLY.search(_summary_fields(s))), None)
             row.uncounted_pass = last_tally == UNCOUNTED_VERDICTS[suite]
         results.append(row)
+        keep_outcome(row, body, reasons, facts, tmo)
         if verbose or state in ("FAIL", "TIMEOUT", "NO RESULT") or state.startswith("ERROR"):
             lines = [l for l in body.splitlines() if l.strip()]
             # The FAILING lines first, then the tail. The first draft printed

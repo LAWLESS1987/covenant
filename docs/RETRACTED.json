@@ -7455,6 +7455,27 @@
     "docs/LOOKBACK_INDEX.md"
    ],
    "note_on_branch": "cx1-get-claim-as-written-2026-11-02 keeps the test as it was."
+  },
+  {
+   "id": "A471-HELD-RAN",
+   "date": "2027-01-02",
+   "by": "Claude Opus 5.6",
+   "claim": "In the repair ledger, held means that the remedy ran and the condition stayed.",
+   "verbatim": [
+    "held = ran and the condition stayed"
+   ],
+   "patterns": [
+    "held\\ =\\ ran\\ and\\ the\\ condition\\ stayed"
+   ],
+   "refuted_by": "apply_remedy in covenant_highway.py writes held only when the remedy returned ran=False, that is when it declined.",
+   "truth": "held means that the remedy reported ran=False. Whether the condition was gone afterwards is in the row's own before and after, and A665 reads those.",
+   "allow": [
+    "docs/RETRACTED.json",
+    "docs/KNOWN_ISSUES.md",
+    "docs/CORRECTIONS.md",
+    "docs/LOOKBACK_INDEX.md"
+   ],
+   "note_on_branch": "a471-credit-as-written-2026-11-22 keeps the code and its test as they were."
   }
  ]
 }

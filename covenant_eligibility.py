@@ -42,7 +42,17 @@ ETA = 0.25
 FORGET = 0.99
 HOLD_BELOW = -0.5
 OUTCOME_REAL, OUTCOME_PERSISTED, OUTCOME_SELF_CLEARED = 1.0, 0.5, -1.0
-ACTED = ("fixed", "started", "held")            # a remedy of its own ran (held = ran and the condition stayed)
+# A665 (2027-01-02): "held" stood here too, read as "ran and the condition stayed". In the ledger it means the remedy
+# reported ran=False. Mostly nothing happened then; but a look for a new app build that finds none is "held" as well, and
+# the look is what clears the alarm. So a "held" row counts only for
+# a remedy whose look ends that alarm, present before it and gone after it, see _own_repairs.
+GRADE_AFTER_S = 1800.0                          # when a remedy that names no time of its own is graded
+GRADE_LATE_S = 900.0                            # a start not graded this long after its time explains nothing any more
+HOLD_ONCE_S = 600.0                             # after one hold, no second one for about eight passes: it is one wait, not a row
+GRADED = ("fixed", "did not fix")
+KEEP_CREDITED = 16                              # repairs already credited, remembered per detector
+LOCK_WAIT_S = 2.0                               # how long a pass waits for the credit file before it goes on without it
+CLOCK_S = 5.0                                   # a stamp this far ahead is rounding, not the future
 PRESENT, ABSENT = "PRESENT", "ABSENT"
 # A472 (2026-11-22, Codex's audit, verified here): detectors that guard security are never held, whatever their credit,
 # for the same reason the takeover guards are not: Defender, the integrity manifest and the core's pin.
@@ -71,6 +81,12 @@ def _clean(d):
         lp = e.get("last_present_at")
         out[name] = {"credit": max(-1.0, min(1.0, float(c))),
                      "last_present_at": float(lp) if isinstance(lp, (int, float)) and not isinstance(lp, bool) and math.isfinite(lp) else None}
+        if isinstance(e.get("credited"), list):
+            out[name]["credited"] = [x for x in e["credited"] if isinstance(x, str) and len(x) <= 200][-KEEP_CREDITED:]
+        for k in ("held_at", "ended_at"):
+            v = e.get(k)
+            if isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v):
+                out[name][k] = float(v)
         for k in ("real", "persisted", "self_cleared"):
             v = e.get(k, 0)
             out[name][k] = v if isinstance(v, int) and not isinstance(v, bool) and v >= 0 else 0
@@ -89,6 +105,15 @@ def load(path=None):
         return {"detectors": {}}
 
 
+def writing(path=None):
+    """One writer of the credit state at a time, across processes: the lock the repair ledger uses (A665).
+
+    Credit is advice, so it never keeps a pass waiting: after LOCK_WAIT_S this raises TimeoutError, and the caller goes
+    on without credit, which means without a hold."""
+    from covenant_oslock import ledger_writer
+    return ledger_writer(_path(path), timeout=LOCK_WAIT_S)
+
+
 def save(state, path=None):
     """A472: a uniquely named temp file per writer, then an atomic replace, so two processes saving at once cannot
     truncate or rename each other's half-written file. (Last writer still wins: credit is advisory and self-correcting.)"""
@@ -102,8 +127,9 @@ def save(state, path=None):
             json.dump(state, fh, indent=1, sort_keys=True)
         os.replace(tmp, p)
         tmp = None
+        return True
     except OSError:
-        pass
+        return False
     finally:
         if tmp and os.path.exists(tmp):
             try:
@@ -135,12 +161,36 @@ def recent_rows(path, tail_bytes=262144):
     return out
 
 
-def _acted_since(ledger_rows, detector, since):
-    return any(r.get("detector") == detector and r.get("outcome") in ACTED and not r.get("dry_run")
-               and float(r.get("at") or 0) >= since for r in ledger_rows)
+def _own_repairs(ledger_rows, detector, since, now, credited=(), windows=None, looks=()):
+    """The detector's own repairs that explain this ending -> their identities (remedy and start); empty: none did.
+
+    One counts when a row since the last pass was graded "fixed"; or "held" with the condition PRESENT before it and
+    ABSENT after it, by a remedy whose look is what ends this alarm (`looks`: remedy and detector); or when it is under way: started, not graded, and not past the time at which it is graded
+    (`windows`, per remedy) by more than GRADE_LATE_S. ALL of them answer for this one ending, by start or by grade, so
+    none is left over for a later one (`credited`: those that did). Only the grade that names a start closes it:
+    "refused" and "held" rows of the same remedy are written while it is under way.
+
+    A665: until then only a row written since the LAST PASS counted. A repair that takes half an hour (the mirror sync,
+    the full sweep) had its start many passes back, so the alarm it cleared was booked as "cleared by itself"."""
+    started, done = {}, []
+    for r in ledger_rows:
+        if r.get("detector") != detector or r.get("dry_run"):
+            continue
+        at, what = float(r.get("at") or 0), r.get("outcome")
+        if at > now + CLOCK_S:                       # a row from the future proves nothing
+            continue
+        one = "%s|%s" % (r.get("remedy"), r.get("started_t") or r.get("t") or at)       # a grade carries its start's stamp
+        if what == "started":
+            started[one] = at + float((windows or {}).get(r.get("remedy")) or GRADE_AFTER_S) + GRADE_LATE_S
+        elif what in GRADED and r.get("started_t"):
+            started.pop(one, None)
+        if at >= since and one not in credited and (
+                what == "fixed" or (what == "held" and (r.get("remedy"), detector) in looks and r.get("before") == PRESENT and r.get("after") == ABSENT)):
+            done.append(one)
+    return done + [one for one, until in started.items() if now <= until and one not in credited]
 
 
-def observe(prev, conditions, ledger_rows, state, now=None, prev_at=None):
+def observe(prev, conditions, ledger_rows, state, now=None, prev_at=None, windows=None, looks=()):
     """Update credit from one pass. prev: {detector: state} of the last pass (None if unknown); conditions: this
     pass's {detector: {"state": ...}}. Returns the list of (detector, outcome) credited. Never raises."""
     if off() or not prev:
@@ -155,7 +205,13 @@ def observe(prev, conditions, ledger_rows, state, now=None, prev_at=None):
         was = prev.get(name)
         outcome = None
         if was == PRESENT and st == ABSENT:
-            outcome = OUTCOME_REAL if _acted_since(ledger_rows, name, since) else OUTCOME_SELF_CLEARED
+            if d.get("ended_at") is not None and since < d["ended_at"] <= now + CLOCK_S:
+                continue                             # A665: another watchdog has counted this very ending
+            own = _own_repairs(ledger_rows, name, since, now, d.get("credited") or (), windows, looks)
+            outcome = OUTCOME_REAL if own else OUTCOME_SELF_CLEARED
+            d["ended_at"] = now
+            if own:
+                d["credited"] = ((d.get("credited") or []) + own)[-KEEP_CREDITED:]
         elif was == PRESENT and st == PRESENT:
             outcome = OUTCOME_PERSISTED
         if outcome is not None:
@@ -169,12 +225,20 @@ def observe(prev, conditions, ledger_rows, state, now=None, prev_at=None):
     return out
 
 
-def hold(name, prev, state, exempt=()):
+def _held_lately(d, now):
+    return d.get("held_at") is not None and abs(now - d["held_at"]) <= HOLD_ONCE_S     # a clock set back a little is no new wait
+
+
+def hold(name, prev, state, exempt=(), now=None):
     """None, or the reason this detector's remedies wait one pass. Caution only; never raises.
 
     A472 (Codex's audit, verified): with NO known previous pass (none recorded, or older than the window) there is
     nothing to say "this is new", and the old form held on every such pass -- a hold that repeats instead of one
-    pass. Now an unknown previous pass means no hold: act as before."""
+    pass. Now an unknown previous pass means no hold: act as before.
+
+    A665: nor is a detector held again within HOLD_ONCE_S of its last hold (mark_held). Two watchdogs at once overwrite
+    each other's last pass, and an alarm about the watchdog's own process is PRESENT in one and ABSENT in the other: it
+    looked new on every pass, and on 2026-12-24 the restart that would have ended it waited 24 minutes."""
     if off() or name in exempt or name in NEVER_HOLD:
         return None
     if not isinstance(prev, dict):
@@ -184,8 +248,25 @@ def hold(name, prev, state, exempt=()):
         return None
     if prev.get(name) == PRESENT:
         return None                                  # it persisted: act now, as before
+    if _held_lately(d, time.time() if now is None else now):
+        return None                                  # A665: it has had its one pass
     return ("its alarms have cleared by themselves %d times (credit %.2f, A471): remedies wait one pass and run "
             "if it is still present then" % (d.get("self_cleared", 0), d["credit"]))
+
+
+def mark_held(name, path=None, now=None):
+    """Write down that this detector's remedies wait this pass. -> True when this caller may hold them.
+
+    False means that it has had its wait already (another watchdog's, perhaps) or that the wait could not be written
+    down: then the remedies run, as before A471. Reading, deciding and writing are one step under the lock (A665)."""
+    with writing(path):
+        now = time.time() if now is None else now    # read inside the lock: an earlier reading can be older than the last wait
+        state = load(path)
+        d = state["detectors"].get(name)
+        if d is None or d["credit"] > HOLD_BELOW or _held_lately(d, now):
+            return False
+        d["held_at"] = now
+        return save(state, path)
 
 
 def report(path=None):

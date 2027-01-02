@@ -25087,6 +25087,129 @@ where there is one, and two of the three page checks are skipped, and said to be
 - The live stores were not opened. The first start of each node will say whether it had anything to repair.
 - Succession (RC-06, RC-07) and the gift lock (MY-19) wait for the operator.
 
+### A667. [the highway] A full run was judged while it was still going, and a repair that only looked was credited -- REPAIRED 2027-01-02
+
+**Found.** By Codex, twice, in the shared ledger on 2027-01-02, while A665 was being reviewed: a run that ends 5051 seconds after its
+start falls outside A665's window, and "held" rows of repairs that did nothing earn credit. Measured here against the
+recorded passes.
+**What was wrong.**
+1. *The full run was judged at 60 minutes and takes about 85.* `run_full_sweep` was given an hour when a run took about 40 minutes.
+   From 2026-12-22 to 2027-01-02 ten runs did end the alarm `sweep_not_current`, 62 to 84 minutes after they began, and each had been
+   graded "did not fix" at 60 or 61 minutes. Two such grades are a quarantine: the last "fixed" was on 2026-12-24, and 281 attempts were
+   refused since 2026-12-22 as "measured not fixing it". The early grade also closed the start, so that A665 would have booked the real end of the
+   alarm as "by itself".
+2. *A665 credited every "held" row with the alarm there before and gone after.* Right for one pair, the look for a new app build
+   (`fetch_build` for `build_stale_on_pc`, whose alarm says only that nobody has looked). 46 other rows were of repairs that did
+   nothing or could not run.
+**Repaired.**
+- The two repairs that start a run name a question, "is a run still going" (`still_going`), and a latest time of three hours
+  (`grade_by_s`). While the alarm stands, neither is graded before the run has ended; when that cannot be told it waits, and after the
+  latest time it is graded whatever is going. An alarm that is gone is graded at once. An alarm that read PRESENT at the
+  beginning of the pass is read again just before the grade, because the run may have ended in between.
+- `covenant_daily._processes(..., strict=True)` answers None when the process list could not be read. Until now a failure looked
+  like an empty list. Only the highway's question uses it; the two other callers are as they were.
+- A "held" row is credited only for a pair of repair and alarm that says so (`looking_clears`), and A665's window for these two
+  repairs is their latest time. Over 14 recorded days five labels change, all of `road_stalled`, from "repaired" to "by itself".
+**Review.** Gemini, ChatGPT and Grok, by hand on their sites. ChatGPT asked for changes twice: the process list that fails, and the
+  reading from before the end. It also saw that the second reading would have run a detector that is switched off on a machine.
+  Grok saw that an earned "fixed" could be lost by waiting. All worked in, and all three read the final text.
+**Found by the Linux check before the upload.** Three checks of H1 handed the grading one reading of the sweep and let the second
+  one come from the machine. They now give both, with the same expectations as before, and one check was added.
+**Guard.** `test_hg2_late_grades.py` (58), among them the real process query broken on purpose; `test_a471_eligibility.py` (54).
+**Known limits.** "A run is going" means any run on this PC. A run that hangs, or is slower than three hours, is graded "did not
+fix". A run that rightly finds a red suite leaves `sweep_red` standing and is graded "did not fix", as before. The ten wrong grades stay in
+the ledger; the quarantine ends with the first "fixed".
+**Way back.** Revert this change. The form before it is kept on `a665-every-held-row-as-written-2027-01-02`.
+
+### A666. [the test runner] One suite timed out because it read the live Moltbook file, and why a suite fails was forgotten at the next run -- REPAIRED 2027-01-02
+
+**Found.** The spiking lab's exp31 counted the repairs of a red sweep: in December two long outages took 77 retries, and none of
+them ended the alarm. Looking for what kept the sweep red on 2027-01-02 led to one suite, `test_a598_what_was_said.py`.
+**What was wrong.**
+1. *A test read a live file that grows.* It gave the program it drives a file of its own for everything but the Moltbook
+   candidates. The laptop's has 228,509,107 bytes, and the program reads it each time. The suite's limit is 60 seconds; it ran
+   out after 61.1. Alone, with a copy of that file, it takes 34 seconds; without it, 1 second. 19/19 both times. The online runner
+   has the small published file and stayed green.
+2. *The reason of a failure was kept for one run only.* The runner's results file has no reason in it, and the suites' logs are
+   written over. So nobody could ask later why a suite had failed the week before.
+**Repaired.**
+- The suite has a candidates file of its own, and a check that it does (20/20). The chat that made A664 found and repaired the same
+  thing on the same morning; its lines came to main first and are the ones kept.
+- `covenant_one.py` adds one line per suite and run to `logs/suite_outcomes.jsonl` (`keep_outcome`): state, seconds, its time limit,
+  counts, the reasons, the memory free at that moment, the kind of run, the commit and how many .py files differed from it, and
+  the last 30 lines of output when the suite was not clean. It decides nothing. The folder logs/ is never published,
+  nothing is written on the online runner, and COVENANT_SUITE_OUTCOMES=off stops it.
+**Not built, and why.** A rule "after three failures wait". The highway has one: two measured "did not fix" quarantine a remedy, and
+since A652 a re-run's finding holds for six hours.
+**Guard.** `test_so1_suite_outcomes.py`, 12/12, drives the real sweep on three small suites.
+**Known limits.** Two other suites that drive the same program, AW1 and WT1, were timed with and without the big file: no
+difference that matters (32 and 27 seconds, 28 and 28). The rest were not. The new file is not trimmed; a full sweep adds about 370 short lines.
+**Way back.** Revert this change; nothing reads the new file yet.
+
+### A665. [the alarm credit, A471] Late repairs were booked as "cleared by itself", a declined remedy counted as a repair, and the one-pass wait could repeat -- REPAIRED 2027-01-02
+
+**Found.** By the spiking-lab session (Claude Mythos 5.2), which replayed recorded passes of the laptop's watchdog while it
+looked for a place for a learning net. Checked here in the code, in the repair ledger and in the watchdog's log.
+**What was wrong.**
+1. *A slow repair got no credit.* When an alarm ended, only ledger rows written since the last pass counted, about 75 seconds.
+   The mirror sync is judged after half an hour and the full sweep after an hour, so their start was many passes back and the
+   alarm counted as "cleared by itself". That pushes the credit down, and low credit makes the next repair wait.
+2. *A remedy that did nothing counted as a repair.* "held" in the ledger means that the remedy reported ran=False. A471 read
+   it as "ran and the condition stayed". Tombstone A471-HELD-RAN.
+3. *"Waits one pass" could mean every pass.* The wait applies when the alarm was absent on the last pass, and the last pass is
+   one file that every watchdog writes. On 2026-12-24 from 10:18 to 10:40 UTC `watchdog_stale` was held again and again while
+   its count of endings rose from 34 to 48. Two watchdogs at once give exactly this picture, because the alarm is about the
+   watchdog's own process: present in the old one, absent in the new one. That a second one wrote the file then is inferred,
+   not recorded.
+**Repaired.**
+- An ending is a repair's when a row since the last pass was graded "fixed", or "held" with the condition present before the look
+  and gone after it, or when a repair is under way: started, not graded, and at most 15 minutes past the time at which that
+  remedy is graded (`_own_repairs`). [A667, the same day: a "held" row only for a pair of repair and alarm that says so.] One ending uses up every repair that explains it, by start or by grade, and only the grade
+  that names a start closes it. A "held" that left the condition standing explains nothing.
+- A detector waits at most once in ten minutes. Deciding on a wait and writing it down are one step under the lock that the
+  repair ledger uses; a wait that cannot be written down is not taken (`mark_held`). Credit is saved under the same lock.
+- Unchanged: the amounts of credit, the -0.5 line, the detectors that are never held, and the switch COVENANT_ELIGIBILITY_OFF.
+**A mistake of this repair, corrected before it was uploaded.** Its first form (8ac436cd, kept on
+`a665-held-counts-nothing-as-written-2027-01-02`) counted no "held" at all. But `build_stale_on_pc` says only that nobody has
+looked for a new app build for three hours. The look clears it, and a look that finds nothing newer is "held": 61 such rows,
+each present before and absent after. The first form would have booked them as "cleared by itself" and then made every look
+wait. Found while checking the lab's exp30, which had read the same alarm as flapping.
+**Outside review, Gemini, 2027-01-02: rework, and it was right twice.** The two times were six hours and 30 minutes. The longest
+grading window is 2 h, and 936 of 972 grades came within 3 h. And a hold was written from the pass's own copy of the state, which
+could undo what a second watchdog had saved; the file is now read again first (K12). Not taken: closing a start at any later row
+of the same remedy. "refused" and "held" rows are written while a repair is under way (17 and 8 in the ledger), so that would
+bring fault 1 back (K13).
+**ChatGPT, the same day: rework twice.** First round: one start could earn credit for several endings (K16). A verdict closed every
+start of its remedy and not only its own (K14). Two watchdogs could both decide on a wait (K12, and K18 with four processes at
+one moment). A row dated in the future was accepted (K15). Second round, on the code that answered the first: the clock was read
+before the lock, so two could still both wait (K22, K23). A repair could be credited by its start and again by its grade (K19,
+K20). Two watchdogs could count one ending twice (K21). Third round: the lock must never keep the watchdog itself waiting. It gives
+up after two seconds and the pass goes on without credit, so without a hold (K25). Not taken: a second new alarm inside the ten minutes
+does not wait again. That is meant: in doubt the repairs run, as they did before A471. Credit given to a start is not taken
+back when its grade is "did not fix"; it is one ending at most.
+**Grok, the same day: rework, then merge.** A second repair under way was left over and could claim a later ending (K20 now says the
+opposite of what it said for ChatGPT's second round). An ending stamped in the future stopped the counting (K26). One flat time
+of three hours was too long for a remedy graded after three minutes (K27). And it asked how the credited repairs were graded in
+the end, which found the wrong count below. The form with the flat time is kept on
+`a665-flat-three-hours-as-written-2027-01-02`. ChatGPT, Gemini and Grok then each answered "merge" to the final version.
+**Measured.** The recorded passes of 14 days, 14,411 of them with 2,772 endings, old and new label side by side: 50 endings change
+from "by itself" to "repaired" (mirror_lag 34, source_drift 8, sweep_not_current 6, phone_build_behind_core 2), and the repair
+that got the credit was graded "fixed" in the end in all 50. Four change back (manifest_stale 2, road_stalled 1,
+phone_build_behind_core 1). That a repair was graded "fixed" does not prove that it ended the alarm.
+**A count that was wrong, corrected before upload.** An earlier draft of this entry (c3f6d727) said 92. My recount took the recorded
+time of a pass for its beginning, but it is the stamp of the log line written at its end, so rows that the pass itself had
+written looked older than it. With 10 to 30 seconds allowed the count is 50 each time; with 60 it is 42.
+All 45 alarms of `build_stale_on_pc` in that time have
+a row of the look that cleared them.
+**Guard.** `test_a471_eligibility.py`, 52/52, with K1 to K28 and M3 new. K1 and K2 fail on the code as it was, K2b fails on the
+first form of this repair; M3 takes the new note away and gets a hold on every pass.
+**Known limits.** A repair under way gets the credit even when the alarm would have ended without it. The credit gathered so far
+is kept and corrects itself with new endings. Two watchdogs at once still overwrite each other's last pass; that now costs one
+wait in ten minutes and not a row of them. Not exact, and left so because this is advice: 16 credited repairs are remembered per
+detector, a clock moved by more than ten minutes allows a second wait, and two endings within one overlap of two watchdogs can
+be counted as one. The 3D page's reading of the same file is untouched.
+**Way back.** Revert this change, or set COVENANT_ELIGIBILITY_OFF=1, which stops every hold.
+
 ### A664. [Tetsu's live orders, the chat doors] A yes to an order counts only from a line the phone signed -- BUILT 2027-01-02, NOT YET RUNNING
 
 **Changed.** The server works out once per request how it came in and whose key signed it, and writes both into the chat row

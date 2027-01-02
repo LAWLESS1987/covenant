@@ -231,6 +231,211 @@ E.save({"detectors": {"x": {"credit": 0.1}}}, _p)
 check("J7 save leaves no temp file behind and the state reads back", sorted(os.listdir(_d)) == ["s.json"]
       and E.load(_p)["detectors"]["x"]["credit"] == 0.1, os.listdir(_d))
 
+# ---- A665: what counts as a repair of the detector's own, and "one pass" means one
+def cleared(*rows, looks=()):
+    """The label of an alarm that ends now, one minute after the last pass, with these ledger rows before it."""
+    s = {"detectors": {}}
+    got = E.observe({"m": P}, {"m": {"state": A}}, [dict({"detector": "m", "remedy": "sync"}, **r) for r in rows], s,
+                    now=now, prev_at=now - 60, looks=looks)
+    return got[0][1]
+
+
+REAL, ALONE = E.OUTCOME_REAL, E.OUTCOME_SELF_CLEARED
+check("K1 a repair started half an hour ago and not graded yet ended it: real, not cleared by itself",
+      cleared({"outcome": "started", "at": now - 1800}) == REAL)
+check("K2 a remedy that only declined (held, the condition still there after it) repaired nothing: cleared by itself",
+      cleared({"outcome": "held", "ran": False, "before": P, "after": P, "at": now - 10}) == ALONE
+      and cleared({"outcome": "held", "ran": False, "at": now - 10}) == ALONE)
+check("K2b held, but measured gone right after it (the look for a new app build clears its own alarm): real",
+      cleared({"outcome": "held", "ran": False, "before": P, "after": A, "at": now - 10}, looks={("sync", "m")}) == REAL)
+check("K29 (A667) the same row of a remedy that could not run, or only refused: by itself",
+      cleared({"outcome": "held", "ran": False, "before": P, "after": A, "at": now - 10}, looks={("fetch", "m"), ("sync", "other")}) == ALONE
+      and cleared({"outcome": "held", "ran": False, "before": P, "after": A, "at": now - 10}) == ALONE)
+check("K29 in the highway only the look for a new app build is such a look",
+      {k: v["looking_clears"] for k, v in H.REMEDIES.items() if "looking_clears" in v} == {"fetch_build": ["build_stale_on_pc"]})
+check("K2c the same from before the last pass does not explain a later ending",
+      cleared({"outcome": "held", "ran": False, "before": P, "after": A, "at": now - 3600}, looks={("sync", "m")}) == ALONE)
+check("K3 a start already graded did not fix no longer explains it",
+      cleared({"outcome": "started", "t": "s1", "at": now - 1700},
+              {"outcome": "did not fix", "started_t": "s1", "at": now - 300}) == ALONE)
+check("K4 a start nobody graded for longer than the window explains nothing",
+      cleared({"outcome": "started", "at": now - (E.GRADE_AFTER_S + E.GRADE_LATE_S) - 1}) == ALONE)
+check("K5 a dry run, and a start for another detector, count for nothing",
+      cleared({"outcome": "started", "at": now - 60, "dry_run": True},
+              {"outcome": "started", "at": now - 60, "detector": "other"}) == ALONE)
+check("K6 one remedy's verdict does not close another remedy's start",
+      cleared({"outcome": "started", "t": "s1", "at": now - 900},
+              {"outcome": "did not fix", "started_t": "s1", "at": now - 60, "remedy": "b"}) == REAL)
+check("K7 no row at all: cleared by itself, as before", cleared() == ALONE)
+low = {"detectors": {"x": {"credit": -0.9, "self_cleared": 5}}}
+first = E.hold("x", {"x": A}, low, now=now)
+_k = os.path.join(tempfile.mkdtemp(prefix="a665_"), "s.json")
+E.save(low, _k)
+E.mark_held("x", _k, now=now)
+low = E.load(_k)
+check("K8 held once, then not again inside the window, and again after it",
+      bool(first) and E.hold("x", {"x": A}, low, now=now + 75) is None
+      and E.hold("x", {"x": A}, low, now=now + E.HOLD_ONCE_S) is None
+      and bool(E.hold("x", {"x": A}, low, now=now + E.HOLD_ONCE_S + 1)))
+check("K9 the hold survives the state file, and a malformed one is dropped",
+      E.load(_k)["detectors"]["x"]["held_at"] == now
+      and "held_at" not in E._clean({"detectors": {"x": {"credit": 0, "held_at": "soon"}}})["detectors"]["x"])
+
+# Another watchdog writes the state while this pass is still at its remedies; this pass's own copy is the older one.
+_st = E.load(_k)
+_st["detectors"]["y"] = {"credit": 0.25, "held_at": now + 5, "real": 3}
+E.save(_st, _k)
+_late = now + E.HOLD_ONCE_S + 9
+_again = (E.mark_held("x", _k, now=now + 9), E.mark_held("x", _k, now=_late))
+_st = E.load(_k)["detectors"]
+check("K12 writing a hold down keeps what another watchdog wrote in the meantime, and refuses a second one too soon",
+      _again == (False, True) and _st["x"]["held_at"] == _late and _st["y"]["held_at"] == now + 5 and _st["y"]["real"] == 3, _st)
+check("K13 a refused or a held row of the same remedy does not close a start that is under way",
+      cleared({"outcome": "started", "at": now - 1800}, {"outcome": "refused", "at": now - 900},
+              {"outcome": "held", "before": P, "after": P, "at": now - 600}) == REAL)
+
+check("K14 the verdict on an older start does not close a newer one of the same remedy",
+      cleared({"outcome": "started", "t": "s1", "at": now - 2400}, {"outcome": "started", "t": "s2", "at": now - 900},
+              {"outcome": "did not fix", "started_t": "s1", "at": now - 800}) == REAL)
+check("K15 a row from the future proves nothing",
+      cleared({"outcome": "fixed", "at": now + 3600}) == ALONE and cleared({"outcome": "started", "at": now + 3600}) == ALONE)
+_s = {"detectors": {}}
+_r = [{"detector": "m", "remedy": "sync", "outcome": "started", "t": "s1", "at": now - 600}]
+_got = [E.observe({"m": P}, {"m": {"state": A}}, _r, _s, now=now + k, prev_at=now + k - 60)[0][1] for k in (0, 300)]
+_r.append(dict(_r[0], t="s2", at=now + 400))
+_got.append(E.observe({"m": P}, {"m": {"state": A}}, _r, _s, now=now + 600, prev_at=now + 540)[0][1])
+check("K16 one start answers for one ending; the next ending needs a start of its own", _got == [REAL, ALONE, REAL], _got)
+_bad = os.path.join(tempfile.mkdtemp(prefix="a665_"), "s.json")
+E.save({"detectors": {"x": {"credit": -0.9}}}, _bad)
+_sv = E.save
+E.save = lambda *a, **k: False
+try:
+    _may = E.mark_held("x", _bad, now=now)
+finally:
+    E.save = _sv
+_g = dict(_r[0], outcome="fixed", started_t="s1", t="g1", at=now + 120, before=P, after=A)
+_s = {"detectors": {}}
+_got = [E.observe({"m": P}, {"m": {"state": A}}, _r[:1] + rows_, _s, now=now + k, prev_at=now + k - 60)[0][1]
+        for k, rows_ in ((0, []), (150, [_g]))]
+check("K19 one repair is not credited twice, by its start and then by its grade", _got == [REAL, ALONE], _got)
+_two = [dict(_r[0], remedy="a", t="s1", at=now - 900), dict(_r[0], remedy="b", t="s2", at=now - 300)]
+_s = {"detectors": {}}
+_got = [E.observe({"m": P}, {"m": {"state": A}}, _two, _s, now=now + k, prev_at=now + k - 60)[0][1] for k in (0, 300, 600)]
+check("K20 every repair under way answers for the same ending; none is left over for the next", _got == [REAL, ALONE, ALONE], _got)
+_s = {"detectors": {}}
+E.observe({"m": P}, {"m": {"state": A}}, [], _s, now=now - 300, prev_at=now - 360)
+_s["detectors"]["m"]["ended_at"] = now + 86400
+check("K26 an ending stamped in the future (a clock since corrected) does not stop the counting",
+      len(E.observe({"m": P}, {"m": {"state": A}}, [], _s, now=now, prev_at=now - 60)) == 1)
+_s = {"detectors": {}}
+_got = [E.observe({"m": P}, {"m": {"state": A}}, [dict(_r[0], remedy="slow", t="w1", at=now - 4000)], {"detectors": {}},
+                  now=now, prev_at=now - 60, windows=w)[0][1] for w in (None, {"slow": 3600.0})]
+check("K27 a repair counts as under way for its own grading time, not for a flat one", _got == [ALONE, REAL], _got)
+_got = [cleared({"outcome": o, "before": P, "after": A, "at": now - 5}, looks={("sync", "m")}) for o in ("held", "refused")]
+check("K28 only a remedy that looked and found it gone counts without a grade, not one that was refused", _got == [REAL, ALONE], _got)
+_s = {"detectors": {}}
+_one = E.observe({"m": P}, {"m": {"state": A}}, [], _s, now=now, prev_at=now - 60)
+_two = E.observe({"m": P}, {"m": {"state": A}}, [], _s, now=now + 3, prev_at=now - 60)
+check("K21 two watchdogs that see the same ending count it once", len(_one) == 1 and _two == [] and
+      _s["detectors"]["m"]["self_cleared"] == 1, (_one, _two))
+_c = os.path.join(tempfile.mkdtemp(prefix="a665_"), "s.json")
+E.save({"detectors": {"x": {"credit": -0.9, "held_at": now + 1}, "up": {"credit": 0.2}}}, _c)
+check("K22 an earlier clock reading gives no second wait, and credit that has recovered gives none",
+      E.mark_held("x", _c, now=now) is False and E.mark_held("up", _c, now=now) is False)
+_ord = []
+_w, _t = E.writing, time.time
+class _Lock:
+    def __enter__(self): _ord.append("lock")
+    def __exit__(self, *a): _ord.append("free")
+E.writing = lambda *a, **k: _Lock()
+time.time = lambda: (_ord.append("clock"), _t())[1]
+try:
+    E.mark_held("x", _c)
+finally:
+    E.writing, time.time = _w, _t
+check("K23 the clock is read after the lock is taken", _ord[:2] == ["lock", "clock"], _ord[:4])
+check("K24 a row that carries a start's stamp but is no grade does not close that start",
+      cleared({"outcome": "started", "t": "s1", "at": now - 900},
+              {"outcome": "refused", "started_t": "s1", "at": now - 600}) == REAL)
+check("K17 a wait that could not be written down is not taken", _may is False)
+import subprocess
+_race = os.path.join(tempfile.mkdtemp(prefix="a665_race_"), "s.json")
+E.save({"detectors": {"x": {"credit": -0.9}}}, _race)
+_go = time.time() + 2.0
+_p = [subprocess.Popen([sys.executable, "-c", "import sys,time;sys.path.insert(0,sys.argv[1])\n"
+                        "import covenant_eligibility as E\ntime.sleep(max(0,float(sys.argv[3])-time.time()))\n"
+                        "print(E.mark_held('x',sys.argv[2]))", HERE, _race, repr(_go)],
+                       stdout=subprocess.PIPE, text=True, encoding="utf-8") for _ in range(4)]
+_won = [q.communicate(timeout=60)[0].strip() for q in _p]
+check("K18 four processes at the same moment: exactly one may hold", sorted(_won) == ["False"] * 3 + ["True"], _won)
+
+
+def two_watchdogs(passes, dry_run=False):
+    """`passes` real run_once passes, each finding that ANOTHER watchdog wrote ABSENT last. -> remedies called per pass."""
+    d = tempfile.mkdtemp(prefix="a665_two_"); led = os.path.join(d, "highway.jsonl"); open(led, "w").close()
+    ls = os.path.join(d, "last_sense.json")
+    with open(led + ".eligibility.json", "w", encoding="utf-8") as fh:
+        json.dump({"detectors": {DET: {"credit": -1.0, "self_cleared": 34}}}, fh)
+    saved = os.environ.get("COVENANT_HIGHWAY_LAST_SENSE")
+    os.environ["COVENANT_HIGHWAY_LAST_SENSE"] = ls
+    out, o = [], (H.sense, H.apply_remedy, H.grade_started, covenant_pause.paused)
+    try:
+        H.sense = lambda **k: {DET: {"state": H.PRESENT, "measured": {}}}
+        H.grade_started = lambda *a, **k: []
+        covenant_pause.paused = lambda *a, **k: (False, "")
+        for _ in range(passes):
+            called = []
+            H.apply_remedy = lambda rname, c, name, **k: called.append(rname) or {"outcome": "started"}
+            with open(ls, "w", encoding="utf-8") as fh:
+                json.dump({"at": round(time.time() - 40, 1), "conditions": {DET: "ABSENT"}}, fh)
+            H.run_once(dry_run=dry_run, exclude=(), ledger=led)
+            out.append(len(called))
+    finally:
+        H.sense, H.apply_remedy, H.grade_started, covenant_pause.paused = o
+        os.environ.pop("COVENANT_HIGHWAY_LAST_SENSE", None)
+        if saved is not None:
+            os.environ["COVENANT_HIGHWAY_LAST_SENSE"] = saved
+    return out
+
+
+# K25: the credit file's lock is held by somebody else for the whole pass. The pass goes on within a bounded time, and an
+# ordinary remedy and a takeover guard's both run.
+_guard = next((g for g in sorted(H.ALWAYS_APPLIES) if any(g in r["for"] for r in H.REMEDIES.values())), None)
+_d = tempfile.mkdtemp(prefix="a665_lock_"); _led = os.path.join(_d, "highway.jsonl"); open(_led, "w").close()
+_ls = os.path.join(_d, "last_sense.json")
+_names = [DET] + ([_guard] if _guard else [])
+with open(_ls, "w", encoding="utf-8") as fh:
+    json.dump({"at": round(time.time() - 40, 1), "conditions": {n: "ABSENT" for n in _names}}, fh)
+E.save({"detectors": {n: {"credit": -1.0} for n in _names}}, _led + ".eligibility.json")
+_sv, os.environ["COVENANT_HIGHWAY_LAST_SENSE"] = os.environ.get("COVENANT_HIGHWAY_LAST_SENSE"), _ls
+_o, _ran = (H.sense, H.apply_remedy, H.grade_started, covenant_pause.paused), []
+try:
+    H.sense = lambda **k: {n: {"state": H.PRESENT, "measured": {}} for n in _names}
+    H.apply_remedy = lambda rname, c, name, **k: _ran.append(name) or {"outcome": "started"}
+    H.grade_started = lambda *a, **k: []
+    covenant_pause.paused = lambda *a, **k: (False, "")
+    with E.writing(_led + ".eligibility.json"):
+        _t0 = time.monotonic()
+        H.run_once(exclude=(), ledger=_led)
+        _took = time.monotonic() - _t0
+finally:
+    H.sense, H.apply_remedy, H.grade_started, covenant_pause.paused = _o
+    os.environ.pop("COVENANT_HIGHWAY_LAST_SENSE", None)
+    if _sv is not None:
+        os.environ["COVENANT_HIGHWAY_LAST_SENSE"] = _sv
+check("K25 the credit file is locked by another: the pass goes on within %.0f s and every remedy runs" % (2 * E.LOCK_WAIT_S + 3),
+      _took < 2 * E.LOCK_WAIT_S + 3 and set(_ran) == set(_names), (round(_took, 1), _ran))
+got = two_watchdogs(3)
+check("K10 two watchdogs at once: the first pass waits, the second acts", got[0] == 0 and got[1] >= 1 and got[2] >= 1, got)
+check("K11 a dry run writes no hold down", two_watchdogs(2, dry_run=True) == [0, 0])
+_m = E.mark_held
+E.mark_held = lambda *a, **k: True
+try:
+    got = two_watchdogs(3)
+finally:
+    E.mark_held = _m
+check("M3 the hold not written down -> held on every pass, as on 2026-12-24", got == [0, 0, 0], got)
+
 # ---- mutations of the real behaviour
 calls, _ = run_pass(H.ABSENT, mutate=lambda: setattr(E, "hold", lambda *a, **k: None))
 check("M1 the hold removed -> I1's remedies are called (the hold is what stops them)", len(calls) >= 1, calls)

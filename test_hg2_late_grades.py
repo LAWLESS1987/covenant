@@ -55,6 +55,70 @@ def finish(children):
     return [p.exitcode for p in children]
 
 
+def still_going(work):
+    """A667: a full run took 84 minutes and was judged at 60, ten times out of ten that it did end its alarm."""
+    name, det = "run_full_sweep", "sweep_not_current"
+    entry = H.REMEDIES[name]
+    begun = dict(START, remedy=name, detector=det)
+
+    def judge(label, minutes, going, state, earlier=None):
+        """`earlier`: what the pass read at its start; `state`: what the detector says when it is asked now."""
+        path = work / label
+        H.write_ledger(begun, path)
+        with patch.object(H, "_sweep_going", going), patch.dict(H.DETECTORS, {det: lambda: {"state": state}}):
+            return [g["outcome"] for g in H.grade_started({det: {"state": earlier or state}}, ledger=path, now=100.0 + 60 * minutes)]
+
+    def boom():
+        raise OSError("no process list")
+    check("still going at 61 minutes: not judged yet", judge("going", 61, lambda: True, H.PRESENT) == [])
+    check("ended at 84 minutes and the alarm is gone: fixed", judge("ended", 85, lambda: False, H.ABSENT) == ["fixed"])
+    check("the run ended during this pass: the alarm is read again, not taken from before the end",
+          judge("anew", 85, lambda: False, H.ABSENT, earlier=H.PRESENT) == ["fixed"])
+    check("the alarm is gone at 61 minutes while another run is going: fixed at once, a later alarm cannot undo it",
+          judge("gone", 61, lambda: True, H.ABSENT) == ["fixed"])
+    path, ran = work / "switched off", []
+    H.write_ledger(begun, path)
+    with patch.object(H, "_sweep_going", lambda: False), patch.dict(H.DETECTORS, {det: lambda: ran.append(1)}):
+        H.grade_started({det: {"state": H.ABSENT, "measured": {"applies_here": False}}}, ledger=path, now=100.0 + 60 * 85)
+    check("a detector that is switched off on this machine is not run for a grade", not ran)
+    check("ended and the alarm stands: did not fix", judge("stands", 85, lambda: False, H.PRESENT) == ["did not fix"])
+    check("whether it is going cannot be told: not judged before the latest time",
+          judge("unknown", 85, lambda: None, H.PRESENT) == [] and judge("error", 85, boom, H.PRESENT) == [])
+    check("after the latest time it is judged whatever is going",
+          judge("late", entry["grade_by_s"] / 60 + 1, lambda: True, H.PRESENT) == ["did not fix"])
+    check("after the latest time too, the alarm is read again",
+          judge("late anew", entry["grade_by_s"] / 60 + 1, lambda: True, H.ABSENT, earlier=H.PRESENT) == ["fixed"])
+    check("every repair that can wait for its work has a latest time and a question that exists",
+          all(callable(getattr(H, r["still_going"], None)) and r["grade_by_s"] > r["grade_after_s"]
+              for r in H.REMEDIES.values() if "still_going" in r or "grade_by_s" in r))
+    asked = []
+    path = work / "other"
+    H.write_ledger(START, path)
+    with patch.object(H, "_sweep_going", lambda: asked.append(1)):
+        check("other repairs are judged as before, and nobody is asked", len(grade(path)) == 1 and not asked)
+    import covenant_daily
+    for label, answer, expect in (("fails", (1, "access denied"), None), ("times out", (None, "timed out after 60s"), None),
+                                  ("is empty", (0, ""), False), ("has one", (0, "77 python covenant_one.py"), True)):
+        with patch.object(covenant_daily, "_run", lambda *a, _r=answer, **k: _r), patch.object(covenant_daily.os, "name", "nt"):
+            check("the process list %s: %s" % (label, expect), H._sweep_going() is expect)
+    if os.name == "nt":
+        real = covenant_daily._run
+        broken = lambda cmd, **k: real([x.replace("Win32_Process", "Win32_NoSuchThing") for x in cmd], **k)   # noqa: E731
+        with patch.object(covenant_daily, "_run", broken):
+            check("a real error of the process query, on this Windows: unknown", H._sweep_going() is None)
+        check("the real process query, on this Windows: a yes or a no", H._sweep_going() in (True, False))
+    else:
+        check("off Windows a run is never started by this road, and none is seen", H._sweep_going() is False)
+        check("off Windows the list is empty", H._sweep_cmdlines() == [])
+    with patch.object(H, "_sweep_cmdlines", lambda: None):
+        a = H._sweep_going()
+    with patch.object(H, "_sweep_cmdlines", lambda: []):
+        b = H._sweep_going()
+    with patch.object(H, "_sweep_cmdlines", lambda: ["1 python covenant_one.py"]):
+        c = H._sweep_going()
+    check("unknown, none and one are told apart", (a, b, c) == (None, False, True))
+
+
 def race(work):
     ctx = mp.get_context("spawn")
     for label, states in (("success", (H.ABSENT, H.ABSENT)), ("failure", (H.PRESENT, H.PRESENT)),
@@ -268,6 +332,7 @@ def main():
         # Until 2026-12-24 (A595) this expected a ValueError, which also stopped every repair in the pass.
         check("bad record refuses a new grade", grade(path) == [] and path.read_bytes() == saved)
     damaged(work)
+    still_going(work)
     print("%d/%d passed" % (sum(checks), len(checks)))
     return int(not all(checks))
 
